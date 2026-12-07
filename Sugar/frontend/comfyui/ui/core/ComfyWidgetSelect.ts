@@ -29,6 +29,11 @@ export function findComfySelectTrigger(
   return root?.querySelector<HTMLElement>(COMFY_SELECT_TRIGGER);
 }
 
+/** Find every trigger within the supplied root, in document order. */
+export function findComfySelectTriggers(root: Element): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(COMFY_SELECT_TRIGGER)];
+}
+
 /** Find the wheel-capturing frame nearest to the selected native trigger. */
 export function comfySelectFrame(
   trigger: Element | null | undefined,

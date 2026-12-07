@@ -23,6 +23,10 @@ export const COMFY_SELECT_TRIGGER = '[data-testid="' + COMFY_SELECT_TRIGGER_ID +
 export function findComfySelectTrigger(root) {
     return root?.querySelector(COMFY_SELECT_TRIGGER);
 }
+/** Find every trigger within the supplied root, in document order. */
+export function findComfySelectTriggers(root) {
+    return [...root.querySelectorAll(COMFY_SELECT_TRIGGER)];
+}
 /** Find the wheel-capturing frame nearest to the selected native trigger. */
 export function comfySelectFrame(trigger) {
     return trigger?.closest(COMFY_WHEEL_SELECTOR);

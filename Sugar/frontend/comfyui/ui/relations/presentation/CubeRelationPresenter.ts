@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present node master selectors and field-link choices on eligible native Cube cards. */
-import { comfySelectFrame, findComfySelectTrigger } from '../../core/ComfyWidgetSelect.js';
+import { comfySelectFrame, findComfySelectTriggers } from '../../core/ComfyWidgetSelect.js';
 import type { WorkflowRelations } from '../application/WorkflowRelations.js';
 import {
   canLinkField,
@@ -196,18 +196,15 @@ export class CubeRelationPresenter {
       },
       field.name,
     );
-    const control = row
-      ? (row.querySelector<HTMLElement>('[data-sc-model-native]') ??
-        row.querySelector<HTMLElement>('[data-sc-style-combo-frame]:not(.sc-model-field)') ??
-        comfySelectFrame(findComfySelectTrigger(row)) ??
-        row.lastElementChild)
-      : null;
+    const control = row ? nativeFieldControl(row, choice.root) : null;
     if (control instanceof HTMLElement) {
       if (choice.root.parentElement !== control.parentElement) {
         control.parentElement?.append(choice.root);
         prepareNativePresentation(choice.root);
       }
       hidden.add(control);
+    } else if (row?.contains(choice.root)) {
+      // The row renders before its native control mounts; the placed choice stays where it is.
     } else if (canvasField) {
       surface.root.style.position = surface.canvas ? 'relative' : surface.root.style.position;
       choice.root.classList.add('sc-relation-canvas-field');
@@ -273,4 +270,25 @@ export class CubeRelationPresenter {
     mounted.choice.dispose();
     mounted.root.remove();
   }
+}
+
+/**
+ * Find the native control a relation choice stands in for within one field row.
+ *
+ * The choice itself is a Comfy-styled select placed in the same row, so it never counts as the
+ * native control: before the row's own control mounts, such as while a reopened workflow renders,
+ * the row may hold only the choice.
+ */
+function nativeFieldControl(row: HTMLElement, choice: HTMLElement): HTMLElement | null {
+  const native = (element: Element | null | undefined): element is HTMLElement =>
+    element instanceof HTMLElement && !choice.contains(element);
+  const first = (matches: Iterable<HTMLElement>) => [...matches].find(native) ?? null;
+  const trigger = first(findComfySelectTriggers(row));
+  const candidates = [
+    first(row.querySelectorAll<HTMLElement>('[data-sc-model-native]')),
+    first(row.querySelectorAll<HTMLElement>('[data-sc-style-combo-frame]:not(.sc-model-field)')),
+    trigger ? comfySelectFrame(trigger) : null,
+    row.lastElementChild,
+  ];
+  return candidates.find(native) ?? null;
 }
