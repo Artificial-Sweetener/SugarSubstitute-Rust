@@ -29,6 +29,7 @@ import ctypes
 import os
 import signal
 import subprocess
+import sys
 import time
 from collections import defaultdict
 from collections.abc import Iterable
@@ -88,24 +89,91 @@ class _MemoryCounters(ctypes.Structure):
     ]
 
 
-def available_memory() -> int:
-    """Bytes a new worker can still commit without paging the running ones out."""
-    if os.name == "nt":
+# Each platform reads and ends processes through its own interface; only one set is defined.
+if sys.platform == "win32":
+
+    def available_memory() -> int:
+        """Bytes a new worker can still commit without paging the running ones out."""
         status = _MemoryStatus()
         status.length = ctypes.sizeof(_MemoryStatus)
         if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
             raise OSError("GlobalMemoryStatusEx failed")
         return int(min(status.available_physical, status.available_commit))
-    with open("/proc/meminfo", encoding="utf-8") as meminfo:
-        for line in meminfo:
-            if line.startswith("MemAvailable:"):
-                return int(line.split()[1]) * 1024
-    raise OSError("The available memory cannot be read on this platform")
 
+    def _parents() -> dict[int, int]:
+        """Every running process's parent."""
+        kernel32 = ctypes.windll.kernel32
+        kernel32.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
+        snapshot = kernel32.CreateToolhelp32Snapshot(_SNAPSHOT_PROCESSES, 0)
+        if snapshot in (None, ctypes.c_void_p(-1).value):
+            raise OSError("CreateToolhelp32Snapshot failed")
+        entry = _ProcessEntry()
+        entry.size = ctypes.sizeof(_ProcessEntry)
+        parents = {}
+        try:
+            found = kernel32.Process32FirstW(
+                ctypes.c_void_p(snapshot), ctypes.byref(entry)
+            )
+            while found:
+                parents[int(entry.pid)] = int(entry.parent)
+                found = kernel32.Process32NextW(
+                    ctypes.c_void_p(snapshot), ctypes.byref(entry)
+                )
+        finally:
+            kernel32.CloseHandle(ctypes.c_void_p(snapshot))
+        return parents
 
-def _parents() -> dict[int, int]:
-    """Every running process's parent."""
-    if os.name != "nt":
+    def _private_bytes(pid: int) -> int:
+        """Memory one process has committed for itself; a process that has exited holds none."""
+        kernel32 = ctypes.windll.kernel32
+        kernel32.OpenProcess.restype = ctypes.c_void_p
+        handle = kernel32.OpenProcess(_QUERY_LIMITED_INFORMATION, False, pid)
+        if not handle:
+            return 0
+        counters = _MemoryCounters()
+        counters.size = ctypes.sizeof(_MemoryCounters)
+        try:
+            if not kernel32.K32GetProcessMemoryInfo(
+                ctypes.c_void_p(handle), ctypes.byref(counters), counters.size
+            ):
+                return 0
+            return int(counters.private)
+        finally:
+            kernel32.CloseHandle(ctypes.c_void_p(handle))
+
+    def _end(process: subprocess.Popen[bytes], descendants: set[int]) -> None:
+        """End a process and the given descendants, returning once all of them have exited."""
+        kernel32 = ctypes.windll.kernel32
+        kernel32.OpenProcess.restype = ctypes.c_void_p
+        # Holding a handle keeps each identity valid until it is waited on, so a reused pid never
+        # stands in for a process that already exited.
+        handles = [
+            handle
+            for pid in descendants
+            if (handle := kernel32.OpenProcess(_TERMINATE | _SYNCHRONIZE, False, pid))
+        ]
+        try:
+            process.terminate()
+            process.wait()
+            for handle in handles:
+                kernel32.TerminateProcess(ctypes.c_void_p(handle), 1)
+                kernel32.WaitForSingleObject(ctypes.c_void_p(handle), _WAIT_FOREVER)
+        finally:
+            for handle in handles:
+                kernel32.CloseHandle(ctypes.c_void_p(handle))
+
+else:
+
+    def available_memory() -> int:
+        """Bytes a new worker can still commit without paging the running ones out."""
+        with open("/proc/meminfo", encoding="utf-8") as meminfo:
+            for line in meminfo:
+                if line.startswith("MemAvailable:"):
+                    return int(line.split()[1]) * 1024
+        raise OSError("The available memory cannot be read on this platform")
+
+    def _parents() -> dict[int, int]:
+        """Every running process's parent."""
         parents = {}
         for stat in Path("/proc").glob("[0-9]*/stat"):
             try:
@@ -114,29 +182,9 @@ def _parents() -> dict[int, int]:
                 continue
             parents[int(stat.parent.name)] = int(fields[1])
         return parents
-    kernel32 = ctypes.windll.kernel32
-    kernel32.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
-    snapshot = kernel32.CreateToolhelp32Snapshot(_SNAPSHOT_PROCESSES, 0)
-    if snapshot in (None, ctypes.c_void_p(-1).value):
-        raise OSError("CreateToolhelp32Snapshot failed")
-    entry = _ProcessEntry()
-    entry.size = ctypes.sizeof(_ProcessEntry)
-    parents = {}
-    try:
-        found = kernel32.Process32FirstW(ctypes.c_void_p(snapshot), ctypes.byref(entry))
-        while found:
-            parents[int(entry.pid)] = int(entry.parent)
-            found = kernel32.Process32NextW(
-                ctypes.c_void_p(snapshot), ctypes.byref(entry)
-            )
-    finally:
-        kernel32.CloseHandle(ctypes.c_void_p(snapshot))
-    return parents
 
-
-def _private_bytes(pid: int) -> int:
-    """Memory one process has committed for itself; a process that has exited holds none."""
-    if os.name != "nt":
+    def _private_bytes(pid: int) -> int:
+        """Memory one process has committed for itself; a process that has exited holds none."""
         try:
             status = Path(f"/proc/{pid}/status").read_text(encoding="utf-8")
         except OSError:
@@ -145,21 +193,18 @@ def _private_bytes(pid: int) -> int:
             if line.startswith("VmRSS:"):
                 return int(line.split()[1]) * 1024
         return 0
-    kernel32 = ctypes.windll.kernel32
-    kernel32.OpenProcess.restype = ctypes.c_void_p
-    handle = kernel32.OpenProcess(_QUERY_LIMITED_INFORMATION, False, pid)
-    if not handle:
-        return 0
-    counters = _MemoryCounters()
-    counters.size = ctypes.sizeof(_MemoryCounters)
-    try:
-        if not kernel32.K32GetProcessMemoryInfo(
-            ctypes.c_void_p(handle), ctypes.byref(counters), counters.size
-        ):
-            return 0
-        return int(counters.private)
-    finally:
-        kernel32.CloseHandle(ctypes.c_void_p(handle))
+
+    def _end(process: subprocess.Popen[bytes], descendants: set[int]) -> None:
+        """End a process and the given descendants, returning once all of them have exited."""
+        process.terminate()
+        process.wait()
+        for pid in descendants:
+            try:
+                os.kill(pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+        while any(Path(f"/proc/{pid}").exists() for pid in descendants):
+            time.sleep(0.1)
 
 
 def process_tree(roots: Iterable[int]) -> set[int]:
@@ -185,33 +230,4 @@ def tree_memory(roots: Iterable[int]) -> int:
 
 def stop_tree(process: subprocess.Popen[bytes]) -> None:
     """End a process and everything below it, returning once all of them have exited."""
-    descendants = process_tree([process.pid]) - {process.pid}
-    if os.name != "nt":
-        process.terminate()
-        process.wait()
-        for pid in descendants:
-            try:
-                os.kill(pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-        while any(Path(f"/proc/{pid}").exists() for pid in descendants):
-            time.sleep(0.1)
-        return
-    kernel32 = ctypes.windll.kernel32
-    kernel32.OpenProcess.restype = ctypes.c_void_p
-    # Holding a handle keeps each identity valid until it is waited on, so a reused pid never
-    # stands in for a process that already exited.
-    handles = [
-        handle
-        for pid in descendants
-        if (handle := kernel32.OpenProcess(_TERMINATE | _SYNCHRONIZE, False, pid))
-    ]
-    try:
-        process.terminate()
-        process.wait()
-        for handle in handles:
-            kernel32.TerminateProcess(ctypes.c_void_p(handle), 1)
-            kernel32.WaitForSingleObject(ctypes.c_void_p(handle), _WAIT_FOREVER)
-    finally:
-        for handle in handles:
-            kernel32.CloseHandle(ctypes.c_void_p(handle))
+    _end(process, process_tree([process.pid]) - {process.pid})

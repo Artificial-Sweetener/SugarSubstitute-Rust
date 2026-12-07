@@ -22,8 +22,8 @@ installation fingerprints record which product and which suite a run actually us
 from __future__ import annotations
 
 import hashlib
-import os
 import subprocess
+import sys
 from pathlib import Path
 
 SUGAR = Path(__file__).resolve().parents[2]
@@ -103,7 +103,7 @@ def share_node_dependencies(suite: Path) -> None:
     """Resolve Node dependencies from the existing installation without copying them into artifacts."""
     dependencies = SUGAR / "node_modules"
     link = suite / "node_modules"
-    if os.name == "nt":
+    if sys.platform == "win32":
         import _winapi
 
         _winapi.CreateJunction(str(dependencies), str(link))
