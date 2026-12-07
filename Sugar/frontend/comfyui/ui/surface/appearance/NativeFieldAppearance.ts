@@ -16,7 +16,8 @@
 /** Apply one shared field treatment within an independently mounted renderer scope. */
 import { NativeCardAdapter } from './NativeCardAdapter.js';
 import { NativeCardTitlebar } from './NativeCardTitlebar.js';
-import { NativeLabelPresentation } from './NativeLabelPresentation.js';
+import { NativeLabelPresentation, presentedCardLabels } from './NativeLabelPresentation.js';
+import { NativeFieldCaptions } from './NativeFieldCaptions.js';
 import { NativeToggleRows } from './NativeToggleRows.js';
 import { NativeBooleanSegments } from './NativeBooleanSegments.js';
 import { NativeAdvancedDisclosure } from './NativeAdvancedDisclosure.js';
@@ -34,6 +35,7 @@ export class NativeFieldAppearance {
   readonly #adapter: NativeCardAdapter;
   readonly #titlebars = new NativeCardTitlebar();
   readonly #labels = new NativeLabelPresentation();
+  readonly #captions = new NativeFieldCaptions();
   readonly #toggleRows = new NativeToggleRows(createBooleanCheckbox);
   readonly #booleanSegments = new NativeBooleanSegments(createBooleanSegments);
   readonly #advanced = new NativeAdvancedDisclosure();
@@ -77,9 +79,12 @@ export class NativeFieldAppearance {
         seedInputs,
       );
       this.#seeds.reconcile(root, card.seedFields);
+      this.#labels.reconcile(root, []);
+      this.#captions.release(root);
       return;
     }
-    this.#labels.reconcile(root, card.labelElements);
+    this.#labels.reconcile(root, presentedCardLabels(root, card, this.kind));
+    this.#captions.reconcile(root);
     if (this.kind === 'card')
       this.#titlebars.reconcile(root, card.header, card.collapsed, card.canCollapse);
     this.#toggleRows.reconcile(root);
@@ -94,6 +99,7 @@ export class NativeFieldAppearance {
     this.#adapter.clear();
     this.#titlebars.clear();
     this.#labels.clear();
+    this.#captions.clear();
     this.#toggleRows.clear();
     this.#booleanSegments.clear();
     this.#advanced.clear();

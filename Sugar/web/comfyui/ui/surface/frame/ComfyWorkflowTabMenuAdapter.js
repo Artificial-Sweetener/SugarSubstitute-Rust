@@ -67,11 +67,18 @@ export class ComfyWorkflowTabMenuAdapter {
                 const list = findVueComponent(menu, comfyVueComponent.workflowActionsList) ??
                     findVueComponent(menu, comfyVueComponent.menuItems);
                 const props = list == null ? {} : mountedVueProps(list);
-                const content = findVueComponent(menu, comfyVueComponent.contextMenuContent);
-                const element = content ? resolveVueElement(content) : null;
-                const nativeSurface = element?.getAttribute('role') === 'menu'
-                    ? element
-                    : (element?.querySelector('[role="menu"]') ?? null);
+                // Comfy 1.61 wraps Reka's menu content in a teleporting component of the same name; the
+                // surface is the first of them that draws the menu.
+                let nativeSurface = null;
+                for (const content of findVueComponents(menu, comfyVueComponent.contextMenuContent)) {
+                    const element = resolveVueElement(content);
+                    nativeSurface =
+                        element?.getAttribute('role') === 'menu'
+                            ? element
+                            : (element?.querySelector('[role="menu"]') ?? null);
+                    if (nativeSurface)
+                        break;
+                }
                 if (Array.isArray(props.items) && nativeSurface) {
                     if (!tab.isConnected)
                         throw new Error('Comfy workflow tab was replaced; reopen its menu.');

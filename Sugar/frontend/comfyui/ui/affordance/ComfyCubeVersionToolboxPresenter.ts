@@ -103,7 +103,8 @@ export class ComfyCubeVersionToolboxPresenter {
     tags.setAttribute('aria-hidden', 'true');
     const chevron = this.#document.createElement('i');
     const hostChevron = this.#document.querySelector<HTMLElement>(
-      '[data-testid="color-picker-button"] > div > i:last-child',
+      // The colour button carries its own test id until Comfy 1.61; its current-colour icon in both.
+      '[data-testid="color-picker-button"] > div > i:last-child,[data-testid="color-picker-current-color"] ~ i:last-child',
     );
     chevron.className = hostChevron?.className || 'icon-[lucide--chevron-down]';
     if (hostChevron?.style.cssText) chevron.style.cssText = hostChevron.style.cssText;

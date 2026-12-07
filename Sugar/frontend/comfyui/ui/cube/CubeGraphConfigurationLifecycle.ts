@@ -16,7 +16,6 @@
 /** Own host graph configuration lifecycle orchestration. */
 
 import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
-import type { ComfyApp } from '/scripts/app.js';
 import type { SugarCubesUI } from '../SugarCubesUI.js';
 import type { CubeHostFeedback } from '../core/CubeHostFeedback.js';
 import type { OverlayManager } from '../overlays/OverlayManager.js';
@@ -72,7 +71,10 @@ export class CubeGraphConfigurationLifecycle {
   }
 
   /** Restore Cube state after Comfy finishes configuring the active graph. */
-  afterConfigureGraph(missingNodeTypes: unknown[], comfyApp: ComfyApp): void {
+  afterConfigureGraph(
+    missingNodeTypes: unknown[],
+    comfyApp: Pick<ComfyApplication, 'graph'>,
+  ): void {
     const options = this.options;
     // Retained prompts may present their editor again once the configuration window closes.
     options.promptEditors.afterConfigureGraph();

@@ -25,7 +25,13 @@ export function gimpComboCss(): string {
   const field = `${layout}:has([data-sc-style-combo-frame]:not([data-sc-model-native]))`;
   const frame = `${root} [data-sc-style-combo-frame]`;
   const arrow = `${frame} > :is(button[aria-hidden="true"],.sc-model-field-arrow)`;
+  // A field framing its own label already is GTK's labelled combo: it spans the row in place of
+  // the caption beside it.
+  const framedRow = `${root} [data-sc-style-layout]:has(> [data-sc-style-value] [data-sc-style-combo-layout][data-sc-style-inline-frame])`;
   return `
+    ${framedRow} > [data-sc-field-caption] { display:none; }
+    ${framedRow} > [data-sc-style-value] { grid-column:2 / -1; flex:1 1 auto; max-width:none; margin-inline-start:0; }
+    ${field} > [data-sc-style-inline-label] { display:block; }
     ${frame} { display:flex; align-items:center; }
     ${field}, ${frame} { box-sizing:border-box; height:${CONTROL_HEIGHT}; min-height:${CONTROL_HEIGHT}; border:1px solid var(--sc-gimp-edgeBorder); border-radius:5px; background:var(--sc-gimp-widget); color:var(--sc-gimp-foreground); box-shadow:inset 0 1px var(--sc-gimp-combo-highlight); font:12px/18px var(--sc-font-family); }
     ${field} { gap:6px; padding:0 0 0 6px; }

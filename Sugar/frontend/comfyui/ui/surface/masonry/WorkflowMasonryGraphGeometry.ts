@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure identified graph cards without discovering nodes or changing canonical geometry. */
 import { COMFY_GRAPH_CANVAS, closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
+import { isGraphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import {
   comfyCardNodeId,
@@ -101,13 +102,19 @@ export function workflowMasonryGraphCards(
   return cards;
 }
 
-/** Identify host graph layers shared by visual transitions and resting interaction suppression. */
+/**
+ * Identify host graph layers shared by visual transitions and resting interaction suppression.
+ *
+ * The application chrome layer that holds Comfy's tabs, sidebar, menu and panels is an isolated
+ * sibling of the graph layers on some hosts; it is never one of them.
+ */
 export function workflowMasonryGraphLayers(container: HTMLElement): HTMLElement[] {
   const root = closestComfyGraphContainer(container) ?? container;
   return [...root.children].filter(
     (element): element is HTMLElement =>
       element instanceof HTMLElement &&
-      element.matches(`${COMFY_GRAPH_CANVAS}, .ph-no-capture, .isolate`),
+      element.matches(`${COMFY_GRAPH_CANVAS}, .ph-no-capture, .isolate`) &&
+      !isGraphChromeLayer(element),
   );
 }
 

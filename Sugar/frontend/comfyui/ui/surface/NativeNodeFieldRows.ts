@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve canonical native widget rows through their own mounted Vue boundary. */
-import { mountedVueComponent, mountedVueProps } from './ComfyMountedComponent.js';
+import { mountedVueComponent } from './ComfyMountedComponent.js';
 import { comfyProjectedWidget } from './ComfyProjectedWidget.js';
 import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
@@ -23,6 +23,7 @@ import {
   ComfyNodeVNodeIndex,
   findVueComponents,
   mountedComponentSubtree,
+  resolveVueComponentElement,
   vueTreeElement,
 } from './ComfyVueTree.js';
 import { NATIVE_FIELD_COMPONENTS } from './appearance/NativeFieldPresentation.js';
@@ -50,13 +51,9 @@ export function nativeNodeFieldRows(
         ...NATIVE_FIELD_COMPONENTS,
         comfyVueComponent.widgetToggle,
       ])) {
-        const instance = mountedVueComponent(child),
-          props = mountedVueProps(instance),
-          widget = comfyProjectedWidget(props),
-          subtree = mountedComponentSubtree(instance);
-        if (!(vueTreeElement(subtree) instanceof HTMLElement) || typeof widget.name !== 'string')
-          continue;
-        const element = vueTreeElement(subtree) as HTMLElement;
+        const widget = comfyProjectedWidget(mountedVueComponent(child)),
+          element = resolveVueComponentElement(child);
+        if (!element || typeof widget.name !== 'string') continue;
         // A newer host groups rows into sections inside the list; the field's row is its own
         // nearest row, and the list's direct child where the host draws no such row.
         let row = element.closest<HTMLElement>(COMFY_CARD_FIELDS.row) ?? element;

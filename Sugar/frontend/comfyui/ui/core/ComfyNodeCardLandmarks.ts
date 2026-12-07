@@ -43,18 +43,69 @@ export const COMFY_IDENTIFIED_NODE_CARD = `${COMFY_NODE_CARD}${COMFY_NODE_ID_SEL
 export const COMFY_NODE_HEADER = '[data-testid^="node-header-"]';
 /** Address the title inside the current native header. */
 export const COMFY_NODE_TITLE = '[data-testid="node-title"]';
+/**
+ * The resting title text: a span inside the editable text wrapper, or the editable text span
+ * itself on a host that renders no wrapper. The input shown while editing is neither.
+ */
+export const COMFY_NODE_TITLE_TEXT = `${COMFY_NODE_TITLE} :is(.editable-text > span, span.editable-text)`;
 
 const innerWrapper = 'node-inner-wrapper';
 
 /** Match the native card body, inner border and field labels within each consumer's own root. */
 export const COMFY_CARD_FIELDS = Object.freeze({
   label: '[data-testid="widget-layout-field-label"]',
+  /** A label Comfy renders inside the field's own frame, beside its value. */
+  inlineLabel: '[data-part="widget-label"]',
   list: '[data-testid="node-widgets"]',
+  /** A field list holding a field that grows to fill the card. */
+  expandingList: '[data-expands="true"]',
   row: '[data-testid="node-widget"]',
   body: '[data-testid^="node-body-"]',
   innerWrapper: `[data-testid="${innerWrapper}"]`,
   innerWrapperPrefix: `[data-testid^="${innerWrapper}"]`,
 } as const);
+
+/** The layer a newer host wraps a card's frame, chin and resize handles in. */
+export const COMFY_CARD_FRAME_LAYER = `:has(> ${COMFY_CARD_FIELDS.innerWrapper})`;
+
+/**
+ * The steps from a card to the element holding its frame and chin as direct children: none, or
+ * the frame layer a newer host puts between them, the only child of a card that holds a frame.
+ * Each step stays a plain compound so it also reads inside `:has()`.
+ */
+export const COMFY_CARD_FRAME_PATHS = Object.freeze(['', '* > '] as const);
+
+/**
+ * A card's chin: the element right after its frame. It holds the card's footer actions, or is
+ * itself the one footer action on a newer host.
+ */
+export const COMFY_CARD_CHIN = `${COMFY_CARD_FIELDS.innerWrapper} + *`;
+
+/** The chin holding or forming one footer action, never a frame layer around the whole card. */
+export function comfyCardChinOf(action: Element): HTMLElement | null {
+  return action.closest<HTMLElement>(COMFY_CARD_CHIN);
+}
+
+/** Select `part` beside the frame and chin of the cards `card` selects, in every host form. */
+export function comfyCardFramePart(card: string, part: string): string {
+  return COMFY_CARD_FRAME_PATHS.map((path) => `${card} > ${path}${part}`).join(', ');
+}
+
+/** A number field whose own frame holds its label, steppers and value. */
+export const COMFY_NUMBER_FIELD = '[data-part="widget-number"]';
+
+/** A field's own step button, beside a number's value or a choice's options. */
+export const COMFY_FIELD_STEPPER = '[data-part="widget-stepper"]';
+
+/** A corner resize handle of a native card, directly in the card or in its inner wrapper. */
+export const COMFY_CARD_RESIZE_HANDLE = '[role="button"][data-corner]';
+
+/** The resize handles that belong to `card` itself; a nested card's handles are its own. */
+export function comfyCardResizeHandles(card: HTMLElement): HTMLElement[] {
+  return [...card.querySelectorAll<HTMLElement>(COMFY_CARD_RESIZE_HANDLE)].filter(
+    (handle) => handle.closest(COMFY_NODE_CARD) === card,
+  );
+}
 
 /** Locate native card actions within the header, footer or projected card chosen by the caller. */
 export const COMFY_CARD_ACTIONS = Object.freeze({

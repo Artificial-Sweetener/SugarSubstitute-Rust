@@ -426,17 +426,28 @@ test('refreshing installed combo definitions preserves bilinear and offers the r
 }, info) => {
   await waitForWorkflowRestore(page);
   await setting(page, 'Comfy.VueNodes.Enabled', true);
+  // The server first answers without lanczos, the way an installed definition changes; each host
+  // reads the definitions it refreshes from the server, whichever of its own methods asks.
+  const definitions = '**/object_info';
+  await page.route(definitions, async (route) => {
+    type InputSpec = [string | string[], { options?: string[] }?];
+    const response = await route.fetch();
+    const defs = (await response.json()) as Record<
+      string,
+      { input: { required: Record<string, InputSpec> } }
+    >;
+    const spec = defs.ImageScale!.input.required.upscale_method!;
+    if (Array.isArray(spec[0])) spec[0] = spec[0].filter((n) => n !== 'lanczos');
+    else if (spec[1]?.options) spec[1].options = spec[1].options.filter((n) => n !== 'lanczos');
+    await route.fulfill({ response, json: defs });
+  });
   const s = await page.evaluateHandle(async () => {
     const { app } = await import('/scripts/app.js');
-    type InputSpec = [string | string[], { options?: string[] }?];
     const h = app as unknown as {
       loadGraphData(x: unknown): Promise<void>;
       graph: { add(n: unknown): void };
       canvas: { centerOnNode(n: unknown): void };
-      refreshComboInNodes(): Promise<void>;
-      getNodeDefs(
-        ...args: unknown[]
-      ): Promise<Record<string, { input: { required: Record<string, InputSpec> } }>>;
+      refreshComboInNodes(): Promise<unknown>;
     };
     await h.loadGraphData({ version: 0.4, nodes: [], groups: [], links: [], extra: {} });
     const n = window.LiteGraph!.createNode('ImageScale')!;
@@ -444,20 +455,7 @@ test('refreshing installed combo definitions preserves bilinear and offers the r
     h.canvas.centerOnNode(n);
     const w = n.widgets!.find((w) => w.name === 'upscale_method')!;
     w.value = 'bilinear';
-    const get = h.getNodeDefs;
-    h.getNodeDefs = async function (...args) {
-      const defs = await get.apply(this, args);
-      const def = structuredClone(defs.ImageScale!);
-      const spec = def.input.required.upscale_method!;
-      if (Array.isArray(spec[0])) spec[0] = spec[0].filter((n) => n !== 'lanczos');
-      else if (spec[1]?.options) spec[1].options = spec[1].options.filter((n) => n !== 'lanczos');
-      return { ...defs, ImageScale: def };
-    };
-    try {
-      await h.refreshComboInNodes();
-    } finally {
-      h.getNodeDefs = get;
-    }
+    await h.refreshComboInNodes();
     const events: string[] = [];
     for (const kind of ['prepare', 'change'])
       document.addEventListener('sugarcubes-native-node-card-' + kind, (e) => {
@@ -470,6 +468,7 @@ test('refreshing installed combo definitions preserves bilinear and offers the r
     });
     return { read, refresh: () => h.refreshComboInNodes(), events };
   });
+  await page.unroute(definitions);
   const before = await s.evaluate((s) => s.read());
   await s.evaluate((s) => s.refresh());
   const after = await s.evaluate((s) => s.read());

@@ -22,8 +22,6 @@
     "host member appRef?.canvas",
     "host member appRef?.clean",
     "host member appRef?.graph",
-    "host member workflowWorkspace.canvas.afterConfigureGraph",
-    "host member workflowWorkspace.canvas.beforeConfigureGraph",
     "host member workflowWorkspace.canvas.diagnostics",
     "host member workflowWorkspace.canvas.reveal",
     "host module export /scripts/api.js#api",
@@ -34,6 +32,7 @@
     "registered extension field SugarCubes.UI.name",
     "registered extension hook SugarCubes.UI.addCustomNodeDefs",
     "registered extension hook SugarCubes.UI.afterConfigureGraph",
+    "registered extension hook SugarCubes.UI.afterLoadGraph",
     "registered extension hook SugarCubes.UI.beforeConfigureGraph",
     "registered extension hook SugarCubes.UI.beforeRegisterVueAppNodeDefs",
     "registered extension hook SugarCubes.UI.getCanvasMenuItems",
@@ -66,17 +65,14 @@
     "DOM lookup \".p-menu-submenu-label\"",
     "DOM lookup \"[data-testid=\\\"subgraph-breadcrumb-back\\\"]\"",
     "DOM lookup \"[data-testid=\\\"subgraph-editor-toggle\\\"]\"",
-    "DOM lookup '.pi-pencil'",
-    "DOM lookup '.pi-search'",
-    "DOM lookup '.pi-trash'",
     "DOM lookup comfyBreadcrumb.item(graphId)",
     "DOM lookup comfyBreadcrumb.item(readGraphId(nativeNodeSubgraph(context.node)))",
     "DOM lookup comfyBreadcrumb.menu(graphId)",
+    "DOM lookup comfyMenuActionIcons.clear",
+    "DOM lookup comfyMenuActionIcons.rename",
+    "DOM lookup comfyMenuActionIcons.search",
     "DOM lookup iconSelector",
     "DOM probe .p-menu-submenu-label",
-    "DOM probe .pi-pencil",
-    "DOM probe .pi-search",
-    "DOM probe .pi-trash",
     "DOM probe [data-testid=\"subgraph-breadcrumb-back\"]",
     "DOM probe [data-testid=\"subgraph-editor-toggle\"]",
     "dynamic member id",
@@ -122,6 +118,7 @@
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts": [
     "DOM lookup \"[data-testid=\\\"selection-toolbox\\\"]\"",
+    "DOM lookup \"i[class~=\\\"icon-[lucide--expand]\\\"], i[class~=\\\"icon-[lucide--shrink]\\\"], i[class~=\\\"icon-[lucide--info]\\\"]\"",
     "DOM lookup 'button'",
     "DOM lookup 'i[class*=\"lucide--book-open\"]'",
     "DOM lookup 'i[class*=\"lucide--settings-2\"]'",
@@ -132,6 +129,8 @@
     "DOM probe button",
     "DOM probe i[class*=\"lucide--book-open\"]",
     "DOM probe i[class*=\"lucide--settings-2\"]",
+    "DOM probe i[class~=\"icon-[lucide--expand]\"], i[class~=\"icon-[lucide--shrink]\"], i[class~=\"icon-[lucide--info]\"]",
+    "DOM selector declaration i[class~=\"icon-[lucide--expand]\"], i[class~=\"icon-[lucide--shrink]\"], i[class~=\"icon-[lucide--info]\"]",
     "dynamic member cube_id",
     "dynamic member cube_version",
     "host selector or token [data-testid=\"convert-to-subgraph-button\"]",
@@ -139,12 +138,14 @@
     "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelector(\"i[class*=\\\"lucide--book-open\\\"]\")",
     "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelector(\"i[class*=\\\"lucide--settings-2\\\"]\")",
     "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelectorAll(\"[data-testid=\\\"convert-to-subgraph-button\\\"]\")",
-    "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelectorAll(\"[data-testid=\\\"info-button\\\"]\")"
+    "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelectorAll(\"[data-testid=\\\"info-button\\\"]\")",
+    "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelectorAll(\"i[class~=\\\"icon-[lucide--expand]\\\"], i[class~=\\\"icon-[lucide--shrink]\\\"], i[class~=\\\"icon-[lucide--info]\\\"]\")"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeVersionToolboxPresenter.ts": [
-    "DOM lookup '[data-testid=\"color-picker-button\"] > div > i:last-child'",
-    "DOM probe [data-testid=\"color-picker-button\"] > div > i:last-child",
-    "host selector or token [data-testid=\"color-picker-button\"]"
+    "DOM lookup '[data-testid=\"color-picker-button\"] > div > i:last-child,[data-testid=\"color-picker-current-color\"] ~ i:last-child'",
+    "DOM probe [data-testid=\"color-picker-button\"] > div > i:last-child,[data-testid=\"color-picker-current-color\"] ~ i:last-child",
+    "host selector or token [data-testid=\"color-picker-button\"]",
+    "host selector or token [data-testid=\"color-picker-current-color\"]"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts": [
     "DOM lookup '[role=\"menu\"][data-reka-menu-content][data-state=\"open\"]'",
@@ -436,20 +437,28 @@
     "host selector or token .p-tieredmenu-item-content"
   ],
   "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts": [
+    "DOM lookup \".lg-node\"",
     "DOM lookup \"[data-node-id]\"",
     "DOM lookup \"[data-testid^=\\\"node-header-\\\"]\"",
+    "DOM lookup \"[role=\\\"button\\\"][data-corner]\"",
+    "DOM lookup COMFY_CARD_CHIN",
+    "DOM probe .lg-node",
     "DOM probe [data-node-id]",
     "DOM probe [data-testid^=\"node-header-\"]",
+    "DOM probe [role=\"button\"][data-corner]",
     "DOM selector declaration .lg-node",
     "DOM selector declaration .lg-node-header",
     "DOM selector declaration .lg-node[data-node-id]",
     "DOM selector declaration :is(.border-node-component-outline,.border-foreground)",
     "DOM selector declaration :is(.outline-node-component-outline,.outline-foreground)",
+    "DOM selector declaration [data-expands=\"true\"]",
     "DOM selector declaration [data-node-id]",
+    "DOM selector declaration [data-part=\"widget-label\"]",
     "DOM selector declaration [data-testid=\"advanced-inputs-button\"]",
     "DOM selector declaration [data-testid=\"node-collapse-button\"]",
     "DOM selector declaration [data-testid=\"node-inner-wrapper\"]",
     "DOM selector declaration [data-testid=\"node-title\"]",
+    "DOM selector declaration [data-testid=\"node-title\"] :is(.editable-text > span, span.editable-text)",
     "DOM selector declaration [data-testid=\"node-widget\"]",
     "DOM selector declaration [data-testid=\"node-widgets\"]",
     "DOM selector declaration [data-testid=\"subgraph-enter-button\"]",
@@ -459,6 +468,7 @@
     "DOM selector declaration [data-testid^=\"node-header-\"]",
     "DOM selector declaration [data-testid^=\"node-inner-wrapper\"]",
     "DOM selector declaration [data-widgets-grid-node-id]",
+    "DOM selector declaration [role=\"button\"][data-corner]",
     "host card dataset nodeId",
     "host control landmark value-control",
     "host node landmark advanced-inputs-button",
@@ -487,7 +497,8 @@
     "host selector or token [data-testid=\"value-control\"]",
     "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "host selector or token [data-testid^=\"node-body-\"]",
-    "host selector or token [data-testid^=\"node-header-\"]"
+    "host selector or token [data-testid^=\"node-header-\"]",
+    "native selector consumer [data-testid=\"node-inner-wrapper\"]"
   ],
   "frontend/comfyui/ui/core/ComfyPaletteLandmarks.ts": [
     "DOM selector declaration .light-theme",
@@ -567,6 +578,7 @@
     "CSS custom property --border-subtle",
     "CSS custom property --card",
     "CSS custom property --color-bypass",
+    "CSS custom property --color-secondary",
     "CSS custom property --comfy-font-family",
     "CSS custom property --comfy-input-bg",
     "CSS custom property --comfy-menu-bg",
@@ -860,17 +872,18 @@
   "frontend/comfyui/ui/core/ComfyVueSlotElements.ts": [
     "DOM lookup \".lg-slot\"",
     "DOM lookup \".lg-slot, [data-testid=\\\"slot-connection-dot\\\"], [data-node-id][data-slot-index], [data-slot-index]\"",
-    "DOM lookup \".text-node-component-slot-text, .editable-text > :not(input)\"",
+    "DOM lookup \".text-node-component-slot-text, .editable-text > :not(input), [data-part=\\\"slot-label\\\"]:not(input, :has(input))\"",
     "DOM lookup '.lg-slot--input'",
     "DOM lookup '.lg-slot--output'",
     "DOM probe .lg-slot",
     "DOM probe .lg-slot, [data-testid=\"slot-connection-dot\"], [data-node-id][data-slot-index], [data-slot-index]",
     "DOM probe .lg-slot--input",
     "DOM probe .lg-slot--output",
-    "DOM probe .text-node-component-slot-text, .editable-text > :not(input)",
+    "DOM probe .text-node-component-slot-text, .editable-text > :not(input), [data-part=\"slot-label\"]:not(input, :has(input))",
     "DOM selector declaration .lg-slot",
     "DOM selector declaration .lg-slot, [data-testid=\"slot-connection-dot\"], [data-node-id][data-slot-index], [data-slot-index]",
-    "DOM selector declaration .text-node-component-slot-text, .editable-text > :not(input)",
+    "DOM selector declaration .text-node-component-slot-text, .editable-text > :not(input), [data-part=\"slot-label\"]:not(input, :has(input))",
+    "DOM selector declaration [data-slot-key]",
     "DOM selector declaration [data-testid=\"slot-connection-dot\"]",
     "host Vue socket element data-slot-index",
     "host Vue socket element lg-slot",
@@ -887,15 +900,19 @@
     "host wheel capture dataset captureWheel"
   ],
   "frontend/comfyui/ui/core/ComfyWidgetSelect.ts": [
+    "DOM lookup \"[data-testid=\\\"widget-select-default-overlay\\\"]\"",
     "DOM lookup COMFY_SELECT_TRIGGER",
     "DOM lookup COMFY_WHEEL_SELECTOR",
+    "DOM probe [data-testid=\"widget-select-default-overlay\"]",
     "DOM selector declaration .p-autocomplete-overlay",
     "DOM selector declaration .p-select-overlay",
+    "DOM selector declaration [data-testid=\"widget-select-default-overlay\"]",
     "host native select trigger widget-select-default-trigger",
     "host select popup landmark p-autocomplete-overlay",
     "host select popup landmark p-select-overlay",
     "host selector or token .p-autocomplete-overlay",
-    "host selector or token .p-select-overlay"
+    "host selector or token .p-select-overlay",
+    "host selector or token [data-testid=\"widget-select-default-overlay\"]"
   ],
   "frontend/comfyui/ui/core/ComfyWorkflowStore.ts": [
     "host open workflows openWorkflows",
@@ -1087,14 +1104,17 @@
     "typed host member ComfyApplication.graph"
   ],
   "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts": [
-    "frontend type import /scripts/app.js",
     "host member comfyApp.graph",
     "host member options.app?.graph",
-    "typed host member ComfyApp.graph",
     "typed host member ComfyApplication.graph"
   ],
   "frontend/comfyui/ui/cube/CubeSerializedDocumentReconciler.ts": [
     "dynamic member sugarcubes_document"
+  ],
+  "frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts": [
+    "host member app.graph",
+    "host member owners.canvas.afterConfigureGraph",
+    "host member owners.canvas.beforeConfigureGraph"
   ],
   "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts": [
     "host member graph.add",
@@ -2669,6 +2689,7 @@
     "native CSS consumer --comfy-input-bg",
     "native CSS consumer --fg-color",
     "native CSS consumer --interface-stroke",
+    "native selector consumer [data-part=\"widget-label\"]",
     "native selector consumer [data-testid=\"node-collapse-button\"]",
     "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "product CSS custom property --sc-card-fill",
@@ -2707,6 +2728,7 @@
     "native CSS consumer --radius-lg",
     "native CSS consumer --radius-md",
     "native CSS consumer --text-xs",
+    "native selector consumer [data-part=\"widget-label\"]",
     "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "product CSS custom property --sc-link-font",
     "product CSS custom property --sc-link-preferred-width",
@@ -3072,10 +3094,20 @@
   ],
   "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts": [
     "DOM lookup \".lg-node[data-sugarcube-node=\\\"true\\\"]\"",
+    "DOM lookup \".lg-node[data-sugarcube-node=\\\"true\\\"], .lg-node:is([data-sc-style-node], [data-sc-measured-sockets])\"",
+    "DOM lookup \"[data-slot-key]\"",
     "DOM probe .lg-node[data-sugarcube-node=\"true\"]",
+    "DOM probe .lg-node[data-sugarcube-node=\"true\"], .lg-node:is([data-sc-style-node], [data-sc-measured-sockets])",
+    "DOM probe [data-slot-key]",
     "DOM selector declaration .lg-node[data-sugarcube-node=\"true\"]",
+    "DOM selector declaration .lg-node[data-sugarcube-node=\"true\"], .lg-node:is([data-sc-style-node], [data-sc-measured-sockets])",
+    "bundle discovery '.sugarcubes-cube-face__node-card, .sugarcubes-workflow-masonry'",
+    "bundle discovery 'data-sc-measured-sockets'",
     "bundle discovery 'sugarcubesSyncSlotOffsets'",
-    "bundle discovery 'syncSlotOffsets'"
+    "bundle discovery 'syncSlotOffsets'",
+    "bundle discovery /\\bderivedSlotAnchorOf\\s*\\([\\w$]+(?:\\s*,\\s*[\\w$]+){3}\\s*\\)\\s*\\{/",
+    "host member LiteGraph.NODE_TITLE_HEIGHT",
+    "typed host member LiteGraphHost.NODE_TITLE_HEIGHT"
   ],
   "frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts": [
     "host canvas graph transition openSubgraph",
@@ -3139,11 +3171,9 @@
     "DOM lookup \"[data-widgets-grid-node-id]\"",
     "DOM lookup '*'",
     "DOM lookup ':scope > .isolate.-z-1.-mt-5'",
-    "DOM lookup ':scope > [role=\"button\"]'",
     "DOM probe *",
     "DOM probe .lg-node",
     "DOM probe :scope > .isolate.-z-1.-mt-5",
-    "DOM probe :scope > [role=\"button\"]",
     "DOM probe [data-testid=\"subgraph-enter-button\"]",
     "DOM probe [data-testid^=\"node-body-\"]",
     "DOM probe [data-widgets-grid-node-id]",
@@ -3215,6 +3245,28 @@
     "DOM lookup `[${FOCUS_KEY_ATTRIBUTE}=\"defaultAlias\"]`",
     "DOM probe [data-sugarcubes-focus-key=\"customTargetModel\"]",
     "DOM probe [data-sugarcubes-focus-key=\"defaultAlias\"]"
+  ],
+  "frontend/comfyui/ui/surface/CubeEditorMetadataStyles.ts": [
+    "native CSS consumer --border-color",
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --p-border-radius-md",
+    "native CSS consumer --p-border-radius-sm",
+    "native CSS consumer --p-content-background",
+    "native CSS consumer --p-content-hover-background",
+    "native CSS consumer --p-inputtext-background",
+    "native CSS consumer --p-inputtext-border-color",
+    "native CSS consumer --p-inputtext-color",
+    "native CSS consumer --p-primary-color",
+    "native CSS consumer --p-primary-contrast-color",
+    "native CSS consumer --p-red-300",
+    "native CSS consumer --p-red-400",
+    "native CSS consumer --p-text-color",
+    "native CSS consumer --p-text-muted-color",
+    "native CSS consumer --shadow-lg",
+    "native CSS consumer --shadow-xl",
+    "product CSS custom property --sugarcubes-cube-editor-metadata-left",
+    "product CSS custom property --sugarcubes-cube-editor-metadata-top"
   ],
   "frontend/comfyui/ui/surface/CubeEditorNavigationPresenter.ts": [
     "host member graph.id"
@@ -3303,36 +3355,18 @@
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": [
     "host selector or token .lg-node-slots",
     "native CSS consumer --bg-color",
-    "native CSS consumer --border-color",
     "native CSS consumer --comfy-menu-bg",
     "native CSS consumer --component-node-background",
     "native CSS consumer --fg-color",
     "native CSS consumer --min-node-width",
     "native CSS consumer --node-height",
     "native CSS consumer --node-width",
-    "native CSS consumer --p-border-radius-md",
-    "native CSS consumer --p-border-radius-sm",
-    "native CSS consumer --p-content-background",
-    "native CSS consumer --p-content-hover-background",
-    "native CSS consumer --p-inputtext-background",
-    "native CSS consumer --p-inputtext-border-color",
-    "native CSS consumer --p-inputtext-color",
     "native CSS consumer --p-orange-400",
-    "native CSS consumer --p-primary-color",
-    "native CSS consumer --p-primary-contrast-color",
-    "native CSS consumer --p-red-300",
-    "native CSS consumer --p-red-400",
-    "native CSS consumer --p-text-color",
-    "native CSS consumer --p-text-muted-color",
-    "native CSS consumer --shadow-lg",
-    "native CSS consumer --shadow-xl",
     "native selector consumer [data-testid=\"node-inner-wrapper\"]",
     "native selector consumer [data-testid=\"subgraph-enter-button\"]",
     "native selector consumer [data-testid^=\"node-inner-wrapper\"]",
     "product CSS custom property --sugarcube-boundary-position",
     "product CSS custom property --sugarcubes-cube-backdrop",
-    "product CSS custom property --sugarcubes-cube-editor-metadata-left",
-    "product CSS custom property --sugarcubes-cube-editor-metadata-top",
     "product CSS custom property --sugarcubes-cube-input-gutter-width",
     "product CSS custom property --sugarcubes-cube-masonry-footer-inset",
     "product CSS custom property --sugarcubes-cube-masonry-header-inset",
@@ -3600,11 +3634,11 @@
     "DOM probe [role=\"combobox\"], .sc-model-field-arrow, button[aria-hidden=\"true\"]"
   ],
   "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts": [
-    "DOM lookup ':scope > .pointer-events-none.absolute.size-full'",
+    "DOM lookup ':scope > .pointer-events-none.absolute:is(.size-full, .inset-0)'",
     "DOM lookup '[data-testid=\"decrement\"], .p-inputnumber-decrement-button'",
     "DOM lookup '[data-testid=\"increment\"], .p-inputnumber-increment-button'",
     "DOM lookup 'input[role=\"spinbutton\"]'",
-    "DOM probe :scope > .pointer-events-none.absolute.size-full",
+    "DOM probe :scope > .pointer-events-none.absolute:is(.size-full, .inset-0)",
     "DOM probe [data-testid=\"decrement\"], .p-inputnumber-decrement-button",
     "DOM probe [data-testid=\"increment\"], .p-inputnumber-increment-button",
     "DOM probe input[role=\"spinbutton\"]",
@@ -3989,7 +4023,6 @@
     "product CSS custom property --sc-field-border-width",
     "product CSS custom property --sc-field-column",
     "product CSS custom property --sc-field-fill",
-    "product CSS custom property --sc-field-radius",
     "product CSS custom property --sc-field-row",
     "product CSS custom property --sc-field-span",
     "product CSS custom property --sc-font-family",
@@ -4032,19 +4065,19 @@
     "DOM lookup \".lg-slot\"",
     "DOM lookup \"[data-testid=\\\"advanced-inputs-button\\\"]\"",
     "DOM lookup \"[data-testid=\\\"node-collapse-button\\\"]\"",
+    "DOM lookup \"[data-testid=\\\"node-title\\\"] :is(.editable-text > span, span.editable-text)\"",
     "DOM lookup \"[data-testid=\\\"widget-layout-field-label\\\"]\"",
     "DOM lookup \"[data-testid^=\\\"node-body-\\\"]\"",
-    "DOM lookup '[aria-label]'",
     "DOM lookup 'input:not([type=\"checkbox\"]), textarea'",
-    "DOM lookup `${COMFY_NODE_TITLE} .editable-text > span`",
+    "DOM lookup `div[aria-label], ${COMFY_NUMBER_FIELD}`",
     "DOM probe .lg-node",
     "DOM probe .lg-slot",
-    "DOM probe [aria-label]",
     "DOM probe [data-testid=\"advanced-inputs-button\"]",
     "DOM probe [data-testid=\"node-collapse-button\"]",
-    "DOM probe [data-testid=\"node-title\"] .editable-text > span",
+    "DOM probe [data-testid=\"node-title\"] :is(.editable-text > span, span.editable-text)",
     "DOM probe [data-testid=\"widget-layout-field-label\"]",
     "DOM probe [data-testid^=\"node-body-\"]",
+    "DOM probe div[aria-label], [data-part=\"widget-number\"]",
     "DOM probe input:not([type=\"checkbox\"]), textarea",
     "host member nodeData.widgets",
     "native component consumer NodeFooter",
@@ -4089,10 +4122,19 @@
     "DOM probe [role=\"combobox\"]",
     "DOM selector declaration [role=\"combobox\"]"
   ],
+  "frontend/comfyui/ui/surface/appearance/NativeFieldCaptions.ts": [
+    "product CSS custom property --sc-field-caption-width"
+  ],
+  "frontend/comfyui/ui/surface/appearance/NativeFieldForm.ts": [
+    "DOM lookup `:scope > ${COMFY_CARD_FIELDS.inlineLabel}`",
+    "native selector consumer [data-part=\"widget-label\"]"
+  ],
   "frontend/comfyui/ui/surface/appearance/NativeFieldLayoutStyles.ts": [
     "native component consumer WidgetColorPicker",
     "native component consumer WidgetInputNumber",
-    "native component consumer WidgetToggleSwitch"
+    "native component consumer WidgetToggleSwitch",
+    "product CSS custom property --sc-field-gap",
+    "product CSS custom property --sc-field-socket-inset"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeFieldPresentation.ts": [
     "native component consumer WidgetColorPicker",
@@ -4103,6 +4145,13 @@
     "native component consumer WidgetSelect",
     "native component consumer WidgetTextarea",
     "native component consumer WidgetToggleSwitch"
+  ],
+  "frontend/comfyui/ui/surface/appearance/NativeFieldRowStyles.ts": [
+    "product CSS custom property --sc-control-bottom-stroke",
+    "product CSS custom property --sc-control-stroke",
+    "product CSS custom property --sc-field-border-width",
+    "product CSS custom property --sc-field-radius",
+    "product CSS custom property --sc-font-family"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts": [
     "DOM lookup '[data-testid=\"widget-select-default-search-input\"]'",
@@ -4115,6 +4164,15 @@
     "DOM lookup '[role=\"option\"][data-highlighted]'",
     "DOM probe [role=\"option\"][data-highlighted]",
     "product CSS custom property --sc-search-"
+  ],
+  "frontend/comfyui/ui/surface/appearance/NativeInlineFieldStyles.ts": [
+    "CSS custom property --node-widget-height",
+    "native CSS consumer --color-secondary",
+    "native CSS consumer --muted-foreground",
+    "native CSS consumer --radius-lg",
+    "native component consumer WidgetColorPicker",
+    "native selector consumer [data-expands=\"true\"]",
+    "product CSS custom property --sc-field-caption-width"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInteractionStyles.ts": [
     "native CSS consumer --tw-ring-color",
@@ -4246,7 +4304,6 @@
   "frontend/comfyui/ui/surface/appearance/OwnedControlAppearanceStyles.ts": [
     "native CSS consumer --fg-color",
     "native component consumer WidgetInputNumber",
-    "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/appearance/OwnedNumericSlider.ts": [

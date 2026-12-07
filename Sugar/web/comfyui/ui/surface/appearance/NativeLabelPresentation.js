@@ -13,12 +13,27 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Own projected-card display text without changing native Vue models or custom controls. */
+/** Own themed-card display text without changing native Vue models or custom controls. */
 import { formatDisplayLabel } from './DisplayLabels.js';
+/** The surface a card is projected into as a workspace card. */
+const PROJECTED_CARD = '.sugarcubes-cube-face__node-card';
+/**
+ * Choose the labels a themed card shows in display case. A workspace card shows every label so;
+ * a graph card its field captions, keeping the title as the user named it, since the title is
+ * edited in place there. A widget mounted outside a workspace card keeps its host labels.
+ */
+export function presentedCardLabels(root, card, kind) {
+    if (root.closest(PROJECTED_CARD))
+        return card.labelElements;
+    if (kind === 'widget')
+        return [];
+    const header = card.header;
+    return card.labelElements.filter((label) => !header?.contains(label));
+}
 /** Follow native text replacement and restore only text still owned by the theme. */
 export class NativeLabelPresentation {
     #cards = new Map();
-    /** Format projected-card labels and restore native text when a card returns to the graph. */
+    /** Format exactly the given labels of a card and restore native text on any it no longer gives. */
     reconcile(root, elements) {
         for (const [card, labels] of this.#cards) {
             if (!card.isConnected) {
@@ -26,7 +41,7 @@ export class NativeLabelPresentation {
                 this.#cards.delete(card);
             }
         }
-        if (!root.closest('.sugarcubes-cube-face__node-card')) {
+        if (!elements.length) {
             const labels = this.#cards.get(root);
             if (labels)
                 this.#restore(labels);

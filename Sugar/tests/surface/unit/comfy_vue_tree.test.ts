@@ -103,6 +103,28 @@ describe('Comfy Vue tree boundaries', () => {
       resolveVueComponentElement({ component: { subTree: { el: mounted } }, el: direct }),
     ).toBe(mounted);
   });
+  test('a component whose root is a fragment resolves to the first element of that fragment', () => {
+    // Comfy 1.61 roots its number field in a tooltip, whose slot output is a fragment.
+    const row = document.createElement('div');
+    const start = document.createTextNode('');
+    const comment = document.createComment('v-if');
+    const field = document.createElement('div');
+    const portal = document.createComment('teleport');
+    const end = document.createTextNode('');
+    row.append(start, comment, field, portal, end);
+    const fragment = { el: start, anchor: end };
+    const tooltip = { el: start, component: { subTree: fragment } };
+    const input = { el: start, component: { subTree: tooltip } };
+    expect(resolveVueComponentElement(input)).toBe(field);
+    expect(resolveVueElement(input)).toBe(field);
+    const empty = document.createElement('div');
+    const lone = document.createTextNode('');
+    const close = document.createTextNode('');
+    empty.append(lone, document.createComment('v-if'), close);
+    expect(
+      resolveVueElement({ el: lone, component: { subTree: { el: lone, anchor: close } } }),
+    ).toBeNull();
+  });
   test('development ancestry selects the nearest native node and terminates on a component cycle', () => {
     const root = document.createElement('div');
     const vnode = { type: { name: 'LGraphNode' } };

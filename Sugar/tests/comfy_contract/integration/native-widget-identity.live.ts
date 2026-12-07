@@ -142,24 +142,36 @@ test(
       const canvas = (
         app as unknown as { canvas: { emitBeforeChange?(): void; emitAfterChange?(): void } }
       ).canvas;
-      const e = es[0]!,
-        n = e.node,
-        donor = es[1]!.node;
+      const e = es[0]!;
+      type Field = (typeof e.node.widgets)[number];
+      const n = e.node as typeof e.node & {
+        removeWidget?(widget: Field): void;
+        addWidget(
+          type: unknown,
+          name: string,
+          value: number,
+          change: () => void,
+          options: unknown,
+        ): Field;
+      };
       const original = n.widgets,
         old = original.find((w) => w.name === 'width')!;
-      const replacement = donor.widgets.find((w) => w.name === 'width')!;
       canvas.emitBeforeChange?.();
-      // One node lists a widget: the donor gives it up before this node takes it.
-      donor.widgets = donor.widgets.filter((w) => w !== replacement);
       // The node gives up its own field the way the host removes one, so a host that registers
       // each field's value releases the old registration with it.
-      (n as unknown as { removeWidget?(widget: unknown): void }).removeWidget?.(old);
+      n.removeWidget?.(old);
+      // The node makes its replacement itself: a host that keeps each widget with the node that
+      // made it renders no widget taken from another node.
+      const replacement = n.addWidget(
+        (old as { type?: unknown }).type,
+        'width',
+        640,
+        () => undefined,
+        { ...old.options },
+      );
       const updated = n.widgets.filter((w) => w !== old && w !== replacement);
       updated.unshift(replacement);
       n.widgets = updated;
-      // A host that keeps values by node and name binds the borrowed widget to this node on
-      // assignment; the value is written once the widget is this node's.
-      replacement.value = 640;
       // The host records this change now, not while the field is being typed into.
       canvas.emitAfterChange?.();
       const current = n.widgets;

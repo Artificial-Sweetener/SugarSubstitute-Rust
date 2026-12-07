@@ -61,7 +61,7 @@ export function readComfyModelFields(root, snapshot, nodes = new ComfyNodeVNodeI
 function readField(vnode, root, classType, snapshot, projectedWidgets) {
     const component = mountedVueComponent(vnode);
     const props = mountedVueProps(component);
-    const widget = comfyProjectedWidget(props);
+    const widget = comfyProjectedWidget(component);
     const options = checkedComfyWidgetOptions(widget);
     const native = resolveVueComponentElement(vnode);
     const trigger = findComfySelectTrigger(native);

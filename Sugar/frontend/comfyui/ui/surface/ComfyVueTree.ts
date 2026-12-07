@@ -95,7 +95,35 @@ export function vueTreeElement(tree: UnknownRecord): unknown {
 }
 
 function nativeHtmlElement(tree: UnknownRecord): HTMLElement | null {
-  return vueTreeElement(tree) instanceof HTMLElement ? (vueTreeElement(tree) as HTMLElement) : null;
+  const element = vueTreeElement(tree);
+  if (element instanceof HTMLElement) return element;
+  return element instanceof Node ? fragmentElement(tree, element) : null;
+}
+
+/**
+ * Read the first element of a fragment root, such as a component whose root is a tooltip.
+ *
+ * Vue gives a fragment an empty text node as its element and a closing anchor; the fragment's
+ * own nodes lie between the two.
+ */
+function fragmentElement(tree: UnknownRecord, start: Node): HTMLElement | null {
+  const end = fragmentEnd(tree, start);
+  if (!end) return null;
+  for (let node = start.nextSibling; node && node !== end; node = node.nextSibling)
+    if (node instanceof HTMLElement) return node;
+  return null;
+}
+
+/** Follow component roots down to the fragment that owns this start anchor. */
+function fragmentEnd(tree: UnknownRecord, start: Node): Node | null {
+  const visited = new Set<object>();
+  for (let current: unknown = tree; isRecord(current) && !visited.has(current); ) {
+    visited.add(current);
+    if (current.el !== start) return null;
+    if (current.anchor instanceof Node) return current.anchor;
+    current = mountedVueComponent(current, null)?.subTree;
+  }
+  return null;
 }
 
 /** Read only the element rendered by the component's subtree. */

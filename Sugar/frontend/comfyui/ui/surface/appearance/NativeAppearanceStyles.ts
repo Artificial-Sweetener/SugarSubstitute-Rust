@@ -21,14 +21,16 @@ import {
   COMFY_NODE_HEADER,
   COMFY_NODE_TITLE,
   COMFY_NODE_OUTLINE,
+  comfyCardFramePart,
 } from '../../core/ComfyNodeCardLandmarks.js';
 
 import { nativeInteractionCss } from './NativeInteractionStyles.js';
 import { nodeChinCss } from './NodeChinStyles.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
 import { nativeNumericCss } from './NativeNumericStyles.js';
+import { nativeInlineFieldCss } from './NativeInlineFieldStyles.js';
 import { scrollbarCss } from './ScrollbarStyles.js';
-import { nativeFieldLayoutCss } from './NativeFieldLayoutStyles.js';
+import { nativeFieldRowCss } from './NativeFieldRowStyles.js';
 import {
   WORKFLOW_MASONRY_COLUMN_WIDTH,
   WORKFLOW_MASONRY_GAP,
@@ -110,18 +112,19 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
     [data-sc-style-node], [data-sc-style-surface], [data-sc-style-popup] {
       color:var(--sc-text);
     }
-    [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper},
+    ${comfyCardFramePart('[data-sc-style-node]', COMFY_CARD_FIELDS.innerWrapper)},
     [data-sc-style-node] > ${COMFY_NODE_OUTLINE} {
       border-radius:var(--sc-node-card-radius);
     }
-    [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper} {
+    ${comfyCardFramePart('[data-sc-style-node]', COMFY_CARD_FIELDS.innerWrapper)} {
       border:1px solid var(--sc-card-stroke);
     }
-    [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper}::before {
+    ${comfyCardFramePart('[data-sc-style-node]', `${COMFY_CARD_FIELDS.innerWrapper}::before`)} {
       border-radius:inherit;
     }
+    /* The title keeps the leading of Comfy's small card text, a ratio, where a host fixes its own. */
     [data-sc-style-node] ${COMFY_NODE_HEADER} {
-      font-family:var(--sc-font-family); font-size:14px; font-weight:400;
+      font-family:var(--sc-font-family); font-size:14px; font-weight:400; line-height:calc(1 / 0.75);
       height:49px; min-height:49px; padding:0 10px;
       display:flex; align-items:center; border-radius:var(--sc-node-card-radius) var(--sc-node-card-radius) 0 0;
     }
@@ -149,8 +152,9 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
     }
     .sugarcubes-cube-face__node-card [data-sc-style-node]:has([data-sc-style-row]) ${COMFY_NODE_HEADER}:not([data-sc-titlebar-collapsed="true"]) { border-bottom:0; }
     [data-sc-style-node] [data-sc-style-fields] { gap:0; }
+    /* A host that lays the body out itself sets its inset on the element. */
     [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-ports]:not([hidden])) {
-      padding-top:0; gap:0;
+      padding-top:0 !important; gap:0;
     }
     [data-sc-style-node] [data-sc-style-ports]:not([hidden]) {
       padding:8px 0; border-bottom:1px solid var(--sc-row-stroke);
@@ -159,9 +163,6 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
     html[data-sc-compact-masonry] [data-sc-style-node] [data-sc-style-row] {
       padding-top:4px; padding-bottom:4px;
     }
-    .sugarcubes-cube-face__node-card [data-sc-style-node] [data-sc-style-row] { padding-left:10px; padding-right:30px; }
-    .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-kind="multiline"],
-    .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-span="1"][data-sc-style-column="1"] { padding-right:10px; }
     [data-sc-style-node] [data-sc-style-row]:not([hidden]):not([style*="display: none"]) ~ [data-sc-style-row]:not([hidden]):not([style*="display: none"]) {
       border-top:1px solid var(--sc-row-stroke);
     }
@@ -170,22 +171,17 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
       gap:0; padding:0;
     }
     .sugarcubes-cube-face__node-card [data-sc-style-fields] > :not([data-sc-style-row]) { grid-column:1 / -1; }
+    ${nativeFieldRowCss()}
     .sugarcubes-cube-face__node-card [data-sc-style-row] {
-      display:grid; grid-template-columns:20px minmax(0,1fr);
       grid-row:var(--sc-field-row); grid-column:var(--sc-field-column) / span var(--sc-field-span);
-      min-width:0; border-top:1px solid var(--sc-row-stroke);
-      font-family:var(--sc-font-family); font-size:12px; gap:0;
+      border-top:1px solid var(--sc-row-stroke);
     }
+    .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-span="1"][data-sc-style-column="1"] { padding-right:10px; }
     .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-column="2"] { position:relative; }
     .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-column="2"]::before {
       content:''; position:absolute; left:0; top:50%; transform:translateY(-50%);
       width:1px; height:33px; background:var(--sc-row-stroke); pointer-events:none;
     }
-    .sugarcubes-cube-face__node-card [data-sc-style-row] > [data-sc-style-control], .sugarcubes-cube-face__node-card [data-sc-style-layout] {
-      min-width:0; width:100%; height:auto; min-height:33px;
-      grid-column:2;
-    }
-    ${nativeFieldLayoutCss('.sugarcubes-cube-face__node-card')}
     html [data-sc-style-combo-frame] {
       box-sizing:border-box; height:${CONTROL_HEIGHT}; min-height:${CONTROL_HEIGHT};
     }
@@ -194,23 +190,6 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
       color:var(--sc-text-muted);
     }
     [data-sc-style-combo-frame] > ${COMFY_SELECT_TRIGGER} { height:100%; }
-    .sugarcubes-cube-face__node-card [data-sc-style-row] [data-sc-style-control] input,
-    .sugarcubes-cube-face__node-card [data-sc-style-row] [data-sc-style-control] textarea,
-    .sugarcubes-cube-face__node-card [data-sc-style-row] [data-sc-style-control] button {
-      font-family:var(--sc-font-family); font-size:12px;
-    }
-    .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-kind="multiline"] {
-      display:block;
-    }
-    .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-kind="multiline"] > :first-child { display:none; }
-    .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-kind="multiline"] [data-sc-style-control] textarea {
-      border:var(--sc-field-border-width) solid var(--sc-control-stroke); border-bottom-color:var(--sc-control-bottom-stroke);
-      border-radius:var(--sc-field-radius);
-      min-height:33px; padding:6px 8px; line-height:19px;
-    }
-    .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-kind="multiline"] [data-sc-style-control] > :first-child {
-      display:none;
-    }
     [data-sc-style-surface] { font-family:var(--sc-font-family); }
     .sugarcubes-cube-face__node-card:has([data-sc-style-node]) {
       border-radius:var(--sc-node-card-radius); border:0; background:transparent;
@@ -254,6 +233,7 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
     [data-sc-inline-search-ghost][hidden] { display:none !important; }
     .sc-inline-search-ghost__typed { color:transparent; }
     ${nativeNumericCss()}
+    ${nativeInlineFieldCss()}
     ${fieldSurfaceCss()}
   `;
 }

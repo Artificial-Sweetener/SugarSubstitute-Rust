@@ -13,21 +13,33 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Resolve the installed Comfy runtime modules used by native Nodes 2.0. */
-/** Have Comfy measure a Cube card's sockets again with the function it measures its own with. */
+/** Keep the link ends of the cards SugarCubes restyles on the sockets those cards show. */
 import { COMFY_NODE_CARD, comfyCardNodeId } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_SLOT_KEY, readComfySlotKey } from '../core/ComfyVueSlotElements.js';
+import { isRecord } from '../types/common.js';
 import { discoverComfyFrontendModules, findComfyFrontendModuleNear, resolveComfyModuleReferences, } from './ComfyFrontendModuleGraph.js';
 import { comfyRootGraphId } from './ComfyNodeStateStore.js';
 const SLOT_OFFSETS_FUNCTION = 'syncSlotOffsets';
 const SLOT_OFFSETS_EXPORT = 'sugarcubesSyncSlotOffsets';
+/** The layout store method a host that places link ends from published slot anchors defines. */
+const DERIVED_ANCHORS_METHOD = /\bderivedSlotAnchorOf\s*\([\w$]+(?:\s*,\s*[\w$]+){3}\s*\)\s*\{/;
 const CUBE_CARD = `${COMFY_NODE_CARD}[data-sugarcube-node="true"]`;
+/** A card whose link ends SugarCubes has published from its measured sockets. */
+const MEASURED_SOCKETS = 'data-sc-measured-sockets';
+/**
+ * The cards whose sockets SugarCubes moves: Cube cards, cards it themes, and cards whose sockets
+ * it measured while themed, which keep being measured once the theme is gone.
+ */
+const RESTYLED_CARD = `${CUBE_CARD}, ${COMFY_NODE_CARD}:is([data-sc-style-node], [${MEASURED_SOCKETS}])`;
+/** Views that show a node's card away from its place on the graph. */
+const OFF_GRAPH_VIEW = '.sugarcubes-cube-face__node-card, .sugarcubes-workflow-masonry';
 const slotOffsetSyncs = new WeakMap();
 /**
  * Load the function a newer Comfy measures one card's sockets with.
  *
  * Comfy 1.57 replaced its function that re-measures every socket with one per card, which it
- * calls when the card's size changes. A Cube moves sockets inside a card whose size stays as it
- * was, so SugarCubes calls the same function for its Cube cards. Comfy keeps it private to one
+ * calls when the card's size changes. A Cube or a theme moves sockets inside a card whose size
+ * can stay as it was, so SugarCubes calls the same function for the cards it restyles. Comfy keeps it private to one
  * chunk; like the node component, it is exported from a copy of that chunk whose imports are
  * Comfy's own modules, so it writes to Comfy's one layout store.
  */
@@ -37,13 +49,16 @@ function loadComfySlotOffsetSync(documentRef, fetchText, importModule, nodeCompo
         return known;
     const pending = (async () => {
         const pattern = new RegExp(`function\\s+${SLOT_OFFSETS_FUNCTION}\\s*\\(`);
-        const declares = (module) => pattern.test(module.source);
-        // The node component calls the function, so its chunk or one that chunk imports declares it.
+        const declaresOffsets = (module) => pattern.test(module.source);
+        const declaresAnchors = (module) => DERIVED_ANCHORS_METHOD.test(module.source);
+        const declares = (module) => declaresOffsets(module) || declaresAnchors(module);
+        // The node component calls the function or publishes to the store, so its chunk or one that
+        // chunk imports declares either.
         let owner = (nodeComponentUrl === null
             ? null
             : await findComfyFrontendModuleNear(nodeComponentUrl, declares, fetchText)) ?? undefined;
         try {
-            owner ??= (await discoverComfyFrontendModules(documentRef, [{ key: 'slotOffsets', matches: declares }], fetchText)).modules.get('slotOffsets');
+            owner ??= (await discoverComfyFrontendModules(documentRef, [{ key: 'slotLayout', matches: declares }], fetchText)).modules.get('slotLayout');
         }
         catch {
             // A module graph that cannot be walked holds no function to borrow; Comfy's own
@@ -51,6 +66,8 @@ function loadComfySlotOffsetSync(documentRef, fetchText, importModule, nodeCompo
         }
         if (!owner)
             return null;
+        if (!declaresOffsets(owner))
+            return await loadDerivedSlotAnchorSync(documentRef, owner, importModule);
         const source = `${resolveComfyModuleReferences(owner.source, owner.url)}\nexport{${SLOT_OFFSETS_FUNCTION} as ${SLOT_OFFSETS_EXPORT}};\n`;
         const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
         try {
@@ -72,14 +89,100 @@ function loadComfySlotOffsetSync(documentRef, fetchText, importModule, nodeCompo
     });
     return pending;
 }
-/** Resolve a function that has Comfy measure every mounted Cube card's sockets again. */
-export async function loadCubeCardSlotRemeasure(documentRef, fetchText, importModule, nodeComponentUrl = null) {
+/**
+ * Load the newer form: a host that places each link end at the slot anchor its card publishes
+ * from the row layout it computes, and measures no socket. A Cube, and a theme with its own row
+ * heights and insets, put sockets elsewhere than that layout, so SugarCubes publishes the anchors
+ * it measures on the cards it restyles to the host's own store, the one instance the host's
+ * chunk exports.
+ *
+ * The host card publishes again whenever its own layout changes, as when a link connects, which
+ * would put the link ends back where the computed layout has its rows. The store therefore takes
+ * a restyled card's measured anchors in place of any the host publishes for it.
+ */
+async function loadDerivedSlotAnchorSync(documentRef, owner, importModule) {
+    const store = Object.values(await importModule(owner.url)).find(isDerivedSlotAnchorStore);
+    if (!store)
+        return null;
+    const publish = store.setDerivedSlotAnchors.bind(store);
+    const publishMeasured = (card, rootGraphId, nodeId) => {
+        const anchors = measureSlotAnchors(card, nodeId);
+        if (!anchors)
+            return false;
+        card.setAttribute(MEASURED_SOCKETS, '');
+        publish(rootGraphId, nodeId, anchors);
+        return true;
+    };
+    store.setDerivedSlotAnchors = (rootGraphId, nodeId, anchors) => {
+        const id = String(nodeId);
+        const card = anchors ? findRestyledCard(documentRef, id) : null;
+        if (!card || !publishMeasured(card, rootGraphId, id)) {
+            publish(rootGraphId, nodeId, anchors);
+            return;
+        }
+        // The host publishes as its layout changes, before it renders that change; the sockets are
+        // measured again once the card shows it.
+        documentRef.defaultView?.requestAnimationFrame(() => {
+            if (card.isConnected)
+                publishMeasured(card, rootGraphId, id);
+        });
+    };
+    return (card, rootGraphId, nodeId) => {
+        publishMeasured(card, rootGraphId, nodeId);
+    };
+}
+/** Whether a card is one SugarCubes restyles where the graph shows it. */
+function isRestyledGraphCard(card) {
+    return card.matches(CUBE_CARD) || !card.closest(OFF_GRAPH_VIEW);
+}
+/** The restyled graph cards mounted in the document. */
+function restyledCards(documentRef) {
+    return [...documentRef.querySelectorAll(RESTYLED_CARD)].filter(isRestyledGraphCard);
+}
+/** The mounted restyled card of one node; none for a node shown by Comfy's own card. */
+function findRestyledCard(documentRef, nodeId) {
+    return restyledCards(documentRef).find((card) => comfyCardNodeId(card) === nodeId) ?? null;
+}
+/** Recognize the exported layout store by the two anchor methods it defines. */
+function isDerivedSlotAnchorStore(value) {
+    return (isRecord(value) &&
+        typeof value.setDerivedSlotAnchors === 'function' &&
+        typeof value.derivedSlotAnchorOf === 'function');
+}
+/**
+ * Measure where a card shows its own sockets, as anchors from the node's position: an input on
+ * the card's left edge and an output on its right, at the height of the socket's centre below
+ * the title. None for a card that shows no socket of its own.
+ */
+function measureSlotAnchors(card, nodeId) {
+    const rect = card.getBoundingClientRect();
+    const scale = card.offsetWidth ? rect.width / card.offsetWidth : 0;
+    if (scale <= 0)
+        return null;
+    const titleHeight = Number(typeof LiteGraph !== 'undefined' ? LiteGraph.NODE_TITLE_HEIGHT : 30);
+    const anchors = { input: new Map(), output: new Map() };
+    for (const socket of card.querySelectorAll(COMFY_SLOT_KEY)) {
+        const key = readComfySlotKey(socket);
+        if (key?.nodeId !== nodeId)
+            continue;
+        const box = socket.getBoundingClientRect();
+        if (box.width <= 0 || box.height <= 0)
+            continue;
+        anchors[key.direction].set(key.index, {
+            x: key.direction === 'input' ? 0 : card.offsetWidth,
+            y: (box.top + box.height / 2 - rect.y) / scale - titleHeight,
+        });
+    }
+    return anchors.input.size + anchors.output.size > 0 ? anchors : null;
+}
+/** Resolve a function that measures every mounted restyled card's sockets again. */
+export async function loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule, nodeComponentUrl = null) {
     const sync = await loadComfySlotOffsetSync(documentRef, fetchText, importModule, nodeComponentUrl);
     return () => {
         const rootGraphId = comfyRootGraphId(documentRef);
         if (!sync || rootGraphId === null)
             return;
-        for (const card of documentRef.querySelectorAll(CUBE_CARD)) {
+        for (const card of restyledCards(documentRef)) {
             const nodeId = comfyCardNodeId(card);
             if (nodeId)
                 sync(card, rootGraphId, nodeId);
@@ -91,10 +194,10 @@ export async function loadCubeCardSlotRemeasure(documentRef, fetchText, importMo
  * one of its chunks, which must not hold back the renderer; a request made before it is ready
  * is carried out when it is.
  */
-export function deferredCubeCardSlotRemeasure(documentRef, fetchText, importModule, nodeComponentUrl) {
+export function deferredRestyledCardSlotRemeasure(documentRef, fetchText, importModule, nodeComponentUrl) {
     let remeasure = null;
     let requested = false;
-    void loadCubeCardSlotRemeasure(documentRef, fetchText, importModule, nodeComponentUrl).then((loaded) => {
+    void loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule, nodeComponentUrl).then((loaded) => {
         remeasure = loaded;
         if (requested)
             loaded();

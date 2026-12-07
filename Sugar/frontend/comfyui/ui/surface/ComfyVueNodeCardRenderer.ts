@@ -29,6 +29,8 @@ import {
   COMFY_CARD_ACTIONS,
   COMFY_CARD_FIELDS,
   COMFY_NODE_CARD,
+  comfyCardChinOf,
+  comfyCardResizeHandles,
 } from '../core/ComfyNodeCardLandmarks.js';
 import {
   nativeGraphWidgets,
@@ -336,7 +338,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
       }
       if (nativeRoot.dataset.cubeFacePresentation !== 'true')
         nativeRoot.dataset.cubeFacePresentation = 'true';
-      for (const handle of nativeRoot.querySelectorAll<HTMLElement>(':scope > [role="button"]')) {
+      for (const handle of comfyCardResizeHandles(nativeRoot)) {
         if (!handle.hidden) handle.hidden = true;
       }
       collapseHost.reconcile(
@@ -448,7 +450,7 @@ function reconcileNativeBody(nativeRoot: HTMLElement, hasPresented: boolean): vo
 function hideNativeSubgraphFooter(nativeRoot: HTMLElement): void {
   const testIdButton = nativeRoot.querySelector<HTMLElement>(COMFY_CARD_ACTIONS.enterSubgraph);
   const footer =
-    testIdButton?.parentElement ??
+    (testIdButton && comfyCardChinOf(testIdButton)) ??
     nativeRoot.querySelector<HTMLElement>(':scope > .isolate.-z-1.-mt-5');
   if (footer) hideComponentRoot(footer);
 }

@@ -33,7 +33,8 @@ export interface SugarCubesExtension extends ComfyExtension, UnknownRecord {
   refreshComboInNodes(): void;
   setup(): Promise<void>;
   beforeConfigureGraph(graphData?: unknown): void;
-  afterConfigureGraph(missingNodeTypes: unknown[], comfyApp: ComfyApp): void;
+  afterConfigureGraph(missingNodeTypes: unknown[], comfyApp: ComfyApp): Promise<void>;
+  afterLoadGraph(): Promise<void>;
   getCanvasMenuItems(canvas: unknown): unknown[];
   getNodeMenuItems(node: unknown): unknown[];
 }

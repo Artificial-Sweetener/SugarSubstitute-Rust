@@ -126,7 +126,7 @@ function readAdvancedControl(value, button) {
 function readField(vnode, root, kind, containers, graph, metadata, colorPicker) {
     const instance = mountedVueComponent(vnode);
     const props = mountedVueProps(instance);
-    const widget = comfyProjectedWidget(props);
+    const widget = comfyProjectedWidget(instance);
     const element = resolveVueElement(vnode), writeModel = mountedVueModelWriter(instance);
     if (!element ||
         element.closest(COMFY_NODE_CARD) !== root ||

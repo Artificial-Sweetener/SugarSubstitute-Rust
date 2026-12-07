@@ -57,104 +57,109 @@ interface Host {
 const fieldCard = (page: Page, id: string | number) =>
   page.locator('.lg-node[data-node-id="' + id + '"]:visible');
 
-test('a catalog refresh offers a newly installed checkpoint on the already mounted loader', async ({
-  loaded: page,
-  request,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  await setting(page, 'Comfy.VueNodes.Enabled', true);
-  const id = await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const h = app as unknown as Host;
-    await h.loadGraphData({
-      version: 0.4,
-      last_node_id: 0,
-      last_link_id: 0,
-      nodes: [],
-      links: [],
-      groups: [],
-      extra: {},
-    });
-    const n = window.LiteGraph!.createNode('CheckpointLoaderSimple') as unknown as Node;
-    n.pos = [500, 250];
-    h.graph.add(n);
-    h.canvas.centerOnNode(n);
-    return n.id;
-  });
-  const card = fieldCard(page, id);
-  await expect(card).toBeVisible();
-  const original = await card.elementHandle();
-  if (!original) throw new Error('Missing mounted loader');
-  const created = await request.post('/sugar-test-host/model-choice');
-  await expect(created).toBeOK();
-  const { token, filename } = (await created.json()) as { token: string; filename: string };
-  try {
-    const response = await request.get('/object_info/CheckpointLoaderSimple');
-    await expect(response).toBeOK();
-    const backend = (await response.text()).includes(filename);
-    const readField = async () =>
-      page.evaluate(
-        async ({ id, filename }) => {
-          const { app } = await import('/scripts/app.js');
-          const n = (app as unknown as Host).graph._nodes.find((n) => n.id === id)!;
-          const w = n.widgets.find((w) => w.name === 'ckpt_name')!,
-            options = w.options?.values;
-          const values = typeof options === 'function' ? options.call(w) : options;
-          return { selected: w.value, includes: values?.includes(filename) ?? false };
-        },
-        { id, filename },
-      );
-    const before = await readField();
-    await page.evaluate(async () => {
+test(
+  'a catalog refresh offers a newly installed checkpoint on the already mounted loader',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    const id = await page.evaluate(async () => {
       const { app } = await import('/scripts/app.js');
-      const uri = '/extensions/SugarCubes/comfyui/ui/model_library/ComfyModelChoices.js';
-      const {
-        refreshComfyModelChoices,
-      }: typeof import('../../../frontend/comfyui/ui/model_library/ComfyModelChoices.js') =
-        await import(uri);
-      await refreshComfyModelChoices(app);
+      const h = app as unknown as Host;
+      await h.loadGraphData({
+        version: 0.4,
+        last_node_id: 0,
+        last_link_id: 0,
+        nodes: [],
+        links: [],
+        groups: [],
+        extra: {},
+      });
+      const n = window.LiteGraph!.createNode('CheckpointLoaderSimple') as unknown as Node;
+      n.pos = [500, 250];
+      h.graph.add(n);
+      h.canvas.centerOnNode(n);
+      return n.id;
     });
-    const after = await readField();
-    const stable = await card.evaluate((n, old) => n === old, original);
-    // SugarCubes can place its library picker over the native trigger. Open the preserved
-    // Comfy control to observe the native choice publication independently of library metadata.
-    await card
-      .getByTestId('widget-select-default-trigger')
-      .first()
-      .evaluate((el) => (el as HTMLElement).click());
-    const available = page.getByRole('option', { name: filename, exact: true });
-    await expect(available)
-      .toBeVisible()
-      .catch(() => {});
-    const visible = await available.isVisible();
-    if (visible) await available.click();
-    const chosen = await readField();
-    const actual = {
-      backend,
-      absentBefore: !before.includes,
-      refreshed: after.includes,
-      oldSelection: after.selected === before.selected,
-      stable,
-      visible,
-      applied: chosen.selected === filename,
-    };
-    await observeInstalledBehavior(info, { filename, before, after, chosen }, actual);
-    expect(
-      actual,
-      'S110: the same native loader offers the new checkpoint after a host combo refresh, keeps its prior selection and accepts the newly visible option',
-    ).toEqual({
-      backend: true,
-      absentBefore: true,
-      refreshed: true,
-      oldSelection: true,
-      stable: true,
-      visible: true,
-      applied: true,
-    });
-  } finally {
-    await expect(await request.delete('/sugar-test-host/model-choice/' + token)).toBeOK();
-  }
-});
+    const card = fieldCard(page, id);
+    await expect(card).toBeVisible();
+    const original = await card.elementHandle();
+    if (!original) throw new Error('Missing mounted loader');
+    const created = await request.post('/sugar-test-host/model-choice');
+    await expect(created).toBeOK();
+    const { token, filename } = (await created.json()) as { token: string; filename: string };
+    try {
+      const response = await request.get('/object_info/CheckpointLoaderSimple');
+      await expect(response).toBeOK();
+      const backend = (await response.text()).includes(filename);
+      const readField = async () =>
+        page.evaluate(
+          async ({ id, filename }) => {
+            const { app } = await import('/scripts/app.js');
+            const n = (app as unknown as Host).graph._nodes.find((n) => n.id === id)!;
+            const w = n.widgets.find((w) => w.name === 'ckpt_name')!,
+              options = w.options?.values;
+            const values = typeof options === 'function' ? options.call(w) : options;
+            return { selected: w.value, includes: values?.includes(filename) ?? false };
+          },
+          { id, filename },
+        );
+      const before = await readField();
+      await page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const uri = '/extensions/SugarCubes/comfyui/ui/model_library/ComfyModelChoices.js';
+        const {
+          refreshComfyModelChoices,
+        }: typeof import('../../../frontend/comfyui/ui/model_library/ComfyModelChoices.js') =
+          await import(uri);
+        await refreshComfyModelChoices(app);
+      });
+      const after = await readField();
+      const stable = await card.evaluate((n, old) => n === old, original);
+      // SugarCubes can place its library picker over the native trigger. Open the preserved
+      // Comfy control to observe the native choice publication independently of library metadata.
+      await card
+        .getByTestId('widget-select-default-trigger')
+        .first()
+        .evaluate((el) => (el as HTMLElement).click());
+      // A loader that browses by folder opens in the selected model's folder; its native search
+      // lists matches from every folder, as a flat list does.
+      const search = page.getByTestId('widget-select-default-search-input').last();
+      if (await search.isVisible().catch(() => false)) await search.fill(filename);
+      const available = page.getByRole('option', { name: filename, exact: true });
+      await expect(available)
+        .toBeVisible()
+        .catch(() => {});
+      const visible = await available.isVisible();
+      if (visible) await available.click();
+      const chosen = await readField();
+      const actual = {
+        backend,
+        absentBefore: !before.includes,
+        refreshed: after.includes,
+        oldSelection: after.selected === before.selected,
+        stable,
+        visible,
+        applied: chosen.selected === filename,
+      };
+      await observeInstalledBehavior(info, { filename, before, after, chosen }, actual);
+      expect(
+        actual,
+        'S110: the same native loader offers the new checkpoint after a host combo refresh, keeps its prior selection and accepts the newly visible option',
+      ).toEqual({
+        backend: true,
+        absentBefore: true,
+        refreshed: true,
+        oldSelection: true,
+        stable: true,
+        visible: true,
+        applied: true,
+      });
+    } finally {
+      await expect(await request.delete('/sugar-test-host/model-choice/' + token)).toBeOK();
+    }
+  },
+);
 test('two native loader pickers with the same local ID apply only to their own Cube', async ({
   loaded: page,
 }, info) => {

@@ -17,6 +17,7 @@
 import { COMFY_NODE_HEADER, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
 import { nativeAppearanceCss } from './NativeAppearanceStyles.js';
 import { nativeFieldLayoutCss } from './NativeFieldLayoutStyles.js';
+import { CARD_FIELD_SCOPE } from './NativeFieldRowStyles.js';
 import { gimpTokenDeclarations } from './GimpThemeTokens.js';
 import { gimpWorkspaceCss } from './GimpWorkspaceStyles.js';
 import { gimpNumericCss } from './GimpNumericStyles.js';
@@ -51,7 +52,8 @@ export function gimpSurfaceCss() {
     ${scope} [data-sc-style-node] ${COMFY_NODE_TITLE} { font-size:12px; font-weight:600; }
     ${scope} [data-sc-style-node] ${COMFY_NODE_TITLE} .editable-text { font-weight:600; }
     ${scope} [data-sc-style-node] [data-sc-style-row], ${scope}[data-sc-compact-masonry] [data-sc-style-node] [data-sc-style-row] { min-height:28px; padding-top:1px; padding-bottom:1px; border-color:transparent; }
-    ${scope} .sugarcubes-cube-face__node-card [data-sc-style-row] > [data-sc-style-control], ${scope} .sugarcubes-cube-face__node-card [data-sc-style-layout] { min-height:var(--sc-control-height); }
+    ${scope} ${CARD_FIELD_SCOPE} [data-sc-style-row] > [data-sc-style-control], ${scope} ${CARD_FIELD_SCOPE} [data-sc-style-layout] { min-height:var(--sc-control-height); }
+    ${scope} ${CARD_FIELD_SCOPE} [data-sc-style-row][data-sc-style-layout] > :first-child:not([data-sc-style-caption], [data-sc-field-caption], [data-sc-style-value]) { min-height:var(--sc-control-height); }
     ${scope} [data-sc-style-row] ~ [data-sc-style-row] { border-top-color:transparent; }
     ${scope} [data-sc-boolean-checkbox] { display:inline-flex; align-items:center; width:14px; height:14px; flex:none; }
     ${scope} [data-sc-boolean-segments] { display:flex; height:var(--sc-control-height); gap:0; }

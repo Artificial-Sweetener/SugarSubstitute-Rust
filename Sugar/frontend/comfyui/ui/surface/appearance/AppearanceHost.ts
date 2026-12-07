@@ -40,6 +40,7 @@ import { AccentThemeHost } from './AccentThemeHost.js';
 import { COMFY_PALETTE_CHANGE_EVENT, HostColorPalette } from './HostColorPalette.js';
 import { CubeIconAppearanceHost } from './CubeIconAppearanceHost.js';
 import { ensureOwnedControlAppearanceStyles } from './OwnedControlAppearanceStyles.js';
+import { excludeOwnedElementsFromHostReset } from '../../core/ComfyHostElementReset.js';
 import { refreshCubeTitleOpticalAlignment } from '../CubeTitleOpticalDomAlignment.js';
 import type { VisualStyle } from './VisualStyle.js';
 import { registerVisualStylePreference } from './VisualStylePreference.js';
@@ -153,6 +154,7 @@ export class AppearanceHost {
     if (this.#setup || this.#disposed) return;
     this.#setup = true;
     this.#releaseComboToggle = acquireComboToggle(this.#options.document);
+    excludeOwnedElementsFromHostReset(this.#options.document);
     ensureOwnedControlAppearanceStyles(this.#options.document);
     this.#accent.setup();
     this.#tooltips = new PointerTooltipPlacement(this.#options.document);

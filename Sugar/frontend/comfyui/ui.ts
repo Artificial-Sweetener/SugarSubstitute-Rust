@@ -21,6 +21,7 @@ import { redrawAttachedComfyCanvas } from './ui/graph/ComfyGraphRedraw.js';
 import { activeComfyGraph } from './ui/graph/ComfyActiveGraph.js';
 import { app } from '/scripts/app.js';
 import type { SugarCubesExtension, SugarCubesHostApp } from './ui/types/extension.js';
+import { HostGraphConfigurationSequence } from './ui/cube/HostGraphConfigurationSequence.js';
 import { api } from '/scripts/api.js';
 import { announcedSetup } from './ui/core/updates/PageLoadReport.js';
 import { createEditorActionsRuntime } from './ui/editor_actions/EditorActionsComposition.js';
@@ -457,6 +458,17 @@ const projects = createProjects({
   hostDialog: workflowFields.fileChoice,
 });
 
+const graphConfiguration = new HostGraphConfigurationSequence({
+  canvasInputs,
+  history: workflowHistory,
+  relations,
+  masonry: workflowWorkspace.masonry,
+  canvas: workflowWorkspace.canvas,
+  picker: cubePicker,
+  lifecycle: graphConfigurationLifecycle,
+  boundElsewhere: (graph) => cubeRuntimeLifecycle.boundElsewhere(graph),
+});
+
 /** Define the ComfyUI extension lifecycle owned by SugarCubes. */
 export const sugarCubesExtension: SugarCubesExtension = {
   name: 'SugarCubes.UI',
@@ -512,23 +524,9 @@ export const sugarCubesExtension: SugarCubesExtension = {
     modelProviderCacheSettings.setup(appRef);
     modelUpdateLifecycle.start();
   }),
-  beforeConfigureGraph(graphData?: unknown) {
-    canvasInputs.beforeConfigureGraph();
-    workflowHistory.setConfiguring(true);
-    relations.beforeConfigureGraph();
-    workflowWorkspace.masonry.beforeConfigureGraph();
-    workflowWorkspace.canvas.beforeConfigureGraph();
-    cubePicker.closeAddMenu();
-    graphConfigurationLifecycle.beforeConfigureGraph(graphData);
-  },
-  async afterConfigureGraph(missingNodeTypes: unknown[], comfyApp) {
-    graphConfigurationLifecycle.afterConfigureGraph(missingNodeTypes, comfyApp);
-    workflowWorkspace.canvas.afterConfigureGraph();
-    workflowWorkspace.masonry.afterConfigureGraph();
-    relations.afterConfigureGraph();
-    await canvasInputs.afterConfigureGraph();
-    workflowHistory.setConfiguring(false);
-  },
+  beforeConfigureGraph: graphConfiguration.begin,
+  afterConfigureGraph: graphConfiguration.finish,
+  afterLoadGraph: () => graphConfiguration.adoptPresented(appRef),
 };
 
 app.registerExtension(sugarCubesExtension);

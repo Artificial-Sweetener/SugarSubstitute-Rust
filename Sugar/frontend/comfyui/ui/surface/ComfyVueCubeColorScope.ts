@@ -28,7 +28,11 @@ export const CUBE_CARD_BODY_TOKEN = '--sugarcubes-cube-card-body';
 /** Name the token carrying the slightly darker enclosing Cube backdrop. */
 export const CUBE_BACKDROP_TOKEN = '--sugarcubes-cube-backdrop';
 
-const NATIVE_INNER_WRAPPER_SELECTOR = `:scope > ${COMFY_CARD_FIELDS.innerWrapper}`;
+/** The card's inner wrapper: a child of the node root, or from Comfy 1.61 a child of its frame. */
+const NATIVE_INNER_WRAPPER_SELECTOR = [
+  `:scope > ${COMFY_CARD_FIELDS.innerWrapper}`,
+  `:scope > * > ${COMFY_CARD_FIELDS.innerWrapper}`,
+].join(',');
 
 /** Track Comfy's reactive native node styles without changing graph color data. */
 export class ComfyVueCubeColorScope {
@@ -86,16 +90,15 @@ export class ComfyVueCubeColorScope {
   #affectsNativeTheme(record: MutationRecord): boolean {
     if (record.type === 'childList')
       return (
-        record.target === this.#root &&
+        (record.target === this.#root || record.target.parentElement === this.#root) &&
         [...record.addedNodes, ...record.removedNodes].some(
-          (node) => node instanceof HTMLElement && node.matches(COMFY_CARD_FIELDS.innerWrapper),
+          (node) =>
+            node instanceof HTMLElement &&
+            (node.matches(COMFY_CARD_FIELDS.innerWrapper) ||
+              node.querySelector(COMFY_CARD_FIELDS.innerWrapper) !== null),
         )
       );
-    return (
-      record.target instanceof HTMLElement &&
-      record.target.parentElement === this.#root &&
-      record.target.matches(COMFY_CARD_FIELDS.innerWrapper)
-    );
+    return record.target === this.#root.querySelector(NATIVE_INNER_WRAPPER_SELECTOR);
   }
 
   /** Write one changed non-empty token without creating observer feedback. */

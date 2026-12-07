@@ -155,6 +155,8 @@ export interface ComfyCubeRuntimeOptions {
 }
 
 export interface ComfyCubeRuntime {
+  /** The root graph this runtime was built for. */
+  rootGraph: object;
   construction: CubeConstructionService;
   placement: CubePlacementService;
   authoring: ComfyCubeAuthoringAdapter;
@@ -527,6 +529,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
   });
 
   return {
+    rootGraph: graph,
     construction,
     placement,
     authoring,

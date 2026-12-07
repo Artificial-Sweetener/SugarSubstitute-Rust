@@ -389,6 +389,7 @@ export function createComfyCubeRuntime(options) {
         ...(options.feedback ? { feedback: options.feedback } : {}),
     });
     return {
+        rootGraph: graph,
         construction,
         placement,
         authoring,

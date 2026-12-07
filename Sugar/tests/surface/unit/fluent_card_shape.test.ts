@@ -82,7 +82,9 @@ test.each([false, true])(
     const overlayRule = Array.from(style.sheet?.cssRules ?? []).find(
       (rule) =>
         rule instanceof CSSStyleRule &&
-        rule.selectorText === '[data-sc-style-node] > [data-testid="node-inner-wrapper"]::before',
+        rule.selectorText.startsWith(
+          '[data-sc-style-node] > [data-testid="node-inner-wrapper"]::before,',
+        ),
     );
     if (!(overlayRule instanceof CSSStyleRule)) throw new Error('Missing state-overlay rule');
     expect(overlayRule.style.getPropertyValue('border-radius')).toBe('inherit');

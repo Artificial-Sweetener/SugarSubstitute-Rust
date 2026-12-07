@@ -21,24 +21,9 @@ import { setting, loadWorkflow } from '../support/NativeWorkflow.js';
 import type { Locator } from '@playwright/test';
 
 /** Wait for the visible authored fields before measuring the card or testing the remounted graph. */
-async function expectAuthoredFields(card: Locator, style: string, phase: string): Promise<void> {
-  // A host that mounts its colour picker for this field labels it itself; the GIMP style's own
-  // title-cased label belongs to the number field older hosts mount.
-  const picker = await card.page().evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const graph = (
-      app as unknown as {
-        graph: { _nodes: { widgets?: { name: string; type: string }[] }[] };
-      }
-    ).graph;
-    return graph._nodes.some((node) =>
-      node.widgets?.some((widget) => widget.name === 'color' && widget.type === 'color'),
-    );
-  });
-  const fields =
-    style === 'gimp'
-      ? ['width', 'height', 'Batch Size', picker ? 'color' : 'Color']
-      : ['width', 'height', 'batch_size', 'color'];
+async function expectAuthoredFields(card: Locator, phase: string): Promise<void> {
+  // A themed card shows its field captions in display case, as a workspace card does.
+  const fields = ['Width', 'Height', 'Batch Size', 'Color'];
   await expect.soft
     .poll(
       async () => {
@@ -74,7 +59,8 @@ async function expectNativeFieldLandmarks(card: Locator, phase: string): Promise
       wrappers: wrappers.length,
       bodyIds: bodies.map((body) => body.dataset.testid),
       bodyInWrapper: bodies.length === 1 && wrappers[0]?.contains(bodies[0]!),
-      labels: labels.map((label) => label.textContent?.trim()),
+      // A themed card shows captions in display case; the landmarks are what this measures.
+      labels: labels.map((label) => label.textContent?.trim().toLowerCase()),
       labelsInBody: labels.every((label) => bodies[0]?.contains(label)),
     };
   });
@@ -117,7 +103,7 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
       await page.evaluate(async () => {
         await document.fonts.ready;
       });
-      await expectAuthoredFields(card, style, 'before the native-card screenshot');
+      await expectAuthoredFields(card, 'before the native-card screenshot');
       await expectNativeFieldLandmarks(card, 'mounted');
       const names = await themeRoleNames();
       const roles = await computedRoles(card, names);
@@ -156,7 +142,7 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
       await setting(page, 'Comfy.VueNodes.Enabled', true);
       await expect(card).toBeVisible();
       await expect(card).toHaveAttribute('data-sc-style-node', '');
-      await expectAuthoredFields(card, style, 'after returning from the canvas renderer');
+      await expectAuthoredFields(card, 'after returning from the canvas renderer');
       await expectNativeFieldLandmarks(card, 'remounted');
       const restoredRoles = await computedRoles(card, names);
       await recordThemeDivergence(card, test.info(), style, 'remounted', restoredRoles);
@@ -188,7 +174,7 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
           })
           .toBe(expected);
       }
-      await expectAuthoredFields(card, style, 'after expanding the remounted card');
+      await expectAuthoredFields(card, 'after expanding the remounted card');
       const values = await page.evaluate(async () => {
         const { app } = await import('/scripts/app.js');
         const host = app as typeof app & {

@@ -388,9 +388,11 @@ test('projected fields preserve native prop and option identity across getter re
       return ++propReads === 1 ? {} : replacement;
     },
   }) as { widget?: unknown };
-  expect(comfyProjectedWidget(props)).toBe(replacement);
+  expect(comfyProjectedWidget({ props })).toBe(replacement);
   expect(propReads).toBe(2);
-  expect(comfyProjectedWidget({ widget: false })).not.toBe(comfyProjectedWidget({}));
+  expect(comfyProjectedWidget({ props: { widget: false } })).not.toBe(
+    comfyProjectedWidget({ props: {} }),
+  );
   const discarded = {};
   const retained = { serialize: true, title: 'before' };
   let optionReads = 0;

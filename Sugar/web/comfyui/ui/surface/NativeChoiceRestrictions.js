@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decorate Comfy's own choice list with shared-domain restrictions without replacing its renderer. */
+import { comfySelectSurface } from '../core/ComfyWidgetSelect.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 /** Follow the exact owned combobox portal and prevent disabled native options from committing. */
 export class NativeChoiceRestrictions {
@@ -56,14 +57,14 @@ export class NativeChoiceRestrictions {
         const open = restricted && trigger?.getAttribute('aria-expanded') === 'true';
         if (open && !this.#portal)
             this.#portal = new HostSurfaceObserver(this.root.ownerDocument.body, '[role="listbox"]', () => {
-                this.#bindList(this.#list());
+                this.#bindList(this.#surface());
                 this.#decorate();
             }, { content: true });
         if (!open) {
             this.#portal?.disconnect();
             this.#portal = null;
         }
-        this.#bindList(restricted ? this.#list() : null);
+        this.#bindList(restricted ? this.#surface() : null);
         this.#decorate();
     }
     /** Keep input guards on the trigger's own native list rather than on every document event. */
@@ -80,6 +81,11 @@ export class NativeChoiceRestrictions {
     #list() {
         const id = this.root.querySelector('[role="combobox"]')?.getAttribute('aria-controls');
         return id ? this.root.ownerDocument.getElementById(id) : null;
+    }
+    /** Guard the whole popup, whose search input may sit beside the option listbox. */
+    #surface() {
+        const list = this.#list();
+        return list ? comfySelectSurface(list) : null;
     }
     /** Keep disabled choices searchable and visible with their blocking participant explanation. */
     #decorate() {
@@ -118,7 +124,7 @@ export class NativeChoiceRestrictions {
         const option = event.target.closest('[data-sc-choice-locked]') ??
             (event instanceof KeyboardEvent &&
                 (event.key === 'Enter' || event.key === ' ') &&
-                (list.contains(event.target) || this.root.contains(event.target))
+                (comfySelectSurface(list).contains(event.target) || this.root.contains(event.target))
                 ? list.querySelector('[data-highlighted][data-sc-choice-locked]')
                 : null);
         if (!option || !list.contains(option))

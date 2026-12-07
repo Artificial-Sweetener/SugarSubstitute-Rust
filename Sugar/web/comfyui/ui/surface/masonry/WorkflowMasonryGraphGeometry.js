@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure identified graph cards without discovering nodes or changing canonical geometry. */
 import { COMFY_GRAPH_CANVAS, closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
+import { isGraphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { comfyCardNodeId, COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
 import { masonrySupplementSources } from './MasonrySupplementBoundary.js';
@@ -69,11 +70,17 @@ export function workflowMasonryGraphCards(container, sections) {
         cards.set(id, source);
     return cards;
 }
-/** Identify host graph layers shared by visual transitions and resting interaction suppression. */
+/**
+ * Identify host graph layers shared by visual transitions and resting interaction suppression.
+ *
+ * The application chrome layer that holds Comfy's tabs, sidebar, menu and panels is an isolated
+ * sibling of the graph layers on some hosts; it is never one of them.
+ */
 export function workflowMasonryGraphLayers(container) {
     const root = closestComfyGraphContainer(container) ?? container;
     return [...root.children].filter((element) => element instanceof HTMLElement &&
-        element.matches(`${COMFY_GRAPH_CANVAS}, .ph-no-capture, .isolate`));
+        element.matches(`${COMFY_GRAPH_CANVAS}, .ph-no-capture, .isolate`) &&
+        !isGraphChromeLayer(element));
 }
 /** Exclude wholly offscreen endpoints from compositor allocation. */
 export function rectanglesIntersect(left, right) {

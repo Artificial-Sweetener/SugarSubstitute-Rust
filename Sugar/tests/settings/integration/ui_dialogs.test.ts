@@ -35,6 +35,15 @@ function requiredElement(selector: string): TestElement {
   return element;
 }
 
+/** Match a selector JSDOM can parse; treat the selectors it cannot parse as not matching. */
+function matchesParsable(element: Element, selector: string): boolean {
+  try {
+    return element.matches(selector);
+  } catch {
+    return false;
+  }
+}
+
 beforeEach(() => {
   document.body.innerHTML = '';
   localStorage.clear();
@@ -54,6 +63,31 @@ describe('dialogs', () => {
     confirmButton.click();
 
     await expect(promise).resolves.toBe(true);
+  });
+
+  test('confirm dialog keeps its paragraph spacing over a host reset of paragraph margins', () => {
+    const reset = document.createElement('style');
+    reset.textContent = 'p { margin: 0; }';
+    // The host's base styles load before any extension stylesheet.
+    document.head.prepend(reset);
+    void new ConfirmDialog({ adapter }).open({
+      title: 'Replace Cube',
+      message: ['A saved Cube already exists.', 'Replace the saved copy?'],
+    });
+    const paragraphs = [...document.querySelectorAll('.sugarcubes-confirm__message p')];
+    expect(paragraphs).toHaveLength(2);
+    // JSDOM cannot resolve em lengths; read the last matching rule, which wins after the reset.
+    const margins = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .filter(
+        (rule): rule is CSSStyleRule =>
+          rule instanceof CSSStyleRule &&
+          rule.style.getPropertyValue('margin-top') !== '' &&
+          paragraphs.every((paragraph) => matchesParsable(paragraph, rule.selectorText)),
+      )
+      .map((rule) => rule.style.getPropertyValue('margin-top'));
+    expect(margins.at(-1)).toBe('1em');
+    reset.remove();
   });
 
   test('confirm dialog resolves false on escape', async () => {

@@ -617,6 +617,9 @@
     "renderer-styles",
     "spectrum-embedding-palette"
   ],
+  "retained-workflow-graph.live.ts": [
+    "retained-workflow-graph-adoption"
+  ],
   "spatial-latent.live.ts": [
     "native-latent-measurement"
   ],

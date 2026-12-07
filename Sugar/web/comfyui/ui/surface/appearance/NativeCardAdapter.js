@@ -21,11 +21,12 @@ import { comfyProjectedWidget } from '../ComfyProjectedWidget.js';
 import { COMFY_SLOT } from '../../core/ComfyVueSlotElements.js';
 import { comfySelectFrame, findComfySelectTrigger } from '../../core/ComfyWidgetSelect.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
-import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, COMFY_NODE_TITLE, } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, COMFY_NUMBER_FIELD, COMFY_NODE_TITLE_TEXT, } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { ComfyNodeVNodeIndex, findVueComponents, findMountedNodeVNode, findNativeNodeVNode, resolveVueElement, } from '../ComfyVueTree.js';
 import { classifyNativeField, planNativeFields, NATIVE_FIELD_COMPONENTS, } from './NativeFieldPresentation.js';
 import { readNativeNumericField } from './ComfyNativeNumericField.js';
+import { resolveNativeFieldForm } from './NativeFieldForm.js';
 import { ComfyNativeSeedControlAdapter } from './ComfyNativeSeedControl.js';
 import { readNativeWidgetMount } from '../NativeWidgetMountBoundary.js';
 import { NativeCardAnnotations } from './NativeCardAnnotations.js';
@@ -127,8 +128,7 @@ export class NativeCardAdapter {
                 const descriptor = resolveFieldDescriptor(child, candidates, annotated, numericFields, labelElements, seedFields, this.#seeds);
                 const advanced = candidates.some(({ vnode: candidate }) => {
                     const component = mountedVueComponent(candidate);
-                    const props = mountedVueProps(component);
-                    const widget = comfyProjectedWidget(props);
+                    const widget = comfyProjectedWidget(component);
                     const options = checkedComfyWidgetOptions(widget);
                     const element = resolveVueElement(candidate);
                     return options.advanced === true && element !== null && child.contains(element);
@@ -160,7 +160,7 @@ export class NativeCardAdapter {
         }
         const headerVNode = findVueComponents(vnode, comfyVueComponent.nodeHeader)[0];
         const header = headerVNode ? resolveVueElement(headerVNode) : null;
-        const title = header?.querySelector(`${COMFY_NODE_TITLE} .editable-text > span`);
+        const title = header?.querySelector(COMFY_NODE_TITLE_TEXT);
         if (title)
             labelElements.push(title);
         const headerComponent = headerVNode == null ? {} : mountedVueComponent(headerVNode);
@@ -232,8 +232,7 @@ function resolveFieldDescriptor(row, candidates, annotated, numericFields, label
         if (!NATIVE_FIELD_COMPONENTS.includes(name) || !contains(vnode))
             continue;
         const component = mountedVueComponent(vnode);
-        const props = mountedVueProps(component);
-        const widget = comfyProjectedWidget(props);
+        const widget = comfyProjectedWidget(component);
         if (typeof widget.name !== 'string')
             continue;
         const descriptor = { name: widget.name, component: name };
@@ -242,13 +241,14 @@ function resolveFieldDescriptor(row, candidates, annotated, numericFields, label
         const control = resolveVueElement(vnode);
         const layoutVNode = findVueComponents(vnode, comfyVueComponent.widgetLayout)[0];
         const layout = layoutVNode ? resolveVueElement(layoutVNode) : null;
+        const form = control ? resolveNativeFieldForm(row, control, layout) : null;
         if (control) {
             mark(control, 'control', annotated);
             const input = control.querySelector('input:not([type="checkbox"]), textarea');
             const frame = name === comfyVueComponent.widgetTextarea
                 ? control
                 : name.startsWith(comfyVueComponent.widgetNumber)
-                    ? input?.closest('[aria-label]')
+                    ? input?.closest(`div[aria-label], ${COMFY_NUMBER_FIELD}`)
                     : name === comfyVueComponent.widgetText
                         ? input?.parentElement
                         : name === comfyVueComponent.widgetSelect
@@ -258,18 +258,32 @@ function resolveFieldDescriptor(row, candidates, annotated, numericFields, label
                 mark(frame, 'edit-frame', annotated);
             if (name === comfyVueComponent.widgetSelect && frame && control.contains(frame)) {
                 mark(frame, 'combo-frame', annotated);
-                if (layout)
-                    mark(layout, 'combo-layout', annotated);
+                // A field framing its own label is the combo's labelled frame.
+                const comboLayout = form?.inlineLabel ? control : layout;
+                if (comboLayout)
+                    mark(comboLayout, 'combo-layout', annotated);
             }
         }
-        if (layout) {
-            mark(layout, 'layout', annotated);
-            const label = layout.querySelector(COMFY_CARD_FIELDS.label);
-            if (label)
-                labelElements.push(label);
+        if (form) {
+            mark(form.layout, 'layout', annotated);
+            mark(form.value, 'value', annotated);
+            if (form.caption)
+                mark(form.caption, 'caption', annotated);
+            if (form.inlineLabel) {
+                mark(form.inlineLabel, 'inline-label', annotated);
+                const frame = form.inlineLabel.parentElement;
+                if (frame)
+                    mark(frame, 'inline-frame', annotated);
+                labelElements.push(form.inlineLabel);
+            }
+            else {
+                const label = form.layout.querySelector(COMFY_CARD_FIELDS.label);
+                if (label)
+                    labelElements.push(label);
+            }
         }
-        if (name.startsWith(comfyVueComponent.widgetNumber)) {
-            const numeric = readNativeNumericField(row, vnode);
+        if (name.startsWith(comfyVueComponent.widgetNumber) && form) {
+            const numeric = readNativeNumericField(row, vnode, form.value);
             if (numeric) {
                 numericFields.push(numeric);
                 const control = seeds.read(widget, numeric.precision);

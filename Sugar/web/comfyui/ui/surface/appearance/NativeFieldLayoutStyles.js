@@ -16,25 +16,68 @@
 /** Keep labels and values at opposite field edges across native presentation surfaces. */
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { CONTROL_HEIGHT, SPINNER_WIDTH } from './ControlGeometry.js';
+/**
+ * Select a field's layout from its row within a scope: the layout inside the row, or the row
+ * itself where it lays the field out. The scope prefixes each form, so the row lies inside it as
+ * written; a scope held inside `:is()` would let the row stand anywhere above the layout. Either
+ * way the selector weighs the same as the scope, row and layout together.
+ */
+export function fieldLayout(scope, row, layout = '[data-sc-style-layout]') {
+    const prefix = scope ? `${scope} ` : '';
+    return `:is(${fieldLayoutForms(row, layout)
+        .map((form) => prefix + form)
+        .join(', ')})`;
+}
+/** Each form of a field's layout from its row, for rules that cannot hold them in one `:is()`. */
+export function fieldLayoutForms(row, layout = '[data-sc-style-layout]') {
+    return [`${row} ${layout}`, `${row}${layout}`];
+}
+/**
+ * Select what follows a field's layout within a scope, one selector per layout form, so each form
+ * keeps the full weight of scope, row, layout and what follows.
+ */
+export function fieldLayoutSelectors(scope, row, rest) {
+    const prefix = scope ? `${scope} ` : '';
+    return fieldLayoutForms(row)
+        .map((layout) => `${prefix}${layout}${rest}`)
+        .join(', ');
+}
+/**
+ * The space between a field's caption and its value. A captioned field splits it between the
+ * two, as Comfy's field grid does, rather than adding it before the caption.
+ */
+export const FIELD_GAP = '--sc-field-gap';
+/**
+ * The width of the socket column inside a field's layout. A row that is its own layout holds its
+ * socket column, so a value's share of the field leaves that column out.
+ */
+export const FIELD_SOCKET_INSET = '--sc-field-socket-inset';
+/** A value's greatest share of its field, beside the caption. */
+const VALUE_SHARE = `calc((100% - var(${FIELD_SOCKET_INSET}, 0px)) * 0.65)`;
 /** Reuse native scalar, model and numeric field sizing within one identified surface. */
 export function nativeFieldLayoutCss(scope) {
+    const modelValue = fieldLayoutSelectors(scope, '[data-sc-style-row]', ':not([data-sc-choice-inline] *) > [data-sc-style-value]:has(.sc-model-mount)');
     return `
     ${scope} [data-sc-style-layout] {
-      display:flex; flex-direction:row; align-items:center; justify-content:space-between; gap:6px;
+      display:flex; flex-direction:row; align-items:center; justify-content:space-between;
+      ${FIELD_GAP}:6px; gap:var(${FIELD_GAP});
     }
-    ${scope} [data-sc-style-layout] > :first-child { min-width:0; flex:1; }
-    ${scope} [data-sc-style-layout]:not([data-sc-choice-inline] *) > :last-child { min-width:0; flex:0 1 156px; max-width:65%; }
-    ${scope} [data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"] [data-sc-style-layout] > :last-child {
+    ${scope} [data-sc-style-layout]:has(> [data-sc-field-caption]) { column-gap:0; }
+    ${scope} [data-sc-style-layout] > [data-sc-style-caption] { min-width:0; flex:1; }
+    ${scope} [data-sc-field-caption] { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:inherit; }
+    ${scope} [data-sc-style-layout]:has(> [data-sc-field-caption]) [data-sc-style-inline-label] { display:none; }
+    ${scope} [data-sc-style-layout]:not([data-sc-choice-inline] *) > [data-sc-style-value] { min-width:0; flex:0 1 156px; max-width:${VALUE_SHARE}; }
+    ${fieldLayout(scope, `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > [data-sc-style-value] {
       flex-basis:${SPINNER_WIDTH};
     }
-    ${scope} [data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"] [data-sc-style-layout] > :last-child {
+    ${fieldLayout(scope, `[data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetToggleSwitch}"]`)} > [data-sc-style-value] {
       flex:0 0 auto;
     }
-    ${scope} [data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetColorPicker}"] [data-sc-style-layout] > :last-child button {
+    ${fieldLayout(scope, `[data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetColorPicker}"]`)} > [data-sc-style-value] button {
       height:${CONTROL_HEIGHT};
     }
-    ${scope} [data-sc-style-row] [data-sc-style-layout]:not([data-sc-choice-inline] *) > :last-child:has(.sc-model-mount) {
-      flex-basis:360px; max-width:min(65%,360px);
+    ${modelValue} {
+      flex-basis:360px; max-width:min(${VALUE_SHARE},360px);
     }
   `;
 }

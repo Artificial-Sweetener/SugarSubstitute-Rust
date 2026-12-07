@@ -38,7 +38,10 @@ test('hides structural actions and relabels native Cube actions without parsing 
   Reflect.set(publish, '$_ptooltipValue', 'Publish Subgraph');
   publish.firstElementChild?.setAttribute('style', 'display: inline-flex !important');
   const configure = buttonWithIcon('icon-[lucide--settings-2]');
-  toolbox.append(unpack, publish, configure);
+  // A host that renders the quick actions as generic buttons, known only by their icons.
+  const convert = buttonWithIcon('icon-[lucide--shrink]');
+  const info = buttonWithIcon('icon-[lucide--info]');
+  toolbox.append(unpack, publish, configure, convert, info);
   const menu = element('div', { class: 'p-contextmenu' });
   const libraryItem = element('li');
   libraryItem.style.setProperty('display', 'inline-flex', 'important');
@@ -85,6 +88,7 @@ test('hides structural actions and relabels native Cube actions without parsing 
 
   adapter.refresh();
   expect(unpack.hidden).toBe(true);
+  expect([convert.hidden, info.hidden]).toEqual([true, true]);
   expect(libraryItem.hidden).toBe(true);
   expect(libraryItem.style.getPropertyPriority('display')).toBe('important');
   expect(infoItem.hidden).toBe(true);

@@ -16,6 +16,7 @@
 /** Compare the host's slot markers and the narrower first-row discovery contract. */
 import {
   containsComfySlot,
+  findComfySlotLabel,
   readComfySlotRow,
 } from '../../../frontend/comfyui/ui/core/ComfyVueSlotElements.js';
 
@@ -48,4 +49,21 @@ test('preserves native slot hit targets and reads the first matching row again a
   expect(containsComfySlot(root)).toBe(true);
   root.innerHTML = '<span data-testid="slot-connection-dot-extra" class="lg-slot-extra"></span>';
   expect(containsComfySlot(root)).toBe(false);
+});
+
+test.each([
+  ['slot text class', '<span class="text-node-component-slot-text">IMAGE</span>'],
+  ['editable text label', '<div class="editable-text"><span>IMAGE</span></div>'],
+  ['slot label part', '<span data-part="slot-label">IMAGE</span>'],
+])('finds the socket name drawn as a %s', (_form, markup) => {
+  const slot = document.createElement('div');
+  slot.className = 'lg-slot lg-slot--input';
+  slot.innerHTML = '<span data-testid="slot-connection-dot"></span>' + markup;
+  expect(findComfySlotLabel(slot)?.textContent).toBe('IMAGE');
+});
+
+test('ignores the input that edits a socket name marked as the slot label part', () => {
+  const slot = document.createElement('div');
+  slot.innerHTML = '<input data-part="slot-label" value="IMAGE">';
+  expect(findComfySlotLabel(slot)).toBeNull();
 });

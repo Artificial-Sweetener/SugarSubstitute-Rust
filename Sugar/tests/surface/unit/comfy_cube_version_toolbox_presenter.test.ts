@@ -18,14 +18,19 @@ import { ComfyCubeVersionToolboxPresenter } from '../../../frontend/comfyui/ui/a
 import { ComfyToolboxCheckMenuPresenter } from '../../../frontend/comfyui/ui/affordance/ComfyToolboxCheckMenuPresenter.js';
 import { ComfyToolboxTooltipPresenter } from '../../../frontend/comfyui/ui/affordance/ComfyToolboxTooltipPresenter.js';
 
-test('matches the color control and uses one exclusive shared check menu', () => {
+test.each([
+  ['an identified colour button', true],
+  ['a colour button known by its current-colour icon', false],
+])('matches %s and uses one exclusive shared check menu', (_, identified) => {
   document.body.replaceChildren();
   const anchor = document.createElement('button');
   anchor.className = 'host-button';
   const colorButton = document.createElement('button');
-  colorButton.setAttribute('data-testid', 'color-picker-button');
+  if (identified) colorButton.setAttribute('data-testid', 'color-picker-button');
   const colorIcons = document.createElement('div');
-  colorIcons.append(document.createElement('i'));
+  const currentColor = document.createElement('i');
+  currentColor.setAttribute('data-testid', 'color-picker-current-color');
+  colorIcons.append(currentColor);
   const colorChevron = document.createElement('i');
   colorChevron.className = 'host-color-chevron';
   colorIcons.append(colorChevron);

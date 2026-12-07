@@ -19,7 +19,7 @@ import { ComfyRuntimeAssetUnavailableError, fetchComfyRuntimeText, isComfyModule
 import { isRecord } from '../types/common.js';
 import { comfyRuntimeFunctionName, resolveComfyVueRenderRuntime, resolveComfyNodeDataFunction, resolveComfySlotLayoutFunction, } from './ComfyRuntimeFunctions.js';
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
-import { deferredCubeCardSlotRemeasure, loadCubeCardSlotRemeasure } from './ComfySlotOffsetSync.js';
+import { deferredRestyledCardSlotRemeasure, loadRestyledCardSlotRemeasure, } from './ComfySlotOffsetSync.js';
 import { comfyNodeFieldRecords, comfyNodeStateLookup, registeredComfyNodeState, } from './ComfyNodeStateStore.js';
 import { discoverComfyFrontendModules, resolveComfyModuleReferences, isComfyVendorModule, } from './ComfyFrontendModuleGraph.js';
 const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(/([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\{__name:[`'"]/.source +
@@ -34,7 +34,7 @@ export async function loadComfyNativeSlotLayoutSync(documentRef, fetchText = fet
     // A host that registers one state per node measures each card's sockets itself and has no
     // function for all of them; searching its modules for one would read every module it ships.
     if (comfyNodeStateLookup(documentRef))
-        return await loadCubeCardSlotRemeasure(documentRef, fetchText, importModule);
+        return await loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule);
     let owner;
     try {
         const discovery = await discoverModules(documentRef, fetchText, [
@@ -48,7 +48,7 @@ export async function loadComfyNativeSlotLayoutSync(documentRef, fetchText = fet
     }
     // No module of this host names the function: it measures each card's sockets itself.
     if (!owner)
-        return await loadCubeCardSlotRemeasure(documentRef, fetchText, importModule);
+        return await loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule);
     const synchronize = resolveComfySlotLayoutFunction(await importModule(owner.url));
     if (!synchronize)
         throw new NativeRendererCompatibilityError('Comfy native socket synchronization is unavailable.');
@@ -250,7 +250,7 @@ export async function loadComfyVueRuntime(documentRef, fetchText = fetchComfyRun
                 ? null
                 : await loadPrivateNodeDataFunction(assets.nodeDataRuntime, fetchText, importModule)));
     const requestSlotLayoutSyncForAllNodes = resolveComfySlotLayoutFunction(slotLayoutModule ?? {}) ??
-        deferredCubeCardSlotRemeasure(documentRef, fetchText, importModule, assets.graphView);
+        deferredRestyledCardSlotRemeasure(documentRef, fetchText, importModule, assets.graphView);
     if (!rendering || !extractVueNodeData) {
         throw new NativeRendererCompatibilityError('Comfy native renderer capabilities changed; refusing a non-native fallback.');
     }

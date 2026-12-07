@@ -55,5 +55,11 @@
     "owner": "frontend/comfyui/ui.ts",
     "contract": "workflow-input-restore",
     "fixture": "tests/input_canvas/integration/input_asset_association_lifecycle.test.ts"
+  },
+  "SugarCubes.UI.afterLoadGraph": {
+    "behavior": "Adopt a retained workflow graph that Comfy presents again without configuring it.",
+    "owner": "frontend/comfyui/ui.ts",
+    "contract": "retained-workflow-graph-adoption",
+    "fixture": "tests/cube/integration/comfy_cube_runtime_lifecycle.test.ts"
   }
 }

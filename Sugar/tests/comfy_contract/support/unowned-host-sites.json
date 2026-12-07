@@ -3,9 +3,6 @@
     "host selector or token [data-testid=\"convert-to-subgraph-button\"]": 1,
     "host selector or token [data-testid=\"info-button\"]": 1
   },
-  "frontend/comfyui/ui/affordance/ComfyCubeVersionToolboxPresenter.ts": {
-    "host selector or token [data-testid=\"color-picker-button\"]": 1
-  },
   "frontend/comfyui/ui/console/ComfyLogFeed.ts": {
     "host adapter member api.addEventListener": 1,
     "host adapter member api.removeEventListener": 1
@@ -20,7 +17,6 @@
     "module, endpoint or setting LiteGraph.createNode": 1
   },
   "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts": {
-    "typed host member ComfyApp.graph": 1,
     "typed host member ComfyApplication.graph": 1
   },
   "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts": {
@@ -225,6 +221,10 @@
   },
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts": {
     "bundle discovery '[A-Za-z_$][\\\\w$]*'": 1
+  },
+  "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts": {
+    "bundle discovery '.sugarcubes-cube-face__node-card, .sugarcubes-workflow-masonry'": 1,
+    "bundle discovery 'data-sc-measured-sockets'": 1
   },
   "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts": {
     "scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")": 2

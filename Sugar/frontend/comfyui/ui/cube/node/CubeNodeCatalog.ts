@@ -18,6 +18,7 @@
 import { comfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
+import { isRecord } from '../../types/common.js';
 import { isCubeNode, requireCubeIdentity, type CubeNode } from './ComfyCubeNodeFactory.js';
 
 /** Provide stable instance lookup while Comfy's graph registry remains authoritative. */
@@ -33,8 +34,9 @@ export class CubeNodeCatalog {
     const existing = this.#nodes.get(instanceId);
     if (existing === node) return;
     // A workflow replaced on the same graph leaves its Cubes indexed until the next
-    // reconciliation; one the graph no longer holds never blocks the Cube taking its place.
-    if (existing && !hasLeftGraph(existing)) {
+    // reconciliation, and a Comfy that gives each workflow its own root graph keeps the
+    // replaced document's graph alive; neither blocks the Cube taking its place.
+    if (existing && !hasLeftGraph(existing) && !inAnotherGraph(existing, node)) {
       throw new Error(`Cube node '${instanceId}' already exists.`);
     }
     this.#nodes.set(instanceId, node);
@@ -137,6 +139,13 @@ export function readInstanceId(node: CubeNode): string {
     );
   }
   return instanceId;
+}
+
+/** Whether two Cubes live in different graphs, so the earlier one belongs to another document. */
+function inAnotherGraph(existing: CubeNode, node: CubeNode): boolean {
+  const graph = comfyNodeGraph(existing);
+  const successor = comfyNodeGraph(node);
+  return isRecord(graph) && isRecord(successor) && graph !== successor;
 }
 
 /** Whether Comfy's graph, the authority on which nodes exist, has dropped this node. */

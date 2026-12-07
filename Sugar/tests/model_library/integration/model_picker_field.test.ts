@@ -85,7 +85,9 @@ test.each([true, false])(
     const outerLayout = document.createElement('div');
     outerLayout.dataset.scStyleLayout = '';
     const outerLabel = document.createElement('label');
+    outerLabel.dataset.scStyleCaption = '';
     const slot = document.createElement('div');
+    slot.dataset.scStyleValue = '';
     const relation = document.createElement('div');
     relation.className = 'sugarcubes-native-widget';
     relation.dataset.scChoiceInline = '';
@@ -94,6 +96,7 @@ test.each([true, false])(
     const label = document.createElement('label');
     label.dataset.testid = 'widget-layout-field-label';
     const value = document.createElement('div');
+    if (fluent) value.dataset.scStyleValue = '';
     value.append(field.container);
     layout.append(label, value);
     relation.append(layout);
@@ -109,7 +112,10 @@ test.each([true, false])(
     expect(getComputedStyle(layout).width).toBe('100%');
     expect(getComputedStyle(value).width).toBe('100%');
     expect(getComputedStyle(value).maxWidth).toBe('none');
-    if (fluent) expect(getComputedStyle(slot).maxWidth).toBe('min(65%,360px)');
+    if (fluent)
+      expect(getComputedStyle(slot).maxWidth).toBe(
+        'min(calc((100% - var(--sc-field-socket-inset, 0px)) * 0.65),360px)',
+      );
     field.picker.dispose();
   },
 );

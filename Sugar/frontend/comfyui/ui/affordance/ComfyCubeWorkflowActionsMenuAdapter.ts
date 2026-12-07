@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's portalled Workflow actions menu at the root of a Cube editor. */
+import { comfyMenuActionIcons } from '../core/ComfyMenuParts.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
 import type { CubeAffordancePolicy, CubeHostActionId } from './CubeAffordancePolicy.js';
@@ -70,8 +71,8 @@ export class ComfyCubeWorkflowActionsMenuAdapter {
     }
     const menu = this.#activeWorkflowActionsMenu();
     if (!menu) return;
-    const primarySave = this.#menuItem(menu, '.pi-save', 0);
-    const clear = this.#menuItem(menu, '.pi-trash', 0);
+    const primarySave = this.#menuItem(menu, comfyMenuActionIcons.save, 0);
+    const clear = this.#menuItem(menu, comfyMenuActionIcons.clear, 0);
     if (primarySave) this.#setItemText(primarySave, this.#label('save-workflow'));
     if (clear) this.#setItemText(clear, this.#label('clear-container'));
   }
@@ -91,10 +92,10 @@ export class ComfyCubeWorkflowActionsMenuAdapter {
     return (
       [...menus].find(
         (menu) =>
-          this.#menuItem(menu, '.pi-save', 0) !== null &&
-          this.#menuItem(menu, '.pi-download', 0) !== null &&
-          this.#menuItem(menu, '.pi-trash', 0) !== null &&
-          this.#menuItem(menu, '.pi-times', 0) !== null,
+          this.#menuItem(menu, comfyMenuActionIcons.save, 0) !== null &&
+          this.#menuItem(menu, comfyMenuActionIcons.download, 0) !== null &&
+          this.#menuItem(menu, comfyMenuActionIcons.clear, 0) !== null &&
+          this.#menuItem(menu, comfyMenuActionIcons.close, 0) !== null,
       ) ?? null
     );
   }

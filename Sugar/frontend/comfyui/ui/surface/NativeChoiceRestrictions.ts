@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decorate Comfy's own choice list with shared-domain restrictions without replacing its renderer. */
+import { comfySelectSurface } from '../core/ComfyWidgetSelect.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 export interface NativeChoiceRestriction {
   value: string;
@@ -65,7 +66,7 @@ export class NativeChoiceRestrictions {
         this.root.ownerDocument.body,
         '[role="listbox"]',
         () => {
-          this.#bindList(this.#list());
+          this.#bindList(this.#surface());
           this.#decorate();
         },
         { content: true },
@@ -74,7 +75,7 @@ export class NativeChoiceRestrictions {
       this.#portal?.disconnect();
       this.#portal = null;
     }
-    this.#bindList(restricted ? this.#list() : null);
+    this.#bindList(restricted ? this.#surface() : null);
     this.#decorate();
   }
 
@@ -92,6 +93,12 @@ export class NativeChoiceRestrictions {
   #list(): HTMLElement | null {
     const id = this.root.querySelector('[role="combobox"]')?.getAttribute('aria-controls');
     return id ? this.root.ownerDocument.getElementById(id) : null;
+  }
+
+  /** Guard the whole popup, whose search input may sit beside the option listbox. */
+  #surface(): HTMLElement | null {
+    const list = this.#list();
+    return list ? comfySelectSurface(list) : null;
   }
 
   /** Keep disabled choices searchable and visible with their blocking participant explanation. */
@@ -130,7 +137,7 @@ export class NativeChoiceRestrictions {
       event.target.closest<HTMLElement>('[data-sc-choice-locked]') ??
       (event instanceof KeyboardEvent &&
       (event.key === 'Enter' || event.key === ' ') &&
-      (list.contains(event.target) || this.root.contains(event.target))
+      (comfySelectSurface(list).contains(event.target) || this.root.contains(event.target))
         ? list.querySelector<HTMLElement>('[data-highlighted][data-sc-choice-locked]')
         : null);
     if (!option || !list.contains(option)) return;

@@ -206,6 +206,8 @@ test('keeps a read-only action value in the native field row with shared command
   row.dataset.scStyleRow = '';
   layout.dataset.scStyleLayout = '';
   label.dataset.testid = 'widget-layout-field-label';
+  label.dataset.scStyleCaption = '';
+  fieldValue.dataset.scStyleValue = '';
   label.textContent = 'File';
   input.setAttribute('aria-label', widget?.name ?? '');
   value.append(input);

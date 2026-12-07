@@ -215,3 +215,34 @@ test('retains immediate state transitions in the normal theme', async () => {
   expect(setup.effects).toHaveLength(0);
   setup.dispose();
 });
+
+test('shows the disclosure whether the footer holds the button or is the button itself', () => {
+  const target = document.createElement('div');
+  target.className = 'sugarcubes-native-node-card';
+  document.body.append(target);
+  const node: ComfyNode = {
+    id: 'advanced',
+    type: 'VAE Decode',
+    widgets: [{ name: 'tile_size', type: 'number', value: 512, options: { advanced: true } }],
+  };
+  const input = new NativeProjectedAdvancedInputs(
+    target,
+    node,
+    () => undefined,
+    new CardDisclosureMotion(target),
+  );
+  const button = (): HTMLButtonElement => {
+    const element = document.createElement('button');
+    element.dataset.testid = 'advanced-inputs-button';
+    return element;
+  };
+  const wrapped = document.createElement('div');
+  wrapped.append(button());
+  const bare = button();
+  const other = document.createElement('div');
+  other.append(document.createElement('button'));
+  for (const footer of [wrapped, bare, other]) input.reconcile(footer);
+  expect([wrapped, bare, other].map((footer) => footer.hidden)).toEqual([false, false, true]);
+  expect(bare.style.display).toBe('');
+  input.dispose();
+});

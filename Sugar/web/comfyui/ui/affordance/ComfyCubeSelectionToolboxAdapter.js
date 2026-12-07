@@ -17,10 +17,16 @@
 import { HiddenComfyControls } from './ComfyControlVisibility.js';
 import { establishedComfyNodeProperties } from '../graph/ComfyNodeProperties.js';
 import { COMFY_SELECTION_TOOLBOX } from '../core/ComfyToolbarLandmarks.js';
+/** The subgraph conversion and Info quick actions where Comfy identifies them by test id. */
 const QUICK_ACTION_SELECTORS = [
     '[data-testid="convert-to-subgraph-button"]',
     '[data-testid="info-button"]',
 ];
+/**
+ * The icons of the same quick actions where Comfy renders them as generic toolbox buttons (expand
+ * unpacks, shrink converts); each action is the button the icon sits directly in.
+ */
+const QUICK_ACTION_ICONS = 'i[class~="icon-[lucide--expand]"], i[class~="icon-[lucide--shrink]"], i[class~="icon-[lucide--info]"]';
 /** Own reversible mutations and Cube-owned actions inside Comfy's selection toolbox. */
 export class ComfyCubeSelectionToolboxAdapter {
     #document;
@@ -50,6 +56,11 @@ export class ComfyCubeSelectionToolboxAdapter {
         for (const selector of QUICK_ACTION_SELECTORS) {
             for (const element of toolbox.querySelectorAll(selector))
                 this.#hiddenControls.hide(element);
+        }
+        for (const icon of toolbox.querySelectorAll(QUICK_ACTION_ICONS)) {
+            const button = icon.parentElement;
+            if (button instanceof HTMLButtonElement)
+                this.#hiddenControls.hide(button);
         }
         const saveIcon = toolbox.querySelector('i[class*="lucide--book-open"]');
         const saveButton = saveIcon?.closest('button');

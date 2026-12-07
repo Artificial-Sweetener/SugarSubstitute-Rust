@@ -13,15 +13,24 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Resolve native command, queue, node data, field value and canvas stores on the caller's mounted Vue application. */
+/** Resolve native command, queue, node data, node definition, field value and canvas stores on the caller's mounted Vue application. */
 import { isRecord, type UnknownRecord } from '../types/common.js';
 import { mountedVueApplication } from './ComfyVueMount.js';
 
-type NativeStore = 'command' | 'queue' | 'nodeData' | 'widgetValue' | 'canvas';
+type NativeStore = 'command' | 'queue' | 'nodeData' | 'nodeDef' | 'widgetValue' | 'canvas';
 
 /** Each consumer observes the current map, including store replacement after initial mount. */
 export function mountedComfyStore(root: Element | null, store: NativeStore): unknown {
-  const vue = root ? mountedVueApplication(root) : null;
+  return applicationComfyStore(root ? mountedVueApplication(root) : null, store);
+}
+
+/** Resolve a store of the application that mounted `component`, a Comfy Vue component instance. */
+export function componentComfyStore(component: unknown, store: NativeStore): unknown {
+  const context = isRecord(component) ? component.appContext : null;
+  return applicationComfyStore(isRecord(context) ? context.app : null, store);
+}
+
+function applicationComfyStore(vue: unknown, store: NativeStore): unknown {
   // Command discovery validates each reactive property before reading its current value again.
   const child = (parent: unknown, property: (record: UnknownRecord) => unknown): unknown => {
     if (!isRecord(parent)) return null;

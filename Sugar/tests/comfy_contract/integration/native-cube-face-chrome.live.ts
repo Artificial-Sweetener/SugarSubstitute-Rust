@@ -170,12 +170,13 @@ test(
         const b = [...e.querySelectorAll<HTMLButtonElement>('button')].find(
           (b) => b.textContent?.trim() === 'Enter subgraph',
         );
-        const wrap = b?.parentElement;
+        // The card's chin, right after its frame, holds the footer action or is that action.
+        const chin = b?.closest<HTMLElement>('[data-testid="node-inner-wrapper"] + *');
         return {
           native: !!b,
           hidden:
-            !!wrap &&
-            (wrap.hidden || getComputedStyle(wrap).display === 'none') &&
+            !!chin &&
+            (chin.hidden || getComputedStyle(chin).display === 'none') &&
             b!.getClientRects().length === 0,
         };
       }),
@@ -255,7 +256,7 @@ test('a native wrapper color change affects only its Cube scope and releasing th
   const state = await cards.evaluate(async ([a, b]) => {
     const first = a!.root(),
       second = b!.root(),
-      wrap = first.firstElementChild as HTMLElement;
+      wrap = first.querySelector<HTMLElement>('[data-testid="node-inner-wrapper"]')!;
     const url = '/extensions/SugarCubes/comfyui/ui/surface/ComfyVueCubeColorScope.js';
     const {
       ComfyVueCubeColorScope,

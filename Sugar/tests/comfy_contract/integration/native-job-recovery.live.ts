@@ -198,7 +198,8 @@ test('a real websocket reconnect recovers the native job that completed while th
       const restored = await feed.evaluate((o) => o.read());
       const actual = {
         offline: offline.transitions,
-        missed: !restored.transport.includes('success'),
+        // The browser heard no completion while offline; a newer host replays it on reconnect.
+        missed: !offline.transport.includes('success'),
         reconnected: restored.transport.includes('reconnected'),
         transitions: restored.transitions,
         matches: restored.matches,

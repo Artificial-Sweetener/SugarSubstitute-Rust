@@ -15,7 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's native Nodes 2.0 subgraph footer into a Cube editor action. */
 
-import { COMFY_CARD_ACTIONS, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
+import {
+  COMFY_CARD_ACTIONS,
+  COMFY_NODE_CARD,
+  comfyCardChinOf,
+} from '../core/ComfyNodeCardLandmarks.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 
 const EDIT_LABEL = 'Edit Cube';
@@ -74,7 +78,7 @@ export class ComfyVueCubeEditorFooter {
 
   /** Return the footer's net flex-column contribution, including negative margins. */
   getFlowHeight(): number {
-    const wrapper = this.#button?.parentElement;
+    const wrapper = this.#button ? comfyCardChinOf(this.#button) : null;
     const view = wrapper?.ownerDocument.defaultView;
     if (!wrapper || !view) return 0;
     const styles = view.getComputedStyle(wrapper);

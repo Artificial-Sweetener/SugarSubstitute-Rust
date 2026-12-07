@@ -58,3 +58,36 @@ test('locks only the owned native portal, renders explanations literally, and re
   expect(custom.getAttribute('aria-disabled')).toBeNull();
   expect(custom.querySelector('[data-sc-choice-lock]')).toBeNull();
 });
+
+test('blocks Enter from a search input that sits beside the option listbox in its overlay', () => {
+  const root = document.createElement('div');
+  const trigger = document.createElement('button');
+  trigger.setAttribute('role', 'combobox');
+  trigger.setAttribute('aria-controls', 'native-list');
+  trigger.setAttribute('aria-expanded', 'true');
+  root.append(trigger);
+  const overlay = document.createElement('div');
+  overlay.dataset.testid = 'widget-select-default-overlay';
+  const search = document.createElement('input');
+  const list = document.createElement('div');
+  list.id = 'native-list';
+  list.setAttribute('role', 'listbox');
+  const option = document.createElement('div');
+  option.setAttribute('role', 'option');
+  option.setAttribute('data-highlighted', '');
+  const label = document.createElement('span');
+  label.textContent = 'custom';
+  option.append(label);
+  list.append(option);
+  overlay.append(search, list);
+  document.body.append(root, overlay);
+  const adapter = new NativeChoiceRestrictions(root);
+  adapter.update([{ value: 'custom', blockers: ['Another Cube uses this sampler'] }]);
+  const commit = jest.fn();
+  overlay.addEventListener('keydown', commit);
+  const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+  search.dispatchEvent(enter);
+  expect(enter.defaultPrevented).toBe(true);
+  expect(commit).not.toHaveBeenCalled();
+  adapter.dispose();
+});

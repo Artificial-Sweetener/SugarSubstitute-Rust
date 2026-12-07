@@ -92,7 +92,7 @@ function readField(
 ): ComfyModelFieldBinding | null {
   const component = mountedVueComponent(vnode);
   const props = mountedVueProps(component);
-  const widget = comfyProjectedWidget(props);
+  const widget = comfyProjectedWidget(component);
   const options = checkedComfyWidgetOptions(widget);
   const native = resolveVueComponentElement(vnode);
   const trigger = findComfySelectTrigger(native);

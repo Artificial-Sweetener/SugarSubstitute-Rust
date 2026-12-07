@@ -36,6 +36,19 @@ export function comfySelectFrame(
   return trigger?.closest<HTMLElement>(COMFY_WHEEL_SELECTOR);
 }
 
+/** Native select popup that holds the search input beside or around the option listbox. */
+export const COMFY_SELECT_OVERLAY = '[data-testid="widget-select-default-overlay"]';
+
+/**
+ * Resolve the popup surface of the listbox a select trigger controls.
+ *
+ * One host form gives the popup itself the listbox role; another puts the role on an inner option
+ * viewport, so the search input sits beside the listbox inside the same overlay.
+ */
+export function comfySelectSurface(listbox: HTMLElement): HTMLElement {
+  return listbox.closest<HTMLElement>(COMFY_SELECT_OVERLAY) ?? listbox;
+}
+
 /** Native popups that sit above a SugarCubes modal and receive its first Escape. */
 export const comfySelectPopup = Object.freeze({
   select: '.p-select-overlay',

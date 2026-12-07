@@ -253,3 +253,28 @@ test('the workspace stays kept and an unknown child is hidden beside the chrome 
   expect(unknown.getAttribute('data-sc-masonry-hides')).toBe('graph');
   visibility.setHidden(false);
 });
+
+test('hides the isolated graph layer but never the isolated chrome layer holding the canvas panel', () => {
+  const root = document.createElement('div');
+  root.id = 'graph-canvas-container';
+  const container = document.createElement('div');
+  const layer = document.createElement('div');
+  layer.className = 'absolute inset-0 isolate';
+  const canvas = document.createElement('canvas');
+  canvas.id = 'graph-canvas';
+  layer.append(canvas);
+  const overlay = document.createElement('div');
+  overlay.className = 'pointer-events-none absolute top-0 left-0 isolate flex';
+  const panel = document.createElement('div');
+  panel.className = 'graph-canvas-panel';
+  overlay.append(panel);
+  root.append(layer, overlay, container);
+  document.body.append(root);
+  const visibility = new WorkflowMasonryGraphVisibility(() => container);
+  visibility.setHidden(true);
+  expect(layer.getAttribute('data-sc-masonry-hides')).toBe('graph');
+  expect(overlay.hasAttribute('data-sc-masonry-hides')).toBe(false);
+  expect(overlay.inert).not.toBe(true);
+  visibility.setHidden(false);
+  expect(layer.hasAttribute('data-sc-masonry-hides')).toBe(false);
+});

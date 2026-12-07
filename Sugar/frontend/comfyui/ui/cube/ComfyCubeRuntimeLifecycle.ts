@@ -38,6 +38,11 @@ export class ComfyCubeRuntimeLifecycle {
     return this.#runtime;
   }
 
+  /** Whether the runtime was built for a root graph other than the one Comfy now presents. */
+  boundElsewhere(rootGraph: unknown): boolean {
+    return this.#runtime !== null && this.#runtime.rootGraph !== rootGraph;
+  }
+
   /** Release graph-bound presentation and adapters before graph replacement. */
   reset(): void {
     const runtime = this.#runtime;

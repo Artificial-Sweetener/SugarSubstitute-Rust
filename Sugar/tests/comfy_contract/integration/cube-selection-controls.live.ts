@@ -46,7 +46,9 @@ test('the native Info action is suppressed while its Cube is selected and restor
   loaded: page,
 }, info) => {
   const box = await selectedCube(page);
-  const infoButton = box.locator('[data-testid="info-button"],button[aria-label="Node Info"]');
+  const infoButton = box.locator(
+    '[data-testid="info-button"],button[aria-label="Node Info"],button:has(> i[class~="icon-[lucide--info]"])',
+  );
   if ((await infoButton.count()) === 0) {
     const supplied = await box
       .locator('button')
@@ -96,7 +98,11 @@ test('the native selected Cube opens its installed version choices beside the re
   loaded: page,
 }, info) => {
   const box = await selectedCube(page);
-  const color = box.getByTestId('color-picker-button'),
+  const color = box
+      .locator(
+        '[data-testid="color-picker-button"],button:has([data-testid="color-picker-current-color"])',
+      )
+      .first(),
     button = box.getByRole('button', { name: 'Switch Cube version, current v1.0.0', exact: true });
   await expect(color, 'S90: Comfy supplies the native color-picker anchor').toBeAttached();
   await expect(
@@ -106,7 +112,9 @@ test('the native selected Cube opens its installed version choices beside the re
   const anchor = await button.evaluate((b) => {
     const color = b
       .closest('[data-testid="selection-toolbox"]')
-      ?.querySelector('[data-testid="color-picker-button"]');
+      ?.querySelector(
+        '[data-testid="color-picker-button"],button:has([data-testid="color-picker-current-color"])',
+      );
     const previous = b.parentElement?.previousElementSibling;
     return {
       colorPresent: !!color,

@@ -43,16 +43,24 @@ export function acquireComboToggle(documentRef) {
         leases.delete(documentRef);
     };
 }
-/** Resolve only enabled GTK captions and field padding, leaving existing interactive children alone. */
-function captionTrigger(document, target) {
+/** Resolve the trigger a GTK caption or field padding belongs to, leaving existing interactive children alone. */
+function captionField(document, target) {
     if (readDocumentVisualStyle(document) !== 'gimp' ||
         !(target instanceof Element) ||
         target.closest('[data-sc-style-combo-frame],button,input,a,[role="button"]'))
         return null;
-    const trigger = target
+    return (target
         .closest('[data-sc-style-combo-layout]')
-        ?.querySelector('[data-sc-style-combo-frame]:not([data-sc-model-native]) > [role="combobox"]');
-    return trigger && !trigger.matches(':disabled,[aria-disabled="true"]') ? trigger : null;
+        ?.querySelector('[data-sc-style-combo-frame]:not([data-sc-model-native]) > [role="combobox"]') ?? null);
+}
+/** Whether a field's trigger refuses activation. */
+function isDisabledTrigger(trigger) {
+    return trigger.matches(':disabled,[aria-disabled="true"]');
+}
+/** Resolve only enabled GTK captions and field padding. */
+function captionTrigger(document, target) {
+    const trigger = captionField(document, target);
+    return trigger && !isDisabledTrigger(trigger) ? trigger : null;
 }
 /** Keep a caption press inside its owning toggle before a popup's outside-press listener dismisses it. */
 function retainCaptionToggle(document, event) {
@@ -67,9 +75,13 @@ function retainCaptionToggle(document, event) {
 function routeComboClick(documentRef, event) {
     if (!(event.target instanceof Element))
         return;
-    const trigger = captionTrigger(documentRef, event.target);
+    const trigger = captionField(documentRef, event.target);
     if (trigger) {
+        // A caption that is the host's own label would activate its field by default, so a
+        // disabled field's caption cancels that as well.
         event.preventDefault();
+        if (isDisabledTrigger(trigger))
+            return;
         event.stopImmediatePropagation();
         trigger.focus({ preventScroll: true });
         trigger.click();

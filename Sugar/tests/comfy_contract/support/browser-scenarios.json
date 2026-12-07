@@ -15,6 +15,7 @@
   "Substitute settings mounts inside the native dialog and releases it after search",
   "a SugarCubes multi-value entry shows its values and accepts a typed one from the installed control",
   "a SugarScript import places its Cube at the last native canvas pointer after zoom and pan",
+  "a catalog refresh offers a newly installed checkpoint on the already mounted loader",
   "a closed projected native card hides the host slot container while its adjacent graph card keeps its sockets",
   "a focused legacy Cube text field retains its value while the native canvas is read-only",
   "a focused projected prompt scrolls on wheel while the native graph keeps its zoom",

@@ -44,7 +44,9 @@ export class InstanceManager {
   private readonly presenter: InstanceGroupPresenter;
   private scheduled = false;
   private pendingForce = false;
-  private lastSignature: string | null = null;
+  private pendingGraph: InstanceRefreshOptions['graph'];
+  /** The last reconciled signature of each graph; a newly loaded graph has none yet. */
+  private readonly signatures = new WeakMap<object, string>();
 
   constructor({
     adapter,
@@ -71,16 +73,22 @@ export class InstanceManager {
     ensureGroupSerialization(this.adapter);
   }
 
-  /** Schedule one coalesced graph-instance refresh. */
+  /**
+   * Schedule one coalesced graph-instance refresh of the graph requested last. A host can load a
+   * workflow into a new graph before a refresh requested for the previous one runs.
+   */
   scheduleRefresh({ graph, reason, force = false }: InstanceRefreshOptions = {}): void {
     if (force) this.pendingForce = true;
+    this.pendingGraph = graph ?? this.pendingGraph;
     if (this.scheduled) return;
     this.scheduled = true;
     this.scheduler?.raf?.(() => {
       const shouldForce = this.pendingForce;
+      const pendingGraph = this.pendingGraph;
       this.scheduled = false;
       this.pendingForce = false;
-      this.refresh({ graph, reason, force: shouldForce });
+      this.pendingGraph = undefined;
+      this.refresh({ graph: pendingGraph, reason, force: shouldForce });
     });
   }
 
@@ -91,8 +99,8 @@ export class InstanceManager {
     const groups = getGraphGroups(graph) as ManagedGroup[];
     const instances = this.instanceBuilder.build(graph);
     const signature = this.reconciler.buildSignature(instances, groups);
-    if (!force && this.lastSignature === signature) return;
-    this.lastSignature = signature;
+    if (!force && this.signatures.get(graph) === signature) return;
+    this.signatures.set(graph, signature);
 
     const matches = this.reconciler.resolve(instances, groups);
     const aliases = allocateGraphInstanceAliases(matches);

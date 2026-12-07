@@ -129,6 +129,12 @@ const dialogStyles = [
   '  padding-left: 20px;',
   '}',
   '',
+  // A confirmation's paragraphs keep their own spacing whatever base styles the host applies.
+  '.sugarcubes-confirm__message p {',
+  '  margin-top: 1em;',
+  '  margin-bottom: 1em;',
+  '}',
+  '',
   '.sugarcubes-modal__description {',
   '  display: grid;',
   '  gap: 8px;',

@@ -123,9 +123,13 @@ test(
     const { sampler, list } = await choices(page, 'photopro', info, 'S19');
     await sampler.click();
     await expect(list, 'S19: the installed sampler opens its own PhotoPro listbox').toBeVisible();
-    const view = list.getByTestId('widget-select-default-viewport');
+    const view = list
+      .and(page.getByTestId('widget-select-default-viewport'))
+      .or(list.getByTestId('widget-select-default-viewport'));
     const actual = await list.evaluate(async (root) => {
-      const v = root.querySelector<HTMLElement>('[data-testid="widget-select-default-viewport"]');
+      // The listbox is the scrolling viewport on one host form and encloses it on another.
+      const viewport = '[data-testid="widget-select-default-viewport"]';
+      const v = root.matches(viewport) ? root : root.querySelector<HTMLElement>(viewport);
       if (!v)
         return {
           viewport: false,
@@ -201,7 +205,14 @@ test(
       const id = e.getAttribute('aria-controls');
       return !!id && document.getElementById(id)?.getAttribute('role') === 'listbox';
     });
-    if (opened === 'true') await arrow.click({ force: true });
+    if (opened === 'true') {
+      // A host that steps choices draws no arrow button; the theme's chevron ends the trigger.
+      if (await arrow.count()) await arrow.click({ force: true });
+      else {
+        const trigger = (await sampler.boundingBox())!;
+        await page.mouse.click(trigger.x + trigger.width - 12, trigger.y + trigger.height / 2);
+      }
+    }
     await expect
       .poll(() => sampler.getAttribute('aria-expanded'))
       .toBe('false')
@@ -215,7 +226,9 @@ test(
     }));
     if (!closed) await page.keyboard.press('Escape');
     await sampler.evaluate((e) => e.setAttribute('aria-disabled', 'true'));
-    await caption.click();
+    // A host whose caption is the sampler's own label reports the caption disabled with it; the
+    // click still lands, which is the gesture this check proves harmless.
+    await caption.click({ force: true });
     const actual = {
       opened,
       owned,

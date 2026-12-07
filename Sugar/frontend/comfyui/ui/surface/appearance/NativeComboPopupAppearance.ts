@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind native dropdown presentation to its control relationship independently of input routing. */
+import { comfySelectSurface } from '../../core/ComfyWidgetSelect.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { identifyMenuSurface, releaseMenuSurface } from '../../menus/MenuSurface.js';
 import { NativeInlineComboSearch } from './NativeInlineComboSearch.js';
@@ -21,9 +22,10 @@ import { NativeThemeScopes } from './NativeThemeScopes.js';
 
 const triggerSelector = '[role="combobox"]';
 
-/** Retain the exact native relationship and its independently releasable theme lifetime. */
+/** Retain the exact native relationship, its popup surface and its releasable theme lifetime. */
 interface PopupBinding {
   readonly trigger: HTMLElement;
+  readonly surface: HTMLElement;
   readonly theme: NativeThemeScopes;
 }
 
@@ -117,15 +119,17 @@ export class NativeComboPopupAppearance {
       (candidate) => this.#owns(candidate) && candidate.getAttribute('aria-controls') === popup.id,
     );
     if (!trigger) return;
-    popup.setAttribute('data-sc-style-popup', '');
-    identifyMenuSurface(popup, 'choices');
-    if (this.#popups.get(popup)?.trigger !== trigger) {
-      this.#popups.get(popup)?.theme.clear();
+    const surface = comfySelectSurface(popup);
+    const bound = this.#popups.get(popup);
+    if (bound?.trigger !== trigger || bound.surface !== surface) {
+      if (bound) this.#releasePopup(popup);
       const theme = new NativeThemeScopes();
-      theme.retain(popup);
-      this.#popups.set(popup, { trigger, theme });
+      theme.retain(surface);
+      this.#popups.set(popup, { trigger, surface, theme });
     }
-    this.#search.present(trigger, popup);
+    surface.setAttribute('data-sc-style-popup', '');
+    identifyMenuSurface(surface, 'choices');
+    this.#search.present(trigger, surface);
   }
 
   /** Retire detached controls and replaced relationships without retaining obsolete native trees. */
@@ -143,10 +147,12 @@ export class NativeComboPopupAppearance {
 
   /** Remove only the menu annotations installed by this native popup owner. */
   #releasePopup(popup: HTMLElement): void {
-    this.#search.release(popup);
-    this.#popups.get(popup)?.theme.clear();
-    popup.removeAttribute('data-sc-style-popup');
-    releaseMenuSurface(popup);
+    const binding = this.#popups.get(popup);
+    const surface = binding?.surface ?? popup;
+    this.#search.release(surface);
+    binding?.theme.clear();
+    surface.removeAttribute('data-sc-style-popup');
+    releaseMenuSurface(surface);
     this.#popups.delete(popup);
   }
 }

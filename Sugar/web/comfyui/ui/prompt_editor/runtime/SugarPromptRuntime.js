@@ -6,7 +6,7 @@ import {
 } from "./chunk-H66FF5P6.js";
 import {
   installSugarPromptStyles
-} from "./chunk-SESFH2MY.js";
+} from "./chunk-2IYHP7YQ.js";
 import {
   SugarPromptTooltip
 } from "./chunk-5N7RXSME.js";

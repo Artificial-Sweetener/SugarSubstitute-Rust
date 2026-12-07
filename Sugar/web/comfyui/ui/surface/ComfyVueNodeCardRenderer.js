@@ -21,7 +21,7 @@ import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
-import { COMFY_NODE_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_SELECTOR, COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_ATTRIBUTE, COMFY_WIDGET_GRID_ID_SELECTOR, COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, comfyCardChinOf, comfyCardResizeHandles, } from '../core/ComfyNodeCardLandmarks.js';
 import { nativeGraphWidgets, nativePresentationAdditions, withNativePresentationWidgets, } from './NativePresentationWidgets.js';
 import { ComfyForwardedFieldLists } from './ComfyForwardedFieldLists.js';
 import { scopeNativeVueMountContext } from './NativeVueMountContext.js';
@@ -213,7 +213,7 @@ export class ComfyVueNodeCardRenderer {
             }
             if (nativeRoot.dataset.cubeFacePresentation !== 'true')
                 nativeRoot.dataset.cubeFacePresentation = 'true';
-            for (const handle of nativeRoot.querySelectorAll(':scope > [role="button"]')) {
+            for (const handle of comfyCardResizeHandles(nativeRoot)) {
                 if (!handle.hidden)
                     handle.hidden = true;
             }
@@ -312,7 +312,7 @@ function reconcileNativeBody(nativeRoot, hasPresented) {
 /** Hide Comfy's subgraph action footer while retaining the complete native card above it. */
 function hideNativeSubgraphFooter(nativeRoot) {
     const testIdButton = nativeRoot.querySelector(COMFY_CARD_ACTIONS.enterSubgraph);
-    const footer = testIdButton?.parentElement ??
+    const footer = (testIdButton && comfyCardChinOf(testIdButton)) ??
         nativeRoot.querySelector(':scope > .isolate.-z-1.-mt-5');
     if (footer)
         hideComponentRoot(footer);

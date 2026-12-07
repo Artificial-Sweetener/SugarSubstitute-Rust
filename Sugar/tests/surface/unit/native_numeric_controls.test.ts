@@ -526,13 +526,13 @@ test('adapts the live numeric component model and watcher while rejecting unknow
       subTree: { children: [numeric] },
     },
   };
-  const adapted = readNativeNumericField(field.row, widget);
+  const adapted = readNativeNumericField(field.row, widget, field.container);
   if (!adapted) throw new Error('Native boundary missing');
   expect(adapted.label).toBe('Scale Factor');
   expect(adapted.maximum).toBe(5);
   expect(adapted.presentation).toBe('spinner-slider');
   widget.component.props.widget.options.presentation = 'unknown';
-  expect(readNativeNumericField(field.row, widget)?.presentation).toBeUndefined();
+  expect(readNativeNumericField(field.row, widget, field.container)?.presentation).toBeUndefined();
   expect(adapted.rangeFill).toBe(rangeFill);
   adapted.writeValue(0.4);
   expect(emit).toHaveBeenCalledWith('update:modelValue', 0.4);
@@ -541,7 +541,40 @@ test('adapts the live numeric component model and watcher while rejecting unknow
   unsubscribe();
   expect(stop).toHaveBeenCalledTimes(1);
   numeric.type.__name = 'CustomNumberInput';
-  expect(readNativeNumericField(field.row, widget)).toBeNull();
+  expect(readNativeNumericField(field.row, widget, field.container)).toBeNull();
+});
+
+test('adapts a numeric field whose frame is the first element of its component fragment', () => {
+  const { field } = fixture();
+  field.input.setAttribute('role', 'spinbutton');
+  const rangeFill = document.createElement('div');
+  rangeFill.className = 'pointer-events-none absolute inset-0 -z-10';
+  field.spinner.prepend(rangeFill);
+  const start = document.createTextNode('');
+  const end = document.createTextNode('');
+  field.spinner.before(start);
+  field.spinner.after(end);
+  const numeric = {
+    type: { __name: 'ScrubableNumberInput' },
+    component: {
+      props: { modelValue: 3, step: 1 },
+      proxy: { $watch: jest.fn(() => jest.fn()) },
+      emit: jest.fn(),
+      subTree: { el: start, anchor: end },
+    },
+  };
+  const widget = {
+    component: {
+      props: { widget: { name: 'steps', options: { min: 1, max: 100 } } },
+      subTree: { children: [numeric] },
+    },
+  };
+  const adapted = readNativeNumericField(field.row, widget, field.container);
+  expect(adapted?.spinner).toBe(field.spinner);
+  expect(adapted?.container).toBe(field.container);
+  expect(adapted?.rangeFill).toBe(rangeFill);
+  const elsewhere = document.createElement('div');
+  expect(readNativeNumericField(field.row, widget, elsewhere)).toBeNull();
 });
 
 test('styles late-mounted and replaced native buttons without replacing the input or slider', () => {
@@ -578,4 +611,70 @@ test('suppresses only the recognized native range fill while Fluent presentation
   controls.clear();
   expect(fill.hasAttribute('data-sc-native-number-fill')).toBe(false);
   expect(getComputedStyle(fill).display).toBe('block');
+});
+
+/**
+ * The selector of the rule that frames a number field's value, with each layout form written out
+ * and its zero-weight `:where()` wrappers removed: jsdom's selector engine reads neither a list
+ * inside `:is()` nor a chain of `:where()` compounds as a browser does, and neither changes what
+ * the selector matches.
+ */
+function numberFrameSelector(): string {
+  const css = nativeNumericCss();
+  const marker = css.indexOf(':first-child:not([data-sc-number-spinner])');
+  const rule = css
+    .slice(css.lastIndexOf('}', marker) + 1, css.indexOf('{', marker))
+    .trim()
+    .replace(/:where\(((?:[^()]|\([^()]*\))*)\)/g, '$1');
+  return topLevelParts(rule)
+    .flatMap((selector) => {
+      if (!selector.startsWith(':is(')) return [selector];
+      const close = closingParen(selector, ':is('.length - 1);
+      const rest = selector.slice(close + 1);
+      return topLevelParts(selector.slice(':is('.length, close)).map((form) => form + rest);
+    })
+    .join(', ');
+}
+
+/** Split a selector list at its top-level commas. */
+function topLevelParts(list: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < list.length; index += 1) {
+    const character = list[index];
+    if (character === '(') depth += 1;
+    else if (character === ')') depth -= 1;
+    else if (character === ',' && depth === 0) {
+      parts.push(list.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+  return [...parts, list.slice(start).trim()];
+}
+
+/** The index of the parenthesis that closes the one at `open`. */
+function closingParen(text: string, open: number): number {
+  let depth = 0;
+  for (let index = open; index < text.length; index += 1) {
+    if (text[index] === '(') depth += 1;
+    else if (text[index] === ')' && --depth === 0) return index;
+  }
+  return -1;
+}
+
+test.each([
+  [
+    'inside its value wrapper',
+    '<div data-sc-style-value><div><div data-frame><button data-step></button><input></div></div></div>',
+  ],
+  [
+    'as the spinner itself',
+    '<div data-sc-style-value><div data-frame data-sc-number-spinner><button data-step data-sc-number-decrement></button><input></div></div>',
+  ],
+])('frames a number field %s and never its step button', (_form, value) => {
+  document.body.innerHTML = `<div data-sc-style-row data-sc-style-widget="WidgetInputNumber"><div data-sc-style-layout>${value}</div></div>`;
+  const selector = numberFrameSelector();
+  expect(document.querySelector('[data-frame]')!.matches(selector)).toBe(true);
+  expect(document.querySelector('[data-step]')!.matches(selector)).toBe(false);
 });

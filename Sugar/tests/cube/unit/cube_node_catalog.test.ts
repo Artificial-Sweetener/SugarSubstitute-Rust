@@ -49,19 +49,35 @@ test('a Cube takes the place of one with its identity that the graph has dropped
 });
 
 test('explicit detachment releases an identity while a missing owner or backing list preserves it', () => {
-  const successor = cube({ _nodes: [] });
-  for (const graph of [undefined, {}, { nodes: [] }]) {
-    const original = cube({});
-    Object.defineProperty(original, 'graph', { value: graph });
+  const unowned = cube({});
+  Object.defineProperty(unowned, 'graph', { value: undefined });
+  for (const graph of [{}, { nodes: [] }]) {
+    const original = cube(graph);
     const catalog = new CubeNodeCatalog();
     catalog.add(original);
-    expect(() => catalog.add(successor)).toThrow("Cube node 'saved-identity' already exists.");
+    expect(() => catalog.add(cube(graph))).toThrow("Cube node 'saved-identity' already exists.");
     expect(catalog.get('saved-identity')).toBe(original);
   }
+  const catalog = new CubeNodeCatalog();
+  catalog.add(unowned);
+  expect(() => catalog.add(cube({ _nodes: [] }))).toThrow(
+    "Cube node 'saved-identity' already exists.",
+  );
+  const successor = cube({ _nodes: [] });
   const detached = cube({});
   Object.defineProperty(detached, 'graph', { value: null });
+  const released = new CubeNodeCatalog();
+  released.add(detached);
+  released.add(successor);
+  expect(released.get('saved-identity')).toBe(successor);
+});
+
+test('a Cube in a newly activated root graph takes the place of one the previous graph still holds', () => {
+  // Comfy keeps each open workflow's root graph alive, so the replaced graph still lists its Cube.
+  const previous: ComfyGraph = { _nodes: [] };
   const catalog = new CubeNodeCatalog();
-  catalog.add(detached);
+  catalog.add(cube(previous));
+  const successor = cube({ _nodes: [] });
   catalog.add(successor);
   expect(catalog.get('saved-identity')).toBe(successor);
 });

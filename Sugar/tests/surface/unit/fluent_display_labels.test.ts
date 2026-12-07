@@ -16,7 +16,10 @@
 /** Prove Substitute label conventions and reversible native text ownership. */
 import { afterEach, expect, test } from '@jest/globals';
 import { formatDisplayLabel } from '../../../frontend/comfyui/ui/surface/appearance/DisplayLabels.js';
-import { NativeLabelPresentation } from '../../../frontend/comfyui/ui/surface/appearance/NativeLabelPresentation.js';
+import {
+  NativeLabelPresentation,
+  presentedCardLabels,
+} from '../../../frontend/comfyui/ui/surface/appearance/NativeLabelPresentation.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -96,32 +99,43 @@ test('does not overwrite host changes pending reconciliation when disabled', () 
   expect(text.data).toBe('authored replacement');
 });
 
-test('limits aliases and casing to projected cards and restores the same label on every mode change', () => {
+test('formats only the labels it is given and restores the rest on every mode change', () => {
   const { root, label, text, presentation } = fixture('sampler_name');
-  const masonry = root.parentElement;
-  if (!masonry) throw new Error('Masonry surface missing');
-  document.body.append(root);
-  presentation.reconcile(root, [label]);
+  presentation.reconcile(root, []);
   expect(text.data).toBe('sampler_name');
-  masonry.append(root);
   presentation.reconcile(root, [label]);
   expect(text.data).toBe('Sampler');
-  document.body.append(root);
-  presentation.reconcile(root, [label]);
+  presentation.reconcile(root, []);
   expect(text.data).toBe('sampler_name');
   text.data = 'strength_model';
-  presentation.reconcile(root, [label]);
+  presentation.reconcile(root, []);
   expect(text.data).toBe('strength_model');
-  masonry.append(root);
   presentation.reconcile(root, [label]);
   expect(text.data).toBe('Strength Model');
   text.data = 'native_UPDATE';
-  document.body.append(root);
-  presentation.reconcile(root, [label]);
+  presentation.reconcile(root, []);
   expect(text.data).toBe('native_UPDATE');
   expect(label.firstChild).toBe(text);
   presentation.clear();
   expect(text.data).toBe('native_UPDATE');
+});
+
+test('gives a graph card display-case captions and keeps its title as the user named it', () => {
+  const { root, label } = fixture('batch_size');
+  const header = document.createElement('div');
+  const title = document.createElement('span');
+  title.textContent = 'my_swatch';
+  header.append(title);
+  root.prepend(header);
+  const card = { labelElements: [label, title], header };
+  expect(presentedCardLabels(root, card, 'card')).toEqual([label, title]);
+  expect(presentedCardLabels(root, card, 'widget')).toEqual([label, title]);
+  document.body.append(root);
+  expect(presentedCardLabels(root, card, 'card')).toEqual([label]);
+  expect(presentedCardLabels(root, card, 'widget')).toEqual([]);
+  expect(presentedCardLabels(root, { labelElements: [label], header: null }, 'card')).toEqual([
+    label,
+  ]);
 });
 
 test('releases replaced and detached labels without touching a native title editor', () => {

@@ -52,6 +52,20 @@ export const comfyRekaMenuParts = Object.freeze({
   separator: '[role="separator"]',
 });
 
+/** An icon by its PrimeIcons class or, from Comfy 1.61, its Lucide class matched as a whole token. */
+const actionIcon = (prime: string, lucide: string): string =>
+  `:is(.pi-${prime},[class~="icon-[lucide--${lucide}]"])`;
+
+/** The icons that name a workflow or breadcrumb menu row's action, in every host's icon set. */
+export const comfyMenuActionIcons = Object.freeze({
+  rename: actionIcon('pencil', 'pencil'),
+  save: actionIcon('save', 'save'),
+  download: actionIcon('download', 'download'),
+  clear: actionIcon('trash', 'trash-2'),
+  close: actionIcon('times', 'x'),
+  search: actionIcon('search', 'search'),
+});
+
 /** The classic LiteGraph context menu renders separate title, action, disabled and separator rows. */
 export const liteGraphMenuParts = Object.freeze({
   root: '.litecontextmenu',

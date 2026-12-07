@@ -14,12 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve canonical native widget rows through their own mounted Vue boundary. */
-import { mountedVueComponent, mountedVueProps } from './ComfyMountedComponent.js';
+import { mountedVueComponent } from './ComfyMountedComponent.js';
 import { comfyProjectedWidget } from './ComfyProjectedWidget.js';
 import { comfyVueComponent } from '../core/ComfyVueComponents.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
 import { COMFY_CARD_FIELDS, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
-import { ComfyNodeVNodeIndex, findVueComponents, mountedComponentSubtree, vueTreeElement, } from './ComfyVueTree.js';
+import { ComfyNodeVNodeIndex, findVueComponents, mountedComponentSubtree, resolveVueComponentElement, vueTreeElement, } from './ComfyVueTree.js';
 import { NATIVE_FIELD_COMPONENTS } from './appearance/NativeFieldPresentation.js';
 import { FORWARDED_FIELD_ATTRIBUTE } from './ComfyForwardedFieldLists.js';
 /** Share identified row lookup between native appearance consumers without graph candidate discovery. */
@@ -40,10 +40,9 @@ export function nativeNodeFieldRows(root, nodes = new ComfyNodeVNodeIndex()) {
                 ...NATIVE_FIELD_COMPONENTS,
                 comfyVueComponent.widgetToggle,
             ])) {
-                const instance = mountedVueComponent(child), props = mountedVueProps(instance), widget = comfyProjectedWidget(props), subtree = mountedComponentSubtree(instance);
-                if (!(vueTreeElement(subtree) instanceof HTMLElement) || typeof widget.name !== 'string')
+                const widget = comfyProjectedWidget(mountedVueComponent(child)), element = resolveVueComponentElement(child);
+                if (!element || typeof widget.name !== 'string')
                     continue;
-                const element = vueTreeElement(subtree);
                 // A newer host groups rows into sections inside the list; the field's row is its own
                 // nearest row, and the list's direct child where the host draws no such row.
                 let row = element.closest(COMFY_CARD_FIELDS.row) ?? element;

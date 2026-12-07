@@ -25,12 +25,7 @@ import {
 import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyProjectedWidget } from '../ComfyProjectedWidget.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
-import {
-  findVueComponents,
-  mountedComponentSubtree,
-  resolveVueComponentElement,
-  vueTreeElement,
-} from '../ComfyVueTree.js';
+import { findVueComponents, resolveVueComponentElement } from '../ComfyVueTree.js';
 import type { NumericSliderSpec } from './NumericSliderPresentation.js';
 
 export interface NativeNumericField extends NumericSliderSpec {
@@ -52,10 +47,10 @@ export interface NativeNumericField extends NumericSliderSpec {
 export function readNativeNumericField(
   row: HTMLElement,
   widgetVNode: ComfyMountedVNode,
+  container: HTMLElement,
 ): NativeNumericField | null {
   const component = mountedVueComponent(widgetVNode);
-  const props = mountedVueProps(component);
-  const widget = comfyProjectedWidget(props);
+  const widget = comfyProjectedWidget(component);
   if (typeof widget.name !== 'string') return null;
   const numericVNode = [
     ...findVueComponents(widgetVNode, comfyVueComponent.scrubableNumberInput),
@@ -66,16 +61,13 @@ export function readNativeNumericField(
   });
   const numeric = numericVNode == null ? {} : mountedVueComponent(numericVNode);
   const numericProps = mountedVueProps(numeric);
-  const tree = mountedComponentSubtree(numeric);
   const proxy = mountedVueProxy(numeric);
   const writeModel = mountedVueModelWriter(numeric);
   const subscribe = mountedVuePostWatcher(proxy);
-  const spinner = vueTreeElement(tree);
-  if (!(spinner instanceof HTMLElement) || !writeModel || !subscribe) return null;
+  const spinner = resolveVueComponentElement(numericVNode ?? null);
+  if (!spinner || !writeModel || !subscribe) return null;
   const input = spinner.querySelector<HTMLInputElement>('input[role="spinbutton"]');
-  const layout = row.querySelector<HTMLElement>('[data-sc-style-layout]');
-  const container = layout?.lastElementChild;
-  if (!input || !(container instanceof HTMLElement) || !container.contains(spinner)) return null;
+  if (!input || !container.contains(spinner)) return null;
   const options = checkedComfyWidgetOptions(widget);
   const precision = finite(options.precision);
   const readValue = (): number | null => finite(numericProps.modelValue);
@@ -101,7 +93,7 @@ export function readNativeNumericField(
       '[data-testid="decrement"], .p-inputnumber-decrement-button',
     ),
     rangeFill: spinner.querySelector<HTMLElement>(
-      ':scope > .pointer-events-none.absolute.size-full',
+      ':scope > .pointer-events-none.absolute:is(.size-full, .inset-0)',
     ),
     hasNativeSlider:
       findVueComponents(widgetVNode, comfyVueComponent.widgetNumberSlider).length > 0,

@@ -43,8 +43,10 @@ test(
       'Adding KSampler exposes its native Sampler combobox in the Global overrides toolbar',
     ).toBeVisible();
     await trigger.click();
+    // The overlay is the listbox itself on one host form and holds an inner option listbox beside
+    // its search input on another.
     const list = page
-      .getByRole('listbox')
+      .getByTestId('widget-select-default-overlay')
       .filter({ has: page.getByTestId('widget-select-default-search-input') });
     await expect(list, 'The sampler opens its own visible native listbox').toBeVisible();
     const search = list.getByTestId('widget-select-default-search-input');
@@ -55,7 +57,10 @@ test(
     const owned = await list.evaluateHandle((popup) => {
       const trigger = [
         ...document.querySelectorAll('[aria-expanded="true"][role="combobox"]'),
-      ].find((element) => element.getAttribute('aria-controls') === popup.id);
+      ].find((element) => {
+        const controlled = document.getElementById(element.getAttribute('aria-controls') ?? '');
+        return controlled !== null && popup.contains(controlled);
+      });
       return { popup, trigger, search: popup.querySelector('[data-sc-inline-search]') };
     });
     const measure = () =>

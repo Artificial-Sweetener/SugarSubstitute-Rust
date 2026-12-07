@@ -31,3 +31,27 @@ test('field lookup prefers the native control name, falls back to the trimmed fi
   expect(fields.get('width')).toBe(card.querySelector('#named'));
   expect(fields.get('height')).toBe(card.querySelector('#label'));
 });
+
+test('a field whose component renders a fragment is found at the row holding its frame', () => {
+  const card = document.createElement('article');
+  card.className = 'lg-node';
+  card.innerHTML = `
+    <div data-testid="node-widgets"><div data-testid="node-widget" id="seed"><div><div id="frame"></div></div></div></div>
+  `;
+  const list = card.querySelector<HTMLElement>('[data-testid="node-widgets"]');
+  const frame = card.querySelector<HTMLElement>('#frame');
+  if (!list || !frame) throw new Error('Card fixture missing');
+  const start = document.createTextNode('');
+  const end = document.createTextNode('');
+  frame.before(start);
+  frame.after(end);
+  const field = {
+    type: { __name: 'WidgetInputNumber' },
+    component: { props: { widget: { name: 'seed' } }, subTree: { el: start, anchor: end } },
+  };
+  Reflect.set(card, '_vnode', {
+    type: { __name: 'NodeWidgets' },
+    component: { subTree: { el: list, children: [field] } },
+  });
+  expect(nativeNodeFieldRows(card).get('seed')).toBe(card.querySelector('#seed'));
+});

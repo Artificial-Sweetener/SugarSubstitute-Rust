@@ -50,20 +50,32 @@ export function acquireComboToggle(documentRef: Document): () => void {
   };
 }
 
-/** Resolve only enabled GTK captions and field padding, leaving existing interactive children alone. */
-function captionTrigger(document: Document, target: EventTarget | null): HTMLElement | null {
+/** Resolve the trigger a GTK caption or field padding belongs to, leaving existing interactive children alone. */
+function captionField(document: Document, target: EventTarget | null): HTMLElement | null {
   if (
     readDocumentVisualStyle(document) !== 'gimp' ||
     !(target instanceof Element) ||
     target.closest('[data-sc-style-combo-frame],button,input,a,[role="button"]')
   )
     return null;
-  const trigger = target
-    .closest('[data-sc-style-combo-layout]')
-    ?.querySelector<HTMLElement>(
-      '[data-sc-style-combo-frame]:not([data-sc-model-native]) > [role="combobox"]',
-    );
-  return trigger && !trigger.matches(':disabled,[aria-disabled="true"]') ? trigger : null;
+  return (
+    target
+      .closest('[data-sc-style-combo-layout]')
+      ?.querySelector<HTMLElement>(
+        '[data-sc-style-combo-frame]:not([data-sc-model-native]) > [role="combobox"]',
+      ) ?? null
+  );
+}
+
+/** Whether a field's trigger refuses activation. */
+function isDisabledTrigger(trigger: HTMLElement): boolean {
+  return trigger.matches(':disabled,[aria-disabled="true"]');
+}
+
+/** Resolve only enabled GTK captions and field padding. */
+function captionTrigger(document: Document, target: EventTarget | null): HTMLElement | null {
+  const trigger = captionField(document, target);
+  return trigger && !isDisabledTrigger(trigger) ? trigger : null;
 }
 
 /** Keep a caption press inside its owning toggle before a popup's outside-press listener dismisses it. */
@@ -78,9 +90,12 @@ function retainCaptionToggle(document: Document, event: PointerEvent): void {
 /** Activate a GIMP field's caption or dismiss its open popup through the existing native trigger. */
 function routeComboClick(documentRef: Document, event: MouseEvent): void {
   if (!(event.target instanceof Element)) return;
-  const trigger = captionTrigger(documentRef, event.target);
+  const trigger = captionField(documentRef, event.target);
   if (trigger) {
+    // A caption that is the host's own label would activate its field by default, so a
+    // disabled field's caption cancels that as well.
     event.preventDefault();
+    if (isDisabledTrigger(trigger)) return;
     event.stopImmediatePropagation();
     trigger.focus({ preventScroll: true });
     trigger.click();

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's portalled Workflow actions menu at the root of a Cube editor. */
+import { comfyMenuActionIcons } from '../core/ComfyMenuParts.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { displayedEditorGraph } from '../surface/ComfyEditorGraph.js';
 /** Own Cube language on the top-level Workflow actions menu. */
@@ -53,8 +54,8 @@ export class ComfyCubeWorkflowActionsMenuAdapter {
         const menu = this.#activeWorkflowActionsMenu();
         if (!menu)
             return;
-        const primarySave = this.#menuItem(menu, '.pi-save', 0);
-        const clear = this.#menuItem(menu, '.pi-trash', 0);
+        const primarySave = this.#menuItem(menu, comfyMenuActionIcons.save, 0);
+        const clear = this.#menuItem(menu, comfyMenuActionIcons.clear, 0);
         if (primarySave)
             this.#setItemText(primarySave, this.#label('save-workflow'));
         if (clear)
@@ -70,10 +71,10 @@ export class ComfyCubeWorkflowActionsMenuAdapter {
     /** Find the workflow dropdown by its unique stable semantic action set. */
     #activeWorkflowActionsMenu() {
         const menus = this.#document.querySelectorAll('[role="menu"][data-reka-menu-content][data-state="open"]');
-        return ([...menus].find((menu) => this.#menuItem(menu, '.pi-save', 0) !== null &&
-            this.#menuItem(menu, '.pi-download', 0) !== null &&
-            this.#menuItem(menu, '.pi-trash', 0) !== null &&
-            this.#menuItem(menu, '.pi-times', 0) !== null) ?? null);
+        return ([...menus].find((menu) => this.#menuItem(menu, comfyMenuActionIcons.save, 0) !== null &&
+            this.#menuItem(menu, comfyMenuActionIcons.download, 0) !== null &&
+            this.#menuItem(menu, comfyMenuActionIcons.clear, 0) !== null &&
+            this.#menuItem(menu, comfyMenuActionIcons.close, 0) !== null) ?? null);
     }
     /** Resolve one direct Reka workflow action by semantic icon and occurrence. */
     #menuItem(menu, iconSelector, index) {

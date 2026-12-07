@@ -15,7 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import { describe, expect, test, jest } from '@jest/globals';
 import { InstanceManager } from '../../../frontend/comfyui/ui/graph/InstanceManager.js';
-import { getGroupSugarcubes } from '../../../frontend/comfyui/ui/graph/GroupMetadata.js';
+import {
+  getGroupSugarcubes,
+  setGroupSugarcubes,
+} from '../../../frontend/comfyui/ui/graph/GroupMetadata.js';
 import type { CubeBoundsPayload } from '../../../frontend/comfyui/ui/graph/CubeBounds.js';
 import type {
   ComfyGraph,
@@ -435,5 +438,55 @@ describe('InstanceManager metadata', () => {
       w: 1320,
       h: 860,
     });
+  });
+});
+
+describe('InstanceManager scheduling', () => {
+  class LGraphGroup implements ComfyGroup {
+    [key: string]: unknown;
+    title = 'Paint study';
+    pos = [0, 0];
+    size = [640, 300];
+    properties = {};
+  }
+
+  /** A loaded graph holding only a managed group whose Cube is gone. */
+  function orphanGraph() {
+    const group = new LGraphGroup();
+    setGroupSugarcubes(group, { managed: true, instance_id: 'gone', cube_id: 'local/demo' });
+    return { group, graph: { _nodes: [], _groups: [group], links: {}, remove: jest.fn() } };
+  }
+
+  function manager(raf: (callback: FrameRequestCallback) => number) {
+    return new InstanceManager({
+      adapter: { getLiteGraph: () => ({ LGraphGroup }) },
+      events: { emit: jest.fn() },
+      scheduler: { raf },
+      requestDirtyRefresh: jest.fn(),
+    });
+  }
+
+  test('a pending refresh reconciles the graph requested last', () => {
+    const frames: FrameRequestCallback[] = [];
+    const instances = manager((callback) => frames.push(callback));
+    const previous = orphanGraph(),
+      loaded = orphanGraph();
+    instances.scheduleRefresh({ graph: previous.graph, reason: 'configure' });
+    instances.scheduleRefresh({ graph: loaded.graph, reason: 'configure' });
+    instances.scheduleRefresh({ reason: 'setup' });
+    expect(frames).toHaveLength(1);
+    frames[0]!(0);
+    expect(loaded.graph.remove).toHaveBeenCalledWith(loaded.group);
+    expect(previous.graph.remove).not.toHaveBeenCalled();
+  });
+
+  test('a newly loaded graph matching the last reconciled one is still reconciled', () => {
+    const instances = manager((callback) => (callback(0), 1));
+    const first = orphanGraph(),
+      second = orphanGraph();
+    instances.refresh({ graph: first.graph });
+    instances.refresh({ graph: second.graph });
+    expect(first.graph.remove).toHaveBeenCalledWith(first.group);
+    expect(second.graph.remove).toHaveBeenCalledWith(second.group);
   });
 });

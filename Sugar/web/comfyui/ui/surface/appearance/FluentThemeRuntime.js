@@ -10482,6 +10482,7 @@ var comfyStyleProperty = Object.freeze({
   ring: "--ring",
   secondaryBackground: "--secondary-background",
   secondaryBackgroundHover: "--secondary-background-hover",
+  secondaryFill: "--color-secondary",
   secondaryForeground: "--secondary-foreground",
   shadowLg: "--shadow-lg",
   shadowXl: "--shadow-xl",

@@ -18,6 +18,8 @@ import { comfyChoiceOptions } from '../../surface/ComfyChoiceOptions.js';
 import { COMFY_VALUE_CONTROL } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { vueMountById } from '../../core/ComfyVueMount.js';
+import { mountedComfyStore } from '../../core/ComfyPiniaStores.js';
+import { ComfyStoredWidgetMount, takesStoredWidget } from '../../surface/ComfyStoredWidgetMount.js';
 import { isRecord } from '../../types/common.js';
 import { NativeLinkLabelLayout } from './NativeLinkLabelLayout.js';
 import { NativeSeedWidgetMode } from './NativeSeedWidgetMode.js';
@@ -182,6 +184,8 @@ export class NativeRelationWidgetRenderer {
         let disposed = false;
         let render = null;
         let unmount = null;
+        // A Comfy whose fields read their widget from its value store gets this field's widget there.
+        let stored = null;
         let presentationQueued = false;
         const seedMode = new NativeSeedWidgetMode();
         const appearance = this.appearance?.();
@@ -215,9 +219,15 @@ export class NativeRelationWidgetRenderer {
                     ? seedMode.prepare(widget, seed, root.querySelector('[data-sc-seed-split]') !== null ||
                         (appearance !== undefined && appearance.appearance.style !== 'comfy'))
                     : null;
-                const vnode = runtime.h(runtime.components.get(component), {
+                const definition = runtime.components.get(component);
+                if (takesStoredWidget(definition)) {
+                    stored ??= ComfyStoredWidgetMount.of(mountedComfyStore(appRoot, 'widgetValue'));
+                    if (!stored)
+                        throw new Error('Comfy widget value store is unavailable.');
+                }
+                const vnode = runtime.h(definition, {
                     ...(key === null ? {} : { key }),
-                    widget,
+                    ...(stored && takesStoredWidget(definition) ? stored.props(widget) : { widget }),
                     modelValue: value,
                     'onUpdate:modelValue': (next) => {
                         if (typeof next === 'string' || typeof next === 'number' || typeof next === 'boolean')
@@ -268,6 +278,7 @@ export class NativeRelationWidgetRenderer {
                 for (const name of events)
                     root.removeEventListener(name, retainInteraction);
                 unmount?.();
+                stored?.dispose();
                 root.classList.remove('sugarcubes-native-widget');
             },
         };

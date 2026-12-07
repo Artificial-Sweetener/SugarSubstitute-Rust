@@ -28,14 +28,28 @@
  * Every chin button is styled by these rules alone; a visual style changes only their tokens.
  */
 
-import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
+import {
+  COMFY_CARD_CHIN,
+  COMFY_CARD_FIELDS,
+  COMFY_CARD_FRAME_PATHS,
+  comfyCardFramePart,
+} from '../../core/ComfyNodeCardLandmarks.js';
 
-/** A node card's chin: the element after the card's inner wrapper. */
-export const NODE_CHIN = `[data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper} + *`;
-/** Any chin button of a styled node card. */
-export const NODE_CHIN_BUTTON = `${NODE_CHIN} > button`;
-/** A styled node card that has a chin. */
-const WITH_CHIN = `[data-sc-style-node]:has(> ${COMFY_CARD_FIELDS.innerWrapper} + * > button)`;
+/** A node card SugarCubes styles. */
+const STYLED_CARD = '[data-sc-style-node]';
+/** A chin button from the frame holder: inside the chin, or the chin itself on a newer host. */
+const CHIN_BUTTONS = [`${COMFY_CARD_CHIN} > button`, `${COMFY_CARD_FIELDS.innerWrapper} + button`];
+/** Any chin button of a styled node card, with an optional state suffix. */
+const chinButton = (state = ''): string =>
+  CHIN_BUTTONS.map((button) => comfyCardFramePart(STYLED_CARD, button + state)).join(', ');
+/** For each host form, `rest` (given that form's path to the frame) inside a card with a chin. */
+const withChin = (rest: (path: string) => string, scope = ''): string =>
+  COMFY_CARD_FRAME_PATHS.flatMap((path) =>
+    CHIN_BUTTONS.map((button) => `${scope}${STYLED_CARD}:has(> ${path}${button})${rest(path)}`),
+  ).join(', ');
+/** The inner wrapper of a card with a chin, which draws the divider. */
+const dividedFrame = (scope = ''): string =>
+  withChin((path) => ` > ${path}${COMFY_CARD_FIELDS.innerWrapper}`, scope);
 /** Comfy's visible chin height: its 44 px button less the 20 px tucked under the body. */
 const CHIN_HEIGHT = 24;
 /** The card's corner radius, which rounds the divider and sets how far the chin tucks up. */
@@ -47,8 +61,8 @@ const outsideCurve = (centre: string): string =>
 /** Geometry, fill and states of every chin button. */
 export function nodeChinCss(): string {
   return `
-    ${NODE_CHIN} { margin-top:calc(0px - ${RADIUS}) !important; z-index:auto; }
-    ${NODE_CHIN_BUTTON} {
+    ${comfyCardFramePart(STYLED_CARD, COMFY_CARD_CHIN)} { margin-top:calc(0px - ${RADIUS}) !important; z-index:auto; }
+    ${chinButton()} {
       box-sizing:border-box;
       height:calc(${String(CHIN_HEIGHT)}px + ${RADIUS}); min-height:calc(${String(CHIN_HEIGHT)}px + ${RADIUS});
       padding-top:calc(${String(CHIN_HEIGHT / 2)}px + ${RADIUS}); padding-bottom:${String(CHIN_HEIGHT / 2)}px;
@@ -60,20 +74,20 @@ export function nodeChinCss(): string {
       font-family:var(--sc-font-family); cursor:pointer;
       transition:background-color var(--sc-motion-fast) var(--sc-motion-ease);
     }
-    ${NODE_CHIN_BUTTON}:is(:hover,:focus-visible) { background-color:var(--sc-chin-hover, var(--sc-surface-hover)); }
-    ${NODE_CHIN_BUTTON}:active { background-color:var(--sc-chin-pressed, var(--sc-surface-pressed)); }
-    ${WITH_CHIN} > ${COMFY_CARD_FIELDS.innerWrapper} {
+    ${chinButton(':is(:hover,:focus-visible)')} { background-color:var(--sc-chin-hover, var(--sc-surface-hover)); }
+    ${chinButton(':active')} { background-color:var(--sc-chin-pressed, var(--sc-surface-pressed)); }
+    ${dividedFrame()} {
       border-bottom:1px solid var(--sc-row-stroke);
       border-bottom-left-radius:${RADIUS}; border-bottom-right-radius:${RADIUS};
     }
     /* A compact masonry card's wrapper draws no border, but the divider stays. */
-    html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ${WITH_CHIN} > ${COMFY_CARD_FIELDS.innerWrapper} {
+    ${dividedFrame('html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ')} {
       border-bottom:1px solid var(--sc-row-stroke) !important;
     }
-    ${WITH_CHIN} ${COMFY_CARD_FIELDS.body} {
+    ${withChin(() => ` ${COMFY_CARD_FIELDS.body}`)} {
       border-radius:0 0 calc(${RADIUS} - 1px) calc(${RADIUS} - 1px);
     }
-    ${WITH_CHIN} ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-fields]) { padding-bottom:0; }
-    @media (prefers-reduced-motion:reduce) { ${NODE_CHIN_BUTTON} { transition:none; } }
+    ${withChin(() => ` ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-fields])`)} { padding-bottom:0; }
+    @media (prefers-reduced-motion:reduce) { ${chinButton()} { transition:none; } }
   `;
 }

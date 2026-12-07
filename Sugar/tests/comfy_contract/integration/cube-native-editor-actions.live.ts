@@ -321,7 +321,14 @@ for (const action of ['save', 'trash'] as const) {
         const menu = page.locator('[role="menu"][data-reka-menu-content][data-state="open"]');
         const row = menu
           .getByRole('menuitem')
-          .filter({ has: page.locator('.pi-' + action) })
+          // PrimeIcons before Comfy 1.61, Lucide from then on.
+          .filter({
+            has: page.locator(
+              action === 'save'
+                ? '.pi-save,[class~="icon-[lucide--save]"]'
+                : '.pi-trash,[class~="icon-[lucide--trash-2]"]',
+            ),
+          })
           .first();
         await expect(
           row,

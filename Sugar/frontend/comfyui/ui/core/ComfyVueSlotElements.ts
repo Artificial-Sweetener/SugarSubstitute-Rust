@@ -21,10 +21,11 @@ export const COMFY_SLOT = '.lg-slot';
 /** Visible connection point inside the native wrapper. */
 export const COMFY_SLOT_DOT = '[data-testid="slot-connection-dot"]';
 /**
- * The element showing a socket's name: a span carrying the slot text class, or the label of the
- * editable text a newer host draws the name with.
+ * The element showing a socket's name: a span carrying the slot text class, the label of the
+ * editable text a newer host draws the name with, or the span marked as the slot's label part.
  */
-const COMFY_SLOT_LABEL = '.text-node-component-slot-text, .editable-text > :not(input)';
+const COMFY_SLOT_LABEL =
+  '.text-node-component-slot-text, .editable-text > :not(input), [data-part="slot-label"]:not(input, :has(input))';
 const slotIndex = '[data-slot-index]';
 const slotShell = `${COMFY_SLOT}, ${COMFY_SLOT_DOT}, ${COMFY_NODE_ID_SELECTOR}${slotIndex}, ${slotIndex}`;
 
@@ -53,4 +54,23 @@ export function readComfySlotRow(
 /** The element showing one socket's name; none for a socket drawn as a bare dot. */
 export function findComfySlotLabel(slot: HTMLElement): HTMLElement | null {
   return slot.querySelector<HTMLElement>(COMFY_SLOT_LABEL);
+}
+
+/** The element carrying a socket's key: its node, side and index. */
+export const COMFY_SLOT_KEY = '[data-slot-key]';
+const SLOT_KEY_PATTERN = /^(.+)-(in|out)-(\d+)$/;
+
+/** A socket key's node, side and index. */
+export interface ComfySlotKey {
+  nodeId: string;
+  direction: 'input' | 'output';
+  index: number;
+}
+
+/** Read the node, side and index of the socket a keyed element belongs to; none for another form. */
+export function readComfySlotKey(element: HTMLElement): ComfySlotKey | null {
+  const match = SLOT_KEY_PATTERN.exec(element.dataset.slotKey ?? '');
+  if (!match) return null;
+  const [, nodeId = '', side, index] = match;
+  return { nodeId, direction: side === 'in' ? 'input' : 'output', index: Number(index) };
 }

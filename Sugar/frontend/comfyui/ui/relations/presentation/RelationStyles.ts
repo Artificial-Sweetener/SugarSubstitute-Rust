@@ -21,8 +21,35 @@ import {
   COMFY_NODE_TITLE,
 } from '../../core/ComfyNodeCardLandmarks.js';
 import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
+import { fieldLayoutForms } from '../../surface/appearance/NativeFieldLayoutStyles.js';
 import { ensureOwnedControlAppearanceStyles } from '../../surface/appearance/OwnedControlAppearanceStyles.js';
 import { globalOverrideCardCss } from './GlobalOverrideCardStyles.js';
+
+/** A field caption beside its value, or a label drawn inside the field's own frame. */
+const fieldLabel = `:is(${COMFY_CARD_FIELDS.label}, ${COMFY_CARD_FIELDS.inlineLabel})`;
+/** A caption outside the field's frame; an inline label carries the same test identity. */
+const outsideCaption = `${COMFY_CARD_FIELDS.label}:not(${COMFY_CARD_FIELDS.inlineLabel})`;
+/**
+ * The value beside a field's label within the given scope: the last child after an outside caption,
+ * or, inside a frame that holds its label, the number value or the cell that ends a choice field.
+ * Each form keeps its own selector, so neither changes the other's specificity; inner selects
+ * within the value.
+ */
+function fieldValue(scope: string, inner = ''): string {
+  return `${scope} :has(> ${outsideCaption}) > :last-child${inner}, ${scope} :has(> ${COMFY_CARD_FIELDS.inlineLabel}) > :is([data-part="widget-value"], div:last-child)${inner}`;
+}
+/**
+ * A toolbar field where a theme draws its own caption beside a value whose host frames its label.
+ * The toolbar lays that caption out as it does a host caption, ahead of the card's caption grid.
+ */
+function captionedToolbarField(inner = ''): string {
+  return fieldLayoutForms('.sc-overrides-fields > .sc-override-control')
+    .map(
+      (layout) =>
+        `.sc-overrides-toolbar:not([data-presentation="plugin"]) ${layout}:has(> [data-sc-field-caption])${inner}`,
+    )
+    .join(', ');
+}
 
 /** Install relation geometry while shared native control foregrounds retain one owner. */
 export function ensureRelationStyles(document: Document): void {
@@ -35,7 +62,7 @@ export function ensureRelationStyles(document: Document): void {
   .sc-overrides-toolbar[hidden] { display:none; }
   .sc-overrides-dock-slot { display:flex; flex:none; align-items:center; min-width:0; }
   ${COMFY_ACTION_BAR} > [data-sc-empty-run-content] { display:none!important; }
-  .sc-overrides-toolbar[data-placement="docked"] { position:static; align-self:center; min-height:32px; margin:0; padding:0; border:0; background:transparent; transition:none; }
+  .sc-overrides-toolbar[data-placement="docked"] { position:static; align-self:center; min-height:32px; margin:0; padding:0; border:0; background:transparent; transition:none; line-height:normal; }
   .sc-overrides-toolbar[data-placement="docked"] > .sc-overrides-disclosure { order:-1; margin-right:4px; }
   .sc-overrides-toolbar[data-placement="docked"][data-collapsed="true"] > .sc-overrides-menu { margin-right:0; }
   .sc-overrides-dock-target { display:flex; flex:none; align-self:stretch; align-items:center; justify-content:center; box-sizing:border-box; margin:6px 0; border:2px dashed var(${comfyStyleProperty.primaryBackground}); border-radius:var(${comfyStyleProperty.radiusMd}); color:var(${comfyStyleProperty.foregroundColor}); opacity:.8; pointer-events:none; }
@@ -61,10 +88,13 @@ export function ensureRelationStyles(document: Document): void {
   .sc-override-control[data-semantic="seed"] { --sc-override-width:192px; }
   .sc-override-control[data-semantic="steps"], .sc-override-control[data-semantic="cfg"] { --sc-override-width:80px; }
   .sc-override-control > div { display:block; width:auto; }
-  .sc-override-control :has(> ${COMFY_CARD_FIELDS.label}) { display:flex; align-items:center; gap:4px; width:auto; }
-  .sc-override-control ${COMFY_CARD_FIELDS.label} { flex:none; width:auto; padding:0 4px; white-space:nowrap; }
-  .sc-override-control :has(> ${COMFY_CARD_FIELDS.label}) > :last-child { flex:0 1 var(--sc-override-width); width:var(--sc-override-width); max-width:var(--sc-override-width); min-width:60px; }
-  .sc-override-control :has(> ${COMFY_CARD_FIELDS.label}) > :last-child > :first-child { min-width:0; max-width:100%; }
+  .sc-override-control :has(> ${fieldLabel}) { display:flex; align-items:center; gap:4px; width:auto; }
+  .sc-override-control ${fieldLabel} { flex:none; width:auto; padding:0 4px; white-space:nowrap; }
+  ${fieldValue('.sc-override-control')} { flex:0 1 var(--sc-override-width); width:var(--sc-override-width); max-width:var(--sc-override-width); min-width:60px; }
+  ${fieldValue('.sc-override-control', ' > :first-child')} { min-width:0; max-width:100%; }
+  ${captionedToolbarField()} { display:flex; align-items:center; gap:4px; width:auto; }
+  ${captionedToolbarField(' > [data-sc-field-caption]')} { flex:none; width:auto; min-width:0; margin:0; padding:0 4px; }
+  ${captionedToolbarField(' > [data-sc-style-value]')} { flex:0 1 var(--sc-override-width); width:var(--sc-override-width); max-width:var(--sc-override-width); min-width:60px; margin:0; }
   [data-sc-choice-locked] { color:var(${comfyStyleProperty.mutedForeground}); opacity:.5; cursor:default; }
   [data-sc-choice-lock] { margin-left:auto; flex-shrink:0; }
   .sc-field-relation.sc-node-link { margin-left:auto; flex:0 1 var(--sc-link-preferred-width,160px); width:var(--sc-link-preferred-width,160px); min-width:60px; max-width:var(--sc-link-preferred-width,160px); height:33px; }
@@ -73,9 +103,10 @@ export function ensureRelationStyles(document: Document): void {
   [data-sc-relation-hidden="true"] { display:none !important; }
   .sc-field-relation { display:flex; align-items:center; min-width:0; flex:1; color:var(${comfyStyleProperty.foregroundColor}); font:inherit; }
   .sc-field-relation[hidden] { display:none !important; }
-  [data-sc-choice-inline] ${COMFY_CARD_FIELDS.label} { display:none; }
-  [data-sc-choice-inline] :has(> ${COMFY_CARD_FIELDS.label}) { display:block; width:100%; min-width:0; }
-  [data-sc-choice-inline] :has(> ${COMFY_CARD_FIELDS.label}) > :last-child { width:100%; max-width:none; min-width:0; flex:1; }
+  [data-sc-choice-inline] ${fieldLabel} { display:none; }
+  [data-sc-choice-inline] :has(> ${outsideCaption}) { display:block; width:100%; min-width:0; }
+  [data-sc-choice-inline] :has(> ${COMFY_CARD_FIELDS.inlineLabel}) { width:100%; min-width:0; }
+  ${fieldValue('[data-sc-choice-inline]')} { width:100%; max-width:none; min-width:0; flex:1; }
   .sugarcubes-native-widget[data-sc-choice-inline] > [data-sc-style-control] { width:100%; min-width:0; grid-column:auto; }
   .sugarcubes-native-widget[data-sc-choice-inline] [data-sc-style-layout] { display:block; width:100%; min-height:0; grid-column:auto; }
   .sc-overrides-menu { flex:none; display:flex; flex-direction:row; align-items:center; justify-content:center; gap:4px; height:32px; width:40px; padding:6px; border:0; border-radius:var(${comfyStyleProperty.radiusMd}); color:var(${comfyStyleProperty.foregroundColor}); background:transparent; cursor:pointer; }

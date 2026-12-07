@@ -33,7 +33,12 @@ interface NativeInstance {
 }
 interface Definition {
   id: string;
-  nodes: { type: string; title?: string; widgets_values: unknown[] }[];
+  nodes: {
+    type: string;
+    title?: string;
+    widgets_values: unknown[];
+    widgets_values_named?: Record<string, unknown>;
+  }[];
   extra: Record<string, unknown>;
 }
 interface Workflow {
@@ -88,6 +93,8 @@ async function embeddedCopy(page: Page, fixture: string, repository = 'Fixtures'
         image = inner.nodes.find((n) => n.type === 'EmptyImage')!;
       image.title = 'Library content witness';
       image.widgets_values[1] = 37;
+      // A newer host also saves values by name and restores from that copy first.
+      if (image.widgets_values_named) image.widgets_values_named.height = 37;
       inner.extra.sugarcubes_document = document;
       const metadata = inner.extra.sugarcubes_cube as { default_alias?: string } | undefined;
       if (metadata?.default_alias) metadata.default_alias = document.metadata.default_alias;

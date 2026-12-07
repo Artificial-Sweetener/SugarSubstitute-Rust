@@ -16,9 +16,11 @@
 /** Define titlebar feedback and native field accent motion through scoped design-system tokens. */
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
-import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, COMFY_NODE_HEADER, } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_CARD_CHIN, COMFY_CARD_FIELDS, COMFY_NODE_CARD, COMFY_NODE_HEADER, comfyCardFramePart, } from '../../core/ComfyNodeCardLandmarks.js';
 import { fieldUnderlineCss } from './FieldSurfaceStyles.js';
-import { NODE_CHIN } from './NodeChinStyles.js';
+import { fieldLayout } from './NativeFieldLayoutStyles.js';
+/** The chin of the styled card a filling disclosure holds directly. */
+const disclosedChin = comfyCardFramePart(`[data-sc-disclosure-layout="fill"][data-sc-disclosing] > ${COMFY_NODE_CARD}[data-sc-style-node]`, COMFY_CARD_CHIN);
 /** Keep interaction styling scoped to positively identified native presentation boundaries. */
 export function nativeInteractionCss() {
     return `
@@ -33,7 +35,7 @@ export function nativeInteractionCss() {
       min-height:0; flex:1; overflow:clip;
     }
     [data-sc-disclosure-layout="fill"][data-sc-disclosing] ${COMFY_NODE_HEADER},
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] > ${NODE_CHIN} {
+    ${disclosedChin} {
       flex-shrink:0;
     }
     [data-sc-boolean-native] { display:none !important; }
@@ -83,7 +85,7 @@ export function nativeInteractionCss() {
     [data-sc-titlebar-controls] > :first-child > :first-child { position:static; }
     [data-sc-titlebar-controls] > :first-child > :first-child > :has(> ${COMFY_CARD_ACTIONS.collapse}) { display:contents; }
     [data-sc-titlebar-controls] ${COMFY_CARD_ACTIONS.collapse} {
-      position:absolute; right:5px; top:50%; transform:translateY(-50%); width:24px; height:24px;
+      position:absolute; right:5px; top:50%; transform:translateY(-50%); width:24px; height:24px; margin:0;
     }
     [data-sc-titlebar-controls] ${COMFY_CARD_ACTIONS.collapse} i {
       width:14px; height:14px; line-height:14px;
@@ -108,9 +110,9 @@ export function nativeInteractionCss() {
       ${comfyStyleProperty.twRingShadow}:0 0 transparent; ${comfyStyleProperty.twRingColor}:transparent;
       background:none; border:none; outline:none; box-shadow:none;
     }
-    [data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"] [data-sc-style-layout] > :last-child > :first-child,
-    [data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetSelect}"] [data-sc-style-layout] > :last-child > :first-child,
-    [data-sc-style-layout] > :last-child > :first-child:has(> [data-sc-boolean-segments]) {
+    ${fieldLayout('', `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > [data-sc-style-value] > :first-child,
+    ${fieldLayout('', `[data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetSelect}"]`)} > [data-sc-style-value] > :first-child,
+    [data-sc-style-layout] > [data-sc-style-value] > :first-child:has(> [data-sc-boolean-segments]) {
       ${comfyStyleProperty.twRingShadow}:0 0 transparent; ${comfyStyleProperty.twRingColor}:transparent;
     }
     @media (prefers-reduced-motion:reduce) {

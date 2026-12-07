@@ -185,3 +185,21 @@ test('closes the enhanced model field from either its input or arrow', () => {
   expect(escape).toHaveBeenCalledTimes(2);
   release();
 });
+
+test('a GIMP caption that is the host label of a disabled field leaves it closed', () => {
+  document.documentElement.dataset.scVisualStyle = 'gimp';
+  document.body.innerHTML = `<div data-sc-style-combo-layout>
+    <label for="sampler" data-testid="widget-layout-field-label">Sampler</label>
+    <div data-sc-style-combo-frame><button id="sampler" role="combobox" aria-expanded="false" aria-disabled="true"></button></div>
+  </div>`;
+  const trigger = document.getElementById('sampler')!;
+  const opened = jest.fn();
+  trigger.addEventListener('click', opened);
+  const release = acquireComboToggle(document);
+  try {
+    document.querySelector('label')!.click();
+    expect(opened).not.toHaveBeenCalled();
+  } finally {
+    release();
+  }
+});

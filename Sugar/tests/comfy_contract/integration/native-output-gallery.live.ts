@@ -14,10 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import type { Page } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from '../support/LiveComfy.js';
 import { setting, importIntoBlank, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { withHeldNativeQueue } from '../support/HeldNativeQueue.js';
 import type { CanvasRevealTarget } from '../../../frontend/comfyui/ui/output_canvas/domain/CanvasReveal.js';
 import type { CanvasCatalogSnapshot } from '../../../frontend/comfyui/ui/output_canvas/domain/CanvasCatalog.js';
 import type { ComfyCubePreviewCatalog } from '../../../frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.js';
@@ -48,7 +49,7 @@ interface ImageHost {
   queuePrompt(pos: number, count: number): Promise<unknown>;
   loadGraphData(data: unknown): Promise<void>;
 }
-async function gallery(page: Page, mode: 'vue' | 'legacy' | 'cube') {
+async function gallery(page: Page, request: APIRequestContext, mode: 'vue' | 'legacy' | 'cube') {
   await waitForWorkflowRestore(page);
   await setting(page, 'Comfy.VueNodes.Enabled', mode === 'vue');
   await setting(page, 'Comfy.PreviewFormat', 'webp;75');
@@ -147,43 +148,49 @@ async function gallery(page: Page, mode: 'vue' | 'legacy' | 'cube') {
       page,
       'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch',
     );
-  const scene = await page.evaluateHandle(async (mode) => {
-    const { app } = await import('/scripts/app.js');
-    const h = app as unknown as ImageHost;
-    if (mode !== 'cube')
-      await h.loadGraphData({ version: 0.4, nodes: [], links: [], groups: [], extra: {} });
-    const add = (t: string, x: number, y: number) => {
-      const n = window.LiteGraph!.createNode(t) as unknown as ImageNode;
-      n.pos = [x, y];
-      h.graph.add(n);
-      return n;
-    };
-    const red = add('EmptyImage', 0, 0),
-      blue = add('EmptyImage', 0, 270),
-      pair = add('ImageBatch', 390, 130),
-      save = add('SaveImage', 700, 100);
-    for (const [node, color] of [
-      [red, 0xff0000],
-      [blue, 255],
-    ] as const) {
-      for (const [name, value] of [
-        ['width', 96],
-        ['height', 64],
-        ['color', color],
-      ] as const)
-        node.widgets.find((w) => w.name === name)!.value = value;
-    }
-    (mode === 'cube' ? h.graph._nodes[0]! : red).connect(0, pair, 0);
-    blue.connect(0, pair, 1);
-    pair.connect(0, save, 0);
-    h.canvas.centerOnNode(save);
-    await h.queuePrompt(0, 1);
-    return {
-      h,
-      save,
-      files: () => h.nodeOutputs?.[String(save.id)]?.images?.map((x) => x.filename) ?? [],
-    };
-  }, mode);
+  // The job waits behind a held worker until the host has recorded its submission: a newer host
+  // shows only the outputs of jobs it has recorded, and this job can finish before the reply.
+  const scene = await withHeldNativeQueue(request, async (_running, _submit, release) => {
+    const built = await page.evaluateHandle(async (mode) => {
+      const { app } = await import('/scripts/app.js');
+      const h = app as unknown as ImageHost;
+      if (mode !== 'cube')
+        await h.loadGraphData({ version: 0.4, nodes: [], links: [], groups: [], extra: {} });
+      const add = (t: string, x: number, y: number) => {
+        const n = window.LiteGraph!.createNode(t) as unknown as ImageNode;
+        n.pos = [x, y];
+        h.graph.add(n);
+        return n;
+      };
+      const red = add('EmptyImage', 0, 0),
+        blue = add('EmptyImage', 0, 270),
+        pair = add('ImageBatch', 390, 130),
+        save = add('SaveImage', 700, 100);
+      for (const [node, color] of [
+        [red, 0xff0000],
+        [blue, 255],
+      ] as const) {
+        for (const [name, value] of [
+          ['width', 96],
+          ['height', 64],
+          ['color', color],
+        ] as const)
+          node.widgets.find((w) => w.name === name)!.value = value;
+      }
+      (mode === 'cube' ? h.graph._nodes[0]! : red).connect(0, pair, 0);
+      blue.connect(0, pair, 1);
+      pair.connect(0, save, 0);
+      h.canvas.centerOnNode(save);
+      await h.queuePrompt(0, 1);
+      return {
+        h,
+        save,
+        files: () => h.nodeOutputs?.[String(save.id)]?.images?.map((x) => x.filename) ?? [],
+      };
+    }, mode);
+    await release();
+    return built;
+  });
   // The native job has no bound of its own; the test's hang guard ends a run that never finishes.
   await expect(async () => {
     expect(await scene.evaluate((s) => s.files().length)).toBe(2);
@@ -201,8 +208,8 @@ async function gallery(page: Page, mode: 'vue' | 'legacy' | 'cube') {
 test(
   'the second installed gallery image retains its reveal identity from the native button and context menu',
   { tag: '@browser' },
-  async ({ loaded: page }, info) => {
-    const { root, files, records, scene } = await gallery(page, 'vue');
+  async ({ loaded: page, request }, info) => {
+    const { root, files, records, scene } = await gallery(page, request, 'vue');
     await expect(root.locator('img')).toHaveCount(2);
     const read = () => records.evaluate((r) => r.calls.slice());
     const rows: (Awaited<ReturnType<typeof read>>[number] | null | undefined)[] = [];
@@ -269,8 +276,8 @@ test(
 test(
   'the native reveal button remains beside the original image toolbar through a real node resize',
   { tag: '@browser' },
-  async ({ loaded: page }, info) => {
-    const { root, scene } = await gallery(page, 'vue');
+  async ({ loaded: page, request }, info) => {
+    const { root, scene } = await gallery(page, request, 'vue');
     await root.getByRole('button', { name: 'View image 2 of 2' }).click();
     await expect(root.locator('img')).toHaveCount(1);
     await root.hover();
@@ -343,8 +350,9 @@ test(
 
 test('the Cube preview requests the installed format with the correct file and normalizes the native cache key', async ({
   loaded: page,
+  request,
 }, info) => {
-  const { records } = await gallery(page, 'cube');
+  const { records } = await gallery(page, request, 'cube');
   const result = await records.evaluate((r) => r.readCube());
   const item = result.outputs[0]?.items[0];
   const built = result.built[0];
@@ -397,8 +405,8 @@ test('the Cube preview requests the installed format with the correct file and n
 test(
   'the installed legacy preview hover places the reveal button over the correct image at nonunit zoom',
   { tag: '@browser' },
-  async ({ loaded: page }, info) => {
-    const { scene, files } = await gallery(page, 'legacy');
+  async ({ loaded: page, request }, info) => {
+    const { scene, files } = await gallery(page, request, 'legacy');
     await expect
       .poll(() => scene.evaluate((s) => s.save.imgs?.length ?? 0))
       .toBe(2)

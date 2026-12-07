@@ -35,6 +35,8 @@ export function ensureConsoleStyles(document) {
       pointer-events:auto; color:var(--sc-text,rgba(244,247,250,.94));
       background:var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020));
       font-family:var(--sc-font-family,inherit);
+      /* A host page may set a document leading; the console keeps the font's own. */
+      line-height:normal;
     }
     .sc-console__resize {
       position:absolute; left:0; right:0; top:-3px; height:6px; cursor:ns-resize; touch-action:none;

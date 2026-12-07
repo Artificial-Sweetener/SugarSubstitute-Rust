@@ -166,11 +166,21 @@ test(
     ] as const) {
       await enter(input, v);
       await expect(slider).toHaveJSProperty('value', String(v));
-      const fill = row.locator('[data-sc-native-number-fill] > div');
+      const fill = row.locator('[data-sc-native-number-fill]');
       await expect
-        .poll(() => fill.evaluate((e) => (e as HTMLElement).style.width), {
-          message: 'S26: the underlying native fill follows denoise ' + v,
-        })
+        .poll(
+          () =>
+            fill.evaluate((e) => {
+              // An older host widens a bar inside the fill; a newer one clips the fill from the right.
+              const bar = e.querySelector<HTMLElement>(':scope > div');
+              if (bar) return bar.style.width;
+              const clip = /inset\(0(?:px)? ([\d.]+)%/.exec((e as HTMLElement).style.clipPath);
+              return clip ? String(100 - Number(clip[1])) + '%' : null;
+            }),
+          {
+            message: 'S26: the underlying native fill follows denoise ' + v,
+          },
+        )
         .toBe(fraction * 100 + '%');
       const read = () =>
         slider.evaluate((el) => {

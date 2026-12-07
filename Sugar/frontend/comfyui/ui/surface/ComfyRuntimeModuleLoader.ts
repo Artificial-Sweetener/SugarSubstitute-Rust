@@ -36,7 +36,10 @@ import {
   type ComfyVueRenderRuntime,
 } from './ComfyRuntimeFunctions.js';
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
-import { deferredCubeCardSlotRemeasure, loadCubeCardSlotRemeasure } from './ComfySlotOffsetSync.js';
+import {
+  deferredRestyledCardSlotRemeasure,
+  loadRestyledCardSlotRemeasure,
+} from './ComfySlotOffsetSync.js';
 import {
   comfyNodeFieldRecords,
   comfyNodeStateLookup,
@@ -105,7 +108,7 @@ export async function loadComfyNativeSlotLayoutSync(
   // A host that registers one state per node measures each card's sockets itself and has no
   // function for all of them; searching its modules for one would read every module it ships.
   if (comfyNodeStateLookup(documentRef))
-    return await loadCubeCardSlotRemeasure(documentRef, fetchText, importModule);
+    return await loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule);
   let owner: ComfyFrontendModule | undefined;
   try {
     const discovery = await discoverModules(documentRef, fetchText, [
@@ -116,7 +119,7 @@ export async function loadComfyNativeSlotLayoutSync(
     if (!(error instanceof NativeRendererCompatibilityError)) throw error;
   }
   // No module of this host names the function: it measures each card's sockets itself.
-  if (!owner) return await loadCubeCardSlotRemeasure(documentRef, fetchText, importModule);
+  if (!owner) return await loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule);
   const synchronize = resolveComfySlotLayoutFunction(await importModule(owner.url));
   if (!synchronize)
     throw new NativeRendererCompatibilityError(
@@ -411,7 +414,7 @@ export async function loadComfyVueRuntime(
         : await loadPrivateNodeDataFunction(assets.nodeDataRuntime, fetchText, importModule)));
   const requestSlotLayoutSyncForAllNodes =
     resolveComfySlotLayoutFunction(slotLayoutModule ?? {}) ??
-    deferredCubeCardSlotRemeasure(documentRef, fetchText, importModule, assets.graphView);
+    deferredRestyledCardSlotRemeasure(documentRef, fetchText, importModule, assets.graphView);
   if (!rendering || !extractVueNodeData) {
     throw new NativeRendererCompatibilityError(
       'Comfy native renderer capabilities changed; refusing a non-native fallback.',

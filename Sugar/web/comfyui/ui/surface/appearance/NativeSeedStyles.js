@@ -17,11 +17,13 @@
 import { COMFY_VALUE_CONTROL } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
+import { fieldLayoutSelectors } from './NativeFieldLayoutStyles.js';
+import { CARD_FIELD_SCOPE } from './NativeFieldRowStyles.js';
 /** Style only recognized native seed fields in both graph and masonry. */
 export function nativeSeedCss() {
     return `
     [data-sc-number-spinner][data-sc-seed-box] { position:relative; box-sizing:border-box; width:192px; max-width:100%; min-width:60px; padding-right:46px; overflow:visible; font-variant-numeric:tabular-nums; }
-    .sugarcubes-cube-face__node-card [data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"] [data-sc-style-layout] > :last-child:has([data-sc-seed-box]) { flex:0 1 192px; width:192px; min-width:60px; max-width:100%; }
+    ${fieldLayoutSelectors(CARD_FIELD_SCOPE, `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`, ' > [data-sc-style-value]:has([data-sc-seed-box])')} { flex:0 1 192px; width:192px; min-width:60px; max-width:100%; }
     [data-sc-seed-box] [data-sc-number-increment], [data-sc-seed-box] [data-sc-number-decrement],
     [data-sc-seed-box] ${COMFY_VALUE_CONTROL} { display:none; }
     [data-sc-seed-box] [data-sc-number-input] { text-align:left; font:inherit; }

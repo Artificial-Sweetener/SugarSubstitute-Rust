@@ -191,15 +191,38 @@ describe('ensureCubeSurfaceStyles', () => {
     expect(css).toMatch(/\.sugarcubes-cube-face__actions \.pi\s*\{[^}]*font-size:\s*1rem;/s);
   });
 
+  test('lets the Cube header grow with its identity row over a fixed host header height', () => {
+    ensureCubeSurfaceStyles(document);
+    document.body.innerHTML = `<div class="lg-node" data-sugarcube-node="true"><div class="lg-node-header" data-testid="node-header-7"><header class="sugarcubes-cube-face__header"></header></div></div>`;
+    const header = document.querySelector<HTMLElement>('.lg-node-header')!;
+    // JSDOM leaves :has() rules out of computed styles; read the Cube rule that matches instead.
+    const rule = [
+      ...(document.getElementById('sugarcubes-cube-surface-styles') as HTMLStyleElement).sheet!
+        .cssRules,
+    ].find(
+      (entry): entry is CSSStyleRule =>
+        entry instanceof CSSStyleRule &&
+        entry.style.getPropertyValue('height') !== '' &&
+        header.matches(entry.selectorText),
+    );
+    expect([
+      rule?.style.getPropertyValue('height'),
+      rule?.style.getPropertyValue('padding'),
+    ]).toEqual(['auto', '0.25rem']);
+    document.body.replaceChildren();
+  });
+
   test('keeps Comfy-owned corner handles above the custom Cube face', () => {
     ensureCubeSurfaceStyles(document);
 
     const css = document.getElementById('sugarcubes-cube-surface-styles')?.textContent ?? '';
     expect(css).toMatch(/\.lg-node\[data-sugarcube-node="true"\]\s*\{[^}]*overflow:\s*visible;/s);
     expect(css).toMatch(/\.sugarcubes-cube-node-face-host\s*\{[^}]*overflow:\s*clip;/s);
-    expect(css).toMatch(
-      /\.lg-node\[data-sugarcube-node="true"\]\s*>\s*\[aria-label\^="Resize from "\]\s*\{[^}]*z-index:\s*1002;/s,
-    );
+    const handle = '<div role="button" data-corner="se"></div>';
+    document.body.innerHTML = `<div class="lg-node" data-sugarcube-node="true">${handle}</div><div class="lg-node" data-sugarcube-node="true"><div>${handle}</div></div>`;
+    for (const corner of document.querySelectorAll('[data-corner]'))
+      expect(getComputedStyle(corner).zIndex).toBe('1002');
+    document.body.replaceChildren();
   });
 
   test('clips transformed card overflow because content height owns the vertical extent', () => {

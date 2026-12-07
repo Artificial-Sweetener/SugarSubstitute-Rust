@@ -22,6 +22,7 @@ import {
   COMFY_NODE_HEADER,
   COMFY_NODE_OUTLINE,
   COMFY_NODE_SELECTED_OUTLINE,
+  comfyCardFramePart,
 } from '../../core/ComfyNodeCardLandmarks.js';
 import { ensureOwnedControlAppearanceStyles } from './OwnedControlAppearanceStyles.js';
 
@@ -38,7 +39,7 @@ export function ensureNodeCardAppearanceStyles(documentRef: Document): void {
     .sugarcubes-cube-face__node-card { box-sizing:border-box; border:1px solid var(${comfyStyleProperty.interfaceStroke},#454545); border-radius:12px; background:var(--sugarcubes-masonry-card-surface,var(${comfyStyleProperty.inputBackground},#222)); }
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card,
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD},
-    html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD} > ${COMFY_CARD_FIELDS.innerWrapper},
+    ${comfyCardFramePart(`html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD}`, COMFY_CARD_FIELDS.innerWrapper)},
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ${COMFY_NODE_HEADER},
     html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ${COMFY_CARD_FIELDS.body} {
       border-radius:0 !important;
@@ -47,7 +48,7 @@ export function ensureNodeCardAppearanceStyles(documentRef: Document): void {
       border:solid var(${comfyStyleProperty.interfaceStroke},#454545);
       border-width:0 1px 1px 0;
     }
-    html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card [data-sc-style-node] > ${COMFY_CARD_FIELDS.innerWrapper} { border:0 !important; }
+    ${comfyCardFramePart('html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card [data-sc-style-node]', COMFY_CARD_FIELDS.innerWrapper)} { border:0 !important; }
     .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD} { cursor:default; }
     .sugarcubes-cube-face__node-card ${COMFY_NODE_CARD}:not([data-sc-style-node]) ${COMFY_CARD_ACTIONS.advancedInputs} {
       ${comfyStyleProperty.nodeComponentHeaderSurface}:var(--sugarcubes-cube-card-header, var(--sugarcubes-masonry-card-surface, var(${comfyStyleProperty.inputBackground}, #222)));

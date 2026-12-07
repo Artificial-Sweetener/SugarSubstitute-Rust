@@ -31,7 +31,9 @@ export class InstanceManager {
     presenter;
     scheduled = false;
     pendingForce = false;
-    lastSignature = null;
+    pendingGraph;
+    /** The last reconciled signature of each graph; a newly loaded graph has none yet. */
+    signatures = new WeakMap();
     constructor({ adapter, events = null, scheduler = null, instanceBuilder = null, requestDirtyRefresh = null, }) {
         this.adapter = adapter;
         this.events = events;
@@ -49,18 +51,24 @@ export class InstanceManager {
     setup() {
         ensureGroupSerialization(this.adapter);
     }
-    /** Schedule one coalesced graph-instance refresh. */
+    /**
+     * Schedule one coalesced graph-instance refresh of the graph requested last. A host can load a
+     * workflow into a new graph before a refresh requested for the previous one runs.
+     */
     scheduleRefresh({ graph, reason, force = false } = {}) {
         if (force)
             this.pendingForce = true;
+        this.pendingGraph = graph ?? this.pendingGraph;
         if (this.scheduled)
             return;
         this.scheduled = true;
         this.scheduler?.raf?.(() => {
             const shouldForce = this.pendingForce;
+            const pendingGraph = this.pendingGraph;
             this.scheduled = false;
             this.pendingForce = false;
-            this.refresh({ graph, reason, force: shouldForce });
+            this.pendingGraph = undefined;
+            this.refresh({ graph: pendingGraph, reason, force: shouldForce });
         });
     }
     /** Reconcile discovered Cube instances with their managed graph groups. */
@@ -70,9 +78,9 @@ export class InstanceManager {
         const groups = getGraphGroups(graph);
         const instances = this.instanceBuilder.build(graph);
         const signature = this.reconciler.buildSignature(instances, groups);
-        if (!force && this.lastSignature === signature)
+        if (!force && this.signatures.get(graph) === signature)
             return;
-        this.lastSignature = signature;
+        this.signatures.set(graph, signature);
         const matches = this.reconciler.resolve(instances, groups);
         const aliases = allocateGraphInstanceAliases(matches);
         const appliedGroups = new Set();

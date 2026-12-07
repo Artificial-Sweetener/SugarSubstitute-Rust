@@ -277,11 +277,16 @@ test('the selected Cube hides native toolbox commands and restores the same cont
     contentType: 'application/json',
   });
   const suppressed = { hidden: true, display: 'none', priority: 'important', marked: 'true' };
+  // Comfy identifies the conversion button by test id until 1.61 draws it as a plain toolbox button.
+  const unpackTestId = active.unpackTestId;
+  expect
+    .soft([null, 'convert-to-subgraph-button'], 'The unpack action is the host conversion button')
+    .toContain(unpackTestId);
   expect
     .soft(active, 'Only the original Save icon and incompatible quick actions are hidden')
     .toEqual({
       unpack: suppressed,
-      unpackTestId: 'convert-to-subgraph-button',
+      unpackTestId,
       configure: suppressed,
       icon: { ...suppressed, marked: null },
       label: 'Save Cube',
@@ -299,7 +304,7 @@ test('the selected Cube hides native toolbox commands and restores the same cont
   const restored = { hidden: false, display: '', priority: '', marked: null };
   expect(cleared, 'The detached native controls regain their original presentation').toEqual({
     unpack: restored,
-    unpackTestId: 'convert-to-subgraph-button',
+    unpackTestId,
     configure: restored,
     icon: restored,
     label: 'Publish Subgraph',

@@ -38,7 +38,7 @@ path = "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"
 owner = "SugarCubes surface presentation"
 justification = "This module is one generated-at-runtime CSS resource owner for the Cube surface presentation system."
 review_by = 2026-12-31
-max_lines = 706
+max_lines = 591
 
 [[waiver]]
 id = "SC-WAIVER-019"

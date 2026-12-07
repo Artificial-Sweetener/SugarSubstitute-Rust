@@ -22,6 +22,12 @@ import {
   COMFY_NODE_CARD,
 } from '../../core/ComfyNodeCardLandmarks.js';
 
+/**
+ * A caption Comfy renders beside a field's frame. A host that renders the caption inside the frame
+ * lays that frame out itself, so the caption rules below leave it alone.
+ */
+const outsideCaption = `${COMFY_CARD_FIELDS.label}:not(${COMFY_CARD_FIELDS.inlineLabel})`;
+
 /** Fill the available card area with responsive rows of existing override controls. */
 export const globalOverrideCardCss = `
   .sc-overrides-card-title { display:none; }
@@ -59,7 +65,7 @@ export const globalOverrideCardCss = `
   }
   html[data-sc-compact-masonry] .sc-overrides-toolbar[data-presentation="plugin"] { border-radius:0; border-width:0 1px 1px 0; }
   html[data-sc-compact-masonry] .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control { padding-top:4px; padding-bottom:4px; }
-  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control :has(> ${COMFY_CARD_FIELDS.label}) { width:100%; }
-  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control ${COMFY_CARD_FIELDS.label} { flex:none; padding:0; }
-  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control :has(> ${COMFY_CARD_FIELDS.label}) > :last-child { margin-left:auto; max-width:65%; }
+  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control :has(> ${outsideCaption}) { width:100%; }
+  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control ${outsideCaption} { flex:none; padding:0; }
+  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control :has(> ${outsideCaption}) > :last-child { margin-left:auto; max-width:65%; }
 `;

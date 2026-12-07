@@ -24,7 +24,7 @@ import { CubeEditorContextResolver } from '../../../frontend/comfyui/ui/surface/
 import { CubeChainService } from '../../../frontend/comfyui/ui/cube/chain/CubeChainService.js';
 
 /** Build the smallest graph-bound runtime needed by the lifecycle owner. */
-function createRuntime(dispose: () => void): ComfyCubeRuntime {
+function createRuntime(dispose: () => void, rootGraph: object = {}): ComfyCubeRuntime {
   const nodes = new CubeNodeCatalog();
   const chain = new CubeChainService({
     graph: { _nodes: [] },
@@ -35,6 +35,7 @@ function createRuntime(dispose: () => void): ComfyCubeRuntime {
     commit: { commit: () => [] },
   });
   return {
+    rootGraph,
     construction: {} as ComfyCubeRuntime['construction'],
     placement: {} as ComfyCubeRuntime['placement'],
     authoring: {} as ComfyCubeRuntime['authoring'],
@@ -98,5 +99,17 @@ describe('ComfyCubeRuntimeLifecycle', () => {
 
     lifecycle.reset();
     expect(secondDispose).toHaveBeenCalledTimes(1);
+  });
+
+  test('recognizes a runtime built for a root graph Comfy no longer presents', () => {
+    const first = {};
+    const lifecycle = new ComfyCubeRuntimeLifecycle(() => createRuntime(() => undefined, first));
+
+    // Before any runtime exists there is nothing bound to a former graph.
+    expect(lifecycle.boundElsewhere({})).toBe(false);
+    lifecycle.require();
+    expect(lifecycle.boundElsewhere(first)).toBe(false);
+    // Comfy presented another workflow's retained root graph without configuring it.
+    expect(lifecycle.boundElsewhere({})).toBe(true);
   });
 });

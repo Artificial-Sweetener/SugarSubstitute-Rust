@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Extend exact native seed popovers while Comfy retains ownership of its generation mode controls. */
-import { mountedVueComponent, mountedVueProps } from '../ComfyMountedComponent.js';
+import { mountedVueComponent } from '../ComfyMountedComponent.js';
 import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyProjectedWidget } from '../ComfyProjectedWidget.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
@@ -176,8 +176,7 @@ export class NativeSeedMenuHost {
         comfyVueComponent.widgetNumberSlider,
       ])) {
         const owner = mountedVueComponent(component);
-        const props = mountedVueProps(owner);
-        const widget = comfyProjectedWidget(props);
+        const widget = comfyProjectedWidget(owner);
         const element = resolveVueElement(component);
         if (!(element instanceof HTMLElement) || !element.contains(button)) continue;
         const options = checkedComfyWidgetOptions(widget);

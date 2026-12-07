@@ -17,6 +17,7 @@
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { CONTROL_HEIGHT, SPINNER_WIDTH } from './ControlGeometry.js';
+import { fieldLayout } from './NativeFieldLayoutStyles.js';
 
 /** Share numeric frame geometry and materials across adapted and host-provided number controls. */
 const numberFrame = `height:${CONTROL_HEIGHT}; border:var(--sc-field-border-width) solid var(--sc-control-stroke); border-bottom-color:var(--sc-control-bottom-stroke);
@@ -24,12 +25,20 @@ const numberFrame = `height:${CONTROL_HEIGHT}; border:var(--sc-field-border-widt
 
 /** Keep number geometry scoped to positively identified native components in both views. */
 export function nativeNumericCss(): string {
+  // The frame weighs no more than its row, so a theme's own spinner rules still take precedence.
+  // The frame is the value's first child's own first child, or the value's spinner itself; inside
+  // a spinner that first child is a step button, never the frame.
+  const numberLayout = fieldLayout(
+    '',
+    `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`,
+    ':where([data-sc-style-layout])',
+  );
   return `
     [data-sc-number-spinner] {
       position:relative; display:flex; box-sizing:border-box; padding-right:var(--sc-spinner-stepper-width,20px);
       ${numberFrame} overflow:hidden;
     }
-    [data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"] :where([data-sc-style-layout] > :last-child > :first-child > :first-child) { ${numberFrame} }
+    ${numberLayout} > :where([data-sc-style-value]) > :where(:first-child:not([data-sc-number-spinner])) > :where(:first-child), ${numberLayout} > :where([data-sc-style-value]) > :where([data-sc-number-spinner]) { ${numberFrame} }
     [data-sc-number-spinner] > div:has(> [data-sc-number-input]) { margin:0; padding:0; height:100%; min-width:0; }
     [data-sc-number-spinner]:not([data-sc-seed-box]) { width:${SPINNER_WIDTH}; max-width:100%; flex:none; font-variant-numeric:tabular-nums; }
     [data-sc-number-input] { box-sizing:border-box; min-width:0; width:100%; border:0; margin:0; height:100%; text-align:center; padding:0 8px; }

@@ -6,6 +6,13 @@ assumption = "On each load an offscreen, disconnected image loader receives an e
 repair = "If editsBeforeReactivation drops from one to zero, inspect loadedGraphNode dispatch in the frontend's src/scripts/app.ts and ComfyInputBindings.loaded. Compare oldWire, staleRefreshes and restoredEdges across beforeConfigureGraph. Check restoredEdits and currentEdges after afterConfigureGraph, then removedEdits after native graph.remove."
 
 [[contract]]
+id = "retained-workflow-graph-adoption"
+test = "returning to a workflow tab keeps its Cube card and masonry working"
+owners = ["frontend/comfyui/ui.ts", "frontend/comfyui/ui/cube/ComfyCubeRuntimeLifecycle.ts"]
+assumption = "A Comfy that keeps each open workflow's root graph presents a retained graph on tab return through afterLoadGraph without configuring it again; SugarCubes then adopts that graph so its Cube cards and masonry stay live."
+repair = "Compare the root graph the Cube runtime is bound to with app.graph after the tab switch. Check whether the frontend's workflow service reconfigures the graph (beforeConfigureGraph/afterConfigureGraph fire) or only calls afterLoadGraph, in src/scripts/app.ts loadGraphData and the workflow store."
+
+[[contract]]
 id = "authoring-replay"
 test = "two authored Cubes retain distinct aliases"
 owners = ["sugarcubes/serialized_workflow_definitions.py", "frontend/comfyui/ui/import/CubeImportHostCoordinator.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts", "frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts", "sugarcubes/authoring/workflow_sugarscript_projection.py"]

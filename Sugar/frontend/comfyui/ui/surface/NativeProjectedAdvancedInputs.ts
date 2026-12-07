@@ -83,12 +83,15 @@ export class NativeProjectedAdvancedInputs {
     target.addEventListener('click', this.#toggle, true);
   }
 
-  /** Keep advanced controls available only on an expanded card with owned advanced fields. */
+  /**
+   * Keep advanced controls available only on an expanded card with owned advanced fields. The
+   * footer holds the disclosure button, or is that button where the host renders it bare.
+   */
   reconcile(footer: HTMLElement): void {
-    const shown =
-      this.#control !== null &&
-      !comfyNodeCollapsed(this.#node) &&
+    const disclosure =
+      footer.matches(COMFY_CARD_ACTIONS.advancedInputs) ||
       footer.querySelector(COMFY_CARD_ACTIONS.advancedInputs) !== null;
+    const shown = this.#control !== null && !comfyNodeCollapsed(this.#node) && disclosure;
     if (footer.hidden === shown) footer.hidden = !shown;
     if (shown) footer.style.removeProperty('display');
     else if (

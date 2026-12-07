@@ -27,8 +27,13 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-/** Mount a native field with Comfy-owned popup rendering and optional asynchronous choice discovery. */
-function fixture(prepared: boolean) {
+/**
+ * Mount a native field with Comfy-owned popup rendering and optional asynchronous choice discovery.
+ *
+ * The listbox form gives the popup itself the listbox role; the overlay form puts it on an inner
+ * option viewport beside the search input.
+ */
+function fixture(prepared: boolean, form: 'listbox' | 'overlay' = 'listbox') {
   const frames: FrameRequestCallback[] = [];
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
     frames.push(callback);
@@ -80,10 +85,15 @@ function fixture(prepared: boolean) {
   const search = document.createElement('input');
   search.dataset.testid = 'widget-select-default-search-input';
   shell.append(search);
-  popup.append(shell);
+  const overlay = document.createElement('div');
+  overlay.dataset.testid = 'widget-select-default-overlay';
+  overlay.setAttribute('role', 'presentation');
+  if (form === 'overlay') overlay.append(shell, popup);
+  else popup.append(shell);
+  const surface = form === 'overlay' ? overlay : popup;
   trigger.addEventListener('click', () => {
     trigger.setAttribute('aria-expanded', 'true');
-    document.body.append(popup);
+    document.body.append(surface);
   });
   trigger.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowDown') trigger.click();
@@ -100,6 +110,7 @@ function fixture(prepared: boolean) {
     trigger,
     glyph,
     popup,
+    surface,
     search,
     frames,
     present,
@@ -255,6 +266,27 @@ test('does not associate an empty native control reference with an unrelated ano
     expect(popup.hasAttribute('data-sc-style-popup')).toBe(false);
     expect(popup.hasAttribute('data-sc-menu-surface')).toBe(false);
     expect(f.present).not.toHaveBeenCalled();
+    expect(f.errors).not.toHaveBeenCalled();
+  } finally {
+    f.host.dispose();
+  }
+});
+
+test('styles the overlay that holds the search beside an inner option listbox', async () => {
+  const f = fixture(false, 'overlay');
+  try {
+    f.trigger.click();
+    await settle(f.frames);
+    expect(f.surface.hasAttribute('data-sc-style-popup')).toBe(true);
+    expect(f.surface.dataset.scMenuSurface).toBe('choices');
+    expect(f.popup.hasAttribute('data-sc-style-popup')).toBe(false);
+    expect(f.search.hasAttribute('data-sc-inline-search')).toBe(true);
+    f.surface.remove();
+    f.trigger.setAttribute('aria-expanded', 'false');
+    await settle(f.frames);
+    expect(f.surface.hasAttribute('data-sc-style-popup')).toBe(false);
+    expect(f.surface.hasAttribute('data-sc-menu-surface')).toBe(false);
+    expect(f.search.hasAttribute('data-sc-inline-search')).toBe(false);
     expect(f.errors).not.toHaveBeenCalled();
   } finally {
     f.host.dispose();

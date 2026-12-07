@@ -27,11 +27,13 @@ export interface ComfyMountedVNode extends MountedVuePropsSource {
 export interface ComfyMountedInstance extends MountedVuePropsSource {
   emit?: unknown;
   proxy?: unknown;
+  appContext?: unknown;
 }
 
 export interface ComfyMountedProps extends UnknownRecord {
   nodeData?: unknown;
   widget?: unknown;
+  widgetId?: unknown;
 }
 
 interface ComfyMountedProxy extends UnknownRecord {

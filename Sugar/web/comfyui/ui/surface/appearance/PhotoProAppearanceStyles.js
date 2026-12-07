@@ -24,6 +24,7 @@ import { photoProPaletteCss, photoProTokenDeclarations } from './PhotoProThemeTo
 import { photoProCardCss } from './PhotoProCardStyles.js';
 import { SPINNER_WIDTH } from './ControlGeometry.js';
 import { nativeFieldLayoutCss } from './NativeFieldLayoutStyles.js';
+import { fieldLayout } from './NativeFieldLayoutStyles.js';
 const regularFont = new URL('../../../../fonts/SourceSans3-Regular.ttf', import.meta.url).href;
 const semiboldFont = new URL('../../../../fonts/SourceSans3-Semibold.ttf', import.meta.url).href;
 /** Retain shared card, masonry, field and scrollbar geometry with medium-gray materials. */
@@ -75,7 +76,7 @@ export function photoProControlCss() {
     html[data-sc-visual-style="photopro"] [data-sc-boolean-checkbox]:checked::after { content:''; position:absolute; box-sizing:border-box; width:9px; height:6px; left:50%; top:50%; border-left:2px solid var(--sc-surface-secondary); border-bottom:2px solid var(--sc-surface-secondary); transform:translate(-50%,-65%) rotate(-45deg); }
     html[data-sc-visual-style="photopro"] [data-sc-boolean-checkbox]:disabled { background:var(--sc-surface-tertiary); border-color:var(--sc-border-disabled); }
     html[data-sc-visual-style="photopro"] [data-sc-number-pair] { gap:10px; }
-    html[data-sc-visual-style="photopro"] [data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"] [data-sc-style-layout] > [data-sc-number-pair] { flex:0 0 calc(${SPINNER_WIDTH} + 100px); max-width:calc(${SPINNER_WIDTH} + 100px); }
+    ${fieldLayout('html[data-sc-visual-style="photopro"]', `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > [data-sc-number-pair] { flex:0 0 calc(${SPINNER_WIDTH} + 100px); max-width:calc(${SPINNER_WIDTH} + 100px); }
     html[data-sc-visual-style="photopro"] [data-sc-number-pair] > :first-child { order:1; align-self:center; }
     html[data-sc-visual-style="photopro"] [data-sc-number-input] { padding:0 4px; text-align:left; font:10px/12px var(--sc-font-family); }
     html[data-sc-visual-style="photopro"] :is([data-sc-number-increment],[data-sc-number-decrement]) { display:none; }

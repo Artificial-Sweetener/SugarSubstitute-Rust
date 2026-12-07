@@ -280,7 +280,7 @@ function nativeLabelVNode(
   return { type: { __name: name }, component: { props, subTree: { el: element, children } } };
 }
 
-test('formats projected card labels and restores source text across presentation and renderer changes', async () => {
+test('formats card labels by surface and restores source text across presentation and renderer changes', async () => {
   const masonry = document.createElement('section');
   masonry.className = 'sugarcubes-cube-face__node-card';
   const mount = document.createElement('div');
@@ -368,15 +368,16 @@ test('formats projected card labels and restores source text across presentation
   await Promise.resolve();
   frames.splice(0).forEach((frame) => frame(0));
   expect(label.textContent).toBe('CFG Scale');
+  // On the graph the title keeps the name the user edits in place; field captions stay in display case.
   document.body.append(mount);
   await Promise.resolve();
   frames.splice(0).forEach((frame) => frame(0));
   expect(text.textContent).toBe('the_lord_of_the_rings');
-  expect(label.textContent).toBe('cfg_scale');
+  expect(label.textContent).toBe('CFG Scale');
   replacement.data = 'strength_model';
   await Promise.resolve();
   frames.splice(0).forEach((frame) => frame(0));
-  expect(label.textContent).toBe('strength_model');
+  expect(label.textContent).toBe('Strength Model');
   masonry.append(mount);
   await Promise.resolve();
   frames.splice(0).forEach((frame) => frame(0));

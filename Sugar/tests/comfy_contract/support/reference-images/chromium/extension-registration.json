@@ -12,6 +12,7 @@
       "hooks": [
         "addCustomNodeDefs",
         "afterConfigureGraph",
+        "afterLoadGraph",
         "beforeConfigureGraph",
         "beforeRegisterVueAppNodeDefs",
         "getCanvasMenuItems",

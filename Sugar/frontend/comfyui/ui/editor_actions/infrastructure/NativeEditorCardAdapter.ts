@@ -191,7 +191,7 @@ function readField(
 ): NativeEditorField | null {
   const instance = mountedVueComponent(vnode);
   const props = mountedVueProps(instance);
-  const widget = comfyProjectedWidget(props);
+  const widget = comfyProjectedWidget(instance);
   const element = resolveVueElement(vnode),
     writeModel = mountedVueModelWriter(instance);
   if (

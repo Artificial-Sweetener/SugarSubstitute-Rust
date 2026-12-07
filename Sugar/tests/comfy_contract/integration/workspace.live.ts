@@ -163,7 +163,10 @@ test(
       const pointer = canvas.closest('.graph-canvas-container');
       return {
         layoutElement: layout?.localName ?? null,
-        canvasIsDirectChild: !!layout && canvas.parentElement === layout,
+        // Newer hosts wrap the drawing surface in a drawing layer beside the chrome layer.
+        canvasInContainer:
+          !!layout &&
+          (canvas.parentElement === layout || canvas.parentElement?.parentElement === layout),
         pointerAncestor: pointer?.localName ?? null,
       };
     });
@@ -175,7 +178,7 @@ test(
       .soft(graphLandmarks, 'Native graph containment for workspace CSS and pointer events')
       .toEqual({
         layoutElement: 'div',
-        canvasIsDirectChild: true,
+        canvasInContainer: true,
         pointerAncestor: 'div',
       });
     await expect(pane).toBeAttached();

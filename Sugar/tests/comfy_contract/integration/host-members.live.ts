@@ -276,6 +276,11 @@ test('native choice fields preserve blocked values, retained labels and final re
       await import(base + 'surface/NativeWidgetMountBoundary.js');
     const { isRecord }: typeof import('../../../frontend/comfyui/ui/types/common.js') =
       await import(base + 'types/common.js');
+    const {
+      comfyProjectedWidget,
+    }: typeof import('../../../frontend/comfyui/ui/surface/ComfyProjectedWidget.js') = await import(
+      base + 'surface/ComfyProjectedWidget.js'
+    );
     const node = window.LiteGraph?.createNode('EmptyImage');
     if (!node) throw new Error('EmptyImage is unavailable.');
     const root = document.createElement('div');
@@ -298,8 +303,9 @@ test('native choice fields preserve blocked values, retained labels and final re
       while (!readNativeWidgetMount(root) && !errors.length && performance.now() < deadline)
         await new Promise<void>((resolve) => setTimeout(resolve, 25));
       if (errors.length) throw errors[0];
-      const props = readNativeWidgetMount(root)?.vnode.props;
-      const widget = isRecord(props) ? props.widget : undefined;
+      // A Comfy that keeps widgets in its value store mounts the field with the widget's id.
+      const mounted = readNativeWidgetMount(root)?.vnode.component;
+      const widget = isRecord(mounted) ? comfyProjectedWidget(mounted) : undefined;
       const linked = isRecord(widget) ? widget.options : undefined;
       const projected = nativePresentationWidgets(node).find((item) => item.label === 'Layer');
       const options = projected?.options;

@@ -40,6 +40,7 @@ function fixture(masonry: boolean, fields: boolean, dark = true) {
   const surface = document.createElement('div');
   if (masonry) surface.className = 'sugarcubes-workflow-masonry sugarcubes-cube-face__node-card';
   const card = document.createElement('div');
+  card.className = 'lg-node';
   card.dataset.scStyleNode = '';
   const body = document.createElement('div');
   body.className = 'native-body';
@@ -165,8 +166,10 @@ test.each([false, true])(
       const layout = document.createElement('div');
       layout.dataset.scStyleLayout = '';
       const label = document.createElement('span');
+      label.dataset.scStyleCaption = '';
       label.textContent = 'Model';
       const control = document.createElement('div');
+      control.dataset.scStyleValue = '';
       const wrapper = document.createElement('div');
       wrapper.className = 'host-widget-ring';
       const input = document.createElement('input');
@@ -268,15 +271,16 @@ test.each([false, true])('draws one header seam and row dividers in masonry=%s',
 });
 
 test.each([false, true])(
-  'reserves Substitute horizontal insets only on projected cards in masonry=%s',
+  'reserves Substitute horizontal insets on graph and projected cards in masonry=%s',
   (masonry) => {
     const { first, second, third, themeStyle } = segmentedFixture(masonry);
-    expect(getComputedStyle(first).paddingRight).toBe(masonry ? '10px' : '12px');
-    expect(getComputedStyle(second).paddingRight).toBe(masonry ? '30px' : '12px');
-    expect(getComputedStyle(third).paddingRight).toBe(masonry ? '30px' : '12px');
+    // A graph card lays its fields out in one column and keeps its sockets at its edge.
+    expect(getComputedStyle(first).paddingRight).toBe(masonry ? '10px' : '30px');
+    expect(getComputedStyle(second).paddingRight).toBe('30px');
+    expect(getComputedStyle(third).paddingRight).toBe('30px');
     expect(getComputedStyle(third).paddingLeft).toBe(masonry ? '10px' : '0px');
     third.dataset.scStyleKind = 'multiline';
-    expect(getComputedStyle(third).paddingRight).toBe(masonry ? '10px' : '12px');
+    expect(getComputedStyle(third).paddingRight).toBe('10px');
     const custom = document.createElement('div');
     second.after(custom);
     expect(getComputedStyle(custom).paddingRight).toBe('');

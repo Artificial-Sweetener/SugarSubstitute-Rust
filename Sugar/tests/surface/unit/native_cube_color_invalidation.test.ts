@@ -70,3 +70,30 @@ test('keeps default Cube colors inherited through palette changes instead of fre
   expect(computed).not.toHaveBeenCalled();
   scope.dispose();
 });
+
+test('follows a native wrapper Comfy nests inside the card frame beside its outline overlay', async () => {
+  const root = document.createElement('div');
+  const frame = document.createElement('div');
+  const outline = document.createElement('div');
+  const wrapper = document.createElement('div');
+  wrapper.dataset.testid = 'node-inner-wrapper';
+  wrapper.style.backgroundColor = 'rgb(40, 50, 60)';
+  frame.append(wrapper);
+  root.append(outline, frame);
+  document.body.append(root);
+  const scope = new ComfyVueCubeColorScope(root);
+  scope.mount();
+  expect(root.style.getPropertyValue('--sugarcubes-cube-card-header')).toBe('rgb(40, 50, 60)');
+  outline.style.backgroundColor = 'rgb(1, 2, 3)';
+  wrapper.style.backgroundColor = 'rgb(70, 80, 90)';
+  await Promise.resolve();
+  expect(root.style.getPropertyValue('--sugarcubes-cube-card-header')).toBe('rgb(70, 80, 90)');
+  const replacement = frame.cloneNode(true) as HTMLElement;
+  replacement.querySelector<HTMLElement>(
+    '[data-testid="node-inner-wrapper"]',
+  )!.style.backgroundColor = 'rgb(10, 20, 30)';
+  frame.replaceWith(replacement);
+  await Promise.resolve();
+  expect(root.style.getPropertyValue('--sugarcubes-cube-card-header')).toBe('rgb(10, 20, 30)');
+  scope.dispose();
+});

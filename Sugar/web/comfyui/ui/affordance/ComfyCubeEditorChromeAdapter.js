@@ -16,7 +16,7 @@
 /** Adapt Comfy breadcrumb and inspector chrome at the root of a Cube editor. */
 import { HiddenComfyControls } from './ComfyControlVisibility.js';
 import { comfyBreadcrumb, findComfyBreadcrumbLabel } from '../core/ComfyBreadcrumbLandmarks.js';
-import { closestComfyMenuRow, comfyMenuParts, dismissComfyMenu, findComfyMenuRowLabel, } from '../core/ComfyMenuParts.js';
+import { closestComfyMenuRow, comfyMenuActionIcons, comfyMenuParts, dismissComfyMenu, findComfyMenuRowLabel, } from '../core/ComfyMenuParts.js';
 import { comfyTooltipSelector, describingComfyTooltipTexts } from '../core/ComfyTooltipParts.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
@@ -113,10 +113,10 @@ export class ComfyCubeEditorChromeAdapter {
         const clear = this.#decision('clear-container');
         const aliases = this.#decision('set-search-aliases');
         if (menu) {
-            this.#relabelMenuItem(menu, '.pi-pencil', description.label);
-            this.#relabelMenuItem(menu, '.pi-trash', clear.label);
+            this.#relabelMenuItem(menu, comfyMenuActionIcons.rename, description.label);
+            this.#relabelMenuItem(menu, comfyMenuActionIcons.clear, clear.label);
             if (!aliases.visible)
-                this.#hideMenuItem(menu, '.pi-search');
+                this.#hideMenuItem(menu, comfyMenuActionIcons.search);
         }
     }
     /** Route active breadcrumb metadata and clear items before native handlers run. */
@@ -138,16 +138,16 @@ export class ComfyCubeEditorChromeAdapter {
         if (!menu)
             return;
         const item = closestComfyMenuRow(target);
-        if (item?.querySelector('.pi-pencil')) {
+        if (item?.querySelector(comfyMenuActionIcons.rename)) {
             stop(event);
             this.#focusMetadataAfter(menu);
         }
-        else if (item?.querySelector('.pi-trash')) {
+        else if (item?.querySelector(comfyMenuActionIcons.clear)) {
             stop(event);
             dismissComfyMenu(menu);
             void this.#controller.clearActiveCube(displayedEditorGraph(this.#canvas));
         }
-        else if (item?.querySelector('.pi-search')) {
+        else if (item?.querySelector(comfyMenuActionIcons.search)) {
             stop(event);
             dismissComfyMenu(menu);
             this.#controller.blocked('search-aliases');

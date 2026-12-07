@@ -3,6 +3,7 @@
     { "core": "2c75dc1b379a59e0880619d029607af5169a62ef", "frontend": "1.57.6" },
     { "core": "989d93d0d968e704c589ce0146bb18c77f6b50cc", "frontend": "1.58.5" },
     { "core": "a277b5bf213e8a44fa34817b7770b54f86ef4cea", "frontend": "1.59.6" },
-    { "core": "95dbea1fc9b78aca8143144779e3a3e1754e9313", "frontend": "1.59.15" }
+    { "core": "95dbea1fc9b78aca8143144779e3a3e1754e9313", "frontend": "1.59.15" },
+    { "core": "237920dcce5b5c100e91789f9058c486ceeb60cc", "frontend": "1.61.13" }
   ]
 }

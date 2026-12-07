@@ -134,7 +134,11 @@ test(
   { tag: '@browser' },
   async ({ loaded: page }, info) => {
     const toolbox = await toolboxScene(page);
-    const trigger = toolbox.getByTestId('color-picker-button');
+    const trigger = toolbox
+      .locator(
+        '[data-testid="color-picker-button"],button:has([data-testid="color-picker-current-color"])',
+      )
+      .first();
     await expect(trigger, 'P32: the active native toolbar has a color picker').toBeVisible();
     const owner = await trigger.elementHandle();
     if (!owner) throw new Error('The native color action detached before it could be hovered');

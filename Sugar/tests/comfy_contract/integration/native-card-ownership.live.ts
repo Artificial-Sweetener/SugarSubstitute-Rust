@@ -279,7 +279,9 @@ test(
         adapter.beginBatch([root]);
         try {
           const card = adapter.annotate(root);
-          const span = root.querySelector('[data-testid="node-title"] .editable-text > span');
+          const span = root.querySelector(
+            '[data-testid="node-title"] :is(.editable-text > span, span.editable-text)',
+          );
           return {
             text: span?.textContent ?? null,
             identified: !!span && card.labelElements.some((el) => el === span),
