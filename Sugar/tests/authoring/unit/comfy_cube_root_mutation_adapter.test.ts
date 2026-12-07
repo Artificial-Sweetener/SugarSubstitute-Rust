@@ -32,7 +32,7 @@ test('binds root mutations and narrows dynamic link values', () => {
   adapter.remove(node);
 
   expect(add).toHaveBeenCalledWith(node);
-  expect(remove).toHaveBeenCalledWith(node);
+  expect(remove).toHaveBeenCalledWith(node, { preserveSubgraphDefinitions: true });
   expect(adapter.getNodeById('cube')).toBe(node);
   expect(adapter.getLink(1)).toEqual({ id: 1 });
   expect(adapter.getLink(2)).toBeNull();
@@ -83,4 +83,69 @@ test('root link lookup follows a replacement hook and reports removal at the nex
   expect(adapter.getLink(2)).toBe(link);
   Reflect.set(graph, 'getLink', null);
   expect(() => adapter.getLink(2)).toThrow('LGraph.getLink is unavailable.');
+});
+
+/** Build a root graph whose Cube instantiates a definition nesting another definition. */
+function definitionTree() {
+  const nested = { id: 'nested', _nodes: [] as object[] };
+  const inner = { isSubgraphNode: () => true, subgraph: nested };
+  const definition = { id: 'definition', _nodes: [inner] };
+  const cube = {
+    id: 'cube',
+    isSubgraphNode: () => true,
+    subgraph: definition,
+  } as unknown as CubeNode;
+  const subgraphs = new Map<string, object>([
+    ['definition', definition],
+    ['nested', nested],
+  ]);
+  const releaseSubgraphs = jest.fn((released: { id: string }[]) => {
+    for (const item of released) subgraphs.delete(item.id);
+  });
+  const graph = {
+    _nodes: [] as object[],
+    subgraphs,
+    add: jest.fn(),
+    remove: jest.fn(),
+    releaseSubgraphs,
+    getNodeById: jest.fn(),
+    getLink: jest.fn(),
+  };
+  return { graph, cube, definition, nested, releaseSubgraphs };
+}
+
+test('removes a Cube keeping its definition so a rolled-back transaction can restore it', () => {
+  const { graph, cube } = definitionTree();
+  new ComfyCubeRootMutationAdapter(graph).remove(cube);
+  expect(graph.remove).toHaveBeenCalledWith(cube, { preserveSubgraphDefinitions: true });
+});
+
+test('releases a finally removed Cube definition and its nested definitions once unused', () => {
+  const { graph, cube, definition, nested, releaseSubgraphs } = definitionTree();
+  const adapter = new ComfyCubeRootMutationAdapter(graph);
+
+  adapter.releaseDefinitions([cube]);
+  adapter.releaseDefinitions([cube]);
+
+  expect(releaseSubgraphs).toHaveBeenCalledTimes(1);
+  expect(releaseSubgraphs).toHaveBeenCalledWith([nested, definition]);
+});
+
+test('keeps a definition another live Cube still instantiates', () => {
+  const { graph, cube, definition, releaseSubgraphs } = definitionTree();
+  graph._nodes.push({ isSubgraphNode: () => true, subgraph: definition });
+
+  new ComfyCubeRootMutationAdapter(graph).releaseDefinitions([cube]);
+
+  expect(releaseSubgraphs).not.toHaveBeenCalled();
+});
+
+test('leaves release to removal itself on hosts without a release method', () => {
+  const { graph, cube } = definitionTree();
+  const { releaseSubgraphs: _released, ...olderHost } = graph;
+
+  expect(() =>
+    new ComfyCubeRootMutationAdapter(olderHost).releaseDefinitions([cube]),
+  ).not.toThrow();
+  expect(olderHost.subgraphs.size).toBe(2);
 });

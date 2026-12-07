@@ -28,7 +28,11 @@ import { NativeLinkChoiceLabels } from './NativeLinkChoiceLabels.js';
 import type { UnknownRecord } from '../../types/common.js';
 import { scopeNativeVueMountContext } from '../../surface/NativeVueMountContext.js';
 import { findComfyNodeCardProvisions, findComfyVueAppContext } from '../../surface/ComfyVueTree.js';
-import { loadComfyNativeWidgetRuntime } from '../../surface/ComfyNativeWidgetRuntime.js';
+import {
+  loadComfyNativeWidgetRuntime,
+  type ComfyNativeWidgetRuntime,
+} from '../../surface/ComfyNativeWidgetRuntime.js';
+import { NativeRendererAcquisition } from '../../surface/NativeRendererAcquisition.js';
 import {
   registerNativeWidgetMount,
   releaseNativeWidgetMount,
@@ -58,7 +62,8 @@ interface NativeWidgetRequest {
 /** Delegate component rendering and menu interaction to Comfy while relations own only value policy. */
 export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
   readonly #labelLayout: NativeLinkLabelLayout;
-  #runtime: ReturnType<typeof loadComfyNativeWidgetRuntime> | null = null;
+  readonly #acquisition: NativeRendererAcquisition;
+  #runtime: Promise<ComfyNativeWidgetRuntime | null> | null = null;
 
   /** Bind the host; resolve its native capabilities when the first surface mounts. */
   constructor(
@@ -69,6 +74,7 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
     private readonly exact?: (key: string) => ExactSeedText,
   ) {
     this.#labelLayout = new NativeLinkLabelLayout(document, reportError);
+    this.#acquisition = new NativeRendererAcquisition(document);
   }
 
   /** Mount one native field backed by an automatically discovered shared value. */
@@ -241,10 +247,11 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
       if (request().seed) render?.();
     });
     const constraints = new NativeChoiceRestrictions(root);
-    this.#runtime ??= loadComfyNativeWidgetRuntime(this.document);
+    // Comfy's widget assets can arrive late while the page starts or reconnects; acquisition waits.
+    this.#runtime ??= this.#acquisition.acquire(() => loadComfyNativeWidgetRuntime(this.document));
     void this.#runtime
       .then((runtime) => {
-        if (disposed) return;
+        if (disposed || !runtime) return;
         const appRoot = vueMountById(root.ownerDocument);
         const context = appRoot ? findComfyVueAppContext(appRoot) : null;
         if (!context) throw new Error('Comfy widget application context is unavailable.');

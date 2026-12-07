@@ -22,6 +22,19 @@ function sameScroll(a, b) {
 function isEditorWidth(value) {
     return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 16384;
 }
+/**
+ * Keep an editor width in whole CSS pixels. A divider dragged on a scaled display lands between
+ * pixels, and the desktop checkpoint admits only whole widths.
+ */
+function wholeEditorWidth(width) {
+    return Math.round(width);
+}
+/** Keep a stored scroll in whole pixels, as masonry captures it and the checkpoint admits it. */
+function wholeScroll(scroll) {
+    return Number.isInteger(scroll.offset)
+        ? scroll
+        : Object.freeze({ cube: scroll.cube, offset: Math.round(scroll.offset) });
+}
 /** Bound persistent history while retaining every live workflow's lightweight choices. */
 export class WorkflowViewPreferences {
     write;
@@ -51,8 +64,10 @@ export class WorkflowViewPreferences {
             this.#stored.set(item.path, Object.freeze({
                 canvas: item.canvas,
                 // Entries written before editor widths were stored select the default width.
-                editorWidth: 'editorWidth' in item && isEditorWidth(item.editorWidth) ? item.editorWidth : 0,
-                scroll: 'scroll' in item && isWorkflowScroll(item.scroll) ? item.scroll : null,
+                editorWidth: 'editorWidth' in item && isEditorWidth(item.editorWidth)
+                    ? wholeEditorWidth(item.editorWidth)
+                    : 0,
+                scroll: 'scroll' in item && isWorkflowScroll(item.scroll) ? wholeScroll(item.scroll) : null,
             }));
         }
     }
@@ -181,7 +196,13 @@ export class WorkflowViewPreferences {
         const current = this.#selected ? this.#live.get(this.#selected) : null;
         if (!current)
             return false;
-        const next = { ...current.view, ...value };
+        const next = {
+            ...current.view,
+            ...value,
+            ...(value.editorWidth === undefined
+                ? {}
+                : { editorWidth: wholeEditorWidth(value.editorWidth) }),
+        };
         if (next.canvas === current.view.canvas &&
             next.masonry === current.view.masonry &&
             next.editorWidth === current.view.editorWidth)

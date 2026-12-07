@@ -15,6 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the mutation capabilities required by native graph observation and Cube construction. */
 import { requireLiveGraphMethod } from './ComfyGraphMethod.js';
+import { capturedNativeSubgraphMatch, nativeNodeSubgraph } from './ComfyNodeSubgraph.js';
+import { nativeGraphNodes } from './GraphQuery.js';
+import { isRecord } from '../types/common.js';
 /** Probe insertion first. A missing insertion method leaves the removal getter untouched. */
 export function hasNativeGraphTopology(graph) {
     return typeof graph.add === 'function' && typeof graph.remove === 'function';
@@ -53,6 +56,79 @@ export function bindNativeGraphTopology(graph) {
         add: requireLiveGraphMethod(graph, 'add'),
         remove: requireLiveGraphMethod(graph, 'remove'),
     };
+}
+/** Comfy's removal option that keeps the subgraph definitions a removed node references. */
+const RETAINED_DEFINITIONS = Object.freeze({ preserveSubgraphDefinitions: true });
+/**
+ * Remove a node while keeping the subgraph definitions it references.
+ *
+ * Comfy releases a definition, and unregisters the state of every node inside it, when its last
+ * instance leaves the graph. A removal its transaction may still roll back keeps them, or the
+ * restored node returns with a definition whose nodes Comfy no longer renders. Hosts without the
+ * option ignore it.
+ */
+export function removeNativeNodeRetainingDefinitions(remove, node) {
+    remove(node, RETAINED_DEFINITIONS);
+}
+/**
+ * Release the definitions that finally removed nodes left without a live instance.
+ *
+ * This is the release Comfy performs inside its own removal: a removed node's definition, and the
+ * definitions nested in it, go unless a node still in the root graph's tree uses them. Hosts that
+ * release definitions during removal itself offer no release method and need nothing more.
+ */
+export function releaseUnusedNativeDefinitions(graph, removed) {
+    const release = graph.releaseSubgraphs;
+    const registered = graph.subgraphs;
+    if (typeof release !== 'function' || !(registered instanceof Map))
+        return;
+    const live = liveDefinitionIds(graph);
+    const visited = new Set();
+    const removedTree = [];
+    for (const node of removed) {
+        const definition = nodeDefinition(node);
+        if (definition)
+            collectDefinitionsPostOrder(definition, visited, removedTree);
+    }
+    const unused = removedTree.filter((definition) => !live.has(definition.id) && registered.get(definition.id) === definition);
+    if (unused.length)
+        Reflect.apply(release, graph, [unused]);
+}
+/** Read the definition a subgraph node instantiates. */
+function nodeDefinition(node) {
+    if (!capturedNativeSubgraphMatch(node))
+        return null;
+    const definition = nativeNodeSubgraph(node);
+    return isRecord(definition) ? definition : null;
+}
+/** Collect the ids of every definition a node in the root graph's tree instantiates. */
+function liveDefinitionIds(root) {
+    const live = new Set();
+    const pending = [root];
+    for (let graph = pending.shift(); graph; graph = pending.shift()) {
+        const nodes = nativeGraphNodes(graph);
+        for (const node of Array.isArray(nodes) ? nodes : []) {
+            const definition = isRecord(node) ? nodeDefinition(node) : null;
+            if (!definition || live.has(definition.id))
+                continue;
+            live.add(definition.id);
+            pending.push(definition);
+        }
+    }
+    return live;
+}
+/** List a definition after the definitions nested in it, as Comfy releases them. */
+function collectDefinitionsPostOrder(definition, visited, result) {
+    if (visited.has(definition.id))
+        return;
+    visited.add(definition.id);
+    const nodes = nativeGraphNodes(definition);
+    for (const node of Array.isArray(nodes) ? nodes : []) {
+        const nested = isRecord(node) ? nodeDefinition(node) : null;
+        if (nested)
+            collectDefinitionsPostOrder(nested, visited, result);
+    }
+    result.push(definition);
 }
 /** Read the current insertion callable for reflective host invocation after node construction. */
 export function nativeGraphInsertion(graph) {

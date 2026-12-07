@@ -43,7 +43,13 @@ function createRuntime(dispose: () => void, rootGraph: object = {}): ComfyCubeRu
     chain,
     instanceActions: new CubeInstanceActions({
       nodes,
-      graph: { add() {}, remove() {}, getNodeById: () => null, getLink: () => null },
+      graph: {
+        add() {},
+        remove() {},
+        releaseDefinitions() {},
+        getNodeById: () => null,
+        getLink: () => null,
+      },
       history: { beforeChange() {}, afterChange() {}, setDirtyCanvas() {} },
       createId: () => 'unused',
       scope: {

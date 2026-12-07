@@ -130,6 +130,7 @@ export class CubeInstanceActions {
             this.#options.nodes.add(node);
             restoreNativeCubeConnections(this.#options.graph, connections);
         });
+        this.#options.graph.releaseDefinitions([node]);
     }
     /** Allocate a readable copy label from the current native instance titles. */
     #duplicateTitle(title) {

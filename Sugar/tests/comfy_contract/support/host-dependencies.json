@@ -1119,6 +1119,7 @@
   "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts": [
     "host member graph.add",
     "host member graph.getNodeById",
+    "host member graph.releaseDefinitions",
     "host member graph.remove"
   ],
   "frontend/comfyui/ui/cube/connection/CubeConnectionTypePolicy.ts": [
@@ -1182,10 +1183,12 @@
   "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts": [
     "host member this.#options.graph.add",
     "host member this.#options.graph.getNodeById",
+    "host member this.#options.graph.releaseDefinitions",
     "host member this.#options.graph.remove"
   ],
   "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts": [
     "host adapter member graph.add",
+    "host adapter member graph.releaseDefinitions",
     "host adapter member graph.remove"
   ],
   "frontend/comfyui/ui/danbooru/infrastructure/DanbooruRoutes.ts": [
@@ -1482,7 +1485,9 @@
     "host graph topology probe add",
     "host graph topology probe remove",
     "host member graph.add",
+    "host member graph.releaseSubgraphs",
     "host member graph.remove",
+    "host member graph.subgraphs",
     "host member graph?.add"
   ],
   "frontend/comfyui/ui/graph/ComfyGroupTitle.ts": [

@@ -47,6 +47,7 @@ export class ComfyCubeVersionReplacementAdapter {
             targetInserted = true;
             reconnectTarget(request.target, connections);
             this.#selection.replace(request.source, request.target);
+            this.#graph.releaseDefinitions([request.source]);
             this.#history.setDirtyCanvas?.(true, true);
         }
         catch (error) {
@@ -57,6 +58,8 @@ export class ComfyCubeVersionReplacementAdapter {
                     this.#insert(request.source);
                     reconnectSource(request.source, connections);
                     this.#selection.replace(request.target, request.source);
+                    if (targetInserted)
+                        this.#graph.releaseDefinitions([request.target]);
                 }
                 catch (rollbackError) {
                     this.#logger.error('SugarCubes: Cube version rollback failed.', rollbackError);

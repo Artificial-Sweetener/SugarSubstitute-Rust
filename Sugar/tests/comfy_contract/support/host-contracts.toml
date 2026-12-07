@@ -2797,16 +2797,16 @@ repair = "Compare the old and new native spinbuttons, actual focus, history dept
 [[contract]]
 id = "interrupted-native-cube-transaction"
 test = "interrupted removal of adjacent installed Cubes"
-owners = ["frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts"]
-assumption = "Interrupting the second Cube removal restores both original Cube objects, their catalog identities and all three wires with the exact original endpoints and slot indices."
-repair = "Inspect graph.remove, the captured native connections, the catalog and the rollback reconnect for Source to Filter."
+owners = ["frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts", "frontend/comfyui/ui/graph/ComfyGraphTopology.ts"]
+assumption = "Interrupting the second Cube removal restores both original Cube objects, their catalog identities and all three wires with the exact original endpoints and slot indices. Both restored Cubes keep a mounted face and Source still presents its fields, because the removal kept each Cube's definition."
+repair = "Inspect graph.remove and its definition-retaining option, releaseSubgraphs, the captured native connections, the catalog and the rollback reconnect for Source to Filter."
 
 [[contract]]
 id = "native-version-replacement-wires"
 test = "a real version switch and interrupted reverse switch"
-owners = ["frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts"]
-assumption = "Replacing Source 1.0.0 with 0.9.0 retains its native neighbors and three directed connections. When reinsertion of 1.0.0 fails, the same 0.9.0 catalog object and wires return."
-repair = "Compare the serialized native edge tuples and the original, replacement and compensated catalog entries."
+owners = ["frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts", "frontend/comfyui/ui/graph/ComfyGraphTopology.ts"]
+assumption = "Replacing Source 1.0.0 with 0.9.0 retains its native neighbors and three directed connections. When reinsertion of 1.0.0 fails, the same 0.9.0 catalog object and wires return, and both Cubes keep a mounted face with Source presenting its fields."
+repair = "Compare the serialized native edge tuples, the original, replacement and compensated catalog entries, and the definition the restored Cube's face renders."
 
 [[contract]]
 id = "native-boundary-inventory-reorder"
@@ -2835,6 +2835,13 @@ test = "switching between workflows with overlapping"
 owners = ["frontend/comfyui/ui/relations/RelationHostLifecycle.ts"]
 assumption = "Loading two workflows with the same native IDs restores Third’s independently saved relation to First or Second. Clearing the current selection leaves both saved workflows intact."
 repair = "Compare the native displayed labels, saved source IDs and the isolated edit through each workflow switch."
+
+[[contract]]
+id = "masonry-switch-with-node-linked-prompt"
+test = "graph and masonry switch both ways while one Cube prompt"
+owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"]
+assumption = "With Follower's prompt linked to Leader, switching to masonry presents its fields, and switching back gives both Cube faces the same fields as before."
+repair = "Inspect which prompt editors the masonry presentation waits on, the data-sc-masonry-preparing state and the borrowed native cards."
 
 [[contract]]
 id = "native-relation-popup-edit-routing"

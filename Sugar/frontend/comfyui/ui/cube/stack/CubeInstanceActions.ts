@@ -35,7 +35,10 @@ import {
 
 interface InstanceActionOptions {
   readonly nodes: CubeNodeCatalog;
-  readonly graph: Pick<ComfyCubeRootMutationAdapter, 'add' | 'remove' | 'getNodeById' | 'getLink'>;
+  readonly graph: Pick<
+    ComfyCubeRootMutationAdapter,
+    'add' | 'remove' | 'releaseDefinitions' | 'getNodeById' | 'getLink'
+  >;
   readonly history: ComfyCubeHistory;
   readonly scope: Pick<ComfyCubePlacementRuntime['graphScope'], 'assertCurrentRoot'>;
   readonly chain: Pick<CubeChainService, 'append'>;
@@ -171,6 +174,7 @@ export class CubeInstanceActions {
         restoreNativeCubeConnections(this.#options.graph, connections);
       },
     );
+    this.#options.graph.releaseDefinitions([node]);
   }
 
   /** Allocate a readable copy label from the current native instance titles. */

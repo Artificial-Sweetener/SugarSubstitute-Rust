@@ -132,6 +132,7 @@ export class ComfyCubeChainCommitHost {
                                 graph.add(node);
                             nodes.add(node);
                         }),
+                        () => graph.releaseDefinitions(inserted),
                         ...[...positions].map(([node, position]) => () => restoreNativeCubePosition(node, position)),
                         () => restoreNativeCubeConnections(graph, severed),
                         ...[...staged]
@@ -143,6 +144,7 @@ export class ComfyCubeChainCommitHost {
                     ]);
                 }
             });
+            graph.releaseDefinitions(removed);
         }
         finally {
             try {

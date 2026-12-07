@@ -250,3 +250,36 @@ test('a restored session brings its scroll to the open workflow and tells its ma
   views.restoreScroll(a, { cube: '4', offset: 7 });
   expect(restored).toHaveBeenCalledTimes(1);
 });
+
+test('keeps editor widths and scrolls in whole pixels, as the desktop checkpoint admits them', () => {
+  const write = jest.fn<(value: unknown) => void>();
+  // Stored by a divider dragged on a display scaled to 150 percent.
+  const views = new WorkflowViewPreferences(
+    [
+      {
+        path: 'workflows/a.json',
+        canvas: true,
+        editorWidth: 968.6775043945313,
+        scroll: { cube: null, offset: 120.5 },
+      },
+    ],
+    write,
+  );
+  const a = { id: 'a', path: 'workflows/a.json' };
+  views.activate(a, graph);
+  expect(views.snapshot.editorWidth).toBe(969);
+  expect(views.scrollFor(a).read()).toEqual({ cube: null, offset: 121 });
+
+  expect(views.change({ editorWidth: 702.6666870117188 })).toBe(true);
+  expect(views.snapshot.editorWidth).toBe(703);
+  expect(write.mock.calls.at(-1)![0]).toContainEqual({
+    path: 'workflows/a.json',
+    canvas: true,
+    editorWidth: 703,
+    scroll: { cube: null, offset: 121 },
+  });
+  // A drag that lands in the same whole pixel is no change.
+  write.mockClear();
+  expect(views.change({ editorWidth: 703.3333 })).toBe(false);
+  expect(write).not.toHaveBeenCalled();
+});

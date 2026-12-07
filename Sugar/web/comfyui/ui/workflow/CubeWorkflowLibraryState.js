@@ -90,7 +90,7 @@ export class CubeWorkflowLibraryState {
             headers: { 'Content-Type': 'application/json' },
         });
         if (!result.response.ok) {
-            throw new Error(`Workflow Cube classification failed (${String(result.response.status)}).`);
+            throw new Error(`Workflow Cube classification failed (${String(result.response.status)})${classificationRefusal(result.data) || '.'}`);
         }
         const { catalogRevision, definitions } = readClassificationResponse(result.data);
         // A local catalog mutation during the request makes its answer unsafe to reuse.
@@ -126,6 +126,22 @@ export class CubeWorkflowLibraryState {
         for (const listener of this.#listeners)
             listener();
     }
+}
+/**
+ * Name the located workflow diagnostic a refused classification carries, so the warning says which
+ * value the backend rejected rather than only its status.
+ */
+function classificationRefusal(body) {
+    const error = isRecord(body) && isRecord(body.error) ? body.error : null;
+    if (!error)
+        return '';
+    const details = isRecord(error.details) ? error.details : {};
+    const located = [details.code, details.path].filter((part) => typeof part === 'string' && part.length > 0);
+    const message = typeof error.message === 'string' ? error.message : '';
+    return [located.join(' at '), message]
+        .filter(Boolean)
+        .map((part) => `: ${part}`)
+        .join('');
 }
 /** Validate the versioned response before it becomes active UI state. */
 function readClassificationResponse(value) {

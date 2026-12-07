@@ -28,6 +28,7 @@ import {
   type ComfySettingsTagEntryComponents,
 } from '../surface/ComfyRuntimeModuleLoader.js';
 import { findComfyNodeCardProvisions, findComfyVueAppContext } from '../surface/ComfyVueTree.js';
+import { NativeRendererAcquisition } from '../surface/NativeRendererAcquisition.js';
 
 export interface ComfySettingsSelectOption {
   label: string;
@@ -233,6 +234,7 @@ export function createComfySettingsOverlayProps(): {
 export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelectRenderer {
   readonly #document: Document;
   #mountRuntime: Promise<ComfySettingsMountRuntime> | null = null;
+  readonly #acquisition: NativeRendererAcquisition;
   #select: Promise<ComfySettingsSelectRuntime> | null = null;
   #tagEntry: Promise<ComfySettingsTagEntryRuntime> | null = null;
   #tagEntryLists = 0;
@@ -240,6 +242,7 @@ export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelect
   /** Bind installed component discovery to the active Comfy document. */
   constructor(documentRef: Document) {
     this.#document = documentRef;
+    this.#acquisition = new NativeRendererAcquisition(documentRef);
   }
 
   /** Mount Comfy's Settings SingleSelect with its body-level popover. */
@@ -346,16 +349,19 @@ export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelect
 
   /** Resolve the Vue renderer and Comfy's app context once for every Settings control. */
   async #loadMountRuntime(): Promise<ComfySettingsMountRuntime> {
-    this.#mountRuntime ??= loadComfyVueRenderRuntime(this.#document).then((vue) => {
-      const root = vueMountById(this.#document);
-      const appContext = root ? findComfyVueAppContext(root) : null;
-      if (!appContext) {
-        throw new Error('Comfy Vue application context was not found.');
-      }
-      // Comfy's controls take what its application root provides, such as the tooltip provider.
-      const provides = root ? findComfyNodeCardProvisions(root) : null;
-      return { appContext: provides ? { ...appContext, provides } : appContext, vue };
-    });
+    this.#mountRuntime ??= this.#acquisition
+      .acquire(() => loadComfyVueRenderRuntime(this.#document))
+      .then((vue) => {
+        if (!vue) throw new Error('Comfy Vue runtime is unavailable without a window.');
+        const root = vueMountById(this.#document);
+        const appContext = root ? findComfyVueAppContext(root) : null;
+        if (!appContext) {
+          throw new Error('Comfy Vue application context was not found.');
+        }
+        // Comfy's controls take what its application root provides, such as the tooltip provider.
+        const provides = root ? findComfyNodeCardProvisions(root) : null;
+        return { appContext: provides ? { ...appContext, provides } : appContext, vue };
+      });
     return await this.#mountRuntime;
   }
 

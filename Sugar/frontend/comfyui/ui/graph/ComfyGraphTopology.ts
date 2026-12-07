@@ -15,7 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the mutation capabilities required by native graph observation and Cube construction. */
 import { requireLiveGraphMethod } from './ComfyGraphMethod.js';
-import type { UnknownRecord } from '../types/common.js';
+import { capturedNativeSubgraphMatch, nativeNodeSubgraph } from './ComfyNodeSubgraph.js';
+import { nativeGraphNodes } from './GraphQuery.js';
+import { isRecord, type UnknownRecord } from '../types/common.js';
 
 interface NativeTopologyMethods {
   add?: unknown;
@@ -92,6 +94,90 @@ export function bindNativeGraphTopology(graph: UnknownRecord) {
     add: requireLiveGraphMethod(graph, 'add'),
     remove: requireLiveGraphMethod(graph, 'remove'),
   };
+}
+
+/** Comfy's removal option that keeps the subgraph definitions a removed node references. */
+const RETAINED_DEFINITIONS = Object.freeze({ preserveSubgraphDefinitions: true });
+
+/**
+ * Remove a node while keeping the subgraph definitions it references.
+ *
+ * Comfy releases a definition, and unregisters the state of every node inside it, when its last
+ * instance leaves the graph. A removal its transaction may still roll back keeps them, or the
+ * restored node returns with a definition whose nodes Comfy no longer renders. Hosts without the
+ * option ignore it.
+ */
+export function removeNativeNodeRetainingDefinitions(
+  remove: (...args: unknown[]) => unknown,
+  node: object,
+): void {
+  remove(node, RETAINED_DEFINITIONS);
+}
+
+/**
+ * Release the definitions that finally removed nodes left without a live instance.
+ *
+ * This is the release Comfy performs inside its own removal: a removed node's definition, and the
+ * definitions nested in it, go unless a node still in the root graph's tree uses them. Hosts that
+ * release definitions during removal itself offer no release method and need nothing more.
+ */
+export function releaseUnusedNativeDefinitions(
+  graph: UnknownRecord,
+  removed: readonly object[],
+): void {
+  const release: unknown = graph.releaseSubgraphs;
+  const registered: unknown = graph.subgraphs;
+  if (typeof release !== 'function' || !(registered instanceof Map)) return;
+  const live = liveDefinitionIds(graph);
+  const visited = new Set<unknown>();
+  const removedTree: UnknownRecord[] = [];
+  for (const node of removed) {
+    const definition = nodeDefinition(node);
+    if (definition) collectDefinitionsPostOrder(definition, visited, removedTree);
+  }
+  const unused = removedTree.filter(
+    (definition) => !live.has(definition.id) && registered.get(definition.id) === definition,
+  );
+  if (unused.length) Reflect.apply(release, graph, [unused]);
+}
+
+/** Read the definition a subgraph node instantiates. */
+function nodeDefinition(node: object): UnknownRecord | null {
+  if (!capturedNativeSubgraphMatch(node)) return null;
+  const definition: unknown = nativeNodeSubgraph(node as { subgraph?: unknown });
+  return isRecord(definition) ? definition : null;
+}
+
+/** Collect the ids of every definition a node in the root graph's tree instantiates. */
+function liveDefinitionIds(root: UnknownRecord): Set<unknown> {
+  const live = new Set<unknown>();
+  const pending: UnknownRecord[] = [root];
+  for (let graph = pending.shift(); graph; graph = pending.shift()) {
+    const nodes: unknown = nativeGraphNodes(graph as { _nodes?: unknown });
+    for (const node of Array.isArray(nodes) ? nodes : []) {
+      const definition = isRecord(node) ? nodeDefinition(node) : null;
+      if (!definition || live.has(definition.id)) continue;
+      live.add(definition.id);
+      pending.push(definition);
+    }
+  }
+  return live;
+}
+
+/** List a definition after the definitions nested in it, as Comfy releases them. */
+function collectDefinitionsPostOrder(
+  definition: UnknownRecord,
+  visited: Set<unknown>,
+  result: UnknownRecord[],
+): void {
+  if (visited.has(definition.id)) return;
+  visited.add(definition.id);
+  const nodes: unknown = nativeGraphNodes(definition as { _nodes?: unknown });
+  for (const node of Array.isArray(nodes) ? nodes : []) {
+    const nested = isRecord(node) ? nodeDefinition(node) : null;
+    if (nested) collectDefinitionsPostOrder(nested, visited, result);
+  }
+  result.push(definition);
 }
 
 /** Read the current insertion callable for reflective host invocation after node construction. */

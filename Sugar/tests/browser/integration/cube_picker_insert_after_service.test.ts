@@ -98,6 +98,7 @@ function fixture() {
         },
         getNodeById: (id) => root.get(id),
         getLink: () => null,
+        releaseDefinitions: () => {},
       },
       nodes,
       history: { beforeChange() {}, afterChange() {}, setDirtyCanvas() {} },

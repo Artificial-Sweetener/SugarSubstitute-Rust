@@ -85,6 +85,28 @@ test('source synchronization performs no network action when approval is decline
   expect(syncWorkflowCubeSource).not.toHaveBeenCalled();
 });
 
+test('a refused classification warns with the located workflow diagnostic', async () => {
+  const classifyWorkflow = jest.fn(async () => ({
+    response: { ok: false, status: 400 },
+    data: {
+      error: {
+        message: "Cube node 'n1' references missing embedded definition 'd1'.",
+        details: { code: 'workflow.missing_cube_definition', path: 'nodes[0].type' },
+      },
+    },
+  }));
+  const warn = jest.fn();
+  const state = new CubeWorkflowLibraryState({ classifyWorkflow }, { warn });
+  state.begin(workflowPayload());
+  await flushPromises();
+  await flushPromises();
+  expect(warn).toHaveBeenCalledTimes(1);
+  const [, error] = warn.mock.calls[0] as [string, Error];
+  expect(error.message).toBe(
+    "Workflow Cube classification failed (400): workflow.missing_cube_definition at nodes[0].type: Cube node 'n1' references missing embedded definition 'd1'.",
+  );
+});
+
 function workflowPayload() {
   return {
     nodes: [],

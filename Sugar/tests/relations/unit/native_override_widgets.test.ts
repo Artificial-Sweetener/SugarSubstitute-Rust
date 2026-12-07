@@ -152,8 +152,7 @@ test('uses native component identity, Vue context, and the same seed control bou
   });
   root.addEventListener('sugarcubes:native-presentation-ready', ready);
   const mount = renderer.mount(root, group(), change, mode);
-  await Promise.resolve();
-  await Promise.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 0));
   const boundary = readNativeWidgetMount(root);
   expect(ready).toHaveBeenCalledTimes(1);
   expect(error).not.toHaveBeenCalled();

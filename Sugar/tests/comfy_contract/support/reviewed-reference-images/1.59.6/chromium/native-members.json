@@ -97,6 +97,7 @@
     "onAfterChange": "callable",
     "onConfigure": "callable",
     "onSerialize": "callable",
+    "releaseSubgraphs": "callable",
     "remove": "callable",
     "removeLink": "callable",
     "serialize": "callable",

@@ -79,6 +79,7 @@
   "gimp installed Menu paints native rows on hover and keyboard focus and releases its appearance",
   "gimp installed TieredMenu paints native rows on hover and keyboard focus and releases its appearance",
   "gimp native node survives Nodes 2.0 to 1.0 and back with authored values",
+  "graph and masonry switch both ways while one Cube prompt follows another Cube",
   "graph to masonry captures both native wire types in each route mode and releases the native renderer",
   "high DPI travelling wire endpoints coincide with their real native Vue sockets",
   "hovering the native borrowed Cube breadcrumb rewrites the visible PrimeVue tooltip",

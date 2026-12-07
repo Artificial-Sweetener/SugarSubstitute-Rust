@@ -85,6 +85,7 @@ function workflow() {
       return [...root.values()];
     },
     getLink: (id: GraphId) => links.get(id) ?? null,
+    releaseDefinitions: () => {},
   };
   const build = (
     payload: unknown,
@@ -131,6 +132,7 @@ function workflow() {
         },
         getNodeById: (id) => root.get(id),
         getLink: (id) => links.get(id) ?? null,
+        releaseDefinitions: () => {},
       },
       nodes,
       history: { beforeChange() {}, afterChange() {}, setDirtyCanvas() {} },

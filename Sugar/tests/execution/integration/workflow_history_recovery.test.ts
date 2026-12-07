@@ -97,21 +97,52 @@ test('late history compare-and-set cannot overwrite a live final received during
   f.history.dispose();
 });
 
-test('missing completed history reports unavailable recovery while preserving valid final media', async () => {
+test('completed history Comfy never records reports unavailable recovery while preserving valid final media', async () => {
+  jest.useFakeTimers();
   const f = fixture();
-  f.ingestor.final(workflowFinal(f.id, 'live.png'));
-  f.ingestor.terminal(f.id, 'complete');
-  const recovery = f.history.reconcile(f.id);
-  f.api.request(0).respond(entry('wrong-job'));
-  expect(await recovery).toBe(0);
-  await settleWorkflowHistory();
-  expect(f.results.read(f.a.session.sessionId)?.recovery.state).toBe('unavailable');
-  expect(f.results.read(f.a.session.sessionId)?.outputs[0]?.items[0]?.file.filename).toBe(
-    'live.png',
-  );
-  expect(f.errors).toHaveLength(1);
-  expect(f.runs.read(f.id)).toBeNull();
-  f.history.dispose();
+  try {
+    f.ingestor.final(workflowFinal(f.id, 'live.png'));
+    f.ingestor.terminal(f.id, 'complete');
+    const recovery = f.history.reconcile(f.id);
+    for (let elapsed = 0; elapsed < 15000; elapsed += 250) {
+      f.api.requests.at(-1)?.respond(entry('wrong-job'));
+      await jest.advanceTimersByTimeAsync(250);
+    }
+    expect(await recovery).toBe(0);
+    await settleWorkflowHistory();
+    expect(f.results.read(f.a.session.sessionId)?.recovery.state).toBe('unavailable');
+    expect(f.results.read(f.a.session.sessionId)?.outputs[0]?.items[0]?.file.filename).toBe(
+      'live.png',
+    );
+    expect(f.errors).toHaveLength(1);
+    expect(f.runs.read(f.id)).toBeNull();
+  } finally {
+    f.history.dispose();
+    jest.useRealTimers();
+  }
+});
+
+test('a completed job Comfy has yet to record in history is read again until its entry is there', async () => {
+  jest.useFakeTimers();
+  const f = fixture();
+  try {
+    f.ingestor.terminal(f.id, 'complete');
+    const recovery = f.history.reconcile(f.id);
+    f.api.request(0).respond({});
+    await jest.advanceTimersByTimeAsync(250);
+    expect(f.api.requests).toHaveLength(2);
+    f.api.request(1).respond(entry());
+    expect(await recovery).toBe(1);
+    await settleWorkflowHistory();
+    expect(f.errors).toHaveLength(0);
+    expect(f.results.read(f.a.session.sessionId)?.recovery.state).toBe('ready');
+    expect(f.results.read(f.a.session.sessionId)?.outputs[0]?.items[0]?.file.filename).toBe(
+      'history.png',
+    );
+  } finally {
+    f.history.dispose();
+    jest.useRealTimers();
+  }
 });
 
 test('repeats a cached request started before terminal completion rather than retiring the association early', async () => {

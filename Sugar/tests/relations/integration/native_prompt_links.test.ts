@@ -423,7 +423,13 @@ test('records prompt promotion and Cube placement in one native history transact
   nodes.add(a as CubeNode);
   nodes.add(b as CubeNode);
   const host = new ComfyCubeChainCommitHost({
-    graph: { add() {}, remove() {}, getNodeById: () => null, getLink: () => null },
+    graph: {
+      add() {},
+      remove() {},
+      releaseDefinitions() {},
+      getNodeById: () => null,
+      getLink: () => null,
+    },
     nodes,
     history: { beforeChange: entryBefore, afterChange: entryAfter, setDirtyCanvas() {} },
     construction: { construct: unused, discard: () => undefined },

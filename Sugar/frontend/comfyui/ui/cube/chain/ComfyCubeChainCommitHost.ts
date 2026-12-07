@@ -64,7 +64,10 @@ export interface CubeChainChange {
 }
 
 interface ChainCommitOptions {
-  readonly graph: Pick<ComfyCubeRootMutationAdapter, 'add' | 'remove' | 'getNodeById' | 'getLink'>;
+  readonly graph: Pick<
+    ComfyCubeRootMutationAdapter,
+    'add' | 'remove' | 'releaseDefinitions' | 'getNodeById' | 'getLink'
+  >;
   readonly nodes: CubeNodeCatalog;
   readonly history: ComfyCubeHistory;
   readonly construction: Pick<CubeConstructionService, 'construct' | 'discard'>;
@@ -193,6 +196,7 @@ export class ComfyCubeChainCommitHost {
               if (graph.getNodeById(comfyNodeId(node)) !== node) graph.add(node);
               nodes.add(node);
             }),
+            () => graph.releaseDefinitions(inserted),
             ...[...positions].map(
               ([node, position]) =>
                 () =>
@@ -208,6 +212,7 @@ export class ComfyCubeChainCommitHost {
           ]);
         }
       });
+      graph.releaseDefinitions(removed);
     } finally {
       try {
         history.setDirtyCanvas(true, true);

@@ -169,17 +169,12 @@ export class ComfyWorkflowHistoryAdapter {
     };
     controller.signal.addEventListener('abort', onAbort, { once: true });
     try {
-      const payload = await Promise.race([this.#fetch(job, controller.signal), aborted]);
+      const entry = await this.#historyEntry(job, controller.signal, aborted);
       if (job.cancelled || this.#disposed || this.options.runs.read(job.run.promptId) === null) {
         job.resolve(0);
         return;
       }
-      const rawId = job.run.promptId.slice('prompt:'.length);
-      const entry = isRecord(payload) && !Array.isArray(payload) ? payload[rawId] : null;
-      if (
-        job.terminalAtStart &&
-        (!isRecord(entry) || !isRecord(entry.outputs) || Array.isArray(entry.outputs))
-      )
+      if (job.terminalAtStart && !hasRecordedOutputs(entry))
         throw new Error(
           'Comfy did not retain a valid exact history entry for this completed workflow job.',
         );
@@ -233,6 +228,31 @@ export class ComfyWorkflowHistoryAdapter {
   }
 
   /** Request only the associated job through the public Comfy transport, forwarding abort all the way to JSON parsing. */
+  /**
+   * Read the job's history entry, waiting for Comfy to record a job it already reported complete.
+   *
+   * Comfy announces a job's success while it executes and stores the history entry only after, so a
+   * completed job can briefly have none. The request repeats until the entry is there or the
+   * recovery's own deadline aborts it.
+   */
+  async #historyEntry(
+    job: RecoveryJob,
+    signal: AbortSignal,
+    aborted: Promise<never>,
+  ): Promise<unknown> {
+    const rawId = job.run.promptId.slice('prompt:'.length);
+    for (let attempt = 0; ; attempt++) {
+      const payload = await Promise.race([this.#fetch(job, signal), aborted]);
+      const entry = isRecord(payload) && !Array.isArray(payload) ? payload[rawId] : null;
+      if (!job.terminalAtStart || hasRecordedOutputs(entry) || job.cancelled || this.#disposed)
+        return entry;
+      await Promise.race([
+        new Promise<void>((resolve) => setTimeout(resolve, Math.min(250 * 2 ** attempt, 1000))),
+        aborted,
+      ]);
+    }
+  }
+
   async #fetch(job: RecoveryJob, signal: AbortSignal): Promise<unknown> {
     const fetchApi = this.#api.fetchApi;
     if (typeof fetchApi !== 'function')
@@ -254,4 +274,9 @@ export class ComfyWorkflowHistoryAdapter {
     if (this.#jobs.get(job.run.promptId) === job) this.#jobs.delete(job.run.promptId);
     job.resolve(0);
   }
+}
+
+/** Whether a history entry holds the recorded outputs of its job. */
+function hasRecordedOutputs(entry: unknown): entry is UnknownRecord & { outputs: UnknownRecord } {
+  return isRecord(entry) && isRecord(entry.outputs) && !Array.isArray(entry.outputs);
 }

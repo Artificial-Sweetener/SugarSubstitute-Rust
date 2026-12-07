@@ -221,7 +221,12 @@ export class CubePromptEditorHost {
             this.#present(session, surface);
         return true;
     }
-    /** Complete the active prompt components belonging to one identified presentation. */
+    /**
+     * Complete the active prompt components belonging to one identified presentation.
+     *
+     * A component the attached presentation does not render, such as the prompt of a card whose
+     * fields follow a linked node, has no layout to publish, so the presentation does not wait on it.
+     */
     async ready(root) {
         await Promise.all([...this.#sessions.values()]
             .filter((session) => [...session.surfaces].some((surface) => root.contains(surface.textarea)))
@@ -233,6 +238,8 @@ export class CubePromptEditorHost {
                 throw new Error('Prompt component construction failed.', {
                     cause: session.creationError,
                 });
+            if (root.isConnected && session.editor.element.getClientRects().length === 0)
+                return;
             await session.editor.whenPresented();
             if (!session.disposed && root.isConnected && !root.contains(session.editor.element))
                 throw new Error('The prompt component is outside its owning presentation.');

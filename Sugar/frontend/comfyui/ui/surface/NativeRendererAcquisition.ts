@@ -15,7 +15,6 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover native renderer acquisition without surrendering the user's requested presentation. */
 import { ComfyRuntimeAssetUnavailableError } from './ComfyRuntimeAssetRequest.js';
-import type { NativeNodeCardRenderer } from './NativeNodeCardRenderer.js';
 
 /** Own cancellable backoff only while a native presentation awaits its installed assets. */
 export class NativeRendererAcquisition {
@@ -29,9 +28,7 @@ export class NativeRendererAcquisition {
   ) {}
 
   /** Retain selection during transport outages; fail closed for unsupported component contracts. */
-  async acquire(
-    load: () => Promise<NativeNodeCardRenderer>,
-  ): Promise<NativeNodeCardRenderer | null> {
+  async acquire<Runtime>(load: () => Promise<Runtime>): Promise<Runtime | null> {
     this.cancel();
     const generation = this.#generation;
     let attempt = 0;

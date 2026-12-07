@@ -514,3 +514,107 @@ test('refreshing installed combo definitions preserves bilinear and offers the r
     events: ['prepare', 'change'],
   });
 });
+
+/** Read whether masonry presents its fields and how many fields each Cube face shows. */
+async function workspacePresentation(page: Page) {
+  return page.evaluate(() => {
+    const fields = 'input, textarea, select, button[role="combobox"], [role="slider"]';
+    const section = document.querySelector<HTMLElement>('section.sugarcubes-workflow-masonry');
+    const shown =
+      !!section &&
+      section.isConnected &&
+      !section.hasAttribute('data-sc-masonry-preparing') &&
+      getComputedStyle(section).display !== 'none' &&
+      getComputedStyle(section).opacity !== '0';
+    return {
+      masonry: shown,
+      masonryFields: shown ? section.querySelectorAll(fields).length : 0,
+      faceFields: [...document.querySelectorAll('.lg-node[data-sugarcube-node="true"]')].map(
+        (face) => face.querySelectorAll(fields).length,
+      ),
+    };
+  });
+}
+
+test(
+  'graph and masonry switch both ways while one Cube prompt follows another Cube',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    const lease = await page.evaluateHandle(async () => {
+      const uri = '/extensions/SugarCubes/comfyui/ui/relations/application/WorkflowRelations.js';
+      const {
+        WorkflowRelations,
+      }: typeof import('../../../frontend/comfyui/ui/relations/application/WorkflowRelations.js') =
+        await import(uri);
+      let owner: WorkflowRelations | undefined;
+      const proto = WorkflowRelations.prototype,
+        original = proto.reconcile;
+      proto.reconcile = function (...args) {
+        owner = this;
+        return original.apply(this, args);
+      };
+      return {
+        get: () => owner,
+        release: () => {
+          proto.reconcile = original;
+        },
+      };
+    });
+    const cube = 'use "Artificial-Sweetener/Base-Cubes/PromptStudio.cube" as ';
+    await importIntoBlank(page, cube + 'Leader\n' + cube + 'Follower');
+    const linked = await lease.evaluate((l) => {
+      const rt = l.get();
+      if (!rt) throw Error('Missing active workflow relations');
+      l.release();
+      const rows = rt.snapshot().nodes;
+      const leader = rows.find((r) => r.cubeLabel === 'Leader'),
+        follower = rows.find((r) => r.cubeLabel === 'Follower');
+      if (!leader || !follower) throw Error('Missing the imported prompt rows');
+      rt.linkNode(follower.id, leader.id);
+      return rt.snapshot().state.nodeLinks[follower.id] === leader.id;
+    });
+    const toggle = () =>
+      page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const commands = (
+          app as unknown as {
+            extensionManager: { command: { execute(id: string): Promise<void> } };
+          }
+        ).extensionManager.command;
+        await commands.execute('SugarCubes.ToggleMasonry');
+      });
+    const facesPresented = (s: Awaited<ReturnType<typeof workspacePresentation>>) =>
+      !s.masonry && s.faceFields.length === 2 && s.faceFields.every((n) => n > 0);
+    await expect
+      .poll(() => workspacePresentation(page).then(facesPresented), {
+        message: 'Both imported Cube faces present their fields in the graph',
+      })
+      .toBe(true);
+    const graphBefore = await workspacePresentation(page);
+    await toggle();
+    await expect
+      .poll(() => workspacePresentation(page).then((s) => s.masonry && s.masonryFields > 0), {
+        message: 'Masonry presents its fields although the Follower prompt follows the Leader',
+      })
+      .toBe(true);
+    const masonry = await workspacePresentation(page);
+    await toggle();
+    await expect
+      .poll(() => workspacePresentation(page).then(facesPresented), {
+        message: 'Returning to the graph gives both Cube faces their fields back',
+      })
+      .toBe(true);
+    const graphAfter = await workspacePresentation(page);
+    const outcome = {
+      linked,
+      masonry: masonry.masonry,
+      fieldsReturned: graphAfter.faceFields.join() === graphBefore.faceFields.join(),
+    };
+    await observeInstalledBehavior(info, { graphBefore, masonry, graphAfter }, outcome);
+    expect(
+      outcome,
+      'The node link holds, masonry shows, and the graph faces show the same fields as before',
+    ).toEqual({ linked: true, masonry: true, fieldsReturned: true });
+  },
+);

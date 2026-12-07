@@ -136,6 +136,25 @@ async function linkedCubes(page: Page) {
     return { rt, graph, source, filter, preview, width, first, second, read };
   });
 }
+/** Count the Cubes in the graph, their mounted faces and the faces presenting Comfy's own field cards. */
+async function cubeFacePresentation(
+  page: Page,
+): Promise<{ cubes: number; faces: number; fieldCards: number }> {
+  return page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const cubes = (app.graph as unknown as NativeGraph)._nodes.filter(
+      (n) => n.properties?.sugarcubes_cube,
+    );
+    const face = (n: GraphNode) =>
+      document.querySelector(`.lg-node[data-node-id="${String(n.id)}"] .sugarcubes-cube-face`);
+    return {
+      cubes: cubes.length,
+      faces: cubes.filter(face).length,
+      fieldCards: cubes.filter((n) => face(n)?.querySelector('.sugarcubes-native-node-card'))
+        .length,
+    };
+  });
+}
 test('interrupted removal of adjacent installed Cubes restores every native endpoint slot and catalog member', async ({
   loaded: page,
 }, info) => {
@@ -211,6 +230,12 @@ test('interrupted removal of adjacent installed Cubes restores every native endp
     objects: [true, true, true, true],
     catalog: true,
   });
+  await expect
+    .poll(() => cubeFacePresentation(page), {
+      message:
+        "Both Cubes keep a mounted face; Source presents its fields and Filter's only node has none",
+    })
+    .toEqual({ cubes: 2, faces: 2, fieldCards: 1 });
 });
 test('a real version switch and interrupted reverse switch retain the neighbors wires and exact live Cube catalog entry', async ({
   loaded: page,
@@ -291,6 +316,12 @@ test('a real version switch and interrupted reverse switch retain the neighbors 
     interrupted: true,
     catalog: true,
   });
+  await expect
+    .poll(() => cubeFacePresentation(page), {
+      message:
+        "Both Cubes keep a mounted face; Source presents its fields and Filter's only node has none",
+    })
+    .toEqual({ cubes: 2, faces: 2, fieldCards: 1 });
 });
 test('reordering two exposed native outputs refreshes the output-canvas source order without replacing sibling nodes', async ({
   loaded: page,

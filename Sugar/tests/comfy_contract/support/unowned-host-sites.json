@@ -31,6 +31,7 @@
   },
   "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts": {
     "host adapter member graph.add": 1,
+    "host adapter member graph.releaseDefinitions": 2,
     "host adapter member graph.remove": 1
   },
   "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts": {

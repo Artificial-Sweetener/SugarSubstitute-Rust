@@ -15,13 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's root graph to the shared native Cube mutation contract. */
 import { requireGraphLinkReader, requireGraphNodeReader } from '../graph/GraphQuery.js';
-import { bindNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
+import { bindNativeGraphTopology, releaseUnusedNativeDefinitions, removeNativeNodeRetainingDefinitions, } from '../graph/ComfyGraphTopology.js';
 /** Centralize validated root insertion, removal, node lookup, and link lookup. */
 export class ComfyCubeRootMutationAdapter {
     #add;
     #remove;
     #getNodeById;
     #getLink;
+    #graph;
     /** Bind one graph while allowing its native lifecycle hooks to attach and retire. */
     constructor(graph) {
         const topology = bindNativeGraphTopology(graph);
@@ -29,14 +30,24 @@ export class ComfyCubeRootMutationAdapter {
         this.#remove = topology.remove;
         this.#getNodeById = requireGraphNodeReader(graph);
         this.#getLink = requireGraphLinkReader(graph);
+        this.#graph = graph;
     }
     /** Insert one native Cube node into the authoritative root graph. */
     add(node) {
         this.#add(node);
     }
-    /** Remove one native Cube node from the authoritative root graph. */
+    /**
+     * Remove one native Cube node from the authoritative root graph, keeping its definition.
+     *
+     * Every Cube removal belongs to a transaction that may restore the node, so the definition stays
+     * until the transaction calls {@link releaseDefinitions} for the removals it made final.
+     */
     remove(node) {
-        this.#remove(node);
+        removeNativeNodeRetainingDefinitions(this.#remove, node);
+    }
+    /** Release the definitions that finally removed Cubes left without a live instance. */
+    releaseDefinitions(nodes) {
+        releaseUnusedNativeDefinitions(this.#graph, nodes);
     }
     /** Return a root node without imposing Cube identity on the lookup result. */
     getNodeById(id) {

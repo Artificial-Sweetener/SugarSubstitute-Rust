@@ -19,6 +19,7 @@ import { isRecord } from '../types/common.js';
 import { COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX } from '../core/OverlayStacking.js';
 import { loadComfySettingsSelectComponent, loadComfySettingsTagEntryComponents, loadComfyVueRenderRuntime, } from '../surface/ComfyRuntimeModuleLoader.js';
 import { findComfyNodeCardProvisions, findComfyVueAppContext } from '../surface/ComfyVueTree.js';
+import { NativeRendererAcquisition } from '../surface/NativeRendererAcquisition.js';
 /**
  * Build one editable multi-value control from whichever family the installed Comfy ships.
  *
@@ -141,12 +142,14 @@ export function createComfySettingsOverlayProps() {
 export class InstalledComfySettingsSelectRenderer {
     #document;
     #mountRuntime = null;
+    #acquisition;
     #select = null;
     #tagEntry = null;
     #tagEntryLists = 0;
     /** Bind installed component discovery to the active Comfy document. */
     constructor(documentRef) {
         this.#document = documentRef;
+        this.#acquisition = new NativeRendererAcquisition(documentRef);
     }
     /** Mount Comfy's Settings SingleSelect with its body-level popover. */
     mountSingle(target, props) {
@@ -222,7 +225,11 @@ export class InstalledComfySettingsSelectRenderer {
     }
     /** Resolve the Vue renderer and Comfy's app context once for every Settings control. */
     async #loadMountRuntime() {
-        this.#mountRuntime ??= loadComfyVueRenderRuntime(this.#document).then((vue) => {
+        this.#mountRuntime ??= this.#acquisition
+            .acquire(() => loadComfyVueRenderRuntime(this.#document))
+            .then((vue) => {
+            if (!vue)
+                throw new Error('Comfy Vue runtime is unavailable without a window.');
             const root = vueMountById(this.#document);
             const appContext = root ? findComfyVueAppContext(root) : null;
             if (!appContext) {

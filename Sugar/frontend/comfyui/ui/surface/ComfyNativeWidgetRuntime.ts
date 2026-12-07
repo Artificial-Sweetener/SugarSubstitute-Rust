@@ -15,7 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Load Comfy's exact exported widget components independently of the active graph renderer. */
 import { comfyVueComponent, matchesComfyVueComponent } from '../core/ComfyVueComponents.js';
-import { fetchComfyRuntimeText } from './ComfyRuntimeAssetRequest.js';
+import {
+  ComfyRuntimeAssetUnavailableError,
+  fetchComfyRuntimeText,
+  isComfyModuleTransportFailure,
+} from './ComfyRuntimeAssetRequest.js';
 import {
   discoverComfyFrontendModules,
   discoverReferencedModuleUrls,
@@ -64,7 +68,7 @@ export async function loadComfyNativeWidgetRuntime(
   for (const name of names) {
     const url = urls.find((url) => new URL(url).pathname.split('/').pop()?.startsWith(`${name}-`));
     if (!url) throw new NativeRendererCompatibilityError(`Comfy no longer exposes ${name}.`);
-    const loaded: unknown = await import(url);
+    const loaded = await importWidgetModule(url);
     const component = isRecord(loaded) ? loaded.default : null;
     if (!isRecord(component) || !matchesComfyVueComponent(component, name))
       throw new NativeRendererCompatibilityError(
@@ -73,4 +77,15 @@ export async function loadComfyNativeWidgetRuntime(
     components.set(name, component);
   }
   return { ...runtime, components };
+}
+
+/** Import one widget module, naming a transport failure as an asset the connection has yet to deliver. */
+async function importWidgetModule(url: string): Promise<unknown> {
+  try {
+    return (await import(url)) as unknown;
+  } catch (error: unknown) {
+    if (isComfyModuleTransportFailure(error))
+      throw new ComfyRuntimeAssetUnavailableError(url, error);
+    throw error;
+  }
 }

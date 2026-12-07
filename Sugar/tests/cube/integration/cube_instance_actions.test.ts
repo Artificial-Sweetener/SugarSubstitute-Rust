@@ -130,6 +130,7 @@ function fixture() {
   const graph = {
     getNodeById: (id: GraphId) => root.get(id),
     getLink: () => null,
+    releaseDefinitions: () => {},
     add: (node: CubeNode) => {
       root.set(node.id, node);
       if (failure === 'insertion') {

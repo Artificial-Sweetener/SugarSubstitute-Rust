@@ -254,6 +254,7 @@ function fixture() {
       },
       getNodeById: (id) => root.get(id),
       getLink: (id) => links.get(id) ?? null,
+      releaseDefinitions: () => {},
     },
     nodes: catalog,
     history: { beforeChange: before, afterChange: after, setDirtyCanvas: jest.fn() },
