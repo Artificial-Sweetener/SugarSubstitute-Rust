@@ -64,6 +64,14 @@ def firefox_cases(contracts: list[dict[str, Any]]) -> set[str]:
     }
 
 
+def case_runs_in(browser: str, contract: dict[str, Any], prefix: str) -> bool:
+    """Tell whether a browser runs the contract's case with this prefix (see `runs_in`)."""
+    return browser != "firefox" or any(
+        not prefix or title.startswith(prefix + " ")
+        for title in firefox_cases([contract])
+    )
+
+
 def contract_for_case(
     contracts: list[dict[str, Any]], name: str
 ) -> dict[str, Any] | None:

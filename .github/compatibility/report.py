@@ -74,6 +74,7 @@ from contract_cases import (
     BROWSERS,
     SUPPORT,
     case_prefixes,
+    case_runs_in,
     contract_for_case,
     load_contracts,
     required_contracts,
@@ -721,6 +722,11 @@ def verify_contract_cases(
             cases = {
                 name for name in names if not prefix or name.startswith(prefix + " ")
             }
+            if not cases and not any(
+                case_runs_in(browser, contract, prefix) for browser in browsers
+            ):
+                # Firefox runs only browser-dependent scenarios, so it owes no case for this one.
+                continue
             if len(cases) != 1:
                 raise ValueError(
                     f"Missing or ambiguous real-host case for {contract['id']} {prefix}: {sorted(cases)}"

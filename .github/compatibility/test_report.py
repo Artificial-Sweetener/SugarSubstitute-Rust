@@ -2355,6 +2355,32 @@ class Qualification(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "renderers gimp"):
             verify_contract_cases([contract], outcomes)
 
+    def test_a_firefox_lane_owes_only_the_browser_dependent_cases(self) -> None:
+        contracts = [
+            {
+                "id": "renderers",
+                "test": "card survives",
+                "case_prefixes": ["fluent", "gimp"],
+            },
+            {"id": "restore", "test": "reloading restores inputs"},
+        ]
+        tagged = {"fluent card survives"}
+        outcomes = {
+            ("fluent card survives", "firefox"): Check(
+                "fluent card survives", "firefox", "renderers.live.ts", 1, "", (), ()
+            )
+        }
+        with patch("contract_cases.load_browser_scenarios", return_value=tagged):
+            # Neither the untagged gimp case nor the untagged restore scenario runs in Firefox.
+            verify_contract_cases(contracts, outcomes, ("firefox",))
+            with self.assertRaisesRegex(ValueError, "renderers fluent"):
+                verify_contract_cases(contracts, {}, ("firefox",))
+            # Chromium runs every scenario, so its lane still owes each case.
+            with self.assertRaisesRegex(
+                ValueError, "Missing or ambiguous real-host case"
+            ):
+                verify_contract_cases(contracts, {}, ("chromium",))
+
     def test_route_drill_preserves_unprefixed_handlers_and_other_methods(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             core = Path(temp)
