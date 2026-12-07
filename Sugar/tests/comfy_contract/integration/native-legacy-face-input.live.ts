@@ -51,7 +51,7 @@ interface LegacyCanvas {
   canvas: HTMLCanvasElement;
   draw(a: boolean, b: boolean): void;
   processWidgetClick(e: PointerEvent, n: LegacyNode, w: LegacyWidget, ...args: unknown[]): unknown;
-  openSubgraph(g: LegacyGraph): void;
+  openSubgraph(g: LegacyGraph, fromNode: object): void;
   setGraph(g: LegacyGraph): void;
 }
 interface LegacyHost {
@@ -189,7 +189,7 @@ async function legacyFace(page: Page, title = 30) {
         isRoot: canvas.graph === parent,
       }),
       enter: () => {
-        canvas.openSubgraph(cube.subgraph);
+        canvas.openSubgraph(cube.subgraph, cube);
         canvas.ds.offset[0] = 2200;
         canvas.ds.offset[1] = 2200;
         canvas.draw(true, true);

@@ -53,7 +53,7 @@ interface Canvas {
   processSelect(n: Node): void;
   deselectAll(): void;
   setGraph(g: Graph | null): void;
-  openSubgraph(g: Graph): void;
+  openSubgraph(g: Graph, fromNode: object): void;
 }
 interface Tracker {
   undo(): Promise<unknown>;
@@ -186,7 +186,7 @@ test('replacing the installed application canvas binds Cube selection and native
       const ctx = next.canvas.getContext('2d')!;
       next.drawNode(draft, ctx);
       mounted = graph._nodes.includes(draft);
-      next.openSubgraph(draft.subgraph!);
+      next.openSubgraph(draft.subgraph!, draft);
       nested = !rt.chain.available;
       next.setGraph(graph);
     } catch (e) {

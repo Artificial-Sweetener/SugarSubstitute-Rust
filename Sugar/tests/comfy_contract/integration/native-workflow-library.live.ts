@@ -20,6 +20,7 @@ import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.j
 import { expect, test } from '../support/LiveComfy.js';
 import { importIntoBlank, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { expectBrowserError } from '../support/BrowserErrorGate.js';
 
 /** The host answers these once it has done the work, which a busy host does late. */
 const HOST_ANSWERS = { timeout: OPERATION_HANG_GUARD_MS };
@@ -191,6 +192,8 @@ test(
   'the installed read-only Cube menu keeps the workflow copy and suppresses definition saving',
   { tag: '@browser' },
   async ({ loaded: page }, info) => {
+    // The fixture Cube names a source repository this host does not track.
+    expectBrowserError(info, "Cube version discovery failed.: Tracked repo 'Compatibility/");
     const source = await embeddedCopy(page, 'ReadOnlyMenu');
     const menu = await openNodeMenu(page);
     const labels = await menu.locator('.litemenu-entry,[role=menuitem]').allTextContents();
@@ -225,6 +228,8 @@ test(
   'capturing edited native Cube content preserves the saved definition and its executing source instance',
   { tag: '@browser' },
   async ({ loaded: page }, info) => {
+    // The fixture Cube names a source repository this host does not track.
+    expectBrowserError(info, "Cube version discovery failed.: Tracked repo 'Compatibility/");
     const source = await embeddedCopy(page, 'CapturedHeight'),
       before = await nativeImage(page);
     const menu = await openNodeMenu(page);
@@ -287,6 +292,8 @@ test(
   'forking the edited native Cube reopens its own executable local definition and preserves the workflow source',
   { tag: '@browser' },
   async ({ loaded: page }, info) => {
+    // The fixture Cube names a source repository this host does not track.
+    expectBrowserError(info, "Cube version discovery failed.: Tracked repo 'Compatibility/");
     const source = await embeddedCopy(page, 'ForkedHeight'),
       before = await nativeImage(page),
       menu = await openNodeMenu(page);
@@ -357,6 +364,8 @@ for (const stale of [false, true]) {
       ' native Cube synchronization preserves embedded identity and verifies the source checkout',
     { tag: '@browser' },
     async ({ loaded: page, request }, info) => {
+      // The fixture Cube names a source repository this host does not track.
+      expectBrowserError(info, "Cube version discovery failed.: Tracked repo 'Compatibility/");
       const repo = stale ? 'StaleFixture' : 'SourceFixture',
         path = '/sugar-test-host/library-source/' + repo;
       const source = await embeddedCopy(page, 'SourceHeight', repo);

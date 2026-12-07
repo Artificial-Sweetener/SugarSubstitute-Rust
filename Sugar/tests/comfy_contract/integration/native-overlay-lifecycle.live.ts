@@ -48,7 +48,7 @@ interface NativeGraph {
 interface NativeCanvas {
   graph: NativeGraph;
   draw(foreground: boolean, background: boolean): void;
-  openSubgraph(graph: NativeGraph): void;
+  openSubgraph(graph: NativeGraph, fromNode: object): void;
   setGraph(graph: NativeGraph): void;
   setDirty(...flags: boolean[]): unknown;
 }
@@ -342,7 +342,7 @@ test('switching into a native subgraph recomputes proximity for the displayed gr
         .executionDebugState()
         .overlay.map(({ output_id, input_id }) => ({ output_id, input_id }));
     try {
-      c.openSubgraph(child);
+      c.openSubgraph(child, left);
       redraws.length = 0;
       manager.proximity.runPreview();
       const nested = {

@@ -21,6 +21,7 @@ import { seededNativeCube } from '../support/SeededNativeCube.js';
 import { withHeldNativeQueue } from '../support/HeldNativeQueue.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { ComfyQueueApi } from '../../../frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.js';
+import { expectBrowserError } from '../support/BrowserErrorGate.js';
 
 async function jobState(request: APIRequestContext, id: string) {
   const response = await request.get('/api/jobs/' + encodeURIComponent(id));
@@ -142,6 +143,8 @@ test('a real websocket reconnect recovers the native job that completed while th
   loaded: page,
   request,
 }, info) => {
+  // The scenario takes the browser offline, so requests in flight fail by design.
+  expectBrowserError(info, 'net::ERR_INTERNET_DISCONNECTED');
   await withHeldNativeQueue(request, async (id, _submit, release) => {
     const feed = await page.evaluateHandle(async (id) => {
       const { api } = await import('/scripts/api.js');

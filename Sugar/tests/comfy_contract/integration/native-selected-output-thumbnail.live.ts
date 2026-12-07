@@ -34,7 +34,7 @@ interface H {
   graph: G;
   canvas: {
     graph: G;
-    openSubgraph(g: G): void;
+    openSubgraph(g: G, fromNode: object): void;
     setGraph(g: G): void;
     selectItems(n: N[]): void;
     deselectAll(): void;
@@ -146,7 +146,7 @@ test(
       const items = [];
       for (const [i, n] of s.previews.entries()) {
         s.h.canvas.setGraph(s.h.graph);
-        s.h.canvas.openSubgraph(s.cubes[i]!.subgraph);
+        s.h.canvas.openSubgraph(s.cubes[i]!.subgraph, s.cubes[i]!);
         n.imageIndex = 0;
         s.h.canvas.selectItems([n]);
         window.dispatchEvent(

@@ -47,7 +47,7 @@ interface Graph {
 interface Host {
   graph: Graph;
   canvas: {
-    openSubgraph(g: Graph): void;
+    openSubgraph(g: Graph, fromNode: object): void;
     centerOnNode(n: Node): void;
     emitBeforeChange?(): void;
     emitAfterChange?(): void;
@@ -208,8 +208,9 @@ test('two native loader pickers with the same local ID apply only to their own C
     await page.evaluate(async (i) => {
       const { app } = await import('/scripts/app.js');
       const h = app as unknown as Host,
-        g = h.graph._nodes[i]!.subgraph;
-      h.canvas.openSubgraph(g);
+        owner = h.graph._nodes[i]!,
+        g = owner.subgraph;
+      h.canvas.openSubgraph(g, owner);
       h.canvas.centerOnNode(g._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!);
     }, i);
     const row = fieldCard(page, setup[i]!.id);

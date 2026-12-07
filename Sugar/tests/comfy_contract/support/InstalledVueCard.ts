@@ -37,7 +37,11 @@ interface CardNode extends ComfyNode {
 }
 interface Host {
   graph: Graph;
-  canvas: { graph: Graph; centerOnNode(n: CardNode): void; openSubgraph(g: Graph): void };
+  canvas: {
+    graph: Graph;
+    centerOnNode(n: CardNode): void;
+    openSubgraph(g: Graph, fromNode: object): void;
+  };
   loadGraphData(d: unknown): Promise<void>;
 }
 export interface ProjectionSetup {
@@ -116,7 +120,7 @@ export async function mountedNativeCards(page: Page, setup: ProjectionSetup = {}
         : setup.nested
           ? h.graph._nodes[0]!.subgraph
           : h.graph;
-    if (setup.nested) h.canvas.openSubgraph(graph);
+    if (setup.nested) h.canvas.openSubgraph(graph, h.graph._nodes[0]!);
     const results = [];
     for (let index = 0; index < 2; index++) {
       const node =

@@ -158,7 +158,10 @@ test(
     const opened = await scene.evaluate((s) => s.h.canvas.graph.id === s.draft.subgraph.id);
     if (!opened)
       await scene.evaluate((s) =>
-        Reflect.apply(Reflect.get(s.h.canvas, 'openSubgraph'), s.h.canvas, [s.draft.subgraph]),
+        Reflect.apply(Reflect.get(s.h.canvas, 'openSubgraph'), s.h.canvas, [
+          s.draft.subgraph,
+          s.draft,
+        ]),
       );
     await mountedNativeCards(page, { visibleNodeId: ids.nested });
     const sub = page.locator('[data-compatibility-projection="0"] .lg-node').first();
@@ -201,7 +204,10 @@ test(
   async ({ loaded: page }, info) => {
     const { scene } = await draftScene(page);
     await scene.evaluate((s) =>
-      Reflect.apply(Reflect.get(s.h.canvas, 'openSubgraph'), s.h.canvas, [s.draft.subgraph]),
+      Reflect.apply(Reflect.get(s.h.canvas, 'openSubgraph'), s.h.canvas, [
+        s.draft.subgraph,
+        s.draft,
+      ]),
     );
     const hud = page.locator('.sugarcubes-cube-editor-metadata');
     const canvas = page.locator('#graph-canvas');

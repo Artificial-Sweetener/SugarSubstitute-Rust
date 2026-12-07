@@ -25,6 +25,12 @@ import {
   watchBrowserStartup,
 } from './BrowserStartup.js';
 import { captureBrowserDiagnostics } from './BrowserDiagnostics.js';
+import {
+  declaredBrowserErrors,
+  describeUnexpectedFailures,
+  unexpectedBrowserFailures,
+  type BrowserFailure,
+} from './BrowserErrorGate.js';
 import { waitForWorkflowRestore } from './NativeWorkflow.js';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -330,6 +336,7 @@ export const test = base.extend<
     });
     await expect(settings).toBeOK();
     const attachDiagnostics = captureBrowserDiagnostics(page);
+    let failures: BrowserFailure[] = [];
     try {
       await openHostPage(page, baseURL!, (startup) =>
         info.attach('measured-host-state', {
@@ -355,13 +362,15 @@ export const test = base.extend<
       if (process.env.SUGAR_COMPAT_MEASURE && !page.isClosed())
         await measurePresentation(page, info);
     } finally {
-      await attachDiagnostics(info);
+      failures = await attachDiagnostics(info);
       if (measure && !page.isClosed()) {
         const coverage = await page.coverage.stopJSCoverage();
         await record(info, 'javascript', measuredBrowserSources(coverage));
         await record(info, 'javascript-paths', measuredBrowserPaths(coverage));
       }
     }
+    const unexpected = unexpectedBrowserFailures(failures, declaredBrowserErrors(info));
+    expect(unexpected, describeUnexpectedFailures(unexpected)).toEqual([]);
   },
 });
 

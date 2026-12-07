@@ -274,7 +274,7 @@ test(
         canvas: {
           graph: Graph;
           setGraph(g: Graph): void;
-          openSubgraph(g: Graph): void;
+          openSubgraph(g: Graph, fromNode: object): void;
           centerOnNode(n: Node): void;
         };
         extensionManager: {
@@ -348,7 +348,10 @@ test(
         createB,
         show,
         release: () => finder.release(),
-        enter: () => h.canvas.openSubgraph(h.graph._nodes.find((n) => n.subgraph)!.subgraph!),
+        enter: () => {
+          const owner = h.graph._nodes.find((n) => n.subgraph)!;
+          h.canvas.openSubgraph(owner.subgraph!, owner);
+        },
         exit: () => h.canvas.setGraph(h.graph),
         errors,
       };

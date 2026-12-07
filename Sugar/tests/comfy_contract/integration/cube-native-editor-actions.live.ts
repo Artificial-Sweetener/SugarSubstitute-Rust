@@ -36,7 +36,7 @@ interface Graph {
 }
 interface Editor {
   graph: Graph;
-  canvas: { graph: Graph; openSubgraph(graph: Graph): void };
+  canvas: { graph: Graph; openSubgraph(graph: Graph, fromNode: object): void };
 }
 
 async function scene(page: Page) {
@@ -57,12 +57,13 @@ async function enter(page: Page, draft = false) {
   const id = await page.evaluate(async (draft) => {
     const { app } = await import('/scripts/app.js');
     const host = app as unknown as Editor,
-      graph = host.graph._nodes.find((n) =>
+      node = host.graph._nodes.find((n) =>
         draft ? n.properties?.sugarcubes_kind === 'cube_draft' : n.title === 'Swatch',
-      )?.subgraph;
-    if (!graph)
+      ),
+      graph = node?.subgraph;
+    if (!node || !graph)
       throw new Error('Missing the installed Cube definition on its native subgraph node');
-    host.canvas.openSubgraph(graph);
+    host.canvas.openSubgraph(graph, node);
     return graph.id;
   }, draft);
   await expect(page.getByTestId('subgraph-breadcrumb-item-subgraph-' + id)).toBeAttached();

@@ -15,14 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture attributable browser failures alongside the full console transcript. */
 import type { ConsoleMessage, Page, TestInfo } from '@playwright/test';
-
-interface BrowserFailure {
-  kind: 'console' | 'exception' | 'resource';
-  message: string;
-  url?: string;
-  lineNumber?: number;
-  stack?: string;
-}
+import type { BrowserFailure } from './BrowserErrorGate.js';
 
 /**
  * Name the failure an error's logged object describes. The host logs failures of its own, such as
@@ -60,7 +53,10 @@ async function consoleFailure(event: ConsoleMessage): Promise<BrowserFailure> {
   return failure;
 }
 
-export function captureBrowserDiagnostics(page: Page): (info: TestInfo) => Promise<void> {
+/** Record the page's failures and transcript; the returned attachment step yields the failures. */
+export function captureBrowserDiagnostics(
+  page: Page,
+): (info: TestInfo) => Promise<BrowserFailure[]> {
   const messages: Promise<string>[] = [];
   const failures: Promise<BrowserFailure>[] = [];
   page.on('pageerror', (error) => {
@@ -95,13 +91,15 @@ export function captureBrowserDiagnostics(page: Page): (info: TestInfo) => Promi
     } else if (event.type() === 'warning') messages.push(Promise.resolve(event.text()));
   });
   return async (info) => {
+    const observed = await Promise.all(failures);
     await info.attach('browser-errors', {
-      body: JSON.stringify(await Promise.all(failures)),
+      body: JSON.stringify(observed),
       contentType: 'application/json',
     });
     await info.attach('browser-diagnostics', {
       body: (await Promise.all(messages)).join('\n'),
       contentType: 'text/plain',
     });
+    return observed;
   };
 }

@@ -21,6 +21,7 @@ import {
   LINKED_IMAGES_WORKFLOW,
 } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { expectBrowserError } from '../support/BrowserErrorGate.js';
 
 interface Widget {
   name: string;
@@ -46,7 +47,7 @@ interface Graph {
 }
 interface Host {
   graph: Graph;
-  canvas: { graph: Graph; openSubgraph(graph: Graph): void };
+  canvas: { graph: Graph; openSubgraph(graph: Graph, fromNode: object): void };
   loadGraphData(data: unknown): Promise<void>;
   graphToPrompt(): Promise<{ output: Record<string, { inputs: { width?: number } }> }>;
 }
@@ -106,6 +107,11 @@ test(
   'loading a historical registered Blueprint preserves its ordinary node and reports the Sugar marker once',
   { tag: '@browser' },
   async ({ loaded: page }, info) => {
+    // The legacy Blueprint names a definition it does not embed; SugarCubes reports that once.
+    expectBrowserError(
+      info,
+      "is missing embedded definition 'SubgraphBlueprint.SugarCompatibilityLegacy'",
+    );
     await waitForWorkflowRestore(page);
     const warnings: string[] = [];
     page.on('console', (m) => {
@@ -242,7 +248,7 @@ test('the same native Cube placement is accepted at the root and rejected inside
     root.add(instance);
     const child = source.subgraph,
       childBefore = child._nodes.map((n) => n.id);
-    host.canvas.openSubgraph(child);
+    host.canvas.openSubgraph(child, source);
     const refused = instance.clone();
     refused.id = -1;
     let reason: string | null = null;
