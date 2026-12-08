@@ -35,6 +35,17 @@ pub(super) enum RetireAction {
   Done,
 }
 
+impl RetireAction {
+  /// Whether this effect calls one of the webview's WebView2 objects. WebView2 moves those
+  /// objects to their Closed state when the browser process exits.
+  pub fn calls_webview2(self) -> bool {
+    matches!(
+      self,
+      Self::RemoveClose | Self::RemovePopup | Self::DetachComposition | Self::Close
+    )
+  }
+}
+
 pub(super) struct Ledger {
   pub stage: Stage,
   pub retiring: bool,
@@ -136,6 +147,8 @@ pub(super) struct Shared {
   pub busy: Cell<bool>,
   pub callback_depth: Cell<usize>,
   pub close_requested: Cell<bool>,
+  /// The host observed this webview's browser process exit, which closed its WebView2 objects.
+  pub browser_exited: Cell<bool>,
   pub wake: Box<dyn Fn()>,
 }
 
@@ -162,6 +175,7 @@ impl Shared {
       busy: Cell::new(false),
       callback_depth: Cell::new(0),
       close_requested: Cell::new(false),
+      browser_exited: Cell::new(false),
       wake: Box::new(wake),
     })
   }

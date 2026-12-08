@@ -38,6 +38,11 @@ impl WebViewRetirement {
   pub fn checked_retire(&mut self) -> Result<bool> {
     step(&self.shared)
   }
+  /// Record that the browser process exited. Retirement then accepts ERROR_INVALID_STATE from
+  /// the webview's closed WebView2 objects as already settled.
+  pub fn browser_process_exited(&self) {
+    self.shared.browser_exited.set(true);
+  }
 }
 impl Drop for WebViewRetirement {
   fn drop(&mut self) {
@@ -176,7 +181,7 @@ pub(super) fn step_with(
     return Ok(false);
   }
   let _call = shared.begin_call()?;
-  effect(action)?;
+  settle_closed_browser(shared, action, effect(action))?;
   let release = {
     let mut state = shared.native.borrow_mut();
     state.ledger.commit(action);
@@ -203,6 +208,22 @@ pub(super) fn step_with(
   };
   drop(release);
   Ok(shared.native.borrow().ledger.retired)
+}
+
+/// After the browser process exited, WebView2 holds the webview's objects in their Closed state
+/// and answers calls on them with ERROR_INVALID_STATE. For those calls that answer means there
+/// is nothing left to remove, detach or close; every other failure keeps its slot for a retry.
+fn settle_closed_browser(shared: &Shared, action: RetireAction, outcome: Result<()>) -> Result<()> {
+  match outcome {
+    Err(Error::WebView2Error(webview2_com::Error::WindowsError(cause)))
+      if shared.browser_exited.get()
+        && action.calls_webview2()
+        && cause.code() == windows::core::HRESULT::from_win32(ERROR_INVALID_STATE.0) =>
+    {
+      Ok(())
+    }
+    other => other,
+  }
 }
 
 pub(super) fn bool_failure() -> Error {

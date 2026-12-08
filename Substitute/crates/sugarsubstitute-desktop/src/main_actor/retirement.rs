@@ -49,6 +49,20 @@ impl MainActor {
         self.events.as_ref().is_some_and(|events| events.browser_exited())
     }
 
+    /// Tell this lifetime's webview owners that their browser process exited. WebView2 closed
+    /// their objects with it, so their retirement settles the calls a closed webview refuses.
+    pub(super) fn mark_closed_webview(&self) {
+        if let Some(view) = &self.view {
+            view.browser_process_exited();
+        }
+        if let Some(constructor) = &self.constructor {
+            constructor.browser_process_exited();
+        }
+        if let Some(partial) = &self.partial {
+            partial.browser_process_exited();
+        }
+    }
+
     /// Record each owner as it leaves, so a retirement that stops names the owner it waits on.
     fn retired_owner(&self, owner: &'static str) {
         tracing::info!(operation = "main_retirement_step", identity = ?self.identity(), owner,
@@ -70,6 +84,9 @@ impl MainActor {
             return Ok(None);
         }
         let browser_ended = self.browser_exited();
+        if browser_ended {
+            self.mark_closed_webview();
+        }
         // Never release an owner while one of its callbacks is still on this thread's stack.
         let release_without_removal =
             browser_ended && !self.events.as_ref().is_some_and(|events| events.in_callback());

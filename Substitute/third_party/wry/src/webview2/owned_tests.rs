@@ -198,6 +198,86 @@ fn owned_each_cleanup_failure_preserves_exact_slot_until_successful_retry() -> R
   Ok(())
 }
 
+fn closed_state() -> Error {
+  windows::core::Error::from(windows::core::HRESULT::from_win32(ERROR_INVALID_STATE.0)).into()
+}
+
+/// A ledger with every WebView2 and window effect outstanding.
+fn outstanding_shared() -> Rc<Shared> {
+  let shared = shared();
+  {
+    let mut state = shared.native.borrow_mut();
+    state.ledger.close_event = true;
+    state.ledger.popup_event = true;
+    state.ledger.composition_detach_pending = true;
+    state.ledger.controller = true;
+    state.ledger.parent_subclass = true;
+    state.ledger.dispatcher = true;
+    state.ledger.window = true;
+  }
+  shared
+}
+
+#[test]
+fn owned_closed_webview_after_browser_exit_retires_through_its_refused_calls() -> Result<()> {
+  let shared = outstanding_shared();
+  shared.browser_exited.set(true);
+  let mut attempts = Vec::new();
+  let mut retired = false;
+  for _ in 0..16 {
+    retired = retirement::step_with(&shared, |action| {
+      attempts.push(action);
+      if action.calls_webview2() {
+        Err(closed_state())
+      } else {
+        Ok(())
+      }
+    })?;
+    if retired {
+      break;
+    }
+  }
+  assert!(retired, "the closed webview reached actual retirement");
+  assert_eq!(
+    attempts,
+    [
+      RetireAction::RemoveClose,
+      RetireAction::RemovePopup,
+      RetireAction::DetachComposition,
+      RetireAction::Close,
+      RetireAction::RemoveParent,
+      RetireAction::RemoveDispatcher,
+      RetireAction::Destroy,
+      RetireAction::Release,
+    ]
+  );
+  Ok(())
+}
+
+#[test]
+fn owned_closed_state_is_still_a_failure_while_the_browser_lives_or_for_window_effects(
+) -> Result<()> {
+  // A live browser's refusal keeps the slot.
+  let shared = outstanding_shared();
+  assert!(retirement::step_with(&shared, |_| Err(closed_state())).is_err());
+  assert_eq!(shared.native.borrow().ledger.action(false), RetireAction::RemoveClose);
+  // After the exit, a window effect's refusal still keeps its slot.
+  shared.browser_exited.set(true);
+  while shared.native.borrow().ledger.action(false) != RetireAction::RemoveParent {
+    retirement::step_with(&shared, |_| Ok(()))?;
+  }
+  assert!(retirement::step_with(&shared, |_| Err(closed_state())).is_err());
+  assert_eq!(shared.native.borrow().ledger.action(false), RetireAction::RemoveParent);
+  // Another failure from a WebView2 call keeps its slot too.
+  let other = outstanding_shared();
+  other.browser_exited.set(true);
+  assert!(retirement::step_with(&other, |_| Err(failed())).is_err());
+  assert_eq!(other.native.borrow().ledger.action(false), RetireAction::RemoveClose);
+  while !retirement::step_with(&shared, |_| Ok(()))? {}
+  while !retirement::step_with(&other, |_| Ok(()))? {}
+  Ok(())
+}
+
 #[test]
 fn owned_actual_pending_and_reentrant_callbacks_prevent_retirement_effects() -> Result<()> {
   let shared = shared();

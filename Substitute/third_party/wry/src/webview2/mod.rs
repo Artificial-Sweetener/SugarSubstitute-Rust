@@ -132,6 +132,11 @@ impl InnerWebView {
       .as_ref()
       .is_some_and(|shared| shared.close_requested.replace(false))
   }
+  pub fn browser_process_exited(&self) {
+    if let Some(shared) = &self.retained {
+      shared.browser_exited.set(true);
+    }
+  }
   pub fn take_owned_error(&self) -> Option<Error> {
     self
       .retained

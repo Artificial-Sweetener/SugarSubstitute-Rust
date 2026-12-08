@@ -111,6 +111,9 @@ impl MainActor {
         &mut self,
     ) -> Result<bool, DesktopError> {
         let browser_ended = self.browser_exited();
+        if browser_ended {
+            self.mark_closed_webview();
+        }
         if let Some(composition) = &mut self.composition {
             if composition.retire_step(browser_ended)? {
                 self.composition = None;

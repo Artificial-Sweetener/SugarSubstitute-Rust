@@ -223,6 +223,13 @@ impl WebViewConstruction {
       .as_ref()
       .is_some_and(|driver| driver.shared.close_requested.replace(false))
   }
+  /// Record that the browser process exited. Retirement then accepts ERROR_INVALID_STATE from
+  /// the webview's closed WebView2 objects as already settled.
+  pub fn browser_process_exited(&self) {
+    if let Some(driver) = &self.driver {
+      driver.shared.browser_exited.set(true);
+    }
+  }
   /// Request cancellation and perform one checked retirement step without waiting.
   /// `false` retains resources and pending native callbacks; native failure preserves its slot.
   pub fn checked_retire(&mut self) -> Result<bool> {

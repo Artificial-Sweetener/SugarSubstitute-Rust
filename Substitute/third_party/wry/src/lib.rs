@@ -2171,6 +2171,13 @@ impl WebView {
     self.webview.checked_retire()
   }
 
+  /// Record that this webview's browser process exited. WebView2 then holds its objects in the
+  /// Closed state, and retirement accepts their ERROR_INVALID_STATE answers as already settled.
+  #[cfg(target_os = "windows")]
+  pub fn browser_process_exited(&self) {
+    self.webview.browser_process_exited()
+  }
+
   /// Consume one native WindowCloseRequested intent without destroying the child window.
   /// Available for the owned Windows constructor; the host decides lifecycle policy.
   #[cfg(target_os = "windows")]
