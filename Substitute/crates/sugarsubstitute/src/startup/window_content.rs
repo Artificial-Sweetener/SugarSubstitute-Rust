@@ -242,6 +242,7 @@ impl<B: StartupBackend> StartupWindowContent for StartupHost<B> {
             DesktopStartupObservation::MainRevealed(identity) => Some(*identity),
             _ => None,
         };
+        self.note_splash(&observation);
         let phase = self.startup.as_ref().map(|startup| startup.session().phase());
         let session = self.startup.as_mut().map(PreparedStartup::session_mut);
         let route = self.policy.native(observation, session)?;

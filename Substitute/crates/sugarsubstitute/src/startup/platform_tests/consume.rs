@@ -60,6 +60,31 @@ fn poll_frame_names_reload_failure_and_keeps_the_exact_original_box() -> Backend
     finish(&mut host, &wake)
 }
 
+/// A failed cleanup waits on the splash for the user to close it. Once the splash is retired,
+/// as a reload retires it with the window, nothing could show it, so the next poll ends the
+/// application through its failure path instead of running on with no window.
+#[test]
+fn a_cleanup_failure_ends_the_application_once_no_splash_can_show_it() -> BackendResult<()> {
+    let (mut host, wake) = started_host()?;
+    let launch = host.launch_id();
+    host.note_splash(&DesktopStartupObservation::SplashPresented(launch));
+    host.child.cleanup_failed = true;
+    assert!(host.poll_frame(NonZeroUsize::MIN).is_ok(), "the splash shows the failure");
+    host.note_splash(&DesktopStartupObservation::SplashRetired(launch));
+    let error = host.poll_frame(NonZeroUsize::MIN).err().ok_or("The application ran on")?;
+    assert!(error.to_string().contains("no window left to show it"));
+    finish(&mut host, &wake)?;
+
+    // A close already under way is left to finish; it is not turned into a failure.
+    let (mut closing, wake) = started_host()?;
+    closing.child.cleanup_failed = true;
+    closing.request_shutdown()?;
+    assert!(closing.poll_frame(NonZeroUsize::MIN).is_ok());
+    closing.observe(DesktopStartupObservation::NativeRetired(closing.run_key()))?;
+    wake.until(|| closing.poll_shutdown().map(|settled| settled.then_some(())).transpose())?;
+    closing.finish_shutdown()
+}
+
 #[test]
 fn publication_guard_names_missing_appearance_and_preserves_present_metadata() -> BackendResult<()>
 {

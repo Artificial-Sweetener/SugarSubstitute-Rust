@@ -87,6 +87,7 @@ impl<B: StartupBackend> StartupHost<B> {
         self.invalidate(cleanup_failed != self.child.cleanup_failed());
         let canvas = super::delivery::resolve(canvas, composition);
         let frame = super::consume_diagnostic::delivery::<B, _>(render, child, canvas)?;
+        self.end_unshown_cleanup_failure()?;
         if let Some(prepared) = &mut self.startup {
             observed_consume::<B, _>(
                 ConsumeStage::FrontendReload,

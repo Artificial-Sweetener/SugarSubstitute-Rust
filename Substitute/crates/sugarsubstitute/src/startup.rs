@@ -60,6 +60,8 @@ mod session_notice_lines;
 pub(crate) mod session_notice_page;
 #[path = "startup/shutdown.rs"]
 mod shutdown;
+#[path = "startup/unshown_failure.rs"]
+mod unshown_failure;
 #[cfg(windows)]
 #[path = "startup/update_report.rs"]
 mod update_report;
@@ -162,6 +164,8 @@ pub struct StartupHost<B: StartupBackend> {
     view: Option<StartupView>,
     accent: appearance::SystemAccent,
     visible: bool,
+    /// The splash is up, so a failure it shows can wait there for the user to close it.
+    splash_shown: bool,
     frame_dirty: bool,
     started: bool,
     prepared: bool,
@@ -278,6 +282,7 @@ impl<B: StartupBackend> StartupHost<B> {
             view: None,
             accent: appearance::SystemAccent::default(),
             visible: false,
+            splash_shown: false,
             frame_dirty: false,
             started: false,
             prepared: false,
