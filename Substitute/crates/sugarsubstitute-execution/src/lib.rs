@@ -88,6 +88,7 @@ mod lifecycle_pipe;
 pub mod lifecycle_pipe;
 mod mailbox;
 mod memory;
+pub use memory::{HeldMemory, MemoryHoldings};
 pub mod memory_budget;
 mod native_resources;
 #[cfg(any(windows, test))]

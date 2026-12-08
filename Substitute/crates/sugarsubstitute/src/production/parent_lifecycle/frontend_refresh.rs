@@ -266,6 +266,29 @@ impl FrontendRefresh {
         Ok(false)
     }
 }
+/// Record what holds the execution budget as a reload begins, grouped by operation, largest first.
+fn trace_memory_holdings(client: &sugarsubstitute_execution::ExecutionClient) {
+    let holdings = client.memory_holdings();
+    let mut holders: Vec<(Operation, u64, usize)> = Vec::new();
+    for held in &holdings.held {
+        match holders.iter_mut().find(|(operation, ..)| *operation == held.operation) {
+            Some((_, bytes, jobs)) => {
+                *bytes += held.bytes;
+                *jobs += 1;
+            }
+            None => holders.push((held.operation, held.bytes, 1)),
+        }
+    }
+    holders.sort_by(|left, right| right.1.cmp(&left.1));
+    tracing::info!(
+        operation = "frontend_refresh_memory",
+        limit_bytes = holdings.limit_bytes,
+        charged_bytes = holdings.charged_bytes,
+        holders = ?holders,
+        "Execution budget held as a frontend refresh begins"
+    );
+}
+
 impl ParentLifecycle {
     pub(super) fn begin_frontend_refresh(
         &mut self,
@@ -281,6 +304,7 @@ impl ParentLifecycle {
         {
             return Err(ParentError::WrongPhase.into());
         }
+        trace_memory_holdings(resources.execution.client);
         let (source, target) = resources.backend.frontend_reload_source(lease.resource)?;
         let now = resources.execution.client.now()?;
         let kind = match resources.target {

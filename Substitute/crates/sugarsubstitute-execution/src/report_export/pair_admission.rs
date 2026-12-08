@@ -121,11 +121,8 @@ impl Core {
             Ok(parents) => parents,
             Err(error) => return Err((error, factory)),
         };
-        state.bytes += source_spec.reservation_bytes + receiving_spec.reservation_bytes;
         for (scope, spec) in [(source_scope, source_spec), (receiving_scope, receiving_spec)] {
-            if let Some(stored) = state.scopes.get_mut(&scope.id()) {
-                stored.bytes += spec.reservation_bytes;
-            }
+            state.charge(scope.id(), &spec);
         }
         let source_memory = MemoryLease::new(
             source_spec.reservation_bytes,

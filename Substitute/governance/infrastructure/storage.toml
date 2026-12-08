@@ -265,7 +265,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: fro
 [[records]]
 path = "crates/sugarsubstitute-execution/src/admission_submit.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:5329d3b75dc1cedaac2dc0d8de688e19cc59744163d72a0803e462bcdd0b3f7e"
+source_sha256 = "sha256:0cd33479d4977481ded8d5f49da13f3e4bc0bce8810fde8b6809df4aa9f77026"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Admit factories and native permits atomically before ownership or external effects transfer. This receiver does not inspect filesystem state."
@@ -695,7 +695,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/report_export/pair_admission.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:619ade6dc6f19fb54774a489ad79e32edddb54ea13a30dfcfedc7f9970d5743a"
+source_sha256 = "sha256:e065ed2879ee5ce6a9bbba65e06cedbf85954f39c942947b971b0ed5f3c03dbc"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Admit both fixed export roles in the same Core transaction before factory transfer. This receiver does not inspect filesystem state."

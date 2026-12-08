@@ -271,10 +271,7 @@ impl Core {
             Ok(validated) => validated,
             Err(error) => return Err((error, input)),
         };
-        state.bytes += spec.reservation_bytes;
-        if let Some(stored) = state.scopes.get_mut(&scope.id()) {
-            stored.bytes += spec.reservation_bytes;
-        }
+        state.charge(scope.id(), &spec);
         let memory = MemoryLease::new(
             spec.reservation_bytes,
             Box::new(Release { core: self.clone(), scope_id: scope.id(), job_id: spec.id }),
