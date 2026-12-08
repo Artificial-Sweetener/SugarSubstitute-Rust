@@ -65,6 +65,9 @@ impl RetainedFamilyProof {
         if family.sealed || family.forced || family.closure_committed {
             return Err(RegistryError::invalid("family_retiring"));
         }
+        // Each page load joins a new browser to this lifelong family; release the exited ones
+        // first so the bounded inventory holds only current members.
+        self.shared.port.release_departed(family)?;
         let inventory = self.shared.port.inventory(family)?;
         if inventory.empty || family.incomplete || !listed_pid(&family.query, pid) {
             return Err(RegistryError::invalid("family_not_current_member"));

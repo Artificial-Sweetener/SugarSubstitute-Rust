@@ -263,6 +263,12 @@ pub(crate) trait NativePort: Send + Sync {
         key: ProcessKey,
     ) -> Result<(), RegistryError>;
     fn seal(&self, family: &mut Family) -> Result<(), RegistryError>;
+    /// Free the slots of members that left the Job by exiting, so a family that outlives many
+    /// short-lived members (one browser per page reload) keeps room for its current ones.
+    /// Call it only where no member index is held across calls; a fake retains no processes.
+    fn release_departed(&self, _family: &mut Family) -> Result<(), RegistryError> {
+        Ok(())
+    }
     fn inventory(&self, family: &mut Family) -> Result<Inventory, RegistryError>;
     fn terminate(&self, family: &mut Family) -> Result<(), RegistryError>;
     fn close(&self, family: &mut Family) -> Result<(), RegistryError>;

@@ -149,6 +149,13 @@ impl NativePort for WindowsPort {
         }
         result
     }
+    fn release_departed(&self, family: &mut Family) -> Result<(), RegistryError> {
+        let result = self.release_departed_native(family);
+        if result.is_err() {
+            family.incomplete = true;
+        }
+        result
+    }
     fn inventory(&self, family: &mut Family) -> Result<Inventory, RegistryError> {
         let result = self.inventory_native(family);
         if result.is_err() {

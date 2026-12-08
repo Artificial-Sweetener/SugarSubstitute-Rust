@@ -174,7 +174,7 @@ sources = [
     "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs",
     "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests/readers.rs",
 ]
-source_sha256 = "sha256:42ee2625487e8df5f3eab3b1d7f79ba9b449324c554e7fd45fb4b644a373030e"
+source_sha256 = "sha256:5ec1bd9bc7d8ec5105b959a793d4592d8b28b05762069ddd9de25baefd3250cd"
 namespace = "runtime-cache-v1"
 storage_schema = 1
 compatibility_epoch = 1
