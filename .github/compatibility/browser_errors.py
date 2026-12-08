@@ -110,6 +110,42 @@ def observed_errors(events: object) -> tuple[BrowserError, ...]:
     return tuple(sorted(found))
 
 
+EXPECTED_BROWSER_ERROR = "expected-browser-error"
+
+
+def declared_errors(*annotation_lists: object) -> tuple[str, ...]:
+    """Read the message fragments a scenario declared as failures it provokes on purpose."""
+    return tuple(
+        sorted(
+            {
+                annotation["description"]
+                for annotations in annotation_lists
+                if isinstance(annotations, list)
+                for annotation in annotations
+                if isinstance(annotation, dict)
+                and annotation.get("type") == EXPECTED_BROWSER_ERROR
+                and isinstance(annotation.get("description"), str)
+                and annotation["description"]
+            }
+        )
+    )
+
+
+def undeclared(
+    errors: tuple[BrowserError, ...], declared: tuple[str, ...]
+) -> tuple[BrowserError, ...]:
+    """Drop the failures the scenario provokes on purpose, as its own browser error gate does.
+
+    Whether a provoked failure lands on a pack asset depends on timing, so comparing it with the
+    control would report the scenario's own doing as a host change.
+    """
+    return tuple(
+        error
+        for error in errors
+        if not any(fragment in error.message for fragment in declared)
+    )
+
+
 def legacy_console_errors(trace: Path) -> tuple[BrowserError, ...]:
     """Recover positively identified console errors from older failed-check recordings."""
     events: list[dict[str, Any]] = []

@@ -41,7 +41,13 @@ from source_review import (
 )
 from behavior_coverage import write_behavior_coverage, write_behavior_review
 from issue_alert import MARKER, publish, report_excerpt
-from browser_errors import BrowserError, legacy_console_errors, observed_errors
+from browser_errors import (
+    BrowserError,
+    declared_errors,
+    legacy_console_errors,
+    observed_errors,
+    undeclared,
+)
 from presentation import (
     AppearanceStates,
     appearance_differences,
@@ -659,6 +665,12 @@ def checks(
                 raise ValueError(f"Missing browser error capture: {key}")
             if error and not measured_errors and trace and trace.is_file():
                 browser_errors = legacy_console_errors(trace)
+            browser_errors = undeclared(
+                browser_errors,
+                declared_errors(
+                    test.get("annotations"), results[-1].get("annotations")
+                ),
+            )
             if snapshots and error:
                 error = (
                     "\n".join(
@@ -1522,7 +1534,10 @@ def summarize(
                 for row in theme_changes
                 if review_ledger.observe(
                     reviewable.THEME_ROLE,
-                    [row[k] for k in ("browser", "phase", "role", "expected", "actual")],
+                    [
+                        row[k]
+                        for k in ("browser", "phase", "role", "expected", "actual")
+                    ],
                     f"{row['role']} ({row['phase']}): {row['expected']} -> {row['actual']}",
                 )
             ]
@@ -1632,7 +1647,9 @@ def summarize(
             ):
                 failed = True
             else:
-                lines.extend(["This exception is ComfyUI's own, in the reviewed record.", ""])
+                lines.extend(
+                    ["This exception is ComfyUI's own, in the reviewed record.", ""]
+                )
         if sources.get("error"):
             lines.extend([f"**Source inspection incomplete.** {sources['error']}", ""])
             complete, failed = False, True
@@ -1787,7 +1804,9 @@ def summarize(
                         if [
                             path
                             for path in sorted(unverified_losses)
-                            if review_ledger.observe(reviewable.COVERAGE_LOSS, path, path)
+                            if review_ledger.observe(
+                                reviewable.COVERAGE_LOSS, path, path
+                            )
                         ]:
                             failed = True
                         lines.extend(

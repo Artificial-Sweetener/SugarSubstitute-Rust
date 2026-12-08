@@ -2171,21 +2171,33 @@ class Qualification(unittest.TestCase):
                 events: list[dict[str, object]],
                 status: str = "passed",
                 error: str = "",
+                declared: tuple[str, ...] = (),
             ) -> None:
                 attachment = {
                     "name": "browser-errors",
                     "body": base64.b64encode(json.dumps(events).encode()).decode(),
                 }
+                annotations = [
+                    {"type": "expected-browser-error", "description": fragment}
+                    for fragment in declared
+                ]
                 result = {
                     "status": status,
                     "errors": [{"message": error}],
                     "attachments": [attachment],
+                    "annotations": annotations,
                 }
                 spec = {
                     "file": "editor-navigation.live.ts",
                     "line": 24,
                     "title": title,
-                    "tests": [{"projectName": "chromium", "results": [result]}],
+                    "tests": [
+                        {
+                            "projectName": "chromium",
+                            "annotations": annotations,
+                            "results": [result],
+                        }
+                    ],
                 }
                 (root / lane / "checks.json").write_text(
                     json.dumps({"suites": [{"specs": [spec]}]})
@@ -2222,6 +2234,24 @@ class Qualification(unittest.TestCase):
             record("new", [])
             self.assertEqual(summarize(matrix, root, "run")[1:], (False, True))
             self.assertFalse((root / "new/browser-errors.json").exists())
+            # Taking the browser offline fails whichever pack asset loads then, on some hosts only.
+            offline = {
+                "kind": "console",
+                "message": "Failed to load resource: net::ERR_INTERNET_DISCONNECTED",
+                "url": "http://localhost:4901/extensions/SugarCubes/icons/seed/locked.svg",
+            }
+            record("control", [], declared=("net::ERR_INTERNET_DISCONNECTED",))
+            record("new", [offline], declared=("net::ERR_INTERNET_DISCONNECTED",))
+            body, failed, complete = summarize(matrix, root, "run")
+            self.assertEqual((failed, complete), (False, True))
+            self.assertNotIn("New SugarCubes browser errors", body)
+            record(
+                "new", [offline, event], declared=("net::ERR_INTERNET_DISCONNECTED",)
+            )
+            body, failed, _ = summarize(matrix, root, "run")
+            self.assertTrue(failed)
+            self.assertIn("discovery stopped", body)
+            self.assertNotIn("ERR_INTERNET_DISCONNECTED", body)
 
     def test_callable_regression_names_the_registry_owner_location_and_historical_cases(
         self,
