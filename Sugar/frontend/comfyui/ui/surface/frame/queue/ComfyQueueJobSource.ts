@@ -72,6 +72,8 @@ export class ComfyQueueJobSource {
   readonly #onPreview = (event: Event): void => this.#previewed(event);
   #snapshot: QueueSnapshot = { jobs: [], progress: NO_QUEUE_PROGRESS };
   #preview: string | null = null;
+  /** Counts progress and previews of a running job, which prove a job ran while a read was out. */
+  #liveSignals = 0;
   #reading = false;
   #again = false;
   #started = false;
@@ -120,6 +122,7 @@ export class ComfyQueueJobSource {
     try {
       do {
         this.#again = false;
+        const signals = this.#liveSignals;
         const [active, history] = await Promise.all([
           this.#list(ACTIVE_COMFY_JOBS),
           this.#list(FINISHED_COMFY_JOBS),
@@ -127,7 +130,10 @@ export class ComfyQueueJobSource {
         const records = [...active, ...history];
         await this.#learnNames(records);
         const jobs = records.flatMap((record) => this.#job(record));
-        const running = jobs.some((job) => job.status === 'running');
+        // A listing read before the job started cannot outrank the progress or picture it sent since;
+        // the event that ends the job starts another read.
+        const running =
+          jobs.some((job) => job.status === 'running') || this.#liveSignals !== signals;
         // Once nothing runs, what was said about the last job must not sit on the next one.
         if (!running) this.#forgetPreview();
         this.#publish({ jobs, progress: running ? this.#snapshot.progress : NO_QUEUE_PROGRESS });
@@ -218,6 +224,7 @@ export class ComfyQueueJobSource {
     const detail: unknown = Reflect.get(event, 'detail');
     const nodes = isRecord(detail) && isRecord(detail.nodes) ? Object.entries(detail.nodes) : [];
     if (nodes.length === 0) return;
+    this.#liveSignals += 1;
     let done = 0;
     let node: string | null = null;
     let nodePercent: number | null = null;
@@ -246,6 +253,7 @@ export class ComfyQueueJobSource {
     const detail: unknown = Reflect.get(event, 'detail');
     const blob = isRecord(detail) ? detail.blob : null;
     if (!(blob instanceof Blob)) return;
+    this.#liveSignals += 1;
     const url = this.urls.createObjectURL(blob);
     this.#forgetPreview();
     this.#preview = url;

@@ -205,6 +205,46 @@ test('progress is the share of the running job’s nodes that are done', async (
   stop();
 });
 
+test('a job listing read before the job started never drops the picture it sent since', async () => {
+  const host = comfy({
+    [ACTIVE]: { jobs: [{ id: 'run', status: 'pending' }] },
+    [HISTORY]: { jobs: [] },
+    '/queue': { queue_running: [], queue_pending: [[1, 'run', {}, {}]] },
+  });
+  let answer: () => void = () => undefined;
+  const fetchApi = host.api.fetchApi;
+  let holdNext = false;
+  host.api.fetchApi = async (route) => {
+    if (holdNext && route === ACTIVE) {
+      holdNext = false;
+      await new Promise<void>((resolve) => (answer = resolve));
+    }
+    return fetchApi(route);
+  };
+  const urls = { createObjectURL: jest.fn(() => 'blob:live'), revokeObjectURL: jest.fn() };
+  const source = new ComfyQueueJobSource(host.api, jest.fn(), () => null, urls);
+  const stop = source.subscribe(() => undefined);
+  await settle();
+
+  // ComfyUI answers this read as of before the job started; its first picture arrives meanwhile.
+  holdNext = true;
+  host.raise('status');
+  await settle();
+  host.raise('b_preview_with_metadata', { blob: new Blob(['x']) });
+  answer();
+  await settle();
+  expect(source.snapshot.progress.previewUrl).toBe('blob:live');
+  expect(urls.revokeObjectURL).not.toHaveBeenCalled();
+
+  // A read that begins after the job ended still lets the picture go.
+  host.routes[ACTIVE] = { jobs: [] };
+  host.raise('execution_success');
+  await settle();
+  expect(source.snapshot.progress.previewUrl).toBeNull();
+  expect(urls.revokeObjectURL).toHaveBeenCalledWith('blob:live');
+  stop();
+});
+
 test('a failed read is reported and the last good queue stays', async () => {
   const host = comfy({
     [ACTIVE]: { jobs: [{ id: 'wait', status: 'pending' }] },
