@@ -54,6 +54,48 @@ pub(crate) fn admits_url(origin: LoopbackOrigin, value: &str) -> bool {
     })
 }
 
+/// What becomes of one top-level navigation the page or the browser starts.
+#[cfg(any(target_os = "windows", test))]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum TopNavigation {
+    /// The navigation proceeds: the blank page before the frontend, or the current frontend load.
+    Admit,
+    /// A new load of the application's own shown page is a reload: the browser is replaced.
+    Reload,
+    /// The same before the page is shown: it is cancelled and the reload follows the reveal, so
+    /// a reload asked for while the page loads never fails the start.
+    ReloadAfterReveal,
+    /// Any other address, or a navigation without an identity, fails the start.
+    Refuse,
+}
+
+/// Decide one top-level navigation to `url` with WebView2 navigation `id`. `current` is the
+/// admitted frontend navigation, `active` whether the frontend load has begun and `revealed`
+/// whether its page is shown.
+#[cfg(any(target_os = "windows", test))]
+pub(crate) fn top_navigation(
+    origin: LoopbackOrigin,
+    url: &str,
+    id: u64,
+    current: Option<u64>,
+    active: bool,
+    revealed: bool,
+) -> TopNavigation {
+    if !active {
+        return if url == "about:blank" { TopNavigation::Admit } else { TopNavigation::Refuse };
+    }
+    if id == 0 || !admits_url(origin, url) {
+        return TopNavigation::Refuse;
+    }
+    if current.is_none_or(|admitted| admitted == id) {
+        TopNavigation::Admit
+    } else if revealed {
+        TopNavigation::Reload
+    } else {
+        TopNavigation::ReloadAfterReveal
+    }
+}
+
 /// The page's own request for a browser permission, as WebView2 reports it.
 #[cfg(any(target_os = "windows", test))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,6 +186,46 @@ mod browser_menu_tests {
     #[test]
     fn a_menu_without_inspection_rows_is_left_alone() {
         assert!(browser_menu_removals(&rows(&["cut", "-", "-", "copy"])).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod top_navigation_tests {
+    use super::*;
+
+    #[test]
+    fn a_new_load_of_the_own_page_reloads_and_waits_for_the_reveal_while_loading()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let origin = LoopbackOrigin::parse("http://127.0.0.1:8188/", 8188)?;
+        let page = "http://127.0.0.1:8188/?sc-panel-host=x";
+        assert_eq!(top_navigation(origin, page, 7, None, true, false), TopNavigation::Admit);
+        assert_eq!(top_navigation(origin, page, 7, Some(7), true, false), TopNavigation::Admit);
+        assert_eq!(
+            top_navigation(origin, page, 8, Some(7), true, false),
+            TopNavigation::ReloadAfterReveal
+        );
+        assert_eq!(top_navigation(origin, page, 8, Some(7), true, true), TopNavigation::Reload);
+        Ok(())
+    }
+
+    #[test]
+    fn foreign_addresses_and_anonymous_navigations_are_refused()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let origin = LoopbackOrigin::parse("http://127.0.0.1:8188/", 8188)?;
+        let page = "http://127.0.0.1:8188/";
+        assert_eq!(
+            top_navigation(origin, "about:blank", 1, None, false, false),
+            TopNavigation::Admit
+        );
+        assert_eq!(top_navigation(origin, page, 1, None, false, false), TopNavigation::Refuse);
+        assert_eq!(top_navigation(origin, page, 0, Some(7), true, true), TopNavigation::Refuse);
+        for revealed in [false, true] {
+            assert_eq!(
+                top_navigation(origin, "https://example.com/", 8, Some(7), true, revealed),
+                TopNavigation::Refuse
+            );
+        }
+        Ok(())
     }
 }
 

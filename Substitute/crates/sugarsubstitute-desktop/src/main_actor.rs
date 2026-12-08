@@ -400,6 +400,18 @@ impl MainActor {
                 reason,
             }));
         }
+        if self.revealed
+            && self.receivers()?.take_reload_after_reveal()
+            && let Some(reason) =
+                self.reload.request(self.revealed, crate::MainReloadReason::Navigation)
+        {
+            tracing::info!(operation="main_reload_after_reveal", identity=?self.identity(),
+                "A reload the page asked for while it loaded follows its reveal");
+            return Ok(Some(DesktopStartupObservation::MainReloadRequested {
+                identity: self.identity(),
+                reason,
+            }));
+        }
         if let Some(cause) = self.view.as_ref().and_then(WebView::take_owned_error) {
             return Err(DesktopError::new("main_owned_callback", cause));
         }

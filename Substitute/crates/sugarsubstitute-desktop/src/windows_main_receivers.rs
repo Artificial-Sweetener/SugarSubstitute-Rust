@@ -10,6 +10,7 @@ mod bulk;
 mod completion;
 mod downloads;
 mod navigation;
+mod page_requests;
 pub(crate) mod session_media;
 use crate::{
     DesktopError,
@@ -231,6 +232,10 @@ impl Receivers {
     /// Open only the exact current trusted frontend navigation after both authorization fences.
     pub(super) fn reveal_navigation(&self) {
         self.navigation.revealed();
+    }
+    /// Take the reload the page asked for while it loaded, once it is shown.
+    pub(crate) fn take_reload_after_reveal(&self) -> bool {
+        self.navigation.take_reload_after_reveal()
     }
     pub(crate) fn begin_navigation(&self) -> Result<(), DesktopError> {
         self.navigation.begin()

@@ -145,6 +145,7 @@ sources = [
     "crates/sugarsubstitute-desktop/src/windows_main_receivers/completion.rs",
     "crates/sugarsubstitute-desktop/src/windows_main_receivers/downloads/destination.rs",
     "crates/sugarsubstitute-desktop/src/windows_main_receivers/navigation.rs",
+    "crates/sugarsubstitute-desktop/src/windows_main_receivers/page_requests.rs",
     "crates/sugarsubstitute-desktop/src/windows_present_tests.rs",
     "crates/sugarsubstitute-desktop/src/windows_scroll/paint.rs",
     "crates/sugarsubstitute-desktop/src/windows_subclass.rs",
@@ -152,7 +153,7 @@ sources = [
     "crates/sugarsubstitute-desktop/src/windows_text/field_tests.rs",
     "crates/sugarsubstitute-desktop/src/windows_text/renderer.rs",
 ]
-source_sha256 = "sha256:674fef0b63802d04a5eb9ddaa2e200fb5288ad6092fe3f697c7e77b291d927f1"
+source_sha256 = "sha256:8181a6425c717499bc645cee8aca04fd7ef573614b8ce07aa9ff14d6eaf98022"
 
 [[boundaries]]
 owner = "sugarsubstitute-image-gpu"
