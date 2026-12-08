@@ -45,7 +45,7 @@ impl MainActor {
 
     /// Whether this lifetime's WebView2 browser process exited. Its document scripts, bindings
     /// and event subscriptions ended with it, and no WebView2 call can settle them any more.
-    fn browser_exited(&self) -> bool {
+    pub(super) fn browser_exited(&self) -> bool {
         self.events.as_ref().is_some_and(|events| events.browser_exited())
     }
 
@@ -69,21 +69,22 @@ impl MainActor {
             }
             return Ok(None);
         }
+        let browser_ended = self.browser_exited();
         // Never release an owner while one of its callbacks is still on this thread's stack.
-        let browser_exited = self.browser_exited()
-            && !self.events.as_ref().is_some_and(|events| events.in_callback());
+        let release_without_removal =
+            browser_ended && !self.events.as_ref().is_some_and(|events| events.in_callback());
         if let Some(session) = &mut self.session {
             if let Some(observation) = session.step()? {
                 return Ok(Some(observation));
             }
-            if browser_exited || session.retire_step()? {
+            if release_without_removal || session.retire_step()? {
                 self.session = None;
                 self.retired_owner("session");
             }
             return Ok(None);
         }
         if let Some(bridge) = &mut self.panel_bridge {
-            if browser_exited || bridge.retire_step()? {
+            if release_without_removal || bridge.retire_step()? {
                 self.panel_bridge = None;
                 self.retired_owner("panel_bridge");
             }
@@ -96,7 +97,7 @@ impl MainActor {
             return Ok(None);
         }
         if let Some(receivers) = &mut self.receivers {
-            if browser_exited || receivers.retire_step()? {
+            if release_without_removal || receivers.retire_step()? {
                 self.receivers = None;
                 self.retired_owner("receivers");
             }
@@ -124,7 +125,7 @@ impl MainActor {
         }
         #[cfg(feature = "native-composition")]
         if let Some(composition) = &mut self.composition {
-            if composition.retire_step()? {
+            if composition.retire_step(browser_ended)? {
                 self.composition = None;
                 self.retired_owner("composition");
             }

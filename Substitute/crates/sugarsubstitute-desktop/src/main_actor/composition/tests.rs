@@ -50,6 +50,26 @@ fn retirement_preserves_failed_mutations_and_commits_after_both_detachments() {
     );
 }
 
+#[test]
+fn an_ended_browser_is_never_detached_but_its_tree_still_detaches_and_commits() {
+    let mut ledger =
+        Ledger { browser_bound: true, tree_bound: true, dirty: false, committed: false };
+    ledger.settle_ended_browser();
+    let mut actions = Vec::new();
+    let mut step = || {
+        ledger.step(|action| {
+            actions.push(action);
+            Ok::<_, &str>(())
+        })
+    };
+    assert_eq!([step(), step(), step()], [Ok(false), Ok(false), Ok(true)]);
+    assert_eq!(actions, [Retire::DetachTree, Retire::Commit]);
+    assert!(ledger.committed, "the tree's removal reached the compositor");
+    // Settling again after the detachments changes nothing.
+    ledger.settle_ended_browser();
+    assert_eq!(ledger.next(), Retire::Release);
+}
+
 struct Released(Arc<AtomicU64>);
 
 impl MemoryRelease for Released {
@@ -84,7 +104,7 @@ fn qualify_device_failure() -> TestResult {
     assert!(failure.to_string().contains("create_composition_device"), "{failure}");
     assert!(!composition.surface_ready());
     assert!(composition.device.is_none() && composition.target.is_none());
-    assert!(composition.retire_step()?, "a failed device has no tree to detach");
+    assert!(composition.retire_step(false)?, "a failed device has no tree to detach");
     assert!(composition.window.is_none() && composition.claim.is_none());
     drop(composition);
     drop(lease);
@@ -134,7 +154,7 @@ fn qualify_browser_bind_failure() -> TestResult {
             .map_err(|cause| cause as Box<dyn std::error::Error>)?;
     let mut retired = false;
     for _ in 0..16 {
-        if composition.retire_step()? {
+        if composition.retire_step(false)? {
             retired = true;
             break;
         }

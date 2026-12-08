@@ -60,8 +60,11 @@ impl MainActor {
                 }
             }
             HostingSelection::Retiring => {
-                let retired =
-                    self.composition.as_mut().map_or(Ok(true), Composition::retire_step)?;
+                let browser_ended = self.browser_exited();
+                let retired = self
+                    .composition
+                    .as_mut()
+                    .map_or(Ok(true), |composition| composition.retire_step(browser_ended))?;
                 if retired {
                     self.composition = None;
                     self.hosting.partial_retired()?;
@@ -107,8 +110,9 @@ impl MainActor {
     pub(in crate::main_actor) fn retire_composition_browser(
         &mut self,
     ) -> Result<bool, DesktopError> {
+        let browser_ended = self.browser_exited();
         if let Some(composition) = &mut self.composition {
-            if composition.retire_step()? {
+            if composition.retire_step(browser_ended)? {
                 self.composition = None;
             }
             return Ok(false);

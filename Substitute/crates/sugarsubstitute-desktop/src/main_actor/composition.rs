@@ -129,6 +129,15 @@ impl Ledger {
         }
     }
 
+    /// The browser process exited and its visual target ended with it, so nothing is left to
+    /// detach from the browser; the tree still commits the change.
+    fn settle_ended_browser(&mut self) {
+        if self.browser_bound {
+            self.browser_bound = false;
+            self.dirty = true;
+        }
+    }
+
     /// Advance only after the exact native effect succeeds; failed effects remain retryable.
     fn step<E>(&mut self, effect: impl FnOnce(Retire) -> Result<(), E>) -> Result<bool, E> {
         let action = self.next();
@@ -315,7 +324,9 @@ impl Composition {
     }
 
     /// Detach the browser and target, commit removal, then release on the creating apartment.
-    pub(super) fn retire_step(&mut self) -> Result<bool, DesktopError> {
+    /// Once `browser_ended`, WebView2 refuses the browser detachment (ERROR_INVALID_STATE)
+    /// because the visual target left with the browser process, so it is settled without the call.
+    pub(super) fn retire_step(&mut self, browser_ended: bool) -> Result<bool, DesktopError> {
         if self.retired {
             return Ok(true);
         }
@@ -331,6 +342,9 @@ impl Composition {
             if canvas.has_retirements() {
                 return Ok(false);
             }
+        }
+        if browser_ended {
+            self.ledger.settle_ended_browser();
         }
         let controller = &self.composition;
         let target = &self.target;
