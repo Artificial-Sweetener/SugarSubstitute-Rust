@@ -20,49 +20,77 @@ impl PrivateProfileObserver {
   /// Observe the exact private profile's collection while retaining its environment.
   pub(super) fn install(environment: &ICoreWebView2Environment) -> Result<Self> {
     let state = Rc::new(Observation {
-      environment: environment.cast()?, token: Cell::new(None),
-      expected: Cell::new(None), exited: Cell::new(None),
+      environment: environment.cast()?,
+      token: Cell::new(None),
+      expected: Cell::new(None),
+      exited: Cell::new(None),
     });
     let observer = Rc::downgrade(&state);
     let callback = BrowserProcessExitedEventHandler::create(Box::new(move |_, arguments| {
       if let (Some(state), Some(arguments)) = (observer.upgrade(), arguments) {
         let mut process = 0;
         // The callback's event args are retained by WebView2 for the duration of this call.
-        unsafe { arguments.BrowserProcessId(&mut process)?; }
-        if process != 0 { state.exited.set(Some(process)); }
+        unsafe {
+          arguments.BrowserProcessId(&mut process)?;
+        }
+        if process != 0 {
+          state.exited.set(Some(process));
+        }
       }
       Ok(())
     }));
     let mut token = 0;
-    unsafe { state.environment.add_BrowserProcessExited(&callback, &mut token)?; }
+    unsafe {
+      state
+        .environment
+        .add_BrowserProcessExited(&callback, &mut token)?;
+    }
     state.token.set(Some(token));
     Ok(Self { state })
   }
   /// Match the actual controller output, including an output delivered during cancellation.
   pub(super) fn controller(&self, controller: &ICoreWebView2Controller) -> Result<()> {
     let mut process = 0;
-    unsafe { controller.CoreWebView2()?.BrowserProcessId(&mut process)?; }
-    if process == 0 { return Err(owned_config::invalid("private browser process identity absent")); }
+    unsafe {
+      controller.CoreWebView2()?.BrowserProcessId(&mut process)?;
+    }
+    if process == 0 {
+      return Err(owned_config::invalid(
+        "private browser process identity absent",
+      ));
+    }
     self.state.expected.set(Some(process));
     Ok(())
   }
   /// Whether an actual controller supplied the browser identity needed to match native exit.
-  pub fn has_controller_identity(&self) -> bool { self.state.expected.get().is_some() }
+  pub fn has_controller_identity(&self) -> bool {
+    self.state.expected.get().is_some()
+  }
   /// True only after the native collection-exit event matches this actual controller's browser.
   /// Call after checked retirement released all views and controllers, on the same UI thread.
   pub fn released(&self) -> bool {
-    self.state.expected.get().is_some_and(|process| self.state.exited.get() == Some(process))
+    self
+      .state
+      .expected
+      .get()
+      .is_some_and(|process| self.state.exited.get() == Some(process))
   }
   /// Remove the actual event registration after retirement or a bounded unproven observation.
   /// Return the release fact before relinquishing the environment. False preserves the cache pin.
   pub fn finish(&mut self) -> Result<bool> {
     let released = self.released();
     if let Some(token) = self.state.token.get() {
-      unsafe { self.state.environment.remove_BrowserProcessExited(token)?; }
+      unsafe {
+        self.state.environment.remove_BrowserProcessExited(token)?;
+      }
       self.state.token.set(None);
     }
     Ok(released)
   }
   /// Retain the same observation through late native controller completion.
-  pub(super) fn retained(&self) -> Self { Self { state: self.state.clone() } }
+  pub(super) fn retained(&self) -> Self {
+    Self {
+      state: self.state.clone(),
+    }
+  }
 }

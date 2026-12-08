@@ -110,7 +110,9 @@ fn reviewed_arguments(arguments: &str, exclusive: bool) -> bool {
       })
   };
   match arguments.split_once(' ') {
-    None => arguments.is_empty() || (exclusive && arguments == CACHE_LIMIT) || debugging_port(arguments),
+    None => {
+      arguments.is_empty() || (exclusive && arguments == CACHE_LIMIT) || debugging_port(arguments)
+    }
     Some((first, second)) => exclusive && first == CACHE_LIMIT && debugging_port(second),
   }
 }
@@ -148,7 +150,9 @@ fn validate(
     || !platform
       .additional_browser_args
       .as_deref()
-      .is_some_and(|arguments| reviewed_arguments(arguments, platform.exclusive_user_data_folder_access))
+      .is_some_and(|arguments| {
+        reviewed_arguments(arguments, platform.exclusive_user_data_folder_access)
+      })
   {
     return Err(invalid("unsupported owned webview configuration"));
   }

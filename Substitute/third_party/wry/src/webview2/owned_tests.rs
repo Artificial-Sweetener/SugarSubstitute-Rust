@@ -84,7 +84,11 @@ fn composition_failed_or_late_output_requires_resolution_before_close() {
     construction_composition::adopt(
       &mut slot,
       Some(Resource(released.clone())),
-      if failed { Err(windows::core::Error::from(E_ACCESSDENIED)) } else { Ok(()) },
+      if failed {
+        Err(windows::core::Error::from(E_ACCESSDENIED))
+      } else {
+        Ok(())
+      },
       &mut ledger,
       &mut cause,
     );
@@ -111,18 +115,31 @@ fn composition_resolution_failure_keeps_the_cleanup_obligation() -> Result<()> {
   assert!(retirement::step_with(&shared, |action| {
     assert_eq!(action, RetireAction::ResolveComposition);
     Err(failed())
-  }).is_err());
-  assert_eq!(shared.native.borrow().ledger.action(false), RetireAction::ResolveComposition);
+  })
+  .is_err());
+  assert_eq!(
+    shared.native.borrow().ledger.action(false),
+    RetireAction::ResolveComposition
+  );
   assert!(!shared.native.borrow().ledger.retired);
   retirement::step_with(&shared, |action| {
     assert_eq!(action, RetireAction::ResolveComposition);
     Ok(())
   })?;
-  assert_eq!(shared.native.borrow().ledger.action(false), RetireAction::DetachComposition);
+  assert_eq!(
+    shared.native.borrow().ledger.action(false),
+    RetireAction::DetachComposition
+  );
   assert!(retirement::step_with(&shared, |_| Err(failed())).is_err());
-  assert_eq!(shared.native.borrow().ledger.action(false), RetireAction::DetachComposition);
+  assert_eq!(
+    shared.native.borrow().ledger.action(false),
+    RetireAction::DetachComposition
+  );
   retirement::step_with(&shared, |_| Ok(()))?;
-  assert_eq!(shared.native.borrow().ledger.action(false), RetireAction::Close);
+  assert_eq!(
+    shared.native.borrow().ledger.action(false),
+    RetireAction::Close
+  );
   retirement::step_with(&shared, |_| Ok(()))?;
   assert!(retirement::step_with(&shared, |_| Ok(()))?);
   Ok(())
@@ -260,19 +277,28 @@ fn owned_closed_state_is_still_a_failure_while_the_browser_lives_or_for_window_e
   // A live browser's refusal keeps the slot.
   let shared = outstanding_shared();
   assert!(retirement::step_with(&shared, |_| Err(closed_state())).is_err());
-  assert_eq!(shared.native.borrow().ledger.action(false), RetireAction::RemoveClose);
+  assert_eq!(
+    shared.native.borrow().ledger.action(false),
+    RetireAction::RemoveClose
+  );
   // After the exit, a window effect's refusal still keeps its slot.
   shared.browser_exited.set(true);
   while shared.native.borrow().ledger.action(false) != RetireAction::RemoveParent {
     retirement::step_with(&shared, |_| Ok(()))?;
   }
   assert!(retirement::step_with(&shared, |_| Err(closed_state())).is_err());
-  assert_eq!(shared.native.borrow().ledger.action(false), RetireAction::RemoveParent);
+  assert_eq!(
+    shared.native.borrow().ledger.action(false),
+    RetireAction::RemoveParent
+  );
   // Another failure from a WebView2 call keeps its slot too.
   let other = outstanding_shared();
   other.browser_exited.set(true);
   assert!(retirement::step_with(&other, |_| Err(failed())).is_err());
-  assert_eq!(other.native.borrow().ledger.action(false), RetireAction::RemoveClose);
+  assert_eq!(
+    other.native.borrow().ledger.action(false),
+    RetireAction::RemoveClose
+  );
   while !retirement::step_with(&shared, |_| Ok(()))? {}
   while !retirement::step_with(&other, |_| Ok(()))? {}
   Ok(())

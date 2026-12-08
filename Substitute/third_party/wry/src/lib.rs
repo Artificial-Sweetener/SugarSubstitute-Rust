@@ -396,7 +396,8 @@ pub use self::webview2::ScrollBarStyle;
 use self::webview2::*;
 #[cfg(target_os = "windows")]
 pub use webview2::{
-  ConstructionProgress, PrivateProfileObserver, UserDataFolder, WebViewBuildFailure, WebViewConstruction, WebViewRetirement,
+  ConstructionProgress, PrivateProfileObserver, UserDataFolder, WebViewBuildFailure,
+  WebViewConstruction, WebViewRetirement,
 };
 #[cfg(target_os = "windows")]
 use webview2_com::Microsoft::Web::WebView2::Win32::{

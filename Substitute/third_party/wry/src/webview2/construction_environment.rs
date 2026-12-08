@@ -138,17 +138,29 @@ impl WebViewConstruction {
   /// # Errors
   /// Rejects shared profiles, wrong construction order, duplicate observers and SDK failures.
   pub fn private_profile_observer(&mut self) -> Result<PrivateProfileObserver> {
-    let driver = self.driver.as_ref().ok_or_else(|| owned_config::invalid("construction already transferred"))?;
+    let driver = self
+      .driver
+      .as_ref()
+      .ok_or_else(|| owned_config::invalid("construction already transferred"))?;
     let shared = driver.shared.clone();
     let _call = shared.begin_call()?;
     let environment = {
       let state = shared.native.borrow();
-      if !driver.config.owned || !driver.config.platform.exclusive_user_data_folder_access
-        || state.ledger.stage != Stage::EnvironmentPrepared || state.ledger.retiring
-        || state.failure.is_some() || state.private_profile.is_some() {
-        return Err(owned_config::invalid("private profile observer is not admitted"));
+      if !driver.config.owned
+        || !driver.config.platform.exclusive_user_data_folder_access
+        || state.ledger.stage != Stage::EnvironmentPrepared
+        || state.ledger.retiring
+        || state.failure.is_some()
+        || state.private_profile.is_some()
+      {
+        return Err(owned_config::invalid(
+          "private profile observer is not admitted",
+        ));
       }
-      state.env.clone().ok_or_else(|| owned_config::invalid("private environment absent"))?
+      state
+        .env
+        .clone()
+        .ok_or_else(|| owned_config::invalid("private environment absent"))?
     };
     let observer = PrivateProfileObserver::install(&environment)?;
     shared.native.borrow_mut().private_profile = Some(observer.retained());

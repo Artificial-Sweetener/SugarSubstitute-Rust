@@ -140,9 +140,16 @@ pub(super) fn advance(driver: &mut Driver) -> Result<ConstructionProgress> {
               true,
             );
           });
-          let observer = callback_owner.native.borrow().private_profile.as_ref().map(PrivateProfileObserver::retained);
+          let observer = callback_owner
+            .native
+            .borrow()
+            .private_profile
+            .as_ref()
+            .map(PrivateProfileObserver::retained);
           if let (Some(observer), Some(actual)) = (observer, actual) {
-            if let Err(cause) = observer.controller(&actual) { callback_owner.fail(cause); }
+            if let Err(cause) = observer.controller(&actual) {
+              callback_owner.fail(cause);
+            }
           }
           Ok(())
         },
@@ -162,7 +169,12 @@ pub(super) fn advance(driver: &mut Driver) -> Result<ConstructionProgress> {
       if shared.native.borrow().ledger.retiring {
         return Ok(ConstructionProgress::Pending);
       }
-      let observer = shared.native.borrow().private_profile.as_ref().map(PrivateProfileObserver::retained);
+      let observer = shared
+        .native
+        .borrow()
+        .private_profile
+        .as_ref()
+        .map(PrivateProfileObserver::retained);
       if let Some(observer) = observer {
         observer.controller(&controller)?;
       }
