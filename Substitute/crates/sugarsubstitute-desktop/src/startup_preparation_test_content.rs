@@ -146,6 +146,9 @@ impl StartupWindowContent for Content {
     fn launch_id(&self) -> LaunchId {
         self.launch
     }
+    fn awaits_splash(&self) -> bool {
+        false
+    }
     fn main_identity(&self) -> Option<crate::MainIdentity> {
         sugarsubstitute_contracts::execution::Generation::new(1).ok().map(|navigation| {
             crate::MainIdentity { run: self.run, launch: self.launch, navigation }

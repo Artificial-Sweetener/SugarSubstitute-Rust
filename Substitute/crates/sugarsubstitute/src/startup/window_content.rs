@@ -214,6 +214,12 @@ impl<B: StartupBackend> StartupWindowContent for StartupHost<B> {
     fn launch_id(&self) -> sugarsubstitute_contracts::startup::LaunchId {
         self.startup.as_ref().map_or(self.policy.launch(), |startup| startup.session().launch())
     }
+    fn awaits_splash(&self) -> bool {
+        self.startup.as_ref().is_some_and(|startup| {
+            startup.session().phase()
+                == sugarsubstitute_application::startup::StartupPhase::SplashFirstFrame
+        })
+    }
     fn main_identity(&self) -> Option<sugarsubstitute_contracts::startup::MainIdentity> {
         self.startup.as_ref().map(|startup| self.policy.identity(startup.session()))
     }

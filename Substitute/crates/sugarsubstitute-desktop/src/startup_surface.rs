@@ -13,7 +13,7 @@ use crate::{
 use std::{rc::Rc, time::Instant};
 use tao::{
     dpi::LogicalSize,
-    event_loop::EventLoop,
+    event_loop::{EventLoopProxy, EventLoopWindowTarget},
     platform::windows::WindowExtWindows,
     window::{Theme, Window, WindowBuilder},
 };
@@ -66,12 +66,13 @@ impl Splash {
     pub(super) fn initialize(
         &mut self,
         options: &DesktopOptions,
-        event_loop: &EventLoop<NativeAction>,
+        target: &EventLoopWindowTarget<NativeAction>,
+        proxy: EventLoopProxy<NativeAction>,
         content: &impl crate::StartupWindowContent,
         timings: Option<crate::timing::TimingObserver>,
     ) -> Result<(), DesktopError> {
         let mut port =
-            SplashPort { options, event_loop, controls: content.accessible_controls(), timings };
+            SplashPort { options, target, proxy, controls: content.accessible_controls(), timings };
         let result = self.initialization.initialize(
             &mut self.window,
             &mut self.presenter,
@@ -83,6 +84,29 @@ impl Splash {
             .as_ref()
             .map_or(crate::NativeMaterial::ThemedFallback, Presenter::material);
         result
+    }
+    /// Replace this retired splash with a fresh one for a start tried again after the window was
+    /// shown, so that start shows its progress and failures like the first. The session's
+    /// content pump carries over; startup timings belong to the first splash alone, whose
+    /// receipt is returned.
+    pub(super) fn reopen(
+        &mut self,
+        options: &DesktopOptions,
+        target: &EventLoopWindowTarget<NativeAction>,
+        proxy: EventLoopProxy<NativeAction>,
+        content: &impl crate::StartupWindowContent,
+    ) -> Result<Option<DesktopReceipt>, DesktopError> {
+        if !self.retired {
+            return Err(DesktopError::message("reopen_startup_splash", "splash has not retired"));
+        }
+        let mut fresh = Self::new(options, content, Instant::now(), None);
+        std::mem::swap(&mut fresh.state, &mut self.state);
+        let mut retired = std::mem::replace(self, fresh);
+        self.state.dirty();
+        let receipt = retired.receipt.take();
+        drop(retired);
+        self.initialize(options, target, proxy, content, None)?;
+        Ok(receipt)
     }
     /// Bind a retry to fresh pixels; an exposed prior-launch frame cannot submit this launch.
     pub(super) fn bind_launch(&mut self, launch: sugarsubstitute_contracts::startup::LaunchId) {
@@ -164,7 +188,8 @@ impl Splash {
 /// Borrow native inputs without owning or hiding any partial returned resource.
 struct SplashPort<'a> {
     options: &'a DesktopOptions,
-    event_loop: &'a EventLoop<NativeAction>,
+    target: &'a EventLoopWindowTarget<NativeAction>,
+    proxy: EventLoopProxy<NativeAction>,
     controls: &'a [crate::AccessibleControl],
     timings: Option<crate::timing::TimingObserver>,
 }
@@ -185,7 +210,7 @@ impl SurfacePort for SplashPort<'_> {
                 .with_transparent(true)
                 .with_theme(Some(if self.options.dark { Theme::Dark } else { Theme::Light }))
                 .with_visible(false)
-                .build(self.event_loop)
+                .build(self.target)
                 .map_err(|cause| DesktopError::new("create_startup_splash", cause))?,
         ))
     }
@@ -201,7 +226,7 @@ impl SurfacePort for SplashPort<'_> {
     fn controls(&mut self, window: &Self::Window) -> Result<Controls, DesktopError> {
         Controls::new(
             window.clone(),
-            self.event_loop.create_proxy(),
+            self.proxy.clone(),
             &crate::windows_controls::Specification::buttons(self.controls),
             PaintMode::PreparedPixels,
             self.timings.clone(),

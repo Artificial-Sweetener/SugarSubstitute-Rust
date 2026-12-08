@@ -26,7 +26,7 @@ use tao::{
 };
 
 pub(super) struct Context<'a> {
-    pub(super) title: &'a str,
+    pub(super) options: &'a DesktopOptions,
     pub(super) timings: Option<&'a crate::timing::TimingObserver>,
     pub(super) limit: Option<Instant>,
 }
@@ -70,6 +70,19 @@ pub(super) fn dispatch(
     session.activity.bind(content.run_key())?;
     if context.limit.is_some_and(|deadline| Instant::now() >= deadline) {
         session.close(content);
+    }
+    if session.splash.retired
+        && session.splash_retirement_reported
+        && !session.closing
+        && content.awaits_splash()
+    {
+        let receipt = session.splash.reopen(context.options, target, proxy.clone(), &*content)?;
+        if session.first_splash_receipt.is_none() {
+            session.first_splash_receipt = receipt;
+        }
+        session.splash_retirement_reported = false;
+        tracing::info!(operation = "startup_splash_reopened", launch = ?content.launch_id(),
+            "A start tried again after the window was shown has its splash again");
     }
     session.splash.bind_launch(content.launch_id());
     activity(session, content)?;
@@ -232,7 +245,7 @@ pub(super) fn dispatch(
             #[cfg(not(all(windows, feature = "native-composition")))]
             let composition_registered = true;
             if composition_registered {
-                progress_main(session, content, target, proxy.clone(), context.title)?;
+                progress_main(session, content, target, proxy.clone(), &context.options.title)?;
             }
             #[cfg(feature = "native-composition")]
             if !session.closing && composition_registered {
@@ -283,7 +296,7 @@ pub(super) fn dispatch(
                     DesktopStartupObservation::SplashRetired(session.splash.launch),
                 )?;
             }
-            updates::turn(session, content, target, proxy.clone(), context.title)?;
+            updates::turn(session, content, target, proxy.clone(), &context.options.title)?;
             file_choice::turn(session, content, &proxy)?;
             commands::drain(session, content, proxy)?;
         }

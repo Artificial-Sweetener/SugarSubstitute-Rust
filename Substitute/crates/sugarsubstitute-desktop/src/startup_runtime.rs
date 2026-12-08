@@ -58,6 +58,8 @@ struct Session {
     started: Instant,
     drain: NonZeroUsize,
     splash_retirement_reported: bool,
+    /// The first splash's receipt, kept once a retried start reopened the splash.
+    first_splash_receipt: Option<crate::DesktopReceipt>,
     main_failures_reported: bool,
     navigations: u64,
     main_material: Option<crate::NativeMaterial>,
@@ -218,6 +220,7 @@ pub fn run_startup(
         started,
         drain,
         splash_retirement_reported: false,
+        first_splash_receipt: None,
         main_failures_reported: false,
         navigations: 0,
         main_material: None,
@@ -226,13 +229,18 @@ pub fn run_startup(
     if let Err(cause) = events::system_accent(&mut session, &mut content) {
         session.fail(&mut content, cause);
     }
-    if let Err(cause) = session.splash.initialize(&options, &event_loop, &content, timings.clone())
-    {
+    if let Err(cause) = session.splash.initialize(
+        &options,
+        &event_loop,
+        event_loop.create_proxy(),
+        &content,
+        timings.clone(),
+    ) {
         session.fail(&mut content, cause);
     }
     let mut animation_period = crate::windows_animation_period::WindowsAnimationPeriod::new();
     let proxy = event_loop.create_proxy();
-    let context = events::Context { title: &options.title, timings: timings.as_ref(), limit };
+    let context = events::Context { options: &options, timings: timings.as_ref(), limit };
     let mut custody = custody::LoopCustody::new();
     let teardown = loop {
         let exit_code = event_loop.run_return(|event, target, control| {
@@ -300,7 +308,8 @@ pub fn run_startup(
                 session.navigations += main.navigations();
                 session.main_material = main.material();
             }
-            let splash_receipt = session.splash.receipt.take();
+            let splash_receipt =
+                session.first_splash_receipt.take().or_else(|| session.splash.receipt.take());
             let Session { splash, failure, main_material, navigations, .. } = session;
             drop(splash);
             drop(event_loop);

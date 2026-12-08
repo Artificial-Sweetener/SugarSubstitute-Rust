@@ -737,6 +737,9 @@ pub trait StartupWindowContent: WindowContent {
     /// Return the current launch from the authoritative application startup session.
     /// Frame and navigation generations cannot substitute for this identity.
     fn launch_id(&self) -> LaunchId;
+    /// Whether the current launch waits for a splash frame before any connection work: a first
+    /// start or a retried one, never a frontend reload, which keeps its own frame on screen.
+    fn awaits_splash(&self) -> bool;
     /// Exact current identity from authoritative application lifecycle state, absent
     /// until that state exists. Render/presentation identity grants no native admission.
     fn main_identity(&self) -> Option<MainIdentity>;

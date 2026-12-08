@@ -192,7 +192,7 @@ rationale = "Native boundary: Present bounded final Root failure details after i
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_surface.rs"
-source_sha256 = "sha256:a7668005739c2caf0652b2226f5baf4c118c70e73d83cfb33eff0b43b3d52949"
+source_sha256 = "sha256:b132057ffe4128124185832c06b5e4c353f9d71fedb1ae77efccfb01f94778e5"
 kind = "native"
 rationale = "Native boundary: Own accepted splash presentation independently of backend and main lifetimes.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -426,15 +426,21 @@ rationale = "Validate existing control labels for emptiness/NUL and unique ident
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/host_contract.rs"
-source_sha256 = "sha256:33973a5112d0e7353891996f2dbce04b2ac8db783d12241b3038428216c0d20a"
+source_sha256 = "sha256:b827a48ee640240dd5fcdcc4cd89cab693f48e8c17333dd1b9548c57c2c4f33a"
 kind = "native"
 rationale = "Main caption/recovery contracts borrow localized labels from the host. They define presentation data and no catalog or fallback policy."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_runtime.rs"
-source_sha256 = "sha256:15a208e839d18b2edb8df704a3367aad910ae1f5a831b9a17e491bef2450e847"
+source_sha256 = "sha256:abe2b7a9fb8f65da1506cad6077082a8a227a9ac2e4e20783333ad3b28c6ea87"
 kind = "native"
 rationale = "The native startup session retains DesktopOptions from the host and passes them to the owned splash surface; it does not create product copy."
+
+[[records]]
+path = "crates/sugarsubstitute-desktop/src/startup_events.rs"
+source_sha256 = "sha256:f0e2efb3e6fa057c57d77cbb533b20c6a58c1906511e0f6ab5ac0fc8d4dcbcf7"
+kind = "native"
+rationale = "Event dispatch hands the host's DesktopOptions to the splash it reopens for a retried start and passes the host title on to the main window and update owners; it does not create product copy."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/windows_controls_state.rs"
@@ -468,7 +474,7 @@ rationale = "Dedicated behavioral fixtures exercise supplied accessible-control 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_preparation_test_content.rs"
-source_sha256 = "sha256:25500196b95551ef729483f92727ef41c96f0ff35d0f2f0788bfeacf8164192e"
+source_sha256 = "sha256:6f3a743a02642f5efd6921c1800468bc1d4f32d29eb6be24c7417f352ea6cbaa"
 kind = "fixture"
 rationale = "Dedicated behavioral fixtures exercise supplied accessible-control snapshots or Unicode glyph shaping. Their technical example text does not provide a production catalog."
 
