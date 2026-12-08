@@ -8096,6 +8096,19 @@
         "a11413f483ed954b8fd262eb",
         "cfbe97bfcda275eb1cefba29"
       ]
+    },
+    {
+      "kind": "presentation",
+      "reason": "Whether a SugarPrompt editor (CodeMirror rows and its reorder chips) is mounted when the native whole-node sharing scenario samples the page differs from run to run on the control: run 47975581662 sampled none, run 47989776179 sampled one, with the same SugarCubes code. The candidates sampled none in both runs. The prompt editor and reorder contracts passed on every host in both runs, so the record holds each selector and browser, not its lists.",
+      "values": "vary",
+      "fingerprints": [
+        "019e9151a0b81970f3a50940",
+        "54be4441614b81d4821fe045",
+        "5ae96d3155a8432ef717ee08",
+        "75889bbc095edab8e586dc6f",
+        "d639a5329821fcefbb28cf92",
+        "e4825fca5117b1760a578269"
+      ]
     }
   ]
 }
