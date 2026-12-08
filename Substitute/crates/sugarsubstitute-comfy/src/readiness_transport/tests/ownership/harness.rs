@@ -132,6 +132,19 @@ impl Harness {
         })
     }
     pub(super) fn spec(&mut self, deadline: u64) -> Result<JobSpec, Box<dyn std::error::Error>> {
+        self.spec_reserving(deadline, READINESS_TRANSPORT_BYTES)
+    }
+    pub(super) fn close_spec(
+        &mut self,
+        deadline: u64,
+    ) -> Result<JobSpec, Box<dyn std::error::Error>> {
+        self.spec_reserving(deadline, READINESS_CLOSE_BYTES)
+    }
+    fn spec_reserving(
+        &mut self,
+        deadline: u64,
+        reservation_bytes: u64,
+    ) -> Result<JobSpec, Box<dyn std::error::Error>> {
         let id = JobId::new(self.next)?;
         self.next += 1;
         Ok(JobSpec {
@@ -139,7 +152,7 @@ impl Harness {
             operation: Operation::Readiness,
             class: JobClass::InfrastructureLifecycle,
             deadline: Some(Moment::from_nanos(deadline)),
-            reservation_bytes: READINESS_TRANSPORT_BYTES,
+            reservation_bytes,
             replacement: None,
         })
     }
@@ -164,7 +177,7 @@ impl Harness {
         sugarsubstitute_contracts::execution::JobCompletion<(), ReadinessTransportError>,
         Box<dyn std::error::Error>,
     > {
-        let spec = self.spec(5000)?;
+        let spec = self.close_spec(5000)?;
         let mut job = self.owner.submit_close(&self.client, &self.cleanup, spec)?;
         self.wake.until(&self.client, || Ok(job.try_take_completion()))
     }

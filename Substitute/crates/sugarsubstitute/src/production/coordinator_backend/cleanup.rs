@@ -208,7 +208,7 @@ impl CoordinatorBackend {
             resources,
             Operation::Readiness,
             JobClass::InfrastructureLifecycle,
-            sugarsubstitute_comfy::readiness_transport::READINESS_TRANSPORT_BYTES,
+            sugarsubstitute_comfy::readiness_transport::READINESS_CLOSE_BYTES,
             Some(until),
         )?;
         match record.campaign.submit_cleanup(resources.client, resources.cleanup, spec) {
@@ -216,6 +216,9 @@ impl CoordinatorBackend {
             Err(sugarsubstitute_comfy::readiness_campaign::CampaignError::Rejected(
                 sugarsubstitute_comfy::readiness_campaign::CampaignRejection::WrongPhase,
             )) => Ok(()),
+            // Returned capacity wakes this owner, which submits the close again before its
+            // cleanup deadline.
+            Err(cause) if cause.awaits_capacity() => Ok(()),
             Err(cause) => Err(Box::new(cause)),
         }
     }

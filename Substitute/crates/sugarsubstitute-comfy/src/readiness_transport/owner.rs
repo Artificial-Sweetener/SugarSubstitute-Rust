@@ -132,7 +132,7 @@ impl ReadinessProbeOwner {
         scope: &Scope,
         spec: JobSpec,
     ) -> Result<JobId, AdmissionError> {
-        validate(spec)?;
+        validate(spec, READINESS_TRANSPORT_BYTES)?;
         if self.submitted {
             return Err(invalid("Readiness attempt already submitted"));
         }
@@ -146,7 +146,7 @@ impl ReadinessProbeOwner {
         scope: &Scope,
         spec: JobSpec,
     ) -> Result<JobId, AdmissionError> {
-        validate(spec)?;
+        validate(spec, READINESS_TRANSPORT_BYTES)?;
         if self.continuation_headroom.is_none()
             || self.pending.is_some()
             || self.execution != Some(scope.owner_id())
@@ -319,7 +319,7 @@ impl ReadinessProbeOwner {
         scope: &Scope,
         spec: JobSpec,
     ) -> Result<OwnedJob<(), ReadinessTransportError>, AdmissionError> {
-        validate(spec)?;
+        validate(spec, READINESS_CLOSE_BYTES)?;
         if self.pending.is_some() || self.execution != Some(scope.owner_id()) {
             return Err(invalid("Readiness pending or foreign cleanup owner"));
         }
@@ -361,13 +361,13 @@ pub(super) fn checkpoint(context: &JobContext) -> Result<(), ReadinessTransportE
     }
     Ok(())
 }
-fn validate(spec: JobSpec) -> Result<(), AdmissionError> {
+fn validate(spec: JobSpec, reservation_bytes: u64) -> Result<(), AdmissionError> {
     if spec.deadline.is_none() {
         return Err(AdmissionError::DeadlineRequired);
     }
     if spec.operation != Operation::Readiness
         || spec.class != JobClass::InfrastructureLifecycle
-        || spec.reservation_bytes != READINESS_TRANSPORT_BYTES
+        || spec.reservation_bytes != reservation_bytes
         || spec.replacement.is_some()
     {
         return Err(invalid("Invalid readiness specification"));

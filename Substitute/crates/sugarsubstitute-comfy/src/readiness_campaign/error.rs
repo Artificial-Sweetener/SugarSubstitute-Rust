@@ -60,6 +60,18 @@ impl fmt::Display for CampaignError {
     }
 }
 impl CampaignError {
+    /// Whether admission refused the work only because execution capacity is in use. The
+    /// refused work is retried when capacity returns; nothing about the campaign failed.
+    pub const fn awaits_capacity(&self) -> bool {
+        matches!(
+            self,
+            Self::Admission(
+                AdmissionError::MemorySaturated { .. }
+                    | AdmissionError::QueueSaturated { .. }
+                    | AdmissionError::CompletionSaturated
+            )
+        )
+    }
     /// The bounded reason this campaign failure gives the person waiting for the backend, when
     /// it has one. A campaign whose attempts ran out never reached a ready backend.
     pub fn lifecycle_code(

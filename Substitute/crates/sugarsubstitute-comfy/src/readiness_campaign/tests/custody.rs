@@ -2,7 +2,10 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Retire obsolete retry diagnostics only after actual current readiness succeeds.
 use super::*;
-use crate::readiness_transport::{ProbeRetryDisposition, READINESS_TRANSPORT_BYTES};
+use crate::readiness_transport::{
+    ProbeRetryDisposition, READINESS_CLOSE_BYTES, READINESS_TRANSPORT_BYTES,
+};
+use sugarsubstitute_contracts::execution::AdmissionError;
 
 #[test]
 fn actual_ready_releases_checked_closed_retry_credit_and_keeps_current_probe_credit() -> TestResult
@@ -102,4 +105,39 @@ fn terminal_retry_result_keeps_its_original_cause_but_not_its_credit_after_check
         assert_eq!(attempt.snapshot().reserved_bytes, 0);
     }
     Ok(())
+}
+
+/// A reload retires the published probe while its attempt still holds its custody, late in a
+/// long session when other work holds most of the budget. That custody funds its own close, so
+/// the close admits with less than a whole attempt free and returns every byte.
+#[test]
+fn retiring_a_ready_probe_under_pressure_needs_only_the_close_credit() -> TestResult {
+    let mut harness = Harness::new()?;
+    let current = harness.submit(Behavior::Success, Some("begin"), false, None)?;
+    current.entered()?;
+    current.release();
+    assert_eq!(harness.completion()?, CampaignStep::Ready);
+    let proof = harness.campaign.take_readiness().ok_or("Missing actual current readiness")?;
+    assert_eq!(harness.retained_bytes(), READINESS_TRANSPORT_BYTES);
+
+    let pressure = harness.hold_all_but(READINESS_CLOSE_BYTES)?;
+    let whole_attempt =
+        harness.spec_reserving(Moment::from_nanos(60_000_000_000), READINESS_TRANSPORT_BYTES)?;
+    assert!(matches!(
+        harness
+            .client
+            .submit_blocking(&harness.cleanup, whole_attempt, |_| { Ok::<_, std::io::Error>(()) }),
+        Err(AdmissionError::MemorySaturated { .. })
+    ));
+
+    let shutdown = ShutdownBudget::new(harness.now())?;
+    harness.campaign.cancel(shutdown);
+    harness.submit_close(shutdown.settle_until)?;
+    assert_eq!(harness.completion()?, CampaignStep::Failed);
+    assert!(harness.campaign.settled());
+    assert_eq!(harness.retained_bytes(), 0);
+    assert!(proof.validate_current().is_err());
+    drop(proof);
+    drop(pressure);
+    harness.finish()
 }

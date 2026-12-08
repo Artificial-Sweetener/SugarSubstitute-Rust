@@ -175,7 +175,7 @@ fn rejected_finite_cleanup_preserves_native_custody_and_memory_until_admitted_cl
     )?;
     rejected.cancel();
     let before = harness.retained();
-    let spec = harness.spec(5000)?;
+    let spec = harness.close_spec(5000)?;
     assert!(harness.owner.submit_close(&harness.client, &rejected, spec).is_err());
     assert_eq!(harness.retained(), before);
     assert_eq!(harness.attempt.snapshot().reserved_bytes, READINESS_TRANSPORT_BYTES);
@@ -209,18 +209,34 @@ fn pending_attempt_and_missing_deadline_reject_cleanup_before_any_external_close
     let mut harness = Harness::new(0, false, true, false)?;
     harness.submit()?;
     harness.boundary.entered()?;
-    let spec = harness.spec(5000)?;
+    let spec = harness.close_spec(5000)?;
     assert!(harness.owner.submit_close(&harness.client, &harness.cleanup, spec).is_err());
     harness.owner.pending.as_ref().ok_or("Missing attempt")?.cancel();
     harness.boundary.release();
     harness.terminal()?;
     assert!(harness.owner.take_readiness().is_err());
-    let mut spec = harness.spec(5000)?;
+    let mut spec = harness.close_spec(5000)?;
     spec.deadline = None;
     assert!(matches!(
         harness.owner.submit_close(&harness.client, &harness.cleanup, spec),
         Err(AdmissionError::DeadlineRequired)
     ));
     assert!(lock(&harness.boundary.closed).is_empty());
+    harness.finish()
+}
+
+/// Closing funds itself from the attempt's retained custody: the close admits only the fixed
+/// close credit, never a second whole attempt.
+#[test]
+fn close_admits_only_the_fixed_close_credit() -> TestResult {
+    let mut harness = Harness::new(3, false, false, false)?;
+    harness.submit()?;
+    harness.terminal()?;
+    assert!(harness.owner.take_readiness().is_err());
+    let whole_attempt = harness.spec(5000)?;
+    assert!(harness.owner.submit_close(&harness.client, &harness.cleanup, whole_attempt).is_err());
+    assert!(lock(&harness.boundary.closed).is_empty());
+    assert!(matches!(harness.cleanup()?.outcome, JobOutcome::Success(())));
+    assert_eq!(harness.attempt.snapshot().reserved_bytes, 0);
     harness.finish()
 }

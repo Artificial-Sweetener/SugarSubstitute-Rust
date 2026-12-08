@@ -3,7 +3,7 @@
 //! Drive actual source/probe/cleanup lifetimes through one deterministic execution owner.
 use super::*;
 use crate::readiness_transport::{
-    READINESS_TRANSPORT_BYTES,
+    READINESS_CLOSE_BYTES, READINESS_TRANSPORT_BYTES,
     campaign_fixture::{Behavior, FixtureHttp},
 };
 use std::{
@@ -141,6 +141,9 @@ impl Harness {
         self.clock.store(nanos, Ordering::Release);
     }
     pub(super) fn spec(&mut self, until: Moment) -> TestResult<JobSpec> {
+        self.spec_reserving(until, READINESS_TRANSPORT_BYTES)
+    }
+    pub(super) fn spec_reserving(&mut self, until: Moment, bytes: u64) -> TestResult<JobSpec> {
         let id = JobId::new(self.next_job)?;
         self.next_job += 1;
         Ok(JobSpec {
@@ -148,9 +151,24 @@ impl Harness {
             operation: Operation::Readiness,
             class: JobClass::InfrastructureLifecycle,
             deadline: Some(until),
-            reservation_bytes: READINESS_TRANSPORT_BYTES,
+            reservation_bytes: bytes,
             replacement: None,
         })
+    }
+    /// Hold every byte of the budget but `remaining`, the way other work fills it late in a long
+    /// session, until the returned custody is dropped. Only the source lease and one attempt may
+    /// be held when this is called.
+    pub(super) fn hold_all_but(&mut self, remaining: u64) -> TestResult<Box<dyn std::any::Any>> {
+        let held = self.executor.limits().memory_bytes
+            - FRONTEND_SOURCE_BYTES
+            - READINESS_TRANSPORT_BYTES
+            - remaining;
+        let spec = self.spec_reserving(Moment::from_nanos(60_000_000_000), held)?;
+        let mut job = self
+            .client
+            .submit_blocking(&self.cleanup, spec, move |context| context.memory().claim(held))?;
+        let completion = self.wake.until(&self.client, |_| Ok(job.try_take_completion()))?;
+        Ok(Box::new((job, completion)))
     }
     pub(super) fn submit(
         &mut self,
@@ -199,7 +217,7 @@ impl Harness {
         })
     }
     pub(super) fn submit_close(&mut self, until: Moment) -> TestResult<JobId> {
-        let spec = self.spec(until)?;
+        let spec = self.spec_reserving(until, READINESS_CLOSE_BYTES)?;
         Ok(self.campaign.submit_cleanup(&self.client, &self.cleanup, spec)?)
     }
     /// Admit the next real <=2sec job against the original retained campaign owner.

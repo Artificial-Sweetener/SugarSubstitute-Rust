@@ -11,7 +11,7 @@ use sugarsubstitute_application::startup::{
 };
 use sugarsubstitute_comfy::{
     readiness_campaign::{CampaignStep, ReadinessCampaign},
-    readiness_transport::{READINESS_TRANSPORT_BYTES, VerifiedReadiness},
+    readiness_transport::{READINESS_CLOSE_BYTES, READINESS_TRANSPORT_BYTES, VerifiedReadiness},
 };
 use sugarsubstitute_contracts::lifecycle::BackendTarget;
 use sugarsubstitute_contracts::{
@@ -143,7 +143,7 @@ impl FrontendRefresh {
         if !self.campaign.settled() {
             let spec = Self::spec(
                 resources.execution,
-                READINESS_TRANSPORT_BYTES,
+                READINESS_CLOSE_BYTES,
                 self.campaign.cleanup_deadline(now)?,
             )?;
             match self.campaign.submit_cleanup(
@@ -155,6 +155,9 @@ impl FrontendRefresh {
                 Err(sugarsubstitute_comfy::readiness_campaign::CampaignError::Rejected(
                     sugarsubstitute_comfy::readiness_campaign::CampaignRejection::WrongPhase,
                 )) => (),
+                // Returned capacity wakes this owner, which submits the close again before the
+                // shutdown deadline.
+                Err(cause) if cause.awaits_capacity() => (),
                 Err(cause) => return Err(cause.into()),
             }
         }

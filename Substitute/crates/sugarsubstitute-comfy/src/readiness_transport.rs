@@ -19,5 +19,9 @@ pub use types::{
 };
 /// Peak admitted attempt storage, including bounded response parsing, native and TCP-query scratch.
 pub const READINESS_TRANSPORT_BYTES: u64 = 16 * 1024 * 1024;
+/// Additional admission for closing an attempt's custody. The attempt's body, TCP workspace and
+/// identity handle keep their own charge until the close releases them, so retiring a probe never
+/// needs more than it is about to return.
+pub const READINESS_CLOSE_BYTES: u64 = 4096;
 #[cfg(test)]
 pub(crate) mod campaign_fixture;
