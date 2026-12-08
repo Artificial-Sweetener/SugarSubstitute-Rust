@@ -45,7 +45,6 @@ fn failed_hresult_preserves_its_actual_identifier_for_checked_removal() -> Resul
     unsafe { callback.Invoke(E_FAIL, &HSTRING::from("partial-native-script")) }?;
     assert!(registration.observe().is_err());
     assert_eq!(registration.script.as_deref(), Some("partial-native-script"));
-    assert!(!registration.uncertain);
     assert!(!registration.pending());
     Ok(())
 }
@@ -59,5 +58,49 @@ fn duplicate_callback_cannot_replace_the_original_native_registration() -> Resul
     unsafe { callback.Invoke(S_OK, &HSTRING::from("replacement-script")) }?;
     assert!(registration.observe().is_err());
     assert_eq!(registration.script.as_deref(), Some("original-script"));
+    Ok(())
+}
+#[test]
+fn retirement_removes_the_observed_script_once_its_callback_is_released() -> Result {
+    let mut registration = registration()?;
+    let callback = callback(&registration);
+    // SAFETY: The authored COM callback receives this live NUL-terminated identifier on its creating thread.
+    unsafe { callback.Invoke(S_OK, &HSTRING::from("native-script-9")) }?;
+    let mut removed = Vec::new();
+    assert!(!registration.retire_with(|script| {
+        removed.push(script.to_string());
+        Ok(())
+    })?);
+    drop(callback);
+    assert!(registration.retire_with(|_| Err(E_FAIL.into()))?);
+    assert_eq!(removed, ["native-script-9"]);
+    Ok(())
+}
+#[test]
+fn a_registration_the_browser_never_completed_retires_after_reporting_its_failure() -> Result {
+    let mut registration = registration()?;
+    let callback = callback(&registration);
+    // SAFETY: A dead browser process completes the real callback with a failure and no identifier.
+    unsafe { callback.Invoke(E_FAIL, PCWSTR::null()) }?;
+    drop(callback);
+    let mut removals = 0;
+    assert!(registration.retire_with(|_| {
+        removals += 1;
+        Ok(())
+    }).is_err());
+    assert!(registration.retire_with(|_| {
+        removals += 1;
+        Ok(())
+    })?);
+    assert_eq!(removals, 0);
+    Ok(())
+}
+#[test]
+fn a_refused_submission_leaves_no_callback_pending_and_retires() -> Result {
+    let mut registration = registration()?;
+    assert!(registration.submit_with("bridge();", |_, _| Err(E_FAIL.into())).is_err());
+    assert!(registration.submitted());
+    assert!(!registration.pending());
+    assert!(registration.retire_with(|_| Err(E_FAIL.into()))?);
     Ok(())
 }

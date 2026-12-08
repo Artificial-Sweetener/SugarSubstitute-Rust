@@ -215,11 +215,12 @@ impl Events {
         command: Option<Command>,
         copy: impl FnOnce(&mut String) -> Result<(), DesktopError>,
     ) {
-        if !self.accepting.get() {
-            return;
-        }
+        // Retirement relies on a browser exit that follows closed admission as well.
         if let Kind::ProcessFailed { kind } = kind {
             self.process_failed.set(Some(kind));
+        }
+        if !self.accepting.get() {
+            return;
         }
         let result = (|| {
             let mut storage = self.storage.borrow_mut();

@@ -190,15 +190,13 @@ impl Channel {
         }
     }
     /// Remove each actual registration only after its callback and resource obligations settle.
+    /// A receiver whose registration failed has no token to remove; it ends with the controller.
     pub(super) fn retire_step(&mut self) -> Result<bool, DesktopError> {
         self.close();
         if self.media.as_ref().is_some_and(|media| !media.retired()) {
             return Ok(false);
         }
         if !self.registration.retire(&self.core)? {
-            return Ok(false);
-        }
-        if self.uncertain {
             return Ok(false);
         }
         if let Some(token) = self.handler {

@@ -295,9 +295,9 @@ impl ProductionChild {
     pub(super) fn retain_attempt_failure(&mut self, cause: Box<dyn Error>) -> Result<()> {
         let attempt = self.attempt.as_mut().ok_or("Attempt failure has no original owner")?;
         if let Some(slot) = attempt.failures.iter_mut().find(|slot| slot.is_none()) {
-            *slot = Some(cause);
             tracing::warn!(operation="startup_attempt_cleanup",launch=?self.identity.launch,
-                "Original cleanup failure retained; retry remains unavailable");
+                cause=%cause, "Original cleanup failure retained; retry remains unavailable");
+            *slot = Some(cause);
         } else {
             attempt.omitted_failures = attempt.omitted_failures.saturating_add(1);
         }
