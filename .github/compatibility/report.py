@@ -1736,6 +1736,7 @@ def summarize(
                             change["actual"],
                         ],
                         f"{change['selector']}: {change['expected']} -> {change['actual']}",
+                        [change["browser"], change["selector"], change.get("state")],
                     )
                 ]
                 lines.extend(unreviewed_note(len(unreviewed), len(differences)))
@@ -2315,6 +2316,7 @@ def summarize(
                 reviewable.MEASURED_DRIFT,
                 [check.name, check.browser, reviewable.digest(check.comparable_states)],
                 f"{check.name} ({check.browser})",
+                [check.name, check.browser],
             )
         ]
         if failures or unreviewed_drift:

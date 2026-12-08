@@ -9,6 +9,11 @@ Record the unreviewed findings of a downloaded report, one reviewed group at a t
     python reviewed_findings.py record --evidence <report>/evidence --kind presentation \\
         --match "p-button" --reason "PrimeVue 4 renames the button classes; SugarCubes styles by role"
 
+A finding whose values differ from run to run (element kinds a broad selector reaches at the moment
+it is sampled, sub-pixel measurements) is recorded with ``--values-vary``: the group then holds what
+changed without its values, the selector or check and its browser, and says so with
+``"values": "vary"``.
+
 A backend exception is never recorded in bulk: name it with ``--exception`` and say why it is
 ComfyUI's own.
 """
@@ -33,6 +38,7 @@ UPSTREAM_SOURCE = "upstream-source"
 CORE_SIGNATURE = "core-signature"
 MEASURED_DRIFT = "measured-drift"
 BACKEND_EXCEPTION = "backend-exception"
+VALUES_VARY = "vary"
 KINDS = frozenset(
     {
         THEME_ROLE,
@@ -64,6 +70,11 @@ def fingerprint(kind: str, identity: Any) -> str:
     return digest([kind, identity])
 
 
+def steady_fingerprint(kind: str, steady: Any) -> str:
+    """Identify one finding by its kind and what changed, whatever values it showed."""
+    return digest([kind, VALUES_VARY, steady])
+
+
 def load_record(path: Path = RECORD) -> dict[str, str]:
     """Return each reviewed fingerprint with the reason it was reviewed."""
     if not path.is_file():
@@ -81,6 +92,10 @@ def load_record(path: Path = RECORD) -> dict[str, str]:
             raise ValueError(f"A reviewed {kind} group lists no findings")
         if kind == BACKEND_EXCEPTION and not group.get("exception"):
             raise ValueError("A reviewed backend exception must be named")
+        if group.get("values", VALUES_VARY) != VALUES_VARY or (
+            kind == BACKEND_EXCEPTION and "values" in group
+        ):
+            raise ValueError(f"A reviewed {kind} group has invalid values {group['values']!r}")
         for value in fingerprints:
             if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{24}", value):
                 raise ValueError(f"Invalid reviewed fingerprint {value!r}")
@@ -93,10 +108,15 @@ class Finding:
     kind: str
     identity: Any
     summary: str
+    steady: Any = None
 
     @property
     def fingerprint(self) -> str:
         return fingerprint(self.kind, self.identity)
+
+    @property
+    def steady_fingerprint(self) -> str | None:
+        return None if self.steady is None else steady_fingerprint(self.kind, self.steady)
 
 
 class ReviewLedger:
@@ -106,19 +126,30 @@ class ReviewLedger:
         self.reviewed = reviewed
         self.findings: dict[str, Finding] = {}
 
-    def observe(self, kind: str, identity: Any, summary: str) -> bool:
-        """Record a finding; true when it still needs review."""
+    def observe(self, kind: str, identity: Any, summary: str, steady: Any = None) -> bool:
+        """Record a finding; true when it still needs review.
+
+        ``steady`` is what changed without its values, for findings whose values can differ
+        between runs; a group recorded with varying values matches it.
+        """
         if kind not in KINDS:
             raise ValueError(f"Unknown finding kind {kind!r}")
-        finding = Finding(kind, identity, summary)
+        finding = Finding(kind, identity, summary, steady)
         self.findings.setdefault(finding.fingerprint, finding)
-        return finding.fingerprint not in self.reviewed
+        return self.reason(finding) is None
+
+    def reason(self, finding: Finding) -> str | None:
+        """Return why a finding was reviewed, or None when it was not."""
+        exact = self.reviewed.get(finding.fingerprint)
+        if exact is not None or finding.steady_fingerprint is None:
+            return exact
+        return self.reviewed.get(finding.steady_fingerprint)
 
     def unreviewed(self, kind: str | None = None) -> list[Finding]:
         return [
             finding
-            for key, finding in self.findings.items()
-            if key not in self.reviewed and (kind is None or finding.kind == kind)
+            for finding in self.findings.values()
+            if self.reason(finding) is None and (kind is None or finding.kind == kind)
         ]
 
     def write(self, location: Path) -> None:
@@ -133,7 +164,8 @@ class ReviewLedger:
                 "fingerprint": key,
                 "summary": finding.summary,
                 "identity": finding.identity,
-                "reviewed": self.reviewed.get(key),
+                "steady": finding.steady_fingerprint,
+                "reviewed": self.reason(finding),
             }
             for key, finding in sorted(
                 self.findings.items(), key=lambda item: (item[1].kind, item[1].summary)
@@ -143,18 +175,29 @@ class ReviewLedger:
 
 
 def unreviewed_in(
-    evidence: Path, kind: str, match: str | None, reviewed: dict[str, str]
+    evidence: Path,
+    kind: str,
+    match: str | None,
+    reviewed: dict[str, str],
+    values_vary: bool = False,
 ) -> dict[str, str]:
-    """Collect the findings of one kind across every host of a report that the record lacks."""
+    """Collect the findings of one kind across every host of a report that the record lacks.
+
+    With ``values_vary`` each finding is keyed by what changed without its values, and findings
+    that have no such identity are left out.
+    """
     pattern = re.compile(match) if match else None
     found: dict[str, str] = {}
     for path in sorted(evidence.glob(f"*/{FINDINGS_FILE}")):
         for row in json.loads(path.read_text(encoding="utf-8")):
-            if row["kind"] != kind or row["fingerprint"] in reviewed:
+            steady = row.get("steady")
+            if row["kind"] != kind or row["fingerprint"] in reviewed or steady in reviewed:
                 continue
             if pattern and not pattern.search(row["summary"]):
                 continue
-            found.setdefault(row["fingerprint"], row["summary"])
+            key = steady if values_vary else row["fingerprint"]
+            if key:
+                found.setdefault(key, row["summary"])
     return found
 
 
@@ -165,6 +208,7 @@ def record(
     match: str | None = None,
     exception: str | None = None,
     path: Path = RECORD,
+    values_vary: bool = False,
 ) -> int:
     """Add one reviewed group of the report's matching unreviewed findings to the record."""
     if kind not in KINDS:
@@ -174,8 +218,10 @@ def record(
     if kind == BACKEND_EXCEPTION:
         if not exception:
             raise ValueError("Name the backend exception ComfyUI owns with --exception")
+        if values_vary:
+            raise ValueError("A backend exception is recorded by name, never by varying values")
         match = re.escape(exception)
-    found = unreviewed_in(evidence, kind, match, load_record(path))
+    found = unreviewed_in(evidence, kind, match, load_record(path), values_vary)
     if not found:
         return 0
     data = (
@@ -186,6 +232,8 @@ def record(
     group: dict[str, Any] = {"kind": kind, "reason": reason.strip()}
     if exception:
         group["exception"] = exception
+    if values_vary:
+        group["values"] = VALUES_VARY
     group["fingerprints"] = sorted(found)
     data["groups"].append(group)
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -202,6 +250,11 @@ def main() -> None:
     add.add_argument("--reason", required=True)
     add.add_argument("--match", help="regular expression the finding summary must contain")
     add.add_argument("--exception", help="the backend exception ComfyUI owns")
+    add.add_argument(
+        "--values-vary",
+        action="store_true",
+        help="record what changed without its values, which differ from run to run",
+    )
     listing = commands.add_parser("list", help="count unreviewed findings by kind")
     listing.add_argument("--evidence", required=True, type=Path)
     listing.add_argument("--kind", choices=sorted(KINDS))
@@ -213,6 +266,7 @@ def main() -> None:
             arguments.reason,
             arguments.match,
             arguments.exception,
+            values_vary=arguments.values_vary,
         )
         print(f"Recorded {count} reviewed {arguments.kind} findings.")
     else:

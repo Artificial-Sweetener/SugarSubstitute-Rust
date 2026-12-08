@@ -118,6 +118,38 @@ class ReviewedFindings(unittest.TestCase):
             _, failed, _ = summarize(MATRIX, root / "broken", "test-url", reviewed=reviewed)
             self.assertTrue(failed)
 
+    def test_a_group_recorded_with_varying_values_matches_what_changed_whatever_its_values(
+        self,
+    ) -> None:
+        def boundary(selector: str, value: str) -> tuple[list[object], list[object]]:
+            identity = ["chromium", selector, None, [f"node 1 output 0: {value}"], []]
+            return identity, ["chromium", selector, None]
+
+        with tempfile.TemporaryDirectory() as temp:
+            evidence = Path(temp) / "evidence"
+            (evidence / "next").mkdir(parents=True)
+            seen = ReviewLedger({})
+            for value in ("12px", "14.33px"):
+                identity, steady = boundary("--boundary", value)
+                seen.observe(reviewable.PRESENTATION, identity, value, steady)
+            seen.write(evidence / "next")
+            path = Path(temp) / "reviewed.json"
+            reason = "port positions are sampled while the graph settles"
+            self.assertEqual(
+                record(evidence, reviewable.PRESENTATION, reason, path=path, values_vary=True),
+                1,
+            )
+            [group] = json.loads(path.read_text())["groups"]
+            self.assertEqual(group["values"], reviewable.VALUES_VARY)
+
+            ledger = ReviewLedger(load_record(path))
+            identity, steady = boundary("--boundary", "16.93px")
+            self.assertFalse(ledger.observe(reviewable.PRESENTATION, identity, "a", steady))
+            identity, steady = boundary("--other", "12px")
+            self.assertTrue(ledger.observe(reviewable.PRESENTATION, identity, "b", steady))
+            self.assertTrue(ledger.observe(reviewable.PRESENTATION, identity, "c"))
+            self.assertEqual(len(ledger.unreviewed()), 1)
+
     def test_a_backend_exception_is_recorded_only_by_name(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(ValueError):
