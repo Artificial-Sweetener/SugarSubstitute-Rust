@@ -92,3 +92,28 @@ fn managed_canvas_backend_requires_current_healthy_main_and_lease() -> Result<()
     assert_eq!(child.canvas_backend(identity).map(|current| current.lease), Some(next));
     Ok(())
 }
+
+#[test]
+fn a_retried_attempt_mounts_its_own_backend_instead_of_the_settled_one() -> Result<()> {
+    let (mut child, _owner, _clock) = test_support::child()?;
+    let identity = child.identity;
+    let (backend, binding) = backend_fixture(identity)?;
+    child.phase = Some(StartupPhase::Running);
+    child.lease = Some(backend.lease);
+    child.running_backend = Some(backend::RunningBackendBinding::new(identity, binding)?);
+    let retried = LeaseReference {
+        resource: ResourceId::new(2)?,
+        generation: ResourceGeneration::new(1)?,
+        lease: LeaseId::new(2)?,
+    };
+    let settled = child.running_backend.as_mut().ok_or("Mounted backend absent")?;
+    assert!(settled.positive(retried).is_err());
+
+    let next =
+        MainIdentity { launch: LaunchId::new(2)?, navigation: Generation::new(2)?, ..identity };
+    child.replace_attempt(next);
+    assert!(child.running_backend.is_none());
+    assert_eq!(child.identity, next);
+    assert!(child.output.binding.is_none());
+    Ok(())
+}

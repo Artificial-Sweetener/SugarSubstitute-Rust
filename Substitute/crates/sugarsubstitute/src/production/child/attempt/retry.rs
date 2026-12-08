@@ -37,9 +37,16 @@ impl ProductionChild {
             self.main.restore_reusable_input(&mut input)?;
             return Err(cause);
         }
+        self.replace_attempt(identity);
+        Ok(())
+    }
+    /// Drop every owner bound to the settled attempt. Its backend lease was released at
+    /// settlement, so the new attempt mounts its own backend binding from its own grant.
+    pub(in crate::production) fn replace_attempt(&mut self, identity: MainIdentity) {
         self.failed = false;
         self.panel_deliveries.clear();
         self.identity = identity;
+        self.running_backend = None;
         self.connection_budget = None;
         self.acquire = None;
         self.acquisition_header = None;
@@ -51,6 +58,5 @@ impl ProductionChild {
         self.main = main::MainPreparation::new(self.main.settings);
         self.output = output::ChildOutput::new();
         self.snapshot = None;
-        Ok(())
     }
 }
