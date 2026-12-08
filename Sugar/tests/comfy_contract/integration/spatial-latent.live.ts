@@ -53,9 +53,14 @@ test('the registered spatial sink measures native latent width and height in sam
       .toBeDefined();
     const entry = await history();
     const output: unknown = isRecord(entry) && isRecord(entry.outputs) ? entry.outputs['3'] : null;
+    // The status messages carry this run's prompt id and clock; only the outcome is comparable.
+    const status = isRecord(entry) && isRecord(entry.status) ? entry.status : null;
     await info.attach('measured-host-state', {
       contentType: 'application/json',
-      body: JSON.stringify({ output, status: isRecord(entry) ? entry.status : null }),
+      body: JSON.stringify({
+        output,
+        status: status && { status_str: status.status_str, completed: status.completed },
+      }),
     });
     expect(
       output,
