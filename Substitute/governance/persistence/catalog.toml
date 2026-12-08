@@ -2036,7 +2036,7 @@ current_version = 1
 accepted_versions = [1]
 compatibility = "reject"
 migrations = []
-source_sha256 = "sha256:6b990f6570fba6a7e881853edf0a59b4df99821fd35b7f05ff7b49657c291e25"
+source_sha256 = "sha256:edbe3e943eae2a9427ba0b5f962634534cfc7d40ef6e1397a73433b642f57aad"
 
 [[formats]]
 id = "desktop-session-media-capability-v1"

@@ -43,7 +43,21 @@ impl MainActor {
         Ok(())
     }
 
+    /// Whether this lifetime's WebView2 browser process exited. Its document scripts, bindings
+    /// and event subscriptions ended with it, and no WebView2 call can settle them any more.
+    fn browser_exited(&self) -> bool {
+        self.events.as_ref().is_some_and(|events| events.browser_exited())
+    }
+
+    /// Record each owner as it leaves, so a retirement that stops names the owner it waits on.
+    fn retired_owner(&self, owner: &'static str) {
+        tracing::info!(operation = "main_retirement_step", identity = ?self.identity(), owner,
+            "Main lifetime owner retired");
+    }
+
     /// A true result requires every native receiver, creation callback, controller and HWND retired.
+    /// After the browser process exited, the bridges and receivers are released without their
+    /// removals; callbacks the browser still holds keep their own references.
     pub(super) fn retire_step(
         &mut self,
     ) -> Result<Option<DesktopStartupObservation>, DesktopError> {
@@ -51,21 +65,27 @@ impl MainActor {
         if let Some(frame) = &mut self.inherited_frame {
             if frame.retire_step()? {
                 self.inherited_frame = None;
+                self.retired_owner("inherited_frame");
             }
             return Ok(None);
         }
+        // Never release an owner while one of its callbacks is still on this thread's stack.
+        let browser_exited = self.browser_exited()
+            && !self.events.as_ref().is_some_and(|events| events.in_callback());
         if let Some(session) = &mut self.session {
             if let Some(observation) = session.step()? {
                 return Ok(Some(observation));
             }
-            if session.retire_step()? {
+            if browser_exited || session.retire_step()? {
                 self.session = None;
+                self.retired_owner("session");
             }
             return Ok(None);
         }
         if let Some(bridge) = &mut self.panel_bridge {
-            if bridge.retire_step()? {
+            if browser_exited || bridge.retire_step()? {
                 self.panel_bridge = None;
+                self.retired_owner("panel_bridge");
             }
             return Ok(None);
         }
@@ -76,8 +96,9 @@ impl MainActor {
             return Ok(None);
         }
         if let Some(receivers) = &mut self.receivers {
-            if receivers.retire_step()? {
+            if browser_exited || receivers.retire_step()? {
                 self.receivers = None;
+                self.retired_owner("receivers");
             }
             return Ok(None);
         }
@@ -87,6 +108,7 @@ impl MainActor {
                 .map_err(|cause| DesktopError::new("retire_main_constructor", cause))?
             {
                 self.constructor = None;
+                self.retired_owner("constructor");
             }
             return Ok(None);
         }
@@ -96,6 +118,7 @@ impl MainActor {
                 .map_err(|cause| DesktopError::new("retire_partial_main", cause))?
             {
                 self.partial = None;
+                self.retired_owner("partial");
             }
             return Ok(None);
         }
@@ -103,12 +126,14 @@ impl MainActor {
         if let Some(composition) = &mut self.composition {
             if composition.retire_step()? {
                 self.composition = None;
+                self.retired_owner("composition");
             }
             return Ok(None);
         }
         if let Some(focus) = &self.windowed_focus {
             focus.retire()?;
             self.windowed_focus = None;
+            self.retired_owner("windowed_focus");
             return Ok(None);
         }
         if let Some(view) = &mut self.view {
@@ -117,6 +142,7 @@ impl MainActor {
                 .map_err(|cause| DesktopError::new("retire_main_view", cause))?
             {
                 self.view = None;
+                self.retired_owner("view");
             }
             return Ok(None);
         }
@@ -145,12 +171,14 @@ impl MainActor {
             controls.shutdown()?;
             if controls.retired() {
                 self.controls = None;
+                self.retired_owner("controls");
             }
             return Ok(None);
         }
         if let Some(presenter) = &mut self.presenter {
             presenter.shutdown()?;
             self.presenter = None;
+            self.retired_owner("presenter");
             return Ok(None);
         }
         if let Some(window) = &self.window {
@@ -163,6 +191,7 @@ impl MainActor {
             unsafe { DestroyWindow(hwnd) }
                 .map_err(|cause| DesktopError::new("destroy_main_window", cause))?;
             self.window = None;
+            self.retired_owner("window");
             return Ok(None);
         }
         if self.events.as_ref().is_some_and(|events| events.in_callback()) {

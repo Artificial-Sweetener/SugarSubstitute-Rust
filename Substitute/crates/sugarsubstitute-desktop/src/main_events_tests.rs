@@ -335,7 +335,7 @@ fn native_process_failure_is_observable_before_earlier_context_teardown_without_
     let released = Arc::new(AtomicUsize::new(0));
     let events = Events::new(&lease(&released), || {})?;
     events.record(Kind::ContextDestroyed, |_| Ok(()));
-    events.record(Kind::ProcessFailed { kind: 1 }, |_| Ok(()));
+    events.record(Kind::ProcessFailed { kind: 1, browser_exited: false }, |_| Ok(()));
     assert_eq!(events.process_failed(), Some(1));
     assert_eq!(events.remaining(), 2);
     assert!(events.consume(|observation| {
@@ -344,7 +344,22 @@ fn native_process_failure_is_observable_before_earlier_context_teardown_without_
     })?);
     assert_eq!(events.process_failed(), Some(1));
     events.close_admission();
-    events.record(Kind::ProcessFailed { kind: 2 }, |_| Ok(()));
+    events.record(Kind::ProcessFailed { kind: 2, browser_exited: false }, |_| Ok(()));
     assert_eq!(events.process_failed(), Some(1));
+    assert!(!events.browser_exited());
+    Ok(())
+}
+
+#[test]
+fn a_browser_exit_after_admission_closed_is_still_known_to_retirement() -> Result<(), Box<dyn Error>>
+{
+    let released = Arc::new(AtomicUsize::new(0));
+    let events = Events::new(&lease(&released), || {})?;
+    events.close_admission();
+    events.record(Kind::ProcessFailed { kind: 0, browser_exited: true }, |_| Ok(()));
+    assert!(events.browser_exited());
+    // Closed admission still keeps the failure out of the reload decision and the queue.
+    assert_eq!(events.process_failed(), None);
+    assert_eq!(events.remaining(), 0);
     Ok(())
 }

@@ -17,7 +17,6 @@ pub(super) struct Registration {
     state: Rc<Shared>,
     script: Option<String>,
     submitted: bool,
-    uncertain: bool,
 }
 struct Shared {
     state: RefCell<State>,
@@ -45,13 +44,27 @@ impl Registration {
             }),
             script: None,
             submitted: false,
-            uncertain: false,
         })
     }
     pub(super) fn submit(
         &mut self,
         core: &ICoreWebView2,
         source: &str,
+    ) -> Result<(), DesktopError> {
+        self.submit_with(source, |source, handler| {
+            // SAFETY: UI-affine core/source/handler stay live; pending custody is recorded before submission.
+            unsafe { core.AddScriptToExecuteOnDocumentCreated(source, handler) }
+        })
+    }
+    /// Record pending custody, then hand the completion handler to `add`.
+    /// A refused submission never invokes its handler, so nothing stays pending after it.
+    fn submit_with(
+        &mut self,
+        source: &str,
+        add: impl FnOnce(
+            &HSTRING,
+            &ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler,
+        ) -> windows::core::Result<()>,
     ) -> Result<(), DesktopError> {
         if self.submitted || self.state.events.in_callback() || source.len() > 64 * 1024 {
             return Err(DesktopError::message(
@@ -63,10 +76,8 @@ impl Registration {
         self.state.state.borrow_mut().pending = true;
         let handler: ICoreWebView2AddScriptToExecuteOnDocumentCreatedCompletedHandler =
             Completed { shared: self.state.clone() }.into();
-        let source = HSTRING::from(source);
-        // SAFETY: UI-affine core/source/handler stay live; pending custody is recorded before submission.
-        if let Err(cause) = unsafe { core.AddScriptToExecuteOnDocumentCreated(&source, &handler) } {
-            self.uncertain = true;
+        if let Err(cause) = add(&HSTRING::from(source), &handler) {
+            self.state.state.borrow_mut().pending = false;
             return Err(DesktopError::new("install_session_script", cause));
         }
         Ok(())
@@ -90,31 +101,35 @@ impl Registration {
             self.script = Some(std::mem::take(&mut state.identifier));
         }
         if let Some(cause) = state.failure.take() {
-            self.uncertain = self.script.is_none();
             return Err(cause);
         }
         if self.script.is_none() {
-            self.uncertain = true;
             return Err(DesktopError::message(
                 "complete_session_script",
                 "native script identifier missing",
             ));
         }
-        self.uncertain = false;
         Ok(true)
     }
     pub(super) fn retire(&mut self, core: &ICoreWebView2) -> Result<bool, DesktopError> {
+        self.retire_with(|script| {
+            // SAFETY: This exact observed native identifier belongs to the retained creating-thread core.
+            unsafe { core.RemoveScriptToExecuteOnDocumentCreated(script) }
+        })
+    }
+    /// Remove the known script once its completion has settled. A registration whose
+    /// identifier is unknown, as when the browser process died before it completed, has
+    /// nothing removable: its script ends with the controller, which retires after this bridge.
+    fn retire_with(
+        &mut self,
+        remove: impl FnOnce(&HSTRING) -> windows::core::Result<()>,
+    ) -> Result<bool, DesktopError> {
         if self.pending() {
             return Ok(false);
         }
         self.observe()?;
-        if self.uncertain {
-            return Ok(false);
-        }
         if let Some(script) = &self.script {
-            let script = HSTRING::from(script);
-            // SAFETY: This exact observed native identifier belongs to the retained creating-thread core.
-            unsafe { core.RemoveScriptToExecuteOnDocumentCreated(&script) }
+            remove(&HSTRING::from(script))
                 .map_err(|cause| DesktopError::new("remove_session_script", cause))?;
             self.script = None;
         }

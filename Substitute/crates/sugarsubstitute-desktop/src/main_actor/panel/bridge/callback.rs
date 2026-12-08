@@ -52,6 +52,15 @@ impl Shared {
         self.state.borrow().completed.is_some()
     }
 
+    /// Release the custody armed for a submission the browser refused without a callback.
+    /// A callback that already ran synchronously keeps its completed result.
+    fn release_refused(&self, action: Action) {
+        let mut state = self.state.borrow_mut();
+        if state.pending == Some(action) {
+            state.pending = None;
+        }
+    }
+
     /// Decode a completed command without holding this borrow across a native effect.
     pub(super) fn take(&self) -> Option<(Action, Result<Option<String>, DesktopError>)> {
         let mut state = self.state.borrow_mut();
@@ -103,6 +112,7 @@ impl ICoreWebView2CallDevToolsProtocolMethodCompletedHandler_Impl for Completed_
 }
 
 /// Arm callback custody before a native submission that can synchronously invoke it.
+/// A refused submission never invokes its handler, so its custody is released at once.
 pub(super) fn submit(
     core: &ICoreWebView2,
     shared: &Rc<Shared>,
@@ -126,8 +136,11 @@ pub(super) fn submit(
     let method = HSTRING::from(method);
     let parameters = HSTRING::from(parameters);
     // SAFETY: The creating thread retains core and handler; the callback obligation was armed first.
-    unsafe { core.CallDevToolsProtocolMethod(&method, &parameters, &handler) }
-        .map_err(|cause| DesktopError::new("submit_panel_bridge", cause))
+    let submitted = unsafe { core.CallDevToolsProtocolMethod(&method, &parameters, &handler) };
+    if submitted.is_err() {
+        shared.release_refused(action);
+    }
+    submitted.map_err(|cause| DesktopError::new("submit_panel_bridge", cause))
 }
 
 /// Validate only the fixed native result shape, keeping the returned script id bounded.
@@ -159,6 +172,37 @@ fn decode(action: Action, payload: &str) -> Result<Option<String>, DesktopError>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct Release;
+    impl sugarsubstitute_contracts::execution::MemoryRelease for Release {
+        fn release(&self, _: u64) {}
+    }
+
+    fn shared() -> Result<Rc<Shared>, Box<dyn std::error::Error>> {
+        let memory = sugarsubstitute_contracts::execution::MemoryLease::new(
+            24 * 1024 * 1024,
+            Box::new(Release),
+        );
+        Ok(Shared::new(Events::new(&memory, || {})?)?)
+    }
+
+    #[test]
+    fn a_refused_submission_releases_its_custody_but_keeps_a_result_already_delivered()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let shared = shared()?;
+        shared.state.borrow_mut().pending = Some(Action::RemoveBinding);
+        shared.release_refused(Action::RemoveBinding);
+        assert!(!shared.waiting());
+        let handler: ICoreWebView2CallDevToolsProtocolMethodCompletedHandler =
+            Completed { shared: shared.clone(), action: Action::AddBinding }.into();
+        shared.state.borrow_mut().pending = Some(Action::AddBinding);
+        // SAFETY: The authored COM callback receives this live NUL-terminated result on its creating thread.
+        unsafe { handler.Invoke(windows::Win32::Foundation::S_OK, &HSTRING::from("{}")) }?;
+        shared.release_refused(Action::AddBinding);
+        assert!(shared.completed());
+        assert!(matches!(shared.take(), Some((Action::AddBinding, Ok(None)))));
+        Ok(())
+    }
 
     #[test]
     fn registration_completion_keeps_only_a_bounded_exact_script_identifier() {

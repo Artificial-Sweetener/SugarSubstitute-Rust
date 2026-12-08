@@ -88,7 +88,7 @@ fn native_process_context_and_navigation_failures_stay_sticky_after_positive_dom
 -> Result<(), Box<dyn Error>> {
     let now = anchor();
     for (kind, payload, expected) in [
-        (Kind::ProcessFailed { kind: 1 }, "", ReadinessFault::SetupFailed),
+        (Kind::ProcessFailed { kind: 1, browser_exited: false }, "", ReadinessFault::SetupFailed),
         (Kind::ContextDestroyed, r#"{"executionContextId":7}"#, ReadinessFault::ContextLost),
         (Kind::ContextsCleared, "{}", ReadinessFault::ContextLost),
         (Kind::Navigation { succeeded: false }, "", ReadinessFault::NativeNavigationFailed),

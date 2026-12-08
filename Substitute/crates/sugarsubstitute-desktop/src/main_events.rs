@@ -52,6 +52,8 @@ pub(crate) enum Kind {
     },
     ProcessFailed {
         kind: i32,
+        /// The WebView2 browser process itself exited, ending every subscription and script.
+        browser_exited: bool,
     },
     /// The page asked for a new window; the payload is the link it would open.
     OpenLink,
@@ -91,6 +93,7 @@ pub(crate) struct Events {
     accepting: Cell<bool>,
     callback_depth: Cell<usize>,
     process_failed: Cell<Option<i32>>,
+    browser_exited: Cell<bool>,
     panel_rejected: Cell<bool>,
     panel_overflow: Cell<bool>,
     wake: Box<dyn Fn()>,
@@ -151,6 +154,7 @@ impl Events {
             accepting: Cell::new(true),
             callback_depth: Cell::new(0),
             process_failed: Cell::new(None),
+            browser_exited: Cell::new(false),
             panel_rejected: Cell::new(false),
             panel_overflow: Cell::new(false),
             wake: Box::new(wake),
@@ -194,6 +198,11 @@ impl Events {
     pub(crate) fn process_failed(&self) -> Option<i32> {
         self.process_failed.get()
     }
+    /// Whether the browser process exited, even after admission closed: no WebView2 call can
+    /// settle this lifetime's subscriptions and scripts any more, so retirement releases them.
+    pub(crate) fn browser_exited(&self) -> bool {
+        self.browser_exited.get()
+    }
     pub(crate) fn record(
         &self,
         kind: Kind,
@@ -215,10 +224,14 @@ impl Events {
         command: Option<Command>,
         copy: impl FnOnce(&mut String) -> Result<(), DesktopError>,
     ) {
+        // Retirement relies on a browser exit that follows closed admission as well.
+        if let Kind::ProcessFailed { browser_exited: true, .. } = kind {
+            self.browser_exited.set(true);
+        }
         if !self.accepting.get() {
             return;
         }
-        if let Kind::ProcessFailed { kind } = kind {
+        if let Kind::ProcessFailed { kind, .. } = kind {
             self.process_failed.set(Some(kind));
         }
         let result = (|| {

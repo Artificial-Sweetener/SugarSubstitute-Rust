@@ -208,8 +208,14 @@ impl Navigation {
                         if let Some(args) = args {
                             let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
                             match args.ProcessFailedKind(&mut kind) {
-                                Ok(()) => captured
-                                    .record(Kind::ProcessFailed { kind: kind.0 }, |_| Ok(())),
+                                Ok(()) => captured.record(
+                                    Kind::ProcessFailed {
+                                        kind: kind.0,
+                                        browser_exited: kind
+                                            == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
+                                    },
+                                    |_| Ok(()),
+                                ),
                                 Err(cause) => captured
                                     .fail(DesktopError::new("native_browser_failure", cause)),
                             }

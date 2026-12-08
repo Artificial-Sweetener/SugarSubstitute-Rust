@@ -154,7 +154,12 @@ impl Bridge {
         if !self.ledger.begin(action) {
             return Err(DesktopError::message("submit_panel_bridge", "effect is out of order"));
         }
-        callback::submit(&self.core, &self.shared, action, method, &parameters)
+        let submitted = callback::submit(&self.core, &self.shared, action, method, &parameters);
+        // A refused effect completes as failed now; no callback will ever report it.
+        if submitted.is_err() && !self.shared.waiting() && !self.shared.completed() {
+            self.ledger.complete(action, false);
+        }
+        submitted
     }
 }
 
