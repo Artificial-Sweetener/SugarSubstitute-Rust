@@ -34,6 +34,11 @@ class BackendFrame:
             f" in {self.function}" if self.function else ""
         )
 
+    @property
+    def operation(self) -> str:
+        """Name the file and function without its line, which moves whenever the file is edited."""
+        return self.path + (f" in {self.function}" if self.function else "")
+
 
 def sugar_tracebacks(log: Path) -> dict[tuple[str, tuple[BackendFrame, ...]], int]:
     """Retain the first complete stack for each distinct pack error in the real host log."""

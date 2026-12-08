@@ -1627,7 +1627,7 @@ def summarize(
             )
             if name == "control" or review_ledger.observe(
                 reviewable.BACKEND_EXCEPTION,
-                [exception, [str(frame) for frame in frames]],
+                [exception, [frame.operation for frame in frames]],
                 exception,
             ):
                 failed = True

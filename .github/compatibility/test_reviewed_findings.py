@@ -150,6 +150,37 @@ class ReviewedFindings(unittest.TestCase):
             self.assertTrue(ledger.observe(reviewable.PRESENTATION, identity, "c"))
             self.assertEqual(len(ledger.unreviewed()), 1)
 
+    def test_a_reviewed_backend_exception_still_matches_after_comfyui_moves_its_lines(
+        self,
+    ) -> None:
+        def traceback(server_line: int) -> str:
+            return (
+                "Traceback (most recent call last):\n"
+                f'  File "D:\\a\\_temp\\comfy-x\\comfy\\server.py", line {server_line}, in origin_only_middleware\n'
+                '  File "D:\\a\\_temp\\comfy-x\\profile\\custom_nodes\\SugarCubes\\sugarcubes\\frontend_assets.py", line 41, in set_module_type\n'
+                f'  File "D:\\a\\_temp\\comfy-x\\comfy\\app\\user_manager.py", line {server_line - 149}, in get_request_user_id\n'
+                "KeyError: 'Unknown user: '\n"
+            )
+
+        exception = "KeyError: 'Unknown user: '"
+        operations = [
+            "ComfyUI/server.py in origin_only_middleware",
+            "Sugar/sugarcubes/frontend_assets.py in set_module_type",
+            "ComfyUI/app/user_manager.py in get_request_user_id",
+        ]
+        reviewed = {
+            fingerprint(reviewable.BACKEND_EXCEPTION, [exception, operations]): "ComfyUI's own"
+        }
+        for server_line in (238, 239):
+            with tempfile.TemporaryDirectory() as temp:
+                root = Path(temp) / "evidence"
+                write_host(root, "control", {}, "passed")
+                write_host(root, "next", {}, "passed")
+                (root / "next" / "comfy.log").write_text(traceback(server_line))
+                body, failed, _ = summarize(MATRIX, root, "test-url", reviewed=reviewed)
+                self.assertFalse(failed, body)
+                self.assertIn("This exception is ComfyUI's own, in the reviewed record.", body)
+
     def test_a_backend_exception_is_recorded_only_by_name(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaises(ValueError):

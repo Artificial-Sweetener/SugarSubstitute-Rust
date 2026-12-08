@@ -2,10 +2,10 @@
   "groups": [
     {
       "kind": "backend-exception",
-      "reason": "The native profile scenario switches the running single-user server into multi-user mode for its duration; a page request sent in that window carries the page's own empty single-user name and Comfy's user manager refuses it. A real multi-user session always sends a named user. Seen on frontend 1.61 hosts, whose page issues a user-data listing in that window.",
+      "reason": "The native profile scenario switches the running single-user server into multi-user mode for its duration; a page request sent in that window carries the page's own empty single-user name and Comfy's user manager refuses it. A real multi-user session always sends a named user. Seen on frontend 1.61 hosts, whose page issues a user-data listing in that window. Identified by file and function, so ComfyUI moving these lines (as upstream-head did in run 48015323049) is the same exception.",
       "exception": "KeyError: 'Unknown user: '",
       "fingerprints": [
-        "0e5db6cb3870e6872ca2f0aa"
+        "e216fef156b6633184fcea74"
       ]
     },
     {
