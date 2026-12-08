@@ -202,3 +202,54 @@ fn a_page_message_queued_after_close_began_is_dropped_not_refused() -> Result {
     );
     Ok(())
 }
+
+/// A page reload retires its navigation while work for it is still finishing, such as a session
+/// reply or a selected output arriving. Such a delivery has nobody left to receive it and is
+/// dropped; it must never fail the application.
+#[test]
+fn a_delivery_for_a_closing_or_replaced_page_is_dropped() -> Result {
+    use crate::{DesktopStartupCommand, host_contract::page_receives};
+    let reloaded = identity()?;
+    let current = MainIdentity { navigation: reloaded.navigation.next()?, ..reloaded };
+    let bootstrap = bootstrap()?;
+    let message = SessionMessage {
+        protocol: "sugarcubes.desktop-session".into(),
+        version: 1,
+        request_id: bootstrap.webview().into(),
+        scope: bootstrap.scope().clone(),
+        origin: origin_text(bootstrap.origin()),
+        operation: SessionOperation::Capture {
+            fence: SessionFence {
+                webview: bootstrap.webview().into(),
+                revision: 1,
+                bindings: vec![],
+            },
+            checkpoint_id: "00000000-0000-4000-8000-000000000002".into(),
+            revision: 3,
+        },
+    };
+    let lease = MemoryLease::new(SessionCommand::STORAGE_BYTES, Box::new(Release));
+    let command = SessionCommand::new(
+        reloaded,
+        message.clone(),
+        lease.claim(SessionCommand::STORAGE_BYTES)?,
+        bootstrap.scope(),
+        &message.origin,
+    )?;
+    let command = DesktopStartupCommand::SendSession(command);
+    assert_eq!(command.page_delivery(), Some(reloaded));
+    assert_eq!(DesktopStartupCommand::RevealMain(reloaded).page_delivery(), None);
+    assert_eq!(DesktopStartupCommand::Close.page_delivery(), None);
+
+    // The open current page receives its traffic.
+    assert!(page_receives(reloaded, Some(reloaded), Some((reloaded, false))));
+    // Its Main began retiring for a reload: admission is closed, nothing receives it.
+    assert!(!page_receives(reloaded, Some(reloaded), Some((reloaded, true))));
+    // The reload replaced it: the delivery is for a page that is gone.
+    assert!(!page_receives(reloaded, Some(current), Some((current, false))));
+    assert!(!page_receives(reloaded, Some(current), Some((reloaded, true))));
+    // No Main exists for it at all.
+    assert!(!page_receives(reloaded, Some(reloaded), None));
+    assert!(!page_receives(reloaded, None, None));
+    Ok(())
+}

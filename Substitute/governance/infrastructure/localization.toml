@@ -426,7 +426,7 @@ rationale = "Validate existing control labels for emptiness/NUL and unique ident
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/host_contract.rs"
-source_sha256 = "sha256:c6620becdb0a0124ed9e16ebc6d1bf9d3288be7df82b50f02ac39e9227db3431"
+source_sha256 = "sha256:33973a5112d0e7353891996f2dbce04b2ac8db783d12241b3038428216c0d20a"
 kind = "native"
 rationale = "Main caption/recovery contracts borrow localized labels from the host. They define presentation data and no catalog or fallback policy."
 
@@ -696,7 +696,7 @@ rationale = "Native placement fixture uses fixed caption labels only to construc
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_session_contract/tests.rs"
-source_sha256 = "sha256:d6e89be831652d3c539478959b3a8d8e24cba1e2e7eb4006b15c252653097e5a"
+source_sha256 = "sha256:28a7e279b442afb22b5fd6baa18cc7f659d6279806b1c75db1f9ca289dfdee62"
 kind = "fixture"
 rationale = "Session admission fixture uses fixed caption labels while testing exact scope, profile and bridge rejection."
 

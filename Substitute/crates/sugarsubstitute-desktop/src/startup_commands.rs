@@ -34,6 +34,12 @@ pub(super) fn drain(
                 }
             }
         }
+        if let Some(addressed) = command.page_delivery() {
+            let owner = session.main.as_ref().map(|owner| (owner.identity(), owner.closing()));
+            if !crate::host_contract::page_receives(addressed, content.main_identity(), owner) {
+                continue;
+            }
+        }
         match command {
             DesktopStartupCommand::CaptureMainPlacement { identity, capture_id } => {
                 main_operation(session, content, |owner| {
@@ -213,13 +219,6 @@ pub(super) fn drain(
                 })?;
             }
             DesktopStartupCommand::SendCanvasNotification(notification) => {
-                if content.main_identity() != Some(notification.identity())
-                    || session.main.as_ref().is_none_or(|owner| {
-                        owner.identity() != notification.identity() || owner.retired()
-                    })
-                {
-                    continue;
-                }
                 main_operation(session, content, |owner| {
                     owner.send_canvas_notification(notification).map(|()| None)
                 })?;
@@ -228,13 +227,6 @@ pub(super) fn drain(
                 main_operation(session, content, |owner| owner.send_surface(reply).map(|()| None))?;
             }
             DesktopStartupCommand::SendSurfacePresentation(change) => {
-                if content.main_identity() != Some(change.identity())
-                    || session.main.as_ref().is_none_or(|owner| {
-                        owner.identity() != change.identity() || owner.retired()
-                    })
-                {
-                    continue;
-                }
                 main_operation(session, content, |owner| {
                     owner.send_surface_presentation(change).map(|()| None)
                 })?;

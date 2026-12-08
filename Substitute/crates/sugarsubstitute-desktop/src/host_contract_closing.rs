@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Decide what a closing native session does with each queued startup command.
-use super::DesktopStartupCommand;
+//! Decide what a closing native session, or a closing page, does with each queued startup
+//! command.
+use super::{DesktopStartupCommand, MainIdentity};
 
 /// What a closing native session does with one queued command.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -38,4 +39,37 @@ impl DesktopStartupCommand {
             _ => ClosingAdmission::Refuse,
         }
     }
+
+    /// The navigation a page-bound delivery answers or informs. A reload retires its page while
+    /// work for it is still finishing, such as a selected output arriving; once that navigation
+    /// is closing or replaced nothing remains to receive the delivery, so it is dropped.
+    pub(crate) const fn page_delivery(&self) -> Option<MainIdentity> {
+        match self {
+            Self::SendPanel(command) => Some(command.identity()),
+            Self::SendSession(command) => Some(command.identity()),
+            Self::SendSessionMedia(reply) => Some(reply.identity()),
+            Self::SendMemory(command) => Some(command.identity()),
+            Self::SendUpdates(command) => Some(command.identity()),
+            Self::SendReleaseNotes(command) => Some(command.identity()),
+            Self::SendCanvasRenderer(command) => Some(command.identity()),
+            Self::SendSessionNotice(command) => Some(command.identity()),
+            Self::SendCanvasNative(reply) => Some(reply.identity()),
+            Self::SendCanvasNotification(notification) => Some(notification.identity()),
+            Self::SendSurface(reply) => Some(reply.identity()),
+            Self::SendSurfacePresentation(change) => Some(change.identity()),
+            Self::CompletePanelIngress(receipt) => Some(receipt.identity()),
+            _ => None,
+        }
+    }
+}
+
+/// Whether a page-bound delivery still has its page: the navigation it is addressed to is the
+/// current one and its Main is open. `owner` is the Main lifetime and whether it is closing.
+pub(crate) fn page_receives(
+    addressed: MainIdentity,
+    current: Option<MainIdentity>,
+    owner: Option<(MainIdentity, bool)>,
+) -> bool {
+    current == Some(addressed)
+        && owner.is_some_and(|(identity, closing)| identity == addressed && !closing)
 }

@@ -435,7 +435,7 @@ pub enum DesktopStartupCommand {
 #[path = "host_contract_closing.rs"]
 mod closing;
 #[cfg(any(target_os = "windows", test))]
-pub(crate) use closing::ClosingAdmission;
+pub(crate) use closing::{ClosingAdmission, page_receives};
 
 /// Native cause of a current revealed frontend replacement. This grants no native privilege.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
