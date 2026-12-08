@@ -70,6 +70,9 @@ test(
     const entry = await menu(page);
     const offered = await entry.isVisible();
     await page.keyboard.press('Escape');
+    // The orb sits where the workflow tab returns on release; a resting pointer there raises the
+    // tab's delayed tooltip over the Extensions button and takes the reachability hit test.
+    await page.mouse.move(5, 895);
     const active = await describe();
     await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
     if (button)
