@@ -258,6 +258,7 @@ jobs:
             evidence/*/scenario-host-states.json
             evidence/*/presentation-changes.json
             evidence/*/theme-role-changes.json
+            evidence/*/review-findings.json
             evidence/*/renderer-module-review.json
             evidence/*/native-member-changes.json
             evidence/*/browser-errors.json
@@ -339,6 +340,7 @@ jobs:
             evidence/*/scenario-host-states.json
             evidence/*/presentation-changes.json
             evidence/*/theme-role-changes.json
+            evidence/*/review-findings.json
             evidence/*/renderer-module-review.json
             evidence/*/native-member-changes.json
             evidence/*/browser-errors.json

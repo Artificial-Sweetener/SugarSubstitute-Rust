@@ -54,6 +54,8 @@ from presentation import (
     theme_snapshot_changes,
 )
 from members import MemberChange, changed_members
+import reviewed_findings as reviewable
+from reviewed_findings import ReviewLedger, load_record
 from route_repairs import route_repair_excerpt
 from execution_paths import (
     Samples,
@@ -962,6 +964,18 @@ def observed_difference(error: str) -> str:
     )
 
 
+def unreviewed_note(unreviewed: int, found: int) -> list[str]:
+    """Say how many of a group's findings the reviewed record does not hold yet."""
+    if not found:
+        return []
+    if not unreviewed:
+        return [f"All {found} are in the reviewed record.", ""]
+    return [
+        f"{unreviewed} of {found} are not in the reviewed record (`{reviewable.FINDINGS_FILE}`).",
+        "",
+    ]
+
+
 def observation_marker(values: object) -> str:
     """Identify changed evidence across runs without depending on artifact URLs or commit labels."""
     digest = hashlib.sha256(
@@ -1057,10 +1071,16 @@ def summarize(
     require_full_suite: bool = False,
     require_ci_stages: bool = False,
     browser_project: str | None = None,
+    reviewed: dict[str, str] | None = None,
 ) -> tuple[str, bool, bool]:
-    """Compare like-for-like scenarios, keeping infrastructure failures explicitly unknown."""
+    """Compare like-for-like scenarios, keeping infrastructure failures explicitly unknown.
+
+    Review findings (changes a maintainer must look at, not failures) fail the run only when the
+    reviewed record does not already hold them.
+    """
     repository = Path(__file__).resolve().parents[2]
     contracts = load_contracts()
+    reviewed = load_record() if reviewed is None else reviewed
     scheduled_contracts = required_contracts(matrix, contracts)
     lines = [
         MARKER,
@@ -1201,6 +1221,8 @@ def summarize(
             if lane_rules is None:
                 continue
         location = evidence / (f"{browser_project}-{name}" if browser_project else name)
+        review_ledger = ReviewLedger(reviewed)
+        (location / reviewable.FINDINGS_FILE).unlink(missing_ok=True)
         coverage_browsers = (browser_project,) if browser_project else BROWSERS
         observed_behaviors: dict[tuple[str, str], Check] = {}
         (location / "partial-outcomes.json").unlink(missing_ok=True)
@@ -1419,6 +1441,7 @@ def summarize(
             overview.append(f"| {name} | incomplete | incomplete |")
             complete = False
             failed = True
+            review_ledger.write(location)
             continue
         else:
             observed_behaviors = outcomes
@@ -1494,8 +1517,18 @@ def summarize(
                             f"  - Matching declaration on the measured node in `{css['sheet']}` (rule `{css['rule']}`), `{css['selector']}` sets `{row['role']}: {declaration}`."
                         )
                         break
-            lines.append("")
-            failed = True
+            unreviewed = [
+                row
+                for row in theme_changes
+                if review_ledger.observe(
+                    reviewable.THEME_ROLE,
+                    [row[k] for k in ("browser", "phase", "role", "expected", "actual")],
+                    f"{row['role']} ({row['phase']}): {row['expected']} -> {row['actual']}",
+                )
+            ]
+            lines.extend(unreviewed_note(len(unreviewed), len(theme_changes)))
+            if unreviewed:
+                failed = True
         browser_evidence = []
         if execution_changes:
             execution_artifact.write_text(
@@ -1592,7 +1625,14 @@ def summarize(
                     "",
                 ]
             )
-            failed = True
+            if name == "control" or review_ledger.observe(
+                reviewable.BACKEND_EXCEPTION,
+                [exception, [str(frame) for frame in frames]],
+                exception,
+            ):
+                failed = True
+            else:
+                lines.extend(["This exception is ComfyUI's own, in the reviewed record.", ""])
         if sources.get("error"):
             lines.extend([f"**Source inspection incomplete.** {sources['error']}", ""])
             complete, failed = False, True
@@ -1683,7 +1723,24 @@ def summarize(
                         f"- {item['scenario']}{state} ({item['browser']}), `{item['selector']}`: `{item['expected']}` → `{item['actual']}`.{source}"
                     )
                 lines.append("")
-                failed = True
+                unreviewed = [
+                    change
+                    for change in differences
+                    if review_ledger.observe(
+                        reviewable.PRESENTATION,
+                        [
+                            change["browser"],
+                            change["selector"],
+                            change.get("state"),
+                            change["expected"],
+                            change["actual"],
+                        ],
+                        f"{change['selector']}: {change['expected']} -> {change['actual']}",
+                    )
+                ]
+                lines.extend(unreviewed_note(len(unreviewed), len(differences)))
+                if unreviewed:
+                    failed = True
         if coverage is not None:
             reachable = {path for path, row in coverage.items() if row["reached"]}
             direct = {path for path, row in coverage.items() if row["assertions"]}
@@ -1726,7 +1783,12 @@ def summarize(
                     )
                     if unverified_losses:
                         lines.append(observation_marker(sorted(unverified_losses)))
-                        failed = True
+                        if [
+                            path
+                            for path in sorted(unverified_losses)
+                            if review_ledger.observe(reviewable.COVERAGE_LOSS, path, path)
+                        ]:
+                            failed = True
                         lines.extend(
                             [
                                 f"**{len(unverified_losses)} unasserted SugarCubes sources stopped executing despite a passing replay.** Check the recorded control scenarios for a silently bypassed integration.",
@@ -1798,7 +1860,28 @@ def summarize(
                                 f"- **{symbol}** — {name}. Upstream `{before}` → `{after}`. Review `Sugar/{owners[0]}` in `{location.name}/upstream-review.json`."
                             )
                             break
-                    failed = True
+                    unreviewed_sources = [
+                        symbol
+                        for symbol, facts in review.items()
+                        if unverified.intersection(facts["sugarSources"])
+                        and review_ledger.observe(
+                            reviewable.UPSTREAM_SOURCE,
+                            [symbol, (facts["candidate"] or {}).get("sha256")],
+                            symbol,
+                        )
+                    ]
+                    lines.extend(
+                        unreviewed_note(
+                            len(unreviewed_sources),
+                            sum(
+                                1
+                                for facts in review.values()
+                                if unverified.intersection(facts["sugarSources"])
+                            ),
+                        )
+                    )
+                    if unreviewed_sources:
+                        failed = True
             if missing or added or changed:
                 lines.extend(
                     [
@@ -1871,7 +1954,23 @@ def summarize(
                         )
                     )
                 lines.append("")
-                failed = True
+                signatures = [
+                    *(["missing", symbol] for symbol in missing),
+                    *(["added", symbol] for symbol in added),
+                    *(["changed", key, *change] for key, change in changed.items()),
+                ]
+                unreviewed = [
+                    signature
+                    for signature in signatures
+                    if review_ledger.observe(
+                        reviewable.CORE_SIGNATURE,
+                        signature,
+                        " ".join(str(part) for part in signature),
+                    )
+                ]
+                lines.extend(unreviewed_note(len(unreviewed), len(signatures)))
+                if unreviewed:
+                    failed = True
         failures = [check for check in outcomes.values() if check.error]
         overview.append(
             f"| {name} | {len(outcomes) - len(failures)} | {len(failures)} |"
@@ -2208,8 +2307,19 @@ def summarize(
                         "",
                     ]
                 )
-        if incidents:
+        unreviewed_drift = [
+            check
+            for check in incidents
+            if not check.error
+            and review_ledger.observe(
+                reviewable.MEASURED_DRIFT,
+                [check.name, check.browser, reviewable.digest(check.comparable_states)],
+                f"{check.name} ({check.browser})",
+            )
+        ]
+        if failures or unreviewed_drift:
             failed = True
+        if incidents:
             lines.extend(
                 [
                     "From Sugar/, with the reported ComfyUI checkout and its Python environment:",
@@ -2224,6 +2334,7 @@ def summarize(
             state_artifact.write_text(
                 json.dumps(state_report, indent=2), encoding="utf-8"
             )
+        review_ledger.write(location)
     highlights = []
     if findings.regressions:
         highlights.extend(["### Checks that diverged from the control", ""])
