@@ -19,7 +19,8 @@ import { HostAncestryObserver } from '../../core/HostAncestryObserver.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import type { CanvasFrameClock } from '../application/CanvasCameraTransition.js';
 import type { CanvasSurfaceGeometry } from '../domain/CanvasViewPort.js';
-import { canvasGeometryAncestry, canvasVisibleClip } from './CanvasVisibleClip.js';
+import { composedAncestry } from '../../core/ComposedAncestry.js';
+import { canvasVisibleClip } from './CanvasVisibleClip.js';
 
 /**
  * Contribute host input-routing members to measured geometry.
@@ -199,7 +200,7 @@ export class CanvasSurfaceGeometryObserver {
       this.#presence.disconnect();
       this.#presence = null;
     }
-    const measured = canvasGeometryAncestry(this.element);
+    const measured = composedAncestry(this.element);
     const ancestors = measured?.elements ?? [this.element];
     const roots = measured?.roots ?? [];
     if (

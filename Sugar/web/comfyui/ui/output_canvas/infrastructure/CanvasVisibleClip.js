@@ -14,42 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Measure a conservative rectangular web clip for an independently presented surface. */
-const MAX_ANCESTORS = 128;
+import { composedAncestry } from '../../core/ComposedAncestry.js';
 const CLIPPED_OVERFLOW = new Set(['auto', 'clip', 'hidden', 'scroll']);
-/** Follow composed ancestry so a shadow host cannot conceal an unmeasured clipping ancestor. */
-export function canvasGeometryAncestry(element) {
-    const ancestors = [];
-    const roots = [];
-    let current = element;
-    while (current) {
-        if (ancestors.length === MAX_ANCESTORS)
-            return null;
-        ancestors.push(current);
-        if (current.assignedSlot) {
-            current = current.assignedSlot;
-            continue;
-        }
-        if (current.parentElement) {
-            current = current.parentElement;
-            continue;
-        }
-        const root = current.getRootNode();
-        const Shadow = current.ownerDocument.defaultView?.ShadowRoot;
-        if (Shadow && root instanceof Shadow) {
-            roots.push(root);
-            current = root.host;
-        }
-        else
-            current = null;
-    }
-    return { elements: ancestors, roots };
-}
 /** Keep only geometry that can be represented by the shared rectangular surface contract. */
 export function canvasVisibleClip(element, bounds) {
     const empty = Object.freeze({ x: bounds.left, y: bounds.top, width: 0, height: 0 });
     const document = element.ownerDocument;
     const window = document.defaultView;
-    const ancestry = canvasGeometryAncestry(element);
+    const ancestry = composedAncestry(element);
     if (!window || !element.isConnected || document.visibilityState === 'hidden' || !ancestry)
         return { clip: empty, visible: false };
     let left = Math.max(bounds.left, 0);

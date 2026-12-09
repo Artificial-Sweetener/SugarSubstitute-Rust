@@ -17,7 +17,7 @@
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { HostAncestryObserver } from '../../core/HostAncestryObserver.js';
-import { canvasGeometryAncestry } from './CanvasVisibleClip.js';
+import { composedAncestry } from '../../core/ComposedAncestry.js';
 const SURFACES = '[data-sc-canvas-backdrop]';
 const NAVIGATION = '[data-sc-canvas-backdrop]:not([data-sc-canvas-backdrop="editing"])';
 /** The navigation bars a canvas shows at once; a host that takes no more is offered only those. */
@@ -238,7 +238,7 @@ export class NativeCanvasBackdrops {
     #observeAncestry() {
         const ancestors = new Set();
         for (const bar of this.#bars.slice(0, this.limit)) {
-            const ancestry = canvasGeometryAncestry(bar);
+            const ancestry = composedAncestry(bar);
             for (const element of ancestry?.elements ?? [])
                 ancestors.add(element);
         }

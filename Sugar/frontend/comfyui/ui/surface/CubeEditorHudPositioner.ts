@@ -19,15 +19,24 @@ import {
   COMFY_GRAPH_CONTAINER,
   COMFY_GRAPH_VIEWPORT,
 } from '../core/ComfyGraphContainer.js';
+import { composedAncestry } from '../core/ComposedAncestry.js';
+import { HostAncestryObserver } from '../core/HostAncestryObserver.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 
 const VIEWPORT_GUTTER_PX = 16;
+const SETTLED_MOTION_EVENTS = [
+  'transitionend',
+  'transitioncancel',
+  'animationend',
+  'animationcancel',
+] as const;
 
 /** Follow graph allocation and renderer replacement without rediscovering graph contents or popups. */
 export class CubeEditorHudPositioner {
   readonly #presence: HostSurfaceObserver;
+  readonly #ancestry: HostAncestryObserver | null;
   readonly #resize: ResizeObserver | null;
-  #viewport: HTMLElement | null = null;
+  #ancestors: readonly Element[] = [];
   #queued = false;
   #disposed = false;
 
@@ -36,15 +45,20 @@ export class CubeEditorHudPositioner {
     private readonly document: Document,
     private readonly root: HTMLElement,
   ) {
-    const Observer = document.defaultView?.ResizeObserver;
+    const window = document.defaultView;
+    const Observer = window?.ResizeObserver;
     this.#resize = Observer ? new Observer(() => this.#schedule()) : null;
+    this.#ancestry = window ? new HostAncestryObserver(window, () => this.#schedule()) : null;
     this.#presence = new HostSurfaceObserver(
       document.body,
       `${COMFY_GRAPH_CONTAINER.byId}, ${COMFY_GRAPH_CANVAS}`,
       () => this.#schedule(),
       { attributes: ['class', 'style', 'data-sugarcubes-masonry'] },
     );
-    document.defaultView?.addEventListener('resize', this.#schedule);
+    window?.addEventListener('resize', this.#schedule);
+    window?.visualViewport?.addEventListener('resize', this.#schedule);
+    window?.visualViewport?.addEventListener('scroll', this.#schedule);
+    document.addEventListener('scroll', this.#scrolled, true);
     this.sync();
   }
 
@@ -52,19 +66,19 @@ export class CubeEditorHudPositioner {
   dispose(): void {
     this.#disposed = true;
     this.#presence.disconnect();
-    this.#resize?.disconnect();
-    this.document.defaultView?.removeEventListener('resize', this.#schedule);
+    this.#follow(null);
+    const window = this.document.defaultView;
+    window?.removeEventListener('resize', this.#schedule);
+    window?.visualViewport?.removeEventListener('resize', this.#schedule);
+    window?.visualViewport?.removeEventListener('scroll', this.#schedule);
+    this.document.removeEventListener('scroll', this.#scrolled, true);
   }
 
   /** Keep the entire HUD within the current native graph rectangle and hide it before a viewport exists. */
   sync(): void {
     if (this.#disposed) return;
     const viewport = this.document.querySelector<HTMLElement>(COMFY_GRAPH_VIEWPORT);
-    if (viewport !== this.#viewport) {
-      this.#resize?.disconnect();
-      this.#viewport = viewport;
-      if (viewport) this.#resize?.observe(viewport);
-    }
+    this.#follow(viewport);
     const bounds = viewport?.getBoundingClientRect();
     const style = viewport ? this.document.defaultView?.getComputedStyle(viewport) : null;
     const visible =
@@ -85,6 +99,41 @@ export class CubeEditorHudPositioner {
     this.#set('max-width', `${Math.max(0, Math.floor(bounds.right - left - gutterX))}px`);
     this.#set('max-height', `${Math.max(0, Math.floor(bounds.bottom - top - gutterY))}px`);
   }
+
+  /**
+   * Watch every box that lays out the viewport, because an ancestor can move the canvas without
+   * resizing it. Sibling mounts are not watched, so a popup added to the body costs nothing.
+   */
+  #follow(viewport: HTMLElement | null): void {
+    const ancestors = viewport ? (composedAncestry(viewport)?.elements ?? [viewport]) : [];
+    if (
+      ancestors.length === this.#ancestors.length &&
+      ancestors.every((node, index) => node === this.#ancestors[index])
+    )
+      return;
+    for (const node of this.#ancestors)
+      for (const type of SETTLED_MOTION_EVENTS) node.removeEventListener(type, this.#settled);
+    this.#ancestors = ancestors;
+    this.#resize?.disconnect();
+    for (const node of ancestors) {
+      this.#resize?.observe(node);
+      for (const type of SETTLED_MOTION_EVENTS) node.addEventListener(type, this.#settled);
+    }
+    if (ancestors.length) this.#ancestry?.observeAttributes(ancestors);
+    else this.#ancestry?.disconnect();
+  }
+
+  /** Measure at the end of an ancestor's own motion instead of on each of its frames. */
+  readonly #settled = (event: Event): void => {
+    if (event.target === event.currentTarget) this.#schedule();
+  };
+
+  /** Follow a scroll that carries the viewport; a list scrolling elsewhere moves nothing here. */
+  readonly #scrolled = (event: Event): void => {
+    const target = event.target;
+    if (target === this.document || this.#ancestors.some((node) => node === target))
+      this.#schedule();
+  };
 
   /** Coalesce accepted viewport geometry changes without waking on unrelated popup activity. */
   readonly #schedule = (): void => {

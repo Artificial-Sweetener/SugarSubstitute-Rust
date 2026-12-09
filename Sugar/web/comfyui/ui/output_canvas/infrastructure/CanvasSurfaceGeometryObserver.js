@@ -16,7 +16,8 @@
 /** Observe one web-owned surface allocation and its conservative native clip. */
 import { HostAncestryObserver } from '../../core/HostAncestryObserver.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
-import { canvasGeometryAncestry, canvasVisibleClip } from './CanvasVisibleClip.js';
+import { composedAncestry } from '../../core/ComposedAncestry.js';
+import { canvasVisibleClip } from './CanvasVisibleClip.js';
 /** Coalesce layout, visibility, scrolling, and density changes within the attachment's document. */
 export class CanvasSurfaceGeometryObserver {
     element;
@@ -157,7 +158,7 @@ export class CanvasSurfaceGeometryObserver {
             this.#presence.disconnect();
             this.#presence = null;
         }
-        const measured = canvasGeometryAncestry(this.element);
+        const measured = composedAncestry(this.element);
         const ancestors = measured?.elements ?? [this.element];
         const roots = measured?.roots ?? [];
         if (ancestors.length === this.#ancestors.length &&

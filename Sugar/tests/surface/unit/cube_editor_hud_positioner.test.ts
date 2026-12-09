@@ -156,6 +156,103 @@ test('hides without a measured graph and ignores queued viewport work after disp
   jest.restoreAllMocks();
 });
 
+test('follows the canvas when an ancestor moves it without resizing it', async () => {
+  document.body.replaceChildren();
+  const { panel, move } = mountMovableViewport();
+  const root = document.createElement('aside');
+  document.body.append(root);
+  const positioner = new CubeEditorHudPositioner(document, root);
+  expect(root.style.getPropertyValue('--sugarcubes-cube-editor-metadata-top')).toBe('102px');
+
+  move(4);
+  panel.style.marginTop = '4px';
+  await settle();
+  expect(root.style.getPropertyValue('--sugarcubes-cube-editor-metadata-top')).toBe('106px');
+  expect(root.style.maxHeight).toBe('768px');
+
+  move(8);
+  panel.dispatchEvent(new Event('transitionend'));
+  await settle();
+  expect(root.style.getPropertyValue('--sugarcubes-cube-editor-metadata-top')).toBe('110px');
+  positioner.dispose();
+  jest.restoreAllMocks();
+});
+
+test('follows a scroll that carries the canvas and ignores one that does not', async () => {
+  document.body.replaceChildren();
+  const { panel, move } = mountMovableViewport();
+  const list = document.createElement('div');
+  list.setAttribute('role', 'listbox');
+  const root = document.createElement('aside');
+  document.body.append(list, root);
+  const positioner = new CubeEditorHudPositioner(document, root);
+  const sync = jest.spyOn(positioner, 'sync');
+
+  list.dispatchEvent(new Event('scroll'));
+  await settle();
+  expect(sync).not.toHaveBeenCalled();
+
+  move(-10);
+  panel.dispatchEvent(new Event('scroll'));
+  await settle();
+  expect(root.style.getPropertyValue('--sugarcubes-cube-editor-metadata-top')).toBe('92px');
+  positioner.dispose();
+  jest.restoreAllMocks();
+});
+
+test('stops following the canvas ancestry once disposed', async () => {
+  document.body.replaceChildren();
+  const { panel, move } = mountMovableViewport();
+  const root = document.createElement('aside');
+  document.body.append(root);
+  const positioner = new CubeEditorHudPositioner(document, root);
+  positioner.dispose();
+  const setProperty = jest.spyOn(root.style, 'setProperty');
+
+  move(4);
+  panel.style.marginTop = '4px';
+  panel.dispatchEvent(new Event('transitionend'));
+  panel.dispatchEvent(new Event('scroll'));
+  await settle();
+  expect(setProperty).not.toHaveBeenCalled();
+  jest.restoreAllMocks();
+});
+
+/** Let observer records and the positioner's coalesced measurement run. */
+async function settle(): Promise<void> {
+  for (let turn = 0; turn < 3; turn += 1) await Promise.resolve();
+}
+
+/** Mount the graph inside a panel whose layout can shift the canvas at an unchanged size. */
+function mountMovableViewport(): { panel: HTMLElement; move: (offset: number) => void } {
+  const panel = document.createElement('div');
+  const graph = document.createElement('div');
+  graph.id = 'graph-canvas-container';
+  const canvas = document.createElement('canvas');
+  canvas.id = 'graph-canvas';
+  graph.append(canvas);
+  panel.append(graph);
+  let top = 86;
+  jest.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => ({
+    x: 60,
+    y: top,
+    left: 60,
+    top,
+    right: 660,
+    bottom: top + 800,
+    width: 600,
+    height: 800,
+    toJSON: () => ({}),
+  }));
+  document.body.append(panel);
+  return {
+    panel,
+    move: (offset) => {
+      top = 86 + offset;
+    },
+  };
+}
+
 /** Mount the native graph boundary with deterministic allocated screen bounds. */
 function mountViewport(): void {
   const graph = document.createElement('div');

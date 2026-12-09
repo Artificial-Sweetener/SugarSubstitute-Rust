@@ -19,7 +19,7 @@ import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { HostAncestryObserver } from '../../core/HostAncestryObserver.js';
 import type { CanvasSurfaceGeometry } from '../domain/CanvasViewPort.js';
 import type { CanvasSurfaceBackdrops } from './CanvasSurfaceGeometryObserver.js';
-import { canvasGeometryAncestry } from './CanvasVisibleClip.js';
+import { composedAncestry } from '../../core/ComposedAncestry.js';
 
 const SURFACES = '[data-sc-canvas-backdrop]';
 const NAVIGATION = '[data-sc-canvas-backdrop]:not([data-sc-canvas-backdrop="editing"])';
@@ -277,7 +277,7 @@ export class NativeCanvasBackdrops implements CanvasSurfaceBackdrops {
   #observeAncestry(): boolean {
     const ancestors = new Set<Element>();
     for (const bar of this.#bars.slice(0, this.limit)) {
-      const ancestry = canvasGeometryAncestry(bar);
+      const ancestry = composedAncestry(bar);
       for (const element of ancestry?.elements ?? []) ancestors.add(element);
     }
     const next = [...ancestors];
