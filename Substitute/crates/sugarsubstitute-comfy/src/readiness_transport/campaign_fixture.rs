@@ -211,6 +211,14 @@ impl HttpPort for FixtureHttp {
         self.clock.fetch_add(self.response_nanos.load(Ordering::Acquire), Ordering::AcqRel);
         Ok(())
     }
+    fn confirm(
+        &self,
+        _: &mut Transaction,
+        _: &ReadinessProbeInput,
+        _: &JobContext,
+    ) -> Result<(), ReadinessTransportError> {
+        Ok(())
+    }
     fn close(
         &self,
         state: &mut Transaction,

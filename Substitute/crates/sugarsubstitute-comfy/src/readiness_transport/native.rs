@@ -11,6 +11,7 @@ use sugarsubstitute_contracts::execution::JobContext;
 use sugarsubstitute_supervision::backend_listener::ConnectedLoopback;
 /// Apply readiness listener identity and body policy around shared native request custody.
 pub(super) struct SystemPort;
+pub(super) mod qualified;
 pub(super) mod retry;
 impl HttpPort for SystemPort {
     fn begin(
@@ -34,6 +35,7 @@ impl HttpPort for SystemPort {
             ));
         }
         checkpoint(context)?;
+        state.qualified.forget();
         state
             .http
             .connect_loopback(port, context)
@@ -61,7 +63,7 @@ impl HttpPort for SystemPort {
             .receive(context)
             .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))?;
         let before = connection(state, input.port(), context)?;
-        qualify(state, input, before, context)?;
+        qualify_once(state, input, before, context)?;
         let response = state
             .http
             .response(context)
@@ -93,7 +95,6 @@ impl HttpPort for SystemPort {
         if after != before {
             return Err(ReadinessTransportError::invalid("http_connected_tuple_changed"));
         }
-        qualify(state, input, after, context)?;
         checkpoint(context)?;
         state
             .http
@@ -101,12 +102,26 @@ impl HttpPort for SystemPort {
             .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))?;
         checkpoint(context)
     }
+    fn confirm(
+        &self,
+        state: &mut Transaction,
+        input: &ReadinessProbeInput,
+        context: &JobContext,
+    ) -> Result<(), ReadinessTransportError> {
+        checkpoint(context)?;
+        // Every request is closed by now, so the tuple each response compared is the one to confirm.
+        match state.qualified.current() {
+            Some(qualified) => qualify(state, input, qualified, context),
+            None => Ok(()),
+        }
+    }
     fn close(
         &self,
         state: &mut Transaction,
         context: &JobContext,
     ) -> Result<(), ReadinessTransportError> {
         checkpoint(context)?;
+        state.qualified.forget();
         state
             .http
             .close()
@@ -126,6 +141,18 @@ fn connection(
         .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))?;
     ConnectedLoopback::new(local, remote)
         .map_err(|e| ReadinessTransportError::new("http_connected_tuple", e))
+}
+/// Qualify the peer of this attempt's connection the first time a response arrives on it.
+fn qualify_once(
+    state: &mut Transaction,
+    input: &ReadinessProbeInput,
+    connection: ConnectedLoopback,
+    context: &JobContext,
+) -> Result<(), ReadinessTransportError> {
+    let mut qualified = std::mem::take(&mut state.qualified);
+    let outcome = qualified.ensure(connection, |tuple| qualify(state, input, tuple, context));
+    state.qualified = qualified;
+    outcome
 }
 fn qualify(
     state: &mut Transaction,

@@ -93,7 +93,7 @@ pub(super) fn inspect(
     let mut requests = BoundRequests { port, state, input, context };
     // The source is one immutable pinned cohort. Initial metadata establishes its
     // expected service; final metadata confirms it after every asset completion.
-    // Intermediate phases retain that owner and still qualify every HTTP peer.
+    // Intermediate phases retain that owner and still qualify the peer of their connection.
     if start == 0 || start == total {
         metadata(&mut requests, input)?;
     }

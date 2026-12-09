@@ -111,6 +111,14 @@ impl HttpPort for Boundary {
         }
         Ok(())
     }
+    fn confirm(
+        &self,
+        _: &mut Transaction,
+        _: &ReadinessProbeInput,
+        _: &JobContext,
+    ) -> Result<(), ReadinessTransportError> {
+        Ok(())
+    }
     fn close(
         &self,
         state: &mut Transaction,

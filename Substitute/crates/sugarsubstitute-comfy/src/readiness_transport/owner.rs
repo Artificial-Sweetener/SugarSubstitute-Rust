@@ -20,6 +20,8 @@ pub(super) struct Transaction {
     pub(super) tcp: sugarsubstitute_supervision::backend_listener::TcpOwnerWorkspace,
     pub(super) deadline: Moment,
     pub(super) peer: Option<sugarsubstitute_supervision::backend_listener::BackendPeerIdentity>,
+    /// The connected tuple whose peer this attempt qualified; its end confirms that peer.
+    pub(super) qualified: super::native::qualified::QualifiedConnection,
     /// Complete asset indices committed only after successful timely delivery.
     pub(super) verified_assets: usize,
     /// Worker candidate remains unqualified until its actual job result is consumed.
@@ -70,6 +72,13 @@ pub(super) trait HttpPort: Send + Sync {
         endpoint: super::probe::Endpoint<'_>,
         context: &JobContext,
         consume: &mut dyn FnMut(&[u8]) -> Result<(), ReadinessTransportError>,
+    ) -> Result<(), ReadinessTransportError>;
+    /// Confirm the peer that served this phase before its results are committed.
+    fn confirm(
+        &self,
+        state: &mut Transaction,
+        input: &ReadinessProbeInput,
+        context: &JobContext,
     ) -> Result<(), ReadinessTransportError>;
     fn close(
         &self,
@@ -192,6 +201,7 @@ impl ReadinessProbeOwner {
                             .deadline()
                             .ok_or_else(|| ReadinessTransportError::invalid("attempt_deadline"))?,
                         peer: None,
+                        qualified: super::native::qualified::QualifiedConnection::default(),
                         verified_assets: 0,
                         candidate_assets: 0,
                         candidate_complete: false,
@@ -216,6 +226,7 @@ impl ReadinessProbeOwner {
                 port.begin(state, input.port(), &context)?;
                 let (assets, complete) =
                     super::probe::inspect(port.as_ref(), state, &input, &context)?;
+                port.confirm(state, &input, &context)?;
                 port.close(state, &context)?;
                 checkpoint(&context)?;
                 state.candidate_assets = assets;
