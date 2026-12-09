@@ -339,11 +339,6 @@ impl State {
         self.hands.apply(self.window, native, self.pointer.cursor(), present)
     }
 
-    /// Whether input reaches the browser now; a refusal is logged once per run.
-    fn admits(&self) -> bool {
-        self.refusals.admit(self.active.get(), self.events.accepting())
-    }
-
     /// Resolve the browser's new cursor and select it when Windows will not ask for it.
     fn cursor_changed(&self) {
         if !self.admits() {
@@ -537,6 +532,7 @@ unsafe extern "system" fn procedure(
             )
         };
     }
+    state.note_refused_pointer(message, wparam, lparam);
     if message == WM_SETCURSOR && state.admits() && cursor::claims(window, wparam, lparam) {
         let native = state.routing.borrow().cursor();
         let selected = match cursor::shown(native, state.pointer.cursor()) {
