@@ -6,6 +6,7 @@ import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { standalone } from '@upstream/sources/standalone/index'
 import { getActiveUvPath } from '@upstream/lib/pythonEnv'
+import { childDirectory } from './child-directory.mjs'
 import { inspectProgram } from './dependency-inspection.mjs'
 import { configureModelRoot } from './model-root.mjs'
 import { bundledArchive, stageBundledPack } from './bundled-pack.mjs'
@@ -22,7 +23,7 @@ function run(command: string, args: string[], cwd: string, signal: AbortSignal):
   signal.throwIfAborted()
   return new Promise((resolve, reject) => {
     execFile(command, args, {
-      cwd, signal, windowsHide: true, maxBuffer: 4 * 1024 * 1024,
+      cwd: childDirectory(cwd), signal, windowsHide: true, maxBuffer: 4 * 1024 * 1024,
       env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
     }, (cause, stdout, stderr) => {
       if (cause) reject(new Error(`SugarCubes dependency operation failed: ${stderr.slice(-4096)}`, { cause }))

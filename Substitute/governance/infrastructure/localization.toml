@@ -300,7 +300,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "installer/worker/integration.ts"
-source_sha256 = "sha256:d27cbe5be061b5979d8ca2148374f9131bfb2f5cca62dffb3d27a8a82453f9e2"
+source_sha256 = "sha256:521c0f159ce469681ab5d1ab869ac0544dcbbf1de7db183e4ca1efc4f767ed0d"
 kind = "presentation"
 rationale = "SugarCubes dependency preparation emits only the closed checkingSugarCubes, installingSugarCubes and sugarCubesReady product codes; errors remain diagnostic causes."
 
@@ -324,7 +324,7 @@ rationale = "Typed worker-to-host text provenance contract. Owned progress uses 
 
 [[records]]
 path = "installer/worker/provision.ts"
-source_sha256 = "sha256:200e9625132af274695e393280baa0b1c61f3ddae85e822d3f76be383e47ec9d"
+source_sha256 = "sha256:9eb3a37a13ed5bb7f0695ada6aa1dac52eccf22157c9e4264f0a14d0fe76ae1e"
 kind = "external"
 rationale = "Upstream standalone progress is explicitly tagged comfy-desktop and preserved byte-for-byte. Authored Python verification uses ProgressSink checkingPython and attached-runtime guidance uses the closed selectPython failure code."
 

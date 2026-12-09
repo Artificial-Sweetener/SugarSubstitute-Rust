@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 /** Invoke upstream install and post-install with an owned destination and explicit progress. */
 import { diagnostic } from './diagnostics.mjs'
+import { childDirectory } from './child-directory.mjs'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
@@ -118,7 +119,7 @@ function checkPython(python: string, cwd: string, signal: AbortSignal): Promise<
   ].join('\n')
   return new Promise((resolve, reject) => {
     execFile(python, ['-B', '-c', program], {
-      cwd, signal, windowsHide: true, maxBuffer: 65536,
+      cwd: childDirectory(cwd), signal, windowsHide: true, maxBuffer: 65536,
       env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
     }, (error, stdout, stderr) => {
       if (error) reject(new Error(`Python environment check failed: ${stderr.slice(-4096)}`, { cause: error }))

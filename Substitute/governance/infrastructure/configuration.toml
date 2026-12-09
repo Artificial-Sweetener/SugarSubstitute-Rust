@@ -407,7 +407,7 @@ rationale = "The embedded inspector decodes SugarCubes-owned Python package meta
 [[records]]
 path = "installer/worker/integration.ts"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:d27cbe5be061b5979d8ca2148374f9131bfb2f5cca62dffb3d27a8a82453f9e2"
+source_sha256 = "sha256:521c0f159ce469681ab5d1ab869ac0544dcbbf1de7db183e4ca1efc4f767ed0d"
 capabilities = ["environment", "external"]
 rationale = "The existing bounded process boundary inherits the filtered worker environment and sets Python bytecode policy; Python/package-manager configuration and SugarCubes model-root persistence remain at their supported owners."
 
@@ -421,7 +421,7 @@ rationale = "SugarCubes MODEL_ROOT_API_VERSION=1 owns model-root schema and pers
 [[records]]
 path = "installer/worker/provision.ts"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:200e9625132af274695e393280baa0b1c61f3ddae85e822d3f76be383e47ec9d"
+source_sha256 = "sha256:9eb3a37a13ed5bb7f0695ada6aa1dac52eccf22157c9e4264f0a14d0fe76ae1e"
 capabilities = ["environment", "external"]
 rationale = "The existing bounded process boundary inherits the filtered worker environment and sets Python bytecode policy; Python/package-manager configuration and SugarCubes model-root persistence remain at their supported owners."
 
