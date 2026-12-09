@@ -104,3 +104,51 @@ fn foreign_source_completion_retains_credit_and_cannot_admit_a_second_close() ->
     drop(source);
     fixture.finish()
 }
+
+/// A refresh whose source inspection the executor refuses for memory in use waits instead of
+/// failing, and the same source owner is admitted once the executor's own capacity wake reports
+/// that memory returned.
+#[test]
+fn refused_source_inspection_waits_and_is_admitted_when_capacity_returns() -> TestResult {
+    let mut fixture = Fixture::new()?;
+    let pressure = fixture.memory_bytes - FRONTEND_SOURCE_BYTES + 1;
+    let mut pressure_job =
+        fixture.client.submit_blocking(&fixture.scope, spec(1, pressure)?, move |context| {
+            context.memory().claim(pressure)
+        })?;
+    fixture.terminal(pressure_job.spec().id)?;
+    let pressure_terminal =
+        pressure_job.try_take_completion().ok_or("Pressure completion absent")?;
+    assert!(matches!(pressure_terminal.outcome, JobOutcome::Success(_)));
+    let mut source = sugarsubstitute_supervision::installed_frontend::boundary_fixture::owner()?;
+    let refused =
+        source.submit_inspection(&fixture.client, &fixture.scope, spec(2, FRONTEND_SOURCE_BYTES)?);
+    assert!(matches!(refused, Err(AdmissionError::MemorySaturated { .. })));
+    let waits = super::super::FrontendRefresh::inspection_awaits_capacity(refused)
+        .map_err(|cause| cause.to_string())?;
+    assert!(waits, "a refusal for memory in use keeps the refresh waiting");
+    drop(pressure_terminal);
+    drop(pressure_job);
+    fixture.reservation_at_most(0)?;
+    let admitted =
+        source.submit_inspection(&fixture.client, &fixture.scope, spec(3, FRONTEND_SOURCE_BYTES)?);
+    let waits = super::super::FrontendRefresh::inspection_awaits_capacity(admitted)
+        .map_err(|cause| cause.to_string())?;
+    assert!(!waits, "returned memory admits the inspection that waited");
+    fixture.terminal(JobId::new(3)?)?;
+    let lease = source.take_inspection()?.ok_or("Actual inspection absent")?;
+    let mut close = SourceClose::default();
+    close.submit(
+        &source,
+        &fixture.client,
+        &fixture.scope,
+        spec(4, FRONTEND_SOURCE_CLOSE_BYTES)?,
+    )?;
+    fixture.terminal(JobId::new(4)?)?;
+    close.consume()?;
+    assert!(close.closed());
+    drop(lease);
+    drop(source);
+    drop(close);
+    fixture.finish()
+}
