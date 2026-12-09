@@ -122,3 +122,25 @@ fn frontend_timeout_diagnosis_requires_exact_issued_navigation_and_closing_suppr
     assert!(owner.timeout_diagnostic_allowed(foreign).is_err());
     Ok(())
 }
+#[test]
+fn a_probe_for_a_retiring_main_is_dropped_and_an_early_or_foreign_one_rejects()
+-> Result<(), Box<dyn Error>> {
+    let identity = identity()?;
+    let mut owner = Admission::new(identity);
+    assert!(owner.probe_admitted(identity).is_err());
+    owner.environment_observed()?;
+    owner.authorize_environment(identity)?;
+    owner.controller_observed(42)?;
+    owner.authorize_browser(identity)?;
+    owner.hook_completed(true)?;
+    owner.hook_completed(false)?;
+    owner.navigation_admitted()?;
+    assert!(owner.probe_admitted(identity)?);
+    let mut foreign = identity;
+    foreign.launch = LaunchId::new(2)?;
+    assert!(owner.probe_admitted(foreign).is_err());
+    owner.close();
+    assert!(!owner.probe_admitted(identity)?);
+    assert!(owner.probe_admitted(foreign).is_err());
+    Ok(())
+}

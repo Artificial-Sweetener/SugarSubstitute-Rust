@@ -61,9 +61,11 @@ fn managed_reload_requires_healthy_binding_matching_the_current_grant() -> Resul
 fn reload_requires_current_authorized_main_before_any_command_or_binding_change() -> Result<()> {
     let (mut child, owner, _) = super::super::test_support::child()?;
     let original = child.identity;
-    assert!(child.request_reload(original).is_err());
+    // Without a startup session there is no attempt to replace or fail.
+    child.request_reload(original, None)?;
+    assert!(child.take_startup_event()?.is_none());
     child.phase = Some(StartupPhase::Running);
-    assert!(child.request_reload(original).is_err());
+    assert!(child.request_reload(original, None).is_err());
     assert!(child.reload.is_none());
     assert!(child.commands.iter().all(Option::is_none));
     assert_eq!(child.identity, original);
@@ -105,9 +107,9 @@ fn duplicate_native_reload_preserves_first_retirement_cutoff_and_foreign_identit
         origin: None,
     });
     clock.0.store(14000000000, std::sync::atomic::Ordering::SeqCst);
-    child.request_reload(original)?;
+    child.request_reload(original, None)?;
     assert_eq!(child.reload.as_ref().ok_or("Reload correlation lost")?.until(), until);
-    assert!(child.request_reload(next).is_err());
+    assert!(child.request_reload(next, None).is_err());
     assert_eq!(child.identity, original);
     assert!(child.commands.iter().all(Option::is_none));
     drop((child, owner));

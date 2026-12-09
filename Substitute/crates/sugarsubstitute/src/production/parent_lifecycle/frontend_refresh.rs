@@ -285,7 +285,20 @@ impl FrontendRefresh {
         {
             return Err(cause.into());
         }
-        if self.campaign.needs_continuation(now)? {
+        if self.campaign.retry_awaits_close() {
+            // A failed attempt keeps its transport until closed; the settled close admits the
+            // retry. Capacity in use leaves the close for the next wake.
+            let spec = Self::spec(
+                resources.execution,
+                READINESS_CLOSE_BYTES,
+                self.campaign.cleanup_deadline(now)?,
+            )?;
+            Self::probe_admitted(self.campaign.submit_cleanup(
+                resources.execution.client,
+                resources.execution.cleanup,
+                spec,
+            ))?;
+        } else if self.campaign.needs_continuation(now)? {
             let spec = Self::spec(
                 resources.execution,
                 READINESS_TRANSPORT_BYTES,

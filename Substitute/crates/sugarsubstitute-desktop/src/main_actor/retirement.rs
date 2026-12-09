@@ -75,6 +75,11 @@ impl MainActor {
     pub(super) fn retire_step(
         &mut self,
     ) -> Result<Option<DesktopStartupObservation>, DesktopError> {
+        // A window replaced before it was ever shown passes the frame it inherited on to its
+        // own replacement, so the frame on screen stays until a page is shown in its place.
+        if self.reload.pending() && !self.revealed && self.kept_frame.is_none() {
+            self.kept_frame = self.inherited_frame.take();
+        }
         // A frame still held for the lifetime before this one goes first.
         if let Some(frame) = &mut self.inherited_frame {
             if frame.retire_step()? {
@@ -167,6 +172,8 @@ impl MainActor {
         // A reload this window asked for keeps its frame on screen for the window replacing it.
         // A window that owns another stays whole, because Windows destroys the two together.
         if self.reload.pending()
+            && self.revealed
+            && self.kept_frame.is_none()
             && !self.owned_window_open
             && let Some(window) = self.window.take()
         {

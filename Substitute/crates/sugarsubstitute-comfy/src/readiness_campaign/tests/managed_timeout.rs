@@ -38,10 +38,13 @@ fn cleanup_retry(h: &mut Harness, fixture: &FixtureHttp, delay: Duration) -> Tes
     h.set_time(h.now().as_nanos().checked_add(1).ok_or("Fixture clock exhausted")?);
     assert_eq!(h.campaign.cleanup_deadline(h.now())?, frozen);
     assert!(!h.campaign.needs_input(h.now())?);
+    assert!(h.campaign.retry_awaits_close());
     let completed_at = h.now();
     h.submit_close(frozen)?;
+    assert!(!h.campaign.retry_awaits_close());
     assert_eq!(h.completion()?, CampaignStep::Progressed);
     assert!(h.campaign.settled());
+    assert!(!h.campaign.retry_awaits_close());
     assert_eq!(
         *fixture.closed.lock().unwrap_or_else(std::sync::PoisonError::into_inner),
         [3, 2, 1]

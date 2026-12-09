@@ -79,10 +79,10 @@ impl MainActor {
                 Kind::ProcessFailed { .. } => Some(crate::MainReloadReason::ProcessFailed),
                 _ => None,
             };
-            if self.revealed
-                && let Some(reason) = reload
+            if let Some(reason) = reload
+                && crate::main_reload::replaceable(self.revealed, self.replacement, reason)
             {
-                if let Some(reason) = self.reload.request(self.revealed, reason) {
+                if let Some(reason) = self.reload.request(true, reason) {
                     effect = Effect::Reload(reason);
                 }
                 return Ok(());

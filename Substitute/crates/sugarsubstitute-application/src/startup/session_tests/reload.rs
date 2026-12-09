@@ -79,3 +79,104 @@ fn cancelled_reload_rejects_readiness_and_wrong_origin_cannot_replace_connection
     );
     Ok(())
 }
+
+/// Reload the running session as launch `launch` and bring its replacement page to loading.
+fn reload_to_loading(owner: &mut StartupSession, launch: u64, navigation: u64) -> TestResult {
+    owner.reload_frontend(LaunchId::new(launch)?, Generation::new(navigation)?)?;
+    owner.observe(StartupEvent::new(
+        LaunchId::new(launch)?,
+        StartupObservation::ConnectionReady(origin()?),
+    ))?;
+    owner.observe(StartupEvent::new(
+        LaunchId::new(launch)?,
+        StartupObservation::FrontendNavigationStarted(Generation::new(navigation)?),
+    ))?;
+    Ok(())
+}
+fn adapter_failure() -> StartupObservation {
+    StartupObservation::Failed(StartupFailure::new(
+        StartupFailureCode::Presentation,
+        Box::new(std::io::Error::other("browser process failed")),
+    ))
+}
+#[test]
+fn a_replacement_whose_browser_fails_while_loading_is_replaced_on_the_same_connection() -> TestResult
+{
+    let mut owner = running()?;
+    assert!(!owner.admits_unshown_replacement());
+    reload_to_loading(&mut owner, 5, 8)?;
+    assert!(owner.admits_unshown_replacement());
+    assert!(
+        owner
+            .observe(StartupEvent::new(LaunchId::new(5)?, StartupObservation::FrontendReplacing))?
+            .is_none()
+    );
+    // The dying frontend's late failure and receipt neither fail the attempt nor complete it.
+    assert!(owner.observe(StartupEvent::new(LaunchId::new(5)?, adapter_failure()))?.is_none());
+    assert!(
+        owner
+            .observe(StartupEvent::new(
+                LaunchId::new(5)?,
+                StartupObservation::FrontendReceipt(receipt(5, 8, false)?),
+            ))?
+            .is_none()
+    );
+    assert!(owner.failure().is_none());
+    assert_eq!(owner.connection_origin(), Some(origin()?));
+
+    reload_to_loading(&mut owner, 6, 9)?;
+    let effect = owner.observe(StartupEvent::new(
+        LaunchId::new(6)?,
+        StartupObservation::FrontendReceipt(receipt(6, 9, false)?),
+    ))?;
+    assert!(matches!(effect, Some(StartupEffect::RevealMain { .. })));
+    owner.observe(StartupEvent::new(LaunchId::new(6)?, StartupObservation::MainRevealed))?;
+    assert_eq!(owner.phase(), StartupPhase::Running);
+    Ok(())
+}
+#[test]
+fn a_browser_that_keeps_failing_before_its_page_is_shown_fails_the_attempt() -> TestResult {
+    let mut owner = running()?;
+    reload_to_loading(&mut owner, 5, 8)?;
+    for (launch, navigation) in [(6, 9), (7, 10)] {
+        assert!(owner.admits_unshown_replacement());
+        owner.observe(StartupEvent::new(
+            LaunchId::new(launch - 1)?,
+            StartupObservation::FrontendReplacing,
+        ))?;
+        reload_to_loading(&mut owner, launch, navigation)?;
+    }
+    assert!(!owner.admits_unshown_replacement());
+    assert!(
+        owner
+            .observe(StartupEvent::new(LaunchId::new(7)?, StartupObservation::FrontendReplacing))
+            .is_err()
+    );
+    let effect = owner.observe(StartupEvent::new(LaunchId::new(7)?, adapter_failure()))?;
+    assert!(matches!(effect, Some(StartupEffect::CleanupConnection { .. })));
+    assert_eq!(owner.phase(), StartupPhase::Failed);
+    Ok(())
+}
+#[test]
+fn a_first_start_or_a_shown_page_is_never_replaced_as_unshown() -> TestResult {
+    let mut starting = session(false)?;
+    loading(&mut starting)?;
+    assert!(!starting.admits_unshown_replacement());
+    assert!(starting.observe(event(StartupObservation::FrontendReplacing)?).is_err());
+
+    let mut owner = running()?;
+    reload_to_loading(&mut owner, 5, 8)?;
+    owner.observe(StartupEvent::new(LaunchId::new(5)?, StartupObservation::FrontendReplacing))?;
+    reload_to_loading(&mut owner, 6, 9)?;
+    owner.observe(StartupEvent::new(
+        LaunchId::new(6)?,
+        StartupObservation::FrontendReceipt(receipt(6, 9, false)?),
+    ))?;
+    owner.observe(StartupEvent::new(LaunchId::new(6)?, StartupObservation::MainRevealed))?;
+    // A shown page ends the run of unshown replacements.
+    reload_to_loading(&mut owner, 7, 10)?;
+    owner.observe(StartupEvent::new(LaunchId::new(7)?, StartupObservation::FrontendReplacing))?;
+    reload_to_loading(&mut owner, 8, 11)?;
+    assert!(owner.admits_unshown_replacement());
+    Ok(())
+}

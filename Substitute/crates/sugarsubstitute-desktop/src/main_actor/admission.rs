@@ -114,6 +114,17 @@ impl Admission {
             Err(DesktopError::message("main_frontend_effect", "frontend admission is closed"))
         }
     }
+    /// Whether this Main still has a document to sample. A retiring Main has none, so a probe
+    /// already on its way to it is dropped instead of failing the window; early or foreign
+    /// requests reject.
+    pub(super) fn probe_admitted(&self, identity: MainIdentity) -> Result<bool, DesktopError> {
+        self.check(identity)?;
+        if self.closing() {
+            return Ok(false);
+        }
+        self.frontend(identity)?;
+        Ok(true)
+    }
     /// Borrow actual close/identity admission before a passive expiry diagnostic.
     /// Repeated retirement has no second diagnosis; early or foreign requests reject.
     pub(super) fn timeout_diagnostic_allowed(

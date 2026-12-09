@@ -399,6 +399,7 @@ impl ProductionChild {
             }
             if !self.shutdown.closing()
                 && !self.probe_queued
+                && self.reload.is_none()
                 && self.phase
                     == Some(sugarsubstitute_application::startup::StartupPhase::WebviewLoading)
                 && self

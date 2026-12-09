@@ -46,7 +46,7 @@ impl ProductionChild {
             Some(DesktopStartupObservation::MainReloadRequested { identity, .. }) => {
                 self.panel = None;
                 self.panel_deliveries.clear();
-                self.request_reload(*identity)?;
+                self.request_reload(*identity, prepared)?;
             }
             Some(DesktopStartupObservation::BackendRetryRequested { identity, failed }) => {
                 self.backend_retry_requested(*identity, *failed)?;

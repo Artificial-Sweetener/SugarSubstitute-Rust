@@ -390,8 +390,14 @@ impl MainActor {
             return close_request::observe(self.revealed);
         }
         if let Some(kind) = self.events()?.process_failed()
-            && let Some(reason) =
-                self.reload.request(self.revealed, crate::MainReloadReason::ProcessFailed)
+            && let Some(reason) = self.reload.request(
+                crate::main_reload::replaceable(
+                    self.revealed,
+                    self.replacement,
+                    crate::MainReloadReason::ProcessFailed,
+                ),
+                crate::MainReloadReason::ProcessFailed,
+            )
         {
             tracing::warn!(operation="main_process_failed", identity=?self.identity(), kind,
                 "Actual WebView process failure requested checked frontend replacement");
@@ -503,7 +509,9 @@ impl MainActor {
 
     /// Request one actual current document sample, preserving any pending sample's identity.
     pub(crate) fn probe(&mut self, identity: crate::MainIdentity) -> Result<(), DesktopError> {
-        self.admission.frontend(identity)?;
+        if !self.admission.probe_admitted(identity)? {
+            return Ok(());
+        }
         if let Some(target) =
             self.readiness()?.poll_probe(std::time::Instant::now()).map_err(readiness_error)?
         {

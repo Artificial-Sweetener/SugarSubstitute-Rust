@@ -64,7 +64,14 @@ impl ProductionChild {
         }
     }
     /// Coalesce this exact native request without closing the backend/output/capture owners.
-    pub(super) fn request_reload(&mut self, identity: MainIdentity) -> Result<()> {
+    /// The Main replaced is the running one, or a replacement whose browser failed before its
+    /// page was shown. That second kind keeps the backend lease only while the application
+    /// admits another replacement; otherwise it fails the attempt like any failed page load.
+    pub(super) fn request_reload(
+        &mut self,
+        identity: MainIdentity,
+        prepared: Option<&PreparedChildStartup>,
+    ) -> Result<()> {
         if self.shutdown.closing() {
             return Ok(());
         }
@@ -75,15 +82,54 @@ impl ProductionChild {
                 Err("Frontend reload belongs to another Main".into())
             };
         }
-        if identity != self.identity
-            || self.phase != Some(StartupPhase::Running)
-            || self.attempt.is_some()
-            || self.main.pending()
-            || !self.main.profile().is_some_and(profile_transaction::ProfileTransaction::authorized)
-        {
-            return Err("Frontend reload requires the actual current running Main".into());
+        if identity != self.identity {
+            return Err("Frontend reload belongs to another Main".into());
         }
-        let lease = self.reload_backend_lease(identity)?;
+        let replaceable = self.attempt.is_none()
+            && !self.main.pending()
+            && self.main.profile().is_some_and(profile_transaction::ProfileTransaction::authorized);
+        let lease = if self.phase == Some(StartupPhase::Running) {
+            if !replaceable {
+                return Err("Frontend reload requires the actual current running Main".into());
+            }
+            self.reload_backend_lease(identity)?
+        } else {
+            let Some(session) = prepared.map(PreparedChildStartup::session) else {
+                return Ok(());
+            };
+            if session.launch() != identity.launch {
+                return Ok(());
+            }
+            let lease = (replaceable && session.admits_unshown_replacement())
+                .then(|| self.reload_backend_lease(identity).ok())
+                .flatten();
+            tracing::warn!(
+                operation = "frontend_unshown_replacement",
+                identity = ?identity,
+                admitted = lease.is_some(),
+                "A browser failed before its page was shown"
+            );
+            let Some(lease) = lease else {
+                // An attempt that is already failing or closing retires this Main itself.
+                if session.admits_adapter_failure() {
+                    self.push_event(StartupEvent::new(
+                        identity.launch,
+                        StartupObservation::Failed(StartupFailure::new(
+                            StartupFailureCode::Presentation,
+                            Box::new(std::io::Error::other(
+                                "The browser failed before its page was shown",
+                            )),
+                        )),
+                    ))?;
+                }
+                return Ok(());
+            };
+            self.push_event(StartupEvent::new(
+                identity.launch,
+                StartupObservation::FrontendReplacing,
+            ))?;
+            lease
+        };
         let next = MainIdentity {
             run: identity.run,
             launch: LaunchId::new(identity.launch.get().checked_add(1).ok_or("Launch exhausted")?)?,

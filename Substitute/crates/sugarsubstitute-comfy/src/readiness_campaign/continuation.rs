@@ -18,6 +18,16 @@ impl ReadinessCampaign {
         Ok(self.owner.as_ref().is_some_and(|owner| owner.continuation_fits(now, until)))
     }
 
+    /// Whether a failed attempt that will be retried still holds its transport. The host closes
+    /// it with `submit_cleanup`; the settled close then admits the next attempt.
+    pub fn retry_awaits_close(&self) -> bool {
+        self.retry
+            && !self.terminal
+            && self.owner.is_some()
+            && self.attempt.is_none()
+            && self.cleanup.is_none()
+    }
+
     /// Submit a finite phase against the identical source/listener/claim/cursor.
     /// Each phase remains bounded by two seconds and any applicable finite campaign cutoff.
     /// # Errors

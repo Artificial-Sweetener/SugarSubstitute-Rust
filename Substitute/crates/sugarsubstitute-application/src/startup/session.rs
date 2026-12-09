@@ -30,7 +30,15 @@ pub struct StartupSession {
     admission_closed: bool,
     failure: Option<SessionFailure>,
     reloading: bool,
+    /// The current replacement frontend is itself being replaced before it was shown.
+    replacing: bool,
+    /// Replacement frontends in a row that were replaced before they were shown.
+    unshown_replacements: u8,
 }
+
+/// Replacement frontends in a row that may fail before they are shown. A further failure fails
+/// the attempt, so a browser that cannot stay up ends in the ordinary failure and its cleanup.
+const UNSHOWN_REPLACEMENT_LIMIT: u8 = 2;
 
 impl StartupSession {
     /// Consume explicit validated intent and positive application-assigned identities.
@@ -48,6 +56,8 @@ impl StartupSession {
             admission_closed: false,
             failure: None,
             reloading: false,
+            replacing: false,
+            unshown_replacements: 0,
         }
     }
 
@@ -71,6 +81,20 @@ impl StartupSession {
     pub const fn failure(&self) -> Option<&SessionFailure> {
         self.failure.as_ref()
     }
+    /// Whether a replacement frontend whose browser failed before its page was shown can be
+    /// replaced again on the same ready connection, instead of failing the attempt.
+    pub const fn admits_unshown_replacement(&self) -> bool {
+        self.reloading
+            && !self.replacing
+            && !self.admission_closed
+            && matches!(self.phase, StartupPhase::ServerReady | StartupPhase::WebviewLoading)
+            && self.unshown_replacements < UNSHOWN_REPLACEMENT_LIMIT
+    }
+    /// Whether a startup adapter's failure still decides this attempt. It does not once the
+    /// attempt is running, is closed, or its frontend is already being replaced.
+    pub const fn admits_adapter_failure(&self) -> bool {
+        !self.admission_closed && !self.replacing && !matches!(self.phase, StartupPhase::Running)
+    }
     /// Return the admitted endpoint for diagnostics; cancellation makes it non-publishable.
     pub const fn connection_origin(&self) -> Option<LoopbackOrigin> {
         self.origin
@@ -88,6 +112,19 @@ impl StartupSession {
         &mut self,
         event: StartupEvent,
     ) -> Result<Option<StartupEffect>, RejectedStartupEvent> {
+        // Evidence from the frontend being replaced no longer decides anything: its successor
+        // brings its own navigation, receipt and failures.
+        if self.replacing
+            && event.launch() == self.launch()
+            && matches!(
+                event.observation(),
+                StartupObservation::FrontendNavigationStarted(_)
+                    | StartupObservation::FrontendReceipt(_)
+                    | StartupObservation::Failed(_)
+            )
+        {
+            return Ok(None);
+        }
         if let Err(reason) = self.validate(&event) {
             return Err(RejectedStartupEvent { reason, event });
         }
@@ -115,6 +152,12 @@ impl StartupSession {
             }
             StartupObservation::MainRevealed => {
                 self.phase = StartupPhase::Running;
+                self.unshown_replacements = 0;
+                None
+            }
+            StartupObservation::FrontendReplacing => {
+                self.replacing = true;
+                self.readiness.cancel();
                 None
             }
             StartupObservation::ConnectionSettled => {
@@ -230,6 +273,8 @@ impl StartupSession {
         self.readiness = ReadinessGate::new(launch, navigation);
         self.phase = StartupPhase::SplashFirstFrame;
         self.reloading = false;
+        self.replacing = false;
+        self.unshown_replacements = 0;
         self.origin = None;
         self.admission_closed = false;
         self.failure = None;
@@ -238,6 +283,8 @@ impl StartupSession {
 
     /// Begin a replacement frontend only after the composer checked old native retirement.
     /// The connection is retained; its fresh authenticated grant must match the original origin.
+    /// The frontend replaced is the running one, or a replacement that announced
+    /// `FrontendReplacing` because its browser failed before its page was shown.
     /// # Errors
     /// Rejects nonrunning, closed or nonincreasing identities without changing the session.
     pub fn reload_frontend(
@@ -245,11 +292,14 @@ impl StartupSession {
         launch: LaunchId,
         navigation: Generation,
     ) -> Result<(), StartupRejection> {
-        if self.phase != StartupPhase::Running || self.admission_closed {
+        if !(self.phase == StartupPhase::Running || self.replacing) || self.admission_closed {
             return Err(StartupRejection::InvalidOrder);
         }
         if launch.get() <= self.launch().get() || navigation.get() <= self.navigation().get() {
             return Err(StartupRejection::LaunchIdentityNotIncreasing);
+        }
+        if std::mem::take(&mut self.replacing) {
+            self.unshown_replacements += 1;
         }
         self.readiness = ReadinessGate::new(launch, navigation);
         self.phase = StartupPhase::PreparingConnection;
@@ -307,6 +357,13 @@ impl StartupSession {
                 return if self.admission_closed
                     && matches!(self.phase, StartupPhase::Failed | StartupPhase::Cancelling)
                 {
+                    Ok(())
+                } else {
+                    Err(StartupRejection::InvalidOrder)
+                };
+            }
+            StartupObservation::FrontendReplacing => {
+                return if self.admits_unshown_replacement() {
                     Ok(())
                 } else {
                     Err(StartupRejection::InvalidOrder)

@@ -242,11 +242,18 @@ impl<B: StartupBackend> StartupWindowContent for StartupHost<B> {
             DesktopStartupObservation::MainRevealed(identity) => Some(*identity),
             _ => None,
         };
+        let reload = matches!(&observation, DesktopStartupObservation::MainReloadRequested { .. });
         self.note_splash(&observation);
         let phase = self.startup.as_ref().map(|startup| startup.session().phase());
         let session = self.startup.as_mut().map(PreparedStartup::session_mut);
         let route = self.policy.native(observation, session)?;
         self.route(route)?;
+        if reload {
+            // A reload request can announce that an unshown frontend is being replaced. The
+            // session learns that before the failed browser's next observation, which would
+            // otherwise fail the attempt the replacement keeps.
+            self.deliver_startup_events()?;
+        }
         if let Some(identity) = revealed
             && let Some(startup) = &self.startup
             && !self.policy.closing()
