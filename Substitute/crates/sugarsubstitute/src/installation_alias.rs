@@ -14,7 +14,7 @@ use std::{
     path::{Path, PathBuf},
 };
 use sugarsubstitute_contracts::windows_long_paths::alias;
-use sugarsubstitute_desktop::volume_junction;
+use sugarsubstitute_desktop::{library_copies, volume_junction};
 
 /// Record in this process the alias of the installation it runs from: the alias its image
 /// was started through, or the alias of a folder above its image.
@@ -25,6 +25,7 @@ pub(crate) fn adopt_running() {
     if let Some(root) = alias::root_of(&units) {
         if let Some(installation) = volume_junction::target(&path(root)) {
             alias::adopt(&installation, root);
+            copy_libraries(&image);
         }
         return;
     }
@@ -38,6 +39,7 @@ pub(crate) fn adopt_running() {
             && volume_junction::leads_to(&path(&root), folder)
         {
             alias::adopt(&folder_units, &root);
+            copy_libraries(&image);
             return;
         }
     }
@@ -63,8 +65,50 @@ pub(crate) fn establish(installation: &Path) {
 
 /// Remove every alias at a fixed volume's root whose installation no longer exists: one that
 /// was moved or deleted leaves its alias behind.
+/// Copy this release's crash libraries beside the adopted alias, when its
+/// executables are deep enough to be started through it. Without them a fail-fast exit of a
+/// deep installation leaves no dump; every other crash report is unaffected.
+fn copy_libraries(image: &Path) {
+    let units: Vec<u16> = image.as_os_str().encode_wide().collect();
+    let Some(aliased) =
+        alias::installed(&units).ok().and_then(|installed| alias::image(&installed))
+    else {
+        return;
+    };
+    let aliased = path(&aliased);
+    let (Some(alias), Some(release)) = (alias::adopted(), aliased.parent()) else { return };
+    let Some(generation) = release.file_name() else { return };
+    let files = alias::COPIED_LIBRARIES.map(|leaf| release.join(leaf));
+    let folder = path(&alias::libraries(alias));
+    if library_copies::holds(&folder, generation, &files) {
+        alias::adopt_libraries();
+        return;
+    }
+    match library_copies::ensure(&folder, generation, &files) {
+        Ok(()) => alias::adopt_libraries(),
+        Err(cause) => tracing::warn!(operation = "installation_libraries_uncopied", %cause,
+            "The crash libraries could not be copied beside the installation's alias"),
+    }
+}
+
+/// Remove the copied-library folder `folder`.
+fn retire_libraries(folder: &Path) {
+    let leaves = alias::COPIED_LIBRARIES.map(std::ffi::OsStr::new);
+    if let Err(cause) = library_copies::remove(folder, &leaves) {
+        tracing::warn!(operation = "installation_libraries_retained", %cause,
+            "The library copies of an installation that is gone could not be removed");
+    }
+}
+
 fn retire_abandoned() {
+    for root in volume_junction::fixed_roots() {
+        for folder in library_copies::orphaned(&root, alias::NAME, alias::LIBRARIES) {
+            retire_libraries(&folder);
+        }
+    }
     for link in volume_junction::abandoned(alias::NAME) {
+        let units: Vec<u16> = link.as_os_str().encode_wide().collect();
+        retire_libraries(&path(&alias::libraries(&units)));
         match volume_junction::remove(&link) {
             Ok(()) => tracing::info!(
                 operation = "installation_alias_retired",

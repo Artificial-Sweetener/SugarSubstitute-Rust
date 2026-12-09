@@ -162,6 +162,12 @@ pub fn remove(link: &Path) -> io::Result<()> {
 /// The junctions named `<prefix>…` at the root of a fixed volume whose folder no longer exists.
 #[must_use]
 pub fn abandoned(prefix: &str) -> Vec<PathBuf> {
+    fixed_roots().iter().flat_map(|root| abandoned_in(root, prefix)).collect()
+}
+
+/// The root folder of every fixed volume that has a drive letter.
+#[must_use]
+pub fn fixed_roots() -> Vec<PathBuf> {
     // SAFETY: the call takes no argument and returns a bit mask of drive letters.
     let drives = unsafe { GetLogicalDrives() };
     (0..26_u8)
@@ -169,7 +175,7 @@ pub fn abandoned(prefix: &str) -> Vec<PathBuf> {
         .map(|index| format!("{}:\\", char::from(b'A' + index)))
         // SAFETY: the name is a live NUL-terminated string for the call.
         .filter(|root| unsafe { GetDriveTypeW(&HSTRING::from(root.as_str())) } == DRIVE_FIXED)
-        .flat_map(|root| abandoned_in(Path::new(&root), prefix))
+        .map(PathBuf::from)
         .collect()
 }
 

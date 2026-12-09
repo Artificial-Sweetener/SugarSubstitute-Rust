@@ -42,6 +42,9 @@ pub mod frontend_probe_diagnostic;
 #[cfg(target_os = "windows")]
 mod headless;
 mod host_contract;
+#[cfg(target_os = "windows")]
+#[allow(unsafe_code)]
+pub mod library_copies;
 #[cfg(any(target_os = "windows", test))]
 mod main_backend;
 #[cfg(target_os = "windows")]

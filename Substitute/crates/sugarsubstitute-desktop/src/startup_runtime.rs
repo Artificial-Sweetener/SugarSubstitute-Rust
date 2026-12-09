@@ -97,6 +97,11 @@ impl Session {
         }
     }
     fn retain(&mut self, cause: DesktopError) {
+        // Only the first is kept, and a failing step can repeat on every wake: name it once.
+        if self.failure.is_none() {
+            tracing::warn!(operation = "startup_failure_retained", %cause,
+                "A desktop failure after the reported one is kept for the close");
+        }
         DesktopError::retain_first(&mut self.failure, cause);
     }
     fn fail(&mut self, content: &mut impl StartupWindowContent, cause: DesktopError) {

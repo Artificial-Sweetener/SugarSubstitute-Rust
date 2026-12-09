@@ -33,6 +33,14 @@ struct Adopted {
 }
 
 static ADOPTED: OnceLock<Adopted> = OnceLock::new();
+static COPIED: OnceLock<()> = OnceLock::new();
+
+/// The crash libraries Windows Error Reporting must reach by a short path that crosses no
+/// junction: the crash client, and the fail-fast helper Windows loads from beside it.
+pub const COPIED_LIBRARIES: [&str; 2] = ["sugarsubstitute_crashpad_client.dll", "crashpad_wer.dll"];
+/// The trailing part of the name of the folder beside an alias that holds copies of those
+/// libraries, one folder for each release.
+pub const LIBRARIES: &str = "-libraries";
 
 /// Whether a path outside code needs below `installation` reaches the legacy path limit.
 #[must_use]
@@ -117,6 +125,45 @@ pub fn image(file: &[u16]) -> Option<Vec<u16>> {
     let plain = logical(file).ok()?;
     respelled(&plain, &adopted.installation, &adopted.alias)
         .filter(|aliased| aliased.len() < LEGACY_PATH_UNITS)
+}
+
+/// The folder beside `alias` that holds the copied libraries. Windows Error Reporting loads
+/// a fail-fast helper neither through a junction nor by a path at the legacy limit, so a deep
+/// installation's crash libraries are copied there, each release in its own folder.
+#[must_use]
+pub fn libraries(alias: &[u16]) -> Vec<u16> {
+    alias.iter().copied().chain(LIBRARIES.encode_utf16()).collect()
+}
+
+/// The alias this process adopted.
+#[must_use]
+pub fn adopted() -> Option<&'static [u16]> {
+    ADOPTED.get().map(|adopted| &adopted.alias[..])
+}
+
+/// Record that the adopted alias's copied libraries exist, for the rest of this process.
+pub fn adopt_libraries() {
+    COPIED.get_or_init(|| ());
+}
+
+/// The spelling to load and register a copied library under: its release's copy beside the
+/// adopted alias, once the copies exist; otherwise the spelling of any other image.
+#[must_use]
+pub fn library(file: &[u16]) -> Option<Vec<u16>> {
+    let aliased = image(file)?;
+    if COPIED.get().is_none() {
+        return Some(aliased);
+    }
+    // `<release>`\`<file>`: each release keeps its own copies, so an update never replaces one
+    // a running release still has loaded.
+    let mut parts = aliased.rsplit(|unit| *unit == BACKSLASH);
+    let (leaf, release) = (parts.next()?, parts.next()?);
+    let mut copied = libraries(&ADOPTED.get()?.alias);
+    for part in [release, leaf] {
+        copied.push(BACKSLASH);
+        copied.extend_from_slice(part);
+    }
+    Some(copied)
 }
 
 /// The spelling of `path` for code that needs `room` more units below it and cannot pass the
@@ -227,6 +274,19 @@ mod tests {
             None,
             "a path that fits keeps its spelling"
         );
+        // A crash library is spelled through the alias until its copy exists.
+        let library = format!(r"{deep}\releases\0123\crashpad_wer.dll");
+        assert_eq!(
+            text(&super::library(&wide(&library)).unwrap_or_default()),
+            format!(r"{}\releases\0123\crashpad_wer.dll", text(&alias))
+        );
+        adopt_libraries();
+        assert_eq!(
+            text(&super::library(&wide(&library)).unwrap_or_default()),
+            format!(r"{}-libraries\0123\crashpad_wer.dll", text(&alias))
+        );
+        assert_eq!(super::library(&wide(r"Q:\elsewhere\crashpad_wer.dll")), None);
+        assert_eq!(adopted(), Some(&alias[..]));
         let folder = format!(r"{deep}\ComfyUI");
         assert_eq!(
             text(&super::super::subprocess_working_directory(&wide(&folder))?),

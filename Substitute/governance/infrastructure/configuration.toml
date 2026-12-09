@@ -1037,6 +1037,6 @@ rationale = "Tooling build, source inspection or isolated qualification input; n
 [[records]]
 path = "crates/sugarsubstitute-crash/src/native/wer_registration.rs"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:06069b50df81f9c7ebca175d442862f2f95fbfa00f51e1db659a316abc864c3d"
+source_sha256 = "sha256:a1202cd525ccdfd7274724ad3e0fe4c1669a694163d4783e04748ce32200423e"
 capabilities = ["registration"]
 rationale = "List crashpad's Windows Error Reporting helper for the running release under the per-user RuntimeExceptionHelperModules key, so a fail-fast exit is captured, and remove only this installation's entries for its other releases. It stores no product settings and reads no other application's entries."

@@ -247,9 +247,18 @@ rationale = "Prepared desktop frame stream metadata; no filesystem observation."
 consumer = "memory_metadata"
 
 [[records]]
+path = "crates/sugarsubstitute-desktop/src/library_copies.rs"
+owner = "sugarsubstitute-desktop"
+source_sha256 = "sha256:e71c6cfa0d5cbbb1df54e1d54f949be13dcd2b9c2e91d614c714073351d54063"
+capabilities = ["SetFileAttributesW", "std::fs::copy", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::metadata", "std::fs::read", "std::fs::read_dir", "std::fs::remove_dir", "std::fs::remove_dir_all", "std::fs::remove_file", "std::fs::rename", "std::fs::symlink_metadata", "std::fs::write", "windows::Win32::Storage::FileSystem", "windows::Win32::Storage::FileSystem::SetFileAttributesW"]
+disposition = "boundary"
+boundary = "native_custody"
+rationale = "Keep copies of the crash libraries of a deep folder under short names that cross no junction, for Windows Error Reporting, which loads a crash helper neither through a junction nor by a path at the legacy limit: create one hidden folder at the volume root with a folder for each release, and copy each library there. A copy is kept while its bytes are the installed library's and written again when they are not, beside its name and then renamed. Removal deletes only those copies and their folders; the installed libraries are only read, and anything else found stays. The tests copy two files of an owned disposable folder."
+
+[[records]]
 path = "crates/sugarsubstitute-desktop/src/volume_junction.rs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:9914bea4c06b10a17aca249ff25921da15af3240f5592fd77bf910a338d906a3"
+source_sha256 = "sha256:81bd52d1b5a262a6f0a7f4f7dc3aede39b22b59aa3a896d9c29204c44f095b2f"
 capabilities = ["SetFileAttributesW", "method metadata", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::metadata", "std::fs::read", "std::fs::read_dir", "std::fs::read_link", "std::fs::remove_dir", "std::fs::remove_dir_all", "std::fs::symlink_metadata", "std::fs::write", "windows::Win32::Storage::FileSystem", "windows::Win32::Storage::FileSystem::SetFileAttributesW"]
 disposition = "boundary"
 boundary = "native_custody"

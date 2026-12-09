@@ -132,7 +132,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/lib.rs"
-source_sha256 = "sha256:c1c493b2bedca101e26a4b728bce0d335fac43efda000ac78c6d9939d1b58295"
+source_sha256 = "sha256:81d56c562b6e90fcccf4f9fb3dcbf6b75b2a3ffad0685f76e895ed575e16dc5a"
 kind = "native"
 rationale = "Native boundary: Own native window lifetime and CPU frame presentation independently of UI content.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -432,7 +432,7 @@ rationale = "Main caption/recovery contracts borrow localized labels from the ho
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_runtime.rs"
-source_sha256 = "sha256:abe2b7a9fb8f65da1506cad6077082a8a227a9ac2e4e20783333ad3b28c6ea87"
+source_sha256 = "sha256:6cd95a0093e2c048a2cec390aec415929fe0a91877da3b12b4098e2e7c78deb5"
 kind = "native"
 rationale = "The native startup session retains DesktopOptions from the host and passes them to the owned splash surface; it does not create product copy."
 

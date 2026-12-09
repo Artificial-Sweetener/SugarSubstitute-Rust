@@ -92,25 +92,30 @@ fn list_and_prune(key: HKEY, helper: &Path) -> windows::core::Result<usize> {
 
 /// Whether `entry` lists this helper in another release folder of the same installation:
 /// `<installation>\releases\<other>\crashpad_wer.dll` beside the current
-/// `<installation>\releases\<release>\crashpad_wer.dll`. Windows paths compare without case.
+/// `<installation>\releases\<release>\crashpad_wer.dll`. A deep installation's helper is named
+/// in the copied-library folder beside its alias, `<alias>-libraries\<release>\…`: its other
+/// releases there are stale, and so is any entry under the alias itself. Windows paths compare
+/// without case.
 pub(crate) fn other_release(helper: &Path, entry: &str) -> bool {
+    use sugarsubstitute_contracts::windows_long_paths::alias::LIBRARIES;
     let entry = Path::new(entry);
-    let same = |left: Option<&Path>, right: Option<&Path>| {
-        left.zip(right).is_some_and(|(left, right)| {
-            left.as_os_str().to_string_lossy().to_lowercase()
-                == right.as_os_str().to_string_lossy().to_lowercase()
-        })
+    let folded = |path: &Path| path.as_os_str().to_string_lossy().to_lowercase();
+    let named = |path: &Path, name: &str| {
+        path.file_name().is_some_and(|leaf| leaf.to_string_lossy().eq_ignore_ascii_case(name))
     };
-    let leaf_matches = entry
-        .file_name()
-        .is_some_and(|leaf| leaf.to_string_lossy().eq_ignore_ascii_case(HELPER_FILE));
-    let releases = helper.parent().and_then(Path::parent);
-    leaf_matches
-        && releases
-            .and_then(Path::file_name)
-            .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("releases"))
-        && same(entry.parent().and_then(Path::parent), releases)
-        && !same(Some(entry), Some(helper))
+    let (Some(home), Some(listed)) =
+        (helper.parent().and_then(Path::parent), entry.parent().and_then(Path::parent))
+    else {
+        return false;
+    };
+    let copied = folded(home).ends_with(LIBRARIES);
+    let beside = (named(home, "releases") || copied) && folded(listed) == folded(home);
+    let under_alias = copied
+        && named(listed, "releases")
+        && listed
+            .parent()
+            .is_some_and(|alias| format!("{}{LIBRARIES}", folded(alias)) == folded(home));
+    named(entry, HELPER_FILE) && folded(entry) != folded(helper) && (beside || under_alias)
 }
 
 #[cfg(test)]
@@ -130,6 +135,12 @@ mod tests {
         assert!(!other_release(helper, r"D:\SugarSubstitute\releases\a1\other.dll"));
         assert!(!other_release(helper, r"C:\Program Files\Google\Chrome\chrome_wer.dll"));
         assert!(!other_release(helper, r"D:\SugarSubstitute\releases\a1\x\crashpad_wer.dll"));
+        let copied = Path::new(r"E:\.SugarSubstitute-0123-libraries\b2\crashpad_wer.dll");
+        assert!(other_release(copied, r"E:\.SugarSubstitute-0123-libraries\a1\crashpad_wer.dll"));
+        assert!(other_release(copied, r"e:\.sugarsubstitute-0123\releases\b2\crashpad_wer.dll"));
+        assert!(!other_release(copied, r"E:\.SugarSubstitute-0123-libraries\B2\crashpad_wer.dll"));
+        assert!(!other_release(copied, r"E:\.SugarSubstitute-4567\releases\b2\crashpad_wer.dll"));
+        assert!(!other_release(copied, r"E:\.SugarSubstitute-4567-libraries\a1\crashpad_wer.dll"));
         let outside = Path::new(r"D:\Elsewhere\b2\crashpad_wer.dll");
         assert!(!other_release(outside, r"D:\Elsewhere\a1\crashpad_wer.dll"));
     }
