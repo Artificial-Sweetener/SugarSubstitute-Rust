@@ -170,7 +170,7 @@ fn numbered(
         else {
             continue;
         };
-        if entry.file_type().is_ok_and(|kind| kind.is_dir() && !kind.is_symlink()) {
+        if std::fs::metadata(entry.path()).is_ok_and(|metadata| metadata.is_dir()) {
             folders.push((ordinal, parent.path().join(name)));
         }
     }
@@ -196,17 +196,19 @@ fn is_attempt(name: &str, prefix: &str) -> bool {
 
 /// Remove the stage files `prefix` names in `parent`, a protected folder only this account can
 /// write, whatever protection the stages themselves carry. The caller holds the exclusion every
-/// writer of these stages takes. Folders, links and anything that cannot be removed now are kept.
+/// writer of these stages takes. A stage that is a link is removed as a name. Folders and
+/// anything that cannot be removed now are kept.
 pub(crate) fn reclaim_in_protected_folder(
     parent: &Directory,
     prefix: &str,
     context: &JobContext,
 ) -> io::Result<()> {
-    use std::os::windows::fs::MetadataExt;
     for attempt in attempts(parent, prefix, context)? {
         check(context)?;
-        let removed = std::fs::symlink_metadata(&attempt).and_then(|metadata| {
-            if metadata.is_file() && metadata.file_attributes() & 0x400 == 0 {
+        let removed = files::is_link(&attempt).and_then(|link| {
+            if link {
+                files::remove_link(&attempt)
+            } else if std::fs::symlink_metadata(&attempt)?.is_file() {
                 std::fs::remove_file(&attempt)
             } else {
                 Err(invalid("Stage is not a regular file"))

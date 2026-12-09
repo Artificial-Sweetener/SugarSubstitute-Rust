@@ -68,9 +68,9 @@ def open_regular_original(path: Path) -> Iterator[BinaryIO]:
     close = kernel.CloseHandle
     close.argtypes = [wintypes.HANDLE]
     close.restype = wintypes.BOOL
-    # GENERIC_READ, FILE_SHARE_READ only, OPEN_EXISTING, OPEN_REPARSE_POINT.
+    # GENERIC_READ, FILE_SHARE_READ only, OPEN_EXISTING. A link opens the file it leads to.
     # Write/delete access is excluded for the entire inspection, including existing writers.
-    raw: object = create(str(path), 0x80000000, 0x1, None, 3, 0x00200000, None)
+    raw: object = create(str(path), 0x80000000, 0x1, None, 3, 0, None)
     if not isinstance(raw, int) or raw == ctypes.c_void_p(-1).value:
         raise OSError(
             ctypes.get_last_error(), "The output original is busy or unavailable."
@@ -124,8 +124,8 @@ def pin_directory_ancestry(directory: Path) -> Iterator[None]:
     try:
         for component in (*reversed(directory.parents), directory):
             # FILE_READ_ATTRIBUTES, READ|WRITE sharing (no DELETE), OPEN_EXISTING,
-            # BACKUP_SEMANTICS|OPEN_REPARSE_POINT. A link is inspected rather than followed.
-            raw: object = create(str(component), 0x80, 0x3, None, 3, 0x02200000, None)
+            # BACKUP_SEMANTICS. Each handle holds the folder the component leads to.
+            raw: object = create(str(component), 0x80, 0x3, None, 3, 0x02000000, None)
             if not isinstance(raw, int) or raw == ctypes.c_void_p(-1).value:
                 raise OSError(
                     ctypes.get_last_error(), "The output ancestry cannot be pinned."
@@ -136,14 +136,8 @@ def pin_directory_ancestry(directory: Path) -> Iterator[None]:
                 raise OSError(
                     ctypes.get_last_error(), "The output ancestry cannot be inspected."
                 )
-            if (
-                attributes[0] & 0x400
-                or not attributes[0] & 0x10
-                or final_handle_path(raw) != component
-            ):
-                raise ValueError(
-                    "The output ancestry contains a linked or replaced directory."
-                )
+            if not attributes[0] & 0x10:
+                raise ValueError("The output ancestry contains a replaced directory.")
         yield
     finally:
         failure: OSError | None = None

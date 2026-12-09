@@ -39,7 +39,7 @@ pub(in crate::durable_storage::protected::record_file) fn set_aside<const N: usi
             FILE_SHARE_READ,
             None,
             OPEN_EXISTING,
-            FILE_FLAG_OPEN_REPARSE_POINT,
+            FILE_FLAGS_AND_ATTRIBUTES(0),
             None,
         )
     } {

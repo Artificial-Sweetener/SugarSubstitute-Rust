@@ -108,14 +108,8 @@ public static class LocalK1PrivateFiles {
         var handle=lease.borrowed;
         FileInfo info;
         if(!GetFileInformationByHandle(handle,out info)) throw new Win32Exception(Marshal.GetLastWin32Error());
-        if((info.attributes&0x400)!=0 || ((info.attributes&0x10)!=0)!=directory || (!directory&&info.links!=1))
-            throw new IOException("Signer object is not an exact regular non-reparse object");
-        var name=new StringBuilder(4096);
-        var count=GetFinalPathNameByHandleW(handle,name,4096,0);
-        if(count==0) throw new Win32Exception(Marshal.GetLastWin32Error());
-        var expected=Path.GetFullPath(path); if(expected.Length>3) expected=expected.TrimEnd('\\');
-        if(count>=4096 || !String.Equals(name.ToString(),@"\\?\"+expected,StringComparison.OrdinalIgnoreCase))
-            throw new IOException("Signer canonical object changed");
+        if(((info.attributes&0x10)!=0)!=directory || (!directory&&info.links!=1))
+            throw new IOException("Signer object is not an exact regular object");
     }
     public static void Close(Lease lease) {
         CloseUsing(lease,raw=> {

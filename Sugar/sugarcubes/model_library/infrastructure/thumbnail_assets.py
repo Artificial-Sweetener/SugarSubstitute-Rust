@@ -80,10 +80,8 @@ class ModelThumbnailAssets:
         return asset.size_bytes if asset is not None else None
 
     def _remove(self, identity: str) -> None:
-        """Collect an opaque prepared identity without following namespace escapes."""
+        """Collect an opaque prepared identity; the validated name cannot leave the namespace."""
         path = self._root / f"{normalized_hash(identity)}.webp"
-        if not path.resolve().is_relative_to(self._root):
-            raise ValueError("Prepared thumbnail escapes its asset namespace.")
         path.unlink(missing_ok=True)
 
     def publish(self, content: bytes) -> str:
@@ -109,12 +107,11 @@ class ModelThumbnailAssets:
     def resolve(self, asset_id: str) -> PreparedAsset | None:
         """Resolve an approved regular file with one authoritative size and timestamp snapshot."""
         identity = normalized_hash(asset_id)
-        # The identity is validated hex, so the name cannot leave the namespace; a link placed
-        # there is not a regular file and is refused without being followed. One stat, with no
-        # path resolution: every stored image of a library is checked this way in a row.
+        # The identity is validated hex, so the name cannot leave the namespace. One stat, with
+        # no path resolution: every stored image of a library is checked this way in a row.
         path = self._root / f"{identity}.webp"
         try:
-            evidence = path.lstat()
+            evidence = path.stat()
         except FileNotFoundError:
             return None
         if not stat.S_ISREG(evidence.st_mode):

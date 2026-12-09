@@ -42,10 +42,10 @@ test('unknown, duplicate, noncanonical and out-of-range declarations fail closed
   await assert.rejects(readEngineIdentity(undefined))
 })
 
-test('linked provenance cannot substitute a different producing directory', async t => {
+test('provenance reached through a linked directory is read where it lives', async t => {
   const { file, root } = await fixture(t)
   await fs.writeFile(file, '{"schema_version":1,"release":"2","protocol":1}\n')
   const linked = path.join(root, 'linked')
   await fs.symlink(root, linked, process.platform === 'win32' ? 'junction' : 'dir')
-  await assert.rejects(readEngineIdentity(path.join(linked, engineBuildFile)), /links/)
+  assert.deepEqual(await readEngineIdentity(path.join(linked, engineBuildFile)), await readEngineIdentity(file))
 })

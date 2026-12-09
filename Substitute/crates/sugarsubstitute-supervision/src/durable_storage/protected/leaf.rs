@@ -35,7 +35,7 @@ impl ProtectedStorageRoot {
     /// Open or create only the final profile directory under an existing protected parent.
     ///
     /// Existing directories must match the account/System security policy and
-    /// canonical non-reparse chain. The method performs no enumeration, content
+    /// canonical resolved chain. The method performs no enumeration, content
     /// replacement or deletion. Unknown/missing ancestors remain untouched.
     ///
     /// # Errors

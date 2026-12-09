@@ -57,14 +57,8 @@ impl NativePort for Boundary {
             account::PrimaryAccountAccess::Query,
             &mut phase,
         )?;
-        let parent = paths::open_retained(
-            &self.root,
-            true,
-            true,
-            budget.clone(),
-            &mut state.handles,
-            &mut phase,
-        )?;
+        let parent =
+            paths::open_retained(&self.root, true, budget.clone(), &mut state.handles, &mut phase)?;
         let identity = paths::file_identity(&state.handles[parent], &mut phase)?;
         let canonical =
             paths::final_path(&state.handles[parent], &mut phase, NativeNameDestination::Ordinary)?

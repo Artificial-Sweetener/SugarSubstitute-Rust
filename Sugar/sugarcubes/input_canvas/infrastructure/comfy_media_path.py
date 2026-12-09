@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+import os
+
 from ...comfy.media_directories import ComfyMediaDirectories
 from pathlib import Path
 
@@ -27,7 +29,8 @@ def validate_input_file(file: str) -> Path:
         raise ValueError("Invalid input source file.")
     filename, root_value = ComfyMediaDirectories.from_host().annotated_reference(file)
     root = Path(root_value).resolve()
-    candidate = (root / filename).resolve()
+    # A linked file or folder inside the media directory is followed; only the name is confined.
+    candidate = Path(os.path.normpath(root / filename))
     if not candidate.is_relative_to(root):
         raise ValueError(
             "Input source files must remain inside the Comfy media directory."

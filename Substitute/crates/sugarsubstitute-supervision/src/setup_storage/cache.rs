@@ -77,7 +77,7 @@ impl RuntimeCache {
     /// Open or atomically initialize this scope's disposable cache directory.
     /// The anchor must be an absolute local directory, created when missing. No ambient path is consulted.
     /// # Errors
-    /// Rejects links, foreign ownership, unsupported schemas, invalid limits and native failures.
+    /// Rejects foreign ownership, unsupported schemas, invalid limits and native failures.
     pub fn open(anchor: &Path, policy: CachePolicy, context: &JobContext) -> io::Result<Self> {
         Self::open_retained(anchor, policy, context.memory(), context)
     }

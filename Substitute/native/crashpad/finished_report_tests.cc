@@ -320,14 +320,14 @@ bool AttachmentInventoryCase(unsigned mode) {
   Fixture f;
   if (mode == 1) { f.api.attachment_entries = 1; f.api.attachment_bytes = 7; }
   if (mode == 2) { f.api.attachment_entries = 1; f.api.attachment_complete = false; }
-  if (mode == 3) f.api.attachment_error = ERROR_REPARSE_TAG_INVALID;
+  if (mode == 3) f.api.attachment_error = ERROR_ACCESS_DENIED;
   if (mode == 4) f.api.attachment_complete = false;
   if (mode == 5) f.api.attachment_entries = 4097;
   if (mode == 6) f.api.files[L"db/attachments"].directory = false;
   if (mode == 7) f.api.files[L"db/attachments"].present = false;
   const auto source = f.api.files[L"db/reports/12345678-90ab-cdef-1122-334455667788.dmp"].bytes;
   const bool queried = f.Query();
-  const DWORD expected = mode == 3 ? ERROR_REPARSE_TAG_INVALID : mode == 6 ? ERROR_INVALID_DATA :
+  const DWORD expected = mode == 3 ? ERROR_ACCESS_DENIED : mode == 6 ? ERROR_INVALID_DATA :
       mode == 7 ? ERROR_FILE_NOT_FOUND : ERROR_NOT_SUPPORTED;
   bool passed = f.api.attachment_inspections == (mode == 7 ? 0U : 1U) &&
       f.api.attachment_scans == (mode >= 6 ? 0U : 1U) && f.owner->facts.observed_entries <= 4096U &&

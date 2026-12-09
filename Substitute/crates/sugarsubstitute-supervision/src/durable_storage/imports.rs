@@ -58,7 +58,7 @@ impl RootEntries<'_> {
 /// The supplied association must come from its feature's actual installed/source-host owner.
 /// This owner grants neither legacy-file cleanup nor process/claim activation authority.
 /// # Errors
-/// Preserves native/control causes and rejects links, aliases, changed sources, unsupported
+/// Preserves native/control causes and rejects aliases, changed sources, unsupported
 /// receipts and conflicting destinations. Retry keeps every original and unpublished attempt.
 pub(crate) fn copy_tree(
     installation: &Directory,

@@ -9,7 +9,7 @@ use windows::{
     },
     core::PCWSTR,
 };
-/// Reject reparse ancestry and pin only the actual selected regular file.
+/// Pin the selected folders where they really are and the actual selected regular file.
 pub(super) fn open(fields: &mut Fields, intent: &ReportFileSelection) -> Result<(), E> {
     let saved = fields.target_path[7];
     fields.target_path[7] = 0;
@@ -20,7 +20,7 @@ pub(super) fn open(fields: &mut Fields, intent: &ReportFileSelection) -> Result<
         FILE_READ_ATTRIBUTES.0,
         FILE_SHARE_READ,
         OPEN_EXISTING,
-        FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+        FILE_FLAG_BACKUP_SEMANTICS,
     );
     fields.target_path[7] = saved;
     result?;
@@ -55,7 +55,7 @@ pub(super) fn open(fields: &mut Fields, intent: &ReportFileSelection) -> Result<
             FILE_READ_ATTRIBUTES.0,
             FILE_SHARE_READ,
             OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+            FILE_FLAG_BACKUP_SEMANTICS,
         );
         fields.target_path[end] = saved;
         result?;
@@ -123,15 +123,14 @@ fn produce(
     }
     original.check_effect().map_err(E::Control)
 }
-/// Validate same-handle object kind, reparse disposition and unique regular-file link.
+/// Validate same-handle object kind and unique regular-file link.
 fn inspect(original: &ReportExportOrigin, slot: &Slot, directory: bool) -> Result<FileFacts, E> {
     original.check_effect().map_err(E::Control)?;
     let mut information = BY_HANDLE_FILE_INFORMATION::default();
     // SAFETY: Retained exact handle and initialized owned output stay live for the call.
     unsafe { GetFileInformationByHandle(slot.raw()?, &mut information) }.map_err(E::Native)?;
     let attributes = FILE_FLAGS_AND_ATTRIBUTES(information.dwFileAttributes);
-    if attributes.contains(FILE_ATTRIBUTE_REPARSE_POINT)
-        || attributes.contains(FILE_ATTRIBUTE_DIRECTORY) != directory
+    if attributes.contains(FILE_ATTRIBUTE_DIRECTORY) != directory
         || (!directory && information.nNumberOfLinks != 1)
     {
         return Err(E::Rejected(C::Destination));

@@ -6076,9 +6076,6 @@
     "host import target comfy_execution.utils.get_executing_context",
     "host module call comfy_execution.utils.get_executing_context()"
   ],
-  "sugarcubes/output_saving/infrastructure/artifact_files.py": [
-    "dynamic attribute getattr(info, 'st_file_attributes', 0)"
-  ],
   "sugarcubes/output_saving/infrastructure/artifact_metadata.py": [
     "dynamic attribute getattr(image, 'custom_mimetype', None)"
   ],
@@ -6087,9 +6084,7 @@
     "dynamic attribute getattr(node, 'SUGARCUBES_IMAGE_SAVER', None)"
   ],
   "sugarcubes/output_saving/infrastructure/contained_files.py": [
-    "dynamic attribute getattr(info, 'st_file_attributes', 0)",
-    "dynamic attribute getattr(os, 'O_DIRECTORY')",
-    "dynamic attribute getattr(os, 'O_NOFOLLOW')"
+    "dynamic attribute getattr(os, 'O_DIRECTORY')"
   ],
   "sugarcubes/output_saving/infrastructure/http_routes.py": [
     "host mask upload interception /api/upload/mask",

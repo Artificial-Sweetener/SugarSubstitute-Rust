@@ -177,8 +177,12 @@ implementation plans, or workstation configuration.
   Keep desktop installation ownership separate from ComfyUI ownership. Preserve
   managed/attached ComfyUI environments, models, custom nodes, outputs, credentials,
   authored projects, and external Python bindings.
-- Cleanup requires verified installation ownership and resolved paths, including
-  reparse points/symlinks. Unknown files or cache-root content remain intact.
+- A junction or symlink is the folder or file it leads to. Follow it, and hold the
+  resolved folder open for the length of the operation. Never refuse a path because
+  it is or crosses a link.
+- Cleanup requires verified installation ownership and resolved paths. It removes a
+  link as a name and leaves the content it leads to. Unknown files or cache-root
+  content remain intact.
 - Stage upgrades, preserve recovery copies, validate the new application, activate
   atomically, and retire verified desktop payloads with restart-safe cleanup.
   Preserve release authenticity, rollback protection, and activation health checks.
@@ -238,7 +242,8 @@ implementation plans, or workstation configuration.
   Verify rendering policy and actual device selection independently.
 - Unit test functions live with their owner; public contract/integration tests live
   under the owning crate's `tests/` directory. Tooling tests live with the tool.
-- `cargo xtask check`: governance, formatting, and strict Clippy/type checks.
+- `cargo xtask check`: governance, formatting, strict Clippy/type checks and, on Windows, the
+  installer typecheck (`npm ci` in `installer/` provides its pinned packages).
 - `cargo xtask verify`: the same checks plus workspace tests and warning-free Rustdoc.
 - Focused tests: `cargo test --locked -p <package> <test_filter>`. Verify that the
   intended tests actually ran. Use focused checks during normal implementation.

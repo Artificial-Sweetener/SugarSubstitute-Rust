@@ -114,8 +114,6 @@ pub enum DiagnosticStorageFailureCode {
     InvalidIdentity,
     /// Actual account differs from the authorized protected owner.
     WrongAccount,
-    /// A reparse boundary prevents verified ownership.
-    Reparse,
     /// Actual security descriptor has foreign or uncertain protection.
     ForeignProtection,
     /// A retained object's actual identity or bytes changed.

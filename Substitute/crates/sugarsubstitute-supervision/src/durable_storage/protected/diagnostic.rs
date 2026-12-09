@@ -49,7 +49,7 @@ impl ProtectedStorageRoot {
         {
             return Err(phase.invalid("diagnostic_rename_parent"));
         }
-        paths::validate_object(parent, true, true, phase)?;
+        paths::validate_object(parent, true, phase)?;
         security::verify(parent, state.sid.bytes()?, phase)?;
         let destination = phase.name_destination()?;
         let actual = paths::final_path(parent, phase, destination)?;
@@ -95,7 +95,7 @@ impl ProtectedStorageRoot {
             {
                 return Err(phase.invalid("diagnostic_namespace_changed"));
             }
-            paths::validate_object(pin, true, true, phase)?;
+            paths::validate_object(pin, true, phase)?;
             security::verify(pin, sid.bytes()?, phase)?;
             phase.context(context)
         })?;

@@ -53,17 +53,13 @@ pub(crate) fn resolve(
     }
     let mut phase = NativePhase::ordinary(&budget)?;
     paths::pin_ancestors(requested, handles, budget.clone(), &mut phase)?;
-    let parent_slot =
-        paths::open_retained(parent, true, true, budget.clone(), handles, &mut phase)?;
+    let parent_slot = paths::open_retained(parent, true, budget.clone(), handles, &mut phase)?;
     let canonical = paths::final_path(
         &handles[parent_slot],
         &mut phase,
         super::super::native_name::NativeNameDestination::Ordinary,
     )?
     .into_ordinary()?;
-    if local_drive(requested) != local_drive(&canonical) {
-        return Err(ClaimError::invalid("diagnostic_root_volume"));
-    }
     let identity = paths::file_identity(&handles[parent_slot], &mut phase)?;
     paths::verify_pinned(&canonical, identity, handles, true, budget.clone(), &mut phase)?;
     let path = canonical.join(leaf);
@@ -91,15 +87,4 @@ pub(crate) fn resolve(
     namespace.diagnostics =
         Some(PinnedDiagnosticDirectory { path, slot: opened.index, identity: opened.identity });
     Ok(())
-}
-
-fn local_drive(path: &Path) -> Option<u8> {
-    use std::path::{Component, Prefix};
-    match path.components().next() {
-        Some(Component::Prefix(prefix)) => match prefix.kind() {
-            Prefix::Disk(drive) | Prefix::VerbatimDisk(drive) => Some(drive.to_ascii_uppercase()),
-            _ => None,
-        },
-        _ => None,
-    }
 }

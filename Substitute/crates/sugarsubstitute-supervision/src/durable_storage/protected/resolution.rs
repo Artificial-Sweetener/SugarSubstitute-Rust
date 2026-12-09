@@ -89,7 +89,7 @@ impl ProtectedStorageRoot {
             .map(|account| account.sid)
         })?;
         let resolved = with_phase(budget, causes, context, ScratchRole::Path, |phase| {
-            let index = paths::open_retained(path, true, false, budget.clone(), handles, phase)?;
+            let index = paths::open_retained(path, true, budget.clone(), handles, phase)?;
             let destination = phase.name_destination()?;
             let canonical = paths::final_path(&handles[index], phase, destination)?;
             let identity = paths::file_identity(&handles[index], phase)?;

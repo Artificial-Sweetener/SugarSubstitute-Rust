@@ -30,8 +30,8 @@ pub(crate) struct FileExclusion {
 
 impl Directory {
     /// Open one existing regular child under the selected fixed sharing policy.
-    /// Native ancestry stays pinned by the caller. Reparse points, ambiguous names and original
-    /// ended job controls are rejected. Features retain schema and protection verification.
+    /// Native ancestry stays pinned by the caller. A link opens the file it leads to. Ambiguous
+    /// names and original ended job controls are rejected. Features retain schema and protection verification.
     pub(crate) fn open_existing(
         &self,
         leaf: &str,
@@ -54,7 +54,6 @@ impl Directory {
                 options.read(true).share_mode(0);
             }
         }
-        options.custom_flags(OPEN_REPARSE_POINT);
         let file = effect(context, || options.open(self.path().join(leaf)))?;
         regular(&file, context)?;
         Ok(file)
@@ -72,7 +71,6 @@ impl Directory {
                 .create(true)
                 .truncate(false)
                 .share_mode(3)
-                .custom_flags(OPEN_REPARSE_POINT)
                 .open(self.path().join(leaf))
         })?;
         regular(&file, context)?;
@@ -84,7 +82,7 @@ impl Directory {
 /// Validate the actual retained handle, never a second path observation.
 fn regular(file: &File, context: &JobContext) -> io::Result<()> {
     let metadata = effect(context, || file.metadata())?;
-    if !metadata.is_file() || metadata.file_attributes() & REPARSE_POINT != 0 {
+    if !metadata.is_file() {
         return Err(invalid("Storage child must be a regular file"));
     }
     Ok(())

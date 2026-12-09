@@ -143,7 +143,11 @@ class CapturedCubeRepository:
                 raise ValueError(f"Captured Cube index collision for '{key}'")
             merged[key] = entry
         _write_json_atomic(self._index, {"schema_version": 1, "entries": merged})
-        shutil.rmtree(legacy)
+        if legacy.is_symlink() or legacy.is_junction():
+            # A linked legacy folder is retired as a name; its content stays where it lives.
+            legacy.rmdir() if legacy.is_dir() else legacy.unlink()
+        else:
+            shutil.rmtree(legacy)
         self._migration_complete = True
 
 

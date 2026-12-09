@@ -203,7 +203,7 @@ const REPROTECT_LIMIT: usize = 4096;
 
 /// Protect again every object of the trust storage whose DACL only inherits again while still
 /// letting in no one but this account and SYSTEM: the state folder, the trust folder and all it
-/// holds, the continuity marker and the kept floors. Links are never followed. Returns whether any object was
+/// holds, the continuity marker and the kept floors. Returns whether any object was
 /// repaired; objects that cannot be repaired are left for the reset.
 fn reprotect_harmless(installation_root: &Path, context: &JobContext) -> io::Result<bool> {
     let state =
@@ -237,8 +237,7 @@ fn reprotect_harmless(installation_root: &Path, context: &JobContext) -> io::Res
             if descend {
                 for entry in Directory::open(&path, false)?.entries(context)? {
                     let entry = entry?;
-                    let folder =
-                        entry.file_type().is_ok_and(|kind| kind.is_dir() && !kind.is_symlink());
+                    let folder = entry.content_metadata().is_ok_and(|metadata| metadata.is_dir());
                     pending.push((path.join(entry.file_name()), folder));
                 }
             }

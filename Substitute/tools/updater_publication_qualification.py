@@ -31,12 +31,10 @@ def digest(path):
 
 
 def validate_paths(workspace, installation, setup, output):
-    """Constrain fixture mutation to its explicit workspace and reject redirected ancestors."""
+    """Constrain fixture mutation to its explicit workspace."""
     for path in (workspace, installation, setup, output):
         if not path.is_absolute():
             raise ValueError('Qualification paths must be absolute')
-        if any(parent.is_symlink() or parent.is_junction() for parent in (path, *path.parents)):
-            raise ValueError('Qualification paths cannot traverse redirected storage')
     if installation.resolve() != (workspace / 'installed').resolve():
         raise ValueError('Installation must be the qualification workspace installed directory')
     if output.resolve().is_relative_to(workspace.resolve()):
@@ -94,8 +92,6 @@ def payload_cache_root(workspace, catalog=None):
 
 def payload_generations(root):
     """Observe only shared generation directory identities; unknown content remains untouched."""
-    if any(path.is_symlink() or path.is_junction() for path in (root, *root.parents)):
-        raise ValueError('Shared payload namespace is redirected')
     if not root.exists():
         return {}
     generations = {}
@@ -104,9 +100,9 @@ def payload_generations(root):
             raise RuntimeError('Payload qualification inventory exceeds its observation bound')
         if not re.fullmatch(r'[a-f0-9]{64}-[a-f0-9]{16}', entry.name):
             continue
-        if entry.is_symlink() or entry.is_junction() or not entry.is_dir():
-            raise ValueError('Shared payload generation is redirected or not a directory')
-        identity = entry.stat(follow_symlinks=False)
+        if not entry.is_dir():
+            raise ValueError('Shared payload generation is not a directory')
+        identity = entry.stat()
         if identity.st_ino == 0:
             raise RuntimeError('Shared payload generation has no observable file identity')
         generations[entry.name] = (identity.st_dev, identity.st_ino)

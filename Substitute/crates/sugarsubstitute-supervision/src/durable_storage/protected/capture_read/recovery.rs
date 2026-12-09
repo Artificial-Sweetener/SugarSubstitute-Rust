@@ -43,7 +43,7 @@ impl ProtectedStorageRoot {
         }
         Ok(owner)
     }
-    /// Existing-only relative opens share the exact SID/reparse/canonical close owner.
+    /// Existing-only relative opens share the exact SID/canonical close owner.
     /// Four chain pins plus one verification slot are the strict high-water; all
     /// seven distinct produced outputs are reserved even when verification slots reuse.
     pub(crate) fn prepare_recorded_capture_read_handles(
@@ -81,7 +81,7 @@ impl ProtectedStorageRoot {
                 .handles
                 .get(*root_slot)
                 .ok_or_else(|| phase.invalid("recovery_read_root_pin"))?;
-            paths::validate_object(root_pin, true, true, phase)?;
+            paths::validate_object(root_pin, true, phase)?;
             if paths::file_identity(root_pin, phase)? != *root_identity {
                 return Err(phase.invalid("recovery_read_root_changed"));
             }

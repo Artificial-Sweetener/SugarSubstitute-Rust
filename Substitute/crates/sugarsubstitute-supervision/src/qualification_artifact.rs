@@ -190,7 +190,7 @@ impl PreviewArtifact {
     ///
     /// # Errors
     /// Retains adopted handles/first filesystem cause on partial failure; existing output,
-    /// reparse ancestry, foreign resolved volume, directory mutation or late cancellation rejects.
+    /// directory mutation or late cancellation rejects.
     pub fn initialize(&mut self) -> Result<(), ClaimError> {
         if self.initialized || !self.handles.is_empty() {
             return Err(ClaimError::invalid("preview_artifact_repeated_initialization"));
@@ -212,7 +212,7 @@ impl PreviewArtifact {
             self.check()?;
             let index = self.reserve()?;
             native::open_directory(&ancestor, &mut self.handles[index])?;
-            native::validate_directory(&mut self.handles[index], &ancestor)?;
+            native::validate_directory(&self.handles[index])?;
             self.directories += 1;
         }
         self.check()?;
@@ -221,7 +221,7 @@ impl PreviewArtifact {
         self.output = Some(index);
         native::create_png(self.authority.destination()?, &mut self.handles[index])?;
         self.check()?;
-        native::validate_output(&mut self.handles[index], self.authority.destination()?)?;
+        native::validate_output(&self.handles[index])?;
         Ok(())
     }
 
@@ -258,11 +258,11 @@ impl PreviewArtifact {
         }
         let index = self.output.ok_or_else(|| ClaimError::invalid("preview_artifact_output"))?;
         self.validate_ancestry()?;
-        native::validate_output(&mut self.handles[index], self.authority.destination()?)?;
+        native::validate_output(&self.handles[index])?;
         native::flush(&mut self.handles[index])?;
         self.check()?;
         self.validate_ancestry()?;
-        native::validate_output(&mut self.handles[index], self.authority.destination()?)?;
+        native::validate_output(&self.handles[index])?;
         self.activated = true;
         Ok(())
     }
@@ -318,22 +318,14 @@ impl PreviewArtifact {
     }
 
     fn validate_ancestry(&mut self) -> Result<(), ClaimError> {
-        let mut ancestor = PathBuf::new();
-        ancestor
-            .try_reserve_exact(self.authority.destination()?.as_os_str().len())
-            .map_err(|cause| ClaimError::new("allocate_preview_ancestor", cause))?;
-        if ancestor.capacity() > 4096 {
-            return Err(ClaimError::invalid("preview_artifact_path_capacity"));
-        }
         let parent = copy_parent(self.authority.destination()?)?;
         let mut index = 0;
         for component in parent.components() {
-            ancestor.push(component.as_os_str());
             if matches!(component, Component::Prefix(_)) {
                 continue;
             }
             self.check()?;
-            native::validate_directory(&mut self.handles[index], &ancestor)?;
+            native::validate_directory(&self.handles[index])?;
             index += 1;
         }
         if index != self.directories {

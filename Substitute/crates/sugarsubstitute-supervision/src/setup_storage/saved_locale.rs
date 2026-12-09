@@ -17,7 +17,7 @@ use sugarsubstitute_contracts::{
 /// The language saved in `<installation>\releases\<generation>\startup.local.toml`.
 ///
 /// Runs on an admitted storage worker. The release folder is opened through its pinned
-/// ancestors, so a reparse point cannot redirect the read.
+/// ancestors, so the folder cannot be replaced during the read.
 /// # Errors
 /// The settings file is absent, unreadable, larger than its bound or not a valid startup
 /// document; the original cause is preserved.

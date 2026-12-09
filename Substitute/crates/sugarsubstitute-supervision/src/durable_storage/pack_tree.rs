@@ -3,8 +3,10 @@
 //! Own the file effects on a ComfyUI node-pack folder and on its update transaction.
 //!
 //! A pack folder is shared with ComfyUI, ComfyUI Manager and the user, so it is never pinned
-//! for the lifetime of an update; each effect instead refuses to traverse or replace a link
-//! or junction at the moment it runs. Writes go to a unique sibling that reaches the disk
+//! for the lifetime of an update. A junction or symbolic link is the content it leads to:
+//! the folder is addressed where it really is, an entry reached through a link is read and
+//! replaced where it really is, and removing an entry that is a link removes the link and
+//! leaves its content. Writes go to a unique sibling that reaches the disk
 //! before it is renamed over the destination, so a power cut leaves the old or the new
 //! bytes, never a torn file. The install format decides what to write; this owner only
 //! performs it.
@@ -14,12 +16,10 @@ use sha2::{Digest, Sha256};
 use std::{
     fs::{File, OpenOptions},
     io::{self, Read, Write},
-    os::windows::fs::{MetadataExt, OpenOptionsExt},
+    os::windows::fs::OpenOptionsExt,
     path::{Path, PathBuf},
 };
 
-const REPARSE_POINT: u32 = 0x400;
-const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
 const COPY_CHUNK_BYTES: usize = 1024 * 1024;
 /// `FILE_FLAG_BACKUP_SEMANTICS`, which lets a folder be opened as a handle.
 const BACKUP_SEMANTICS: u32 = 0x0200_0000;
@@ -33,7 +33,7 @@ pub(crate) enum Transfer {
     Copied,
 }
 
-/// What one name in a pack tree currently is, observed without following links.
+/// What one name in a pack tree currently is; a link is what it leads to.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum NodeKind {
     /// Nothing exists at the name.
@@ -42,8 +42,8 @@ pub(crate) enum NodeKind {
     File,
     /// A plain directory.
     Directory,
-    /// A symbolic link, junction or other reparse point, or a special file.
-    Link,
+    /// A link whose content is gone, or a special file.
+    Unusable,
 }
 
 /// An exclusive lock on one file of a pack tree, held until dropped.
@@ -58,10 +58,16 @@ pub(crate) struct PackTree {
 }
 
 impl PackTree {
-    /// Address one absolute folder; nothing is opened yet.
+    /// Address one absolute folder where it really is: a folder that is a link is the folder
+    /// the link leads to, so its siblings are on its own drive. Nothing is opened yet.
     pub(crate) fn at(root: &Path) -> io::Result<Self> {
         super::files::lexical(root)?;
-        Ok(Self { root: root.to_owned() })
+        let root = if super::files::is_link(root)? {
+            super::files::link_target(root)?
+        } else {
+            root.to_owned()
+        };
+        Ok(Self { root })
     }
 
     /// Address a child folder of this tree.
@@ -88,7 +94,7 @@ impl PackTree {
         observe(&self.root)
     }
 
-    /// Observe one entry, reporting a link when any component on its way is one.
+    /// Observe one entry through any link on its way.
     pub(crate) fn kind(&self, relative: &str) -> io::Result<NodeKind> {
         self.path(relative)?;
         let mut current = self.root.clone();
@@ -96,7 +102,7 @@ impl PackTree {
         for segment in relative.split('/').filter(|segment| !segment.is_empty()) {
             current.push(segment);
             kind = observe(&current)?;
-            if matches!(kind, NodeKind::Link | NodeKind::Missing) {
+            if matches!(kind, NodeKind::Unusable | NodeKind::Missing) {
                 return Ok(kind);
             }
         }
@@ -115,7 +121,7 @@ impl PackTree {
         Ok(bytes)
     }
 
-    /// Open a regular file for reading, refusing a link or folder.
+    /// Open a regular file for reading.
     pub(crate) fn open(&self, relative: &str) -> io::Result<File> {
         self.open_regular(relative)
     }
@@ -133,15 +139,14 @@ impl PackTree {
         if let Some((parent, _)) = relative.rsplit_once('/') {
             self.create_directories(parent)?;
         }
-        if matches!(self.kind(relative)?, NodeKind::Link | NodeKind::Directory) {
-            return Err(invalid("A lock file cannot be a link or folder"));
+        if matches!(self.kind(relative)?, NodeKind::Unusable | NodeKind::Directory) {
+            return Err(invalid("A lock file cannot be a folder"));
         }
         let file = OpenOptions::new()
             .read(true)
             .write(true)
             .create(true)
             .truncate(false)
-            .custom_flags(OPEN_REPARSE_POINT)
             .open(self.path(relative)?)?;
         match file.try_lock() {
             Ok(()) => Ok(Some(PackLock { _file: file })),
@@ -172,13 +177,8 @@ impl PackTree {
                 "Pack entry is not a regular file",
             ));
         }
-        let file = OpenOptions::new()
-            .read(true)
-            .share_mode(1)
-            .custom_flags(OPEN_REPARSE_POINT)
-            .open(self.path(relative)?)?;
-        let metadata = file.metadata()?;
-        if !metadata.is_file() || metadata.file_attributes() & REPARSE_POINT != 0 {
+        let file = OpenOptions::new().read(true).share_mode(1).open(self.path(relative)?)?;
+        if !file.metadata()?.is_file() {
             return Err(invalid("Pack entry is not a regular file"));
         }
         Ok(file)
@@ -210,10 +210,10 @@ impl PackTree {
         source: &Self,
         source_relative: &str,
     ) -> io::Result<Transfer> {
-        let destination = self.path(relative)?;
+        let destination = self.destination(relative)?;
         match self.kind(relative)? {
-            NodeKind::Link | NodeKind::Directory => {
-                return Err(invalid("A pack file cannot replace a link or folder"));
+            NodeKind::Unusable | NodeKind::Directory => {
+                return Err(invalid("A pack file cannot replace a folder"));
             }
             NodeKind::File => clear_read_only(&destination)?,
             NodeKind::Missing => {}
@@ -241,23 +241,18 @@ impl PackTree {
         if self.root_kind()? != NodeKind::Directory {
             return Err(invalid("A pack folder is not a plain folder"));
         }
-        OpenOptions::new()
-            .write(true)
-            .custom_flags(BACKUP_SEMANTICS | OPEN_REPARSE_POINT)
-            .open(&self.root)?
-            .sync_all()
+        OpenOptions::new().write(true).custom_flags(BACKUP_SEMANTICS).open(&self.root)?.sync_all()
     }
 
     /// Create a new file at `relative` with what `fill` writes to it, without waiting for the
     /// disk: for a folder this owner just created and fills before anything reads it, whose
-    /// files are made durable together with [`Self::flush_file`]. An existing name, link or
-    /// folder is refused.
+    /// files are made durable together with [`Self::flush_file`]. A taken name is refused.
     pub(crate) fn create_file(
         &self,
         relative: &str,
         fill: impl FnOnce(&mut File) -> io::Result<()>,
     ) -> io::Result<()> {
-        if self.kind(relative)? != NodeKind::Missing {
+        if observe_name(&self.path(relative)?)? != NodeKind::Missing {
             return Err(invalid("A new pack file's name is taken"));
         }
         let path = self.path(relative)?;
@@ -288,11 +283,7 @@ impl PackTree {
                 "Pack entry is not a regular file",
             ));
         }
-        OpenOptions::new()
-            .write(true)
-            .custom_flags(OPEN_REPARSE_POINT)
-            .open(self.path(relative)?)?
-            .sync_all()
+        OpenOptions::new().write(true).open(self.path(relative)?)?.sync_all()
     }
 
     /// Durably replace one file with what `fill` writes to it; a failed fill leaves the
@@ -302,9 +293,9 @@ impl PackTree {
         relative: &str,
         fill: impl FnOnce(&mut File) -> io::Result<()>,
     ) -> io::Result<()> {
-        let destination = self.path(relative)?;
-        if matches!(self.kind(relative)?, NodeKind::Link | NodeKind::Directory) {
-            return Err(invalid("A pack file cannot replace a link or folder"));
+        let destination = self.destination(relative)?;
+        if matches!(self.kind(relative)?, NodeKind::Unusable | NodeKind::Directory) {
+            return Err(invalid("A pack file cannot replace a folder"));
         }
         let name = destination
             .file_name()
@@ -339,13 +330,26 @@ impl PackTree {
         written
     }
 
+    /// Where the file at `relative` really is: the file a link at that name leads to, so a
+    /// replacement lands where the user keeps it.
+    fn destination(&self, relative: &str) -> io::Result<PathBuf> {
+        let path = self.path(relative)?;
+        if super::files::is_link(&path)? && std::fs::metadata(&path).is_ok() {
+            return std::fs::canonicalize(&path);
+        }
+        Ok(path)
+    }
+
     /// Remove one file; an absent file is already removed. A link is removed, never followed.
     pub(crate) fn remove_file(&self, relative: &str) -> io::Result<()> {
         let path = self.path(relative)?;
+        if super::files::is_link(&path)? {
+            return super::files::remove_link(&path);
+        }
         match self.kind(relative)? {
             NodeKind::Missing => Ok(()),
             NodeKind::Directory => Err(invalid("A pack file entry is a folder")),
-            NodeKind::File | NodeKind::Link => {
+            NodeKind::File | NodeKind::Unusable => {
                 clear_read_only(&path)?;
                 match std::fs::remove_file(&path) {
                     Err(cause) if cause.kind() == io::ErrorKind::NotFound => Ok(()),
@@ -355,7 +359,7 @@ impl PackTree {
         }
     }
 
-    /// Create a directory and its missing parents, refusing to pass through a link.
+    /// Create a directory and its missing parents.
     pub(crate) fn create_directories(&self, relative: &str) -> io::Result<()> {
         let mut prefix = String::new();
         for segment in relative.split('/').filter(|segment| !segment.is_empty()) {
@@ -374,8 +378,8 @@ impl PackTree {
                     }
                     _ => {}
                 },
-                NodeKind::File | NodeKind::Link => {
-                    return Err(invalid("A pack folder entry is a file or link"));
+                NodeKind::File | NodeKind::Unusable => {
+                    return Err(invalid("A pack folder entry is a file"));
                 }
             }
         }
@@ -384,9 +388,6 @@ impl PackTree {
 
     /// Create the tree's own folder and its parents.
     pub(crate) fn create(&self) -> io::Result<()> {
-        if self.root_kind()? == NodeKind::Link {
-            return Err(invalid("A pack folder is a link"));
-        }
         std::fs::create_dir_all(&self.root)
     }
 
@@ -396,6 +397,10 @@ impl PackTree {
             return Ok(false);
         }
         let path = self.path(relative)?;
+        if super::files::is_link(&path)? {
+            // The folder a link leads to is the user's; only an owned folder is tidied away.
+            return Ok(false);
+        }
         if std::fs::read_dir(&path)?.next().is_some() {
             return Ok(false);
         }
@@ -408,21 +413,36 @@ impl PackTree {
     }
 }
 
+/// What `path` is, through any link.
 fn observe(path: &Path) -> io::Result<NodeKind> {
-    let metadata = match std::fs::symlink_metadata(path) {
-        Ok(metadata) => metadata,
-        Err(cause) if cause.kind() == io::ErrorKind::NotFound => return Ok(NodeKind::Missing),
-        Err(cause) => return Err(cause),
-    };
-    Ok(if metadata.file_type().is_symlink() || metadata.file_attributes() & REPARSE_POINT != 0 {
-        NodeKind::Link
-    } else if metadata.is_dir() {
+    match std::fs::metadata(path) {
+        Ok(metadata) => Ok(shape(&metadata)),
+        // A link whose content is gone still holds the name.
+        Err(cause) if cause.kind() == io::ErrorKind::NotFound => observe_name(path),
+        Err(cause) => Err(cause),
+    }
+}
+
+/// What holds the name `path` itself; a link is reported as unusable content.
+fn observe_name(path: &Path) -> io::Result<NodeKind> {
+    if super::files::is_link(path)? {
+        return Ok(NodeKind::Unusable);
+    }
+    match std::fs::symlink_metadata(path) {
+        Ok(metadata) => Ok(shape(&metadata)),
+        Err(cause) if cause.kind() == io::ErrorKind::NotFound => Ok(NodeKind::Missing),
+        Err(cause) => Err(cause),
+    }
+}
+
+fn shape(metadata: &std::fs::Metadata) -> NodeKind {
+    if metadata.is_dir() {
         NodeKind::Directory
     } else if metadata.is_file() {
         NodeKind::File
     } else {
-        NodeKind::Link
-    })
+        NodeKind::Unusable
+    }
 }
 
 fn clear_read_only(path: &Path) -> io::Result<()> {
@@ -438,20 +458,14 @@ fn clear_read_only(path: &Path) -> io::Result<()> {
 }
 
 fn remove_tree(path: &Path) -> io::Result<()> {
+    if super::files::is_link(path)? {
+        return super::files::remove_link(path);
+    }
     match observe(path)? {
         NodeKind::Missing => Ok(()),
-        NodeKind::File => {
+        NodeKind::File | NodeKind::Unusable => {
             clear_read_only(path)?;
             std::fs::remove_file(path)
-        }
-        NodeKind::Link => {
-            // A directory junction is removed as a directory, a file link as a file.
-            if std::fs::symlink_metadata(path)?.is_dir() {
-                std::fs::remove_dir(path)
-            } else {
-                clear_read_only(path)?;
-                std::fs::remove_file(path)
-            }
         }
         NodeKind::Directory => {
             for child in std::fs::read_dir(path)? {

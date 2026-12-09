@@ -205,7 +205,7 @@ fn native_close_boundary_failure_retains_one_cell_and_attempts_all_other_outputs
 }
 
 #[test]
-fn foreign_resolved_name_and_expired_original_cutoff_do_not_activate() -> TestResult {
+fn a_wrong_object_type_and_expired_original_cutoff_do_not_activate() -> TestResult {
     admitted(|context, identity| {
         let directory = directory()?;
         let destination = directory.join("original.png");
@@ -228,10 +228,7 @@ fn foreign_resolved_name_and_expired_original_cutoff_do_not_activate() -> TestRe
         )?;
         artifact.initialize()?;
         let index = artifact.output.ok_or_else(|| ClaimError::invalid("fixture_output"))?;
-        assert!(
-            native::validate_output(&mut artifact.handles[index], &directory.join("foreign.png"))
-                .is_err()
-        );
+        assert!(native::validate_directory(&artifact.handles[index]).is_err());
         assert!(!artifact.activated());
         artifact.retire()?;
         assert!(artifact.retired());

@@ -59,7 +59,7 @@ impl GeneratedFiles {
         self.lease.path()
     }
 
-    /// Preserve existing ancestry and never follow an exchanged directory or reparse point.
+    /// Preserve existing ancestry, pinned so an exchanged directory cannot redirect a write.
     fn parent(&self, name: &str, create: bool, context: &JobContext) -> io::Result<Directory> {
         let mut parent = self.lease._data.retained()?;
         let mut parts = name.split('/').peekable();

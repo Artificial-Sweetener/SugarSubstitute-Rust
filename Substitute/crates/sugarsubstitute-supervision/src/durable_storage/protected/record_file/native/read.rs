@@ -28,7 +28,7 @@ pub(super) fn shape<const N: usize>(
             FILE_SHARE_READ,
             None,
             OPEN_EXISTING,
-            FILE_FLAG_OPEN_REPARSE_POINT,
+            FILE_FLAGS_AND_ATTRIBUTES(0),
             None,
         )
     } {

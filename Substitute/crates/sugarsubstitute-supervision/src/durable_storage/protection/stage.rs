@@ -53,9 +53,7 @@ impl Protection {
             // SAFETY: The retained file and initialized output outlive this synchronous query.
             unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &mut information) }
                 .map_err(io::Error::other)?;
-            if information.dwFileAttributes
-                & (FILE_ATTRIBUTE_DIRECTORY.0 | FILE_ATTRIBUTE_REPARSE_POINT.0)
-                != 0
+            if information.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY.0 != 0
                 || information.nNumberOfLinks != 1
                 || (
                     information.dwVolumeSerialNumber,

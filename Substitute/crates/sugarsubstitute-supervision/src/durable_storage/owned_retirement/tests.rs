@@ -77,11 +77,11 @@ fn ownership_requires_a_verified_installation_and_a_folder_confined_below_it() -
             owned_retirement_root(unowned.path(), &unowned.path().join("feature"), context),
             Err(RetirementError::Ownership(_))
         ));
-        // A junction below the installation never confers ownership of its target.
+        // A junction below the installation is the folder the installation keeps there.
         let outside = tempfile::tempdir()?;
         let link = installation.path().join("user").join("redirected");
         reparse_fixture::junction(&link, outside.path(), context)?;
-        assert!(owned_retirement_root(installation.path(), &link, context).is_err());
+        owned_retirement_root(installation.path(), &link, context)?;
         Ok(())
     })
 }
@@ -163,7 +163,7 @@ fn a_tree_loses_only_inventoried_files_and_keeps_unknown_content_in_its_tombston
 }
 
 #[test]
-fn a_junction_inside_a_tree_is_kept_and_its_target_is_never_followed() -> TestResult {
+fn a_junction_is_removed_as_a_name_and_its_content_is_kept() -> TestResult {
     test_worker::run(|context, _| {
         let (installation, folder) = owned(context)?;
         let root = owned_retirement_root(installation.path(), &folder, context)?;
@@ -176,16 +176,18 @@ fn a_junction_inside_a_tree_is_kept_and_its_target_is_never_followed() -> TestRe
         reparse_fixture::junction(&generation.join("app"), outside.path(), context)?;
         assert_eq!(
             root.retire("generation", &RetirementUnit::Tree(inventory()?), context)?.outcome,
-            RetirementOutcome::Retained { preserved: 1, busy: 0 }
+            RetirementOutcome::Removed
         );
+        assert!(std::fs::symlink_metadata(&generation).is_err());
         assert_eq!(std::fs::read(outside.path().join("one.dll"))?, b"elsewhere");
         assert_eq!(std::fs::read(outside.path().join("nested").join("two.dll"))?, b"elsewhere");
-        // A junction in place of the whole folder is kept as well.
+        // A junction in place of the whole folder is removed the same way.
         reparse_fixture::junction(&folder.join("linked"), outside.path(), context)?;
         assert_eq!(
             root.retire("linked", &RetirementUnit::Tree(inventory()?), context)?.outcome,
-            RetirementOutcome::Retained { preserved: 1, busy: 0 }
+            RetirementOutcome::Removed
         );
+        assert!(std::fs::symlink_metadata(folder.join("linked")).is_err());
         assert_eq!(std::fs::read(outside.path().join("one.dll"))?, b"elsewhere");
         Ok(())
     })

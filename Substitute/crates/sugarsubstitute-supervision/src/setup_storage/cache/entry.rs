@@ -111,7 +111,7 @@ impl CacheLease {
     }
     /// Open a declared regular cache file; feature owners must verify its content before use.
     /// # Errors
-    /// Returns absence distinctly and rejects undeclared paths, links or native read failures.
+    /// Returns absence distinctly and rejects undeclared paths or native read failures.
     pub fn read(&self, name: &str, context: &JobContext) -> io::Result<CacheReader<'_>> {
         self.open_reader(name, context).map(|file| CacheReader::new(file, self))
     }
@@ -151,7 +151,7 @@ impl CacheLease {
     }
     /// Validate declared ownership and report physical payload usage without authenticating content.
     /// # Errors
-    /// Rejects links, unknown children, oversize output, cancellation and native inspection errors.
+    /// Rejects unknown children, oversize output, cancellation and native inspection errors.
     pub fn verify_storage(&self, context: &JobContext) -> io::Result<u64> {
         let _workspace = context.memory().claim(RESERVATION_BYTES).map_err(io::Error::other)?;
         let tree = self.inspect(context)?;
@@ -166,7 +166,7 @@ impl CacheLease {
     /// The lease remains pinned. Later undeclared files prevent cleanup. Feature owners still
     /// authenticate all content on reuse. Authoritative files must never enter this directory.
     /// # Errors
-    /// Rejects links, excessive inventories, cancellation and native I/O. Oversized output is
+    /// Rejects excessive inventories, cancellation and native I/O. Oversized output is
     /// inventoried before reporting storage pressure so idle cleanup can reclaim it safely.
     pub fn record_generated(&mut self, now: u64, context: &JobContext) -> io::Result<u64> {
         let _workspace = context.memory().claim(RESERVATION_BYTES).map_err(io::Error::other)?;

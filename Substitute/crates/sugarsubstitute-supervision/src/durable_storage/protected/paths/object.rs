@@ -16,17 +16,16 @@ mod tests;
 pub(crate) fn open_retained(
     path: &Path,
     directory: bool,
-    no_reparse: bool,
     budget: files::Budget,
     handles: &mut Vec<Handle>,
     phase: &mut NativePhase<'_>,
 ) -> Result<usize, ClaimError> {
     let index = reserve_output(budget, handles, phase)?;
-    open_cell(path, directory, no_reparse, &mut handles[index], phase)?;
+    open_cell(path, directory, &mut handles[index], phase)?;
     Ok(index)
 }
 /// Adopt and strictly validate one regular file before returning its retained output index.
-/// Initial path following matches generic opens; strict object/reparse/volume/path and
+/// Initial path following matches generic opens; strict object/volume/path and
 /// single-link checks run once on the same adopted handle. Rejection retains that output
 /// for explicit caller-owned closure. This does not replace canonical reopen verification.
 pub(crate) fn open_regular_retained(
@@ -36,7 +35,7 @@ pub(crate) fn open_regular_retained(
     phase: &mut NativePhase<'_>,
 ) -> Result<usize, ClaimError> {
     let index = reserve_output(budget, handles, phase)?;
-    open_handle(path, false, false, &mut handles[index], phase)?;
+    open_handle(path, false, &mut handles[index], phase)?;
     validate_regular(&handles[index], None, phase)?;
     Ok(index)
 }
@@ -66,27 +65,24 @@ fn reserve_output(
 pub(crate) fn open_cell(
     path: &Path,
     directory: bool,
-    no_reparse: bool,
     handle: &mut Handle,
     phase: &mut NativePhase<'_>,
 ) -> Result<(), ClaimError> {
-    open_handle(path, directory, no_reparse, handle, phase)?;
-    validate_object(handle, directory, no_reparse, phase)
+    open_handle(path, directory, handle, phase)?;
+    validate_object(handle, directory, phase)
 }
 
 /// Produce only an adopted native output; complete validation stays with this module's callers.
 fn open_handle(
     path: &Path,
     directory: bool,
-    no_reparse: bool,
     handle: &mut Handle,
     phase: &mut NativePhase<'_>,
 ) -> Result<(), ClaimError> {
     phase.check_budget(&handle.budget())?;
     let units = phase.wide(path)?;
     units.check()?;
-    let flags = FILE_FLAG_BACKUP_SEMANTICS
-        | if no_reparse { FILE_FLAG_OPEN_REPARSE_POINT } else { FILE_FLAGS_AND_ATTRIBUTES(0) };
+    let flags = FILE_FLAG_BACKUP_SEMANTICS;
     let access = FILE_READ_ATTRIBUTES.0
         | READ_CONTROL.0
         | if directory { FILE_LIST_DIRECTORY.0 } else { FILE_GENERIC_READ.0 };
@@ -143,7 +139,6 @@ pub(super) fn info<T: Default>(
 pub(crate) fn validate_object(
     handle: &Handle,
     directory: bool,
-    no_reparse: bool,
     phase: &mut NativePhase<'_>,
 ) -> Result<(), ClaimError> {
     phase.check_budget(&handle.budget())?;
@@ -153,11 +148,7 @@ pub(crate) fn validate_object(
         return Err(phase.invalid("non_disk_path"));
     }
     let standard: FILE_STANDARD_INFO = info(handle, FileStandardInfo, phase)?;
-    let attributes: FILE_ATTRIBUTE_TAG_INFO = info(handle, FileAttributeTagInfo, phase)?;
-    if standard.Directory != directory
-        || standard.DeletePending
-        || (no_reparse && attributes.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0)
-    {
+    if standard.Directory != directory || standard.DeletePending {
         return Err(phase.invalid("path_object_type"));
     }
     let mut flags = 0;
@@ -181,7 +172,7 @@ pub(crate) fn validate_regular(
     length: Option<i64>,
     phase: &mut NativePhase<'_>,
 ) -> Result<(), ClaimError> {
-    validate_object(handle, false, true, phase)?;
+    validate_object(handle, false, phase)?;
     let standard: FILE_STANDARD_INFO = info(handle, FileStandardInfo, phase)?;
     if standard.NumberOfLinks != 1 || length.is_some_and(|value| value != standard.EndOfFile) {
         return Err(phase.invalid("claim_file_shape"));

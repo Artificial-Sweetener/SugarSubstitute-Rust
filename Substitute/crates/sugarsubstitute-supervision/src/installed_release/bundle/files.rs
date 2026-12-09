@@ -53,7 +53,7 @@ pub(super) fn ancestors(
         };
         let cell = fields.directories[storage].as_mut().ok_or_else(missing)?;
         let mut phase = phase(origin, &mut fields.scratch, &mut cell.causes);
-        paths::open_cell(path, true, true, &mut cell.handle, &mut phase)?;
+        paths::open_cell(path, true, &mut cell.handle, &mut phase)?;
         let identity = paths::file_identity(&cell.handle, &mut phase)?;
         cell.identity = Some(identity);
         if reconcile && prior != Some(identity) {

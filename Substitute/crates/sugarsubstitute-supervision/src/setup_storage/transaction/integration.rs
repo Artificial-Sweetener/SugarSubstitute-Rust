@@ -49,7 +49,7 @@ impl PreparedInstallation {
     /// Attached storage retains its selected normal base. Keep the returned owner until the
     /// actual worker command settles; it grants no application run or generation activation.
     /// # Errors
-    /// Rejects missing/contradictory provenance, foreign attachment, links, uncertain ownership,
+    /// Rejects missing/contradictory provenance, foreign attachment, uncertain ownership,
     /// ended controls and admission exhaustion before any integration command can have effects.
     pub fn integration(
         &self,

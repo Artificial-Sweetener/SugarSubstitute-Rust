@@ -96,9 +96,7 @@ async function verifyManaged(
   const python = getActivePythonPath(installation as Parameters<typeof getActivePythonPath>[0])
   if (!python) throw new Error('Provisioning did not produce a Python environment')
   const relative = path.relative(directory, python)
-  const actual = await fs.realpath(python)
-  const equal = process.platform === 'win32' ? actual.toLowerCase() === path.resolve(python).toLowerCase() : actual === path.resolve(python)
-  if (path.isAbsolute(relative) || relative.split(path.sep).includes('..') || !equal) {
+  if (path.isAbsolute(relative) || relative.split(path.sep).includes('..')) {
     throw new Error('Managed Python must remain inside its owned environment')
   }
   const comfy = path.join(directory, 'ComfyUI')

@@ -52,17 +52,17 @@ impl RecordBytes {
     }
 }
 
-/// Observed child name and non-following directory classification, never traversal authority.
+/// Observed child name and directory classification, never traversal authority.
 pub struct RecordEntry {
     /// Original Unicode leaf; opening it still validates the actual native object.
     pub name: String,
-    /// True only for an observed directory that is not a symbolic link.
+    /// True for a directory, or a link that leads to one.
     pub directory: bool,
 }
 impl RecordDirectory {
     /// Pin one selected directory and all existing ancestors. Only its final component may be created.
     /// # Errors
-    /// Rejects links, traversal, missing parents, uncharged custody, cancellation and file collisions.
+    /// Rejects traversal, missing parents, uncharged custody, cancellation and file collisions.
     /// `create` requires `writable`; read-only inspection never creates filesystem state.
     pub fn open(
         path: &Path,
@@ -142,15 +142,15 @@ impl RecordDirectory {
             if name.len() > 1024 {
                 return Err(invalid("Record name exceeds its bound"));
             }
-            let kind = entry.file_type()?;
-            page.push(RecordEntry { name, directory: kind.is_dir() && !kind.is_symlink() });
+            let directory = std::fs::metadata(entry.path()).is_ok_and(|metadata| metadata.is_dir());
+            page.push(RecordEntry { name, directory });
         }
         check(context)?;
         Ok(page)
     }
     /// Read one actual regular, singly-linked record below a separately pinned optional child.
     /// # Errors
-    /// Preserves native errors and rejects links, nested names, oversized records and controls.
+    /// Preserves native errors and rejects nested names, oversized records and controls.
     pub fn read(
         &self,
         child: Option<&str>,
@@ -174,7 +174,7 @@ impl RecordDirectory {
     }
     /// Create an absent child directory while retaining the selected root through the effect.
     /// # Errors
-    /// Rejects read-only custody, existing children, links, nested names and controls.
+    /// Rejects read-only custody, existing children, nested names and controls.
     pub fn create_child(&self, leaf: &str, context: &JobContext) -> io::Result<PathBuf> {
         self.write_check(context)?;
         component(leaf)?;
@@ -202,7 +202,7 @@ impl RecordDirectory {
     /// writers use this same retained anchor; its native read pin excludes alteration/replacement.
     /// The feature establishes its semantic ownership before invoking this ordinary storage port.
     /// # Errors
-    /// Rejects stale bytes, read-only custody, links, busy or invalid anchors and failed publication.
+    /// Rejects stale bytes, read-only custody, busy or invalid anchors and failed publication.
     /// Interrupted staging remains intact for feature-directed recovery. No cleanup is inferred.
     pub fn replace(
         &self,

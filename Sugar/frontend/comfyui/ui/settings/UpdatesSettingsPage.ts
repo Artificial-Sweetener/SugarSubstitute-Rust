@@ -46,7 +46,6 @@ const REFUSALS = {
 const UNMANAGED = {
   'git-checkout': "This copy of SugarCubes is a git checkout, so it isn't updated here.",
   'local-changes': "This copy of SugarCubes has local changes, so it isn't updated here.",
-  'linked-folder': "SugarCubes is installed from a linked folder, so it isn't updated here.",
   'not-registry-install':
     "SugarCubes wasn't installed from ComfyUI Manager, so it isn't updated here. Reinstall it from ComfyUI Manager to get updates.",
 } as const;

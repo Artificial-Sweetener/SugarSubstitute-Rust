@@ -53,14 +53,8 @@ impl DirectoryBoundary for NativeDirectory<'_> {
         if self.create {
             paths::create_directory(path, self.sid, self.budget.clone(), self.handles, &mut phase)?;
         } else {
-            let opened = paths::open_retained(
-                path,
-                true,
-                true,
-                self.budget.clone(),
-                self.handles,
-                &mut phase,
-            )?;
+            let opened =
+                paths::open_retained(path, true, self.budget.clone(), self.handles, &mut phase)?;
             security::verify(&self.handles[opened], self.sid, &mut phase)?;
         }
         let handle = self

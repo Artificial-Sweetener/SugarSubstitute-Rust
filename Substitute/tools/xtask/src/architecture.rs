@@ -57,19 +57,13 @@ pub(crate) fn check(root: &Path, policy: &Architecture, workspace: &Workspace) -
             require(
                 path.is_file()
                     && !path
-                        .symlink_metadata()
-                        .map_err(|cause| {
-                            crate::error::Failure::external("inspect auxiliary source", cause)
-                        })?
-                        .is_symlink()
-                    && !path
                         .extension()
                         .and_then(|value| value.to_str())
                         .is_some_and(|value| value.eq_ignore_ascii_case("rs"))
                     && registered_roots.iter().all(|directory| !path.starts_with(directory))
                     && registered_files.insert(path),
                 format!(
-                    "architecture: auxiliary file {relative} is missing, linked, Rust, or overlaps an owner"
+                    "architecture: auxiliary file {relative} is missing, Rust, or overlaps an owner"
                 ),
             )?;
         }

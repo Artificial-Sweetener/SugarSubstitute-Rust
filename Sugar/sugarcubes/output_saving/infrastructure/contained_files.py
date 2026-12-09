@@ -25,15 +25,14 @@ from typing import BinaryIO
 
 
 def approved_directory(root: Path) -> None:
-    """Require an absolute existing directory whose complete ancestry contains no reparse points."""
+    """Require an absolute existing directory; a linked folder is the folder it leads to."""
     if not root.is_absolute() or ".." in root.parts:
         raise ValueError("An approved output root must be absolute and normalized.")
-    for ancestor in (*reversed(root.parents), root):
-        _regular_component(ancestor, directory=True)
+    _regular_component(root, directory=True)
 
 
 def contained_file(root: Path, path: Path) -> Path:
-    """Reject linked ancestry, nonabsolute roots, traversal and nonregular files without following them."""
+    """Reject nonabsolute roots, traversal and nonregular files; links lead to their content."""
     if not root.is_absolute() or not path.is_absolute():
         raise ValueError("Output roots and resolved files must be absolute.")
     if ".." in root.parts or ".." in path.parts or not path.is_relative_to(root):
@@ -50,22 +49,21 @@ def contained_file(root: Path, path: Path) -> Path:
 
 
 def _regular_component(path: Path, *, directory: bool) -> None:
-    """Reject all reparse attributes rather than resolving a junction and losing its provenance."""
-    info = path.lstat()
-    if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & 0x400:
-        raise ValueError("The output location contains a linked filesystem component.")
+    """Require the file or directory the name leads to, through any link."""
+    info = path.stat()
     if not (stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode)):
         raise ValueError("The output location is not a regular file or directory.")
 
 
 @contextmanager
 def pinned_directory(directory: Path) -> Iterator[None]:
-    """Retain checked directory ancestry while enumerating or opening files below an approved root."""
+    """Retain the real directory ancestry while enumerating or opening files below an approved root."""
     approved_directory(directory)
     if sys.platform == "win32":
         from .windows_file_handles import pin_directory_ancestry
 
-        with pin_directory_ancestry(directory):
+        # Pinning the folder where it really is keeps a linked location stable for the operation.
+        with pin_directory_ancestry(Path(os.path.realpath(directory))):
             yield
     else:
         with nullcontext():
@@ -75,7 +73,7 @@ def pinned_directory(directory: Path) -> Iterator[None]:
 
 @contextmanager
 def scan_directory(directory: Path) -> Iterator[Iterator[os.DirEntry[str]]]:
-    """Enumerate the actual owned directory handle without following an exchanged linked path."""
+    """Enumerate the actual owned directory handle so an exchanged path cannot redirect the scan."""
     approved_directory(directory)
     if sys.platform == "win32":
         with pinned_directory(directory), os.scandir(directory) as entries:
@@ -90,18 +88,16 @@ def scan_directory(directory: Path) -> Iterator[Iterator[os.DirEntry[str]]]:
 
 
 def _directory_descriptor(directory: Path) -> int:
-    """Walk Unix directory descriptors with no-follow semantics on every component."""
+    """Walk Unix directory descriptors so every component is held while the next is opened."""
     descriptor = os.open(
         directory.anchor,
-        os.O_RDONLY | int(getattr(os, "O_DIRECTORY")) | int(getattr(os, "O_NOFOLLOW")),
+        os.O_RDONLY | int(getattr(os, "O_DIRECTORY")),
     )
     try:
         for component in directory.parts[1:]:
             child = os.open(
                 component,
-                os.O_RDONLY
-                | int(getattr(os, "O_DIRECTORY"))
-                | int(getattr(os, "O_NOFOLLOW")),
+                os.O_RDONLY | int(getattr(os, "O_DIRECTORY")),
                 dir_fd=descriptor,
             )
             os.close(descriptor)
@@ -122,22 +118,20 @@ def open_contained(root: Path, path: Path) -> Iterator[BinaryIO]:
 
         with pinned_directory(path.parent), open_regular_original(path) as stream:
             actual = final_handle_path(msvcrt.get_osfhandle(stream.fileno()))
-            contained_file(root, actual)
             _same_open_file(stream, path)
             yield stream
             if final_handle_path(msvcrt.get_osfhandle(stream.fileno())) != actual:
                 raise ValueError(
                     "The opened output changed location during inspection."
                 )
-            contained_file(root, actual)
             _same_open_file(stream, path)
     else:
-        # Keep each Unix directory descriptor while traversing it; no component can redirect an open.
+        # Keep each Unix directory descriptor while traversing it.
         directory = _directory_descriptor(path.parent)
         try:
             descriptor = os.open(
                 path.name,
-                os.O_RDONLY | int(getattr(os, "O_NOFOLLOW")),
+                os.O_RDONLY,
                 dir_fd=directory,
             )
         finally:
@@ -152,7 +146,7 @@ def open_contained(root: Path, path: Path) -> Iterator[BinaryIO]:
 def _same_open_file(stream: BinaryIO, path: Path) -> None:
     """Refuse a replaced path or a special handle while the original remains pinned."""
     opened = os.fstat(stream.fileno())
-    current = path.stat(follow_symlinks=False)
+    current = path.stat()
     if not stat.S_ISREG(opened.st_mode) or (opened.st_dev, opened.st_ino) != (
         current.st_dev,
         current.st_ino,

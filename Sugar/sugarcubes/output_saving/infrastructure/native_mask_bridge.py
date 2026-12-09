@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+import os
+
 import asyncio
 from collections.abc import Awaitable, Callable
 import json
@@ -98,7 +100,7 @@ class NativeManagedMaskBridge:
     def _stage(self, source: Path, destination: Path) -> None:
         """Copy bytes without decoding, preserving canonical PNG workflow metadata for the native editor."""
         destination.parent.mkdir(parents=True, exist_ok=True)
-        if not destination.parent.resolve().is_relative_to(self._root):
+        if not Path(os.path.normpath(destination.parent)).is_relative_to(self._root):
             raise ValueError(
                 "Managed mask staging escaped the host temporary directory."
             )
@@ -107,7 +109,7 @@ class NativeManagedMaskBridge:
 
     def _remove(self, destination: Path) -> None:
         """Delete only this operation's contained temporary original after native upload completes."""
-        if not destination.resolve().is_relative_to(self._root):
+        if not Path(os.path.normpath(destination)).is_relative_to(self._root):
             raise ValueError(
                 "Managed mask cleanup escaped the host temporary directory."
             )

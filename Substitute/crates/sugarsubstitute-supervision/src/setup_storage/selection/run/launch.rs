@@ -52,7 +52,7 @@ impl InstallationRun {
     /// One run admits either this application or one trial, never both.
     /// An inherited launch snapshot must still select this executable's accepted generation.
     /// # Errors
-    /// Rejects corrupt/missing inventory, altered payloads, links and unknown protection; a changed
+    /// Rejects corrupt/missing inventory, altered payloads and unknown protection; a changed
     /// accepted generation is `Superseded`. Interrupted trials are resolved without a verdict
     /// under this fresh run's custody; recovery never accepts the candidate or grants process-settlement or
     /// cleanup authority.

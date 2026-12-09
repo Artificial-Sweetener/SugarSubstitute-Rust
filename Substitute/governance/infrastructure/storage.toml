@@ -137,7 +137,7 @@ rationale = "Isolated test fixture directories for sugarsubstitute-xtask; each a
 [[records]]
 path = "crates/sugarsubstitute-comfy/src/launch/managed_start.py"
 owner = "sugarsubstitute-comfy"
-source_sha256 = "sha256:52a08f236d5615084b5b6a0a31081cf678955e2ad84160ddf14f08d17ad02784"
+source_sha256 = "sha256:df3c446a7604391484c019f967f711270319301dd4cd4f6666b81ac4be6d8394"
 capabilities = ["open"]
 disposition = "boundary"
 rationale = "Replace backend stdin with the fixed OS null device while retaining the private shutdown-pipe descriptor; ComfyUI owns the external Python process runtime."
@@ -146,8 +146,8 @@ boundary = "external_runtime"
 [[records]]
 path = "crates/sugarsubstitute-comfy/src/launch/test_managed.py"
 owner = "sugarsubstitute-comfy"
-source_sha256 = "sha256:6ed82e9117f33698a341ead2ddf17b5df7f843d78ff8ebbeb88b90194d8ea20f"
-capabilities = ["TemporaryDirectory", "pathlib", "read_text", "tempfile", "write_text"]
+source_sha256 = "sha256:dc546b1ed8e4bd696fcbb71adaca5e2ededda3a712a1031dca2e47ba0e5641ab"
+capabilities = ["TemporaryDirectory", "open", "pathlib", "read_text", "tempfile", "write_text"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: test managed The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
 
@@ -163,7 +163,7 @@ boundary = "build"
 [[records]]
 path = "crates/sugarsubstitute-crash/src/native/bridge.rs"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:3bd1347ba949ca8bdf894c0fcbb43b492a1efffd35dede8f1db865f22e96878d"
+source_sha256 = "sha256:41ddecd9cf0577f742bdb0d6fb787e78d38a019672ef6b5c581c169d533cf5d1"
 capabilities = ["GetProcAddress", "LoadLibraryExW"]
 disposition = "boundary"
 rationale = "Load and retire the selected native crash/symbol or desktop text component through its original OS lifecycle: Exact v1 ABI; a process-lifetime pin precedes every possible callback installation."
@@ -172,7 +172,7 @@ boundary = "external_runtime"
 [[records]]
 path = "crates/sugarsubstitute-crash/src/native/desktop_driver/loader.rs"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:d4f71afc91ea15899846916469ee0889e0946df5f16267c17d0a34d89683cbb9"
+source_sha256 = "sha256:59fc13b63fa84493863f44439ae8c32ec4aeb3e8466640a0e9e501de2e3e5304"
 capabilities = ["GetProcAddress", "LoadLibraryExW"]
 disposition = "boundary"
 rationale = "Load and retire the selected native crash/symbol or desktop text component through its original OS lifecycle: Adopt both module outputs before interpreting each finite loader status."
@@ -230,15 +230,6 @@ rationale = "Build-time inputs and generated outputs for sugarsubstitute-desktop
 boundary = "build"
 
 [[records]]
-path = "crates/sugarsubstitute-desktop/src/browser_profile.rs"
-owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:210ca1012e593fc75c80d05362493918c8999d4838f74a6b5ade26f758c583d7"
-capabilities = ["std::fs::create_dir", "std::fs::create_dir_all", "std::fs::read", "std::fs::remove_dir", "std::fs::remove_dir_all", "std::fs::symlink_metadata", "std::fs::write"]
-disposition = "boundary"
-boundary = "native_custody"
-rationale = "Remove, when the desktop ends, the junctions this process created to name a profile folder too deep for the browser; the name alone is removed and no profile file is read or written. The tests store one file through such a junction in an owned disposable folder."
-
-[[records]]
 path = "crates/sugarsubstitute-desktop/src/file_dialog/export_folder_tests.rs"
 owner = "sugarsubstitute-desktop"
 source_sha256 = "sha256:3e5b062020770e555a48fe83a627d72ea85efe6c013bbb749c9f075dcb62d8eb"
@@ -258,11 +249,11 @@ consumer = "memory_metadata"
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/volume_junction.rs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:294247d56305b596cf0227aa73a59663e24ff4a713e77fa58a4bd71e548c555f"
-capabilities = ["SetFileAttributesW", "method metadata", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::create_dir", "std::fs::metadata", "std::fs::read_link", "std::fs::remove_dir", "std::fs::symlink_metadata", "windows::Win32::Storage::FileSystem", "windows::Win32::Storage::FileSystem::SetFileAttributesW"]
+source_sha256 = "sha256:9914bea4c06b10a17aca249ff25921da15af3240f5592fd77bf910a338d906a3"
+capabilities = ["SetFileAttributesW", "method metadata", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::metadata", "std::fs::read", "std::fs::read_dir", "std::fs::read_link", "std::fs::remove_dir", "std::fs::remove_dir_all", "std::fs::symlink_metadata", "std::fs::write", "windows::Win32::Storage::FileSystem", "windows::Win32::Storage::FileSystem::SetFileAttributesW"]
 disposition = "boundary"
 boundary = "native_custody"
-rationale = "Give a deep folder a short name for programs outside the application that cannot use a path at the legacy limit: create one hidden junction at the volume root, read where it leads, and replace only a junction. A plain folder of that name is never replaced and no file below the target is read or written."
+rationale = "Give a deep folder a short name for programs outside the application that cannot use a path at the legacy limit: create one hidden junction at the volume root, read where it leads, and replace only a junction. A plain folder of that name is never replaced and no file below the target is read or written. A junction whose folder no longer exists is removed by name. The tests store one file through such a junction in an owned disposable folder."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/windows_console/text/native_fixture.rs"
@@ -1027,7 +1018,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Qua
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/coordinator_entry/namespace_fixture/native_writer.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:9559a5bda49d3e97ee69c24f78e84ee7945f0382aa386b6a1acfc45dce3433bc"
+source_sha256 = "sha256:0a325905370952b438e9fac8a871515d3608a0d471675d6572fbecd51d673f13"
 capabilities = ["std::fs::create_dir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Discover real token/private-directory outputs while substituting installation/image observations. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -1086,7 +1077,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Com
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/artifacts/portable.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:00e08668dd642feba4a59c62d5d33925b898ab91b05f37002dd57a1b229a5af8"
+source_sha256 = "sha256:f65ca1c995de90902fa9fd1ba0e24daff7fe813697c7ee22f7d4d01abc8edaa4"
 capabilities = ["libc::O_CLOEXEC", "libc::O_CREAT", "libc::O_DIRECTORY", "libc::O_EXCL", "libc::O_NOFOLLOW", "libc::O_NONBLOCK", "libc::O_RDONLY", "libc::O_WRONLY", "libc::c_int", "libc::close", "libc::linkat", "libc::mkdirat", "libc::open", "libc::openat", "libc::renameat", "libc::unlinkat", "method metadata", "method sync_all", "std::fs::File", "std::fs::File::from_raw_fd", "std::fs::OpenOptions::new"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Anchor Unix artifact effects to retained directory descriptors and observe close outcomes. Native access and its adversarial qualification remain within this owner."
@@ -1094,7 +1085,7 @@ rationale = "Durable filesystem owner: Anchor Unix artifact effects to retained 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/artifacts/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:f0431f254d508d10550a8ed7b6f28660a0449cb15099a57d4132e6bba481e8c7"
+source_sha256 = "sha256:ebcadcccedb4880b32949637e8b8e29c642a83912daf18aeff76f7ef35487d13"
 capabilities = ["method canonicalize", "std::fs::hard_link", "std::fs::read", "std::fs::write", "tempfile::TempDir", "tempfile::tempdir"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Exercise selected artifacts with real execution, files, bounded allocation and original expiry. Native access and its adversarial qualification remain within this owner."
@@ -1102,7 +1093,7 @@ rationale = "Durable filesystem owner: Exercise selected artifacts with real exe
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/artifacts/windows.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:e21562cbbd2c3846a5046afd2ab16cfa7fd6cf03bb2f2575ba2ac136af7e337f"
+source_sha256 = "sha256:c28727618dcfefd3329885f3da2441d32d89013c03295395b91b4b8620bea7c7"
 capabilities = ["assert! restricted capability fragments", "method metadata", "method sync_all", "std::fs::File::open", "std::fs::OpenOptions::new", "std::fs::create_dir", "std::fs::read", "std::fs::rename", "std::fs::write", "tempfile::tempdir"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Retain Windows artifact ancestry and observe actual file closure before publication. Native access and its adversarial qualification remain within this owner."
@@ -1110,10 +1101,10 @@ rationale = "Durable filesystem owner: Retain Windows artifact ancestry and obse
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/files.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:0d440843468d15c69c5019f51c5b36aaaf8aaaa9b981b906c4056da0b3628a38"
-capabilities = ["assert! restricted capability fragments", "method metadata", "method sync_all", "std::fs::File", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::create_dir", "std::fs::read", "std::fs::remove_file", "std::fs::rename", "std::fs::write", "tempfile::tempdir"]
+source_sha256 = "sha256:a5fe0b28044214b317a878570b192894e7e5ae58784beb2903d6289649ec9d9f"
+capabilities = ["assert! restricted capability fragments", "method metadata", "method sync_all", "std::fs::File", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::create_dir", "std::fs::read", "std::fs::read_link", "std::fs::remove_file", "std::fs::rename", "std::fs::write", "tempfile::tempdir"]
 disposition = "implementation"
-rationale = "Durable filesystem owner: Pin each resolved directory against replacement and reject reparse-point traversal. Native access and its adversarial qualification remain within this owner."
+rationale = "Durable filesystem owner: Resolve each directory through any link and pin the resolved chain against replacement. Native access and its adversarial qualification remain within this owner."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/files/alias_fixture.rs"
@@ -1126,7 +1117,7 @@ rationale = "Durable filesystem owner: Reach owned test directories through real
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/files/canonical.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:cc197cae212c821de3cc6064865e5f4f6959b29b5f15d0265caf0c3fd184fd87"
+source_sha256 = "sha256:5d0247dfe5150508e70fe420dbff59b58fec4e89edba631ab67d6deb5351bf8f"
 capabilities = ["std::fs::canonicalize"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Resolve drive aliases while native ancestry pins prevent directory replacement. Native access and its adversarial qualification remain within this owner."
@@ -1134,7 +1125,7 @@ rationale = "Durable filesystem owner: Resolve drive aliases while native ancest
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/files/child.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:b242b7db6b372dd8a99fcf69feb775386fb34a429380a44350c3391573dd7298"
+source_sha256 = "sha256:ea51d20213dabaec6ff834177115d7d231608ed006a5ecd2907eb3a0e66b3da9"
 capabilities = ["std::fs::create_dir"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Borrow the existing pinned ancestry while retaining only the next native directory handle. Native access and its adversarial qualification remain within this owner."
@@ -1142,8 +1133,8 @@ rationale = "Durable filesystem owner: Borrow the existing pinned ancestry while
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/files/entries.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:72956e262eb285e04b3aae67c161d0aefa985216af08b8a94deedae307490270"
-capabilities = ["method metadata", "std::fs::read_dir", "std::fs::symlink_metadata"]
+source_sha256 = "sha256:4dced7c5b0df2e146fb03ee5648bff53e232363149a52a7ee93d176753ef2da0"
+capabilities = ["method metadata", "std::fs::metadata", "std::fs::read_dir", "std::fs::symlink_metadata"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Retain admitted directory ancestry and original controls through lazy native enumeration. Native access and its adversarial qualification remain within this owner."
 
@@ -1174,15 +1165,15 @@ rationale = "Durable filesystem owner: Qualify native canonical intake without a
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:45fe19b95883458db63b09e9ced3ae83348e74184b6dc7f615f9868e38a2864e"
-capabilities = ["method try_exists", "std::fs::canonicalize", "std::fs::read", "std::fs::symlink_metadata", "std::fs::write", "tempfile::tempdir"]
+source_sha256 = "sha256:4d99cd463766df295ad467c8153ae965b89a5925736513d6813c3ca7d341d170"
+capabilities = ["method try_exists", "std::fs::canonicalize", "std::fs::metadata", "std::fs::read", "std::fs::symlink_metadata", "std::fs::write", "tempfile::tempdir"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Observe filesystem facts under original job controls without granting ownership or custody. Native access and its adversarial qualification remain within this owner."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/files/ordinary.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:e9280c2e2d2697577b02072f2cb3076bc752019225048ae0a7042eaf0c19dabc"
+source_sha256 = "sha256:473094a01989b59720f5c1815083edf3bd357ecf3e2756cf363c428c6e82f34c"
 capabilities = ["method metadata", "method set_times", "method sync_all", "windows::Win32::Storage::FileSystem"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Select finite native sharing policies beneath retained parents without exporting open options. Native access and its adversarial qualification remain within this owner."
@@ -1206,7 +1197,7 @@ rationale = "Durable filesystem owner: Read caller-selected preparation inputs w
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/payload.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:1372e41984f4918785f24874f5feedc3fd50b643b866fd0035411ffd5178894b"
+source_sha256 = "sha256:833d1bedf7135306b79b1351b07f8c2341e267f978f6a0f8312ae26d97f898e9"
 capabilities = ["method metadata", "method set_len", "method sync_all", "std::fs::File", "std::fs::OpenOptions", "std::fs::OpenOptions::new"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Retain protected resumable bytes without exposing writable files or deciding content authority. Native access and its adversarial qualification remain within this owner."
@@ -1254,7 +1245,7 @@ rationale = "Durable filesystem owner: Qualify real protected generation duplica
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/directories.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:e3d9867241ad1c84f526ca46d72a1a7332ef67c2da28bd8fd483c49813e8bf41"
+source_sha256 = "sha256:e2db1905e1e61cd3d545e5d1a27e3cdc6559a593e587ffe9281f911da5feab0b"
 capabilities = ["NtCreateFile", "windows::Wdk::Storage::FileSystem", "windows::Wdk::Storage::FileSystem::NtCreateFile", "windows::Win32::Storage::FileSystem"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Atomically return one directory handle under an actual retained protected parent. Native access and its adversarial qualification remain within this owner."
@@ -1262,15 +1253,15 @@ rationale = "Durable filesystem owner: Atomically return one directory handle un
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/security.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:51b33e71e71c97554c654f712a3d3f29807a55f5f281819dd7ad9e77ebcca226"
-capabilities = ["method metadata", "std::fs::OpenOptions::new", "windows::Win32::Storage::FileSystem"]
+source_sha256 = "sha256:265576464a38723b1a3ece3719c86aeb3044dcefdd930b3e56c0a601be2c7585"
+capabilities = ["std::fs::OpenOptions::new", "windows::Win32::Storage::FileSystem"]
 disposition = "implementation"
-rationale = "Durable filesystem owner: Protect the DACL of trust storage again in place when inheriting is all that changed, opening each object without following links. Native access and its adversarial qualification remain within this owner."
+rationale = "Durable filesystem owner: Protect the DACL of trust storage again in place when inheriting is all that changed, opening each object where it lives. Native access and its adversarial qualification remain within this owner."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/exclusion.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:4a4013084c3c275ebc7db80d8d4c6b54f3d7429fab4e95cfc18f924b8eed8dad"
+source_sha256 = "sha256:53fbfcc7e730cc6987e67541da344b655eb1d7a803558f972322be5f6ed2c32b"
 capabilities = ["CreateFileW", "windows::Win32::Storage::FileSystem::*"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Retain stable exclusion files independently of each owner's record policy. Native access and its adversarial qualification remain within this owner."
@@ -1286,7 +1277,7 @@ rationale = "Durable filesystem owner: Preserve the sole actual size/hash/identi
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/native_file/open.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:4f961384e278190b523540de611c60acf87eef312d4b01a7c7a827c07860fd69"
+source_sha256 = "sha256:2323b847b4aac43da6a5c53b29b921b11f568011b81f0266e1378d1333e24d54"
 capabilities = ["CreateFileW", "windows::Win32::Storage::FileSystem::*"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Adopt the producing file output in its pre-reserved durable capsule. Native access and its adversarial qualification remain within this owner."
@@ -1318,7 +1309,7 @@ rationale = "Durable filesystem owner: Publish retained filesystem objects throu
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/paths.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:690e5f952b4bec54db1dc13cb137a9547e46b068be9e083934bc6887247f6614"
+source_sha256 = "sha256:68b45be2534ef7ab69f427af6991bd7071945de90163e0d81621e876f0cb3b15"
 capabilities = ["CreateDirectoryW", "GetFinalPathNameByHandleW", "windows::Win32::Storage::FileSystem::*"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Retain and validate canonical local directory chains for protected storage. Native access and its adversarial qualification remain within this owner."
@@ -1326,7 +1317,7 @@ rationale = "Durable filesystem owner: Retain and validate canonical local direc
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/paths/object.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:751a673fbe8130de59dc968a8f1f97726df55ec8651d35dae88769cb42ec942d"
+source_sha256 = "sha256:cea707e4b3ee15720f6a03cbc640c6d511fd5d834b5ad9f1b228a9cc13a93d53"
 capabilities = ["CreateFileW", "GetFileInformationByHandleEx", "GetFileType", "windows::Win32::Storage::FileSystem::*"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Own native file production and strict validation before publishing retained output indices. Native access and its adversarial qualification remain within this owner."
@@ -1350,7 +1341,7 @@ rationale = "Durable filesystem owner: Implement fixed-record primitives with ad
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/native/aside.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:3c6d9faea3667f7445720316786fb8a47a71fe7045079b52f520aa7ee97f1bc9"
+source_sha256 = "sha256:2151c46ca76f8e4faa085ac226e9c93e476c02abd6e3f1966fdfc3f87844b4c6"
 capabilities = ["CreateFileW"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Rename an unreadable protected record beside its target without rewriting its bytes. Native access and its adversarial qualification remain within this owner."
@@ -1358,7 +1349,7 @@ rationale = "Durable filesystem owner: Rename an unreadable protected record bes
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/native/read.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:e07a3941ba6dacd799326b588e595bb42d4759cff422b40aaa18ee3f98367411"
+source_sha256 = "sha256:0ce493373ddbd9a3efc077451ccc8f330702f1186a0e6abf1f3fa329384dede2"
 capabilities = ["CreateFileW", "GetFileSizeEx", "ReadFile", "SetFilePointerEx"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Read protected fixed bytes through retained actual source custody. Native access and its adversarial qualification remain within this owner."
@@ -1366,7 +1357,7 @@ rationale = "Durable filesystem owner: Read protected fixed bytes through retain
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/native/stage.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:0533ffb98c67b02dd5622684a504009c122d9cc3ca0195f503f7ad6907d1dbf2"
+source_sha256 = "sha256:8acd12a0fffab34171a148ee93ccb5120d6ee3f1e742d97db06a9159e027d498"
 capabilities = ["CreateFileW", "FlushFileBuffers", "SetEndOfFile", "SetFilePointerEx", "WriteFile"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Adopt writable stage outputs before every native validation or activation check. Native access and its adversarial qualification remain within this owner."
@@ -1374,7 +1365,7 @@ rationale = "Durable filesystem owner: Adopt writable stage outputs before every
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protected/record_file/streaming/inventory.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:6966e262046da7c56a375dec593418a6c1b1535a43a8ec39b9cfcffd0d9777db"
+source_sha256 = "sha256:a90b6607930dfcb00ea817284fcf2db8df7331b00908a359bd2c0142c569b473"
 capabilities = ["GetFileInformationByHandleEx", "GetFileSizeEx", "windows::Win32::Storage::FileSystem::*"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Enumerate bounded native directory pages and preserve every unknown candidate. Native access and its adversarial qualification remain within this owner."
@@ -1406,7 +1397,7 @@ rationale = "Durable filesystem owner: Preserve unreadable fixed records beside 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protection.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:b2edc6effef20bb49655fdf5b90e1f3e5f46d8387af59c98e4e07428c0031d20"
+source_sha256 = "sha256:4a154268d3b67f98078e8e47d5204f560fd7f84bcc63cfbb5dd0094a4b8c514f"
 capabilities = ["CreateFileW", "assert! restricted capability fragments", "method metadata", "std::fs::File", "std::fs::File::from_raw_handle", "std::fs::create_dir", "std::fs::read", "std::fs::read_dir", "tempfile::tempdir", "windows::Win32::Storage::FileSystem::*"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Create desktop release inputs through the existing protected-storage security policy. Native access and its adversarial qualification remain within this owner."
@@ -1414,7 +1405,7 @@ rationale = "Durable filesystem owner: Create desktop release inputs through the
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protection/exclusion.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:8181a0c167132710e855e09d834ac305ca6e945ff86c8ea731d32dbaed73627e"
+source_sha256 = "sha256:00b3525bdd7ba3f356adff7eff323506cdaf5cc43a1163e69cb301c87872ad5b"
 capabilities = ["CreateFileW", "method metadata", "std::fs::read", "tempfile::tempdir"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Authenticate inherited exclusion against the pinned rendezvous without reopening its data. Native access and its adversarial qualification remain within this owner."
@@ -1422,7 +1413,7 @@ rationale = "Durable filesystem owner: Authenticate inherited exclusion against 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protection/runtime_storage/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:75e02017ce628aa0b4d6777669eb90ef4540219de8edd8ddb291715992acbf58"
+source_sha256 = "sha256:c829c5839011434e120b555551aa5e66abb318735d37c629a14475183784ca59"
 capabilities = ["assert! restricted capability fragments", "assert_eq! restricted capability fragments", "std::fs::canonicalize", "std::fs::create_dir", "std::fs::read", "std::fs::read_dir", "std::fs::symlink_metadata", "std::fs::write", "tempfile::tempdir"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Exercise installation-local account runtime storage and protected namespace custody. Native access and its adversarial qualification remain within this owner."
@@ -1446,7 +1437,7 @@ rationale = "Durable filesystem owner tests: slot exclusion ignores foreign read
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protection/publication.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:a8618e2660dd740d7fe8dcb8e29e66323d0f044db22ad597d1bc42dbf4b255a0"
+source_sha256 = "sha256:5051a71510c08265d0c6e9b7cbbe5ee2077d3a03ec0be826dc804ee1c6232037"
 capabilities = ["method metadata", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::write", "tempfile::tempdir"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Publish a completed protected filesystem object through its retained native handle. Native access and its adversarial qualification remain within this owner."
@@ -1462,7 +1453,7 @@ rationale = "Durable filesystem owner: Observe ordinary file closure before publ
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protection/stage.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:4a85200ce4615d9cdcd53718a75c1180d1516f89d36d1fd44959b84a867f2426"
+source_sha256 = "sha256:a2a4a31e7ea5daa5f1756fe64287cacb2d6292d2991cbf00da91bb2b733b706a"
 capabilities = ["DeleteFile", "GetFileInformationByHandle", "SetFileInformationByHandle", "std::fs::OpenOptions", "std::fs::OpenOptions::new"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Retire exact staged objects and make journaled temporary handles durable. Native access and its adversarial qualification remain within this owner."
@@ -1470,7 +1461,7 @@ rationale = "Durable filesystem owner: Retire exact staged objects and make jour
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/receiving.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:19524229934dc86d59f58bbf2b0c67426c88e7fae83947050e250298aa46b6ee"
+source_sha256 = "sha256:fba2068e4eb16e9ce2b5bc1d1365b11c3313f16fe923addce1725cc9896fc6d3"
 capabilities = ["literal restricted capability"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Retain user-selected receiving files under genuine export execution admission. Native access and its adversarial qualification remain within this owner."
@@ -1478,7 +1469,7 @@ rationale = "Durable filesystem owner: Retain user-selected receiving files unde
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/receiving/files.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:ca5b7140c4903ce81c87c27a09cf99a6424f34f093361689f729a1bf62b3ad57"
+source_sha256 = "sha256:7cd29beca2a38cc3149a95ea41af32b0e38c8afed983cc36e5211bd0d43b77a8"
 capabilities = ["CreateFileW", "FlushFileBuffers", "GetFileInformationByHandle", "GetFinalPathNameByHandleW", "WriteFile", "windows::Win32::Storage::FileSystem::*"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Open each selected ancestor without traversal and retain deny-delete file pins. Native access and its adversarial qualification remain within this owner."
@@ -1494,8 +1485,8 @@ rationale = "Durable filesystem owner: Activate held files without truncating an
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/records.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:90773fb4f20ec4e86dad732066e6464e19ee94aa9bb83615d9196eefbd6c89e2"
-capabilities = ["std::fs::create_dir", "std::fs::read_dir", "std::fs::symlink_metadata"]
+source_sha256 = "sha256:257deacd3524a37707dc59cd09100c6a68b991d9bb676bca95dfc6ff8d4f3961"
+capabilities = ["std::fs::create_dir", "std::fs::metadata", "std::fs::read_dir", "std::fs::symlink_metadata"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Retain selected ordinary record ancestry without granting raw handles or cleanup authority. Native access and its adversarial qualification remain within this owner."
 
@@ -1542,7 +1533,7 @@ rationale = "Durable filesystem owner: Exercise actual selected-folder custody t
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/retirement.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:8c05a1c378a6ee5473bba6ff1f7b8b1b17af8efd8d203a993eee4345ac70654f"
+source_sha256 = "sha256:ad5ecb7647f8ade9fd671849cb0f25017a94ff58f89343c6b113e85d9c1371c8"
 capabilities = ["DeleteFile", "NtSetInformationFile", "SetFileInformationByHandle", "method metadata", "std::fs::File", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "windows::Wdk::Storage::FileSystem", "windows::Wdk::Storage::FileSystem::NtSetInformationFile", "windows::Win32::Storage::FileSystem", "windows::Win32::Storage::FileSystem::SetFileInformationByHandle"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Retire one exact regular file or empty directory under its retained parent. Native access and its adversarial qualification remain within this owner."
@@ -1558,8 +1549,8 @@ rationale = "Durable filesystem owner: Qualify exact native identity, retained a
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/staging.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:571799d4898374d2072ed7b02bedde14e3e54b3249a57eae7026a6d8d8f53f02"
-capabilities = ["MoveFileExW", "std::fs::create_dir", "std::fs::read", "std::fs::remove_dir", "std::fs::remove_dir_all", "std::fs::remove_file", "std::fs::symlink_metadata", "std::fs::write", "tempfile::tempdir", "windows::Win32::Storage::FileSystem", "windows::Win32::Storage::FileSystem::MoveFileExW"]
+source_sha256 = "sha256:777fa6e0cafc2de5312350a124c0e409d20ad60e00609dc7e3f8ea85455676b3"
+capabilities = ["MoveFileExW", "std::fs::create_dir", "std::fs::metadata", "std::fs::read", "std::fs::remove_dir", "std::fs::remove_dir_all", "std::fs::remove_file", "std::fs::symlink_metadata", "std::fs::write", "tempfile::tempdir", "windows::Win32::Storage::FileSystem", "windows::Win32::Storage::FileSystem::MoveFileExW"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Allocate independent install attempts and publish complete directories without replacement. Native access and its adversarial qualification remain within this owner."
 
@@ -1582,7 +1573,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Dup
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/installed_frontend/native.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:1aa6ac728d138794daf8abd9fa24d3cab843f107ffa67645722886f2ea296734"
+source_sha256 = "sha256:e793afe6af00391f99843da87a42454364678cedb7be421493c84cb790e0519f"
 capabilities = ["FindFirstFileW", "FindNextFileW", "GetFileSizeEx", "ReadFile", "windows::Win32::Storage::FileSystem::*"]
 disposition = "boundary"
 rationale = "Original native object identity, admitted buffers, sharing and retirement contract for: Pin local sources for complete hashing, then checked-close inspection custody. This source retains its explicit native security boundary and qualification."
@@ -1648,8 +1639,8 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Exe
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/qualification_artifact/native.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:42c70fbda3bdedeef9f960236ca3186a5f46c07c1649f890543861d92cda426d"
-capabilities = ["CreateFileW", "FlushFileBuffers", "GetFileInformationByHandle", "GetFinalPathNameByHandleW", "windows::Win32::Storage::FileSystem::*"]
+source_sha256 = "sha256:5aa5cab955393d633aa9e159d1bf13f9591901461cb89e0d9125a871ab43cfa0"
+capabilities = ["CreateFileW", "FlushFileBuffers", "GetFileInformationByHandle", "windows::Win32::Storage::FileSystem::*"]
 disposition = "boundary"
 rationale = "Original native object identity, admitted buffers, sharing and retirement contract for: Adopt actual native outputs before status checks and pin their canonical namespace. This source retains its explicit native security boundary and qualification."
 boundary = "native_custody"
@@ -1657,7 +1648,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/qualification_artifact/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:c2b5b617393af16f0120da46a341021dbd202cf9ea324035e8470400b77b26ec"
+source_sha256 = "sha256:6b4fec14755eea9ff71031c3e0dc72957bff8d9bee50a0dfc2ce738c8c0781b4"
 capabilities = ["std::fs::canonicalize", "std::fs::create_dir", "std::fs::read", "std::fs::remove_dir", "std::fs::remove_file"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Exercise actual create-only files and checked owner retirement in ordinary finite jobs. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -1724,7 +1715,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/bundle/payload.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:9b8f0142545229f7ba54359d405e9fa0f32dc127bba9890982d4fd732b12bc20"
+source_sha256 = "sha256:dfd380b5860d9f2657db31665a4e0d2489c43780ceda45a8c2bfe531ae65c9c9"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Retain exact distribution files authenticated by the installer or a verified update archive. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -1766,7 +1757,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Aut
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:ce2d10508e19356515695bf3340eb23354bbc77c422ab05b219bd03dc1f680f8"
+source_sha256 = "sha256:503d5655e29af8885bb259ae4540f118310bb6b2b5cc67d01cbbd32683eb96d5"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Own disposable runtime storage, disk admission, retained pins and restart-safe reclamation. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -1847,7 +1838,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Fea
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/tree.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:51edd79658c9b086e26c6dbcdc4d91bc69157dca21b6704c2471a2ffc724ac7d"
+source_sha256 = "sha256:f951ca296dfbcb3af167e93ee7ae7ee104526049f45c937c1b5001d005b27436"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Borrow cached metadata from the durable-storage directory entry; original parent and job controls stay retained."
@@ -2030,7 +2021,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Rej
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/launch_pointer.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:af6d8b198fc723462f992777614ef57747f07db37ffe626c84f352b65e013edc"
+source_sha256 = "sha256:babe32898a54ec8873a4b27bf3aaf4951f78d0fafc32c2ed2ea2f75d7541a93b"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: read the permanent protected launch pointer and pin only engine bytes that match it, denying writes and deletion until the engine exists. Private file values do not grant constructors or detach native ancestry."
@@ -2047,10 +2038,10 @@ rationale = "Native fixture setup, deliberate corruption or observation for: for
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/ownership.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:f1e0d43eec94692b37b3d415d869d3111ef7a951bad83a933322dab08c821ae5"
+source_sha256 = "sha256:ecdd6f252a3c40515e67889770493059b437ff79b59e39c140054272e0f7a69e"
 capabilities = ["std::fs::File", "std::fs::symlink_metadata"]
 disposition = "boundary"
-rationale = "Retain storage-owner-acquired verified file custody for the installation ownership marker in the root's state folder. Link-free metadata observations recognize earlier root-level state names before their same-volume move into that folder; they never follow links, replace existing state or grant deletion. Private file values do not detach native ancestry."
+rationale = "Retain storage-owner-acquired verified file custody for the installation ownership marker in the root's state folder. Metadata observations recognize earlier root-level state names before their same-volume move into that folder; they never replace existing state or grant deletion. Private file values do not detach native ancestry."
 boundary = "native_custody"
 
 [[records]]
@@ -2289,7 +2280,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: For
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/selection.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:cec11eb06725f8b545323a3bc3d83e4a0460f127ad1bd3267629e7fa2090fd02"
+source_sha256 = "sha256:4821e1030f28675e17d92ebd52fe17fed68a3c286d05acab9dc393e56182a494"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Protected selection publication and independent OS-backed application-run ownership. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -2404,7 +2395,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Fin
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/selection/run/transfer/witness.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:30d61f9a86c0f86308f242eab7c6c866d27c94c248e089e828adbccd55eb1dd6"
+source_sha256 = "sha256:4547f347f12b39f2b53efb9669ca7a536c4b07b7e4fad794b61f7203699e7c0a"
 capabilities = ["export public restricted capability std::os::windows::io::OwnedHandle"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Retain original trial ownership independently of its coordinator for settled finalization. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -3112,7 +3103,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Thr
 path = "crates/sugarsubstitute-supervision/build.rs"
 owner = "sugarsubstitute-supervision"
 source_sha256 = "sha256:cd30e045198149f897b92284258cf3a1b9cc6837b0fa4947f98cf2363c99a282"
-capabilities = ["std::fs::File::open", "std::fs::write", "method metadata"]
+capabilities = ["method metadata", "std::fs::File::open", "std::fs::write"]
 disposition = "boundary"
 rationale = "Build-time release-manifest anchor input and its generated output for sugarsubstitute-supervision; execution occurs in the package build, before runtime composition."
 boundary = "build"
@@ -3363,7 +3354,7 @@ rationale = "Repository tooling application-package.mjs: application-package Rea
 [[records]]
 path = "installer/release/artifact-files.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:269c861ebcbefaf112581a09d976d33cd893aa9340132be7b89e72d700f99996"
+source_sha256 = "sha256:62d80421ff5e53a982cf4ff167c6c6040b5353ffb465b81ca71289e8e9d9f691"
 capabilities = ["copyFile", "createReadStream", "fs", "mkdir", "node:fs", "node:fs/promises"]
 disposition = "tooling"
 rationale = "Repository tooling artifact-files.mjs: artifact-files Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3395,7 +3386,7 @@ rationale = "Repository tooling engine-identity.mjs: engine-identity Reads decla
 [[records]]
 path = "installer/release/engine-identity.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:30238fb775bc62ce00d129161868e912d2da8a782690de6ea5dc9ea136a6b3ba"
+source_sha256 = "sha256:c536ebf14f932169b8ecee981da6fcb6281b6980fab366dac8d7e887eade9cbc"
 capabilities = ["fs", "mkdtemp", "node:fs/promises", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling engine-identity.test.mjs: engine-identity.test Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3427,7 +3418,7 @@ rationale = "Repository tooling native-configuration.mjs: native-configuration R
 [[records]]
 path = "installer/release/native-configuration.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:c1891ab5bf49061eee7378cb2747d4c1e35f0e0f08a290df4915583430363b67"
+source_sha256 = "sha256:1251a1d14791dc6b2196ed275efc7f1113b3c1b093b88cd400543b575b7932de"
 capabilities = ["copyFile", "fs", "mkdir", "mkdtemp", "node:fs/promises", "readFile", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling native-configuration.test.mjs: native-configuration.test Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3443,7 +3434,7 @@ rationale = "Repository tooling updater-package.mjs: updater-package Reads decla
 [[records]]
 path = "installer/release/updater-package.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:f8a22577a99277d45771fb0d8f7e7211154e65c07c9ecfa5166d418fec88c420"
+source_sha256 = "sha256:7d5bbaee008d91b81e6884f92d71300bf1148f955be71c74d92fb17bef85fad7"
 capabilities = ["fs", "mkdir", "mkdtemp", "node:fs/promises", "readFile", "unlink", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling updater-package.test.mjs: updater-package.test Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3592,7 +3583,7 @@ boundary = "native_injection"
 [[records]]
 path = "installer/worker/provision.ts"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:9eb3a37a13ed5bb7f0695ada6aa1dac52eccf22157c9e4264f0a14d0fe76ae1e"
+source_sha256 = "sha256:165ccbe467e95e5b9f43698d4cd04dd30278f41d593599190b9ae24d94a4a084"
 capabilities = ["fs", "node:fs/promises"]
 disposition = "boundary"
 rationale = "Inspect existing managed or attached ComfyUI and Python paths; download storage is delegated to native capability consumers."
@@ -3609,7 +3600,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: cap
 [[records]]
 path = "native/crashpad/finished_io.cc"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:26ac8c1bda2dacd38c84cf933c1e6a71b25ecc0804639919bc5a906aef882d72"
+source_sha256 = "sha256:68c8c410f49df21fe0c78c75790c0b80a7a2b505196b73fe74e6ac95b9684232"
 capabilities = ["FlushFileBuffers", "GetFileInformationByHandleEx", "GetFileSizeEx", "NtCreateFile", "ReadFile", "SetEndOfFile", "SetFileInformationByHandle", "SetFilePointerEx", "WriteFile"]
 disposition = "boundary"
 rationale = "Crashpad database file-port I/O implements the preserved native crash database protocol; exact protected creation, native identity, bounded buffers and observed flush/close stay with this protocol boundary."
@@ -3717,8 +3708,8 @@ rationale = "Repository tooling test_verify_source.py: test verify source Reads 
 [[records]]
 path = "tools/crashpad/verify_source.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:ba20f2ad64ab48560181eddcd338d725f96a84ad501f21e9d5a3739b25e5691c"
-capabilities = ["iterdir", "lstat", "open", "pathlib", "write_text"]
+source_sha256 = "sha256:eff522edc576a516f4cd2bb4ee72d12d8f9bae5a3918fa7514981c1b7ffca19a"
+capabilities = ["iterdir", "open", "pathlib", "stat", "write_text"]
 disposition = "tooling"
 rationale = "Repository tooling verify_source.py: verify source Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
 
@@ -3733,15 +3724,15 @@ rationale = "Repository tooling build_manifest.py: build manifest Reads declared
 [[records]]
 path = "tools/local_k1/derive_build.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:e381e29d7d381796eb006cc394e400e046906153beb1606dfab2573a05a8baa9"
-capabilities = ["lstat", "open", "pathlib", "read_bytes", "stat"]
+source_sha256 = "sha256:a6a26fc373d241af2a2dc3dc8fd4b96bcb29fa70dccd741f6908483bc435ce29"
+capabilities = ["open", "pathlib", "read_bytes", "stat"]
 disposition = "tooling"
 rationale = "Repository tooling derive_build.py: derive build Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
 
 [[records]]
 path = "tools/local_k1/paths.ps1"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:ce005f2531cf91543d3cd0285de47d6f05fbc48015b53e451c70c7e6fb058522"
+source_sha256 = "sha256:99ae7f3659b100ff42b4e3f31f9e0a49a330a274f6bb584b1348c65d1bb13e2a"
 capabilities = ["DirectoryInfo", "directory", "file"]
 disposition = "tooling"
 rationale = "Repository tooling paths.ps1: paths Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3749,7 +3740,7 @@ rationale = "Repository tooling paths.ps1: paths Reads declared build/check inpu
 [[records]]
 path = "tools/local_k1/private_files.cs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:6b0c73768c9aa61db61a62c977db6f501ae2fdcf8a5b6f8b04fdca3469ce5c0d"
+source_sha256 = "sha256:4fa9c15e629bc74638ecb5be6482392558ae1763ca31fb1fef03313b7ab325fa"
 capabilities = ["CreateDirectoryW", "CreateFileW", "FileInfo", "FileStream", "GetFileInformationByHandle", "GetFinalPathNameByHandleW"]
 disposition = "tooling"
 rationale = "Repository tooling private_files.cs: private files Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3845,7 +3836,7 @@ rationale = "Repository tooling test_updater_feed_fixture.py: test updater feed 
 [[records]]
 path = "tools/test_updater_qualification.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:c0f3ff89c728a03396bcc2cde0abd1be02f1ac984684d7e797b64eef2107e665"
+source_sha256 = "sha256:56d9c19acdefb91a1040eba13f44c60fc1185d03757b5c05826ddbfd795c663d"
 capabilities = ["TemporaryDirectory", "open", "pathlib", "read_bytes", "read_text", "replace", "stat", "tempfile", "unlink", "write_bytes", "write_text"]
 disposition = "tooling"
 rationale = "Isolated publication and retirement harness fixtures own their temporary files, fake only native metadata boundaries, and replace text in TOML rejection inputs; actual cache generations and unknown legacy bytes are checked through the production observer."
@@ -3869,7 +3860,7 @@ rationale = "Repository tooling updater_native_support.py: updater native suppor
 [[records]]
 path = "tools/updater_publication_qualification.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:78b0c845751d798447be46541ff80e32b68e6c740a147850ff88ce4957293123"
+source_sha256 = "sha256:ac2cab97b02fef24f50bdb45bebfcb60f78547d66f6538075211bbcdaab68de8"
 capabilities = ["glob", "iterdir", "open", "pathlib", "read_text", "rename", "stat", "write_text"]
 disposition = "tooling"
 rationale = "The isolated publication observer reads its registered shared cache namespace and native directory identities, preserves unknown content, and restores only its digest-verified original launcher after a failed campaign; evidence is written outside the installation workspace."
@@ -3901,8 +3892,8 @@ rationale = "Isolated temporary repository, key and target folders drive the sig
 [[records]]
 path = "tools/xtask/src/architecture.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:ed25408bce26ca1cc0700840fb7f77df444ca8d3d3424b290091ecc302e8375c"
-capabilities = ["method canonicalize", "method symlink_metadata"]
+source_sha256 = "sha256:38210d6a72ff1e646705a51f284094bef23c471a52fe13ff20bb246da895259e"
+capabilities = ["method canonicalize"]
 disposition = "tooling"
 rationale = "Repository tooling architecture.rs: Enforce unique crate ownership, dependency direction, and authored-source coverage. Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
 
@@ -4069,7 +4060,7 @@ rationale = "Repository tooling tests.rs: Adversarial capability, copy-provenanc
 [[records]]
 path = "tools/xtask/src/main.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:6bfd611654e72df53283305b9e659bf10be9d76bc47c9354508f386c9ffa4a28"
+source_sha256 = "sha256:d7f5576c020e53000c3df1dbe9d00cb625c72b4a432bf92265094f2b1719880d"
 capabilities = ["method canonicalize"]
 disposition = "tooling"
 rationale = "Repository tooling main.rs: Provide the same portable verification entry point for local work, hooks and CI. Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -4093,8 +4084,8 @@ rationale = "Repository tooling policy.rs: Decode strict, versioned policy docum
 [[records]]
 path = "tools/xtask/src/shared_components.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:ddd00cfb5b657e2528b8f11649e87d60be7d478ea5dbdbbea9535798266801c6"
-capabilities = ["method canonicalize", "method symlink_metadata"]
+source_sha256 = "sha256:c642c8af111decab279f647e8a33d29ab6009866e72841f0cc5d8fce2d836bbc"
+capabilities = ["std::fs::metadata"]
 disposition = "tooling"
 rationale = "Repository tooling shared_components.rs: Govern the exact sibling-component files of the monorepo that this workspace consumes. Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
 
@@ -4109,8 +4100,8 @@ rationale = "Repository tooling shared_resources.rs: Refuse a second copy of a r
 [[records]]
 path = "tools/xtask/src/source.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:f27f014940db6f19012725a706b09f739e5eb3b2a964a945fcd394855f4ef850"
-capabilities = ["method canonicalize", "std::fs::read_dir", "std::fs::write", "tempfile::tempdir"]
+source_sha256 = "sha256:0005be7e4be4737e45daf4fde1c051d26128dc878cbbb53eeec603f54955401a"
+capabilities = ["method canonicalize", "std::fs::metadata", "std::fs::read_dir", "std::fs::write", "tempfile::tempdir"]
 disposition = "tooling"
 rationale = "Repository tooling source.rs: Own portable source discovery, safe policy paths, and exact review fingerprints. Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
 
@@ -4572,7 +4563,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/backend_data.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:e9eb2945ccbcc571fa15a663db9186a5e52fae367cd3919c507f55cac50361e1"
+source_sha256 = "sha256:86f91409105f0fbf7bd2cf9719f7086ab17ec379d246cf925906c97e0285b530"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain storage-owner-acquired original installer/provisioning files under verified running-generation custody. Native ancestry and bounded read validation remain with the durable-storage owner; no public file handle or path-based ownership constructor is exposed."
@@ -4589,7 +4580,7 @@ rationale = "Construct and deliberately corrupt isolated persisted/native proven
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/imports.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:c97f60ddd6a4ef330072545fea791f3b42011c711a1900df70f6e5706bff5767"
+source_sha256 = "sha256:b6ca75eb01d09a66ad9900981748436515e1a72e6e679492f026ffbb4147e67f"
 capabilities = ["std::fs::File"]
 disposition = "implementation"
 rationale = "Closed-source copy-first transactions, native ancestry confinement, exact installation binding and atomic complete metadata publication. Originals and interrupted attempts remain intact."
@@ -4597,10 +4588,10 @@ rationale = "Closed-source copy-first transactions, native ancestry confinement,
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/imports/tree.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:762b73e40580e3557b4758e26ee38794a60357b54babdf16d4a5367607b39480"
+source_sha256 = "sha256:bc1ed2c270d2df196834b295834c57fdb504e147bf0ab417b1ee650c70cd6791"
 capabilities = ["std::fs::File"]
 disposition = "implementation"
-rationale = "Admitted no-reparse streaming copies and repeatable native/content digests with aggregate traversal limits and source pins held through activation."
+rationale = "Admitted streaming copies and repeatable native/content digests with aggregate traversal limits and source pins held through activation."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/profiles/data_import.rs"
@@ -4638,10 +4629,10 @@ rationale = "Test-only synchronous mount-point IOCTL creates one absent owned te
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/imports/tests/links.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:86ec9f2aeec33f44064d223ef8c769631fdffc51907a9e438e93436f27a6b74a"
+source_sha256 = "sha256:6c33b13197c06c89d5c5142aadeebf5b9861bd332ab389a9ba651c70ca09f098"
 capabilities = ["std::fs::create_dir", "std::fs::read", "std::fs::symlink_metadata", "std::fs::write"]
 disposition = "implementation"
-rationale = "Actual source/destination junctions must reject before reaching unrelated authored target bytes; only owned temporary fixture inputs are created and observed."
+rationale = "Actual source and destination junctions are followed as the folders they lead to; only owned temporary fixture inputs are created and observed."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/imports/tests/bounds.rs"
@@ -4670,7 +4661,7 @@ rationale = "An admitted real job reaches a fixture-input checkpoint before actu
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/diagnostic_storage/operational/history_import.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:fde14fef5b6ac99a0593b8cf11759fa1126e3d56d1a6ad195d37efc8c87a5c88"
+source_sha256 = "sha256:f49fce836bd53ae4873abc5f4cec38a4e43578e477831ba3c0b540b8511b4482"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Read-only historical admission retains account protection, exclusive existing writer control and every source file through the bounded copy callback. It reuses the operational page codec and preserves incomplete stages without cleanup, permission repair, claim activation or writer creation."
@@ -4801,7 +4792,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/user_data/controls.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:1b3dbe7625ff9deb2e4a2f31e5088c993cfd271f774d9a3ea7198ff870c7dae2"
+source_sha256 = "sha256:c517ce06e51494e8cba2febf8f5b6105275c5fee6333c6f7797ec892d1319fc0"
 capabilities = ["std::fs::File"]
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Pin exact selected startup documents while their existing configuration owners validate them. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
 disposition = "boundary"
@@ -4846,7 +4837,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/user_data/originals.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:b7a65291ed553ce5484b98388439793bb917ffeec653cf9d22fffaae86788cfb"
+source_sha256 = "sha256:f17df5e7a384555df8c374e9e4192e6732c1f7f2c0e7ed7d91956ae3c7053574"
 capabilities = ["std::fs::File"]
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Preserve byte-exact control files before publishing a complete native-bound recovery manifest. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
 disposition = "boundary"
@@ -5021,7 +5012,7 @@ rationale = "Splash fixture observation for the updating status. Writes only its
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/owned_retirement.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:520ce979c485fd01805c6e427a17f30ed8631326b7752638cf5cca3497f228b2"
+source_sha256 = "sha256:03a3ed79df019a1e7b693949efe4624984fc853c1ae71bc2caa8a36c1cb490b7"
 capabilities = ["method metadata", "std::fs::File"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Retire an owner's inventoried files and folders below an ownership-verified root through exclusive native handles and tombstone journals. Native access and its adversarial qualification remain within this owner."
@@ -5029,24 +5020,24 @@ rationale = "Durable filesystem owner: Retire an owner's inventoried files and f
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/owned_retirement/tombstone.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:384b30095c159558872d6e7d07c101fbfe14e0ad755c5f62bfded9856ae7f459"
+source_sha256 = "sha256:da9e789129b0e0eca2fdf0732bbcd6d6d3ac0fef841eaa5301bf9923a0408d0c"
 capabilities = ["method metadata"]
 disposition = "implementation"
-rationale = "Durable filesystem owner: Name, find and empty retirement tombstones without following links, keeping unknown content. Native access and its adversarial qualification remain within this owner."
+rationale = "Durable filesystem owner: Name, find and empty retirement tombstones, removing a link as a name and keeping unknown content. Native access and its adversarial qualification remain within this owner."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/owned_retirement/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:ff3e604277da4988cd37be45a6f01fd22775ef7ce1fc43c4710d681be2e6647d"
-capabilities = ["std::fs::File::open", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::hard_link", "std::fs::metadata", "std::fs::read", "std::fs::read_dir", "std::fs::remove_dir_all", "std::fs::remove_file", "std::fs::rename", "std::fs::set_permissions", "std::fs::write", "tempfile::TempDir", "tempfile::tempdir"]
+source_sha256 = "sha256:198abac776935e4020e038bbe8a35efcb1fcb45b11efe62ec4266c88a3753173"
+capabilities = ["std::fs::File::open", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::hard_link", "std::fs::metadata", "std::fs::read", "std::fs::read_dir", "std::fs::remove_dir_all", "std::fs::remove_file", "std::fs::rename", "std::fs::set_permissions", "std::fs::symlink_metadata", "std::fs::write", "tempfile::TempDir", "tempfile::tempdir"]
 disposition = "implementation"
-rationale = "Durable filesystem owner: Qualify ownership admission, exact deletion, preservation, junction refusal and tombstone resumption. Native access and its adversarial qualification remain within this owner."
+rationale = "Durable filesystem owner: Qualify ownership admission, exact deletion, preservation, link-name removal and tombstone resumption. Native access and its adversarial qualification remain within this owner."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/generation_retirement/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:4c7135e7f77be2c1fba89d36e728fd13dfda3e24cd3a34613c14b10a9b7499a8"
-capabilities = ["method metadata", "std::fs::File::open", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::read", "std::fs::read_dir", "std::fs::remove_file", "std::fs::rename", "std::fs::write", "tempfile::TempDir", "tempfile::tempdir"]
+source_sha256 = "sha256:8957042d49fd70cc2516afeffde50eacb5084e58eb0c3960370cbd146861c690"
+capabilities = ["method metadata", "std::fs::File::open", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::read", "std::fs::read_dir", "std::fs::remove_file", "std::fs::rename", "std::fs::symlink_metadata", "std::fs::write", "tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Old generations are retired under run and preparation custody while kept, open, pointed-to and unknown content survives. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
 
@@ -5077,10 +5068,10 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Tur
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/pack_tree.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:29a3c1f1f6d1882d4dd2c40db84c3bd7ae0086f490917583d84b8b6d0655acec"
-capabilities = ["method metadata", "method sync_all", "std::fs::File", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::read_dir", "std::fs::remove_dir", "std::fs::remove_file", "std::fs::rename", "std::fs::set_permissions", "std::fs::symlink_metadata"]
+source_sha256 = "sha256:1df17760c076eb18ca2f0b04c23849c9fef9628c2ed2cfc7a435accca673fa7a"
+capabilities = ["method metadata", "method sync_all", "std::fs::File", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::canonicalize", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::metadata", "std::fs::read_dir", "std::fs::remove_dir", "std::fs::remove_file", "std::fs::rename", "std::fs::set_permissions", "std::fs::symlink_metadata"]
 disposition = "implementation"
-rationale = "Durable filesystem owner: Replace a shared node-pack folder's named files through flushed unique siblings, refusing links and junctions at each effect, for the registry install format."
+rationale = "Durable filesystem owner: Replace a shared node-pack folder's named files through flushed unique siblings where the folder really is, for the registry install format."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/pack_install/vector_tests/fixture.rs"
@@ -5209,3 +5200,18 @@ source_sha256 = "sha256:5c1e61dbd6cf93aad758fdd615781b3fd6df312ee50df6e899505a79
 capabilities = ["fs", "mkdir", "mkdtemp", "node:fs/promises", "readFile", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling published-release.test.mjs: published-release.test Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
+[[records]]
+path = "tools/xtask/src/installer.rs"
+owner = "sugarsubstitute-xtask"
+source_sha256 = "sha256:892c046ff66e2537b00d3d3c20bf48dd3d173d67e6fb7af7fc41eb56b024b38d"
+capabilities = ["std::fs::remove_dir_all"]
+disposition = "tooling"
+rationale = "Repository tooling installer.rs: Clear the disposable output folder of the installer typecheck in the temporary directory before the installer's own scripts fill it again; runtime crates do not depend on this."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/durable_storage/files/links.rs"
+owner = "sugarsubstitute-supervision"
+source_sha256 = "sha256:c68ae9d2cab77171b8e98ae0043e2f0ad4bc3e57019a7fc4266d720f7c22e1a1"
+capabilities = ["std::fs::canonicalize", "std::fs::read_link", "std::fs::remove_dir", "std::fs::remove_file", "std::fs::symlink_metadata"]
+disposition = "implementation"
+rationale = "Durable filesystem owner: Recognise a junction or symbolic link, find the folder it leads to, and remove the link as a name without touching the content it leads to. Native access and its adversarial qualification remain within this owner."

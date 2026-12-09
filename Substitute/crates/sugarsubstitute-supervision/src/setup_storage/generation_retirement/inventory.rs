@@ -57,10 +57,14 @@ pub(super) fn of_generation(
     context: &JobContext,
 ) -> Result<TreeInventory, RetirementError> {
     check(context)?;
+    // A link in a generation's place is retired as a name; nothing it leads to is inventoried.
+    if releases.links_elsewhere(name)? {
+        return Ok(TreeInventory::default());
+    }
     let manifest = {
         let generation = match releases.child(name) {
             Ok(generation) => generation,
-            // A link or other object in a generation's place is preserved by retirement.
+            // Another object in a generation's place is preserved by retirement.
             Err(cause) if cause.kind() == io::ErrorKind::InvalidInput => {
                 return Ok(TreeInventory::default());
             }

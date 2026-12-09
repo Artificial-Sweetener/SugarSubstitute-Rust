@@ -34,7 +34,7 @@ _COPY_CHUNK_BYTES = 1024 * 1024
 
 
 def is_link_or_reparse_point(path: Path) -> bool:
-    """Return whether a path is a symbolic link, junction or other reparse point."""
+    """Return whether a path is a symbolic link or junction: a name for content elsewhere."""
 
     try:
         status = os.lstat(path)
@@ -110,7 +110,7 @@ def remove_file(path: Path) -> None:
 
 
 def remove_tree(path: Path) -> None:
-    """Remove a directory this package created, refusing to follow links."""
+    """Remove a directory this package created; a link is removed and its content left."""
 
     if not path.exists() and not path.is_symlink():
         return

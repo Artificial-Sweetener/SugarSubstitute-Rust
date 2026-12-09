@@ -5,12 +5,9 @@ mod usage;
 use super::*;
 use crate::durable_storage::{
     payload::Payload,
-    tree::{self as storage_tree, Limits, REPARSE_POINT, Step, Visit},
+    tree::{self as storage_tree, Limits, Step, Visit},
 };
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    os::windows::fs::MetadataExt,
-};
+use std::collections::{BTreeMap, BTreeSet};
 pub(super) use usage::{preserved_charge, scope_charge};
 
 /// Traversal bounds of an ordinary cache entry.
@@ -64,12 +61,9 @@ pub(super) fn inspect(
         check(context)?;
         let entry = entry?;
         if ["record", "record.next", "lease"].iter().any(|name| entry.file_name() == *name) {
-            let metadata = entry.current_metadata()?;
+            let metadata = entry.content_metadata()?;
             let maximum = if entry.file_name() == "lease" { 0 } else { MAX_RECORD as u64 };
-            if !metadata.is_file()
-                || metadata.file_attributes() & REPARSE_POINT != 0
-                || metadata.len() > maximum
-            {
+            if !metadata.is_file() || metadata.len() > maximum {
                 return Err(invalid("Cache control exceeds its schema bound"));
             }
         }
@@ -91,7 +85,8 @@ pub(super) fn inspect(
     }
     Ok(inventory)
 }
-/// Bound traversal and pin each ancestor without following reparse points.
+/// Bound traversal and pin each ancestor. A link is accounted as a name that holds no bytes
+/// of this cache, so removing it never reaches the content it leads to.
 fn walk(
     root: &Directory,
     allowed: Option<&BTreeSet<String>>,
@@ -133,24 +128,24 @@ impl Visit for Accounting<'_> {
         } else {
             entry.current_metadata()?
         };
-        if metadata.file_attributes() & REPARSE_POINT != 0 {
-            return Err(invalid("Cache tree contains a link or junction"));
-        }
-        if metadata.is_dir() {
+        let link = files::is_link(&entry.path())?;
+        if metadata.is_dir() && !link {
             if self.allowed.is_some_and(|allowed| !storage_tree::owns_directory(allowed, relative))
             {
                 return Err(invalid("Cache contains an undeclared directory"));
             }
             return Ok(Step::Descend);
         }
-        if !metadata.is_file() {
+        if !metadata.is_file() && !link {
             return Err(invalid("Cache tree contains an unsupported object"));
         }
         if self.allowed.is_some_and(|allowed| !allowed.contains(relative)) {
             return Err(invalid("Cache contains an undeclared file"));
         }
         account_name(output, relative)?;
-        let length = if let Some(payload) = self.active.and_then(|active| active.get(relative)) {
+        let length = if link {
+            0
+        } else if let Some(payload) = self.active.and_then(|active| active.get(relative)) {
             payload.length()?
         } else {
             let file = parent.read(&storage_tree::leaf(entry)?)?;

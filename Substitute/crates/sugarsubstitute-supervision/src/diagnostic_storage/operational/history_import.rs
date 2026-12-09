@@ -8,7 +8,7 @@ use crate::durable_storage::{
     protected::directories::Mode,
     user_paths,
 };
-use std::{fs::File, os::windows::fs::MetadataExt};
+use std::fs::File;
 #[cfg(test)]
 mod tests;
 
@@ -59,8 +59,8 @@ pub(crate) fn with_closed_source<T>(
                 .file_name()
                 .into_string()
                 .map_err(|_| invalid("Historical operational name is not Unicode"))?;
-            let metadata = entry.current_metadata()?;
-            if !metadata.is_file() || metadata.file_attributes() & 0x400 != 0 {
+            let metadata = entry.content_metadata()?;
+            if !metadata.is_file() {
                 return Err(invalid("Historical operational entries must be ordinary files"));
             }
             if name == "writer" {

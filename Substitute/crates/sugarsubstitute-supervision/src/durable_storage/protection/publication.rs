@@ -104,7 +104,6 @@ impl Protection {
             let file = self.handles[index].borrow_file().map_err(io::Error::other)?;
             let metadata = file.metadata()?;
             if (if directory { !metadata.is_dir() } else { !metadata.is_file() })
-                || metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0
                 || files::file_identity(&file)? != expected
             {
                 return Err(super::super::invalid(

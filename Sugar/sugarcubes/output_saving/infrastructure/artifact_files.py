@@ -200,7 +200,7 @@ class HostArtifactFiles:
                 "invalid_reference", "The output namespace has no approved root."
             )
         try:
-            # Check root ancestry without inventing a candidate path or following a linked root.
+            # Check the root without inventing a candidate path.
             approved_directory(root)
             return self._search(root, expected, budget)
         except FileNotFoundError as error:
@@ -211,7 +211,7 @@ class HostArtifactFiles:
             if isinstance(error, ArtifactUnavailable):
                 raise
             raise ArtifactUnavailable(
-                "invalid_reference", "The output folder contains a linked location."
+                "invalid_reference", "The output folder is not a usable location."
             ) from error
         except OSError as error:
             raise ArtifactUnavailable(
@@ -230,11 +230,10 @@ class HostArtifactFiles:
             with scan_directory(directory) as entries:
                 for entry in entries:
                     budget.candidate()
-                    info = entry.stat(follow_symlinks=False)
-                    if (
-                        stat.S_ISLNK(info.st_mode)
-                        or getattr(info, "st_file_attributes", 0) & 0x400
-                    ):
+                    try:
+                        info = entry.stat()
+                    except FileNotFoundError:
+                        # A link whose content is gone names nothing to compare.
                         continue
                     path = directory / entry.name
                     if stat.S_ISDIR(info.st_mode):

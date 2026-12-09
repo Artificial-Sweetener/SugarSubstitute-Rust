@@ -72,6 +72,10 @@ impl Entry<'_> {
     pub(crate) fn metadata(&self) -> io::Result<fs::Metadata> {
         effect(self.context, || self.native.metadata())
     }
+    /// Observe what the entry leads to, through any link, under original controls.
+    pub(crate) fn content_metadata(&self) -> io::Result<fs::Metadata> {
+        effect(self.context, || fs::metadata(self.path()))
+    }
     /// Reobserve current metadata without following the final link, under original controls.
     pub(crate) fn current_metadata(&self) -> io::Result<fs::Metadata> {
         effect(self.context, || fs::symlink_metadata(self.path()))

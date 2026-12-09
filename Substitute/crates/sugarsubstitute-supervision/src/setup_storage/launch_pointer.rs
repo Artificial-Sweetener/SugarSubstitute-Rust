@@ -349,7 +349,7 @@ pub fn pin_engine(
         }
     };
     let pins = Directory::open(&path, false).map_err(mismatch)?;
-    // A regular, non-reparse file opened sharing only reads: no writer or deleter can change it.
+    // A regular file opened sharing only reads: no writer or deleter can change it.
     let mut file = pins.read(LAUNCH_ENGINE).map_err(|_| PointerFailure::EngineMismatch)?;
     protection::with(context, |protection| protection.verify_file(&file))
         .map_err(|_| PointerFailure::EngineMismatch)?;

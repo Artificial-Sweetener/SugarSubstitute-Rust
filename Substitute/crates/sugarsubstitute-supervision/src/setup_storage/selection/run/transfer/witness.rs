@@ -72,7 +72,7 @@ impl TrialWitness {
     /// Must finish before the coordinator publishes health or admits descendant work.
     /// The caller authenticates the receiver identity; directory spelling alone is insufficient.
     /// # Errors
-    /// Rejects changed selection, foreign handles, wrong generation, links, invalid protection,
+    /// Rejects changed selection, foreign handles, wrong generation, invalid protection,
     /// cancellation and native failures. Never publishes or acquires replacement run custody.
     pub fn receive(
         store: Arc<SelectionStore>,

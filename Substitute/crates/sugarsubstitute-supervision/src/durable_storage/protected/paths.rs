@@ -134,7 +134,7 @@ pub(crate) fn verify_pinned(
     budget: files::Budget,
     phase: &mut NativePhase<'_>,
 ) -> Result<(), ClaimError> {
-    let reopened = open_retained(path, directory, true, budget, handles, phase)?;
+    let reopened = open_retained(path, directory, budget, handles, phase)?;
     let same = file_identity(&handles[reopened], phase)? == identity;
     if same { Ok(()) } else { Err(phase.invalid("changed_canonical_chain")) }
 }
@@ -146,7 +146,7 @@ pub(crate) fn pin_ancestors(
 ) -> Result<(), ClaimError> {
     phase.check_budget(&budget)?;
     for current in ancestor_paths(path).map_err(|operation| phase.invalid(operation))? {
-        open_retained(current, true, true, budget.clone(), handles, phase)?;
+        open_retained(current, true, budget.clone(), handles, phase)?;
     }
     Ok(())
 }
@@ -200,7 +200,7 @@ pub(crate) fn create_directory(
             return Err(phase.error("claim_directory", BoundedNativeCause::Windows(cause)));
         }
     }
-    let index = open_retained(path, true, true, budget, handles, phase)?;
+    let index = open_retained(path, true, budget, handles, phase)?;
     security::verify(&handles[index], sid, phase)
 }
 

@@ -15,8 +15,9 @@ use std::{
 };
 use sugarsubstitute_contracts::execution::JobContext;
 
-/// Resolve a destination below the actual pinned user directory; strings grant no confinement.
-/// Every retained directory from user through the parent must have the same account protection.
+/// Resolve a destination named below the user directory. A link on the way is the folder it
+/// leads to. Every retained directory from user through the parent must have the same
+/// account protection; a parent a link places elsewhere keeps the protection its owner gave it.
 pub(crate) fn parent(
     installation: &Directory,
     destination: &Path,
@@ -24,16 +25,13 @@ pub(crate) fn parent(
 ) -> io::Result<(Directory, PathBuf)> {
     check(context)?;
     files::lexical(destination)?;
-    let user = Directory::open(
-        &sugarsubstitute_configuration::layout::InstallationLayout::new(installation.path()).user(),
-        false,
-    )?;
-    let parent = Directory::open(
-        destination.parent().ok_or_else(|| invalid("User data parent missing"))?,
-        false,
-    )?
-    .resolved()?;
-    if !parent.has_ancestor(&user, context)? {
+    let named =
+        sugarsubstitute_configuration::layout::InstallationLayout::new(installation.path()).user();
+    let user = Directory::open(&named, false)?;
+    let beside = destination.parent().ok_or_else(|| invalid("User data parent missing"))?;
+    let parent = Directory::open(beside, false)?.resolved()?;
+    let named_below = names_user(beside, &user, context)?;
+    if !named_below && !parent.has_ancestor(&user, context)? {
         return Err(invalid("User data destination is outside the pinned user directory"));
     }
     let user_identity = user.identity()?;
@@ -46,7 +44,7 @@ pub(crate) fn parent(
                 owner.verify_file(pin)?;
             }
         }
-        if !below_user {
+        if !below_user && !named_below {
             return Err(invalid("User data ancestry was not retained"));
         }
         Ok(())
@@ -57,8 +55,21 @@ pub(crate) fn parent(
     Ok((parent, destination))
 }
 
+/// Whether `folder` or a folder it is named below is the user directory itself, however the
+/// installation and the folders on the way are spelled or linked.
+fn names_user(folder: &Path, user: &Directory, context: &JobContext) -> io::Result<bool> {
+    let expected = user.identity()?;
+    for ancestor in folder.ancestors().filter(|ancestor| ancestor.parent().is_some()) {
+        check(context)?;
+        if Directory::open(ancestor, false)?.identity()? == expected {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// Create only a feature-selected fixed chain below user using protected native directories.
-/// Each ordinary component is opened without following reparses; existing protection is verified.
+/// Each ordinary component is opened and pinned; existing protection is verified.
 pub(crate) fn create_parents(
     installation: &Directory,
     destination: &Path,

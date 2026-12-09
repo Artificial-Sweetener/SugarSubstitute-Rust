@@ -116,10 +116,10 @@ class LocalModelPresentation:
 
 
 def _existing(candidate: Path, parent: Path, limit: int) -> Path | None:
-    """Reject escaped symlinks and oversized adjacent metadata before reading bytes."""
-    path = candidate.resolve()
-    if path.parent != parent.resolve() or not path.is_file():
+    """Reject oversized adjacent metadata before reading bytes; a linked file is followed."""
+    if candidate.parent != parent or not candidate.is_file():
         return None
+    path = candidate.resolve()
     if path.stat().st_size > limit:
         raise ValueError("Local model metadata exceeds the supported size limit.")
     return path

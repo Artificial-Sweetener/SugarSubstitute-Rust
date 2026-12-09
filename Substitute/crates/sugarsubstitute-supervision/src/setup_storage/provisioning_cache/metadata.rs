@@ -77,7 +77,7 @@ impl ProvisioningMetadata {
     }
     /// Open one of the worker's three reconstructible metadata schema records.
     /// # Errors
-    /// Rejects overlapping transfers, links, oversize files and native/control errors.
+    /// Rejects overlapping transfers, oversize files and native/control errors.
     pub fn read(&self, record: MetadataRecord, context: &JobContext) -> io::Result<MetadataRead> {
         let mut state = self.state()?;
         let transfer = state.transfer()?;
@@ -87,7 +87,7 @@ impl ProvisioningMetadata {
     }
     /// Admit original bytes plus complete replacement scratch before any file effect.
     /// # Errors
-    /// Rejects overlap, byte pressure, links, cancellation and native storage errors.
+    /// Rejects overlap, byte pressure, cancellation and native storage errors.
     pub fn write(
         &self,
         record: MetadataRecord,

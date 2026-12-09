@@ -88,7 +88,7 @@ impl BackendDataAuthority {
         Ok(Self { owned, _record: file, _marker: marker, _memory: memory })
     }
 
-    /// Compare actual no-reparse native directory identities on the admitted projection worker.
+    /// Compare actual resolved native directory identities on the admitted projection worker.
     pub(super) fn select(
         &self,
         requested: &Path,

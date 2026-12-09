@@ -12,7 +12,7 @@ use crate::durable_storage::{
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::{fs::File, io, os::windows::fs::MetadataExt};
+use std::{fs::File, io};
 use sugarsubstitute_contracts::{
     execution::JobContext,
     installation::{Generation, InstallationId},
@@ -266,14 +266,13 @@ fn inventory(directory: &Directory, context: &JobContext) -> io::Result<()> {
             .file_name()
             .into_string()
             .map_err(|_| invalid("Original recovery name is not Unicode"))?;
-        let metadata = entry.current_metadata()?;
+        let metadata = entry.content_metadata()?;
         let copy = [Kind::Descriptor, Kind::Startup, Kind::Ready].iter().any(|kind| {
             name.strip_prefix(&format!("{}-", kind.name()))
                 .and_then(|name| name.strip_suffix(&format!(".{}", kind.extension())))
                 .is_some_and(digest)
         });
         if !metadata.is_file()
-            || metadata.file_attributes() & 0x400 != 0
             || !(name == MANIFEST
                 || name == "writer"
                 || copy

@@ -22,8 +22,7 @@ pub(crate) fn create(path: &Path, context: &JobContext) -> Result<PathBuf, Claim
             &mut phase,
         )?;
         let parent = path.parent().ok_or_else(|| ClaimError::invalid("profile_fixture_parent"))?;
-        let parent =
-            paths::open_retained(parent, true, false, budget.clone(), &mut handles, &mut phase)?;
+        let parent = paths::open_retained(parent, true, budget.clone(), &mut handles, &mut phase)?;
         let canonical = paths::final_path(
             &handles[parent],
             &mut phase,

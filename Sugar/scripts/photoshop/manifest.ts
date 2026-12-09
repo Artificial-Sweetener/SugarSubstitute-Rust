@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate a Photoshop package before it reaches the host or distribution tooling. */
-import { existsSync, readFileSync, readdirSync, lstatSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 /** Describe the validated manifest facts required by build tooling. */
@@ -109,15 +109,13 @@ export function validateManifest(value: unknown): PhotoshopManifest {
   return { id, version, main };
 }
 
-/** Inventory package files while rejecting linked files and directories. */
+/** Inventory package files; a linked file or directory is what it leads to. */
 export function packageFiles(root: string): string[] {
   if (!existsSync(root)) return [];
   return readdirSync(root)
     .flatMap((name) => {
       const file = path.join(root, name);
-      const info = lstatSync(file);
-      if (info.isSymbolicLink()) throw new Error(`Linked package resources are forbidden: ${name}`);
-      return info.isDirectory() ? packageFiles(file) : [file];
+      return statSync(file).isDirectory() ? packageFiles(file) : [file];
     })
     .sort();
 }
@@ -128,7 +126,7 @@ export function validatePackage(root: string, release: boolean): PhotoshopManife
   const manifest = validateManifest(payload);
   const requireFile = (relative: string): void => {
     const file = packagePath(root, relative.split(/[?#]/)[0] ?? relative);
-    if (!existsSync(file) || !lstatSync(file).isFile())
+    if (!existsSync(file) || !statSync(file).isFile())
       throw new Error(`Missing package resource: ${relative}`);
   };
   requireFile(manifest.main);

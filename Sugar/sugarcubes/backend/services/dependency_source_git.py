@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 import tomllib
 from dataclasses import dataclass
@@ -57,7 +58,9 @@ class RegistrySourceGitInstaller:
 
         if classify_version(git_ref) != "git_sha":
             raise ValueError("Git source installation requires an exact commit SHA.")
-        target_path = (self._custom_nodes_root / extension.target_folder_name).resolve()
+        target_path = Path(
+            os.path.normpath(self._custom_nodes_root / extension.target_folder_name)
+        )
         if not _is_relative_to(target_path, self._custom_nodes_root):
             raise RuntimeError("Registry Git target escapes custom_nodes.")
         if target_path.exists():

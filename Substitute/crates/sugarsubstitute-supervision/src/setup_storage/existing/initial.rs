@@ -46,7 +46,7 @@ pub(super) fn incomplete_candidate(root: &Directory, context: &JobContext) -> io
             }
         } else if name.starts_with(generation::INITIAL_PREFIX) {
             // Private allocation may have stopped before its marker was written. Pin ancestry
-            // to reject links; these directories are preserved and never become candidates.
+            // while reading; these directories are preserved and never become candidates.
             let unfinished = Directory::open(&entry.path(), false)?;
             match unfinished.read("installation-ready.json") {
                 Ok(_) => return Ok(false),

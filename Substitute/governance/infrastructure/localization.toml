@@ -90,13 +90,13 @@ rationale = "Host composition of localized native startup/profile-conflict feedb
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/native/bridge.rs"
-source_sha256 = "sha256:3bd1347ba949ca8bdf894c0fcbb43b492a1efffd35dede8f1db865f22e96878d"
+source_sha256 = "sha256:41ddecd9cf0577f742bdb0d6fb787e78d38a019672ef6b5c581c169d533cf5d1"
 kind = "native"
 rationale = "Fixed native ABI symbol lookup for Exact v1 ABI; a process-lifetime pin precedes every possible callback installation.. Symbol names and native failure causes are technical/diagnostic identities; no product corpus or locale selection is created."
 
 [[records]]
 path = "crates/sugarsubstitute-crash/src/native/desktop_driver/loader.rs"
-source_sha256 = "sha256:d4f71afc91ea15899846916469ee0889e0946df5f16267c17d0a34d89683cbb9"
+source_sha256 = "sha256:59fc13b63fa84493863f44439ae8c32ec4aeb3e8466640a0e9e501de2e3e5304"
 kind = "native"
 rationale = "Fixed native ABI symbol lookup for Adopt both module outputs before interpreting each finite loader status.. Symbol names and native failure causes are technical/diagnostic identities; no product corpus or locale selection is created."
 
@@ -144,7 +144,7 @@ rationale = "Behavioral fixture creates a hidden OS STATIC window with a technic
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_actor/construction.rs"
-source_sha256 = "sha256:4cc5bcd0ce804469f6a8129f827d6cfb3c151b100b0d08a5bf4bebfc55b3c8bd"
+source_sha256 = "sha256:fd8d2e1e25c73c4d31a1551ba9d3d4e9b8cbe25e564d66310f9f28e4920af298"
 kind = "native"
 rationale = "Native boundary: Adopt every window, presenter, controller and native getter before interpreting outcomes.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -324,7 +324,7 @@ rationale = "Typed worker-to-host text provenance contract. Owned progress uses 
 
 [[records]]
 path = "installer/worker/provision.ts"
-source_sha256 = "sha256:9eb3a37a13ed5bb7f0695ada6aa1dac52eccf22157c9e4264f0a14d0fe76ae1e"
+source_sha256 = "sha256:165ccbe467e95e5b9f43698d4cd04dd30278f41d593599190b9ae24d94a4a084"
 kind = "external"
 rationale = "Upstream standalone progress is explicitly tagged comfy-desktop and preserved byte-for-byte. Authored Python verification uses ProgressSink checkingPython and attached-runtime guidance uses the closed selectPython failure code."
 
@@ -354,7 +354,7 @@ rationale = "Behavioral fixture explicitly exercises localized registry coverage
 
 [[records]]
 path = "installer/release/native-configuration.test.mjs"
-source_sha256 = "sha256:c1891ab5bf49061eee7378cb2747d4c1e35f0e0f08a290df4915583430363b67"
+source_sha256 = "sha256:1251a1d14791dc6b2196ed275efc7f1113b3c1b093b88cd400543b575b7932de"
 kind = "fixture"
 rationale = "PE import/forwarder fixtures deliberately use the symbol identity Function; this is technical executable metadata, not a JavaScript constructor or product copy."
 
@@ -432,7 +432,7 @@ rationale = "Main caption/recovery contracts borrow localized labels from the ho
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_runtime.rs"
-source_sha256 = "sha256:47a9cbfbddb14db99bb71b55e839c1901940c5f885fbc68a9685392d8fce0b8d"
+source_sha256 = "sha256:abe2b7a9fb8f65da1506cad6077082a8a227a9ac2e4e20783333ad3b28c6ea87"
 kind = "native"
 rationale = "The native startup session retains DesktopOptions from the host and passes them to the owned splash surface; it does not create product copy."
 

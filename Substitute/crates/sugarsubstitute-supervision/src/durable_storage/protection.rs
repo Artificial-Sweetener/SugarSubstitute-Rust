@@ -16,10 +16,7 @@ use crate::{
 use std::{
     fs::File,
     io,
-    os::windows::{
-        fs::MetadataExt,
-        io::{AsRawHandle, FromRawHandle},
-    },
+    os::windows::io::{AsRawHandle, FromRawHandle},
     path::Path,
     sync::Arc,
 };
@@ -137,7 +134,6 @@ impl Protection {
             let parent = paths::open_retained(
                 parent,
                 true,
-                false,
                 self.budget.clone(),
                 &mut self.handles,
                 &mut phase,
@@ -280,7 +276,7 @@ impl Protection {
                 sharing,
                 Some(&attributes),
                 creation,
-                FILE_FLAG_OPEN_REPARSE_POINT | flags,
+                flags,
                 None,
             )
         }
@@ -288,7 +284,7 @@ impl Protection {
         // SAFETY: Successful CreateFileW returned this unique valid owned file handle.
         let file = unsafe { File::from_raw_handle(raw.0) };
         let metadata = file.metadata()?;
-        if !metadata.is_file() || metadata.file_attributes() & 0x400 != 0 {
+        if !metadata.is_file() {
             return Err(super::invalid("Protected storage requires a regular file"));
         }
         {

@@ -89,13 +89,13 @@ test('ambient flag overrides and missing explicit toolchain fail before creating
   await assert.rejects(fs.stat(f.target), { code: 'ENOENT' })
 })
 
-test('linked output ancestry is rejected without creating files in the other directory', async t => {
+test('output below a linked directory is created in the directory the link leads to', async t => {
   const f = await fixture(t)
   const real = path.join(f.root, 'real'), link = path.join(f.root, 'link')
   await fs.mkdir(real)
   await fs.symlink(real, link, process.platform === 'win32' ? 'junction' : 'dir')
-  await assert.rejects(nativeConfiguration(path.join(link, 'target'), 'windows-x86_64', f.root, f.environment), /traverse links/)
-  assert.deepEqual(await fs.readdir(real), [])
+  await nativeConfiguration(path.join(link, 'target'), 'windows-x86_64', f.root, f.environment)
+  assert.deepEqual(await fs.readdir(real), ['target'])
 })
 
 test('every executable bootstrap requires only operating system libraries', async () => {

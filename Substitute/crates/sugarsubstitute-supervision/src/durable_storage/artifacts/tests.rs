@@ -16,10 +16,8 @@ mod input;
 #[cfg(windows)]
 mod retained;
 type TestResult = Result<(), Box<dyn Error + Send + Sync>>;
-/// A temporary directory reached without redirected ancestry.
-///
-/// Publication refuses symlinked ancestors on Unix, and macOS places temporary
-/// directories under the `/var` symlink, so Unix tests use the resolved path.
+/// A temporary directory in its resolved spelling, so a test compares one spelling
+/// on macOS, where temporary directories sit under the `/var` symlink.
 struct Root {
     _directory: tempfile::TempDir,
     path: std::path::PathBuf,

@@ -9,8 +9,9 @@ use std::path::Prefix;
 /// Two equal locations name the same directory reached from the same drive through the same
 /// objects, whatever their spelling: letter case, 8.3 short-name aliases such as `RUNNER~1` and
 /// the verbatim `\\?\` prefix all spell one location. A drive alias (`subst` or a redefined DOS
-/// device) differs in its drive or its component objects. Reparse points never appear here,
-/// because every pinned component was opened without following one.
+/// device) differs in its drive or its component objects. A spelling through a junction or
+/// symbolic link is the location of the folder it names, because every directory is resolved
+/// before it is pinned.
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) struct Location {
     drive: u8,

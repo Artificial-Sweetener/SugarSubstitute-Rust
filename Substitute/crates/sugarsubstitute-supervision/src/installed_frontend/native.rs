@@ -150,14 +150,7 @@ fn pin(
             crate::durable_storage::protected::native_phase::NativePhase::ordinary(&budget)
                 .map_err(|cause| FrontendSourceError::new("source_native_phase", cause))?;
         if directory {
-            paths::open_retained(
-                path,
-                true,
-                false,
-                budget.clone(),
-                &mut retained.handles,
-                &mut phase,
-            )
+            paths::open_retained(path, true, budget.clone(), &mut retained.handles, &mut phase)
         } else {
             paths::open_regular_retained(path, budget.clone(), &mut retained.handles, &mut phase)
         }
@@ -227,7 +220,6 @@ fn pin_directory(
         }
         paths::open_retained(
             ancestor,
-            true,
             true,
             Budget::Protected(retained.claim.clone()),
             &mut retained.handles,
@@ -345,9 +337,6 @@ fn inventory(
                 .map_err(|e| FrontendSourceError::new("source_entry_unicode", e))?;
             if name != "." && name != ".." {
                 progress.entry();
-                if data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
-                    return Err(FrontendSourceError::invalid("source_entry_reparse"));
-                }
                 let child = relative.join(&name);
                 if data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY.0 != 0 {
                     if child.components().count() > 128 {

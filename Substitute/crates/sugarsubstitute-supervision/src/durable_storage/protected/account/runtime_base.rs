@@ -17,7 +17,6 @@ pub(crate) fn pin(
     let base_handle = paths::open_retained(
         base,
         true,
-        false,
         budget.clone(),
         handles,
         &mut crate::durable_storage::protected::native_phase::NativePhase::ordinary(

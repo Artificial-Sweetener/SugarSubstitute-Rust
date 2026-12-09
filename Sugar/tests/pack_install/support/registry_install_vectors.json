@@ -514,8 +514,8 @@
         "tracking": "pyproject.toml\n__init__.py"
       },
       "expect": {
-        "owned": false,
-        "reason": "linked-folder"
+        "owned": true,
+        "version": "1.2.3"
       }
     },
     {
@@ -531,8 +531,8 @@
         "tracking": "pyproject.toml\n__init__.py\nweb/app.js"
       },
       "expect": {
-        "owned": false,
-        "reason": "linked-content"
+        "owned": true,
+        "version": "1.2.3"
       }
     },
     {
@@ -547,7 +547,7 @@
       },
       "expect": {
         "owned": false,
-        "reason": "linked-content"
+        "reason": "changed-files"
       }
     }
   ],
@@ -1274,8 +1274,8 @@
       "edits": {},
       "newer": "1.1.0",
       "expect": {
-        "outcome": "not-managed",
-        "reason": "linked-folder"
+        "outcome": "staged",
+        "version": "1.1.0"
       }
     },
     {

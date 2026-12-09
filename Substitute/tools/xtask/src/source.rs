@@ -30,12 +30,12 @@ pub(crate) fn resolve(root: &Path, relative: &str) -> Result<PathBuf> {
     Ok(candidate)
 }
 
-/// Discover Rust files deterministically, rejecting linked source trees.
+/// Discover Rust files deterministically; a linked source tree is the tree it leads to.
 pub(crate) fn rust_files(directory: &Path) -> Result<Vec<PathBuf>> {
     source_files(directory, &["rs"])
 }
 
-/// Discover selected authored languages with identical path and link checks.
+/// Discover selected authored languages with identical path checks.
 pub(crate) fn source_files(directory: &Path, extensions: &[&str]) -> Result<Vec<PathBuf>> {
     source_files_excluding(directory, extensions, &[])
 }
@@ -55,12 +55,8 @@ pub(crate) fn source_files_excluding(
         if external.contains(&entry.path()) {
             continue;
         }
-        let kind =
-            entry.file_type().map_err(|error| Failure::external("read source type", error))?;
-        require(
-            !kind.is_symlink(),
-            format!("linked source path is not governed: {}", entry.path().display()),
-        )?;
+        let kind = std::fs::metadata(entry.path())
+            .map_err(|error| Failure::external("read source type", error))?;
         if kind.is_dir() {
             require(
                 entry.file_name() != "target",

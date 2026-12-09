@@ -134,7 +134,7 @@ impl<const N: usize> HeldFile<N> {
                 FILE_SHARE_READ | FILE_SHARE_WRITE,
                 attributes.as_ref().map(std::ptr::from_ref),
                 disposition,
-                FILE_FLAG_OPEN_REPARSE_POINT,
+                FILE_FLAGS_AND_ATTRIBUTES(0),
                 None,
             )
         };

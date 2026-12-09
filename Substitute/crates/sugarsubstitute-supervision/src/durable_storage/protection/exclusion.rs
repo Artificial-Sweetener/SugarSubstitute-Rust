@@ -33,7 +33,7 @@ impl Protection {
         check(context)?;
         self.verify_file(file)?;
         let metadata = file.metadata()?;
-        if !metadata.is_file() || metadata.file_attributes() & 0x400 != 0 || metadata.len() != 0 {
+        if !metadata.is_file() || metadata.len() != 0 {
             return Err(super::super::invalid("Inherited rendezvous is not an empty file"));
         }
         let named = open_existing(path, 0).map_err(io::Error::other)?;
@@ -59,7 +59,7 @@ fn open_existing(path: &Path, access: u32) -> windows::core::Result<File> {
             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
             None,
             OPEN_EXISTING,
-            FILE_FLAG_OPEN_REPARSE_POINT,
+            FILE_FLAGS_AND_ATTRIBUTES(0),
             None,
         )
     }?;

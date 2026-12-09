@@ -138,7 +138,6 @@ pub(crate) fn resolve_namespace(
     let installed = paths::open_retained(
         installation,
         true,
-        false,
         budget.clone(),
         handles,
         &mut crate::durable_storage::protected::native_phase::NativePhase::ordinary(

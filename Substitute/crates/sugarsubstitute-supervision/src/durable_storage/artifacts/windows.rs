@@ -70,7 +70,7 @@ impl RetainedInput {
         })?;
         let parent = Parent { directory: Some(parent), budget: budget.clone() };
         let file = effect(context, || {
-            std::fs::OpenOptions::new().read(true).share_mode(1).custom_flags(0x0020_0000).open(
+            std::fs::OpenOptions::new().read(true).share_mode(1).open(
                 parent
                     .directory()?
                     .path()
@@ -80,13 +80,10 @@ impl RetainedInput {
         let input = Input(Handle::new(HANDLE(file.into_raw_handle()), budget));
         let mut result = Self { file: input, parent, failed_parent: None };
         let validation = (|| {
-            use std::os::windows::fs::MetadataExt;
             let file = result.file.0.borrow_file().map_err(io::Error::other)?;
             let metadata = file.metadata()?;
-            if !metadata.is_file() || metadata.file_attributes() & 0x400 != 0 {
-                return Err(invalid(
-                    "Retained source must be an ordinary file without redirection",
-                ));
+            if !metadata.is_file() {
+                return Err(invalid("Retained source must be an ordinary file"));
             }
             files::single_link(&file)?;
             check(context)

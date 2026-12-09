@@ -51,12 +51,8 @@ def source_input(relative: str) -> bool:
 
 
 def regular_path(path: Path, *, directory: bool = False) -> Path:
-    """Reject reparse ancestors and wrong concrete leaf types without following links."""
+    """Reject a wrong concrete leaf type; a link is the file or folder it leads to."""
     absolute = path.absolute()
-    for part in reversed((absolute, *absolute.parents)):
-        info = part.lstat()
-        if getattr(info, "st_file_attributes", 0) & 0x400 or stat.S_ISLNK(info.st_mode):
-            raise ValueError("Source/output ancestry contains a reparse point")
     info = absolute.stat()
     if (directory and not stat.S_ISDIR(info.st_mode)) or (not directory and not stat.S_ISREG(info.st_mode)):
         raise ValueError("Source/output has an unexpected type")

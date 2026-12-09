@@ -129,7 +129,6 @@ impl ProfilePort for WindowsProfilePort {
         let index = paths::open_retained(
             &path,
             true,
-            true,
             file.handle.budget(),
             &mut retained,
             &mut crate::durable_storage::protected::native_phase::NativePhase::ordinary(

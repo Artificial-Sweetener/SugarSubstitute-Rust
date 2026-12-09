@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Pin each resolved directory against replacement and reject reparse-point traversal.
+//! Resolve each directory through any link in its path and pin it against replacement.
 #[cfg(test)]
 #[allow(unsafe_code)]
 pub(crate) mod alias_fixture;
@@ -11,6 +11,7 @@ mod entries;
 mod identity;
 #[cfg(test)]
 mod lexical_tests;
+mod links;
 mod observations;
 mod ordinary;
 mod parent;
@@ -21,7 +22,8 @@ mod retirement;
 use super::invalid;
 pub(crate) use entries::Entry;
 pub(crate) use identity::{file_identity, native_identity, single_link};
-pub(crate) use observations::{canonical_path, exists, inspect};
+pub(crate) use links::{is_link, link_target, remove_link};
+pub(crate) use observations::{canonical_path, exists, inspect, observe};
 pub(crate) use ordinary::{
     ExistingAccess, FileExclusion, length, modified, read_admitted, set_modified, sync,
 };
@@ -139,7 +141,10 @@ impl Directory {
         Self::pin(path, create, creator)
     }
 
-    /// Pin every component of a location its caller validated.
+    /// Pin every component of a location its caller validated. A junction or symbolic link
+    /// on the way is followed: the walk continues from the folder it names, so the directory
+    /// is the resolved one and every pinned component is a folder that cannot be replaced
+    /// while this owner lives.
     fn pin(
         path: &Path,
         create: bool,
@@ -147,20 +152,37 @@ impl Directory {
     ) -> io::Result<Self> {
         let _operation =
             tracing::trace_span!(target: "sugarsubstitute::storage", "directory_open").entered();
-        let mut current = PathBuf::new();
-        let mut pins = Vec::new();
-        for component in path.components() {
-            current.push(component);
-            if matches!(component, Component::Prefix(_)) {
-                continue;
+        let mut path = path.to_owned();
+        'resolved: for _ in 0..LINK_HOPS {
+            let mut current = PathBuf::new();
+            let mut pins = Vec::new();
+            let mut components = path.components();
+            while let Some(component) = components.next() {
+                current.push(component);
+                if matches!(component, Component::Prefix(_)) {
+                    continue;
+                }
+                let create = create && matches!(component, Component::Normal(_));
+                match open_component(&current, create, creator)? {
+                    Opened::Held(pin) => pins.push(pin),
+                    Opened::Link => {
+                        let mut target = link_target(&current)?;
+                        target.push(components.as_path());
+                        path = target;
+                        continue 'resolved;
+                    }
+                }
             }
-            pins.push(open_component(
-                &current,
-                create && matches!(component, Component::Normal(_)),
-                creator,
-            )?);
+            return Ok(Self { path, _pins: pins });
         }
-        Ok(Self { path: path.to_owned(), _pins: pins })
+        Err(invalid("The folder's links lead back to themselves"))
+    }
+
+    /// Whether the child named `leaf` is a junction or symbolic link: a name for content that
+    /// lives elsewhere. Cleanup removes such a name and never the content it leads to.
+    pub(crate) fn links_elsewhere(&self, leaf: &str) -> io::Result<bool> {
+        flat_leaf(leaf)?;
+        is_link(&self.path.join(leaf))
     }
 
     /// Retain a regular read-only child. Nested inputs require separately pinned child directories.
@@ -181,14 +203,22 @@ impl Directory {
         let file = OpenOptions::new()
             .read(true)
             .share_mode(1)
-            .custom_flags(OPEN_REPARSE_POINT | flags)
+            .custom_flags(flags)
             .open(self.path.join(leaf))?;
-        let metadata = file.metadata()?;
-        if !metadata.is_file() || metadata.file_attributes() & REPARSE_POINT != 0 {
+        if !file.metadata()?.is_file() {
             return Err(invalid("Installation input must be a regular file"));
         }
         Ok(file)
     }
+}
+
+/// Links followed while resolving one location before its links are taken to be circular.
+const LINK_HOPS: usize = 32;
+
+/// One component of a location: a folder held open, or a link to a folder elsewhere.
+enum Opened {
+    Held(File),
+    Link,
 }
 
 /// The caller pins all preceding components. A creation race still requires opening and
@@ -197,7 +227,7 @@ fn open_component(
     path: &Path,
     create: bool,
     creator: &mut dyn FnMut(&Path) -> io::Result<()>,
-) -> io::Result<File> {
+) -> io::Result<Opened> {
     let mut options = OpenOptions::new();
     options.read(true).share_mode(3).custom_flags(OPEN_REPARSE_POINT | BACKUP_SEMANTICS);
     let pin = match options.open(path) {
@@ -214,11 +244,22 @@ fn open_component(
         }
         Err(cause) => return Err(cause),
     };
-    let metadata = pin.metadata()?;
-    if !metadata.is_dir() || metadata.file_attributes() & REPARSE_POINT != 0 {
-        return Err(invalid("Installation directories must not traverse links or junctions"));
+    let mut pin = pin;
+    if pin.metadata()?.file_attributes() & REPARSE_POINT != 0 {
+        if std::fs::read_link(path).is_ok() {
+            return Ok(Opened::Link);
+        }
+        // Any other reparse point, such as a cloud folder, is the folder itself.
+        pin = OpenOptions::new()
+            .read(true)
+            .share_mode(3)
+            .custom_flags(BACKUP_SEMANTICS)
+            .open(path)?;
     }
-    Ok(pin)
+    if !pin.metadata()?.is_dir() {
+        return Err(invalid("Installation directories must be folders"));
+    }
+    Ok(Opened::Held(pin))
 }
 
 /// Reject nonlocal, unbounded or ambiguous ancestry before native traversal.

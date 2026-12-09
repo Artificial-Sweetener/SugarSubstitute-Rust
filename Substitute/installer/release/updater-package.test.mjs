@@ -72,7 +72,7 @@ test('engine assembly closes recursive imports and cycles and seals the exact sh
 })
 
 test('missing, unused, duplicate, system and wrong-architecture runtime inputs never publish a manifest', async t => {
-  for (const mode of ['missing', 'unused', 'duplicate', 'system', 'architecture', 'linked', 'entrypoint', 'ordinal']) {
+  for (const mode of ['missing', 'unused', 'duplicate', 'system', 'architecture', 'entrypoint', 'ordinal']) {
     const f = await fixture(t)
     let inputs = [f.runtime, f.extra]
     if (mode === 'missing') inputs.pop()
@@ -86,11 +86,6 @@ test('missing, unused, duplicate, system and wrong-architecture runtime inputs n
     if (mode === 'architecture') await fs.writeFile(f.extra, image([], 'ARM64 (0xAA64)'))
     if (mode === 'entrypoint') await fs.writeFile(f.runtime, image(['extra.dll']).replace('  Name: extra.dll\n', '  Name: extra.dll\n  Symbol: MissingFunction (0)\n'))
     if (mode === 'ordinal') await fs.writeFile(f.runtime, image(['extra.dll']).replace('  Name: extra.dll\n', '  Name: extra.dll\n  Symbol:  (7)\n'))
-    if (mode === 'linked') {
-      const linked = path.join(f.root, 'linked')
-      await fs.symlink(f.root, linked, 'junction')
-      inputs[0] = path.join(linked, 'runtime.dll')
-    }
     await assert.rejects(packageUpdater(f.selection, inputs, f.output, 'engine-1', inspect))
     await assert.rejects(fs.stat(path.join(f.output, 'setup-manifest.json')), { code: 'ENOENT' })
     assert.ok((await fs.stat(f.runtime)).size > 0)
@@ -115,13 +110,13 @@ test('absent producing engine identity cannot publish an updater inventory', asy
   await assert.rejects(fs.stat(f.output), { code: 'ENOENT' })
 })
 
-test('linked output ancestry is rejected before creating package content', async t => {
+test('a package below a linked directory is created in the directory the link leads to', async t => {
   const f = await fixture(t)
   const other = path.join(f.root, 'other'), linked = path.join(f.root, 'linked')
   await fs.mkdir(other)
   await fs.symlink(other, linked, process.platform === 'win32' ? 'junction' : 'dir')
-  await assert.rejects(packageUpdater(f.selection, [f.runtime, f.extra], path.join(linked, 'package'), 'engine-1', inspect))
-  assert.deepEqual(await fs.readdir(other), [])
+  await packageUpdater(f.selection, [f.runtime, f.extra], path.join(linked, 'package'), 'engine-1', inspect)
+  assert.deepEqual(await fs.readdir(other), ['package'])
 })
 
 test('forwarded exports resolve to a real entry point and forwarding cycles are rejected', async t => {

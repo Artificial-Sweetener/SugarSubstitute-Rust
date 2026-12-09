@@ -39,7 +39,8 @@ fn preserved(path: &Path, maximum: u64, namespace: &str, context: &JobContext) -
         Err(cause) => Err(cause),
     }
 }
-/// Read lengths only, reject reparse points and keep directory ancestry pinned during traversal.
+/// Read lengths only and keep directory ancestry pinned during traversal. A link holds no
+/// bytes of this cache: the content it leads to is counted where it lives.
 fn measure(path: &Path, context: &JobContext, count: &mut usize, depth: usize) -> io::Result<u64> {
     check(context)?;
     *count += 1;
@@ -47,8 +48,8 @@ fn measure(path: &Path, context: &JobContext, count: &mut usize, depth: usize) -
         return Err(invalid("Preserved cache inspection capacity exceeded"));
     }
     let metadata = crate::durable_storage::files::inspect(path, context)?;
-    if metadata.file_attributes() & 0x400 != 0 {
-        return Err(invalid("Preserved cache contains a link"));
+    if crate::durable_storage::files::is_link(path)? {
+        return Ok(0);
     }
     if metadata.is_file() {
         return Ok(metadata.len());
@@ -75,10 +76,9 @@ fn measure_directory(
             return Err(invalid("Preserved cache inspection capacity exceeded"));
         }
         let metadata = entry.current_metadata()?;
-        if metadata.file_attributes() & 0x400 != 0 {
-            return Err(invalid("Preserved cache contains a link"));
-        }
-        let next = if metadata.is_file() {
+        let next = if crate::durable_storage::files::is_link(&entry.path())? {
+            0
+        } else if metadata.is_file() {
             metadata.len()
         } else if metadata.is_dir() {
             let leaf = entry.file_name();

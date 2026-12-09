@@ -112,10 +112,10 @@ def test_prestartup_installs_the_chosen_update_and_forgets_its_code(
     assert not [name for name in sys.modules if name.startswith(_PRIVATE_MODULE)]
 
 
-def test_prestartup_leaves_a_linked_pack_folder_alone(
+def test_prestartup_updates_a_linked_pack_folder_where_it_lives(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Reached through a junction, the pack is seen as linked and never replaced."""
+    """Reached through a junction, the pack is updated in the folder the junction leads to."""
 
     real_root = tmp_path / "source"
     real_pack = install_registry_pack(real_root, _release("1.0.0"))
@@ -129,13 +129,10 @@ def test_prestartup_leaves_a_linked_pack_folder_alone(
     _run_prestartup(linked / "prestartup_script.py", tmp_path / "comfy", monkeypatch)
     assert (real_pack / "__init__.py").read_text(
         encoding="utf-8"
-    ) == "VERSION = '1.0.0'\n"
+    ) == "VERSION = '1.1.0'\n"
+    assert linked.is_junction() or linked.is_symlink()
     outcome = read_outcome(updates_root(real_pack))
-    assert outcome is not None
-    assert (outcome.kind, outcome.reason) == (
-        StartupOutcomeKind.NOT_INSTALLED,
-        "linked-folder",
-    )
+    assert outcome is not None and outcome.kind is StartupOutcomeKind.INSTALLED
 
 
 def test_prestartup_uses_the_cached_v1_api_after_installing_the_update(

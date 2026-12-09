@@ -199,7 +199,7 @@ fn retire_interrupted_stage(
     protection: &protection::Protection,
     context: &JobContext,
 ) -> io::Result<()> {
-    // The bounded stream reader rejects links, foreign protection and stages beyond page admission.
+    // The bounded stream reader rejects foreign protection and stages beyond page admission.
     drop(StreamRead::open(root, name, PAGE_BYTES as u64, context)?);
     let parent = root.retained()?;
     let file = parent.read(name)?;

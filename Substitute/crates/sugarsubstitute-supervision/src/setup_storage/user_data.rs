@@ -145,7 +145,7 @@ impl Error for LaunchDataFailure {
 /// No deadline is created/renewed here. Retain the result through sealed capture; original files,
 /// interrupted stages and complete recovery copies are never cleaned up by this owner.
 /// # Errors
-/// Rejects uncertain installation/provisioning ownership, live old writers, links/reparses,
+/// Rejects uncertain installation/provisioning ownership, live old writers,
 /// unsupported/corrupt controls, overload, changing source bytes and destination conflicts.
 pub fn prepare_launch_data<E: Error + Send + Sync + 'static>(
     image_directory: &Path,

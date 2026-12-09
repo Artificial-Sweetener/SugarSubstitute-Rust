@@ -13,9 +13,7 @@ use windows::{
         },
     },
     Win32::{
-        Foundation::{
-            HANDLE, OBJ_CASE_INSENSITIVE, OBJ_DONT_REPARSE, RtlNtStatusToDosError, UNICODE_STRING,
-        },
+        Foundation::{HANDLE, OBJ_CASE_INSENSITIVE, RtlNtStatusToDosError, UNICODE_STRING},
         Storage::FileSystem::{
             FILE_ATTRIBUTE_DIRECTORY, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_SHARE_READ,
             FILE_SHARE_WRITE, FILE_TRAVERSE, READ_CONTROL, SYNCHRONIZE,
@@ -125,7 +123,7 @@ pub(crate) fn open_relative(
         Length: size_of::<OBJECT_ATTRIBUTES>() as u32,
         RootDirectory: parent_raw,
         ObjectName: &object_name,
-        Attributes: OBJ_CASE_INSENSITIVE | OBJ_DONT_REPARSE,
+        Attributes: OBJ_CASE_INSENSITIVE,
         SecurityDescriptor: attributes.lpSecurityDescriptor.cast(),
         ..Default::default()
     };
@@ -177,7 +175,7 @@ pub(crate) fn open_relative(
     if raw.0.is_null() || disposition.is_none() {
         return Err(phase.invalid("generation_creation_output"));
     }
-    paths::validate_object(&handles[index], true, true, phase)?;
+    paths::validate_object(&handles[index], true, phase)?;
     let identity = paths::file_identity(&handles[index], phase)?;
     security::verify(&handles[index], sid, phase)?;
     let destination = phase.name_destination()?;
@@ -190,7 +188,7 @@ pub(crate) fn open_relative(
     if let Some((verification, close)) = verification {
         let reopened = handles.len();
         handles.push(verification);
-        paths::open_cell(canonical.path()?, true, true, &mut handles[reopened], phase)?;
+        paths::open_cell(canonical.path()?, true, &mut handles[reopened], phase)?;
         if paths::file_identity(&handles[reopened], phase)? != identity {
             return Err(phase.invalid("changed_canonical_chain"));
         }

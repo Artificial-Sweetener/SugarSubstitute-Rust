@@ -236,7 +236,7 @@ impl ProfileRegistration {
             .ok_or_else(|| ClaimError::invalid("profile_custody_directory"))?;
         let budget = Budget::Custody(self.slot.clone());
         let mut phase = NativePhase::ordinary(&budget)?;
-        paths::validate_object(handle, true, true, &mut phase)?;
+        paths::validate_object(handle, true, &mut phase)?;
         if paths::file_identity(handle, &mut phase)? != self.original.folder() {
             return Err(ClaimError::invalid("profile_custody_folder_identity"));
         }

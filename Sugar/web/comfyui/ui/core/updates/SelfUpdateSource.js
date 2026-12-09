@@ -29,8 +29,6 @@ const STATE_PATH = '/sugarcubes/self-update';
 const UNMANAGED = {
     'git-checkout': 'git-checkout',
     'changed-files': 'local-changes',
-    'linked-folder': 'linked-folder',
-    'linked-content': 'linked-folder',
     'not-registry-install': 'not-registry-install',
     'invalid-tracking': 'not-registry-install',
     missing: 'not-registry-install',

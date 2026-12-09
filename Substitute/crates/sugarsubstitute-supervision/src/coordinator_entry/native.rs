@@ -180,7 +180,6 @@ impl NativePort for SystemPort {
         let installed = paths::open_retained(
             installation,
             true,
-            true,
             budget.clone(),
             &mut state.handles,
             &mut crate::durable_storage::protected::native_phase::NativePhase::ordinary(
@@ -207,7 +206,6 @@ impl NativePort for SystemPort {
         let expected = paths::open_retained(
             executable,
             false,
-            true,
             budget.clone(),
             &mut state.handles,
             &mut crate::durable_storage::protected::native_phase::NativePhase::ordinary(
@@ -255,7 +253,6 @@ impl NativePort for SystemPort {
         let actual = paths::open_retained(
             &current,
             false,
-            true,
             budget.clone(),
             &mut state.handles,
             &mut crate::durable_storage::protected::native_phase::NativePhase::ordinary(

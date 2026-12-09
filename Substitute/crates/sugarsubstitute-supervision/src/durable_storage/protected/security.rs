@@ -66,27 +66,21 @@ pub(crate) fn untrusted(error: &(dyn std::error::Error + 'static)) -> bool {
 /// Protect the DACL of the object at `path` again when inheriting is all that is wrong with
 /// its security: every grant still names this account (`sid`) or SYSTEM and the owner and label
 /// are this account's. The DACL becomes the one this account gives its storage. Returns whether
-/// the object was repaired; objects with any other security, and links, are left as they are.
+/// the object was repaired; objects with any other security are left as they are. A link is
+/// the object it leads to.
 /// # Errors
 /// The object cannot be opened, read or changed, or it is still untrusted after the change.
 pub(crate) fn reprotect(path: &std::path::Path, sid: &[u8]) -> std::io::Result<bool> {
     use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
     use windows::Win32::{
         Foundation::HANDLE,
-        Storage::FileSystem::{
-            FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
-            READ_CONTROL, WRITE_DAC,
-        },
+        Storage::FileSystem::{FILE_FLAG_BACKUP_SEMANTICS, READ_CONTROL, WRITE_DAC},
     };
     let file = std::fs::OpenOptions::new()
         .access_mode((READ_CONTROL | WRITE_DAC).0)
         .share_mode(7)
-        .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
         .open(path)?;
-    use std::os::windows::fs::MetadataExt;
-    if file.metadata()?.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
-        return Ok(false);
-    }
     let handle = HANDLE(file.as_raw_handle());
     if descriptor::verify(&query(handle)?, sid) != Err(descriptor::UNPROTECTED) {
         return Ok(false);

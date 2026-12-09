@@ -79,7 +79,7 @@ impl SelectionStore {
     /// Open an initialized owned namespace and enable continuity for an earlier valid record.
     /// No accepted generation or trust is inferred from a previously installed executable.
     /// # Errors
-    /// Rejects absent/incomplete state, links, foreign permissions and invalid markers.
+    /// Rejects absent/incomplete state, foreign permissions and invalid markers.
     /// Earlier state is preserved for explicit verified installer recovery.
     pub fn open(root: &Path, context: &JobContext) -> Result<Self, SelectionFailure> {
         Self::open_namespace(root, context, true)?.ok_or(SelectionFailure::Missing)

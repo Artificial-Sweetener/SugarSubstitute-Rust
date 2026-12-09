@@ -5,11 +5,7 @@
 use crate::{ClaimError, native_claims::files::Handle};
 use std::{io::Write, os::windows::ffi::OsStrExt, path::Path};
 use windows::{
-    Win32::{
-        Foundation::HANDLE,
-        Globalization::{CSTR_EQUAL, CompareStringOrdinal},
-        Storage::FileSystem::*,
-    },
+    Win32::{Foundation::HANDLE, Storage::FileSystem::*},
     core::PCWSTR,
 };
 
@@ -47,7 +43,7 @@ impl NativePath {
 pub(super) fn open_directory(path: &Path, output: &mut Handle) -> Result<(), ClaimError> {
     let path = NativePath::new(path)?;
     // SAFETY: The bounded NUL name lives throughout this noninheritable existing-only open.
-    // Directory write/delete sharing is denied, and reparse points are opened as objects.
+    // Directory write/delete sharing is denied.
     let created = unsafe {
         CreateFileW(
             path.pointer(),
@@ -55,7 +51,7 @@ pub(super) fn open_directory(path: &Path, output: &mut Handle) -> Result<(), Cla
             FILE_SHARE_READ,
             None,
             OPEN_EXISTING,
-            FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+            FILE_FLAG_BACKUP_SEMANTICS,
             None,
         )
     };
@@ -74,7 +70,7 @@ pub(super) fn create_png(path: &Path, output: &mut Handle) -> Result<(), ClaimEr
             FILE_SHARE_READ,
             None,
             CREATE_NEW,
-            FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT,
+            FILE_ATTRIBUTE_NORMAL,
             None,
         )
     };
@@ -91,51 +87,21 @@ fn adopt(result: windows::core::Result<HANDLE>, output: &mut Handle) -> Result<(
     }
 }
 
-pub(super) fn validate_directory(output: &mut Handle, expected: &Path) -> Result<(), ClaimError> {
-    validate(output, expected, true)
+pub(super) fn validate_directory(output: &Handle) -> Result<(), ClaimError> {
+    validate(output, true)
 }
-pub(super) fn validate_output(output: &mut Handle, expected: &Path) -> Result<(), ClaimError> {
-    validate(output, expected, false)
+pub(super) fn validate_output(output: &Handle) -> Result<(), ClaimError> {
+    validate(output, false)
 }
 
-/// Query the same retained object and reject reparse/volume/name/type mutation.
-fn validate(output: &Handle, expected: &Path, directory: bool) -> Result<(), ClaimError> {
-    let expected = NativePath::new(expected)?;
+/// Query the same retained object and reject a changed object type.
+fn validate(output: &Handle, directory: bool) -> Result<(), ClaimError> {
     let mut facts = BY_HANDLE_FILE_INFORMATION::default();
     // SAFETY: The exact actual output is retained; Windows writes fixed stack metadata.
     unsafe { GetFileInformationByHandle(output.raw(), &mut facts) }
         .map_err(|cause| ClaimError::new("inspect_preview_artifact", cause))?;
-    if facts.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0
-        || (facts.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY.0 != 0) != directory
-    {
+    if (facts.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY.0 != 0) != directory {
         return Err(ClaimError::invalid("preview_artifact_object_type"));
-    }
-    let mut name = [0_u16; 1030];
-    // SAFETY: The handle is still owned and Windows receives this exact stack output;
-    // zero/oversized results are rejected before slicing or namespace comparison.
-    let length = unsafe {
-        GetFinalPathNameByHandleW(
-            output.raw(),
-            &mut name,
-            GETFINALPATHNAMEBYHANDLE_FLAGS(FILE_NAME_NORMALIZED.0 | VOLUME_NAME_DOS.0),
-        )
-    };
-    if length == 0 {
-        return Err(ClaimError::new(
-            "resolve_preview_artifact",
-            windows::core::Error::from_thread(),
-        ));
-    }
-    if length as usize >= name.len() || name[length as usize] != 0 {
-        return Err(ClaimError::invalid("preview_artifact_resolved_path_bound"));
-    }
-    // SAFETY: Both explicit-length UTF-16 inputs are bounded stack storage. The OS ordinal
-    // case comparison handles filesystem spelling without locale-dependent allocation.
-    let equal = unsafe {
-        CompareStringOrdinal(&name[..length as usize], &expected.units[..expected.length], true)
-    };
-    if equal != CSTR_EQUAL {
-        return Err(ClaimError::invalid("preview_artifact_resolved_namespace"));
     }
     Ok(())
 }

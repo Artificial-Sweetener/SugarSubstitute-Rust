@@ -114,7 +114,11 @@ def build_sugarscript_route_handlers(
                 )
                 source = write_substitute_script(project_workflow_script(analysis))
                 mask_files = project_mask_files(analysis)
-            except (WorkflowScriptProjectionError, CubeSchemaError, ValueError) as error:
+            except (
+                WorkflowScriptProjectionError,
+                CubeSchemaError,
+                ValueError,
+            ) as error:
                 raise BackendError(str(error), status=422) from error
             return json_success(
                 {

@@ -78,7 +78,7 @@ fn prepare_once(
     fields.directories.push(Handle::reserve_capture(&mut Some((original.clone(), output)))?);
     let root = fields.root.as_ref().ok_or_else(missing)?;
     let mut phase = super::phase(original, &mut fields.scratch, causes);
-    paths::open_cell(root.path()?, true, true, &mut fields.directories[0], &mut phase)?;
+    paths::open_cell(root.path()?, true, &mut fields.directories[0], &mut phase)?;
     let resolved = fields.namespace.resolved()?;
     let (_, root_slot, root_identity) = resolved.diagnostic_directory();
     if fields.namespace.handles()?.get(root_slot).is_none_or(|pin| !pin.is_armed())

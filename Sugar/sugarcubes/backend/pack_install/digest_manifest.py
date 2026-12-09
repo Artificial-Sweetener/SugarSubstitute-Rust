@@ -111,7 +111,7 @@ def read_digest_manifest(
 
     record = folder / DIGEST_MANIFEST_NAME
     tracking_sha256 = tracking_digest(folder)
-    if tracking_sha256 is None or not record.is_file() or record.is_symlink():
+    if tracking_sha256 is None or not record.is_file():
         return None
     try:
         with record.open("rb") as handle:

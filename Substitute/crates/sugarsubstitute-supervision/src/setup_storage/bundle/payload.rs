@@ -71,7 +71,7 @@ impl Payload {
     /// `expected` must be compiled into the trusted installer, never read from its directory.
     /// Run on an admitted blocking worker; cancellation is checked between streamed blocks.
     /// # Errors
-    /// Rejects unsigned builds, malformed manifests, aliases, changed bytes and reparse points.
+    /// Rejects unsigned builds, malformed manifests, aliases and changed bytes.
     pub(in crate::setup_storage) fn open(
         root: &Path,
         expected: &str,

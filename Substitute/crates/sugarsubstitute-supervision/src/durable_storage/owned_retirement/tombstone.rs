@@ -8,9 +8,9 @@ use super::{
 use crate::durable_storage::{
     files::Directory,
     staging,
-    tree::{self, Limits, REPARSE_POINT, Step, Visit},
+    tree::{self, Limits, Step, Visit},
 };
-use std::{io, os::windows::fs::MetadataExt};
+use std::io;
 use sugarsubstitute_contracts::execution::JobContext;
 
 /// Prefix of every tombstone name; the rest is 32 lowercase hex digits, a dot and the name.
@@ -98,8 +98,7 @@ pub(super) fn list(root: &Directory, context: &JobContext) -> io::Result<Vec<(St
         let entry = entry?;
         let Ok(name) = entry.file_name().into_string() else { continue };
         let Some(leaf) = original(&name) else { continue };
-        let metadata = entry.current_metadata()?;
-        if metadata.is_dir() && metadata.file_attributes() & REPARSE_POINT == 0 {
+        if entry.current_metadata()?.is_dir() && !files::is_link(&entry.path())? {
             found.push((name.clone(), leaf.to_owned()));
         }
     }
@@ -192,6 +191,9 @@ impl Retiring<'_> {
     /// Delete one inventoried regular file of `parent`.
     fn file(&mut self, parent: &Directory, leaf: &str, context: &JobContext) -> io::Result<()> {
         check(context)?;
+        if parent.links_elsewhere(leaf)? {
+            return files::remove_link(&parent.path().join(leaf));
+        }
         let file = match parent.read(leaf) {
             Ok(file) => file,
             Err(cause) if cause.kind() == io::ErrorKind::NotFound => return Ok(()),
@@ -200,7 +202,7 @@ impl Retiring<'_> {
                 return Ok(());
             }
             Err(cause) if cause.kind() == io::ErrorKind::InvalidInput => {
-                // A link, junction or folder took the inventoried name.
+                // A folder took the inventoried name.
                 self.preserved += 1;
                 return Ok(());
             }
@@ -236,8 +238,16 @@ impl Visit for Retiring<'_> {
         context: &JobContext,
     ) -> io::Result<Step> {
         let metadata = entry.current_metadata()?;
-        if metadata.file_attributes() & REPARSE_POINT != 0 {
-            self.preserved += 1;
+        if files::is_link(&entry.path())? {
+            // A link is a name, never the content it leads to: an owned name is removed.
+            if self.inventory.contains(relative)
+                || self.inventory.is_stage(relative)
+                || tree::owns_directory(self.inventory.files(), relative)
+            {
+                files::remove_link(&entry.path())?;
+            } else {
+                self.preserved += 1;
+            }
             return Ok(Step::Skip);
         }
         if metadata.is_dir() {

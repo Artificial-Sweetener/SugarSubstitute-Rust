@@ -20,14 +20,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from sugarcubes.backend.composition import build_backend_services
-from sugarcubes.backend.pack_install.ownership import NotOwnedReason
 from sugarcubes.backend.self_update.update_state import UpdatePhase
 from tests.pack_install.support.install_vectors import make_directory_link
 from tests.pack_install.support.pack_fixture import install_registry_pack, pack_files
 
 
-def test_pack_reached_through_a_link_is_reported_and_left_alone(tmp_path: Path) -> None:
-    """A junction-installed pack, like a development link, is never updated in place."""
+def test_pack_reached_through_a_link_is_managed_where_it_lives(tmp_path: Path) -> None:
+    """A registry install reached through a junction is the updater's to manage."""
 
     checkout = install_registry_pack(tmp_path / "checkout", pack_files("1.0.0"))
     linked = tmp_path / "comfy" / "custom_nodes" / "SugarCubes"
@@ -35,14 +34,8 @@ def test_pack_reached_through_a_link_is_reported_and_left_alone(tmp_path: Path) 
     make_directory_link(linked, checkout)
     services = build_backend_services(linked)
     snapshot = services.self_update.snapshot()
-    assert (snapshot.phase, snapshot.not_managed) == (
-        UpdatePhase.NOT_MANAGED,
-        NotOwnedReason.LINKED_FOLDER,
-    )
-    assert (
-        services.self_update.request_check(force=False).phase is UpdatePhase.NOT_MANAGED
-    )
-    assert not (checkout / ".sugarcubes" / "updates").exists()
+    assert snapshot.phase is UpdatePhase.IDLE
+    assert snapshot.not_managed is None
 
 
 def test_plain_registry_install_is_managed(tmp_path: Path) -> None:

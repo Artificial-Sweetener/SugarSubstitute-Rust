@@ -113,7 +113,7 @@ impl ReportFile {
     }
     /// Pin selected ancestors and predecessor before creating the sole new stage.
     /// # Errors
-    /// Rejects repeated open, uncertain ancestry, links, absent overwrite consent,
+    /// Rejects repeated open, uncertain ancestry, absent overwrite consent,
     /// failed native effects or expired original controls. Partial outputs stay retained.
     pub fn open(&mut self, intent: &ReportFileSelection) -> Result<(), E> {
         let fields = self.fields.as_mut().ok_or(E::Rejected(C::Identity))?;

@@ -70,11 +70,10 @@ impl Components {
     }
 }
 
-/// Resolve a monorepo-relative sibling path without escaping the monorepo or entering links.
+/// Resolve a monorepo-relative sibling path that is named inside the monorepo.
 ///
-/// The monorepo root is the workspace root's parent. The path must use forward-slash components,
-/// must not point back into the workspace, and no existing component of it may be a symbolic
-/// link or junction.
+/// The monorepo root is the workspace root's parent. The path must use forward-slash components
+/// and must not point back into the workspace. A linked component is the folder it leads to.
 pub(crate) fn resolve_sibling(workspace: &Path, relative: &str) -> Result<PathBuf> {
     require(
         !relative.is_empty()
@@ -85,28 +84,11 @@ pub(crate) fn resolve_sibling(workspace: &Path, relative: &str) -> Result<PathBu
     let monorepo = workspace
         .parent()
         .ok_or_else(|| Failure::Policy("the workspace has no enclosing monorepo".into()))?;
-    let mut candidate = monorepo.to_path_buf();
-    for part in relative.split('/') {
-        candidate.push(part);
-        let metadata = candidate
-            .symlink_metadata()
-            .map_err(|error| Failure::external(format!("resolve sibling {relative}"), error))?;
-        require(
-            !metadata.file_type().is_symlink(),
-            format!("linked sibling path is not governed: {relative}"),
-        )?;
-    }
-    let canonical = candidate
-        .canonicalize()
+    let candidate = relative.split('/').fold(monorepo.to_path_buf(), |path, part| path.join(part));
+    std::fs::metadata(&candidate)
         .map_err(|error| Failure::external(format!("resolve sibling {relative}"), error))?;
-    let canonical_monorepo = monorepo
-        .canonicalize()
-        .map_err(|error| Failure::external("resolve monorepo root", error))?;
-    let canonical_workspace = workspace
-        .canonicalize()
-        .map_err(|error| Failure::external("resolve workspace root", error))?;
     require(
-        canonical.starts_with(&canonical_monorepo) && !canonical.starts_with(&canonical_workspace),
+        !candidate.starts_with(workspace),
         format!("sibling path must stay in the monorepo and outside the workspace: {relative}"),
     )?;
     Ok(candidate)
@@ -503,9 +485,9 @@ mod tests {
         Ok(())
     }
 
-    /// Reject a sibling file reached through a directory link.
+    /// A sibling file reached through a directory link is the file the link leads to.
     #[test]
-    fn linked_sibling_paths_are_rejected() -> Result<()> {
+    fn linked_sibling_paths_are_followed() -> Result<()> {
         let fixture = fixture()?;
         let monorepo = fixture.monorepo();
 
@@ -515,7 +497,7 @@ mod tests {
         {
             return Err(Failure::Policy("create the directory link fixture".into()));
         }
-        assert!(resolve_sibling(fixture.root(), "Sugar/linked/schema.json").is_err());
+        resolve_sibling(fixture.root(), "Sugar/linked/schema.json")?;
         resolve_sibling(fixture.root(), "Sugar/contracts/schema.json").map(|_| ())
     }
 }

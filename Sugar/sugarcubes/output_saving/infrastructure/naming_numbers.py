@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+import os
+
 from dataclasses import replace
 from pathlib import Path
 import re
@@ -73,18 +75,24 @@ class OutputNamingNumbers:
         bucket_pattern = run_bucket_pattern(pattern)
         bucket = root
         if bucket_pattern is not None:
-            bucket = root.joinpath(
-                *render_components(f"{bucket_pattern}/output", context)[:-1]
-            ).resolve()
+            bucket = Path(
+                os.path.normpath(
+                    root.joinpath(
+                        *render_components(f"{bucket_pattern}/output", context)[:-1]
+                    )
+                )
+            )
         self._require_contained(root, bucket)
         number = self._journal.run_number(
             run.run_id, _bucket_key(bucket), lambda: _next_run_number(bucket, pattern)
         )
         context = replace(context, run=number)
         if "{image#}" in pattern:
-            directory = root.joinpath(
-                *render_components(pattern, context)[:-1]
-            ).resolve()
+            directory = Path(
+                os.path.normpath(
+                    root.joinpath(*render_components(pattern, context)[:-1])
+                )
+            )
             self._require_contained(root, directory)
             ordinal = self._journal.image_number(
                 _bucket_key(directory), lambda: _next_image_number(directory, pattern)
@@ -94,7 +102,7 @@ class OutputNamingNumbers:
 
     @staticmethod
     def _require_contained(root: Path, directory: Path) -> None:
-        """Reject symlink escapes before scanning external files or reserving their namespace."""
+        """Reject names outside the folder before scanning files or reserving their namespace."""
         if not directory.is_relative_to(root):
             raise ValueError("Output counter namespace escapes the configured folder.")
 

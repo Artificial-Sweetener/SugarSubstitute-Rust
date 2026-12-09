@@ -35,7 +35,7 @@ sources = [
     "crates/sugarsubstitute-supervision/src/durable_storage/files/ordinary/tests.rs",
     "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs",
 ]
-source_sha256 = "sha256:b9d187467c0ff720517096810e945ad46d6a58d35254dba06a718175e64611ba"
+source_sha256 = "sha256:4b718a3d4b20f7b31fb6e69043f3c9653525519782902a6feedc37d8f2cbd6ec"
 namespace = "update-downloads-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -48,7 +48,7 @@ recovery = "Resume the actual length under shared entry custody; restart ignored
 id = "setup-browser-profile"
 owner = "sugarsubstitute-supervision"
 sources = ["crates/sugarsubstitute-supervision/src/setup_storage/cache/policy.rs", "crates/sugarsubstitute-supervision/src/setup_storage/cache.rs"]
-source_sha256 = "sha256:66af22a153936160de7db278762071495df9793a5b5ee1096b253ee9250f2567"
+source_sha256 = "sha256:310b223c3a03a3b78079541a30f40556edb22cba4f52255b0d0ad1c2fed6fd6e"
 namespace = "setup-webview-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -61,7 +61,7 @@ recovery = "Existing records and retirement journals remain with the cache owner
 id = "setup-downloads"
 owner = "sugarsubstitute"
 sources = ["installer/worker/cache.ts", "installer/worker/paths.ts", "installer/worker/downloads.ts", "installer/worker/download-stream.ts", "installer/worker/downloader.ts", "installer/worker/provision.ts"]
-source_sha256 = "sha256:59efcac5776694a7de32f5b72b66ed9ac7f6b28f27736e83ac26c13b1b2ed9e5"
+source_sha256 = "sha256:9e5432710df01ce05d3a9c76e59b269ebf59b157a913caf772cd64c2ecf08c63"
 namespace = "setup-downloads-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -74,7 +74,7 @@ recovery = "Durable native family bindings preserve live and unknown output acro
 id = "setup-packed-payloads"
 owner = "sugarsubstitute-supervision"
 sources = ["crates/sugarsubstitute-supervision/src/setup_storage/bundle.rs", "crates/sugarsubstitute-supervision/src/setup_storage/bundle/payload.rs", "crates/sugarsubstitute-supervision/src/setup_storage/updater_package.rs", "crates/sugarsubstitute-supervision/src/setup_storage/inventory.rs", "crates/sugarsubstitute-supervision/src/setup_storage/packed.rs", "crates/sugarsubstitute-supervision/src/setup_storage/packed/footer.rs", "crates/sugarsubstitute-supervision/src/durable_storage/staging.rs", "crates/sugarsubstitute-supervision/src/setup_storage/packed/extract.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/identity.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/canonical.rs", "crates/sugarsubstitute-supervision/src/durable_storage/record_read.rs", "crates/sugarsubstitute-supervision/src/durable_storage/record_read/tests.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/entries.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/entries/tests.rs", "crates/sugarsubstitute-supervision/src/durable_storage/control.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/ordinary.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/ordinary/tests.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs", "crates/sugarsubstitute-supervision/src/setup_storage/bundle/source.rs", "crates/sugarsubstitute-supervision/src/setup_storage/bundle/manifest.rs"]
-source_sha256 = "sha256:4df7c7619726983d8b6cba21f78e4800a1fb8da7762182f6937445ab18909b1c"
+source_sha256 = "sha256:9c155544ea0fb0ea314471320d972636074ad5d26fc41b348bd53f15fd2f48f3"
 namespace = "payloads-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -174,7 +174,7 @@ sources = [
     "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs",
     "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests/readers.rs",
 ]
-source_sha256 = "sha256:5ec1bd9bc7d8ec5105b959a793d4592d8b28b05762069ddd9de25baefd3250cd"
+source_sha256 = "sha256:368238240fbc88ef239d60ccdd07b121f53940f7892b03af4e34d83aed1a1c34"
 namespace = "runtime-cache-v1"
 storage_schema = 1
 compatibility_epoch = 1

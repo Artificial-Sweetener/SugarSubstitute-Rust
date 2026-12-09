@@ -352,7 +352,7 @@ fn unknown_files_are_preserved_and_unknown_folder_entries_untouched() -> TestRes
 }
 
 #[test]
-fn a_junction_inside_a_generation_is_kept_and_never_followed() -> TestResult {
+fn a_junction_is_never_entered_and_its_content_is_kept() -> TestResult {
     test_worker::run_reserved(RESERVATION, |context, _| {
         let (mut installation, first) = accepted_one(context)?;
         for number in [2, 3] {
@@ -368,11 +368,11 @@ fn a_junction_inside_a_generation_is_kept_and_never_followed() -> TestResult {
         let report = installation.finished(&Pointer::naming(&[]), context)?;
         assert_eq!((report.retained, report.preserved), (1, 1));
         assert_eq!(std::fs::read(outside.path().join("sugarsubstitute.exe"))?, b"elsewhere");
-        // A junction in a generation's own place is never entered either.
+        // A junction in a generation's own place is removed as a name.
         let fourth = installation.releases().join(format!("{:032x}", 4));
         reparse_fixture::junction(&fourth, outside.path(), context)?;
-        let report = installation.finished(&Pointer::naming(&[]), context)?;
-        assert_eq!(report.removed, 0);
+        installation.finished(&Pointer::naming(&[]), context)?;
+        assert!(std::fs::symlink_metadata(&fourth).is_err());
         assert_eq!(std::fs::read(outside.path().join("sugarsubstitute.exe"))?, b"elsewhere");
         Ok(())
     })

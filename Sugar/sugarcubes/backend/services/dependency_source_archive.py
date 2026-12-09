@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import stat
 import tempfile
@@ -216,9 +217,14 @@ class TrustedSourceArchiveInstaller:
         raise RuntimeError("Registry source exposes no usable archive.")
 
     def _target_path(self, extension: RegistrySource) -> Path:
-        """Resolve a Registry-owned folder and reject escaped destinations."""
+        """Name a Registry-owned folder and reject names outside custom_nodes.
 
-        target_path = (self._custom_nodes_root / extension.target_folder_name).resolve()
+        A folder there that is a link is the folder it leads to.
+        """
+
+        target_path = Path(
+            os.path.normpath(self._custom_nodes_root / extension.target_folder_name)
+        )
         if not _is_relative_to(target_path, self._custom_nodes_root):
             raise RuntimeError("Registry source target escapes custom_nodes.")
         return target_path

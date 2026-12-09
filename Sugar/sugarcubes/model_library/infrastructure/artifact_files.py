@@ -72,7 +72,6 @@ class ModelArtifactFile:
                     not safe_artifact_name(candidate.name)
                     or candidate.suffix.casefold()
                     != Path(self._offer.file_name).suffix.casefold()
-                    or candidate.is_symlink()
                     or not candidate.is_file()
                 ):
                     continue
@@ -82,12 +81,11 @@ class ModelArtifactFile:
                 with candidate.open("rb") as stream:
                     digest = hashlib.file_digest(stream, "sha256").hexdigest()
                 after = candidate.stat()
-                if (
-                    digest == self._offer.sha256
-                    and (before.st_ino, before.st_size, before.st_mtime_ns)
-                    == (after.st_ino, after.st_size, after.st_mtime_ns)
-                    and not candidate.is_symlink()
-                ):
+                if digest == self._offer.sha256 and (
+                    before.st_ino,
+                    before.st_size,
+                    before.st_mtime_ns,
+                ) == (after.st_ino, after.st_size, after.st_mtime_ns):
                     return self._destination.reuse(candidate)
             except OSError:
                 _LOGGER.debug(

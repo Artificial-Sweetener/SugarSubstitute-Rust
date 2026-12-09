@@ -57,7 +57,7 @@ pub(super) struct ControlFile {
     _parent: Directory,
 }
 impl ControlFile {
-    /// Read bounded bytes without following links, changing permissions or creating an input.
+    /// Read bounded bytes without changing permissions or creating an input.
     pub(super) fn read(path: &Path, limit: usize, context: &JobContext) -> io::Result<Self> {
         check(context)?;
         files::lexical(path)?;

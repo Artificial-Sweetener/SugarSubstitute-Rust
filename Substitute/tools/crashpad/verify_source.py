@@ -35,9 +35,8 @@ def digest(path):
 
 
 def regular(path):
-    status = path.lstat()
-    if path.is_symlink() or getattr(status, "st_file_attributes", 0) & 0x400:
-        raise ValueError("Reparse/link source input is forbidden")
+    """Require an input that exists; a link is the file or folder it leads to."""
+    path.stat()
 
 
 def authored_inputs(authored):

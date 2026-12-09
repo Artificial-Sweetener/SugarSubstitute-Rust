@@ -9,7 +9,6 @@ use sha2::{Digest, Sha256};
 use std::{
     fs::File,
     io::{Read, Write},
-    os::windows::fs::MetadataExt,
 };
 
 /// The source's immutable file and directory pins outlive final activation.
@@ -142,20 +141,14 @@ fn visit(
         if depth == 0 && !selection.includes(&name) {
             continue;
         }
-        let metadata = entry.current_metadata()?;
-        if metadata.file_attributes() & 0x400 != 0 {
-            return Err(invalid("Historical import refuses reparse points"));
-        }
         names.try_reserve(1).map_err(io::Error::other)?;
         names.push(name);
     }
     names.sort();
     for name in names {
         check(context)?;
-        let metadata = files::inspect(source.path().join(&name), context)?;
-        if metadata.file_attributes() & 0x400 != 0 {
-            return Err(invalid("Historical import refuses changed reparse points"));
-        }
+        // A link is imported as the content it leads to.
+        let metadata = files::observe(source.path().join(&name), context)?;
         inventory.entry(
             &name,
             metadata.is_dir(),

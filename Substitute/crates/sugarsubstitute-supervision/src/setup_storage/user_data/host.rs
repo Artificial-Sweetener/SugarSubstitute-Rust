@@ -7,7 +7,6 @@ use crate::durable_storage::{
 };
 use std::{
     io,
-    os::windows::fs::MetadataExt,
     path::{Path, PathBuf},
 };
 use sugarsubstitute_configuration::{layout::InstallationLayout, paths::StartupPaths};
@@ -150,11 +149,8 @@ pub(super) fn import_archives(
             unassociated += 1;
             continue;
         }
-        let metadata = entry.current_metadata()?;
-        if !metadata.is_file()
-            || metadata.file_attributes() & 0x400 != 0
-            || metadata.len() > 4 * 1024 * 1024 * 1024
-        {
+        let metadata = entry.content_metadata()?;
+        if !metadata.is_file() || metadata.len() > 4 * 1024 * 1024 * 1024 {
             return Err(invalid("Historical native archive exceeds its ordinary-file admission"));
         }
         let disposition = archives(&entry.path(), context)?;

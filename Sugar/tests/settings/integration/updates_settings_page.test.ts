@@ -193,11 +193,11 @@ test("SugarCubes' own updater feeds the same entry and asks for a ComfyUI restar
 test('a copy that is never updated in place says why', () => {
   expect(
     updateStatusText(
-      { state: 'unmanaged', reason: 'linked-folder' },
+      { state: 'unmanaged', reason: 'local-changes' },
       'comfyui-restart',
       'SugarCubes',
     ),
-  ).toBe("SugarCubes is installed from a linked folder, so it isn't updated here.");
+  ).toBe("This copy of SugarCubes has local changes, so it isn't updated here.");
   expect(
     updateStatusText(
       { state: 'unmanaged', reason: 'not-registry-install' },
@@ -227,7 +227,6 @@ test('status words stay plain for every state', () => {
     { state: 'restart-comfyui', version: '1.0.0' },
     { state: 'unmanaged', reason: 'git-checkout' },
     { state: 'unmanaged', reason: 'local-changes' },
-    { state: 'unmanaged', reason: 'linked-folder' },
     { state: 'unmanaged', reason: 'not-registry-install' },
   ];
   for (const status of states)

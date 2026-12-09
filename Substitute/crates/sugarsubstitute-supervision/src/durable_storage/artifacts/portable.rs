@@ -116,13 +116,13 @@ impl Stage {
                 })?;
             }
             check(context)?;
-            // SAFETY: Both operands remain live. NOFOLLOW rejects every redirected child;
+            // SAFETY: Both operands remain live. A linked child is the folder it leads to;
             // later effects use this actual descriptor even if its ancestry is renamed.
             let raw = unsafe {
                 libc::openat(
                     fd,
                     name.as_ptr(),
-                    libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+                    libc::O_RDONLY | libc::O_DIRECTORY | libc::O_CLOEXEC,
                 )
             };
             let next = Descriptor::adopt(raw, memory.clone())?;

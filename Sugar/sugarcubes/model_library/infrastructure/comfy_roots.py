@@ -163,7 +163,7 @@ class ComfyModelRoots:
         return hashlib.sha256(os.path.normcase(key).encode("utf-8")).hexdigest()
 
     def resolve_file(self, kind: str, value: str) -> str | None:
-        """Reject traversal and symlink escapes even when a host resolver accepts them."""
+        """Reject traversal even when a host resolver accepts it; a linked file is followed."""
         relative = Path(value.replace("\\", "/"))
         if (
             kind not in self._folders.folder_names_and_paths
@@ -175,8 +175,12 @@ class ComfyModelRoots:
         resolved = self._folders.get_full_path(kind, value)
         if resolved is None:
             return None
-        path = Path(resolved).resolve()
-        if not path.is_file() or self._approved_root(kind, path) is None:
+        spelled = Path(os.path.abspath(resolved))
+        path = spelled.resolve()
+        if not path.is_file() or (
+            self._approved_root(kind, path) is None
+            and self._approved_root(kind, spelled) is None
+        ):
             return None
         return str(path)
 
@@ -184,6 +188,8 @@ class ComfyModelRoots:
         """Return the actual owning root rather than trusting choice-name prefixes."""
         for value in self._folders.get_folder_paths(kind):
             root = Path(value).resolve()
-            if path.is_relative_to(root):
+            if path.is_relative_to(root) or path.is_relative_to(
+                Path(os.path.abspath(value))
+            ):
                 return root
         return None

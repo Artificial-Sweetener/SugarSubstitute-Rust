@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+import os
+
 from datetime import datetime
 from pathlib import Path
 
@@ -64,7 +66,9 @@ class HostSavingSettingsPaths:
                 node_id="1",
             ),
         )
-        path = root.joinpath(*components[:-1], f"{components[-1]}.png").resolve()
+        path = Path(
+            os.path.normpath(root.joinpath(*components[:-1], f"{components[-1]}.png"))
+        )
         if not path.is_relative_to(root):
             raise ValueError("Output path escapes the configured folder.")
         return str(path)

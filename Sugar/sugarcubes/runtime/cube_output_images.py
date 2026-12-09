@@ -81,13 +81,11 @@ def _save_preview_images(
     filename_prefix = ("SugarCubes_" if save_outputs else "ComfyUI_temp_") + "".join(
         random.choice("abcdefghijklmnopqrstupvxyz") for _ in range(5)
     )
-    full_output_folder, filename, counter, subfolder, _ = (
-        registry.get_save_image_path(
-            filename_prefix,
-            output_dir,
-            images[0].shape[1],
-            images[0].shape[0],
-        )
+    full_output_folder, filename, counter, subfolder, _ = registry.get_save_image_path(
+        filename_prefix,
+        output_dir,
+        images[0].shape[1],
+        images[0].shape[0],
     )
     ui_images: list[dict[str, object]] = []
     artifacts: list[CubeOutputArtifact] = []

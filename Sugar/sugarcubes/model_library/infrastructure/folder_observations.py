@@ -113,23 +113,28 @@ class ModelFolderObservations:
         return changed
 
     def _directory_signature(self) -> DirectorySignature:
-        """Ignore library internals and linked subtrees during cheap directory traversal."""
+        """Ignore library internals during cheap directory traversal; linked folders are watched."""
         result: DirectorySignature = {}
         for kind, roots in self._roots.configured_folders().items():
             directories: dict[str, int] = {}
             for root in roots:
                 if not Path(root).is_dir():
                     continue
+                visited = {os.path.realpath(root)}
                 for directory, children, _ in os.walk(
-                    root, followlinks=False, onerror=_walk_error
+                    root, followlinks=True, onerror=_walk_error
                 ):
-                    children[:] = [
-                        child
-                        for child in children
-                        if child not in (".git", ".sugarcubes")
-                        and not Path(directory, child).is_symlink()
-                        and not Path(directory, child).is_junction()
-                    ]
+                    kept = []
+                    for child in children:
+                        if child in (".git", ".sugarcubes"):
+                            continue
+                        # A link back to a folder already walked would never end.
+                        real = os.path.realpath(os.path.join(directory, child))
+                        if real in visited:
+                            continue
+                        visited.add(real)
+                        kept.append(child)
+                    children[:] = kept
                     try:
                         directories[directory] = Path(directory).stat().st_mtime_ns
                     except OSError:

@@ -95,7 +95,7 @@ impl ProvisioningDownloads {
     }
     /// Retire one inactive native file by verified identity, retaining unknown or uncertain objects.
     /// # Errors
-    /// Rejects active writers, links and native/control failures; absent admitted files are harmless.
+    /// Rejects active writers and native/control failures; absent admitted files are harmless.
     pub fn remove(&self, name: &str, context: &JobContext) -> io::Result<()> {
         self.with(|state| state.remove(name, context))
     }

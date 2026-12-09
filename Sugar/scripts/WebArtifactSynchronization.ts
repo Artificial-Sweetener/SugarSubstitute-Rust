@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own generated-file synchronization and exact nonmutating deployment verification. */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, lstatSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { copyFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -25,8 +25,6 @@ export type ArtifactCopy = (source: string, destination: string) => Promise<void
 /** Inventory one compiler-owned tree without retaining file contents in memory. */
 export function walkArtifactFiles(root: string): string[] {
   if (!existsSync(root)) return [];
-  if (lstatSync(root).isSymbolicLink())
-    throw new Error('Artifact roots must not be symbolic links.');
   const pending = [root];
   const files: string[] = [];
   while (pending.length > 0) {
@@ -34,10 +32,7 @@ export function walkArtifactFiles(root: string): string[] {
     if (current === undefined) continue;
     for (const entry of readdirSync(current)) {
       const fullPath = path.join(current, entry);
-      const entryState = lstatSync(fullPath);
-      if (entryState.isSymbolicLink())
-        throw new Error('Artifact trees must not contain symbolic links.');
-      if (entryState.isDirectory()) pending.push(fullPath);
+      if (statSync(fullPath).isDirectory()) pending.push(fullPath);
       else files.push(fullPath);
     }
   }
@@ -73,7 +68,7 @@ export async function synchronizeWebArtifacts(
     }
     for (const generatedPath of generatedPaths) {
       const runtimePath = path.join(runtimeRoot, path.relative(generatedRoot, generatedPath));
-      if (existsSync(runtimePath) && lstatSync(runtimePath).isDirectory()) {
+      if (existsSync(runtimePath) && statSync(runtimePath).isDirectory()) {
         const relative = path.relative(runtimeRoot, runtimePath);
         if (!relative || !contained(relative))
           throw new Error('Artifact replacement escaped the runtime tree.');

@@ -425,7 +425,7 @@ host_modules = ["folder_paths"]
 owner = "prestartup_script.py"
 dependencies = ["host startup handoff folder_paths"]
 behavior = "First run the private pack installer and forget its code. Load the model-root API from the installed files, retaining an already loaded v1 module, then supply the current folder registry to its public entry point."
-fixtures = ["tests/pack_install/integration/test_prestartup_update_step.py::test_prestartup_uses_the_cached_v1_api_after_installing_the_update", "tests/pack_install/integration/test_prestartup_update_step.py::test_prestartup_leaves_a_linked_pack_folder_alone"]
+fixtures = ["tests/pack_install/integration/test_prestartup_update_step.py::test_prestartup_uses_the_cached_v1_api_after_installing_the_update", "tests/pack_install/integration/test_prestartup_update_step.py::test_prestartup_updates_a_linked_pack_folder_where_it_lives"]
 
 [[interaction]]
 name = "Bind the model-root installation and redirect native defaults at startup"

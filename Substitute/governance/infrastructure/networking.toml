@@ -181,7 +181,7 @@ rationale = "Pure external-source fixtures deliberately contain Electron HTTP ca
 [[records]]
 path = "tools/xtask/src/networking.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:99319b9c04b19c01990ffe2607e366ba41851d20d9a190d4d94cd86f35213d7d"
+source_sha256 = "sha256:dffcccabee498ccf717c147231ebd1c4f4e5fd98a06269637e04dd17b224b5eb"
 boundary = "inspection"
 rationale = "Boundary-category classification data includes literal network module identifiers; direct transport construction remains forbidden in inspection sources."
 
@@ -226,6 +226,13 @@ owner = "sugarsubstitute"
 source_sha256 = "sha256:6374d6370699c29c98d3369c0602341f576fa70a2c957d1b0ba34d010f5cffbc"
 boundary = "upstream"
 rationale = "The adapter delegates requests to the supported upstream download API and supplies only the native bounded destination-storage capability; upstream retains HTTP request policy."
+
+[[records]]
+path = "crates/sugarsubstitute-comfy/src/launch/test_managed.py"
+owner = "sugarsubstitute-comfy"
+source_sha256 = "sha256:dc546b1ed8e4bd696fcbb71adaca5e2ededda3a712a1031dca2e47ba0e5641ab"
+boundary = "fixture"
+rationale = "The managed-launch test starts a literal-loopback asyncio listener in one owned child interpreter and resets clients while their accept is pending, to prove the listener keeps serving; it reaches no other host."
 
 [[records]]
 path = "tools/test_updater_feed_fixture.py"

@@ -11,7 +11,7 @@ use std::{
     fmt,
     fs::{File, OpenOptions},
     io::{self, Read, Seek, SeekFrom, Write},
-    os::windows::fs::{MetadataExt, OpenOptionsExt},
+    os::windows::fs::OpenOptionsExt,
 };
 use sugarsubstitute_contracts::execution::{JobContext, MemoryClaim, MemoryLease};
 const CHUNK: usize = 256 * 1024;
@@ -89,13 +89,7 @@ impl Payload {
         let parent = parent.retained()?;
         let path = parent.path().join(name);
         let file = protection::with(context, |protection| {
-            let file = match OpenOptions::new()
-                .read(true)
-                .write(true)
-                .share_mode(0)
-                .custom_flags(0x0020_0000)
-                .open(&path)
-            {
+            let file = match OpenOptions::new().read(true).write(true).share_mode(0).open(&path) {
                 Ok(file) => file,
                 Err(cause) if cause.kind() == io::ErrorKind::NotFound => {
                     protection.file(&path, context)?
@@ -103,7 +97,7 @@ impl Payload {
                 Err(cause) => return Err(cause),
             };
             let metadata = file.metadata()?;
-            if !metadata.is_file() || metadata.file_attributes() & 0x400 != 0 {
+            if !metadata.is_file() {
                 return Err(invalid("Payload must be a regular file"));
             }
             files::single_link(&file)?;

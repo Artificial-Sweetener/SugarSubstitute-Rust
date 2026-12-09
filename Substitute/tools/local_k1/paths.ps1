@@ -10,10 +10,6 @@ function Resolve-TaskRoot([string]$Path) {
     $cursor=$resolved
     while ($cursor) {
         if ([IO.File]::Exists($cursor)) { throw 'Task directory ancestry contains a file.' }
-        if ([IO.Directory]::Exists($cursor)) {
-            $attributes=[IO.File]::GetAttributes($cursor)
-            if (($attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'Task ancestry contains a reparse point.' }
-        }
         $parent=[IO.Directory]::GetParent($cursor)
         if ($null -eq $parent) { break }
         $cursor=$parent.FullName

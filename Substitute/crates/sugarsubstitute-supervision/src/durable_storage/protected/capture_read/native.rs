@@ -47,7 +47,7 @@ impl ProtectedStorageRoot {
                     .get(generation.slots[index])
                     .ok_or_else(|| phase.invalid("capture_read_source_pin"))?;
                 phase.context(context)?;
-                paths::validate_object(pin, true, true, phase)?;
+                paths::validate_object(pin, true, phase)?;
                 if paths::file_identity(pin, phase)? != identities[index] {
                     return Err(phase.invalid("capture_read_source_changed"));
                 }
@@ -105,7 +105,7 @@ impl CaptureReadOwner {
         let budget = Budget::Diagnostic(original.clone());
         resolution::with_phase(&budget, causes, context, resolution::ScratchRole::Path, |phase| {
             for index in 0..2 {
-                paths::validate_object(&handles[index], true, true, phase)?;
+                paths::validate_object(&handles[index], true, phase)?;
                 if paths::file_identity(&handles[index], phase)? != identities[index] {
                     return Err(phase.invalid("capture_read_current_identity"));
                 }

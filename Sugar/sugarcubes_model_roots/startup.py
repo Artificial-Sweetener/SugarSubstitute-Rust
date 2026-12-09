@@ -73,7 +73,7 @@ def _retire_legacy_hook(comfy_root: Path) -> None:
     hook = comfy_root / "custom_nodes" / "SubstituteManagedModelRoot"
     if not hook.exists():
         return
-    if hook.is_symlink() or not hook.is_dir():
+    if not hook.is_dir():
         raise ValueError(
             "The legacy model-root hook has an unexpected filesystem type."
         )

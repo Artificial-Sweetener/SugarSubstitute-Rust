@@ -99,8 +99,8 @@ def test_relative_root_and_traversal_never_grant_file_authority(tmp_path: Path) 
     assert failure.value.code == "invalid_reference"
 
 
-def test_in_root_junction_or_symlink_is_refused_before_read(tmp_path: Path) -> None:
-    """Reject linked ancestry even when its target happens to remain inside the approved root."""
+def test_a_junction_or_symlink_in_the_root_is_followed(tmp_path: Path) -> None:
+    """A linked folder below the approved root, and a linked root, lead to their files."""
     target = tmp_path / "real"
     target.mkdir()
     path = target / "file.png"
@@ -120,11 +120,10 @@ def test_in_root_junction_or_symlink_is_refused_before_read(tmp_path: Path) -> N
         ManagedArtifactRegistry(tmp_path / "state.sqlite"), {"output": tmp_path}
     )
     try:
-        with pytest.raises(ArtifactUnavailable) as failure:
-            files.receipt(
-                OutputFileReference("file.png", "linked", "output"), ArtifactBudget()
-            )
-        assert failure.value.code == "invalid_reference"
+        followed = files.receipt(
+            OutputFileReference("file.png", "linked", "output"), ArtifactBudget()
+        )
+        assert (followed.width, followed.height) == (4, 3)
         admitted = HostArtifactFiles(
             ManagedArtifactRegistry(tmp_path / "other.sqlite"), {"output": link}
         ).receipt(OutputFileReference("file.png", "", "output"), ArtifactBudget())

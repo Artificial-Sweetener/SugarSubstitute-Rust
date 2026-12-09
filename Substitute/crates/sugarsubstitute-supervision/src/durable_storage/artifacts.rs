@@ -145,7 +145,7 @@ impl<E: std::error::Error + 'static> std::error::Error for ArtifactError<E> {
 /// Writes stay in a fresh sibling until flush, checked native close and final control checks
 /// succeed. Failed stages remain inert; this API grants no managed-data or cleanup authority.
 /// # Errors
-/// Preserves producer/native failures, refuses links or ambiguous output ancestry, and rejects
+/// Preserves producer/native failures, refuses ambiguous output ancestry, and rejects
 /// bytes beyond `maximum`. Cancellation cannot activate an unfinished stage or truncate a target.
 pub fn write_artifact<E>(
     path: &Path,

@@ -134,8 +134,8 @@ fn validate(file: &mut File) -> io::Result<()> {
 /// Runs only for a root proven ours by a valid marker in either location. Each rename is
 /// atomic and preserves the entry's bytes, native identity and protection, so an interrupted
 /// move resumes on the next open. Names that already exist in the state folder are never
-/// replaced: both copies are preserved and the conflict is reported. Unknown files, links and
-/// directory junctions stay where they are.
+/// replaced: both copies are preserved and the conflict is reported. Unknown files stay where
+/// they are. A link is moved as the name it is.
 fn complete_layout(root: &Directory) -> io::Result<()> {
     let earlier = match root.read(EARLIER_MARKER) {
         Ok(mut file) => {
@@ -156,15 +156,8 @@ fn complete_layout(root: &Directory) -> io::Result<()> {
     let state = Directory::open(&state_path(root), true)?;
     for (name, moved) in EARLIER_STATE {
         let source = root.path().join(name);
-        let metadata = match std::fs::symlink_metadata(&source) {
-            Ok(metadata) => metadata,
-            Err(cause) if cause.kind() == io::ErrorKind::NotFound => continue,
-            Err(cause) => return Err(cause),
-        };
-        if metadata.file_type().is_symlink() || reparse_point(&metadata) {
-            return Err(invalid(
-                "Earlier installation state is a link; it has been preserved for repair",
-            ));
+        if !occupied(&source) {
+            continue;
         }
         let destination = state.path().join(moved);
         if occupied(&destination) {
@@ -189,11 +182,6 @@ fn complete_layout(root: &Directory) -> io::Result<()> {
 
 fn occupied(path: &std::path::Path) -> bool {
     std::fs::symlink_metadata(path).is_ok()
-}
-
-fn reparse_point(metadata: &std::fs::Metadata) -> bool {
-    use std::os::windows::fs::MetadataExt;
-    metadata.file_attributes() & 0x400 != 0
 }
 
 #[cfg(test)]

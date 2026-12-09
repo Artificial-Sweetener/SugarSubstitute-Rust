@@ -12,9 +12,10 @@
 //!   so a folder in use is never touched. The tombstone is the journal: once it exists the
 //!   folder is committed to retirement, and [`OwnedRoot::resume`] finishes it after a crash.
 //!
-//! Only objects the owner inventoried are deleted. Links and junctions are never followed or
-//! deleted. Unknown files, unknown folders and links stay in place inside the tombstone, and
-//! each retirement that keeps any reports them in one warning. No other record is written.
+//! Only objects the owner inventoried are deleted. A junction or symbolic link at an owned
+//! name is removed as a name and the content it leads to stays where it is. Unknown files and
+//! folders stay in place inside the tombstone, and each retirement that keeps any reports
+//! them in one warning. No other record is written.
 #[cfg(test)]
 mod tests;
 mod tombstone;
@@ -23,9 +24,8 @@ use super::{
     check,
     files::{self, Directory},
     retirement,
-    tree::REPARSE_POINT,
 };
-use std::{collections::BTreeSet, fmt, fs::File, io, os::windows::fs::MetadataExt};
+use std::{collections::BTreeSet, fmt, fs::File, io};
 use sugarsubstitute_contracts::execution::JobContext;
 pub use tombstone::Tombstone;
 
@@ -52,8 +52,8 @@ impl OwnedRoot {
     /// Retire the entry `leaf` of this folder, which the owner describes as `unit`.
     ///
     /// `leaf` is one child name. A [`RetirementUnit::File`] must be a regular file with one
-    /// link; a [`RetirementUnit::Tree`] must be a folder. Anything else, and every link or
-    /// junction, is kept and reported.
+    /// link; a [`RetirementUnit::Tree`] must be a folder. Anything else is kept and reported.
+    /// A link or junction named `leaf` is removed and the content it leads to is left alone.
     /// # Errors
     /// Returns [`RetirementError::Stopped`] on cancellation or deadline, `Invalid` for a name
     /// that is not one child or is itself a tombstone, and `Storage` with the native cause for
@@ -74,6 +74,10 @@ impl OwnedRoot {
             return Err(RetirementError::Invalid("A tombstone is retired only by resuming it"));
         }
         files::flat_leaf(leaf).map_err(|_| RetirementError::Invalid("Name is not one child"))?;
+        if self.directory.links_elsewhere(leaf)? {
+            files::remove_link(&self.directory.path().join(leaf))?;
+            return Ok(RetirementOutcome::Removed.into());
+        }
         let handle = match retirement::open_exclusive(&self.directory, leaf) {
             Ok(handle) => handle,
             Err(cause) if cause.kind() == io::ErrorKind::NotFound => {
@@ -87,7 +91,7 @@ impl OwnedRoot {
             RetirementUnit::File => metadata.is_file() && files::single_link(&handle).is_ok(),
             RetirementUnit::Tree(_) => metadata.is_dir(),
         };
-        if metadata.file_attributes() & REPARSE_POINT != 0 || !shape_matches {
+        if !shape_matches {
             drop(handle);
             warn_preserved(leaf, 1);
             return Ok(RetirementOutcome::Retained { preserved: 1, busy: 0 }.into());

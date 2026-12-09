@@ -26,16 +26,19 @@ from aiohttp import web
 class NativeRouteDecorators(Protocol):
     """Describe the native route decorators used to register handlers on a structural server."""
 
-    def get(self, path: str, /) -> Callable[[object], object]: 
+    def get(self, path: str, /) -> Callable[[object], object]:
         """Return the native GET decorator for this path."""
         ...
-    def post(self, path: str, /) -> Callable[[object], object]: 
+
+    def post(self, path: str, /) -> Callable[[object], object]:
         """Return the native POST decorator for this path."""
         ...
-    def patch(self, path: str, /) -> Callable[[object], object]: 
+
+    def patch(self, path: str, /) -> Callable[[object], object]:
         """Return the native PATCH decorator for this path."""
         ...
-    def delete(self, path: str, /) -> Callable[[object], object]: 
+
+    def delete(self, path: str, /) -> Callable[[object], object]:
         """Return the native DELETE decorator for this path."""
         ...
 

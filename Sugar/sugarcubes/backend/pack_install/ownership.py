@@ -39,11 +39,9 @@ class NotOwnedReason(str, Enum):
     """Name why a pack folder is left alone; spelled as in the shared vectors."""
 
     MISSING = "missing"
-    LINKED_FOLDER = "linked-folder"
     GIT_CHECKOUT = "git-checkout"
     NOT_REGISTRY_INSTALL = "not-registry-install"
     INVALID_TRACKING = "invalid-tracking"
-    LINKED_CONTENT = "linked-content"
     CHANGED_FILES = "changed-files"
 
 
@@ -77,14 +75,10 @@ PackOwnership = OwnedPack | NotOwnedPack
 def inspect_pack_folder(folder: Path) -> PackOwnership:
     """Classify one installed pack folder without modifying it.
 
-    `folder` must be the path ComfyUI loads the pack from, not a resolved path:
-    resolving would hide a junction or symbolic link.
+    A folder that is a junction or symbolic link is the folder it leads to.
     """
 
-    if is_link_or_reparse_point(folder):
-        return NotOwnedPack(
-            folder, NotOwnedReason.LINKED_FOLDER, "The folder is a link."
-        )
+    folder = folder.resolve() if is_link_or_reparse_point(folder) else folder
     if not folder.is_dir():
         return NotOwnedPack(
             folder, NotOwnedReason.MISSING, "The folder does not exist."
@@ -105,25 +99,21 @@ def inspect_pack_folder(folder: Path) -> PackOwnership:
         identity = read_pack_identity(folder)
     except PackInstallError as exc:
         return NotOwnedPack(folder, NotOwnedReason.NOT_REGISTRY_INSTALL, exc.detail)
-    linked = _first_linked_entry(folder, entries)
-    if linked is not None:
+    mismatched = _first_mismatched_entry(folder, entries)
+    if mismatched is not None:
         return NotOwnedPack(
             folder,
-            NotOwnedReason.LINKED_CONTENT,
-            f"Tracked entry {linked!r} is a link or has an unexpected type.",
+            NotOwnedReason.CHANGED_FILES,
+            f"Tracked entry {mismatched!r} has an unexpected type.",
         )
     return OwnedPack(folder=folder, entries=entries, identity=identity)
 
 
-def _first_linked_entry(folder: Path, entries: tuple[EntryName, ...]) -> str | None:
-    """Return the first tracked entry reached through a link or of the wrong type."""
+def _first_mismatched_entry(folder: Path, entries: tuple[EntryName, ...]) -> str | None:
+    """Return the first tracked entry that is a file where a folder belongs, or the reverse."""
 
     for entry in entries:
-        current = folder
-        for segment in entry.path.split("/"):
-            current = current / segment
-            if is_link_or_reparse_point(current):
-                return entry.path
+        current = folder.joinpath(*entry.path.split("/"))
         if not current.exists():
             continue
         if entry.is_directory != current.is_dir():

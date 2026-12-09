@@ -209,7 +209,7 @@ impl ProtectedStorageRoot {
     /// Exclusively create the canonical generation from a genuine fresh-process Root grant.
     /// The same protected Root file identity must match the authenticated original Root pin.
     /// # Errors
-    /// Rejects foreign/stopped source, changed Root identity, reparse/security uncertainty,
+    /// Rejects foreign/stopped source, changed Root identity, security uncertainty,
     /// existing generation or partial/repeated creation. All returned outputs remain owned.
     pub fn create_recovery_capture_generation(
         &mut self,

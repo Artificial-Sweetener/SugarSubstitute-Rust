@@ -65,12 +65,11 @@ impl NativeFile {
                 FileGrant::InventoryMetadata => FILE_SHARE_DELETE,
                 _ => FILE_SHARE_MODE(0),
             };
-        let flags = FILE_FLAG_OPEN_REPARSE_POINT
-            | if matches!(*grant, FileGrant::DirectoryScan) {
-                FILE_FLAG_BACKUP_SEMANTICS
-            } else {
-                FILE_FLAGS_AND_ATTRIBUTES(0)
-            };
+        let flags = if matches!(*grant, FileGrant::DirectoryScan) {
+            FILE_FLAG_BACKUP_SEMANTICS
+        } else {
+            FILE_FLAGS_AND_ATTRIBUTES(0)
+        };
         producing.context(context)?;
         producing.check()?;
         // SAFETY: Bounded canonical name and optional protected descriptor remain
@@ -105,7 +104,7 @@ impl NativeFile {
         }
         drop(producing);
         if matches!(*grant, FileGrant::DirectoryScan) {
-            paths::validate_object(handle, true, true, &mut phase)?;
+            paths::validate_object(handle, true, &mut phase)?;
         } else {
             paths::validate_regular(handle, None, &mut phase)?;
         }

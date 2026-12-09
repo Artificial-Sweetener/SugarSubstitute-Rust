@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+import os
+
 from collections.abc import Mapping
 from dataclasses import dataclass
 import logging
@@ -147,8 +149,8 @@ class ImageFilePersistence:
         raise FileExistsError("Output filename collision limit exceeded.")
 
     def _contained(self, path: Path) -> Path:
-        """Resolve symlinks before permitting writes inside the configured root."""
-        resolved = path.resolve()
+        """Permit writes named inside the configured root; a linked folder there is followed."""
+        resolved = Path(os.path.normpath(path))
         if not resolved.is_relative_to(self._root):
             raise ValueError("Output path escapes the configured output folder.")
         return resolved

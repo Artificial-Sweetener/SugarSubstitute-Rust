@@ -9,7 +9,7 @@ owner = "sugarsubstitute-configuration"
 [[records]]
 path = "crates/sugarsubstitute-comfy/src/launch/managed_start.py"
 owner = "sugarsubstitute-comfy"
-source_sha256 = "sha256:52a08f236d5615084b5b6a0a31081cf678955e2ad84160ddf14f08d17ad02784"
+source_sha256 = "sha256:df3c446a7604391484c019f967f711270319301dd4cd4f6666b81ac4be6d8394"
 capabilities = ["arguments"]
 rationale = "The external and owned launch converters consume the same captured backend arguments and preserve the existing private shutdown channel."
 
@@ -30,7 +30,7 @@ rationale = "The shared backend launcher executes the exact selected main script
 [[records]]
 path = "crates/sugarsubstitute-comfy/src/launch/test_managed.py"
 owner = "sugarsubstitute-comfy"
-source_sha256 = "sha256:6ed82e9117f33698a341ead2ddf17b5df7f843d78ff8ebbeb88b90194d8ea20f"
+source_sha256 = "sha256:dc546b1ed8e4bd696fcbb71adaca5e2ededda3a712a1031dca2e47ba0e5641ab"
 capabilities = ["arguments", "environment", "external"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -128,7 +128,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/saved_locale.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:67ec5130edec046cb457dc6897b3719c23a0def7b01af3e3396cf67a68941b10"
+source_sha256 = "sha256:b9d4c9b1a011b2eace2a57d199e35d8c27ee530a3070fdd14265c7e9af0073d9"
 capabilities = ["document"]
 rationale = "Reads only the presentation language of a release's saved startup settings, on the launcher's admitted storage worker through pinned release directories, so a launch failure is reported in the person's language. It selects no launch setting."
 
@@ -421,7 +421,7 @@ rationale = "SugarCubes MODEL_ROOT_API_VERSION=1 owns model-root schema and pers
 [[records]]
 path = "installer/worker/provision.ts"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:9eb3a37a13ed5bb7f0695ada6aa1dac52eccf22157c9e4264f0a14d0fe76ae1e"
+source_sha256 = "sha256:165ccbe467e95e5b9f43698d4cd04dd30278f41d593599190b9ae24d94a4a084"
 capabilities = ["environment", "external"]
 rationale = "The existing bounded process boundary inherits the filtered worker environment and sets Python bytecode policy; Python/package-manager configuration and SugarCubes model-root persistence remain at their supported owners."
 
@@ -533,7 +533,7 @@ rationale = "Tooling build, source inspection or isolated qualification input; n
 [[records]]
 path = "tools/xtask/src/main.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:6bfd611654e72df53283305b9e659bf10be9d76bc47c9354508f386c9ffa4a28"
+source_sha256 = "sha256:d7f5576c020e53000c3df1dbe9d00cb625c72b4a432bf92265094f2b1719880d"
 capabilities = ["arguments"]
 rationale = "Tooling build, source inspection or isolated qualification input; not product settings."
 
@@ -820,7 +820,7 @@ rationale = "Networking-governance rejection fixtures decode only their own TOML
 [[records]]
 path = "tools/updater_publication_qualification.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:78b0c845751d798447be46541ff80e32b68e6c740a147850ff88ce4957293123"
+source_sha256 = "sha256:ac2cab97b02fef24f50bdb45bebfcb60f78547d66f6538075211bbcdaab68de8"
 capabilities = ["codec"]
 rationale = "Publication-recovery qualification reads the authoritative cache catalog to locate its shared payload namespace; it creates no application preferences or independent cache-path registry."
 
@@ -981,7 +981,7 @@ rationale = "Read only the optional qualification evidence directory for splash 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/generation_retirement/inventory.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:3d25e3cf90c40fc0fb734301ae770f036163ead0c518b823a32e362ec90d5127"
+source_sha256 = "sha256:daaf3e74c396d5efaff84aa862ffc9432761759a7fc5ad7af150f6722675374c"
 capabilities = ["document"]
 rationale = "Names an unused generation's installation-owned configuration documents only so retirement can delete them; it never reads, parses or writes their contents."
 

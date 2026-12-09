@@ -77,7 +77,6 @@ fn object(
     };
     let metadata = file.metadata()?;
     if (if directory { !metadata.is_dir() } else { !metadata.is_file() })
-        || metadata.file_attributes() & 0x400 != 0
         || files::file_identity(&file)? != identity
     {
         return Err(invalid("Retirement target changed native identity"));

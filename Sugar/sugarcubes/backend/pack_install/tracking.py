@@ -76,7 +76,7 @@ def read_tracking(folder: Path) -> tuple[EntryName, ...] | None:
 
     record = folder / TRACKING_FILE_NAME
     try:
-        if record.is_symlink() or (record.exists() and not record.is_file()):
+        if record.exists() and not record.is_file():
             raise PackInstallError(
                 PackInstallErrorCode.TRACKING_UNREADABLE,
                 "The ownership record is not a regular file.",

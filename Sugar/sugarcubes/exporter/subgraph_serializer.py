@@ -24,7 +24,9 @@ from .definition_snapshot import is_subgraph_wrapper_type
 from .graph import CubeData, Graph
 
 
-def build_subgraph_index(workflow: Optional[Mapping[str, Any]]) -> Mapping[str, Mapping[str, Any]]:
+def build_subgraph_index(
+    workflow: Optional[Mapping[str, Any]],
+) -> Mapping[str, Mapping[str, Any]]:
     """Skip absent export context before indexing the saved native definitions."""
     if not workflow or not isinstance(workflow, Mapping):
         return {}

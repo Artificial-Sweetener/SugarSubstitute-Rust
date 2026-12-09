@@ -117,9 +117,7 @@ impl StreamingPort {
                     }
                     let classified = classify(&name);
                     let (digest, class) = (classified.digest, classified.class);
-                    let regular = info.FileAttributes
-                        & (FILE_ATTRIBUTE_DIRECTORY.0 | FILE_ATTRIBUTE_REPARSE_POINT.0)
-                        == 0;
+                    let regular = info.FileAttributes & FILE_ATTRIBUTE_DIRECTORY.0 == 0;
                     let mut observed = ObservedEntry {
                         digest,
                         class,

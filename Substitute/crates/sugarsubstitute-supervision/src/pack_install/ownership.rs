@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Decide whether an installed pack folder is a registry install that may be replaced.
 //!
-//! Only a folder that is itself a plain directory, is not a Git checkout and holds a valid
+//! Only a folder that is not a Git checkout and holds a valid
 //! `.tracking` record is owned. Even then, a tracked file whose bytes differ from the
 //! published release of the installed version is a local edit, and the folder is left alone.
 //! Failing closed here is what keeps the user's work safe.
@@ -23,16 +23,12 @@ use std::collections::BTreeMap;
 pub enum NotOwnedReason {
     /// The folder does not exist.
     Missing,
-    /// The folder is a link or junction.
-    LinkedFolder,
     /// The folder is a Git checkout or worktree.
     GitCheckout,
     /// The folder has no `.tracking` or no pack metadata.
     NotRegistryInstall,
     /// The `.tracking` record is invalid.
     InvalidTracking,
-    /// A tracked entry is reached through a link or has an unexpected type.
-    LinkedContent,
     /// A tracked file differs from the published release.
     ChangedFiles,
 }
@@ -42,11 +38,9 @@ impl NotOwnedReason {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Missing => "missing",
-            Self::LinkedFolder => "linked-folder",
             Self::GitCheckout => "git-checkout",
             Self::NotRegistryInstall => "not-registry-install",
             Self::InvalidTracking => "invalid-tracking",
-            Self::LinkedContent => "linked-content",
             Self::ChangedFiles => "changed-files",
         }
     }
@@ -79,8 +73,9 @@ pub(crate) enum PackOwnership {
 pub(crate) fn inspect_pack_folder(folder: &PackTree) -> Result<PackOwnership> {
     let not_owned = |reason| Ok(PackOwnership::NotOwned(reason));
     match folder.root_kind()? {
-        NodeKind::Link => return not_owned(NotOwnedReason::LinkedFolder),
-        NodeKind::Missing | NodeKind::File => return not_owned(NotOwnedReason::Missing),
+        NodeKind::Missing | NodeKind::File | NodeKind::Unusable => {
+            return not_owned(NotOwnedReason::Missing);
+        }
         NodeKind::Directory => {}
     }
     if folder.kind(".git")? != NodeKind::Missing {
@@ -102,13 +97,12 @@ pub(crate) fn inspect_pack_folder(folder: &PackTree) -> Result<PackOwnership> {
     for entry in &entries {
         let kind = folder.kind(entry.path())?;
         let mismatched = match kind {
-            NodeKind::Link => true,
-            NodeKind::Missing => false,
+            NodeKind::Missing | NodeKind::Unusable => false,
             NodeKind::Directory => !entry.is_directory(),
             NodeKind::File => entry.is_directory(),
         };
         if mismatched {
-            return not_owned(NotOwnedReason::LinkedContent);
+            return not_owned(NotOwnedReason::ChangedFiles);
         }
     }
     Ok(PackOwnership::Owned(OwnedPack { entries, identity }))
@@ -119,7 +113,7 @@ pub(crate) fn read_tracking(folder: &PackTree) -> Result<Option<Vec<EntryName>>>
     match folder.kind(TRACKING_FILE_NAME)? {
         NodeKind::Missing => Ok(None),
         NodeKind::File => parse_tracking(&read_tracking_bytes(folder)?).map(Some),
-        NodeKind::Directory | NodeKind::Link => Err(PackInstallError::format(
+        NodeKind::Directory | NodeKind::Unusable => Err(PackInstallError::format(
             ErrorCode::TrackingUnreadable,
             "The ownership record is not a regular file.",
         )),

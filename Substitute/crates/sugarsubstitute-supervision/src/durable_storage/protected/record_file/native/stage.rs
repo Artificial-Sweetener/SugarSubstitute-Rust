@@ -30,7 +30,7 @@ pub(super) fn create<const N: usize>(
             FILE_SHARE_READ,
             Some(&attributes),
             CREATE_NEW,
-            FILE_FLAG_OPEN_REPARSE_POINT,
+            FILE_FLAGS_AND_ATTRIBUTES(0),
             None,
         )
     }
@@ -52,7 +52,7 @@ pub(super) fn reopen<const N: usize>(
             FILE_SHARE_READ,
             None,
             OPEN_EXISTING,
-            FILE_FLAG_OPEN_REPARSE_POINT,
+            FILE_FLAGS_AND_ATTRIBUTES(0),
             None,
         )
     }

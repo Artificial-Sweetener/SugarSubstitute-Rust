@@ -43,8 +43,6 @@ pub struct PackUpdateMessages {
     pub kept_git: &'static str,
     /// Report: files of the installed version were changed and are left alone.
     pub kept_edited: &'static str,
-    /// Report: the folder is a link and is left alone.
-    pub kept_linked: &'static str,
     /// Report: the folder was not installed from the registry and is left alone.
     pub kept_unregistered: &'static str,
     /// Report: SugarCubes' own updater was changing the folder, so nothing was done.
@@ -68,7 +66,7 @@ pub struct PackUpdateMessages {
 
 impl PackUpdateMessages {
     /// Enumerate every owned label for complete registry coverage checks.
-    pub const fn labels(&self) -> [&'static str; 28] {
+    pub const fn labels(&self) -> [&'static str; 27] {
         let s = self.steps;
         [
             self.updating,
@@ -87,7 +85,6 @@ impl PackUpdateMessages {
             self.github_unchecked,
             self.kept_git,
             self.kept_edited,
-            self.kept_linked,
             self.kept_unregistered,
             self.busy,
             s[0],
@@ -122,7 +119,6 @@ pub static EN: PackUpdateMessages = PackUpdateMessages {
     github_unchecked: "Couldn't check GitHub.",
     kept_git: "SugarCubes is a git checkout, so it isn't updated here.",
     kept_edited: "Some SugarCubes files were changed, so it isn't updated here.",
-    kept_linked: "The SugarCubes folder is a link, so it isn't updated here.",
     kept_unregistered: "SugarCubes wasn't installed from the registry, so it isn't updated here.",
     busy: "SugarCubes was updating itself, so it was left as it is.",
     steps: [
@@ -157,7 +153,6 @@ pub static ZH_HANS: PackUpdateMessages = PackUpdateMessages {
     github_unchecked: "无法检查 GitHub。",
     kept_git: "SugarCubes 是 git 签出，因此不在此处更新。",
     kept_edited: "部分 SugarCubes 文件已被修改，因此不在此处更新。",
-    kept_linked: "SugarCubes 文件夹是一个链接，因此不在此处更新。",
     kept_unregistered: "SugarCubes 不是从 Registry 安装的，因此不在此处更新。",
     busy: "SugarCubes 正在自行更新，因此保持原样。",
     steps: [
@@ -192,7 +187,6 @@ pub static JA: PackUpdateMessages = PackUpdateMessages {
     github_unchecked: "GitHub を確認できませんでした。",
     kept_git: "SugarCubes は git のチェックアウトなので、ここでは更新しません。",
     kept_edited: "SugarCubes の一部のファイルが変更されているので、ここでは更新しません。",
-    kept_linked: "SugarCubes のフォルダーはリンクなので、ここでは更新しません。",
     kept_unregistered: "SugarCubes は Registry からインストールされていないので、ここでは更新しません。",
     busy: "SugarCubes が自身を更新中だったため、そのままにしました。",
     steps: [
@@ -227,7 +221,6 @@ pub static KO: PackUpdateMessages = PackUpdateMessages {
     github_unchecked: "GitHub를 확인할 수 없습니다.",
     kept_git: "SugarCubes가 git 체크아웃이므로 여기서 업데이트하지 않습니다.",
     kept_edited: "일부 SugarCubes 파일이 변경되어 여기서 업데이트하지 않습니다.",
-    kept_linked: "SugarCubes 폴더가 링크이므로 여기서 업데이트하지 않습니다.",
     kept_unregistered: "SugarCubes가 Registry에서 설치되지 않았으므로 여기서 업데이트하지 않습니다.",
     busy: "SugarCubes가 스스로 업데이트하는 중이어서 그대로 두었습니다.",
     steps: [
@@ -262,7 +255,6 @@ pub static ES: PackUpdateMessages = PackUpdateMessages {
     github_unchecked: "No se pudo comprobar GitHub.",
     kept_git: "SugarCubes es una copia de git, así que no se actualiza aquí.",
     kept_edited: "Se cambiaron algunos archivos de SugarCubes, así que no se actualiza aquí.",
-    kept_linked: "La carpeta de SugarCubes es un enlace, así que no se actualiza aquí.",
     kept_unregistered: "SugarCubes no se instaló desde el Registry, así que no se actualiza aquí.",
     busy: "SugarCubes se estaba actualizando, así que se dejó como estaba.",
     steps: [

@@ -66,7 +66,7 @@ class ModelArtifactDestination:
 
     def reuse(self, path: Path) -> str:
         """Commit an already verified file only inside the reviewed destination folder."""
-        if path.parent != self.folder or path.is_symlink():
+        if path.parent != self.folder:
             raise ValueError("Invalid installed model destination.")
         self._target = path
         self.validate()
@@ -138,16 +138,12 @@ class ModelArtifactDestination:
         return str(self._target.relative_to(self._root))
 
     def validate(self) -> None:
-        """Reject linked directory escapes before reserving, writing, reusing or publishing."""
-        if not self._target.resolve().is_relative_to(self._root):
+        """Reject a target named outside the root before reserving, writing or publishing.
+
+        A linked folder below the root is the folder it leads to.
+        """
+        if not Path(os.path.normpath(self._target)).is_relative_to(self._root):
             raise ValueError("The model download target escaped its approved root.")
-        parent = self._target.parent
-        while parent != self._root:
-            if parent.is_symlink() or parent.is_junction():
-                raise ValueError(
-                    "The model download target contains a linked directory."
-                )
-            parent = parent.parent
 
     def release(self) -> None:
         """Remove only a lease whose bounded marker still belongs to this transaction."""
@@ -157,7 +153,7 @@ class ModelArtifactDestination:
 
     def _owns_marker(self) -> bool:
         """Require exact token bytes rather than trusting a path another writer can replace."""
-        if self._marker is None or self._marker.is_symlink():
+        if self._marker is None:
             return False
         try:
             with self._marker.open("rb") as stream:

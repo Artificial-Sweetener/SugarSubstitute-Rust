@@ -18,7 +18,6 @@ pub(crate) fn resolve(resolution: &mut Resolution, sid: &[u8]) -> Result<(), Cla
     let root = open_retained(
         resolution.configuration.root(),
         true,
-        false,
         budget.clone(),
         &mut handles,
         &mut phase,
@@ -38,7 +37,6 @@ pub(crate) fn resolve(resolution: &mut Resolution, sid: &[u8]) -> Result<(), Cla
     )?;
     let interpreter = open_retained(
         resolution.configuration.interpreter(),
-        false,
         false,
         budget.clone(),
         &mut handles,

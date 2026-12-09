@@ -23,13 +23,12 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
-import os
 import sys
 from pathlib import Path
 
-# The unresolved path keeps a linked pack folder visible to the updater.
-_installed_folder = Path(os.path.abspath(__file__)).parent
+# A pack folder that is a link is the folder it leads to: the update lands where it lives.
 _extension = Path(__file__).resolve().parent
+_installed_folder = _extension
 _PACK_INSTALL_MODULE = "_sugarcubes_startup_pack_install"
 
 

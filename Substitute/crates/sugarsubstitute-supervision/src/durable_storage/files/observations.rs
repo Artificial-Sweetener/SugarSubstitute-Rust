@@ -16,6 +16,11 @@ pub(crate) fn inspect(path: impl AsRef<Path>, context: &JobContext) -> io::Resul
     effect(context, || std::fs::symlink_metadata(path.as_ref()))
 }
 
+/// Observe what the name leads to, through any link, under original controls.
+pub(crate) fn observe(path: impl AsRef<Path>, context: &JobContext) -> io::Result<Metadata> {
+    effect(context, || std::fs::metadata(path.as_ref()))
+}
+
 /// Resolve an existing name using the platform's canonical spelling and original controls.
 /// Resolution follows links as before; callers retain their own pins and security validation.
 /// A returned path is an observation and cannot substitute for an identity-bound native handle.

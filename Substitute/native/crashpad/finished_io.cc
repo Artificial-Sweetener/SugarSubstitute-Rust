@@ -60,7 +60,7 @@ DWORD Protection(HANDLE file, HANDLE parent, ParseControl& current) noexcept {
   error = restricted_acl(anchor.data());
   if (error) return error;
   // Inherited file ACEs retain only the account/SYSTEM rights from the pinned
-  // protected parent. No untrusted grant or reparse traversal is accepted.
+  // protected parent. No untrusted grant is accepted.
   PACL sacl = nullptr;
   if (!GetSecurityDescriptorSacl(actual.data(), &present, &sacl, &ignored)) return Last();
   // Windows MIC assigns medium/no-write-up to an unlabeled object. Pinned
@@ -96,12 +96,12 @@ class WindowsApi final : public FileApi {
     for (size_t i = 0; i < count; ++i)
       if (leaf[i] == L'/' || leaf[i] == L'\\' || leaf[i] == L':') return ERROR_INVALID_PARAMETER;
     // An empty relative NT name reopens this exact directory with a fresh
-    // enumeration cursor. A literal dot is invalid with OBJ_DONT_REPARSE.
+    // enumeration cursor.
     const bool self = mode == OpenMode::Directory && count == 1 && leaf[0] == L'.';
     const auto name_bytes = static_cast<USHORT>((self ? 0 : count) * 2);
     UNICODE_STRING name{name_bytes, name_bytes, const_cast<PWSTR>(leaf)};
     OBJECT_ATTRIBUTES attributes{};
-    InitializeObjectAttributes(&attributes, &name, OBJ_CASE_INSENSITIVE | 0x1000, parent, nullptr);
+    InitializeObjectAttributes(&attributes, &name, OBJ_CASE_INSENSITIVE, parent, nullptr);
     std::array<uint32_t, 2048> descriptor{};
     if (mode == OpenMode::CreateStage) {
       DWORD error = 0;
@@ -117,12 +117,12 @@ class WindowsApi final : public FileApi {
     ULONG share = FILE_SHARE_READ;
     if (mode == OpenMode::Metadata || directory) share |= FILE_SHARE_WRITE;
     IO_STATUS_BLOCK io{};
-    // Synchronous relative FILE_OPEN/FILE_CREATE: no ambient path, no follows.
+    // Synchronous relative FILE_OPEN/FILE_CREATE: no ambient path.
     const auto before = control.Check();
     if (before.interruption != Interruption::None) return before.cause;
     return Native(NtCreateFile(&output, access, &attributes, &io, nullptr,
         FILE_ATTRIBUTE_NORMAL, share, mode == OpenMode::CreateStage ? 2 : 1,
-        0x20 | 0x200000 | (directory ? 1 : 0x40), nullptr, 0));
+        0x20 | (directory ? 1 : 0x40), nullptr, 0));
   }
   DWORD Inspect(HANDLE file, HANDLE parent, FileInfo& output, ParseControl& control) noexcept override {
     FILE_ATTRIBUTE_TAG_INFO tag{}; FILE_ID_INFO identity{}; LARGE_INTEGER size{};
@@ -132,7 +132,6 @@ class WindowsApi final : public FileApi {
     current = control.Check();
     if (current.interruption != Interruption::None) return current.cause;
     if (!GetFileInformationByHandleEx(file, FileIdInfo, &identity, sizeof(identity))) return Last();
-    if (tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) return ERROR_REPARSE_TAG_INVALID;
     output.directory = !!(tag.FileAttributes & FILE_ATTRIBUTE_DIRECTORY);
     if (!output.directory) {
       current = control.Check();
@@ -224,7 +223,6 @@ class WindowsApi final : public FileApi {
           if (size > UINT64_MAX - bytes) return ERROR_ARITHMETIC_OVERFLOW;
           bytes += size;
         }
-        if (info->FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) return ERROR_REPARSE_TAG_INVALID;
       }
       const auto next = info->NextEntryOffset;
       if (!next) return 0;

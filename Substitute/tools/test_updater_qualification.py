@@ -189,12 +189,6 @@ class PublicationBoundaries(unittest.TestCase):
         self.assertEqual(set(first), {generation.name})
         self.assertEqual(unrelated.read_bytes(), b'unknown bytes')
         self.assertEqual((legacy / 'authored').read_bytes(), b'preserve')
-        with patch.object(Path, 'is_junction', lambda path: path == generation):
-            with self.assertRaisesRegex(ValueError, 'redirected'):
-                payload_generations(root)
-        with patch.object(Path, 'is_junction', lambda path: path == root.parent):
-            with self.assertRaisesRegex(ValueError, 'redirected'):
-                payload_generations(root)
         actual_stat = Path.stat
 
         def absent_identity(path, **options):
@@ -231,11 +225,6 @@ class PublicationBoundaries(unittest.TestCase):
     def test_evidence_cannot_replace_installation_workspace_contents(self):
         with self.assertRaisesRegex(ValueError, 'Evidence must remain outside'):
             validate_paths(self.work, self.root, self.setup, self.root / 'evidence')
-
-    def test_redirected_ancestor_is_rejected_before_resolving_mutation_targets(self):
-        with patch.object(Path, 'is_junction', lambda path: path == self.work):
-            with self.assertRaisesRegex(ValueError, 'redirected storage'):
-                validate_paths(self.work, self.root, self.setup, self.output)
 
     def test_relative_paths_and_absent_setup_are_rejected(self):
         with self.assertRaisesRegex(ValueError, 'absolute'):

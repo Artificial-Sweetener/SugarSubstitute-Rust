@@ -10,7 +10,7 @@ script_manifests = ["installer/package.json"]
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/protection/runtime_storage/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:75e02017ce628aa0b4d6777669eb90ef4540219de8edd8ddb291715992acbf58"
+source_sha256 = "sha256:c829c5839011434e120b555551aa5e66abb318735d37c629a14475183784ca59"
 disposition = "fixture"
 rationale = "Append an isolated operational record before native namespace discovery to qualify protected user-directory creation, unchanged namespace identity and preserved history. Runtime routing and storage remain with the existing diagnostic owner."
 
@@ -45,7 +45,7 @@ rationale = "An isolated formatter captures one fatal event to prove its cause c
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/diagnostic_storage/operational.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:a6e0bf68111fb80e52a3767d880cb55baa437a723119724d95181617474dccbb"
+source_sha256 = "sha256:a201a3c8a7c28fb83e984c8fbdec5ba58ad876f0b99cccdda07a67ffe0898265"
 disposition = "storage"
 rationale = "Bounded operational pages and export through shared protected durable storage, separate from preserved incident records. Under exclusive writer custody it retires only verified page stages abandoned by interrupted writers."
 
@@ -261,7 +261,7 @@ rationale = "7-Zip stderr is captured, bounded and carried only as the cause of 
 [[records]]
 path = "installer/worker/provision.ts"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:9eb3a37a13ed5bb7f0695ada6aa1dac52eccf22157c9e4264f0a14d0fe76ae1e"
+source_sha256 = "sha256:165ccbe467e95e5b9f43698d4cd04dd30278f41d593599190b9ae24d94a4a084"
 disposition = "capture"
 rationale = "Provisioning subprocess output feeds bounded worker presentation; authored observations use the supported diagnostic lane."
 
@@ -315,9 +315,16 @@ disposition = "developer"
 rationale = "Release-CI signing tool output: the files it wrote and what the application's verifier accepted, read by the update repository workflow; never part of the runtime route."
 
 [[records]]
+path = "tools/xtask/src/installer.rs"
+owner = "sugarsubstitute-xtask"
+source_sha256 = "sha256:892c046ff66e2537b00d3d3c20bf48dd3d173d67e6fb7af7fc41eb56b024b38d"
+disposition = "developer"
+rationale = "Repository build or verification diagnostics remain developer output and never participate in the runtime route."
+
+[[records]]
 path = "tools/xtask/src/main.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:6bfd611654e72df53283305b9e659bf10be9d76bc47c9354508f386c9ffa4a28"
+source_sha256 = "sha256:d7f5576c020e53000c3df1dbe9d00cb625c72b4a432bf92265094f2b1719880d"
 disposition = "developer"
 rationale = "Repository build or verification diagnostics remain developer output and never participate in the runtime route."
 
@@ -366,7 +373,7 @@ rationale = "Repository build or verification diagnostics remain developer outpu
 [[records]]
 path = "installer/release/updater-package.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:f8a22577a99277d45771fb0d8f7e7211154e65c07c9ecfa5166d418fec88c420"
+source_sha256 = "sha256:7d5bbaee008d91b81e6884f92d71300bf1148f955be71c74d92fb17bef85fad7"
 disposition = "developer"
 rationale = "Repository build or verification diagnostics remain developer output and never participate in the runtime route."
 
@@ -380,7 +387,7 @@ rationale = "Repository build or verification diagnostics remain developer outpu
 [[records]]
 path = "crates/sugarsubstitute-contracts/src/windows_long_paths.rs"
 owner = "sugarsubstitute-contracts"
-source_sha256 = "sha256:90a3339ba4156d7fec890d16dc15624d4f03b3da6f5e70cda74d08b5e96e39a6"
+source_sha256 = "sha256:8d35fb973ffed99d9b3e718fc95705f86027637b428c92460b0afe4c9ba8f279"
 disposition = "capture"
 rationale = "Child-process path spelling recognizes DOS console-device names as components only the extended namespace can name; it does not open them."
 
@@ -562,7 +569,7 @@ rationale = "Isolated behavioral or native qualification captures test output to
 [[records]]
 path = "native/crashpad/finished_report_tests.cc"
 owner = "sugarsubstitute-crash"
-source_sha256 = "sha256:58c8d28270fe00f8f2702a50a88f4836ed00257d9b5ff976d6a46924b0ed75bb"
+source_sha256 = "sha256:02ecf9c9bdd4c1da2fa26b8a8f9fcb3c95b56b92a6382ac6d42b452c9838d1ef"
 disposition = "fixture"
 rationale = "Isolated behavioral or native qualification captures test output to assert the owning boundary; runtime construction is unchanged."
 
@@ -604,7 +611,7 @@ rationale = "Isolated behavioral or native qualification captures test output to
 [[records]]
 path = "crates/sugarsubstitute-comfy/src/launch/test_managed.py"
 owner = "sugarsubstitute-comfy"
-source_sha256 = "sha256:6ed82e9117f33698a341ead2ddf17b5df7f843d78ff8ebbeb88b90194d8ea20f"
+source_sha256 = "sha256:dc546b1ed8e4bd696fcbb71adaca5e2ededda3a712a1031dca2e47ba0e5641ab"
 disposition = "fixture"
 rationale = "The managed-launch test child prints readiness and cleanup markers into captured pipes so the harness can prove owned process termination."
 
@@ -758,7 +765,7 @@ rationale = "The build-manifest tool prints completion after validating matched 
 [[records]]
 path = "tools/local_k1/derive_build.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:e381e29d7d381796eb006cc394e400e046906153beb1606dfab2573a05a8baa9"
+source_sha256 = "sha256:a6a26fc373d241af2a2dc3dc8fd4b96bcb29fa70dccd741f6908483bc435ce29"
 disposition = "developer"
 rationale = "Build identity derivation captures Git metadata and prints the completed public producing-identity artifact."
 
@@ -835,7 +842,7 @@ rationale = "The standalone observer test executable prints its observed test in
 [[records]]
 path = "tools/test_updater_qualification.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:c0f3ff89c728a03396bcc2cde0abd1be02f1ac984684d7e797b64eef2107e665"
+source_sha256 = "sha256:56d9c19acdefb91a1040eba13f44c60fc1185d03757b5c05826ddbfd795c663d"
 disposition = "developer"
 rationale = "Updater harness tests model actual console visibility and assert failure evidence is read before native closure."
 
@@ -856,7 +863,7 @@ rationale = "Updater native qualification reads the actual failed application's 
 [[records]]
 path = "tools/updater_publication_qualification.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:78b0c845751d798447be46541ff80e32b68e6c740a147850ff88ce4957293123"
+source_sha256 = "sha256:ac2cab97b02fef24f50bdb45bebfcb60f78547d66f6538075211bbcdaab68de8"
 disposition = "developer"
 rationale = "Publication qualification captures each owned phase's stdout and stderr to explicit case artifacts and prints its checked recovery report."
 

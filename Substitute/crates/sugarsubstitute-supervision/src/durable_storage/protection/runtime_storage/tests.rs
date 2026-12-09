@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Exercise installation-local account runtime storage and protected namespace custody.
-/// A real directory junction cannot enroll an account namespace or alter its authored target.
+/// A junction is the folder it leads to: that folder is held to the account protection and
+/// an unprotected one is left as it was.
 #[test]
-fn account_namespace_rejects_an_actual_junction_before_creating_children()
+fn account_namespace_holds_a_junction_to_the_protection_of_the_folder_it_leads_to()
 -> crate::setup_storage::test_worker::TestResult {
     use super::account::namespace_directory::{Namespace, resolve};
     use std::os::windows::fs::MetadataExt;
@@ -32,8 +33,10 @@ fn account_namespace_rejects_an_actual_junction_before_creating_children()
                 &mut owner.handles,
             )
             .err()
-            .ok_or_else(|| std::io::Error::other("Account namespace accepted a junction"))?;
-            assert_eq!(cause.operation(), "path_object_type");
+            .ok_or_else(|| {
+                std::io::Error::other("Account namespace accepted unprotected storage")
+            })?;
+            assert_eq!(cause.operation(), "foreign_storage_security");
             assert_eq!(std::fs::read(target.join("preserve"))?, b"authored");
             assert_eq!(std::fs::read_dir(&target)?.count(), 1);
             Ok(())

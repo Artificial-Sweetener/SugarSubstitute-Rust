@@ -3,9 +3,10 @@
 //! Walk an owned directory tree through pinned ancestry and delete only exact native objects.
 //!
 //! The walker bounds traversal, validates every relative name and keeps each ancestor pinned
-//! while its children are visited. It never follows a reparse point: descending always opens
-//! the child through [`Directory::child`], which refuses links and junctions. Owners decide
-//! what each entry means; the walker grants no deletion authority of its own.
+//! while its children are visited. A junction or symbolic link below the root is a name for
+//! content that lives elsewhere: a walk that deletes removes that name and leaves the content
+//! it leads to. Owners decide what each entry means; the walker grants no deletion authority
+//! of its own.
 use super::{
     check,
     files::{self, Directory},
@@ -13,9 +14,6 @@ use super::{
 };
 use std::{collections::BTreeSet, io, path::Path};
 use sugarsubstitute_contracts::execution::JobContext;
-
-/// Native attribute bit of a link, junction or other reparse point.
-pub(crate) const REPARSE_POINT: u32 = 0x400;
 
 /// Traversal bounds an owner applies to one walk.
 #[derive(Clone, Copy)]
@@ -28,7 +26,7 @@ pub(crate) struct Limits {
 
 /// What the walker does with one entry after its owner classified it.
 pub(crate) enum Step {
-    /// Visit the entry's children; only valid for a directory that is not a reparse point.
+    /// Visit the entry's children; only valid for a directory that is not a link.
     Descend,
     /// Leave the entry and everything below it untouched.
     Skip,
@@ -157,11 +155,11 @@ impl Visit for OwnedDirectories<'_> {
         relative: &str,
         _context: &JobContext,
     ) -> io::Result<Step> {
-        let metadata = entry.current_metadata()?;
-        if !metadata.is_dir()
-            || std::os::windows::fs::MetadataExt::file_attributes(&metadata) & REPARSE_POINT != 0
-            || !owns_directory(self.allowed, relative)
-        {
+        if files::is_link(&entry.path())? {
+            files::remove_link(&entry.path())?;
+            return Ok(Step::Skip);
+        }
+        if !entry.current_metadata()?.is_dir() || !owns_directory(self.allowed, relative) {
             return Err(invalid("Directory retirement found changed content"));
         }
         Ok(Step::Descend)
@@ -181,7 +179,7 @@ impl Visit for OwnedDirectories<'_> {
 /// Delete one prevalidated file while its exact parent remains pinned against replacement.
 /// An absent file is already retired.
 /// # Errors
-/// Preserves native, cancellation and deadline causes; refuses links and changed objects.
+/// Preserves native, cancellation and deadline causes; refuses changed objects.
 pub(crate) fn remove_file(path: &Path, context: &JobContext) -> io::Result<()> {
     check(context)?;
     let parent = Directory::parent_of(path)?;
@@ -190,6 +188,9 @@ pub(crate) fn remove_file(path: &Path, context: &JobContext) -> io::Result<()> {
         .file_name()
         .and_then(|value| value.to_str())
         .ok_or_else(|| invalid("Deletion leaf absent"))?;
+    if parent.links_elsewhere(leaf)? {
+        return files::remove_link(&parent.path().join(leaf));
+    }
     let file = match parent.read(leaf) {
         Ok(file) => file,
         Err(cause) if cause.kind() == io::ErrorKind::NotFound => return Ok(()),
@@ -208,19 +209,19 @@ pub(crate) fn remove_file(path: &Path, context: &JobContext) -> io::Result<()> {
 pub(crate) fn remove_directory(path: &Path, context: &JobContext) -> io::Result<()> {
     check(context)?;
     let parent = Directory::parent_of(path)?;
-
-    let child = match Directory::open(path, false) {
+    let leaf = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| invalid("Deletion directory leaf absent"))?;
+    if parent.links_elsewhere(leaf)? {
+        return files::remove_link(&parent.path().join(leaf));
+    }
+    let child = match Directory::open(&parent.path().join(leaf), false) {
         Ok(child) => child,
         Err(cause) if cause.kind() == io::ErrorKind::NotFound => return Ok(()),
         Err(cause) => return Err(cause),
     };
     let identity = child.identity()?;
     drop(child);
-    retirement::directory(
-        &parent,
-        path.file_name()
-            .and_then(|name| name.to_str())
-            .ok_or_else(|| invalid("Deletion directory leaf absent"))?,
-        identity,
-    )
+    retirement::directory(&parent, leaf, identity)
 }

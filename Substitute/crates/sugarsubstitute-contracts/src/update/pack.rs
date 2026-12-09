@@ -206,7 +206,6 @@ impl PackUpdateReport {
                 match self.reason.as_deref() {
                     Some("git-checkout") => words.kept_git,
                     Some("changed-files") => words.kept_edited,
-                    Some("linked-folder" | "linked-content") => words.kept_linked,
                     _ => words.kept_unregistered,
                 }
                 .to_owned(),
