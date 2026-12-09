@@ -41,6 +41,26 @@ def prepare_shutdown_input():
     return descriptor
 
 
+def keep_listening_after_client_resets():
+    """Windows asyncio stops listening when a pending accept's client resets."""
+    if os.name != "nt":
+        return
+    from asyncio import ensure_future, windows_events
+
+    accept = windows_events.IocpProactor.accept
+
+    async def retried(*call):
+        while True:
+            try:
+                return await accept(*call)
+            except OSError as error:
+                # ERROR_NETNAME_DELETED: the client reset before its accept completed.
+                if error.winerror != 64:
+                    raise
+
+    windows_events.IocpProactor.accept = lambda *call: ensure_future(retried(*call))
+
+
 shutdown_input = prepare_shutdown_input()
 
 
@@ -65,4 +85,5 @@ def observe_desktop():
 # ends on desktop shutdown; daemon teardown also permits ComfyUI to exit first.
 threading.Thread(target=observe_desktop, name="SugarSubstitute shutdown", daemon=True).start()
 try:
+    keep_listening_after_client_resets()
     prepare_custom_nodes()

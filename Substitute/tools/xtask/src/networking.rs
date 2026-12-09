@@ -267,6 +267,7 @@ fn fixture_source(path: &str) -> bool {
                 | "tools/test_updater_feed_fixture.py"
                 | "tools/updater_qualification.py"
                 | "installer/worker-graph.test.mjs"
+                | "crates/sugarsubstitute-comfy/src/launch/test_managed.py"
         )
         || path.starts_with("installer/qualify-")
 }

@@ -88,6 +88,72 @@ class ManagedShutdownTests(unittest.TestCase):
                 child.communicate(timeout=10)
 
 
+COMFY_STUBS = {
+    "comfy/__init__.py": "",
+    "comfy/options.py": "def enable_args_parsing(): pass\n",
+    "folder_paths.py": "def add_model_folder_path(kind, path): pass\n",
+}
+RESETTING_CLIENTS = """
+import asyncio, socket, struct, threading, time
+
+def reset_while_accepting(port, until):
+    while time.monotonic() < until:
+        client = socket.socket()
+        client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh", 1, 0))
+        try:
+            client.connect(("127.0.0.1", port))
+        except OSError:
+            pass
+        client.close()
+
+async def serve():
+    failures = []
+    loop = asyncio.get_running_loop()
+    loop.set_exception_handler(lambda loop, context: failures.append(context["message"]))
+    server = await asyncio.start_server(lambda reader, writer: writer.close(), "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    until = time.monotonic() + 4
+    clients = [threading.Thread(target=reset_while_accepting, args=(port, until)) for _ in range(8)]
+    for client in clients:
+        client.start()
+    await asyncio.to_thread(lambda: [client.join() for client in clients])
+    reader, writer = await asyncio.open_connection("127.0.0.1", port)
+    writer.close()
+    print("serving:" + str("Accept failed on a socket" not in failures), flush=True)
+
+asyncio.run(serve())
+"""
+
+
+@unittest.skipUnless(os.name == "nt", "the proactor accept loop is the Windows event loop")
+class ClientResetTests(unittest.TestCase):
+    def test_listener_serves_after_clients_reset_while_accepting(self):
+        with tempfile.TemporaryDirectory(prefix="sugar-managed-resets-") as directory:
+            root = Path(directory)
+            (root / "comfy").mkdir()
+            for name, text in COMFY_STUBS.items():
+                (root / name).write_text(text, encoding="utf-8")
+            script = root / "main.py"
+            script.write_text(RESETTING_CLIENTS, encoding="utf-8")
+            child = subprocess.Popen(
+                [sys.executable, "-u", "-c", bootstrap(False), str(script)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+            overdue = threading.Timer(60, child.kill)
+            overdue.start()
+            try:
+                # The open shutdown pipe keeps the backend running until it reports.
+                self.assertEqual(child.stdout.readline().strip(), "serving:True")
+                _, error = child.communicate(timeout=10)
+                self.assertEqual(child.returncode, 0, error)
+            finally:
+                overdue.cancel()
+                if child.poll() is None:
+                    child.kill()
+                child.communicate(timeout=10)
+
+
 class OwnedModelSelectionTests(unittest.TestCase):
     def invoke(self, mode, owned=True):
         with tempfile.TemporaryDirectory(prefix="sugar-owned-model-selection-") as directory:

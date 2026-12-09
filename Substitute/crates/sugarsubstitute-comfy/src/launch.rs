@@ -8,22 +8,16 @@ use std::{error::Error, fmt, path::Path};
 use sugarsubstitute_contracts::configuration::{
     BackendDataDisposition, ConfigurationError, LaunchConfiguration,
 };
+mod bootstrap;
 mod options;
 mod storage;
+use bootstrap::{EXTERNAL as EXTERNAL_BOOTSTRAP, OWNED as OWNED_BOOTSTRAP};
 pub use storage::{ExplicitStorageDirectories, StorageDirectory, explicit_storage_directories};
 
 /// Fixed Python and ComfyUI argument count added to managed requests.
 pub const MANAGED_PREFIX_ARGUMENTS: usize = 9;
 /// Maximum fixed prefix, including the owned-data public API's separately passed directory.
 pub const MAX_MANAGED_PREFIX_ARGUMENTS: usize = 10;
-const EXTERNAL_BOOTSTRAP: &str =
-    concat!(include_str!("launch/managed_start.py"), include_str!("launch/managed_finish.py"));
-const OWNED_BOOTSTRAP: &str = concat!(
-    include_str!("launch/managed_owned.py"),
-    include_str!("launch/managed_start.py"),
-    "    validate_owned_model_selection()\n",
-    include_str!("launch/managed_finish.py")
-);
 /// Maximum embedded adapter bytes retained by a complete effective command.
 pub const MANAGED_BOOTSTRAP_BYTES: usize = OWNED_BOOTSTRAP.len();
 
