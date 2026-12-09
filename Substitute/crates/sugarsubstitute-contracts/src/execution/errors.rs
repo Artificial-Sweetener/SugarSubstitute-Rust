@@ -161,6 +161,18 @@ pub enum AdmissionError {
     Unexpected(ExecutionError),
 }
 
+impl AdmissionError {
+    /// Whether admission refused the work only because execution capacity is in use now. The
+    /// refused work fits once other work returns its capacity, so its owner keeps its state and
+    /// submits again when woken; nothing about the work itself failed.
+    #[must_use]
+    pub const fn awaits_capacity(&self) -> bool {
+        matches!(
+            self,
+            Self::MemorySaturated { .. } | Self::QueueSaturated { .. } | Self::CompletionSaturated
+        )
+    }
+}
 impl fmt::Debug for AdmissionError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -376,6 +388,21 @@ mod tests {
         assert_eq!(error.to_string(), "Native capture target custody is already reserved");
         assert!(error.source().is_none());
         Ok(())
+    }
+
+    #[test]
+    fn only_capacity_in_use_now_is_worth_waiting_for() {
+        assert!(
+            AdmissionError::MemorySaturated { requested_bytes: 2, available_bytes: 1 }
+                .awaits_capacity()
+        );
+        assert!(AdmissionError::CompletionSaturated.awaits_capacity());
+        assert!(
+            !AdmissionError::ExceedsCapacity { requested_bytes: 2, limit_bytes: 1 }
+                .awaits_capacity()
+        );
+        assert!(!AdmissionError::ShuttingDown.awaits_capacity());
+        assert!(!AdmissionError::DeadlineRequired.awaits_capacity());
     }
 
     #[test]

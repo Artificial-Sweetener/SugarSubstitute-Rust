@@ -62,6 +62,8 @@ pub(super) struct FrontendRefresh {
     until: Moment,
     source: InstalledFrontendOwner,
     inspecting: bool,
+    /// Admission refused the inspection for capacity in use; a wake submits it again.
+    awaiting_inspection: bool,
     source_failure: Option<FrontendSourceError>,
     cancelled_reply: bool,
     source_lease: Option<InstalledFrontendLease>,
@@ -83,7 +85,7 @@ impl FrontendRefresh {
             Some(shutdown.settle_until)
         } else if self.published {
             None
-        } else if self.inspecting {
+        } else if self.inspecting || self.awaiting_inspection {
             Some(self.until)
         } else {
             self.campaign.next_deadline()
@@ -91,6 +93,9 @@ impl FrontendRefresh {
     }
     pub(super) fn close(&mut self, shutdown: ShutdownBudget) {
         let first = *self.shutdown.get_or_insert(shutdown);
+        if std::mem::take(&mut self.awaiting_inspection) {
+            self.source_close.nothing_retained();
+        }
         self.source.request_cancel();
         self.campaign.cancel(first);
         self.proof = None;
@@ -106,6 +111,47 @@ impl FrontendRefresh {
         let proof = self.proof.as_ref().ok_or(ParentError::WrongPhase)?;
         proof.validate_current()?;
         Ok(proof)
+    }
+    /// Whether the source inspection still waits for execution capacity. Any other refusal
+    /// fails the refresh.
+    fn inspection_awaits_capacity(
+        admitted: std::result::Result<
+            sugarsubstitute_contracts::execution::JobId,
+            sugarsubstitute_contracts::execution::AdmissionError,
+        >,
+    ) -> Result<bool> {
+        match admitted {
+            Ok(_) => Ok(false),
+            Err(cause) if cause.awaits_capacity() => {
+                tracing::info!(
+                    operation = "frontend_refresh_capacity",
+                    cause = %cause,
+                    "Frontend refresh waits for execution capacity"
+                );
+                Ok(true)
+            }
+            Err(cause) => Err(cause.into()),
+        }
+    }
+    /// Keep the refresh waiting when a probe phase was refused only for capacity in use.
+    fn probe_admitted(
+        admitted: std::result::Result<
+            sugarsubstitute_contracts::execution::JobId,
+            sugarsubstitute_comfy::readiness_campaign::CampaignError,
+        >,
+    ) -> Result<()> {
+        match admitted {
+            Ok(_) => Ok(()),
+            Err(cause) if cause.awaits_capacity() => {
+                tracing::info!(
+                    operation = "frontend_refresh_capacity",
+                    cause = %cause,
+                    "Frontend refresh waits for execution capacity"
+                );
+                Ok(())
+            }
+            Err(cause) => Err(cause.into()),
+        }
     }
     fn spec(resources: &BackendResources<'_>, bytes: u64, until: Moment) -> Result<JobSpec> {
         Ok(JobSpec {
@@ -169,6 +215,13 @@ impl FrontendRefresh {
         resources: &mut ParentResources<'_, '_>,
     ) -> Result<bool> {
         let now = resources.execution.client.now()?;
+        if self.awaiting_inspection {
+            let spec = Self::spec(resources.execution, FRONTEND_SOURCE_BYTES, self.until)?;
+            self.awaiting_inspection = Self::inspection_awaits_capacity(
+                self.source.submit_inspection(resources.execution.client, resources.finite, spec),
+            )?;
+            self.inspecting = !self.awaiting_inspection;
+        }
         if self.inspecting {
             match self.source.take_inspection() {
                 Ok(Some(source)) => {
@@ -213,7 +266,7 @@ impl FrontendRefresh {
         if self.published {
             return Ok(false);
         }
-        if self.inspecting && now >= self.until {
+        if (self.inspecting || self.awaiting_inspection) && now >= self.until {
             return Err(ParentError::WrongPhase.into());
         }
         if step == CampaignStep::Ready {
@@ -238,11 +291,11 @@ impl FrontendRefresh {
                 READINESS_TRANSPORT_BYTES,
                 self.campaign.probe_until(now)?,
             )?;
-            self.campaign.submit_continuation(
+            Self::probe_admitted(self.campaign.submit_continuation(
                 resources.execution.client,
                 resources.finite,
                 spec,
-            )?;
+            ))?;
         } else if let Some(source) = &self.source_lease
             && self.campaign.needs_input(now)?
         {
@@ -256,12 +309,12 @@ impl FrontendRefresh {
                 READINESS_TRANSPORT_BYTES,
                 self.campaign.probe_until(now)?,
             )?;
-            self.campaign.submit_attempt(
+            Self::probe_admitted(self.campaign.submit_attempt(
                 resources.execution.client,
                 resources.finite,
                 spec,
                 input,
-            )?;
+            ))?;
         }
         Ok(false)
     }
@@ -315,7 +368,9 @@ impl ParentLifecycle {
         let campaign = ReadinessCampaign::new(target, budget)?;
         let spec = FrontendRefresh::spec(resources.execution, FRONTEND_SOURCE_BYTES, until)?;
         let mut source = source;
-        source.submit_inspection(resources.execution.client, resources.finite, spec)?;
+        let awaiting_inspection = FrontendRefresh::inspection_awaits_capacity(
+            source.submit_inspection(resources.execution.client, resources.finite, spec),
+        )?;
         self.requests.defer_reply(index)?;
         self.frontend_refresh = Some(FrontendRefresh {
             index,
@@ -323,7 +378,8 @@ impl ParentLifecycle {
             lease,
             until,
             source,
-            inspecting: true,
+            inspecting: !awaiting_inspection,
+            awaiting_inspection,
             source_failure: None,
             cancelled_reply: false,
             source_lease: None,

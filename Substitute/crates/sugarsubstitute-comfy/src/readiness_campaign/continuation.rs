@@ -23,7 +23,8 @@ impl ReadinessCampaign {
     /// # Errors
     /// Rejects unavailable/foreign/cancelled scope, late or excessive deadlines,
     /// and phases too short to progress the retained asset cohort;
-    /// preserves the same owner and closes admission on execution failure.
+    /// preserves the same owner and closes admission on execution failure. An admission that
+    /// only awaits capacity leaves the phase open for the same request.
     pub fn submit_continuation(
         &mut self,
         execution: &ExecutionClient,
@@ -52,10 +53,9 @@ impl ReadinessCampaign {
         }
         let owner =
             self.owner.as_mut().ok_or(CampaignError::Rejected(CampaignRejection::WrongPhase))?;
-        let id = owner.submit_continuation(execution, scope, spec).map_err(|cause| {
-            self.terminal = true;
-            CampaignError::Admission(cause)
-        })?;
+        let admitted = owner.submit_continuation(execution, scope, spec);
+        let id = admitted.map_err(|cause| self.refused_admission(cause))?;
+        self.awaiting_capacity = false;
         self.attempt =
             Some(Attempt { job: id, scope: scope.id(), until: spec.deadline.unwrap_or(until) });
         self.last_now = now;

@@ -141,3 +141,30 @@ fn retiring_a_ready_probe_under_pressure_needs_only_the_close_credit() -> TestRe
     drop(pressure);
     harness.finish()
 }
+
+#[test]
+fn an_attempt_refused_for_memory_in_use_is_admitted_once_the_memory_returns() -> TestResult {
+    let mut harness = Harness::new()?;
+    let pressure = harness.hold_all_but(0)?;
+    let last_bytes = harness.hold(READINESS_CLOSE_BYTES)?;
+
+    let refused = harness
+        .submit(Behavior::Success, None, false, None)
+        .err()
+        .ok_or("A saturated budget admitted the attempt")?;
+    let refused = refused.downcast_ref::<CampaignError>().ok_or("Foreign refusal")?;
+    assert!(matches!(refused, CampaignError::Admission(AdmissionError::MemorySaturated { .. })));
+    assert!(refused.awaits_capacity());
+    assert!(harness.campaign.settled());
+    assert!(harness.campaign.needs_input(harness.now())?);
+    // Nothing is due until the campaign's own cutoff; returned memory wakes the owner.
+    assert_eq!(harness.campaign.next_deadline(), Some(Moment::from_nanos(30_000_000_000)));
+    assert_eq!(harness.campaign.consume(&empty_batch(), harness.now())?, CampaignStep::NeedsInput);
+
+    drop(last_bytes);
+    harness.submit(Behavior::Success, None, false, None)?;
+    assert_eq!(harness.completion()?, CampaignStep::Ready);
+    assert!(harness.campaign.take_readiness().is_some());
+    drop(pressure);
+    harness.finish()
+}

@@ -35,9 +35,20 @@ impl SourceClose {
         spec: JobSpec,
     ) -> Result<()> {
         if self.needs_submission() {
-            self.job = Some(source.submit_close(client, scope, spec)?);
+            match source.submit_close(client, scope, spec) {
+                Ok(job) => self.job = Some(job),
+                // Returned capacity wakes the owner, which submits the close again before the
+                // shutdown deadline.
+                Err(cause) if cause.awaits_capacity() => (),
+                Err(cause) => return Err(cause.into()),
+            }
         }
         Ok(())
+    }
+
+    /// A source whose inspection was never admitted retains nothing to close.
+    pub(super) fn nothing_retained(&mut self) {
+        self.closed = true;
     }
 
     /// Only the original matching successful terminal permits credit release.

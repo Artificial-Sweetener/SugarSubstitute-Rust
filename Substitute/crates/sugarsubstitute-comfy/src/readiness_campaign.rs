@@ -69,6 +69,8 @@ pub struct ReadinessCampaign {
     /// Probes in a row whose connection was refused.
     refused_in_a_row: u32,
     terminal: bool,
+    /// Admission refused the next probe phase for capacity in use; a wake submits it again.
+    awaiting_capacity: bool,
     shutdown: Option<ShutdownBudget>,
     last_now: Moment,
     readiness: Option<VerifiedReadiness>,
@@ -104,6 +106,7 @@ impl ReadinessCampaign {
             retry_index: 0,
             refused_in_a_row: 0,
             terminal: false,
+            awaiting_capacity: false,
             shutdown: None,
             last_now: budget.started(),
             readiness: None,
@@ -125,7 +128,8 @@ impl ReadinessCampaign {
     /// Submit one actual probe with fresh retained source and listener input.
     /// # Errors
     /// Rejects invalid bindings/order/deadlines before effects. Clock/admission
-    /// failures close campaign admission. All original causes are returned intact.
+    /// failures close campaign admission, except an admission that only awaits capacity: the
+    /// campaign then stays open for the same request. All original causes are returned intact.
     pub fn submit_attempt(
         &mut self,
         execution: &ExecutionClient,
@@ -169,10 +173,10 @@ impl ReadinessCampaign {
         if spec.deadline.is_none_or(|at| at <= now || at > until) {
             return Err(CampaignError::Rejected(CampaignRejection::InvalidSpecification));
         }
-        let id = owner.submit_attempt(execution, scope, spec).map_err(|cause| {
-            self.terminal = true;
-            CampaignError::Admission(cause)
-        })?;
+        let id = owner
+            .submit_attempt(execution, scope, spec)
+            .map_err(|cause| self.refused_admission(cause))?;
+        self.awaiting_capacity = false;
         self.execution = Some(scope.owner_id());
         self.owner = Some(owner);
         self.attempt =
@@ -244,11 +248,18 @@ impl ReadinessCampaign {
                     .as_ref()
                     .is_some_and(|owner| owner.continuation_fits(self.last_now, until))
             });
-            if runnable { Some(self.last_now) } else { self.campaign_until() }
+            if runnable && !self.awaiting_capacity {
+                Some(self.last_now)
+            } else {
+                self.campaign_until()
+            }
         } else if self.owner.is_some() && (self.terminal || !self.ready || self.cleanup.is_some()) {
             self.cleanup_until
                 .or_else(|| self.shutdown.map(|budget| budget.settle_until))
                 .or_else(|| self.campaign_until())
+        } else if !self.terminal && !self.ready && self.awaiting_capacity {
+            // Returned capacity wakes the owner; only the campaign's own cutoff bounds the wait.
+            self.campaign_until()
         } else if !self.terminal && !self.ready {
             self.next_input_at.map(|at| self.campaign_until().map_or(at, |until| at.min(until)))
         } else {
@@ -291,9 +302,22 @@ impl ReadinessCampaign {
         }
         Ok(())
     }
+    /// Keep the campaign open when admission only awaits capacity; close it on any other refusal.
+    fn refused_admission(
+        &mut self,
+        cause: sugarsubstitute_contracts::execution::AdmissionError,
+    ) -> CampaignError {
+        if cause.awaits_capacity() {
+            self.awaiting_capacity = true;
+        } else {
+            self.terminal = true;
+        }
+        CampaignError::Admission(cause)
+    }
     /// Request actual pending cancellation while keeping jobs and native outputs owned.
     fn close_admission(&mut self) {
         self.terminal = true;
+        self.awaiting_capacity = false;
         self.retry = false;
         self.next_input_at = None;
         self.readiness = None;

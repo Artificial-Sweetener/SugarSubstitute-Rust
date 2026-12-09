@@ -163,6 +163,10 @@ impl Harness {
             - FRONTEND_SOURCE_BYTES
             - READINESS_TRANSPORT_BYTES
             - remaining;
+        self.hold(held)
+    }
+    /// Hold `held` bytes of the budget until the returned custody is dropped.
+    pub(super) fn hold(&mut self, held: u64) -> TestResult<Box<dyn std::any::Any>> {
         let spec = self.spec_reserving(Moment::from_nanos(60_000_000_000), held)?;
         let mut job = self
             .client
