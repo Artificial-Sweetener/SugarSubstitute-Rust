@@ -210,7 +210,7 @@ impl Shared {
       state.ledger.retiring = true;
     });
   }
-  pub fn arm_creation(&self, waiting: Stage) -> Result<()> {
+  pub fn arm_creation(&self, waiting: Stage) -> Result<ArmedCreation<'_>> {
     let mut state = self.native.borrow_mut();
     if state.ledger.retiring {
       return Err(windows::core::Error::from(E_ABORT).into());
@@ -220,7 +220,7 @@ impl Shared {
     }
     state.ledger.pending = 1;
     state.ledger.stage = waiting;
-    Ok(())
+    Ok(ArmedCreation(self))
   }
   pub fn initialization_effect<T>(&self, effect: impl FnOnce() -> Result<T>) -> Result<T> {
     let state = self.native.borrow();
@@ -232,6 +232,14 @@ impl Shared {
   }
   pub fn optional_interface<T: Interface>(&self, source: &impl Interface) -> Result<Option<T>> {
     self.initialization_effect(|| construction_admission::optional(source.cast::<T>()))
+  }
+}
+
+/// One armed creation call, until WebView2 accepts or refuses it.
+pub(super) struct ArmedCreation<'a>(&'a Shared);
+impl construction_admission::Armed for ArmedCreation<'_> {
+  fn disarm(self) {
+    self.0.native.borrow_mut().ledger.pending = 0;
   }
 }
 

@@ -23,7 +23,7 @@ fn failed() -> Error {
 fn owned_preparation_failure_never_arms_or_invokes_native_factory() -> Result<()> {
   let shared = Shared::new(HWND::default(), || {});
   let called = Cell::new(false);
-  let result = construction_admission::submit::<()>(
+  let result = construction_admission::submit::<(), _>(
     || Err(failed()),
     || shared.arm_creation(Stage::AwaitEnvironment),
     |_| {
@@ -34,6 +34,26 @@ fn owned_preparation_failure_never_arms_or_invokes_native_factory() -> Result<()
   assert!(matches!(result, Err(Error::WebView2Error(_))));
   assert!(!called.get());
   assert_eq!(shared.native.borrow().ledger.pending, 0);
+  assert!(retirement::step_with(&shared, |_| Ok(()))?);
+  Ok(())
+}
+
+/// WebView2 refuses a creation call it cannot start, as with no browser to run, and then
+/// never completes it: retirement proceeds instead of waiting for that completion.
+#[test]
+fn owned_refused_creation_call_leaves_nothing_outstanding_for_retirement() -> Result<()> {
+  let shared = Shared::new(HWND::default(), || {});
+  let result = construction_admission::submit(
+    || Ok(()),
+    || shared.arm_creation(Stage::AwaitController),
+    |()| {
+      assert_eq!(shared.native.borrow().ledger.pending, 1);
+      Err(failed())
+    },
+  );
+  assert!(matches!(result, Err(Error::WebView2Error(_))));
+  assert_eq!(shared.native.borrow().ledger.pending, 0);
+  shared.fail(failed());
   assert!(retirement::step_with(&shared, |_| Ok(()))?);
   Ok(())
 }

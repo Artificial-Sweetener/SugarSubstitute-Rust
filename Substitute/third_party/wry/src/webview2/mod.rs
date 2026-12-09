@@ -316,12 +316,12 @@ impl InnerWebView {
   }
 
   #[inline]
-  fn submit_environment(
+  fn submit_environment<A: construction_admission::Armed>(
     attributes: &WebViewAttributes,
     data_directory: Option<&std::path::Path>,
     pl_attrs: super::PlatformSpecificWebViewAttributes,
     handler: &ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler,
-    arm: impl FnOnce() -> Result<()>,
+    arm: impl FnOnce() -> Result<A>,
   ) -> Result<()> {
     let data_directory = data_directory.map(HSTRING::from);
 
@@ -395,14 +395,14 @@ impl InnerWebView {
   }
 
   #[inline]
-  fn submit_controller(
+  fn submit_controller<A: construction_admission::Armed>(
     hwnd: HWND,
     env: &ICoreWebView2Environment,
     incognito: bool,
     background_color: Option<(u8, u8, u8, u8)>,
     profile_name: Option<&str>,
     handler: &ICoreWebView2CreateCoreWebView2ControllerCompletedHandler,
-    arm: impl FnOnce() -> Result<()>,
+    arm: impl FnOnce() -> Result<A>,
   ) -> Result<()> {
     enum Prepared {
       Modern(ICoreWebView2Environment10, ICoreWebView2ControllerOptions),
