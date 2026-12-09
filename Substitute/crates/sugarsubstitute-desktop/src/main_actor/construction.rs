@@ -130,8 +130,7 @@ impl MainActor {
             }
             ConstructionStage::Begin => {
                 let profile =
-                    crate::browser_profile::folder_for_browser(self.request()?.profile_directory())
-                        .map_err(|cause| DesktopError::new("name_main_browser_profile", cause))?;
+                    crate::browser_profile::folder_for_browser(self.request()?.profile_directory());
                 let mut context = WebContext::new(Some(profile));
                 let captured = proxy;
                 let builder = main_webview_builder(&mut context, self.browser_bounds()?);
@@ -162,7 +161,7 @@ impl MainActor {
                     Ok(constructor) => self.constructor = Some(constructor),
                     Err(failure) => {
                         let (cause, partial) = failure.into_parts();
-                        self.partial = Some(partial);
+                        self.partial = Some(unbuilt(partial));
                         return Err(DesktopError::new("begin_main_construction", cause));
                     }
                 }
@@ -228,7 +227,7 @@ impl MainActor {
                             Ok(view) => self.view = Some(view),
                             Err(failure) => {
                                 let (cause, partial) = failure.into_parts();
-                                self.partial = Some(partial);
+                                self.partial = Some(unbuilt(partial));
                                 return Err(DesktopError::new("create_main_controller", cause));
                             }
                         }
@@ -394,6 +393,14 @@ impl MainActor {
         self.rescale_composition(scale)?;
         self.resize()
     }
+}
+
+/// A construction that failed built no working webview: WebView2 closed whatever it made and
+/// refuses every later call on it, so retirement settles those calls as it does for a browser
+/// that exited instead of repeating them for ever.
+fn unbuilt(partial: wry::WebViewRetirement) -> wry::WebViewRetirement {
+    partial.browser_process_exited();
+    partial
 }
 
 /// The browser argument that opens DevTools on its fixed loopback port in every launch.
