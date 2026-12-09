@@ -267,8 +267,14 @@ impl ReadinessProbeOwner {
             };
             self.pending = None;
             self.continuation_headroom = None;
+            let cause = match &completion.outcome {
+                sugarsubstitute_contracts::execution::JobOutcome::Failure(failure) => {
+                    Some(super::terminal::causes(failure))
+                }
+                _ => None,
+            };
             tracing::info!(operation="readiness_attempt_terminal",job=?completion.spec.id,
-            scope=?completion.scope_id,outcome=?completion.outcome.kind(),
+            scope=?completion.scope_id,outcome=?completion.outcome.kind(),cause=?cause,
             "Actual owned readiness attempt completion consumed");
             super::terminal::observe(completion.outcome)?;
             let client = self

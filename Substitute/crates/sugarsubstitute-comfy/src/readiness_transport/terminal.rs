@@ -53,9 +53,30 @@ pub(super) fn observe(
     Err(ReadinessTransportError::new(stage, ProbeTerminal { kind, replacement }))
 }
 
+/// Name a failure with every cause beneath it, so a log line says why an attempt failed.
+pub(super) fn causes(failure: &ReadinessTransportError) -> String {
+    let mut text = failure.to_string();
+    let mut source = failure.source();
+    while let Some(cause) = source {
+        text.push_str(": ");
+        text.push_str(&cause.to_string());
+        source = cause.source();
+    }
+    text
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_failure_is_named_with_every_cause_beneath_it() {
+        let refused = std::io::Error::new(std::io::ErrorKind::ConnectionRefused, "refused");
+        let failure = ReadinessTransportError::new("attempt_connect", refused);
+        assert_eq!(
+            causes(&failure),
+            "ComfyUI readiness transport failure: attempt_connect: refused"
+        );
+    }
     use crate::readiness_transport::ProbeRetryDisposition;
     #[test]
     fn original_cancellation_and_coalescing_retain_disposition_without_retry()
