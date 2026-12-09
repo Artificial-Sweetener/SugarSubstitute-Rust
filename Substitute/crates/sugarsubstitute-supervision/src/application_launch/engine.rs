@@ -209,7 +209,7 @@ impl std::error::Error for StartupRefused {
 /// # Errors
 /// The pointer's failure, or every engine's refusal.
 pub fn start_pointed(installation: &Path, context: &JobContext) -> Result<(), StartupRefused> {
-    let image = std::env::current_exe()
+    let image = sugarsubstitute_contracts::windows_long_paths::alias::own_image()
         .map_err(|cause| StartupRefused::Pointer(PointerFailure::Storage(cause)))?;
     start_pointed_with(installation, &image, context, ENGINE_TAKEOVER, |engine, hops| {
         start_engine(engine, installation, hops, context)

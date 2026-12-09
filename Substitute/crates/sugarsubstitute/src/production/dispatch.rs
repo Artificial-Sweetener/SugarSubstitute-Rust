@@ -34,7 +34,9 @@ pub(crate) fn parse<I: IntoIterator<Item = OsString>>(
 ) -> Result<Dispatch<I::IntoIter>, Box<dyn Error>> {
     let mut arguments = arguments.into_iter().peekable();
     if arguments.peek().is_none() {
-        return Ok(Dispatch::Production(Box::new(installed_command(std::env::current_exe()?)?)));
+        return Ok(Dispatch::Production(Box::new(installed_command(
+            sugarsubstitute_contracts::windows_long_paths::alias::own_image()?,
+        )?)));
     }
     if arguments.peek().is_some_and(|first| first != "--production") {
         return Ok(Dispatch::Existing(arguments));

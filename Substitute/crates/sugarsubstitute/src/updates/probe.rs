@@ -14,7 +14,7 @@ pub(super) const PROBE_RESERVATION_BYTES: u64 =
 /// Native entry passes only local correlation; repository authority remains compiled into the image.
 pub(super) fn run(probe: Arc<InheritedUpdaterProbe>) -> Result<(), Box<dyn Error>> {
     let retained = Arc::clone(&probe);
-    let executable = std::env::current_exe()?;
+    let executable = sugarsubstitute_contracts::windows_long_paths::alias::own_image()?;
     let mut session = super::session::Session::new(
         PROBE_RESERVATION_BYTES,
         Box::new(move |context| {

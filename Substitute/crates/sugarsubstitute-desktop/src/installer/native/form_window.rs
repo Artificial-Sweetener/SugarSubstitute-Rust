@@ -120,7 +120,7 @@ impl FormWindow {
     ) -> Result<Self> {
         // Open on the target monitor, so Windows creates the window at that monitor's scale.
         let origin = crate::windows::opening_origin(owner.map(|FormOwner(hwnd)| hwnd))?;
-        let mut builder = WindowBuilder::new()
+        let mut builder = crate::window_drops::without_file_drops(WindowBuilder::new())
             .with_title(options.title)
             .with_position(origin)
             .with_inner_size(LogicalSize::new(options.size[0], options.size[1]))

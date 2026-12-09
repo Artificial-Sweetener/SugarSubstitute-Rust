@@ -194,7 +194,7 @@ impl RecordsBase {
             #[cfg(all(windows, feature = "windows-native-host"))]
             Self::Explicit(base) => Ok(base),
             Self::RunningImage => {
-                let image = std::env::current_exe()?;
+                let image = sugarsubstitute_contracts::windows_long_paths::alias::own_image()?;
                 let directory = image
                     .parent()
                     .ok_or_else(|| std::io::Error::other("Running image has no directory"))?;

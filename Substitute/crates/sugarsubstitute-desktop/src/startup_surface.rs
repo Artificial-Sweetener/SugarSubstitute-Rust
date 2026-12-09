@@ -199,7 +199,7 @@ impl SurfacePort for SplashPort<'_> {
     type Controls = Controls;
     fn window(&mut self) -> Result<Self::Window, DesktopError> {
         Ok(Rc::new(
-            WindowBuilder::new()
+            crate::window_drops::without_file_drops(WindowBuilder::new())
                 .with_title(&self.options.title)
                 .with_inner_size(LogicalSize::new(
                     self.options.logical_width,

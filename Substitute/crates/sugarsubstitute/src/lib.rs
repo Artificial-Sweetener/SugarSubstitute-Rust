@@ -44,6 +44,8 @@ mod demo;
 #[cfg(all(target_os = "windows", feature = "windows-native-host"))]
 mod descendant_fixture;
 mod diagnostics;
+#[cfg(all(windows, feature = "windows-native-host"))]
+mod installation_alias;
 #[cfg(all(test, windows, feature = "windows-native-host"))]
 mod lifecycle_harness;
 mod native_entry;
@@ -294,6 +296,8 @@ pub fn run(
     >,
 ) -> ExitCode {
     panic_record::install();
+    #[cfg(all(windows, feature = "windows-native-host"))]
+    installation_alias::adopt_running();
     match run_application(
         #[cfg(all(windows, feature = "windows-native-host"))]
         inherited,

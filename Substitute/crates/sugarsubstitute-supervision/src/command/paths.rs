@@ -16,7 +16,7 @@ fn drive(units: &[u16], extended: bool) -> bool {
 fn separator(unit: u16, extended: bool) -> bool {
     unit == BACKSLASH || !extended && unit == SLASH
 }
-pub(super) fn valid(units: &[u16], executable: bool) -> bool {
+pub(crate) fn valid(units: &[u16], executable: bool) -> bool {
     let extended = units.starts_with(&[BACKSLASH, BACKSLASH, b'?' as u16, BACKSLASH]);
     let path = if extended { &units[4..] } else { units };
     let (body, minimum) = if drive(path, extended) {

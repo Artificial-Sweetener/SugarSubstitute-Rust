@@ -45,7 +45,11 @@ impl VerifiedHost {
         context: &JobContext,
     ) -> io::Result<Self> {
         check(context)?;
-        Self::pin_image(expected, &std::env::current_exe()?, context)
+        Self::pin_image(
+            expected,
+            &sugarsubstitute_contracts::windows_long_paths::alias::own_image()?,
+            context,
+        )
     }
     fn pin_image(expected: &Path, current: &Path, context: &JobContext) -> io::Result<Self> {
         check(context)?;

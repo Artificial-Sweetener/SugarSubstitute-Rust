@@ -38,6 +38,7 @@ pub fn run(
     engine: std::io::Result<Option<sugarsubstitute_supervision::application_launch::EngineLaunch>>,
 ) -> ExitCode {
     crate::panic_record::install();
+    crate::installation_alias::adopt_running();
     let result = crate::diagnostics::Diagnostics::run(
         crate::diagnostics::RecordsBase::RunningImage,
         |_health| {
@@ -78,10 +79,11 @@ fn run_inner(
     engine: std::io::Result<Option<sugarsubstitute_supervision::application_launch::EngineLaunch>>,
     report_locale: &mut Option<sugarsubstitute_contracts::configuration::LocaleId>,
 ) -> Result<(), Box<dyn Error>> {
-    let executable = std::env::current_exe()?;
+    let executable =
+        user_spelling(&sugarsubstitute_contracts::windows_long_paths::alias::own_image()?)?;
     match engine? {
         Some(launch) => {
-            let root = engine_installation(&executable, launch.installation())?;
+            let root = engine_installation(&executable, &user_spelling(launch.installation())?)?;
             let generation = executable
                 .parent()
                 .and_then(Path::file_name)
@@ -96,10 +98,21 @@ fn run_inner(
         }
         None => {
             let root = installation_root(&executable, std::env::args_os().skip(1))?;
+            crate::installation_alias::establish(&root);
             sugarsubstitute_desktop::run_headless(&mut root::Root::new(root))?;
         }
     }
     Ok(())
+}
+
+/// The spelling of `path` that setup saved: an image deeper than the legacy Windows path limit
+/// is started under the extended-length namespace, and the records an installation saved name
+/// the same folders without that prefix.
+fn user_spelling(path: &Path) -> Result<PathBuf, Box<dyn Error>> {
+    use std::os::windows::ffi::{OsStrExt as _, OsStringExt as _};
+    let units: Vec<u16> = path.as_os_str().encode_wide().collect();
+    let logical = sugarsubstitute_contracts::windows_long_paths::logical(&units)?;
+    Ok(PathBuf::from(OsString::from_wide(&logical)))
 }
 
 /// A launch engine runs from `<installation>\releases\<generation>` of the installation its
@@ -208,6 +221,30 @@ mod tests {
         assert_eq!(
             installation_root(Path::new(r"E:\unopened\SugarSubstitute.exe"), [])?,
             Path::new(r"E:\unopened")
+        );
+        Ok(())
+    }
+    #[test]
+    fn an_image_started_under_the_extended_namespace_names_the_folders_setup_saved()
+    -> Result<(), Box<dyn Error>> {
+        let deep = format!(
+            r"E:\{}\Sugar",
+            ["a-folder-name-of-fifty-characters-long-0000000000"; 6].join(r"\")
+        );
+        use std::os::windows::ffi::{OsStrExt as _, OsStringExt as _};
+        let engine = format!(r"{deep}\releases\0123\sugarsubstitute-launcher.exe");
+        let units: Vec<u16> = std::ffi::OsStr::new(&engine).encode_wide().collect();
+        // The spelling the stable entry starts a deep engine under.
+        let started = PathBuf::from(OsString::from_wide(
+            &sugarsubstitute_contracts::windows_long_paths::subprocess_executable(&units)?,
+        ));
+        assert_ne!(started, Path::new(&engine));
+        let executable = user_spelling(&started)?;
+        assert_eq!(executable, Path::new(&engine));
+        assert_eq!(engine_installation(&executable, Path::new(&deep))?, Path::new(&deep));
+        assert_eq!(
+            user_spelling(Path::new(r"E:\Sugar\SugarSubstitute.exe"))?,
+            Path::new(r"E:\Sugar\SugarSubstitute.exe")
         );
         Ok(())
     }

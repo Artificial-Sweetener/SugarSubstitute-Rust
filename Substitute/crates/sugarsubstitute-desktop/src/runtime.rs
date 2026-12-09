@@ -62,7 +62,7 @@ pub fn run(
     crate::windows_thread_target::guard_current_thread();
     observe_startup(timings.as_ref(), StartupStage::EventLoopReady)?;
     let window = Rc::new(
-        WindowBuilder::new()
+        crate::window_drops::without_file_drops(WindowBuilder::new())
             .with_title(options.title)
             .with_inner_size(LogicalSize::new(options.logical_width, options.logical_height))
             .with_decorations(false)

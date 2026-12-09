@@ -415,12 +415,12 @@ impl Input {
         self.cursor.install(&self.state.controller, move || observed.cursor_changed())?;
         self.state.focus.install()?;
         if self.drop_target.is_none() {
-            self.drop_target = Some(DropTarget::register(
+            self.drop_target = DropTarget::register_where_admitted(
                 self.state.window,
                 self.state.host,
                 &self.state.controller,
                 self.state.events.clone(),
-            )?);
+            )?;
         }
         Ok(())
     }

@@ -26,13 +26,15 @@ pub(crate) fn execute_inherited(
             sugarsubstitute_desktop::show_running_failure,
         )
     })?;
-    let mut command = super::dispatch::installed_command(std::env::current_exe()?)?;
+    let mut command = super::dispatch::installed_command(
+        sugarsubstitute_contracts::windows_long_paths::alias::own_image()?,
+    )?;
     command.launch_selection = Some(selection);
     super::entry_runner::run_application(
         command,
         |command| {
             ProductionActivation::new(
-                std::env::current_exe()?,
+                sugarsubstitute_contracts::windows_long_paths::alias::own_image()?,
                 command.installation.clone(),
                 sugarsubstitute_configuration::layout::InstallationLayout::for_image_directory(
                     &command.installation,
@@ -67,7 +69,7 @@ pub(crate) fn execute<I: IntoIterator<Item = OsString>>(
             command,
             |command| {
                 super::entry_activation::ProfileComponent::new(
-                    std::env::current_exe()?,
+                    sugarsubstitute_contracts::windows_long_paths::alias::own_image()?,
                     command.installation.clone(),
                 )
             },
@@ -97,7 +99,7 @@ pub(crate) fn execute<I: IntoIterator<Item = OsString>>(
     }
     super::dispatch::execute(arguments, diagnostics, |command| {
         ProductionActivation::new(
-            std::env::current_exe()?,
+            sugarsubstitute_contracts::windows_long_paths::alias::own_image()?,
             command.installation.clone(),
             sugarsubstitute_configuration::layout::InstallationLayout::for_image_directory(
                 &command.installation,

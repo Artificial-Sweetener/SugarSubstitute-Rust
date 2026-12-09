@@ -43,7 +43,7 @@ owner = "sugarsubstitute-desktop"
 identity = "windows"
 binding = "windows"
 kind = "normal"
-source_sha256 = "sha256:3d448e0ea36b19c6373f9f926ca6ebe77002eb19d1948ab65d47f304d721d777"
+source_sha256 = "sha256:1e2c791da93397fca571c270ab3aee7e0884c81ee9ac28b5807639e6b0d5709e"
 rationale = "Native OS adapter bindings for sugarsubstitute-desktop; the dependency grants no independent source exemption for file entry points."
 
 [[dependencies]]
@@ -230,6 +230,15 @@ rationale = "Build-time inputs and generated outputs for sugarsubstitute-desktop
 boundary = "build"
 
 [[records]]
+path = "crates/sugarsubstitute-desktop/src/browser_profile.rs"
+owner = "sugarsubstitute-desktop"
+source_sha256 = "sha256:210ca1012e593fc75c80d05362493918c8999d4838f74a6b5ade26f758c583d7"
+capabilities = ["std::fs::create_dir", "std::fs::create_dir_all", "std::fs::read", "std::fs::remove_dir", "std::fs::remove_dir_all", "std::fs::symlink_metadata", "std::fs::write"]
+disposition = "boundary"
+boundary = "native_custody"
+rationale = "Remove, when the desktop ends, the junctions this process created to name a profile folder too deep for the browser; the name alone is removed and no profile file is read or written. The tests store one file through such a junction in an owned disposable folder."
+
+[[records]]
 path = "crates/sugarsubstitute-desktop/src/file_dialog/export_folder_tests.rs"
 owner = "sugarsubstitute-desktop"
 source_sha256 = "sha256:3e5b062020770e555a48fe83a627d72ea85efe6c013bbb749c9f075dcb62d8eb"
@@ -245,6 +254,15 @@ capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Prepared desktop frame stream metadata; no filesystem observation."
 consumer = "memory_metadata"
+
+[[records]]
+path = "crates/sugarsubstitute-desktop/src/volume_junction.rs"
+owner = "sugarsubstitute-desktop"
+source_sha256 = "sha256:294247d56305b596cf0227aa73a59663e24ff4a713e77fa58a4bd71e548c555f"
+capabilities = ["SetFileAttributesW", "method metadata", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::create_dir", "std::fs::metadata", "std::fs::read_link", "std::fs::remove_dir", "std::fs::symlink_metadata", "windows::Win32::Storage::FileSystem", "windows::Win32::Storage::FileSystem::SetFileAttributesW"]
+disposition = "boundary"
+boundary = "native_custody"
+rationale = "Give a deep folder a short name for programs outside the application that cannot use a path at the legacy limit: create one hidden junction at the volume root, read where it leads, and replace only a junction. A plain folder of that name is never replaced and no file below the target is read or written."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/windows_console/text/native_fixture.rs"
@@ -4051,7 +4069,7 @@ rationale = "Repository tooling tests.rs: Adversarial capability, copy-provenanc
 [[records]]
 path = "tools/xtask/src/main.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:eab81ccf0723f8120b8279ec10c77c866bebdb16c7c64dad771435f33cabe6ba"
+source_sha256 = "sha256:6bfd611654e72df53283305b9e659bf10be9d76bc47c9354508f386c9ffa4a28"
 capabilities = ["method canonicalize"]
 disposition = "tooling"
 rationale = "Repository tooling main.rs: Provide the same portable verification entry point for local work, hooks and CI. Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -4801,7 +4819,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/user_data/invocation/native.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:8cbf5d14c460d7f0d56edd33d452a8a816e8045ab7ed9f83676d1f2f3678907e"
+source_sha256 = "sha256:f763337d3c712c63f1bcaadfa9ad730027fbfdde0100e999461121c4379f4425"
 capabilities = ["std::fs::File"]
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Pin the actual running image and primary account before the first passive storage write. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
 disposition = "boundary"

@@ -56,7 +56,7 @@ impl ConflictBackend for ConflictSession {
         if retained.is_some() {
             return Err(ClaimError::invalid("application_launch_duplicate"));
         }
-        let executable = std::env::current_exe()
+        let executable = sugarsubstitute_contracts::windows_long_paths::alias::own_image()
             .map_err(|cause| ClaimError::new("application_launch_executable", cause))?;
         let directory = std::env::current_dir()
             .map_err(|cause| ClaimError::new("application_launch_directory", cause))?;

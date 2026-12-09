@@ -1,0 +1,197 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Artificial Sweetener and contributors
+//! Start a deep installation's executables under a short name.
+//!
+//! Code outside the application fails in a process whose image path reaches the legacy limit:
+//! the graphics driver ends the process, Windows refuses drop registration and crash capture
+//! cannot be registered. A deep installation is therefore reached through a junction at its
+//! volume's root, and its executables are started through that junction. Inside the
+//! application every path keeps the installation's own spelling; the alias appears only as
+//! the image path of a started process and is translated back where a process reads its own.
+//!
+//! The functions are lexical. The process entry creates or reads the junction and adopts the
+//! pair once.
+use super::{BACKSLASH, COLON, LEGACY_PATH_UNITS, LongPathError, extended, logical};
+use std::sync::OnceLock;
+
+const NAME: &str = ".SugarSubstitute-";
+const HASH_DIGITS: usize = 16;
+/// Units of the longest executable path below an installation:
+/// `\releases\<generation>\sugarsubstitute-launcher.exe`.
+const IMAGE_TAIL_UNITS: usize = 71;
+
+struct Adopted {
+    installation: Vec<u16>,
+    alias: Vec<u16>,
+}
+
+static ADOPTED: OnceLock<Adopted> = OnceLock::new();
+
+/// Whether an executable of `installation` reaches the legacy path limit.
+#[must_use]
+pub fn needed(installation: &[u16]) -> bool {
+    installation.len() + IMAGE_TAIL_UNITS >= LEGACY_PATH_UNITS
+}
+
+/// A name for `folder` at its volume's root, `<drive>:\<prefix><hash>`, stable across runs
+/// and distinct for each folder. `None` for a folder that is not on a lettered drive.
+#[must_use]
+pub fn volume_name(folder: &[u16], prefix: &str) -> Option<Vec<u16>> {
+    let folder = logical(folder).ok()?;
+    if folder.len() < 3 || folder[1] != COLON || folder[2] != BACKSLASH {
+        return None;
+    }
+    // FNV-1a over the case-folded path.
+    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+    for unit in &folder {
+        for byte in fold(*unit).to_le_bytes() {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    let mut name = folder[..3].to_vec();
+    if let Ok(letter) = u8::try_from(name[0]) {
+        name[0] = u16::from(letter.to_ascii_uppercase());
+    }
+    name.extend(prefix.encode_utf16());
+    name.extend(format!("{hash:016x}").encode_utf16());
+    Some(name)
+}
+
+/// The alias an installation's executables are started through.
+#[must_use]
+pub fn root(installation: &[u16]) -> Option<Vec<u16>> {
+    volume_name(installation, NAME)
+}
+
+/// The alias `image` is spelled under, when it is an executable started through one.
+#[must_use]
+pub fn root_of(image: &[u16]) -> Option<&[u16]> {
+    let length = 3 + NAME.len() + HASH_DIGITS;
+    let candidate = image.get(..length)?;
+    let named = candidate[1] == COLON
+        && candidate[2] == BACKSLASH
+        && candidate[3..3 + NAME.len()].iter().copied().eq(NAME.encode_utf16())
+        && candidate[3 + NAME.len()..]
+            .iter()
+            .all(|unit| u8::try_from(*unit).is_ok_and(|digit| digit.is_ascii_hexdigit()));
+    (named && image.get(length).is_some_and(|unit| *unit == BACKSLASH)).then_some(candidate)
+}
+
+/// Record that `alias` leads to `installation` for the rest of this process. The first pair
+/// stands; returns whether this call recorded it.
+pub fn adopt(installation: &[u16], alias: &[u16]) -> bool {
+    let Ok(installation) = logical(installation) else { return false };
+    ADOPTED.set(Adopted { installation, alias: alias.to_vec() }).is_ok()
+}
+
+/// The installation's spelling of `path`: a path under the adopted alias is named under the
+/// installation, in the extended-length namespace when it reaches the legacy limit.
+///
+/// # Errors
+/// Rejects an installed path that no namespace can represent.
+pub fn installed(path: &[u16]) -> Result<Vec<u16>, LongPathError> {
+    let Some(adopted) = ADOPTED.get() else { return Ok(path.to_vec()) };
+    match respelled(path, &adopted.alias, &adopted.installation) {
+        Some(installed) if installed.len() >= LEGACY_PATH_UNITS => extended(&installed),
+        Some(installed) => Ok(installed),
+        None => Ok(path.to_vec()),
+    }
+}
+
+/// The spelling to start `executable` under: through the adopted alias when it belongs to
+/// the installation and the alias makes its path fit the legacy limit.
+pub(super) fn started(executable: &[u16]) -> Option<Vec<u16>> {
+    let adopted = ADOPTED.get()?;
+    let plain = logical(executable).ok()?;
+    respelled(&plain, &adopted.installation, &adopted.alias)
+        .filter(|aliased| aliased.len() < LEGACY_PATH_UNITS)
+}
+
+/// `path` with its leading folder `from` replaced by `to`, when `path` lies below `from`.
+fn respelled(path: &[u16], from: &[u16], to: &[u16]) -> Option<Vec<u16>> {
+    let rest = path.get(from.len()..)?;
+    let below = rest.first().is_some_and(|unit| *unit == BACKSLASH)
+        && path[..from.len()].iter().zip(from).all(|(a, b)| fold(*a) == fold(*b));
+    below.then(|| to.iter().chain(rest).copied().collect())
+}
+
+fn fold(unit: u16) -> u16 {
+    if (u16::from(b'A')..=u16::from(b'Z')).contains(&unit) { unit + 32 } else { unit }
+}
+
+/// This process's executable in the installation's spelling.
+///
+/// # Errors
+/// Returns the failure of reading the image path, or of spelling it.
+#[cfg(windows)]
+pub fn own_image() -> std::io::Result<std::path::PathBuf> {
+    use std::os::windows::ffi::{OsStrExt as _, OsStringExt as _};
+    let image = std::env::current_exe()?;
+    let units: Vec<u16> = image.as_os_str().encode_wide().collect();
+    let installed = installed(&units).map_err(std::io::Error::other)?;
+    Ok(std::ffi::OsString::from_wide(&installed).into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn wide(text: &str) -> Vec<u16> {
+        text.encode_utf16().collect()
+    }
+
+    #[test]
+    fn an_installation_has_one_short_name_at_its_volume_root() {
+        let deep = format!(
+            r"E:\{}\SugarSubstitute",
+            ["folder-of-forty-characters-0000000000000"; 5].join(r"\")
+        );
+        let alias = root(&wide(&deep));
+        assert_eq!(alias, root(&wide(&deep.to_uppercase().replace("E:", "e:"))));
+        assert_ne!(alias, root(&wide(&format!("{deep}2"))));
+        let alias = alias.unwrap_or_default();
+        assert_eq!(alias.len(), 3 + NAME.len() + HASH_DIGITS);
+        let image = [alias.clone(), wide(r"\releases\0123\sugarsubstitute.exe")].concat();
+        assert_eq!(root_of(&image), Some(&alias[..]));
+        assert_eq!(root_of(&alias), None, "the alias itself is not an image");
+        assert_eq!(root_of(&wide(r"E:\.SugarSubstitute-profile-0123456789abcdef\x.exe")), None);
+        assert_eq!(root(&wide(r"\\server\share\SugarSubstitute")), None);
+        assert!(needed(&wide(&deep)));
+        assert!(!needed(&wide(r"E:\SugarSubstitute")));
+    }
+
+    #[test]
+    fn an_adopted_installation_starts_its_executables_through_the_alias()
+    -> Result<(), LongPathError> {
+        let text = |units: &[u16]| String::from_utf16_lossy(units);
+        let deep =
+            format!(r"Q:\{}\Adopted", ["folder-of-forty-characters-0000000000000"; 6].join(r"\"));
+        let alias = root(&wide(&deep)).unwrap_or_default();
+        assert!(adopt(&wide(&deep), &alias));
+        assert!(!adopt(&wide(r"Q:\other"), &alias), "the first pair stands");
+        let image = format!(r"{deep}\releases\0123\sugarsubstitute.exe");
+        let through = format!(r"{}\releases\0123\sugarsubstitute.exe", text(&alias));
+        assert_eq!(text(&super::super::subprocess_executable(&wide(&image))?), through);
+        let extended = text(&extended(&wide(&image))?);
+        assert_eq!(text(&super::super::subprocess_executable(&wide(&extended))?), through);
+        assert_eq!(text(&installed(&wide(&through))?), extended);
+        let outside = r"Q:\python\python.exe";
+        assert_eq!(text(&super::super::subprocess_executable(&wide(outside))?), outside);
+        assert_eq!(text(&installed(&wide(outside))?), outside);
+        Ok(())
+    }
+
+    #[test]
+    fn a_path_is_respelled_only_below_its_folder() {
+        let from = wide(r"E:\Deep\Sugar");
+        let to = wide(r"E:\.s");
+        let text = |units: Option<Vec<u16>>| units.map(|units| String::from_utf16_lossy(&units));
+        assert_eq!(
+            text(respelled(&wide(r"e:\deep\sugar\releases\a.exe"), &from, &to)).as_deref(),
+            Some(r"E:\.s\releases\a.exe")
+        );
+        assert_eq!(text(respelled(&wide(r"E:\Deep\Sugar2\a.exe"), &from, &to)), None);
+        assert_eq!(text(respelled(&wide(r"E:\Deep\Sugar"), &from, &to)), None);
+        assert_eq!(text(respelled(&wide(r"E:\Other\a.exe"), &from, &to)), None);
+    }
+}

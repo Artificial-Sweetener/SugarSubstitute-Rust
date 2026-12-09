@@ -113,12 +113,23 @@ fn wide(text: &str) -> Result<Vec<u16>> {
     Ok(result)
 }
 
-/// Reuse the native cwd owner's equivalent operational path spelling.
+/// Spell an explicit child environment path the way the launch owner spells its paths.
+/// Lexical validation precedes the spelling; this establishes no filesystem identity.
 pub(super) fn operational(path: &Path) -> Result<Vec<u16>> {
     let mut units = Vec::new();
     units
         .try_reserve_exact(path.as_os_str().encode_wide().count())
         .map_err(LaunchEnvironmentError::Allocation)?;
     units.extend(path.as_os_str().encode_wide());
-    crate::command::directory::operational(&units).map_err(LaunchEnvironmentError::BackendPath)
+    if units.len() >= crate::command::MAX_UNITS
+        || units.contains(&0)
+        || !crate::command::paths::valid(&units, false)
+    {
+        return Err(LaunchEnvironmentError::BackendPath(
+            crate::LaunchCommandError::InvalidWorkingDirectory,
+        ));
+    }
+    sugarsubstitute_contracts::windows_long_paths::subprocess_path(&units).map_err(|cause| {
+        LaunchEnvironmentError::BackendPath(crate::LaunchCommandError::LongPath(cause))
+    })
 }

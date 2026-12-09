@@ -129,8 +129,10 @@ impl MainActor {
                 }
             }
             ConstructionStage::Begin => {
-                let mut context =
-                    WebContext::new(Some(self.request()?.profile_directory().to_owned()));
+                let profile =
+                    crate::browser_profile::folder_for_browser(self.request()?.profile_directory())
+                        .map_err(|cause| DesktopError::new("name_main_browser_profile", cause))?;
+                let mut context = WebContext::new(Some(profile));
                 let captured = proxy;
                 let builder = main_webview_builder(&mut context, self.browser_bounds()?);
                 // DevTools is on in every launch: F12 opens it, and the browser serves it on
@@ -194,8 +196,12 @@ impl MainActor {
                             .user_data_folder()
                             .map_err(|cause| DesktopError::new("query_main_environment", cause))?;
                         if let Some(folder) = folder {
-                            let facts = MainEnvironmentFacts::new(folder.into_utf16(), claim)
-                                .map_err(|cause| {
+                            let folder = crate::browser_profile::installed_spelling(
+                                folder.into_utf16(),
+                                self.request()?.profile_directory(),
+                            );
+                            let facts =
+                                MainEnvironmentFacts::new(folder, claim).map_err(|cause| {
                                     DesktopError::new("adopt_main_environment", cause)
                                 })?;
                             self.admission.environment_observed()?;

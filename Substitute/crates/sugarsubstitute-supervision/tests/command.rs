@@ -236,14 +236,23 @@ fn source_count_and_size_fail_before_content_validation() -> TestResult {
         WindowsLaunchCommand::from_utf16(&vec![0; 32767], &[], &[]),
         Err(LaunchCommandError::SourceTooLong)
     ));
+    // The largest admitted directory is deep, so its child starts in an ancestor that fits.
     let mut directory = wide(r"E:\");
-    directory.resize(32766, 97);
-    assert_eq!(
-        WindowsLaunchCommand::from_utf16(&wide(r"E:\x.exe"), &directory, &[])?
-            .working_directory_utf16()
-            .len(),
-        32767
-    );
+    while directory.len() < 32766 {
+        let name = (32766 - directory.len()).min(200);
+        directory.extend(std::iter::repeat_n(97, name));
+        if directory.len() < 32766 {
+            directory.push(b'\\' as u16);
+        }
+    }
+    let command = WindowsLaunchCommand::from_utf16(&wide(r"E:\x.exe"), &directory, &[])?;
+    assert_eq!(command.working_directory_utf16(), [&directory[..203], &[0][..]].concat());
+    let mut name = wide(r"E:\");
+    name.resize(3 + 256, 97);
+    assert!(matches!(
+        WindowsLaunchCommand::from_utf16(&wide(r"E:\x.exe"), &name, &[]),
+        Err(LaunchCommandError::LongPath(_))
+    ));
     directory.push(97);
     assert!(matches!(
         WindowsLaunchCommand::from_utf16(&wide(r"E:\x.exe"), &directory, &[]),

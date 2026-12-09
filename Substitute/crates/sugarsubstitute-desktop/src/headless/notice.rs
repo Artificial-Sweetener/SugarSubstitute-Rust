@@ -134,7 +134,7 @@ impl Notice {
     ) -> Result<(), crate::DesktopError> {
         let [width, height] = notice.logical_size;
         let window = Rc::new(
-            WindowBuilder::new()
+            crate::window_drops::without_file_drops(WindowBuilder::new())
                 .with_title(notice.title)
                 .with_inner_size(LogicalSize::new(width, height))
                 .with_decorations(false)

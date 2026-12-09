@@ -65,6 +65,46 @@ fn managed_argv_comparison_is_separate_and_excludes_only_python_unbuffered_switc
     Ok(())
 }
 #[test]
+fn a_path_argument_served_under_the_extended_namespace_is_the_managed_argument()
+-> Result<(), Box<dyn Error>> {
+    #[cfg(windows)]
+    let (root, python) = (r"E:\Comfy", r"E:\Python\python.exe");
+    #[cfg(not(windows))]
+    let (root, python) = ("/comfy", "/python/bin/python");
+    let deep = format!(
+        r"E:\{}\outputs",
+        ["a-folder-name-of-fifty-characters-long-0000000000"; 6].join(r"\")
+    );
+    let request = LaunchConfiguration::new(
+        root.into(),
+        python.into(),
+        vec!["--output-directory".into(), deep.clone()],
+        8188,
+    )?;
+    let effective = crate::launch::effective_managed_launch(
+        &request,
+        sugarsubstitute_contracts::configuration::BackendDataDisposition::External,
+        request.root(),
+    )?;
+    let units: Vec<u16> = deep.encode_utf16().collect();
+    let started = String::from_utf16(
+        &sugarsubstitute_contracts::windows_long_paths::subprocess_path(&units)?,
+    )?;
+    assert_ne!(started, deep);
+    let served: Vec<&str> = effective.arguments()[3..]
+        .iter()
+        .map(|argument| if *argument == deep { started.as_str() } else { argument.as_str() })
+        .collect();
+    compare_managed_arguments(&decode(&system(&served))?, &effective)?;
+    let other = started.replace("outputs", "elsewhere");
+    let wrong: Vec<&str> = served
+        .iter()
+        .map(|argument| if *argument == started { other.as_str() } else { *argument })
+        .collect();
+    assert!(compare_managed_arguments(&decode(&system(&wrong))?, &effective).is_err());
+    Ok(())
+}
+#[test]
 fn endpoint_body_bounds_are_independent_and_exact() -> Result<(), Box<dyn Error>> {
     let mut stats = serde_json::to_vec(&system(&["main.py"]))?;
     stats.resize(MAX_SYSTEM_STATS_BYTES, b' ');

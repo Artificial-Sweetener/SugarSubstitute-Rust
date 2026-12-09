@@ -322,10 +322,34 @@ pub(super) struct DropTarget {
 }
 
 impl DropTarget {
+    /// [`Self::register`], or `None` in a process whose image path makes Windows refuse drop
+    /// registration: the page then takes no dropped files and exports no drags.
+    pub(super) fn register_where_admitted(
+        window: HWND,
+        host: HWND,
+        controller: &ICoreWebView2CompositionController,
+        events: Rc<Events>,
+    ) -> Result<Option<Self>, DesktopError> {
+        // Windows refuses for the life of the process; one refusal is not asked again.
+        static REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if REFUSED.load(std::sync::atomic::Ordering::Relaxed) {
+            return Ok(None);
+        }
+        match Self::register(window, host, controller, events) {
+            Ok(target) => Ok(Some(target)),
+            Err(cause) if crate::window_drops::image_path_refuses_registration() => {
+                REFUSED.store(true, std::sync::atomic::Ordering::Relaxed);
+                tracing::warn!(operation = "browser_drop_target_unavailable", %cause, "Windows refuses drop registration at this installation's path length");
+                Ok(None)
+            }
+            Err(cause) => Err(cause),
+        }
+    }
+
     /// Register on the live main `window` after the composition controller is ready; `host` is
     /// the controller's host window, whose client origin is the page's top-left.
     /// Fails when the runtime lacks drag forwarding or another target owns the window.
-    pub(super) fn register(
+    fn register(
         window: HWND,
         host: HWND,
         controller: &ICoreWebView2CompositionController,

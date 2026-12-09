@@ -55,20 +55,59 @@ fn short_drive_and_unc_directories_preserve_roots_unicode_and_trailing_separator
 }
 
 #[test]
-fn ordinary_spelling_stops_at_the_win32_length_boundary() -> Result<(), Box<dyn Error>> {
+fn a_directory_at_the_win32_length_boundary_becomes_its_nearest_ancestor_that_fits()
+-> Result<(), Box<dyn Error>> {
     for (prefix, removed) in [(r"\\?\E:\", 4), (r"\\?\UNC\server\share\", 6)] {
         for length in [259, 260, 261, 1000] {
+            // 100-unit folder names under the root, `length` units in ordinary spelling.
             let mut source = wide(prefix);
-            source.extend(std::iter::repeat_n(b'x' as u16, length + removed - source.len()));
-            let actual = directory(&source)?;
-            if length < 260 {
-                assert_eq!(actual.len(), length);
-                assert!(!actual.starts_with(&wide(r"\\?\")));
+            while source.len() < length + removed {
+                let name = (length + removed - source.len()).min(100);
+                source.extend(std::iter::repeat_n(b'x' as u16, name));
+                if source.len() < length + removed {
+                    source.push(b'\\' as u16);
+                }
+            }
+            let ordinary = if removed == 4 {
+                source[4..].to_vec()
             } else {
-                assert_eq!(actual, source);
+                [&wide(r"\\")[..], &source[8..]].concat()
+            };
+            assert_eq!(ordinary.len(), length);
+            let actual = directory(&source)?;
+            assert!(!actual.starts_with(&wide(r"\\?\")));
+            if length < 260 {
+                assert_eq!(actual, ordinary);
+            } else {
+                assert!(actual.len() < 260 && actual.len() >= 260 - 102);
+                assert!(ordinary.starts_with(&actual));
+                assert_eq!(ordinary[actual.len()], b'\\' as u16);
             }
         }
     }
+    Ok(())
+}
+
+#[test]
+fn a_long_ordinary_executable_and_path_argument_use_the_extended_namespace()
+-> Result<(), Box<dyn Error>> {
+    let parent = format!(r"E:\install\{}\{}", "a".repeat(100), "b".repeat(100));
+    let deep = format!(r"{parent}\{}", "c".repeat(100));
+    let script = wide(&format!("{deep}/main.py"));
+    let short = wide(r"E:\ComfyUI\models");
+    let prose = wide(&"word ".repeat(100));
+    let command = WindowsLaunchCommand::from_utf16(
+        &wide(&format!(r"{deep}\python.exe")),
+        &wide(&deep),
+        &[script, short, prose.clone()],
+    )?;
+    let executable = format!(r"\\?\{deep}\python.exe");
+    assert_eq!(command.application_name_utf16(), wide(&format!("{executable}\0")));
+    let line = String::from_utf16(command.command_line_utf16())?;
+    assert!(line.starts_with(&format!(r#""{executable}" "\\?\{deep}\main.py" "#)), "{line}");
+    assert!(line.contains(r#""E:\ComfyUI\models""#));
+    assert!(line.contains(&String::from_utf16(&prose)?));
+    assert_eq!(command.working_directory_utf16(), wide(&format!("{parent}\0")));
     Ok(())
 }
 

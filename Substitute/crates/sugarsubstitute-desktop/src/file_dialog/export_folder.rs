@@ -58,7 +58,7 @@ fn in_comfyui(path: &Path) -> bool {
 /// The installation holding the running executable: the outermost folder above it that holds
 /// `SugarSubstitute.exe`, or the executable's own folder.
 pub(super) fn installation() -> Option<PathBuf> {
-    let executable = std::env::current_exe().ok()?;
+    let executable = sugarsubstitute_contracts::windows_long_paths::alias::own_image().ok()?;
     let folder = executable.parent()?;
     folder
         .ancestors()

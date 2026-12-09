@@ -8,9 +8,9 @@
 //! and [Microsoft CRT argument parsing](https://learn.microsoft.com/en-us/cpp/c-language/parsing-c-command-line-arguments).
 use crate::{LaunchCommandError, arguments};
 use std::fmt;
-pub(crate) mod directory;
-mod paths;
-const MAX_UNITS: usize = 32767;
+use sugarsubstitute_contracts::windows_long_paths;
+pub(crate) mod paths;
+pub(crate) const MAX_UNITS: usize = 32767;
 /// Maximum number of arguments after argv0; matches supported launch configuration.
 pub const MAX_WINDOWS_ARGUMENTS: usize = 64;
 
@@ -22,7 +22,8 @@ pub struct WindowsLaunchBuffers {
     /// Explicit lpApplicationName, unquoted; never pass NULL or infer it from argv0.
     pub application_name: Vec<u16>,
     /// Explicit lpCurrentDirectory, independent of ambient process cwd. Short
-    /// extended paths use equivalent ordinary spelling for child path libraries.
+    /// extended paths use equivalent ordinary spelling for child path libraries; a
+    /// directory at the legacy path limit is replaced by its nearest ancestor that fits.
     pub working_directory: Vec<u16>,
     /// Mutable lpCommandLine, including exact executable argv0 and terminating NUL.
     pub command_line: Vec<u16>,
@@ -48,10 +49,13 @@ impl WindowsLaunchCommand {
     /// Accept fully-qualified drive/UNC and extended drive/UNC lexical paths. Reject
     /// root-relative/drive-relative/device paths, dot components, executable roots,
     /// embedded path quotes and NUL. UTF-16 units, including unpaired surrogates,
-    /// remain exact in the executable and argv. Short extended cwd paths use ordinary
-    /// drive/UNC spelling only when its Win32 meaning is unchanged. Longer paths and
-    /// components requiring the extended namespace retain their original spelling.
-    /// Canonical filesystem identity and trust are not established.
+    /// remain exact in the executable and argv. `windows_long_paths` spells the executable
+    /// and the working directory: a long ordinary executable moves into the extended
+    /// namespace, a short extended cwd uses ordinary drive/UNC spelling when its Win32
+    /// meaning is unchanged, and a cwd at the legacy limit becomes its nearest ancestor
+    /// that fits. An argument that is itself a fully qualified ordinary path at the legacy
+    /// limit moves into the extended namespace, so every launch passes deep paths the same
+    /// way. Canonical filesystem identity and trust are not established.
     ///
     /// Source count/length/aggregate bounds are checked before content scans or
     /// allocations. Exact quoting expansion is checked before native buffer allocation.
@@ -74,15 +78,37 @@ impl WindowsLaunchCommand {
         if !paths::valid(working_directory, false) {
             return Err(LaunchCommandError::InvalidWorkingDirectory);
         }
+        let executable = &windows_long_paths::subprocess_executable(executable)
+            .map_err(LaunchCommandError::LongPath)?;
+        let working_directory = windows_long_paths::subprocess_working_directory(working_directory)
+            .map_err(LaunchCommandError::LongPath)?;
+        let mut respelled = Vec::new();
+        respelled.try_reserve_exact(arguments.len()).map_err(LaunchCommandError::Allocation)?;
+        for argument in arguments {
+            respelled.push(if long_path_argument(argument) {
+                Some(
+                    windows_long_paths::subprocess_path(argument)
+                        .map_err(LaunchCommandError::LongPath)?,
+                )
+            } else {
+                None
+            });
+        }
+        let arguments = || {
+            arguments
+                .iter()
+                .zip(&respelled)
+                .map(|(original, respelled)| respelled.as_deref().unwrap_or(original.as_slice()))
+        };
         let length = command_line_length(
             executable.len(),
-            arguments.iter().map(|argument| arguments::quoted_length(argument.iter().copied())),
+            arguments().map(|argument| arguments::quoted_length(argument.iter().copied())),
         )?;
         let mut command_line = arguments::reserved(length)?;
         command_line.push(b'"' as u16);
         command_line.extend_from_slice(executable);
         command_line.push(b'"' as u16);
-        for argument in arguments {
+        for argument in arguments() {
             command_line.push(b' ' as u16);
             arguments::append_quoted(&mut command_line, argument);
         }
@@ -90,7 +116,7 @@ impl WindowsLaunchCommand {
         Ok(Self {
             buffers: WindowsLaunchBuffers {
                 application_name: arguments::terminated(executable)?,
-                working_directory: directory::terminated(working_directory)?,
+                working_directory: arguments::terminated(&working_directory)?,
                 command_line,
             },
         })
@@ -160,6 +186,12 @@ impl WindowsLaunchCommand {
         }
         Self::from_utf16(&executable, &directory, &encoded)
     }
+}
+/// Whether an argument is a fully qualified ordinary path that Win32 refuses at its length.
+fn long_path_argument(argument: &[u16]) -> bool {
+    argument.len() >= windows_long_paths::LEGACY_PATH_UNITS
+        && !argument.starts_with(&[b'\\' as u16, b'\\' as u16, b'?' as u16])
+        && paths::valid(argument, false)
 }
 fn command_line_length(
     executable: usize,

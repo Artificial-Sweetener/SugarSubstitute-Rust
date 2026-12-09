@@ -250,8 +250,8 @@ impl NativePort for SystemPort {
             )?,
         )?;
         // The actual running host independently binds the expected installed image.
-        let current =
-            std::env::current_exe().map_err(|e| ClaimError::new("entry_current_image", e))?;
+        let current = sugarsubstitute_contracts::windows_long_paths::alias::own_image()
+            .map_err(|e| ClaimError::new("entry_current_image", e))?;
         let actual = paths::open_retained(
             &current,
             false,

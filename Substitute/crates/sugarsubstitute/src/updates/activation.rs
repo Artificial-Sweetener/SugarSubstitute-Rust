@@ -17,7 +17,7 @@ pub(super) fn run(launch: &EngineLaunch) -> Result<(), Box<dyn Error>> {
     .ok_or("The launch engine role requires a configured update engine")?;
     crate::stable_launcher::run_update_engine(
         root,
-        std::env::current_exe()?,
+        sugarsubstitute_contracts::windows_long_paths::alias::own_image()?,
         configuration.repository,
     )
 }

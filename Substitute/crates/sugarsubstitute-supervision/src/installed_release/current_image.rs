@@ -38,7 +38,10 @@ pub(super) fn read(
     if count >= units.len() || units[..count].contains(&0) {
         return Err(phase.invalid("current_image_bound"));
     }
-    let decoded = OsString::from_wide(&units[..count]);
+    let installed =
+        sugarsubstitute_contracts::windows_long_paths::alias::installed(&units[..count])
+            .map_err(|_| phase.invalid("current_image_spelling"))?;
+    let decoded = OsString::from_wide(&installed);
     drop(units);
     let mut path = OsString::new();
     path.try_reserve_exact(super::allocation::PATH_BYTES)

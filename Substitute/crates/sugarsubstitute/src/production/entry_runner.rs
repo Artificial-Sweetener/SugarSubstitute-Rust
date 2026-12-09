@@ -168,7 +168,7 @@ pub(crate) fn run<C: EntryActivation + 'static>(
     child: impl FnOnce(&ProductionCommand) -> Result<Box<C>, Box<dyn Error>>,
     diagnostics: crate::diagnostics::DiagnosticHealth,
 ) -> Result<(), Box<dyn Error>> {
-    let executable = std::env::current_exe()?;
+    let executable = sugarsubstitute_contracts::windows_long_paths::alias::own_image()?;
     let child = child(&command)?;
     drive(boxed_lifetime(command, executable, child, diagnostics))
 }

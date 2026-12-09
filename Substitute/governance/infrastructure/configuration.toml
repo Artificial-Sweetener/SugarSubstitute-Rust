@@ -72,7 +72,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:4de76bf7be4915ba07819b8a544e798116637ba117dcbaa48fb49c893c553476"
+source_sha256 = "sha256:42a158d4e913e95bb74fafbd5a176fdef8c6c7fdce0a941a5a9486ee5c537a91"
 capabilities = ["environment"]
 rationale = "Reads only USERPROFILE, once per process, so report and log text can replace the person's profile folder with <user-home>. It selects no setting and overrides no configuration."
 
@@ -121,7 +121,7 @@ rationale = "SugarCubes owns its package manifest. Read only its supported packa
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/profile_conflict.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:b37abda13aa020e0b875b610db9056c164b3a0478a873600117ce84cde4dfd76"
+source_sha256 = "sha256:7da6d6d19eda1913e1b6a52267a8cd8bed4bb0144e6ec7beec9e0563844d5891"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -309,7 +309,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute/src/lib.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:ee24cc436da8e02c2175be7cf6f581a27b0f8c0b545a4d22c32e60f6cdedc9fc"
+source_sha256 = "sha256:d895fbdf10cced40ff2fe0d50ce6b3cbe00238feffe8f3985b5ae5010a11c4e3"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -323,7 +323,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute/src/production/dispatch.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:0a2f3b74d891671989fd2deb834d072f4299bb27c425f86623c765caf174310c"
+source_sha256 = "sha256:dcc79e4aefae755743ad600300346f2ab777c7adb1e7c979a2dd2f9f1b062977"
 capabilities = ["document"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -344,14 +344,14 @@ rationale = "Launch engine stand-in fixture: the child half reads its own fault 
 [[records]]
 path = "crates/sugarsubstitute/src/stable_launcher.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:bc1c298d0a41c4737786d2887777f99710b16b3abd3d7f94da85fb463884cf03"
+source_sha256 = "sha256:27b191802d0a285d39119f84f0c6d86f96f40a80ac09d193add0d9269b628fbe"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
 [[records]]
 path = "crates/sugarsubstitute/src/updates/entry.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:3e3e670539d97063fc39114757aef55505541ba0d77a15b885d2f1aaf6287585"
+source_sha256 = "sha256:7252ace4a8e2db3dc33bbe5666f7b72b876d1f462c9047ce7956aa7d052e1d73"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -526,14 +526,14 @@ rationale = "Tooling build, source inspection or isolated qualification input; n
 [[records]]
 path = "tools/xtask/src/governance.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:33d2d9b5ecee5183a387f0505c7803bc4ebd377adecccfc2d9500e4dbeb3baa3"
+source_sha256 = "sha256:8556b0ae9f6d9f7d05d3a58043fef3e10606340d1d238868ac399b4b0ba39d65"
 capabilities = ["codec"]
 rationale = "Tooling build, source inspection or isolated qualification input; not product settings."
 
 [[records]]
 path = "tools/xtask/src/main.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:eab81ccf0723f8120b8279ec10c77c866bebdb16c7c64dad771435f33cabe6ba"
+source_sha256 = "sha256:6bfd611654e72df53283305b9e659bf10be9d76bc47c9354508f386c9ffa4a28"
 capabilities = ["arguments"]
 rationale = "Tooling build, source inspection or isolated qualification input; not product settings."
 
@@ -834,7 +834,7 @@ rationale = "Construct isolated malformed UI policy documents to verify unknown-
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/file_dialog/export_folder.rs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:19a53d977c0faf6011b145342594d080eb513eb4c16d71e9f5c80ec66c9c67fc"
+source_sha256 = "sha256:3afd2115f7f4fd82755727a4c253a12c3141442db52f08ac9f8185829b8412b5"
 capabilities = ["environment"]
 rationale = "Read only the home, settings and temporary folder variables to recognise folders redirected into the installation, so a save dialog never opens there; it writes no environment and reads or writes no product settings."
 

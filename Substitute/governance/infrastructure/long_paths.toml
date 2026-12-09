@@ -1,0 +1,77 @@
+schema_version = 1
+owner = "crates/sugarsubstitute-contracts/src/windows_long_paths.rs"
+launch_owner = "crates/sugarsubstitute-supervision/src/command.rs"
+manifest = "assets/windows/application.manifest"
+source_roots = ["crates"]
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/application_launch/creation.rs"
+role = "launch_command"
+capabilities = ["process_creation"]
+rationale = "Creates the application's own processes from the buffers WindowsLaunchCommand spelled."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/native_process/creation.rs"
+role = "launch_command"
+capabilities = ["process_creation"]
+rationale = "Creates registered child families, including the managed backend, from the launch input's spelled buffers."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/fixture_descendant/native.rs"
+role = "launch_command"
+capabilities = ["process_creation"]
+rationale = "Creates the containment fixture's descendant from the buffers WindowsLaunchCommand spelled."
+
+[[records]]
+path = "crates/sugarsubstitute-desktop/src/windows_open_link.rs"
+role = "shell_url"
+capabilities = ["process_creation"]
+rationale = "Asks the shell to open a validated web address in the default browser; no file path is passed."
+
+[[records]]
+path = "crates/sugarsubstitute-desktop/src/windows_test_desktop.rs"
+role = "fixture"
+capabilities = ["process_creation"]
+rationale = "Starts the hidden test desktop's helper for native tests; the product never runs it."
+
+[[records]]
+path = "crates/sugarsubstitute/src/setup/worker/downloads/native_tests/fixture.rs"
+role = "fixture"
+capabilities = ["process_creation"]
+rationale = "Starts the download tests' local server process; the product never runs it."
+
+[[records]]
+path = "crates/sugarsubstitute-comfy/src/readiness_transport/types.rs"
+role = "lexical"
+capabilities = ["namespace_prefix"]
+rationale = "Compares the backend's reported script path with the launch path, accepting either namespace spelling; it spells nothing for a child."
+
+[[records]]
+path = "crates/sugarsubstitute-crash/src/native/symbol_provider/lookup/matching.rs"
+role = "lexical"
+capabilities = ["namespace_prefix"]
+rationale = "Compares a symbol file name recorded by the linker with the expected path in either namespace spelling."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/installed_release/current_image.rs"
+role = "lexical"
+capabilities = ["namespace_prefix"]
+rationale = "Records the running image's own path in the extended namespace for file operations; the path is not given to a child."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/durable_storage/files.rs"
+role = "lexical"
+capabilities = ["namespace_prefix"]
+rationale = "Inline test vectors for native file-name encoding; no production statement spells a prefix."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/durable_storage/write_port/fake.rs"
+role = "fixture"
+capabilities = ["namespace_prefix"]
+rationale = "The in-memory write port used by storage tests reads path spellings; the product never runs it."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/installed_frontend/boundary_fixture.rs"
+role = "fixture"
+capabilities = ["namespace_prefix"]
+rationale = "Boundary test vectors for the installed frontend's path checks; the product never runs it."

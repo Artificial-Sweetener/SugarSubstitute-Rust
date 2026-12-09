@@ -119,10 +119,23 @@ pub fn compare_managed_arguments(
     let Some(argv) = crate::launch::server_arguments(effective) else {
         return Err(ReadinessError::ManagedArgumentsMismatch);
     };
-    if stats.argv() != argv {
+    if stats.argv().len() != argv.len()
+        || !stats.argv().iter().zip(argv).all(|(served, managed)| same_argument(served, managed))
+    {
         return Err(ReadinessError::ManagedArgumentsMismatch);
     }
     Ok(())
+}
+
+/// Whether the server received `managed`: a path argument deeper than the legacy Windows limit
+/// reaches the process under the extended-length namespace.
+fn same_argument(served: &str, managed: &str) -> bool {
+    if served == managed {
+        return true;
+    }
+    let units: Vec<u16> = served.encode_utf16().collect();
+    sugarsubstitute_contracts::windows_long_paths::logical(&units)
+        .is_ok_and(|logical| logical.into_iter().eq(managed.encode_utf16()))
 }
 
 #[cfg(test)]

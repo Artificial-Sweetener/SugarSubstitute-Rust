@@ -33,6 +33,8 @@ pub mod console_failure_diagnostic;
 mod contract;
 pub use console::{ConsoleText, ConsoleView};
 #[cfg(target_os = "windows")]
+mod browser_profile;
+#[cfg(target_os = "windows")]
 mod control_geometry;
 mod frame_audit;
 /// Closed schema-one frontend probe observations; these fields grant no readiness authority.
@@ -59,6 +61,10 @@ mod main_file_drag_contract;
 mod main_hosting;
 mod main_memory_contract;
 mod main_placement;
+#[cfg(target_os = "windows")]
+#[allow(unsafe_code)]
+pub mod volume_junction;
+mod window_drops;
 pub use main_placement::MainPlacementObservation;
 #[cfg(any(target_os = "windows", test))]
 #[cfg(any(target_os = "windows", test))]

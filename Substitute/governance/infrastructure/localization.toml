@@ -60,7 +60,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute/src/production/entry_runner.rs"
-source_sha256 = "sha256:d56dd68858e8f74de89f4dbbb2b5f865f597c2b91c51d4d0cbe45d57f39be344"
+source_sha256 = "sha256:6c29dd5f1038b344f6312d71f4443df78bcab287bc0cd7c81ef333bd76d509f3"
 kind = "presentation"
 rationale = "Host composition of localized native startup/profile-conflict feedback. Authenticated configuration/selected installer language is retained when available; failures before configuration use canonical English. Original causes remain diagnostic details. Retain real entry, authority, child and execution lifetimes through native pumping."
 
@@ -72,7 +72,7 @@ rationale = "Host composition of localized native startup/profile-conflict feedb
 
 [[records]]
 path = "crates/sugarsubstitute/src/production/runtime.rs"
-source_sha256 = "sha256:4706bc209c4f5d50ee6d6d0c26e98060fb89871108ed01d6dcee42d938b69437"
+source_sha256 = "sha256:d993c74e58972790deb6952b54bb2eb5ad8854bea09ef0c7d18d18ba50724652"
 kind = "presentation"
 rationale = "Host composition of localized native startup/profile-conflict feedback. Authenticated configuration/selected installer language is retained when available; failures before configuration use canonical English. Original causes remain diagnostic details. Select the real coordinator or inherited desktop role and compose its owned runtime."
 
@@ -84,7 +84,7 @@ rationale = "Host composition of localized native startup/profile-conflict feedb
 
 [[records]]
 path = "crates/sugarsubstitute/src/stable_launcher.rs"
-source_sha256 = "sha256:bc1c298d0a41c4737786d2887777f99710b16b3abd3d7f94da85fb463884cf03"
+source_sha256 = "sha256:27b191802d0a285d39119f84f0c6d86f96f40a80ac09d193add0d9269b628fbe"
 kind = "presentation"
 rationale = "Host composition of localized native startup/profile-conflict feedback. Authenticated configuration/selected installer language is retained when available; failures before configuration use canonical English. Original causes remain diagnostic details. Stable installed entry point; the selected application owns the only visible startup window."
 
@@ -132,7 +132,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/lib.rs"
-source_sha256 = "sha256:cc282dad389110e506cfd49f0971a6d31339f3648a4dc4063fa6ada1282137e8"
+source_sha256 = "sha256:c1c493b2bedca101e26a4b728bce0d335fac43efda000ac78c6d9939d1b58295"
 kind = "native"
 rationale = "Native boundary: Own native window lifetime and CPU frame presentation independently of UI content.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -144,7 +144,7 @@ rationale = "Behavioral fixture creates a hidden OS STATIC window with a technic
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_actor/construction.rs"
-source_sha256 = "sha256:98889ea009d122b5586ba19c90ebbe62cd9014f10fd85e77dbdbd46c84447946"
+source_sha256 = "sha256:4cc5bcd0ce804469f6a8129f827d6cfb3c151b100b0d08a5bf4bebfc55b3c8bd"
 kind = "native"
 rationale = "Native boundary: Adopt every window, presenter, controller and native getter before interpreting outcomes.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -168,7 +168,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/runtime.rs"
-source_sha256 = "sha256:fd7cee2d2afba71f5bc440ee2469079788e171a4adfcec2dce99e709d9634c72"
+source_sha256 = "sha256:6bf2b3d809840a88d2890269ff14036d3814607d43bde337272839da719b57f5"
 kind = "native"
 rationale = "Native boundary: Pump native callbacks while preparation and owned shutdown progress without UI waits.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -192,7 +192,7 @@ rationale = "Native boundary: Present bounded final Root failure details after i
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_surface.rs"
-source_sha256 = "sha256:b132057ffe4128124185832c06b5e4c353f9d71fedb1ae77efccfb01f94778e5"
+source_sha256 = "sha256:a90c249f969e452922ecde198e3aff25e167ec045cf087ca66c77cd2de5cf1c7"
 kind = "native"
 rationale = "Native boundary: Own accepted splash presentation independently of backend and main lifetimes.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -378,7 +378,7 @@ rationale = "Pure invalid-dimension qualification uses an empty title and unreac
 
 [[records]]
 path = "crates/sugarsubstitute/src/lib.rs"
-source_sha256 = "sha256:ee24cc436da8e02c2175be7cf6f581a27b0f8c0b545a4d22c32e60f6cdedc9fc"
+source_sha256 = "sha256:d895fbdf10cced40ff2fe0d50ce6b3cbe00238feffe8f3985b5ae5010a11c4e3"
 kind = "presentation"
 rationale = "The explicit splash demo composes DesktopOptions.title from messages(options.locale).loading; diagnostic and protocol values do not become UI labels."
 
@@ -432,7 +432,7 @@ rationale = "Main caption/recovery contracts borrow localized labels from the ho
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_runtime.rs"
-source_sha256 = "sha256:abe2b7a9fb8f65da1506cad6077082a8a227a9ac2e4e20783333ad3b28c6ea87"
+source_sha256 = "sha256:47a9cbfbddb14db99bb71b55e839c1901940c5f885fbc68a9685392d8fce0b8d"
 kind = "native"
 rationale = "The native startup session retains DesktopOptions from the host and passes them to the owned splash surface; it does not create product copy."
 
@@ -654,7 +654,7 @@ rationale = "The upstream derivative compares numeric HTTP statusCode framing an
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/canvas/windows.rs"
-source_sha256 = "sha256:c54f6a119dc24bfe9bf9c8be0656e39c45b546bec439a6c4588d61a7f973a6fe"
+source_sha256 = "sha256:84a1d3c481de46b0057bdfc7caa32fc1a618e760960c6434af534fb29613a6a0"
 kind = "native"
 rationale = "Native canvas window consumes catalog-owned titles/status from the application lifetime; input observations preserve authored source paths without constructing product copy."
 
@@ -714,13 +714,13 @@ rationale = "The bounded dedicated WebView session transport defines technical J
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/headless/notice.rs"
-source_sha256 = "sha256:d730b69f81726527791dfcc3c56edadfe1998413940243356158db7baf3521c0"
+source_sha256 = "sha256:ce1be05935628ac07528906194cbf029986b77e1016865a48f5d9cbc1b802eb6"
 kind = "native"
 rationale = "The headless notice window takes its title from the role's HeadlessNotice; the launcher passes the product name. Its words are drawn from the typed catalog into prepared pixels; it adds no product text."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/installer/native/form_window.rs"
-source_sha256 = "sha256:6ddd5e402b951715d26b2c6b28c80bd9124d61597dff0afd89b1ac7018902d07"
+source_sha256 = "sha256:33549a5c4e96d0173b3409324b2b87b0d322966198bed0a4c49bb06041d85468"
 kind = "native"
 rationale = "The shared form window takes its title from the lifetime's localized window options; it adds no product text."
 

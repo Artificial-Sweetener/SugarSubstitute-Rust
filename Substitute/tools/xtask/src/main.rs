@@ -37,6 +37,7 @@ mod governance;
 mod hosted_runner;
 mod infrastructure;
 mod localization;
+mod long_paths;
 mod metrics;
 mod networking;
 mod policy;

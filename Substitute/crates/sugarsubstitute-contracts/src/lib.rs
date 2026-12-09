@@ -35,3 +35,4 @@ pub mod recovery_supervisor;
 pub mod startup;
 pub mod transcript;
 pub mod update;
+pub mod windows_long_paths;

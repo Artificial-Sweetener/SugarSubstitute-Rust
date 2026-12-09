@@ -16,6 +16,7 @@ pub fn entry(
     engine: io::Result<Option<EngineLaunch>>,
 ) -> ExitCode {
     crate::panic_record::install();
+    crate::installation_alias::adopt_running();
     let result = crate::diagnostics::Diagnostics::run(
         crate::diagnostics::RecordsBase::RunningImage,
         |_health| {

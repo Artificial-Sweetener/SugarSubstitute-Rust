@@ -131,6 +131,7 @@ pub fn run_startup(
             "client dimensions must be positive",
         ));
     }
+    let _browser_profile = crate::browser_profile::Retirement;
     let started = Instant::now();
     let limit = options
         .duration

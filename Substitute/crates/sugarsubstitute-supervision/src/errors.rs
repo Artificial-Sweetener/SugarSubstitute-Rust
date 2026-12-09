@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Preserve allocation causes while keeping launch paths and arguments out of diagnostics.
 use std::{collections::TryReserveError, error::Error, fmt};
+use sugarsubstitute_contracts::windows_long_paths::LongPathError;
 
 /// Reject launch preparation before any native process operation.
 pub enum LaunchCommandError {
@@ -17,6 +18,8 @@ pub enum LaunchCommandError {
     InvalidWorkingDirectory,
     /// Quoting expansion exceeds 32767 UTF-16 units including the final NUL.
     CommandLineTooLong,
+    /// The executable or directory has no child-process spelling; the cause names why.
+    LongPath(LongPathError),
     /// Native-input storage could not be reserved; the original allocation cause is retained.
     Allocation(TryReserveError),
 }
@@ -36,6 +39,7 @@ impl fmt::Display for LaunchCommandError {
                 "Windows launch requires a fully-qualified directory path"
             }
             Self::CommandLineTooLong => "Windows launch exceeds the command-line limit",
+            Self::LongPath(_) => "Windows launch path cannot be spelled for a child process",
             Self::Allocation(_) => "Windows launch storage allocation failed",
         })
     }
@@ -44,6 +48,7 @@ impl Error for LaunchCommandError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Allocation(cause) => Some(cause),
+            Self::LongPath(cause) => Some(cause),
             _ => None,
         }
     }

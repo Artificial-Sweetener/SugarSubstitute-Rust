@@ -48,7 +48,7 @@ fn prepare(
         return Err("Original recovery Desktop command admission stopped".into());
     }
     let identity = origin.desktop_identity()?;
-    let executable = std::env::current_exe()?;
+    let executable = sugarsubstitute_contracts::windows_long_paths::alias::own_image()?;
     // The installed image directory is the installation root, matching ordinary installed startup.
     let directory = executable.parent().ok_or("Actual recovery executable directory missing")?;
     let arguments = desktop_role::arguments(
