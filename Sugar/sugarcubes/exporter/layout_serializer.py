@@ -17,39 +17,24 @@
 
 from __future__ import annotations
 
-import math
-from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from ..cube_model import build_cube_definition_key
 from .graph import CubeData, CubeMarker, Graph, GraphNode
+from .layout_group_chrome import (
+    normalize_layout_groups,
+)
+from .layout_values import (
+    coerce_float,
+    coerce_int_value,
+    coerce_vec2,
+    round_value,
+)
 from .ordering import natural_node_key
 
 _DEFAULT_NODE_SIZE = [180.0, 60.0]
 _DEFAULT_MARKER_SIZE = [140.0, 46.0]
-_DEFAULT_CHROME_MARGIN_LEFT = 10.0
-_DEFAULT_CHROME_MARGIN_RIGHT = 10.0
-_DEFAULT_CHROME_MARGIN_BOTTOM = 10.0
-_DEFAULT_CHROME_MARGIN_INNER_TOP = 26.0
-_DEFAULT_CHROME_PADDING_X = 2.0
-_DEFAULT_CHROME_PADDING_Y = 2.0
-_DEFAULT_CHROME_PADDING_TOP_EXTRA = 0.0
-_DEFAULT_CHROME_HEADER_HEIGHT = 32.0
 _LAYOUT_STYLE_KEYS_STR = ("color", "bgcolor")
-_CUBE_LAYOUT_DEFINITION_METADATA_KEYS = (
-    "schema",
-    "managed",
-    "cube_id",
-    "default_alias",
-    "target_model",
-    "cube_version",
-    "cube_revision_ref",
-    "cube_definition_key",
-    "surface_signature",
-    "icon",
-)
-_CUBE_LAYOUT_TEMPLATE_METADATA_KEYS = ("markers", "nodes", "bounds")
 
 
 @dataclass
@@ -126,14 +111,14 @@ def build_layout_payload(
         if not isinstance(workflow_node, Mapping):
             warnings.append(f"Node '{node_id}' missing from workflow layout")
             continue
-        pos = _coerce_vec2(workflow_node.get("pos"))
+        pos = coerce_vec2(workflow_node.get("pos"))
         if pos is None:
             warnings.append(f"Node '{node_id}' missing position in workflow layout")
             continue
         graph_node = graph.nodes.get(node_id)
         if not graph_node:
             continue
-        size = _coerce_vec2(workflow_node.get("size"))
+        size = coerce_vec2(workflow_node.get("size"))
         if size is None:
             warnings.append(
                 f"Node '{node_id}' missing size in workflow layout; using default"
@@ -173,7 +158,7 @@ def build_layout_payload(
                     f"Marker '{marker.node_id}' missing from workflow layout"
                 )
                 continue
-            pos = _coerce_vec2(workflow_node.get("pos"))
+            pos = coerce_vec2(workflow_node.get("pos"))
             if pos is None:
                 warnings.append(
                     f"Marker '{marker.node_id}' missing position in workflow layout"
@@ -182,7 +167,7 @@ def build_layout_payload(
             graph_node = graph.nodes.get(marker.node_id)
             if not graph_node:
                 continue
-            size = _coerce_vec2(workflow_node.get("size"))
+            size = coerce_vec2(workflow_node.get("size"))
             if size is None:
                 warnings.append(
                     f"Marker '{marker.node_id}' missing size in workflow layout; using default"
@@ -217,7 +202,7 @@ def build_layout_payload(
     origin = _compute_layout_origin(positions)
     _normalize_entry_positions(node_entries, origin)
     _normalize_entry_positions(marker_entries, origin)
-    groups = _normalize_layout_groups(
+    groups = normalize_layout_groups(
         layout_ctx.groups,
         origin,
         node_entries,
@@ -284,10 +269,10 @@ def _compute_layout_origin(positions: Sequence[Sequence[float]]) -> List[float]:
     """Compute the top-left origin used to normalize layout coordinates."""
 
     if not positions:
-        return [_round_value(0.0), _round_value(0.0)]
+        return [round_value(0.0), round_value(0.0)]
     min_x = min(pos[0] for pos in positions)
     min_y = min(pos[1] for pos in positions)
-    return [_round_value(min_x), _round_value(min_y)]
+    return [round_value(min_x), round_value(min_y)]
 
 
 def _normalize_entry_positions(
@@ -300,250 +285,14 @@ def _normalize_entry_positions(
         pos = entry.get("pos")
         if pos is None:
             continue
-        entry["pos"] = [_round_value(pos[0] - ox), _round_value(pos[1] - oy)]
-
-
-def _normalize_layout_groups(
-    groups: Sequence[Mapping[str, Any]],
-    origin: Sequence[float],
-    node_entries: Mapping[str, Dict[str, Any]],
-    marker_entries: Mapping[str, Dict[str, Any]],
-    *,
-    canonical_cube_id: str,
-    canonical_default_alias: str,
-    canonical_version: str,
-    canonical_name_locked: bool,
-) -> List[Dict[str, Any]]:
-    """Normalize persisted groups and drop ones that no longer bound content."""
-
-    if not groups:
-        return []
-
-    node_positions: List[Sequence[float]] = []
-    for entry in node_entries.values():
-        pos = entry.get("pos")
-        if isinstance(pos, (list, tuple)) and len(pos) == 2:
-            node_positions.append(pos)
-    for entry in marker_entries.values():
-        pos = entry.get("pos")
-        if isinstance(pos, (list, tuple)) and len(pos) == 2:
-            node_positions.append(pos)
-
-    normalized: List[Dict[str, Any]] = []
-    for group in groups:
-        data = dict(group)
-        bounding = _coerce_vec4(group.get("bounding"))
-        include = True
-        if bounding:
-            bounding[0] = _round_value(bounding[0] - origin[0])
-            bounding[1] = _round_value(bounding[1] - origin[1])
-            data["bounding"] = bounding
-            if node_positions:
-                bx, by, bw, bh = bounding
-                include = any(
-                    bx <= pos[0] <= bx + bw and by <= pos[1] <= by + bh
-                    for pos in node_positions
-                )
-        sugarcubes = data.get("sugarcubes")
-        if isinstance(sugarcubes, Mapping):
-            cleaned = _sanitize_cube_layout_group_metadata(
-                sugarcubes,
-                canonical_cube_id=canonical_cube_id,
-                canonical_default_alias=canonical_default_alias,
-                canonical_version=canonical_version,
-                canonical_name_locked=canonical_name_locked,
-            )
-            chrome = _derive_reusable_group_chrome(
-                origin,
-                node_entries,
-                marker_entries,
-                cleaned,
-            )
-            if chrome and _group_targets_cube(cleaned, canonical_cube_id):
-                data["bounding"] = chrome["bounding"]
-                cleaned["bounds"] = chrome["bounds"]
-            if (
-                canonical_name_locked
-                and _group_targets_cube(cleaned, canonical_cube_id)
-                and canonical_default_alias
-            ):
-                data["title"] = canonical_default_alias
-            data["sugarcubes"] = cleaned
-        if include:
-            normalized.append(data)
-    return normalized
-
-
-def _derive_reusable_group_chrome(
-    origin: Sequence[float],
-    node_entries: Mapping[str, Dict[str, Any]],
-    marker_entries: Mapping[str, Dict[str, Any]],
-    metadata: Mapping[str, Any],
-) -> Optional[Dict[str, Any]]:
-    """Derive reusable cube chrome geometry from normalized content layout."""
-
-    content = _compute_layout_content_bounds(node_entries, marker_entries)
-    if content is None:
-        return None
-    padding = _resolve_chrome_padding(metadata.get("bounds"))
-    header = _resolve_chrome_header(metadata.get("bounds"))
-    min_x, min_y, max_x, max_y = content
-    top_margin = (
-        padding["y"]
-        + padding["top_extra"]
-        + header["height"]
-        + _DEFAULT_CHROME_MARGIN_INNER_TOP
-    )
-    rel_x = min_x - _DEFAULT_CHROME_MARGIN_LEFT
-    rel_y = min_y - top_margin
-    rel_w = max_x - min_x + _DEFAULT_CHROME_MARGIN_LEFT + _DEFAULT_CHROME_MARGIN_RIGHT
-    rel_h = max_y - min_y + top_margin + _DEFAULT_CHROME_MARGIN_BOTTOM
-    bounding = [
-        _round_value(rel_x),
-        _round_value(rel_y),
-        _round_value(rel_w),
-        _round_value(rel_h),
-    ]
-    bounds = {
-        "x": _round_value(origin[0] + rel_x),
-        "y": _round_value(origin[1] + rel_y),
-        "w": _round_value(rel_w),
-        "h": _round_value(rel_h),
-        "padding": {
-            "x": _round_value(padding["x"]),
-            "y": _round_value(padding["y"]),
-            "top_extra": _round_value(padding["top_extra"]),
-        },
-        "header": {"height": _round_value(header["height"])},
-    }
-    return {"bounding": bounding, "bounds": bounds}
-
-
-def _compute_layout_content_bounds(
-    node_entries: Mapping[str, Dict[str, Any]],
-    marker_entries: Mapping[str, Dict[str, Any]],
-) -> Optional[Tuple[float, float, float, float]]:
-    """Compute normalized layout content bounds for reusable chrome."""
-
-    min_x = float("inf")
-    min_y = float("inf")
-    max_x = float("-inf")
-    max_y = float("-inf")
-    for entry in list(node_entries.values()) + list(marker_entries.values()):
-        pos = _coerce_vec2(entry.get("pos"))
-        size = _coerce_vec2(entry.get("size"))
-        if pos is None or size is None:
-            continue
-        width = max(0.0, size[0])
-        height = max(0.0, size[1])
-        min_x = min(min_x, pos[0])
-        min_y = min(min_y, pos[1])
-        max_x = max(max_x, pos[0] + width)
-        max_y = max(max_y, pos[1] + height)
-    if not all(map(_is_finite_number, (min_x, min_y, max_x, max_y))):
-        return None
-    return min_x, min_y, max_x, max_y
-
-
-def _resolve_chrome_padding(bounds: Any) -> Dict[str, float]:
-    """Resolve reusable chrome padding metadata from saved bounds."""
-
-    padding = bounds.get("padding") if isinstance(bounds, Mapping) else None
-    if not isinstance(padding, Mapping):
-        padding = {}
-    return {
-        "x": coerce_float(padding.get("x"), _DEFAULT_CHROME_PADDING_X),
-        "y": coerce_float(padding.get("y"), _DEFAULT_CHROME_PADDING_Y),
-        "top_extra": coerce_float(
-            padding.get("top_extra"), _DEFAULT_CHROME_PADDING_TOP_EXTRA
-        ),
-    }
-
-
-def _resolve_chrome_header(bounds: Any) -> Dict[str, float]:
-    """Resolve reusable chrome header metadata from saved bounds."""
-
-    header = bounds.get("header") if isinstance(bounds, Mapping) else None
-    if not isinstance(header, Mapping):
-        header = {}
-    return {"height": coerce_float(header.get("height"), _DEFAULT_CHROME_HEADER_HEIGHT)}
-
-
-def _is_finite_number(value: float) -> bool:
-    """Return whether a layout number is finite."""
-
-    return math.isfinite(value)
-
-
-def _sanitize_cube_layout_group_metadata(
-    metadata: Mapping[str, Any],
-    *,
-    canonical_cube_id: str,
-    canonical_default_alias: str,
-    canonical_version: str,
-    canonical_name_locked: bool,
-) -> Dict[str, Any]:
-    """Return definition-safe SugarCubes metadata for persisted cube layout."""
-
-    definition = metadata.get("definition")
-    if not isinstance(definition, Mapping):
-        definition = {}
-    instance = metadata.get("instance")
-    if not isinstance(instance, Mapping):
-        instance = {}
-
-    cleaned: Dict[str, Any] = {}
-    for key in _CUBE_LAYOUT_DEFINITION_METADATA_KEYS:
-        value = definition.get(key) if key in definition else metadata.get(key)
-        if _is_exportable_metadata_value(value):
-            cleaned[key] = deepcopy(value)
-
-    for key in _CUBE_LAYOUT_TEMPLATE_METADATA_KEYS:
-        value = instance.get(key) if key in instance else metadata.get(key)
-        if _is_exportable_metadata_value(value):
-            cleaned[key] = deepcopy(value)
-
-    if (
-        canonical_name_locked
-        and _group_targets_cube(cleaned, canonical_cube_id)
-        and canonical_default_alias
-    ):
-        cleaned["default_alias"] = canonical_default_alias
-    if _group_targets_cube(cleaned, canonical_cube_id):
-        cleaned["cube_id"] = canonical_cube_id
-        cleaned["cube_version"] = canonical_version
-        cleaned["cube_definition_key"] = build_cube_definition_key(
-            canonical_cube_id, canonical_version
-        )
-    return cleaned
-
-
-def _is_exportable_metadata_value(value: Any) -> bool:
-    """Return whether a metadata value should be retained in cube layout."""
-
-    if value is None or value == "":
-        return False
-    if isinstance(value, (list, tuple, dict)) and len(value) == 0:
-        return False
-    return True
-
-
-def _group_targets_cube(group_metadata: Mapping[str, Any], cube_id: str) -> bool:
-    """Return whether the persisted group metadata belongs to the target cube."""
-
-    if not cube_id:
-        return False
-    raw_cube_id = group_metadata.get("cube_id")
-    if not isinstance(raw_cube_id, str):
-        return False
-    return raw_cube_id.strip() == cube_id
+        entry["pos"] = [round_value(pos[0] - ox), round_value(pos[1] - oy)]
 
 
 def _copy_layout_ds(ds: Mapping[str, Any]) -> Dict[str, Any]:
     """Copy the workflow pan-and-zoom metadata into the persisted layout shape."""
 
     scale = coerce_float(ds.get("scale"), 1.0)
-    offset = _coerce_vec2(ds.get("offset")) or [0.0, 0.0]
+    offset = coerce_vec2(ds.get("offset")) or [0.0, 0.0]
     return {"scale": scale, "offset": offset}
 
 
@@ -587,78 +336,3 @@ def _coerce_layout_ds(value: Any) -> Dict[str, Any]:
     if isinstance(value, Mapping):
         return _copy_layout_ds(value)
     return {"scale": 1.0, "offset": [0.0, 0.0]}
-
-
-def _coerce_vec2(value: Any) -> Optional[List[float]]:
-    """Coerce a two-element sequence into numeric coordinates."""
-
-    if isinstance(value, (list, tuple)) and len(value) == 2:
-        try:
-            return [float(value[0]), float(value[1])]
-        except (TypeError, ValueError):
-            return None
-    return None
-
-
-def _coerce_vec4(value: Any) -> Optional[List[float]]:
-    """Coerce a four-element sequence into a bounding box list."""
-
-    if isinstance(value, (list, tuple)) and len(value) == 4:
-        try:
-            return [float(value[0]), float(value[1]), float(value[2]), float(value[3])]
-        except (TypeError, ValueError):
-            return None
-    return None
-
-
-def coerce_float(value: Any, default: float) -> float:
-    """Coerce numeric-like layout values while keeping invalid input harmless."""
-
-    if value is None or isinstance(value, bool):
-        return default
-    if isinstance(value, (int, float)):
-        return float(value)
-    if isinstance(value, str):
-        stripped = value.strip()
-        if not stripped:
-            return default
-        try:
-            return float(stripped)
-        except ValueError:
-            return default
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def coerce_int_value(value: Any) -> Optional[int]:
-    """Coerce workflow version values into integers when they are parseable."""
-
-    if value is None or isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float):
-        return int(value)
-    if isinstance(value, str):
-        stripped = value.strip()
-        if not stripped:
-            return None
-        try:
-            return int(stripped)
-        except ValueError:
-            try:
-                return int(float(stripped))
-            except (OverflowError, ValueError):
-                return None
-    try:
-        return int(value)
-    except (OverflowError, TypeError, ValueError):
-        return None
-
-
-def _round_value(value: float) -> float:
-    """Round persisted layout values to a stable precision."""
-
-    return round(float(value), 6)

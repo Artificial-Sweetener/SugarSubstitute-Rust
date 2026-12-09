@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Create Cube host affordances only after Comfy has mounted its canvas. */
 
-import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import {
   CubeAffordanceHostIntegration,
   type CubeAffordanceMenuItem,

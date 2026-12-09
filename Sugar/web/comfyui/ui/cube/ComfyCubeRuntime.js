@@ -21,13 +21,11 @@ import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { requireComfySelectionSet } from '../graph/ComfyCanvasSelection.js';
 import { announceComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import { bindComfySubgraphOpener } from '../surface/ComfySubgraphNavigation.js';
-import { isRecord } from '../types/common.js';
 import { ComfyCubeAuthoringAdapter, } from './ComfyCubeAuthoringAdapter.js';
 import { ComfyCubeGraphBuilder } from './ComfyCubeGraphBuilder.js';
 import { CubePlacementService } from './CubePlacementService.js';
 import { CubeConstructionService } from './CubeConstructionService.js';
 import { resolveCubeInitialSurfaceSize } from '../surface/CubeInitialSurfaceSize.js';
-import { CubeSubgraphRegistrar, } from './CubeSubgraphRegistrar.js';
 import { CubeOutputSurfaceSynchronizer } from './CubeOutputSurfaceSynchronizer.js';
 import { LegacyCubeDefinitionSerializer } from './migration/LegacyCubeDefinitionSerializer.js';
 import { LegacyCubeGraphBuilder } from './migration/LegacyCubeGraphBuilder.js';
@@ -35,7 +33,6 @@ import { LegacyCubeMigrationCoordinator } from './migration/LegacyCubeMigrationC
 import { CubeSurfacePresenter } from '../surface/CubeSurfacePresenter.js';
 import { ComfyCubePreviewCatalog } from '../surface/ComfyCubePreviewCatalog.js';
 import { CubeEditorNavigationPresenter } from '../surface/CubeEditorNavigationPresenter.js';
-import { CubeEditorMetadataHud, } from '../surface/CubeEditorMetadataHud.js';
 import { ComfyCanvasViewStateAdapter } from '../surface/ComfyCanvasViewStateAdapter.js';
 import { ComfyCanvasGraphFocusAdapter } from '../surface/ComfyCanvasGraphFocusAdapter.js';
 import { ComfyCanvasSelectionStateAdapter } from '../surface/ComfyCanvasSelectionStateAdapter.js';
@@ -47,12 +44,10 @@ import { CubeConnectionTypePolicy, comfyConnectionLiteGraph, } from './connectio
 import { ComfyCubeChainCommitHost } from './chain/ComfyCubeChainCommitHost.js';
 import { discardNativeCubeDefinition } from './graph/NativeCubeDefinitionRegistry.js';
 import { ComfyCubeNodeLifecycleAdapter } from './node/ComfyCubeNodeLifecycleAdapter.js';
-import { createComfyCubePlacementRuntime, } from './placement/ComfyCubePlacementRuntime.js';
 import { isNativeGraphNode, isNativeCubeSubgraph, requireRuntimeGraph, requireLiteGraphCubeNodeCanvas, isConnectableNode, } from './ComfyCubeRuntimeGraphBoundary.js';
 import { LegacyCubeContainerMigrationAdapter } from './migration/LegacyCubeContainerMigrationAdapter.js';
 import { NativeCubeProximityEndpointSource } from './connection/NativeCubeProximityEndpointSource.js';
 import { CubePortPresentationController } from './connection/CubePortPresentationController.js';
-import { ComfyCanvasGraphChangeAdapter, } from '../surface/ComfyCanvasGraphChangeAdapter.js';
 import { createComfyRendererModeChangeSource, resolveComfyRendererMode, } from '../core/ComfyRendererMode.js';
 import { NativeCubeGeometryCoordinator } from './geometry/NativeCubeGeometryCoordinator.js';
 import { CubeEditorWorkspaceChromeAdapter } from '../surface/CubeEditorWorkspaceChromeAdapter.js';
@@ -62,14 +57,17 @@ import { CubeStructuralOperationGuard } from '../affordance/CubeStructuralOperat
 import { CubeNodeProductIdentityPresenter } from '../affordance/CubeNodeProductIdentityPresenter.js';
 import { CubeBlueprintMigrationDetector } from '../affordance/CubeBlueprintMigrationDetector.js';
 import { CubeFaceCardStateService } from '../surface/CubeFaceCardStateService.js';
-import { ComfyCubeVersionReplacementAdapter } from './version/ComfyCubeVersionReplacementAdapter.js';
-import { ComfyCubeVersionSelectionAdapter } from './version/ComfyCubeVersionSelectionAdapter.js';
-import { CubeVersionSwitchService } from './version/CubeVersionSwitchService.js';
 import { CubeEmbeddedDefinitionStager } from './graph/CubeEmbeddedDefinitionStager.js';
 import { buildCubeRuntimePresentationBindings } from './CubeRuntimePresentationBindings.js';
 import { buildCubeRuntimeEditorBindings } from './CubeRuntimeEditorBindings.js';
 import { ComfyCubeRootMutationAdapter } from './ComfyCubeRootMutationAdapter.js';
 import { CubeInstanceActions } from './stack/CubeInstanceActions.js';
+import { CubeSubgraphRegistrar } from './CubeSubgraphRegistrar.js';
+import { CubeEditorMetadataHud } from '../surface/CubeEditorMetadataHud.js';
+import { createComfyCubePlacementRuntime } from './placement/ComfyCubePlacementRuntime.js';
+import { ComfyCanvasGraphChangeAdapter } from '../surface/ComfyCanvasGraphChangeAdapter.js';
+import { createComfyCubeVersionSwitch } from './version/ComfyCubeVersionRuntime.js';
+import { callOptionalString, createUuid, readGraphPoint, readNonEmptyString, readPositiveNumber, requireFunction, requireRecord, } from './ComfyCubeRuntimeValues.js';
 /** Construct the graph-bound SugarCubes integration around native SubgraphNodes. */
 export function createComfyCubeRuntime(options) {
     const app = requireRecord(options.app, 'Comfy application');
@@ -290,27 +288,19 @@ export function createComfyCubeRuntime(options) {
             discard: discardSubgraph,
         },
     });
-    const { versionRepository, versionAvailability } = options.caches;
-    const versionSelection = new ComfyCubeVersionSelectionAdapter({
-        selectedItems,
-        processSelect: (node) => void processSelectFunction.call(canvas, node),
-    });
-    const versionReplacement = new ComfyCubeVersionReplacementAdapter({
+    const versionSwitch = createComfyCubeVersionSwitch({
+        caches: options.caches,
+        selection: {
+            selectedItems,
+            processSelect: (node) => void processSelectFunction.call(canvas, node),
+        },
         graph: rootMutations,
         catalog: nodes,
         history,
-        selection: versionSelection,
         logger: options.logger,
-    });
-    const versionSwitch = new CubeVersionSwitchService({
-        availability: versionAvailability,
-        repository: versionRepository,
         construction,
-        replacement: versionReplacement,
-        definitions: new CubeEmbeddedDefinitionStager({
-            registrar: subgraphRegistrar,
-            createId: createUuid,
-        }),
+        registrar: subgraphRegistrar,
+        createId: createUuid,
     });
     const chain = createComfyCubeChain({
         graph,
@@ -405,7 +395,7 @@ export function createComfyCubeRuntime(options) {
             chain: chain.service,
         }),
         graphChanges: canvasGraphChanges,
-        versionAvailability,
+        versionAvailability: options.caches.versionAvailability,
         versionSwitch,
         graphScope,
         graphInventory,
@@ -434,45 +424,4 @@ export function createComfyCubeRuntime(options) {
             hostPlacementGuard.dispose();
         },
     };
-}
-/** Create a stable graph UUID without depending on Comfy's private helper. */
-function createUuid() {
-    if (typeof globalThis.crypto?.randomUUID === 'function') {
-        return globalThis.crypto.randomUUID();
-    }
-    return `sugarcube-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-}
-/** Read one finite graph-space point from Comfy's mutable coordinate vector. */
-function readGraphPoint(value, fallback) {
-    const x = Number(value[0]);
-    const y = Number(value[1]);
-    return [Number.isFinite(x) ? x : fallback[0], Number.isFinite(y) ? y : fallback[1]];
-}
-/** Require one record-valued host capability. */
-function requireRecord(value, name) {
-    if (!isRecord(value))
-        throw new TypeError(`${name} is unavailable.`);
-    return value;
-}
-/** Require one callable host capability. */
-function requireFunction(value, name) {
-    if (typeof value !== 'function')
-        throw new TypeError(`${name} is unavailable.`);
-    return value;
-}
-/** Read one finite positive host setting. */
-function readPositiveNumber(value, fallback) {
-    const number = Number(value);
-    return Number.isFinite(number) && number > 0 ? number : fallback;
-}
-/** Read one non-empty external string. */
-function readNonEmptyString(value) {
-    return typeof value === 'string' ? value.trim() : '';
-}
-/** Invoke one optional Comfy URL suffix provider. */
-function callOptionalString(value, receiver) {
-    if (typeof value !== 'function')
-        return '';
-    const result = value.call(receiver);
-    return typeof result === 'string' ? result : '';
 }

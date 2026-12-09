@@ -18,7 +18,7 @@ import { test, expect } from '../support/LiveComfy.js';
 import { waitForWorkflowRestore, importIntoBlank } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { Page } from '@playwright/test';
-import type { ComfyCubeRuntime } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntimeContract.js';
 import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
 import type { WorkflowOutputSource } from '../../../frontend/comfyui/ui/execution/domain/WorkflowOutput.js';
 interface GraphNode {

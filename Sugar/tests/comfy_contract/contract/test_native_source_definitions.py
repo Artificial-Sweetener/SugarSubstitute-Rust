@@ -17,21 +17,21 @@
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import inspect
 import json
 import sys
+from pathlib import Path
+
 import pytest
 
 from tests.comfy_contract.support.host_mesh_fixture import observe_batch_return
 from tools.compatibility.upstream import (
     FrontendDefinition,
     frontend_consumers,
-    frontend_names,
     source_symbols,
 )
 from tools.compatibility.upstream_core import python_definitions
+from tools.compatibility.upstream_names import frontend_names
 
 
 def test_queue_shape_links_readers_to_the_native_snapshot_and_public_projection(
@@ -1179,7 +1179,7 @@ def test_failed_renderer_replay_distinguishes_unvisited_shipped_code_and_removed
 def test_mounted_graph_controls_report_the_native_template_and_line(
     tmp_path: Path,
 ) -> None:
-    from tools.compatibility.upstream import frontend_names, source_symbols
+    from tools.compatibility.upstream import source_symbols
 
     terms = set().union(
         *(

@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the graph-bound Cube runtime across Comfy workflow configurations. */
 
-import type { ComfyCubeRuntime } from './ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from './ComfyCubeRuntimeContract.js';
 
 /** Recreate host-bound collaborators after Comfy resets graph UI state. */
 export class ComfyCubeRuntimeLifecycle {

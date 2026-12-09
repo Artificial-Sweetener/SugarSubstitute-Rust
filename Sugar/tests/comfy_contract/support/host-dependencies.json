@@ -3310,6 +3310,12 @@
     "host member widget.label",
     "typed host member ComfyWidget.label"
   ],
+  "frontend/comfyui/ui/surface/CubeFacePreviewStyles.ts": [
+    "native CSS consumer --bg-color",
+    "native CSS consumer --fg-color",
+    "product CSS custom property --sugarcubes-cube-preview-edge-inset",
+    "product CSS custom property --sugarcubes-cube-preview-row-gap"
+  ],
   "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts": [
     "host member node.title",
     "host member widget.element",
@@ -3359,10 +3365,8 @@
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": [
     "host selector or token .lg-node-slots",
-    "native CSS consumer --bg-color",
     "native CSS consumer --comfy-menu-bg",
     "native CSS consumer --component-node-background",
-    "native CSS consumer --fg-color",
     "native CSS consumer --min-node-width",
     "native CSS consumer --node-height",
     "native CSS consumer --node-width",
@@ -3375,9 +3379,7 @@
     "product CSS custom property --sugarcubes-cube-input-gutter-width",
     "product CSS custom property --sugarcubes-cube-masonry-footer-inset",
     "product CSS custom property --sugarcubes-cube-masonry-header-inset",
-    "product CSS custom property --sugarcubes-cube-output-gutter-width",
-    "product CSS custom property --sugarcubes-cube-preview-edge-inset",
-    "product CSS custom property --sugarcubes-cube-preview-row-gap"
+    "product CSS custom property --sugarcubes-cube-output-gutter-width"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceView.ts": [
     "product CSS custom property --sugarcubes-cube-input-gutter-width",

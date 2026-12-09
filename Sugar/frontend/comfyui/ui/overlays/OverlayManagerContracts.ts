@@ -21,7 +21,7 @@ import type { ProximityMatch, ProximityOverlay } from './ProximityOverlay.js';
 import type { Bounds, RectBounds, UnknownRecord, Vec2 } from '../types/common.js';
 import type { ComfyApplication, ComfyCanvas, ComfyGraph, ComfyGroup } from '../types/graph.js';
 import type { CubeGroupMetadataRecord } from '../graph/GroupMetadata.js';
-import type { LayoutEntry } from '../layout/CubeLayoutEngine.js';
+import type { LayoutEntry } from '../layout/CubeLayoutEntries.js';
 import type { CubeContainmentService } from '../layout/CubeContainmentService.js';
 import type { CubeCollisionService } from '../layout/CubeCollisionService.js';
 import type { CubeBoundsReconciler } from '../layout/CubeBoundsReconciler.js';

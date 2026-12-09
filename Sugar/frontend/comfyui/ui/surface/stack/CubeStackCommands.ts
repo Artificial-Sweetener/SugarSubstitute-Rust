@@ -18,7 +18,7 @@ import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
 import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
-import type { ComfyCubeRuntime } from '../../cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../../cube/ComfyCubeRuntimeContract.js';
 import type { CubeIdentitySource } from '../../cube/CubeIdentityPresentation.js';
 import type { UnknownRecord } from '../../types/common.js';
 import type { CubePickerHostIntegration } from '../../picker/CubePickerHostIntegration.js';

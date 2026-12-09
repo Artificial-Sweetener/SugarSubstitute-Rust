@@ -16,18 +16,16 @@
 import { describe, expect, test } from '@jest/globals';
 import {
   appendAfter,
-  deriveChainOrder,
   insertBefore,
   insertBetween,
   layoutFromOrder,
   replaceCube,
   swapOrder,
 } from '../../../frontend/comfyui/ui/layout/CubeLayoutEngine.js';
-import type {
-  LayoutEntry,
-  LayoutIndex,
-  LayoutPlacement,
-} from '../../../frontend/comfyui/ui/layout/CubeLayoutEngine.js';
+import { deriveChainOrder } from '../../../frontend/comfyui/ui/layout/CubeLayoutChainOrder.js';
+import type { LayoutIndex } from '../../../frontend/comfyui/ui/layout/CubeLayoutChainOrder.js';
+import type { LayoutEntry } from '../../../frontend/comfyui/ui/layout/CubeLayoutEntries.js';
+import type { LayoutPlacement } from '../../../frontend/comfyui/ui/layout/CubeLayoutEngine.js';
 import type { RectBounds } from '../../../frontend/comfyui/ui/types/common.js';
 import type { ComfyGraph, ComfyNode, GraphId } from '../../../frontend/comfyui/ui/types/graph.js';
 

@@ -25,7 +25,8 @@ import { HostGraphConfigurationSequence } from './ui/cube/HostGraphConfiguration
 import { api } from '/scripts/api.js';
 import { announcedSetup } from './ui/core/updates/PageLoadReport.js';
 import { createEditorActionsRuntime } from './ui/editor_actions/EditorActionsComposition.js';
-import { createComfyCubeRuntime, type ComfyCubeRuntime } from './ui/cube/ComfyCubeRuntime.js';
+import { createComfyCubeRuntime } from './ui/cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from './ui/cube/ComfyCubeRuntimeContract.js';
 import { ComfyCubeRuntimeLifecycle } from './ui/cube/ComfyCubeRuntimeLifecycle.js';
 import { projectCubeProximityPreviewLinks } from './ui/surface/CubeProximityPreviewLinks.js';
 import { CubeAuthoringHostCommands } from './ui/cube/CubeAuthoringHostCommands.js';

@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture immutable catalog generations while preserving staged payloads and row identities. */
-import type { ComfyCubeRuntime } from '../../cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../../cube/ComfyCubeRuntimeContract.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { ImportPayload } from '../../import/PlacementPayload.js';
 import type { CubeStackArtifact } from '../domain/CubeStackArtifact.js';

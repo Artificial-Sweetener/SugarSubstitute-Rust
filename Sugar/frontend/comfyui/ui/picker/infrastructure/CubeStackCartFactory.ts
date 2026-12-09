@@ -16,7 +16,7 @@
 /** Capture exact existing workflow and catalog artifacts through their established authoritative adapters. */
 import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
-import type { ComfyCubeRuntime } from '../../cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../../cube/ComfyCubeRuntimeContract.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNode } from '../../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeStackRowModel } from '../../surface/stack/CubeStackView.js';

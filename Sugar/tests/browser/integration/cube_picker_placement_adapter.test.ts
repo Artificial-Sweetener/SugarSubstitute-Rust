@@ -16,7 +16,7 @@
 /** Verify picker placement delegates to validated detached construction. */
 
 import { describe, expect, jest, test } from '@jest/globals';
-import type { ComfyCubeRuntime } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntimeContract.js';
 import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
 import type { CubePickerCatalogRegistry } from '../../../frontend/comfyui/ui/picker/CubePickerCatalogRegistry.js';
 import type { CubePickerDescriptor } from '../../../frontend/comfyui/ui/picker/CubePickerDescriptor.js';

@@ -21,7 +21,7 @@ import { availableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js
 import { optionalComfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import type { ProximityMatch, ProximityOverlay } from './ProximityOverlay.js';
 import type { ChromeMetadata } from './CubeChromeOverlay.js';
-import type { LayoutEntry } from '../layout/CubeLayoutEngine.js';
+import type { LayoutEntry } from '../layout/CubeLayoutEntries.js';
 import type { ComfyGraph } from '../types/graph.js';
 import type { RectBounds, Vec2 } from '../types/common.js';
 

@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate Add Cube candidates, menu presentation, and insert-after selection. */
 
-import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import type {
   CubeFaceActionAnchor,
   CubeFaceChromeMetadata,

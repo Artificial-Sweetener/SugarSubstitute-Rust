@@ -25,6 +25,13 @@ from ..serialized_workflow_definitions import workflow_subgraphs
 from .graph import MARKER_CLASS_TYPES
 from .native_boundary_contract import validate_native_boundary_contract
 from .native_execution_nodes import remove_nested_execution_nodes
+from .native_projection_workflow_links import (
+    append_workflow_output_link,
+    clear_definition_local_links,
+    find_mutable_workflow_node,
+    next_workflow_link_id,
+    set_workflow_input_link,
+)
 from .native_subgraph_links import (
     SerializedGraphId,
     read_native_subgraph_links,
@@ -86,7 +93,7 @@ def project_native_cube_exports(
         prompt=prompt,
         workflow_nodes=workflow_nodes,
         workflow_links=workflow_links,
-        next_link_id=_next_workflow_link_id(workflow_links),
+        next_link_id=next_workflow_link_id(workflow_links),
     )
 
     for cube_index, (cube_id, entry) in enumerate(native_entries.items()):
@@ -210,7 +217,7 @@ def _project_definition(
         projected_ids[internal_id] = projected_id
         projected_node = deepcopy(dict(raw_node))
         projected_node["id"] = projected_id
-        _clear_definition_local_links(projected_node)
+        clear_definition_local_links(projected_node)
         state.workflow_nodes.append(projected_node)
 
     links = read_native_subgraph_links(definition.get("links"), cube_id=cube_id)
@@ -399,10 +406,10 @@ def _add_projected_link(
     state.workflow_links.append(
         [link_id, origin_id, origin_slot, target_id, target_slot, link_type]
     )
-    target_workflow = _find_mutable_workflow_node(state.workflow_nodes, target_id)
-    _set_workflow_input_link(target_workflow, target_slot, link_id)
-    origin_workflow = _find_mutable_workflow_node(state.workflow_nodes, origin_id)
-    _append_workflow_output_link(origin_workflow, origin_slot, link_id)
+    target_workflow = find_mutable_workflow_node(state.workflow_nodes, target_id)
+    set_workflow_input_link(target_workflow, target_slot, link_id)
+    origin_workflow = find_mutable_workflow_node(state.workflow_nodes, origin_id)
+    append_workflow_output_link(origin_workflow, origin_slot, link_id)
     target_prompt = state.prompt.get(target_id)
     if isinstance(target_prompt, MutableMapping):
         target_inputs = target_prompt.get("inputs")
@@ -509,83 +516,6 @@ def _entry_default_alias(cube_id: str, entry: Mapping[str, Any]) -> str:
         if alias:
             return alias
     return cube_id
-
-
-def _next_workflow_link_id(links: Sequence[object]) -> int:
-    """Return the first positive link id unused by the workflow."""
-
-    maximum = 0
-    for value in links:
-        if isinstance(value, Mapping):
-            link_id = value.get("id")
-        elif isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
-            link_id = value[0] if value else None
-        else:
-            link_id = None
-        if isinstance(link_id, int) and not isinstance(link_id, bool):
-            maximum = max(maximum, link_id)
-    return maximum + 1
-
-
-def _find_mutable_workflow_node(
-    nodes: Sequence[object], node_id: str
-) -> MutableMapping[str, Any]:
-    """Return one projected workflow node by id."""
-
-    return next(
-        (
-            node
-            for node in nodes
-            if isinstance(node, MutableMapping) and str(node.get("id")) == node_id
-        ),
-        {},
-    )
-
-
-def _set_workflow_input_link(
-    node: MutableMapping[str, Any], slot: int, link_id: int
-) -> None:
-    """Set one target input to the synthetic root-workflow link id."""
-
-    inputs = node.get("inputs")
-    if not isinstance(inputs, list) or slot < 0 or slot >= len(inputs):
-        return
-    entry = inputs[slot]
-    if isinstance(entry, MutableMapping):
-        entry["link"] = link_id
-
-
-def _clear_definition_local_links(node: MutableMapping[str, Any]) -> None:
-    """Remove definition-scoped link ids before root-workflow projection."""
-
-    inputs = node.get("inputs")
-    if isinstance(inputs, list):
-        for entry in inputs:
-            if isinstance(entry, MutableMapping):
-                entry["link"] = None
-    outputs = node.get("outputs")
-    if isinstance(outputs, list):
-        for entry in outputs:
-            if isinstance(entry, MutableMapping):
-                entry["links"] = []
-
-
-def _append_workflow_output_link(
-    node: MutableMapping[str, Any], slot: int, link_id: int
-) -> None:
-    """Append one synthetic root-workflow link id to its output slot."""
-
-    outputs = node.get("outputs")
-    if not isinstance(outputs, list) or slot < 0 or slot >= len(outputs):
-        return
-    entry = outputs[slot]
-    if not isinstance(entry, MutableMapping):
-        return
-    links = entry.get("links")
-    if not isinstance(links, list):
-        links = []
-        entry["links"] = links
-    links.append(link_id)
 
 
 def _input_name(node: Mapping[str, Any], slot: int) -> str:

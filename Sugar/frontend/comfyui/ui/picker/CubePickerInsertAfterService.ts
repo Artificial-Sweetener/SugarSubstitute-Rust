@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Add a picked Cube right after another, through the same chain the Add cubes dialog uses. */
-import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubePickerPlacementAdapter } from './CubePickerPlacementAdapter.js';
 

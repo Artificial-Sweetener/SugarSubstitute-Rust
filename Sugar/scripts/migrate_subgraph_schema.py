@@ -35,8 +35,24 @@ from sugarcubes.cube_model import (  # noqa: E402
     migrate_legacy_payload,
 )
 
-SUBGRAPH_INPUT_ID = -10
-SUBGRAPH_OUTPUT_ID = -20
+from scripts.subgraph_schema_legacy_io import (  # noqa: E402
+    SUBGRAPH_INPUT_ID,
+    SUBGRAPH_OUTPUT_ID,
+    build_legacy_subgraph_inputs,
+    build_legacy_subgraph_outputs,
+)
+from scripts.subgraph_schema_values import (  # noqa: E402
+    coerce_float,
+    coerce_int,
+    collect_expected_input_names,
+    make_unique_name,
+    normalize_link_id_list,
+    normalize_mapping,
+    normalize_object_list,
+    normalize_slot_type,
+    read_string,
+)
+
 DEFAULT_IO_BOUNDS = [0.0, 0.0, 75.0, 100.0]
 DEFAULT_NODE_SIZE = [180.0, 60.0]
 SKIP_ROOT_NAMES = frozenset({"old", "backup", "_old", "_history"})
@@ -132,7 +148,7 @@ def _normalize_cube_payload(payload: dict[str, Any]) -> tuple[dict[str, Any], bo
         return normalized, normalized != payload
 
     current_subgraphs = implementation.get("subgraphs")
-    expected_inputs_by_subgraph = _collect_expected_input_names(
+    expected_inputs_by_subgraph = collect_expected_input_names(
         implementation.get("nodes")
     )
     normalized_subgraphs = normalize_subgraph_entries(
@@ -153,7 +169,7 @@ def normalize_subgraph_entries(
         normalize_subgraph_entry(
             entry,
             expected_input_names=(expected_inputs_by_subgraph or {}).get(
-                _read_string(entry.get("id")),
+                read_string(entry.get("id")),
                 [],
             ),
         )
@@ -167,33 +183,33 @@ def normalize_subgraph_entry(
 ) -> dict[str, Any]:
     """Normalize one serialized subgraph entry."""
 
-    subgraph_id = _read_string(entry.get("id")) or "subgraph"
-    nodes = _normalize_object_list(entry.get("nodes"))
+    subgraph_id = read_string(entry.get("id")) or "subgraph"
+    nodes = normalize_object_list(entry.get("nodes"))
     links = _normalize_links(entry.get("links"))
-    groups = _normalize_object_list(entry.get("groups"))
-    reroutes = _normalize_object_list(entry.get("reroutes"))
+    groups = normalize_object_list(entry.get("groups"))
+    reroutes = normalize_object_list(entry.get("reroutes"))
     state = _normalize_state(entry, nodes, links, groups, reroutes)
     bounds = _compute_graph_bounds(nodes, groups)
     inputs = (
         _normalize_subgraph_io_list(entry.get("inputs"), subgraph_id, "input")
         if _has_current_io(entry.get("inputs"))
-        else _build_legacy_subgraph_inputs(
+        else build_legacy_subgraph_inputs(
             links, nodes, subgraph_id, expected_names=expected_input_names or []
         )
     )
     outputs = (
         _normalize_subgraph_io_list(entry.get("outputs"), subgraph_id, "output")
         if _has_current_io(entry.get("outputs"))
-        else _build_legacy_subgraph_outputs(links, nodes, subgraph_id)
+        else build_legacy_subgraph_outputs(links, nodes, subgraph_id)
     )
 
     return {
         "id": subgraph_id,
         "version": 1,
-        "revision": _coerce_int(entry.get("revision"), 0),
+        "revision": coerce_int(entry.get("revision"), 0),
         "state": state,
-        "config": _normalize_mapping(entry.get("config")),
-        "name": _read_string(entry.get("name")) or subgraph_id,
+        "config": normalize_mapping(entry.get("config")),
+        "name": read_string(entry.get("name")) or subgraph_id,
         "inputNode": _normalize_io_node(
             entry.get("inputNode"), SUBGRAPH_INPUT_ID, bounds, side="input"
         ),
@@ -202,13 +218,13 @@ def normalize_subgraph_entry(
         ),
         "inputs": inputs,
         "outputs": outputs,
-        "widgets": _normalize_object_list(entry.get("widgets")),
+        "widgets": normalize_object_list(entry.get("widgets")),
         "nodes": nodes,
         "links": links,
-        "floatingLinks": _normalize_object_list(entry.get("floatingLinks")),
+        "floatingLinks": normalize_object_list(entry.get("floatingLinks")),
         "reroutes": reroutes,
         "groups": groups,
-        "extra": _normalize_mapping(entry.get("extra")),
+        "extra": normalize_mapping(entry.get("extra")),
     }
 
 
@@ -232,10 +248,10 @@ def _normalize_bounding(
 
     if isinstance(bounding, list) and len(bounding) == 4:
         return [
-            _coerce_float(bounding[0], 0.0),
-            _coerce_float(bounding[1], 0.0),
-            max(0.0, _coerce_float(bounding[2], DEFAULT_IO_BOUNDS[2])),
-            max(0.0, _coerce_float(bounding[3], DEFAULT_IO_BOUNDS[3])),
+            coerce_float(bounding[0], 0.0),
+            coerce_float(bounding[1], 0.0),
+            max(0.0, coerce_float(bounding[2], DEFAULT_IO_BOUNDS[2])),
+            max(0.0, coerce_float(bounding[3], DEFAULT_IO_BOUNDS[3])),
         ]
     if bounds is None:
         return list(DEFAULT_IO_BOUNDS)
@@ -260,22 +276,22 @@ def _normalize_state(
     raw_state = raw_state_value if isinstance(raw_state_value, Mapping) else {}
     return {
         "lastNodeId": max(
-            _coerce_int(raw_state.get("lastNodeId"), 0),
-            _coerce_int(entry.get("last_node_id"), 0),
-            max((_coerce_int(node.get("id"), 0) for node in nodes), default=0),
+            coerce_int(raw_state.get("lastNodeId"), 0),
+            coerce_int(entry.get("last_node_id"), 0),
+            max((coerce_int(node.get("id"), 0) for node in nodes), default=0),
         ),
         "lastLinkId": max(
-            _coerce_int(raw_state.get("lastLinkId"), 0),
-            _coerce_int(entry.get("last_link_id"), 0),
-            max((_coerce_int(link.get("id"), 0) for link in links), default=0),
+            coerce_int(raw_state.get("lastLinkId"), 0),
+            coerce_int(entry.get("last_link_id"), 0),
+            max((coerce_int(link.get("id"), 0) for link in links), default=0),
         ),
         "lastGroupId": max(
-            _coerce_int(raw_state.get("lastGroupId"), 0),
-            max((_coerce_int(group.get("id"), 0) for group in groups), default=0),
+            coerce_int(raw_state.get("lastGroupId"), 0),
+            max((coerce_int(group.get("id"), 0) for group in groups), default=0),
         ),
         "lastRerouteId": max(
-            _coerce_int(raw_state.get("lastRerouteId"), 0),
-            max((_coerce_int(reroute.get("id"), 0) for reroute in reroutes), default=0),
+            coerce_int(raw_state.get("lastRerouteId"), 0),
+            max((coerce_int(reroute.get("id"), 0) for reroute in reroutes), default=0),
         ),
     }
 
@@ -300,10 +316,10 @@ def _compute_graph_bounds(
             if isinstance(size_value, list) and len(size_value) >= 2
             else DEFAULT_NODE_SIZE
         )
-        x = _coerce_float(pos[0], 0.0)
-        y = _coerce_float(pos[1], 0.0)
-        width = max(0.0, _coerce_float(size[0], DEFAULT_NODE_SIZE[0]))
-        height = max(0.0, _coerce_float(size[1], DEFAULT_NODE_SIZE[1]))
+        x = coerce_float(pos[0], 0.0)
+        y = coerce_float(pos[1], 0.0)
+        width = max(0.0, coerce_float(size[0], DEFAULT_NODE_SIZE[0]))
+        height = max(0.0, coerce_float(size[1], DEFAULT_NODE_SIZE[1]))
         min_x = min(min_x, x)
         min_y = min(min_y, y)
         max_x = max(max_x, x + width)
@@ -313,10 +329,10 @@ def _compute_graph_bounds(
         bounding = group.get("bounding")
         if not isinstance(bounding, list) or len(bounding) < 4:
             continue
-        x = _coerce_float(bounding[0], 0.0)
-        y = _coerce_float(bounding[1], 0.0)
-        width = max(0.0, _coerce_float(bounding[2], 0.0))
-        height = max(0.0, _coerce_float(bounding[3], 0.0))
+        x = coerce_float(bounding[0], 0.0)
+        y = coerce_float(bounding[1], 0.0)
+        width = max(0.0, coerce_float(bounding[2], 0.0))
+        height = max(0.0, coerce_float(bounding[3], 0.0))
         min_x = min(min_x, x)
         min_y = min(min_y, y)
         max_x = max(max_x, x + width)
@@ -358,23 +374,23 @@ def _normalize_subgraph_io_list(
     for index, entry in enumerate(entries):
         if not isinstance(entry, Mapping):
             continue
-        name = _make_unique_name(
-            _read_string(entry.get("name")) or f"{kind}_{index + 1}", seen_names
+        name = make_unique_name(
+            read_string(entry.get("name")) or f"{kind}_{index + 1}", seen_names
         )
         normalized.append(
             {
-                "id": _read_string(entry.get("id")) or f"{subgraph_id}:{kind}:{index}",
-                "type": _normalize_slot_type(entry.get("type")),
-                "linkIds": _normalize_link_id_list(entry.get("linkIds")),
+                "id": read_string(entry.get("id")) or f"{subgraph_id}:{kind}:{index}",
+                "type": normalize_slot_type(entry.get("type")),
+                "linkIds": normalize_link_id_list(entry.get("linkIds")),
                 "name": name,
                 **(
-                    {"localized_name": _read_string(entry.get("localized_name"))}
-                    if _read_string(entry.get("localized_name"))
+                    {"localized_name": read_string(entry.get("localized_name"))}
+                    if read_string(entry.get("localized_name"))
                     else {}
                 ),
                 **(
-                    {"label": _read_string(entry.get("label"))}
-                    if _read_string(entry.get("label"))
+                    {"label": read_string(entry.get("label"))}
+                    if read_string(entry.get("label"))
                     else {}
                 ),
                 **(
@@ -403,163 +419,6 @@ def _normalize_subgraph_io_list(
     return normalized
 
 
-def _build_legacy_subgraph_inputs(
-    links: list[dict[str, Any]],
-    nodes: list[dict[str, Any]],
-    subgraph_id: str,
-    *,
-    expected_names: list[str] | None = None,
-) -> list[dict[str, Any]]:
-    """Build current subgraph input entries from legacy boundary links."""
-
-    grouped = _group_links_by_slot(
-        [
-            link
-            for link in links
-            if _coerce_int(link.get("origin_id"), 0) == SUBGRAPH_INPUT_ID
-        ],
-        "origin_slot",
-    )
-    return _build_legacy_subgraph_io(
-        grouped,
-        nodes,
-        subgraph_id,
-        kind="input",
-        expected_names=expected_names or [],
-    )
-
-
-def _build_legacy_subgraph_outputs(
-    links: list[dict[str, Any]], nodes: list[dict[str, Any]], subgraph_id: str
-) -> list[dict[str, Any]]:
-    """Build current subgraph output entries from legacy boundary links."""
-
-    grouped = _group_links_by_slot(
-        [
-            link
-            for link in links
-            if _coerce_int(link.get("target_id"), 0) == SUBGRAPH_OUTPUT_ID
-        ],
-        "target_slot",
-    )
-    return _build_legacy_subgraph_io(grouped, nodes, subgraph_id, kind="output")
-
-
-def _build_legacy_subgraph_io(
-    grouped_links: dict[int, list[dict[str, Any]]],
-    nodes: list[dict[str, Any]],
-    subgraph_id: str,
-    *,
-    kind: str,
-    expected_names: list[str] | None = None,
-) -> list[dict[str, Any]]:
-    """Build current subgraph I/O entries from grouped legacy boundary links."""
-
-    node_index = {_coerce_int(node.get("id"), -1): node for node in nodes}
-    normalized: list[dict[str, Any]] = []
-    seen_names: set[str] = set()
-
-    for slot_index in sorted(grouped_links):
-        links = grouped_links[slot_index]
-        slot = _resolve_legacy_boundary_slot(links[0], node_index, kind=kind)
-        name = _make_unique_name(
-            _read_string(
-                (expected_names or [])[slot_index]
-                if expected_names and slot_index < len(expected_names)
-                else ""
-            )
-            or _read_string(slot.get("name") if isinstance(slot, Mapping) else "")
-            or f"{kind}_{slot_index + 1}",
-            seen_names,
-        )
-        normalized.append(
-            {
-                "id": f"{subgraph_id}:{kind}:{slot_index}",
-                "type": _normalize_slot_type(
-                    slot.get("type") if isinstance(slot, Mapping) else None
-                ),
-                "linkIds": [_coerce_int(link.get("id"), 0) for link in links],
-                "name": name,
-                **(
-                    {"localized_name": _read_string(slot.get("localized_name"))}
-                    if isinstance(slot, Mapping)
-                    and _read_string(slot.get("localized_name"))
-                    else {}
-                ),
-                **(
-                    {"label": _read_string(slot.get("label"))}
-                    if isinstance(slot, Mapping) and _read_string(slot.get("label"))
-                    else {}
-                ),
-                **(
-                    {"shape": slot.get("shape")}
-                    if isinstance(slot, Mapping) and slot.get("shape") is not None
-                    else {}
-                ),
-                **(
-                    {"color_off": slot.get("color_off")}
-                    if isinstance(slot, Mapping) and slot.get("color_off") is not None
-                    else {}
-                ),
-                **(
-                    {"color_on": slot.get("color_on")}
-                    if isinstance(slot, Mapping) and slot.get("color_on") is not None
-                    else {}
-                ),
-                **(
-                    {"dir": slot.get("dir")}
-                    if isinstance(slot, Mapping) and slot.get("dir") is not None
-                    else {}
-                ),
-                **(
-                    {"hasErrors": bool(slot.get("hasErrors"))}
-                    if isinstance(slot, Mapping) and slot.get("hasErrors") is not None
-                    else {}
-                ),
-            }
-        )
-    return normalized
-
-
-def _resolve_legacy_boundary_slot(
-    link: Mapping[str, Any], node_index: dict[int, dict[str, Any]], *, kind: str
-) -> Mapping[str, Any] | None:
-    """Resolve slot metadata from one legacy boundary link."""
-
-    if kind == "input":
-        target = node_index.get(_coerce_int(link.get("target_id"), -1))
-        inputs = target.get("inputs") if isinstance(target, Mapping) else None
-        if isinstance(inputs, list):
-            slot_index = _coerce_int(link.get("target_slot"), -1)
-            if 0 <= slot_index < len(inputs) and isinstance(
-                inputs[slot_index], Mapping
-            ):
-                return dict(inputs[slot_index])
-        return None
-
-    origin = node_index.get(_coerce_int(link.get("origin_id"), -1))
-    outputs = origin.get("outputs") if isinstance(origin, Mapping) else None
-    if isinstance(outputs, list):
-        slot_index = _coerce_int(link.get("origin_slot"), -1)
-        if 0 <= slot_index < len(outputs) and isinstance(outputs[slot_index], Mapping):
-            return dict(outputs[slot_index])
-    return None
-
-
-def _group_links_by_slot(
-    links: list[dict[str, Any]], key: str
-) -> dict[int, list[dict[str, Any]]]:
-    """Group legacy boundary links by one slot index."""
-
-    grouped: dict[int, list[dict[str, Any]]] = {}
-    for link in links:
-        slot = _coerce_int(link.get(key), -1)
-        if slot < 0:
-            continue
-        grouped.setdefault(slot, []).append(link)
-    return grouped
-
-
 def _normalize_links(entries: Any) -> list[dict[str, Any]]:
     """Normalize serialized links into object-shaped LiteGraph links."""
 
@@ -569,99 +428,30 @@ def _normalize_links(entries: Any) -> list[dict[str, Any]]:
     for index, entry in enumerate(entries):
         if isinstance(entry, list):
             serialized = {
-                "id": _coerce_int(entry[0] if len(entry) > 0 else None, index + 1),
-                "origin_id": _coerce_int(entry[1] if len(entry) > 1 else None, 0),
-                "origin_slot": _coerce_int(entry[2] if len(entry) > 2 else None, 0),
-                "target_id": _coerce_int(entry[3] if len(entry) > 3 else None, 0),
-                "target_slot": _coerce_int(entry[4] if len(entry) > 4 else None, 0),
-                "type": _normalize_slot_type(entry[5] if len(entry) > 5 else None),
+                "id": coerce_int(entry[0] if len(entry) > 0 else None, index + 1),
+                "origin_id": coerce_int(entry[1] if len(entry) > 1 else None, 0),
+                "origin_slot": coerce_int(entry[2] if len(entry) > 2 else None, 0),
+                "target_id": coerce_int(entry[3] if len(entry) > 3 else None, 0),
+                "target_slot": coerce_int(entry[4] if len(entry) > 4 else None, 0),
+                "type": normalize_slot_type(entry[5] if len(entry) > 5 else None),
             }
             if len(entry) > 6 and entry[6] is not None:
-                serialized["parentId"] = _coerce_int(entry[6], 0)
+                serialized["parentId"] = coerce_int(entry[6], 0)
             normalized.append(serialized)
             continue
         if isinstance(entry, Mapping):
             serialized = {
-                "id": _coerce_int(entry.get("id"), index + 1),
-                "origin_id": _coerce_int(entry.get("origin_id"), 0),
-                "origin_slot": _coerce_int(entry.get("origin_slot"), 0),
-                "target_id": _coerce_int(entry.get("target_id"), 0),
-                "target_slot": _coerce_int(entry.get("target_slot"), 0),
-                "type": _normalize_slot_type(entry.get("type")),
+                "id": coerce_int(entry.get("id"), index + 1),
+                "origin_id": coerce_int(entry.get("origin_id"), 0),
+                "origin_slot": coerce_int(entry.get("origin_slot"), 0),
+                "target_id": coerce_int(entry.get("target_id"), 0),
+                "target_slot": coerce_int(entry.get("target_slot"), 0),
+                "type": normalize_slot_type(entry.get("type")),
             }
             if entry.get("parentId") is not None:
-                serialized["parentId"] = _coerce_int(entry.get("parentId"), 0)
+                serialized["parentId"] = coerce_int(entry.get("parentId"), 0)
             normalized.append(serialized)
     return normalized
-
-
-def _normalize_object_list(entries: Any) -> list[dict[str, Any]]:
-    """Normalize an array of objects by deep-copying valid mappings."""
-
-    if not isinstance(entries, list):
-        return []
-    return [
-        json.loads(json.dumps(dict(entry)))
-        for entry in entries
-        if isinstance(entry, Mapping)
-    ]
-
-
-def _normalize_mapping(value: Any) -> dict[str, Any]:
-    """Normalize a mapping field to a copied dictionary."""
-
-    return json.loads(json.dumps(dict(value))) if isinstance(value, Mapping) else {}
-
-
-def _collect_expected_input_names(nodes: Any) -> dict[str, list[str]]:
-    """Collect wrapper input names keyed by subgraph UUID from implementation nodes."""
-
-    if not isinstance(nodes, Mapping):
-        return {}
-
-    lookup: dict[str, list[str]] = {}
-    for entry in nodes.values():
-        if not isinstance(entry, Mapping):
-            continue
-        class_type = _read_string(entry.get("class_type"))
-        inputs = entry.get("inputs")
-        if not class_type or not isinstance(inputs, Mapping):
-            continue
-        names = [
-            name for name in inputs.keys() if isinstance(name, str) and name.strip()
-        ]
-        if names:
-            lookup[class_type] = names
-    return lookup
-
-
-def _normalize_link_id_list(values: Any) -> list[int]:
-    """Normalize one subgraph link id list."""
-
-    if not isinstance(values, list):
-        return []
-    return [_coerce_int(value, 0) for value in values]
-
-
-def _normalize_slot_type(value: Any) -> str:
-    """Normalize one slot type value into a non-empty string."""
-
-    if isinstance(value, str) and value.strip():
-        return value.strip()
-    return "*"
-
-
-def _make_unique_name(seed: str, seen_names: set[str]) -> str:
-    """Return a unique slot name for one subgraph I/O collection."""
-
-    base = seed.strip() if seed.strip() else "slot"
-    candidate = base
-    suffix = 2
-    while candidate in seen_names:
-        candidate = f"{base}_{suffix}"
-        suffix += 1
-    seen_names.add(candidate)
-    return candidate
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -735,34 +525,6 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Do not create .bak backups before rewriting cube files",
     )
     return parser
-
-
-def _read_string(value: Any) -> str:
-    """Read one optional trimmed string value."""
-
-    return value.strip() if isinstance(value, str) else ""
-
-
-def _coerce_int(value: Any, fallback: int) -> int:
-    """Convert a value into an integer."""
-
-    try:
-        number = int(value)
-    except (TypeError, ValueError):
-        return fallback
-    return number
-
-
-def _coerce_float(value: Any, fallback: float) -> float:
-    """Convert a value into a float."""
-
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return fallback
-    if number == float("inf") or number == float("-inf"):
-        return fallback
-    return number
 
 
 def _write_stdout(message: str) -> None:

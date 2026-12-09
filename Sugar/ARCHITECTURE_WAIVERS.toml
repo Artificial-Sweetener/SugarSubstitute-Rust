@@ -1,106 +1,6 @@
 schema = 1
 
 [[waiver]]
-id = "SC-WAIVER-006"
-kind = "structural"
-rule = "STRUCT003"
-path = "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
-owner = "SugarCubes Comfy runtime composition"
-justification = "The module composes one Comfy Cube runtime through focused host-value, graph-reorder and surface owners. Its native-renderer capability delegates to the sole Cube surface owner, shared by graph and masonry."
-review_by = 2026-12-31
-max_lines = 600
-
-[[waiver]]
-id = "SC-WAIVER-007"
-kind = "structural"
-rule = "STRUCT003"
-path = "frontend/comfyui/ui/cube/connection/CubePortPresentationController.ts"
-owner = "SugarCubes Cube port presentation"
-justification = "The controller and its private lane-allocation mathematics jointly own one animated port-presentation policy."
-review_by = 2026-12-31
-max_lines = 510
-
-[[waiver]]
-id = "SC-WAIVER-011"
-kind = "structural"
-rule = "STRUCT003"
-path = "frontend/comfyui/ui/layout/CubeLayoutEngine.ts"
-owner = "SugarCubes layout policy"
-justification = "The module contains one pure Cube chain-layout policy and its directly supporting graph algorithms."
-review_by = 2026-12-31
-max_lines = 515
-
-[[waiver]]
-id = "SC-WAIVER-018"
-kind = "structural"
-rule = "STRUCT003"
-path = "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"
-owner = "SugarCubes surface presentation"
-justification = "This module is one generated-at-runtime CSS resource owner for the Cube surface presentation system."
-review_by = 2026-12-31
-max_lines = 591
-
-[[waiver]]
-id = "SC-WAIVER-019"
-kind = "structural"
-rule = "STRUCT003"
-path = "scripts/migrate_subgraph_schema.py"
-owner = "SugarCubes schema migration tooling"
-justification = "The standalone migration command owns one historical subgraph-schema conversion, including its validation and atomic file replacement."
-review_by = 2026-12-31
-max_lines = 622
-
-[[waiver]]
-id = "SC-WAIVER-023"
-kind = "structural"
-rule = "STRUCT003"
-path = "sugarcubes/backend/services/cube_library_artifact_service.py"
-owner = "SugarCubes library artifacts"
-justification = "The service cohesively resolves current and historical Cube artifacts, refs, cache identity, and artifact provenance."
-review_by = 2026-12-31
-max_lines = 731
-
-[[waiver]]
-id = "SC-WAIVER-027"
-kind = "structural"
-rule = "STRUCT003"
-path = "sugarcubes/backend/services/local_flavor_service.py"
-owner = "SugarCubes local flavors"
-justification = "The service cohesively owns the local flavor aggregate, its persistence format, normalization, and collision invariants."
-review_by = 2026-12-31
-max_lines = 531
-
-[[waiver]]
-id = "SC-WAIVER-029"
-kind = "structural"
-rule = "STRUCT003"
-path = "sugarcubes/exporter/layout_serializer.py"
-owner = "SugarCubes export layout"
-justification = "The module cohesively normalizes and serializes workflow layout, group chrome, execution mode, and geometry values."
-review_by = 2026-12-31
-max_lines = 568
-
-[[waiver]]
-id = "SC-WAIVER-030"
-kind = "structural"
-rule = "STRUCT003"
-path = "sugarcubes/exporter/native_subgraph_adapter.py"
-owner = "SugarCubes native export projection"
-justification = "The module is one projection adapter that converts native Comfy subgraphs into the export graph boundary."
-review_by = 2026-12-31
-max_lines = 513
-
-[[waiver]]
-id = "SC-WAIVER-031"
-kind = "structural"
-rule = "STRUCT003"
-path = "sugarcubes/exporter/serializer.py"
-owner = "SugarCubes Cube serialization"
-justification = "The module cohesively builds validated Cube serialization output, including symbolization and deterministic fingerprints."
-review_by = 2026-12-31
-max_lines = 547
-
-[[waiver]]
 id = "SC-PROMPT-REORDER-MEASUREMENT"
 kind = "structural"
 rule = "STRUCT003"
@@ -126,7 +26,7 @@ kind = "structural"
 rule = "STRUCT003"
 path = "integrations/contracts/CanvasSurfaceProtocol.generated.rs"
 owner = "SugarCubes portable canvas contract compiler"
-justification = "This compiler-owned closed version 3 wire-value module contains only schema-derived serde types and shape/bound validation sharing address, geometry, viewport, inspection, settled-camera, comparison, overview, occlusion and schema-three backdrop vocabulary. The added backdrop support and bounded geometry are closed schema-derived values and validators; native material evaluation, frame acknowledgement, session state, transfer custody and scheduling remain in authored owners. Keeping this mechanically expanded schema output together preserves one generated consumer module; regeneration, shared vectors and exact Rust synchronization verify parity. Reviewed LF SHA-256: d6d2a3f6b9f364b2f158833baefa45a8d1b201d7241e8f4114dc7c75d79d66ce."
+justification = "This compiler-owned closed version 3 wire-value module contains only schema-derived serde types and shape/bound validation sharing address, geometry, viewport, inspection, settled-camera, comparison, overview, occlusion and schema-three backdrop vocabulary. The added backdrop support and bounded geometry are closed schema-derived values and validators; native material evaluation, frame acknowledgement, session state, transfer custody and scheduling remain in authored owners. Keeping this mechanically expanded schema output together preserves one generated consumer module; regeneration, shared vectors and exact Rust synchronization verify parity. Reviewed LF SHA-256: ac9bd95c713f5f7d30e082ad7f7f39e32d5e5590d358c0c00ac3718a9a494dcb."
 review_by = 2026-12-31
 max_lines = 898
 
@@ -146,7 +46,7 @@ kind = "structural"
 rule = "STRUCT003"
 path = "scripts/compatibility/frontend-inventory.ts"
 owner = "SugarCubes Comfy compatibility inventory"
-justification = "The script is one type-checked walk of the authored frontend that classifies each native Comfy contact; its classifiers already live in focused sibling modules."
+justification = "Reviewed 2026-12-08. The script is one ordered, type-checked walk of the authored frontend: a single visitor classifies each native Comfy contact, and the order of its checks decides which kind a contact is recorded as. Every classifier it calls already lives in a focused sibling module under scripts/compatibility; what remains is the visitor and the record it fills. Dividing the visitor would spread that precedence over several files, and the host-coverage inventory it writes is the snapshot every compatibility run is judged against."
 review_by = 2026-12-31
 max_lines = 706
 
@@ -156,36 +56,6 @@ kind = "structural"
 rule = "STRUCT003"
 path = "scripts/compatibility/native-members.ts"
 owner = "SugarCubes Comfy compatibility inventory"
-justification = "The module is the single classifier of host property reads, whose member tables and one decision function name every protected kind together."
+justification = "Reviewed 2026-12-08. The module is the single classifier of host property reads. Its member tables and its one decision function name every protected kind together, and the function's branch order is the precedence between kinds. Receiver, prototype, canvas and storage recognition already live in sibling modules; the tables and the decision that reads them stay in one file so a new protected member is added, and reviewed, in one place."
 review_by = 2026-12-31
 max_lines = 674
-
-[[waiver]]
-id = "SC-COMPAT-PYTHON-INVENTORY"
-kind = "structural"
-rule = "STRUCT003"
-path = "tools/compatibility/python_inventory.py"
-owner = "SugarCubes Comfy compatibility inventory"
-justification = "The module is one AST walk of authored Python that classifies each native Comfy contact."
-review_by = 2026-12-31
-max_lines = 570
-
-[[waiver]]
-id = "SC-COMPAT-UPSTREAM"
-kind = "structural"
-rule = "STRUCT003"
-path = "tools/compatibility/upstream.py"
-owner = "SugarCubes Comfy compatibility upstream review"
-justification = "The module locates each inventoried frontend dependency in one shipped ComfyUI installation."
-review_by = 2026-12-31
-max_lines = 629
-
-[[waiver]]
-id = "SC-COMPAT-UPSTREAM-CORE"
-kind = "structural"
-rule = "STRUCT003"
-path = "tools/compatibility/upstream_core.py"
-owner = "SugarCubes Comfy compatibility upstream review"
-justification = "The module locates each inventoried Python dependency in one ComfyUI checkout."
-review_by = 2026-12-31
-max_lines = 509

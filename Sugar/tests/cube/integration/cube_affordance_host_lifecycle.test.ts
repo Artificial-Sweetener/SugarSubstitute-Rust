@@ -18,7 +18,7 @@
 import { jest } from '@jest/globals';
 import { CubeAffordanceHostLifecycle } from '../../../frontend/comfyui/ui/affordance/CubeAffordanceHostLifecycle.js';
 import type { CubeHostAffordanceController } from '../../../frontend/comfyui/ui/affordance/CubeHostAffordanceController.js';
-import type { ComfyCubeRuntime } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntimeContract.js';
 
 test('captures the canvas during graph configuration instead of module evaluation', () => {
   let canvas: object | null = null;

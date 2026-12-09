@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt cached picker payloads to detached Cube construction. */
 
-import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import type { CubePlacementOptions } from '../cube/CubePlacementService.js';
 import type { CubeSubgraphRegistrationResult } from '../cube/CubeSubgraphRegistrar.js';
 import type { ConstructedCube } from '../cube/CubeConstructionService.js';

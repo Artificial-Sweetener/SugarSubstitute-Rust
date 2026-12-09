@@ -21,8 +21,6 @@ import hashlib
 import json
 import logging
 import os
-import re
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, MutableMapping, Sequence
 from uuid import uuid4
@@ -34,11 +32,20 @@ from ...cube_model import (
     parse_canonical_cube_id,
 )
 from ..responses import BackendError
+from .local_flavor_values import (
+    build_flavor_keys,
+    json_clone,
+    name_key,
+    normalize_display_name,
+    normalize_id,
+    raise_if_authored_collision,
+    raise_if_local_name_collision,
+    utc_now,
+)
 from .tracked_repo_service import TrackedRepoService
 
 _logger = logging.getLogger(__name__)
 _LOCAL_FLAVOR_SCHEMA_VERSION = 1
-_WHITESPACE_RE = re.compile(r"\s+")
 
 
 class LocalFlavorService:
@@ -100,7 +107,7 @@ class LocalFlavorService:
 
         canonical_cube_id = self._canonical_cube_id(cube_id)
         normalized = self._normalize_state(state, canonical_cube_id)
-        normalized["updated_at"] = _utc_now()
+        normalized["updated_at"] = utc_now()
         path = self.path_for_cube_id(canonical_cube_id)
         path.parent.mkdir(parents=True, exist_ok=True)
         temp_path = path.with_name(f"{path.name}.{uuid4().hex}.tmp")
@@ -181,29 +188,29 @@ class LocalFlavorService:
         state = self.read_cube_state(cube_id)
         signature = self._require_surface_signature(surface_signature)
         surface_state = self._surface_state(state, signature)
-        resolved_name = _normalize_display_name(name) or "Local Flavor"
-        requested_id = _normalize_id(flavor_id)
+        resolved_name = normalize_display_name(name) or "Local Flavor"
+        requested_id = normalize_id(flavor_id)
         if requested_id == "default":
             raise BackendError("Local flavor id 'default' is reserved", status=400)
-        authored_keys = _build_flavor_keys(authored_flavors)
-        _raise_if_authored_collision(
+        authored_keys = build_flavor_keys(authored_flavors)
+        raise_if_authored_collision(
             flavor_id=requested_id or normalize_flavor_id(resolved_name),
             flavor_name=resolved_name,
             authored_keys=authored_keys,
         )
         existing_id = requested_id or None
         used_ids = {
-            _normalize_id(entry.get("id"))
+            normalize_id(entry.get("id"))
             for entry in surface_state["flavors"]
-            if _normalize_id(entry.get("id"))
-            and _normalize_id(entry.get("id")) != existing_id
+            if normalize_id(entry.get("id"))
+            and normalize_id(entry.get("id")) != existing_id
         }
         used_ids.update(authored_keys["ids"])
         used_ids.add("default")
         resolved_id = existing_id or dedupe_flavor_id(
             normalize_flavor_id(resolved_name), used_ids
         )
-        _raise_if_local_name_collision(
+        raise_if_local_name_collision(
             resolved_id=resolved_id,
             flavor_name=resolved_name,
             flavors=surface_state["flavors"],
@@ -211,13 +218,13 @@ class LocalFlavorService:
         next_flavor = {
             "id": resolved_id,
             "name": resolved_name,
-            "values": _json_clone(dict(values)),
-            "updated_at": _utc_now(),
+            "values": json_clone(dict(values)),
+            "updated_at": utc_now(),
         }
         surface_state["flavors"] = [
             entry
             for entry in surface_state["flavors"]
-            if _normalize_id(entry.get("id")) != resolved_id
+            if normalize_id(entry.get("id")) != resolved_id
         ]
         surface_state["flavors"].append(next_flavor)
         surface_state["selected_flavor_id"] = resolved_id
@@ -236,13 +243,13 @@ class LocalFlavorService:
         state = self.read_cube_state(cube_id)
         signature = self._require_surface_signature(surface_signature)
         surface_state = self._surface_state(state, signature)
-        target_id = _normalize_id(flavor_id)
+        target_id = normalize_id(flavor_id)
         if not target_id:
             raise BackendError("'flavor_id' field is required", status=400)
         next_flavors = [
             entry
             for entry in surface_state["flavors"]
-            if _normalize_id(entry.get("id")) != target_id
+            if normalize_id(entry.get("id")) != target_id
         ]
         surface_state["flavors"] = next_flavors
         if surface_state.get("selected_flavor_id") == target_id:
@@ -262,9 +269,9 @@ class LocalFlavorService:
         state = self.read_cube_state(cube_id)
         signature = self._require_surface_signature(surface_signature)
         surface_state = self._surface_state(state, signature)
-        selected_id = _normalize_id(flavor_id)
+        selected_id = normalize_id(flavor_id)
         if selected_id and not any(
-            _normalize_id(entry.get("id")) == selected_id
+            normalize_id(entry.get("id")) == selected_id
             for entry in surface_state["flavors"]
         ):
             raise BackendError("Local flavor not found", status=404)
@@ -299,7 +306,7 @@ class LocalFlavorService:
         state = self.read_cube_state(cube_id)
         signature = self._require_surface_signature(surface_signature)
         surface_state = self._surface_state(state, signature)
-        authored_keys = _build_flavor_keys(authored_flavors)
+        authored_keys = build_flavor_keys(authored_flavors)
         rename_map = rename_map or {}
         used_ids = set(authored_keys["ids"])
         used_names = set(authored_keys["names"])
@@ -308,20 +315,20 @@ class LocalFlavorService:
         next_flavors: list[dict[str, Any]] = []
 
         for flavor in surface_state["flavors"]:
-            current_id = _normalize_id(flavor.get("id"))
-            current_name = _normalize_display_name(flavor.get("name")) or current_id
+            current_id = normalize_id(flavor.get("id"))
+            current_name = normalize_display_name(flavor.get("name")) or current_id
             collides = (
                 current_id in authored_keys["ids"]
-                or _name_key(current_name) in authored_keys["names"]
+                or name_key(current_name) in authored_keys["names"]
             )
             if not collides:
                 next_flavor = dict(flavor)
                 used_ids.add(current_id)
-                used_names.add(_name_key(current_name))
+                used_names.add(name_key(current_name))
                 next_flavors.append(next_flavor)
                 continue
 
-            requested_name = _normalize_display_name(rename_map.get(current_id, ""))
+            requested_name = normalize_display_name(rename_map.get(current_id, ""))
             next_name = self._resolve_reconciled_name(
                 current_name=current_name,
                 requested_name=requested_name,
@@ -332,11 +339,11 @@ class LocalFlavorService:
                 **dict(flavor),
                 "id": next_id,
                 "name": next_name,
-                "updated_at": _utc_now(),
+                "updated_at": utc_now(),
             }
             if selected_id == current_id:
                 selected_id = next_id
-            used_names.add(_name_key(next_name))
+            used_names.add(name_key(next_name))
             next_flavors.append(next_flavor)
             renamed.append(
                 {
@@ -368,15 +375,15 @@ class LocalFlavorService:
         state = self.read_cube_state(cube_id)
         signature = self._require_surface_signature(surface_signature)
         surface_state = self._surface_state(state, signature)
-        authored_keys = _build_flavor_keys(authored_flavors)
+        authored_keys = build_flavor_keys(authored_flavors)
         collisions: list[dict[str, str]] = []
         for flavor in surface_state["flavors"]:
-            flavor_id = _normalize_id(flavor.get("id"))
-            flavor_name = _normalize_display_name(flavor.get("name")) or flavor_id
+            flavor_id = normalize_id(flavor.get("id"))
+            flavor_name = normalize_display_name(flavor.get("name")) or flavor_id
             reasons: list[str] = []
             if flavor_id in authored_keys["ids"]:
                 reasons.append("id")
-            if _name_key(flavor_name) in authored_keys["names"]:
+            if name_key(flavor_name) in authored_keys["names"]:
                 reasons.append("name")
             if reasons:
                 collisions.append(
@@ -397,15 +404,15 @@ class LocalFlavorService:
     ) -> str:
         """Return a non-colliding local flavor display name."""
 
-        if requested_name and _name_key(requested_name) not in used_names:
+        if requested_name and name_key(requested_name) not in used_names:
             return requested_name
         base = f"{current_name}_local"
-        if _name_key(base) not in used_names:
+        if name_key(base) not in used_names:
             return base
         suffix = 2
         while True:
             candidate = f"{base}_{suffix}"
-            if _name_key(candidate) not in used_names:
+            if name_key(candidate) not in used_names:
                 return candidate
             suffix += 1
 
@@ -451,7 +458,7 @@ class LocalFlavorService:
             surfaces[signature_key] = self._normalize_surface_state(surface_state)
         return {
             **{
-                key: _json_clone(value)
+                key: json_clone(value)
                 for key, value in payload.items()
                 if key not in {"schema", "schema_version", "cube_id", "surfaces"}
             },
@@ -474,10 +481,10 @@ class LocalFlavorService:
         if not isinstance(flavors_payload, list):
             raise BackendError("Local flavor entries must be an array", status=400)
         flavors = [self._normalize_flavor_entry(entry) for entry in flavors_payload]
-        selected_id = _normalize_id(payload.get("selected_flavor_id"))
+        selected_id = normalize_id(payload.get("selected_flavor_id"))
         return {
             **{
-                key: _json_clone(value)
+                key: json_clone(value)
                 for key, value in payload.items()
                 if key not in {"selected_flavor_id", "flavors"}
             },
@@ -490,12 +497,12 @@ class LocalFlavorService:
 
         if not isinstance(payload, Mapping):
             raise BackendError("Local flavor entry must be an object", status=400)
-        flavor_id = _normalize_id(payload.get("id"))
+        flavor_id = normalize_id(payload.get("id"))
         if not flavor_id:
             raise BackendError("Local flavor id is required", status=400)
         if flavor_id == "default":
             raise BackendError("Local flavor id 'default' is reserved", status=400)
-        name = _normalize_display_name(payload.get("name")) or flavor_id
+        name = normalize_display_name(payload.get("name")) or flavor_id
         values = payload.get("values")
         if values is None:
             values = {}
@@ -503,13 +510,13 @@ class LocalFlavorService:
             raise BackendError("Local flavor values must be an object", status=400)
         return {
             **{
-                key: _json_clone(value)
+                key: json_clone(value)
                 for key, value in payload.items()
                 if key not in {"id", "name", "values", "updated_at"}
             },
             "id": flavor_id,
             "name": name,
-            "values": _json_clone(dict(values)),
+            "values": json_clone(dict(values)),
             "updated_at": str(payload.get("updated_at") or ""),
         }
 
@@ -533,101 +540,3 @@ class LocalFlavorService:
         if not signature:
             raise BackendError("'surface_signature' field is required", status=400)
         return signature
-
-
-def _utc_now() -> str:
-    """Return the current UTC timestamp for persisted state."""
-
-    return datetime.now(tz=timezone.utc).isoformat(timespec="seconds")
-
-
-def _json_clone(value: Any) -> Any:
-    """Return a JSON-compatible deep copy or raise a backend error."""
-
-    try:
-        return json.loads(json.dumps(value))
-    except (TypeError, ValueError) as exc:
-        raise BackendError(
-            "Local flavor payload must be JSON serializable", status=400
-        ) from exc
-
-
-def _normalize_id(value: Any) -> str:
-    """Normalize a persisted local flavor id."""
-
-    raw_value = str(value or "").strip()
-    return normalize_flavor_id(raw_value) if raw_value else ""
-
-
-def _normalize_display_name(value: Any) -> str:
-    """Normalize flavor display text for storage and comparisons."""
-
-    if not isinstance(value, str):
-        return ""
-    return _WHITESPACE_RE.sub(" ", value.strip())
-
-
-def _name_key(value: Any) -> str:
-    """Return the collision key for a flavor display name."""
-
-    return _normalize_display_name(value).casefold()
-
-
-def _build_flavor_keys(flavors: Sequence[Mapping[str, Any]]) -> dict[str, set[str]]:
-    """Build normalized authored/local flavor collision keys."""
-
-    ids: set[str] = set()
-    names: set[str] = set()
-    for flavor in flavors:
-        flavor_id = (
-            _normalize_id(flavor.get("id")) if isinstance(flavor, Mapping) else ""
-        )
-        if flavor_id:
-            ids.add(flavor_id)
-        name = _name_key(flavor.get("name")) if isinstance(flavor, Mapping) else ""
-        if name:
-            names.add(name)
-    return {"ids": ids, "names": names}
-
-
-def _raise_if_authored_collision(
-    *,
-    flavor_id: str,
-    flavor_name: str,
-    authored_keys: Mapping[str, set[str]],
-) -> None:
-    """Reject a local flavor that conflicts with authored flavor keys."""
-
-    if flavor_id and flavor_id in authored_keys["ids"]:
-        raise BackendError(
-            "Local flavor id collides with an authored flavor",
-            status=409,
-            details={"flavor_id": flavor_id},
-        )
-    name = _name_key(flavor_name)
-    if name and name in authored_keys["names"]:
-        raise BackendError(
-            "Local flavor name collides with an authored flavor",
-            status=409,
-            details={"flavor_name": flavor_name},
-        )
-
-
-def _raise_if_local_name_collision(
-    *,
-    resolved_id: str,
-    flavor_name: str,
-    flavors: Sequence[Mapping[str, Any]],
-) -> None:
-    """Reject ambiguous local flavor display names."""
-
-    name = _name_key(flavor_name)
-    for flavor in flavors:
-        if _normalize_id(flavor.get("id")) == resolved_id:
-            continue
-        if _name_key(flavor.get("name")) == name:
-            raise BackendError(
-                "Local flavor name already exists for this surface",
-                status=409,
-                details={"flavor_name": flavor_name},
-            )

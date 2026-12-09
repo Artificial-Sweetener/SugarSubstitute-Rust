@@ -23,21 +23,16 @@ import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { CubeInstanceIndex } from './CubeInstanceIndex.js';
 import {
   appendAfter,
-  deriveChainOrder,
   insertBefore,
   insertBetween,
   replaceCube,
   swapOrder,
 } from './CubeLayoutEngine.js';
 import { applyMoves } from './CubeMover.js';
-import type {
-  ChainOrderStrategy,
-  LayoutEntry,
-  LayoutIndex,
-  LayoutPlacement,
-  LayoutPoint,
-  SwapLayoutOptions,
-} from './CubeLayoutEngine.js';
+import type { LayoutPlacement, LayoutPoint, SwapLayoutOptions } from './CubeLayoutEngine.js';
+import { deriveChainOrder } from './CubeLayoutChainOrder.js';
+import type { ChainOrderStrategy, LayoutIndex } from './CubeLayoutChainOrder.js';
+import type { LayoutEntry } from './CubeLayoutEntries.js';
 import type { MoveDelta, MovableCubeInstance } from './CubeMover.js';
 import type { CubeInstance } from '../graph/InstanceBuilder.js';
 import type { ComfyApplication, ComfyGraph } from '../types/graph.js';

@@ -17,7 +17,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -30,18 +29,17 @@ from .cube_file_io import (
     compute_cube_content_hash,
     compute_cube_content_hash_bytes,
     format_display_path,
-    format_timestamp,
     read_cube_payload,
 )
-from .cube_git_context import CubeGitContext, resolve_cube_git_context
+from .cube_git_context import CubeGitContext
+from .cube_library_ref_catalog import CURRENT_REVISION_REF, CubeLibraryRefCatalog
+from .cube_library_source_resolver import CubeLibrarySourceResolver
 from .cube_metadata import (
-    _mapping_list,
     normalize_metadata_string,
     normalize_supported_models,
 )
-from .cube_summary import build_cube_identity_fields, derive_cube_display_name
 from .cube_revision_version_projection import project_unique_cube_versions
-from .cube_library_source_resolver import CubeLibrarySourceResolver
+from .cube_summary import build_cube_identity_fields, derive_cube_display_name
 from .cube_version_artifact_cache import (
     CubeVersionArtifactCache,
     CubeVersionArtifactCacheKey,
@@ -51,7 +49,6 @@ from .tracked_repo_service import TrackedRepoService
 
 _logger = logging.getLogger(__name__)
 _ARTIFACT_TRACE_MARKER = "SugarCubes cube library diagnostic"
-_CURRENT_REVISION_REF = "WORKTREE"
 
 
 class CubeLibraryArtifactOwner(Protocol):
@@ -88,6 +85,7 @@ class CubeLibraryArtifactService:
         """Initialize artifact selection and its durable cache."""
 
         self._library = library
+        self._refs = CubeLibraryRefCatalog(library)
         self.version_artifact_cache = CubeVersionArtifactCache(
             library.extension_root / ".sugarcubes" / "cache" / "cube-version-artifacts"
         )
@@ -113,7 +111,7 @@ class CubeLibraryArtifactService:
             version_ref_supported=False,
             revision_ref_supported=False,
         )
-        context = self._resolve_cube_ref_context(cube_id)
+        context = self._refs.resolve_context(cube_id)
         response = self._load_current_library_artifact(context)
         _log_artifact_diagnostic(
             "sugarcubes_load_library_cube_return",
@@ -131,9 +129,8 @@ class CubeLibraryArtifactService:
     def list_library_cube_refs(self, cube_id: str) -> dict[str, Any]:
         """Return exact artifact refs available for one cube id."""
 
-        context = self._resolve_cube_ref_context(cube_id)
-        refs = [self._current_cube_ref(context)]
-        refs.extend(self._committed_cube_refs(context))
+        context = self._refs.resolve_context(cube_id)
+        refs = self._refs.refs(context)
         return {
             "schemaVersion": 1,
             "cubeId": context.cube_id,
@@ -144,9 +141,8 @@ class CubeLibraryArtifactService:
     def list_library_cube_versions(self, cube_id: str) -> dict[str, Any]:
         """Return unique versions available for one cube id, newest first."""
 
-        context = self._resolve_cube_ref_context(cube_id)
-        refs = [self._current_cube_ref(context)]
-        refs.extend(self._committed_cube_refs(context))
+        context = self._refs.resolve_context(cube_id)
+        refs = self._refs.refs(context)
         projection = project_unique_cube_versions(refs)
         versions = [
             normalize_metadata_string(ref.get("version"))
@@ -171,7 +167,7 @@ class CubeLibraryArtifactService:
         normalized_version = normalize_metadata_string(version)
         if not normalized_version:
             raise BackendError("Cube version is required", status=400)
-        context = self._resolve_cube_ref_context(cube_id)
+        context = self._refs.resolve_context(cube_id)
         current_artifact = self._load_current_library_artifact(context)
         if (
             normalize_metadata_string(current_artifact.get("version"))
@@ -217,14 +213,14 @@ class CubeLibraryArtifactService:
     ) -> dict[str, Any]:
         """Load a Cube Library artifact by an exact or uniquely resolved selector."""
 
-        context = self._resolve_cube_ref_context(cube_id)
-        selected = self._select_cube_ref(
+        context = self._refs.resolve_context(cube_id)
+        selected = self._refs.select_ref(
             context,
             revision_ref=normalize_metadata_string(revision_ref),
             content_hash=normalize_metadata_string(content_hash),
             version=normalize_metadata_string(version),
         )
-        if selected["revisionRef"] == _CURRENT_REVISION_REF:
+        if selected["revisionRef"] == CURRENT_REVISION_REF:
             artifact = self.load_library_cube(context.cube_id)
         else:
             artifact = self._load_revision_library_artifact(
@@ -264,19 +260,6 @@ class CubeLibraryArtifactService:
                 extra={"cube_id": cube_id, "version": version},
             )
 
-    def _resolve_cube_ref_context(self, cube_id: str) -> CubeGitContext:
-        """Resolve a cube ref context and verify the current file exists."""
-
-        normalized = normalize_metadata_string(cube_id)
-        if not normalized:
-            raise BackendError("Cube id is required", status=400)
-        context = resolve_cube_git_context(
-            self._library.tracked_repo_service, normalized
-        )
-        if not context.cube_path.exists() or not context.cube_path.is_file():
-            raise BackendError(f"Cube '{normalized}' not found", status=404)
-        return context
-
     def _load_current_library_artifact(
         self,
         context: CubeGitContext,
@@ -300,186 +283,6 @@ class CubeLibraryArtifactService:
             "source": self._library.sources.source_metadata_for_summary(summary),
             "cube": dict(payload),
         }
-
-    def _current_cube_ref(self, context: CubeGitContext) -> dict[str, Any]:
-        """Build the exact ref for the current working-tree cube artifact."""
-
-        payload, error = read_cube_payload(context.cube_path)
-        if error or not payload:
-            raise BackendError(error or "Cube could not be read", status=409)
-        stat_info = context.cube_path.stat()
-        return self._cube_ref_payload(
-            context,
-            revision_ref=_CURRENT_REVISION_REF,
-            payload=payload,
-            content_hash=compute_cube_content_hash(context.cube_path),
-            current=True,
-            committed=False,
-            label="Current",
-            timestamp=format_timestamp(stat_info.st_mtime),
-        )
-
-    def _committed_cube_refs(self, context: CubeGitContext) -> list[dict[str, Any]]:
-        """Return exact refs for committed cube artifacts in git history."""
-
-        if not (context.repo_root / ".git").exists():
-            return []
-        try:
-            history = self._library.tracked_repo_service.history_for_path(
-                repo_root=context.repo_root,
-                repo_relative_path=context.repo_relative_path,
-            )
-        except RuntimeError as exc:
-            message = str(exc)
-            if (
-                "does not have any commits yet" in message
-                or "unknown revision" in message
-            ):
-                return []
-            raise BackendError("Failed to list cube refs", status=500) from exc
-
-        refs: list[dict[str, Any]] = []
-        for commit in history:
-            revision_ref = commit.commit_id
-            payload_text = self._git_show_cube(context, revision_ref)
-            payload = self._read_revision_payload(payload_text)
-            refs.append(
-                self._cube_ref_payload(
-                    context,
-                    revision_ref=revision_ref,
-                    payload=payload,
-                    content_hash=compute_cube_content_hash_bytes(
-                        payload_text.encode("utf-8")
-                    ),
-                    current=False,
-                    committed=True,
-                    label=revision_ref[:7],
-                    timestamp=commit.committed_at,
-                    subject=commit.message.splitlines()[0],
-                )
-            )
-        return refs
-
-    def _cube_ref_payload(
-        self,
-        context: CubeGitContext,
-        *,
-        revision_ref: str,
-        payload: Mapping[str, Any],
-        content_hash: str,
-        current: bool,
-        committed: bool,
-        label: str,
-        timestamp: str,
-        subject: str = "",
-    ) -> dict[str, Any]:
-        """Build one backend-facing exact cube ref payload."""
-
-        return {
-            "cubeId": normalize_metadata_string(payload.get("cube_id"))
-            or context.cube_id,
-            "version": normalize_metadata_string(payload.get("version")),
-            "contentHash": content_hash,
-            "revisionRef": revision_ref,
-            "label": label,
-            "current": current,
-            "committed": committed,
-            "timestamp": timestamp,
-            "source": self._source_metadata_for_context(context),
-            "subject": subject,
-        }
-
-    def _select_cube_ref(
-        self,
-        context: CubeGitContext,
-        *,
-        revision_ref: str,
-        content_hash: str,
-        version: str,
-    ) -> dict[str, Any]:
-        """Select one exact cube ref or fail closed with typed details."""
-
-        refs = _mapping_list(self.list_library_cube_refs(context.cube_id).get("refs"))
-        matches = refs
-        exact_selector_present = bool(revision_ref or content_hash)
-        if revision_ref:
-            matches = [ref for ref in matches if ref.get("revisionRef") == revision_ref]
-            if not matches:
-                raise BackendError(
-                    "Cube revision ref was not found.",
-                    status=404,
-                    details={"cube_id": context.cube_id, "revision_ref": revision_ref},
-                )
-        if content_hash:
-            matches = [ref for ref in matches if ref.get("contentHash") == content_hash]
-            if not matches:
-                if revision_ref:
-                    raise BackendError(
-                        "Cube revision ref and content hash do not identify the same artifact.",
-                        status=409,
-                        details={
-                            "cube_id": context.cube_id,
-                            "revision_ref": revision_ref,
-                            "content_hash": content_hash,
-                        },
-                    )
-                raise BackendError(
-                    "Cube content hash was not found.",
-                    status=404,
-                    details={"cube_id": context.cube_id, "content_hash": content_hash},
-                )
-        if version:
-            matches = [ref for ref in matches if ref.get("version") == version]
-            if not matches:
-                if exact_selector_present:
-                    raise BackendError(
-                        "Cube exact selector and version guard do not identify the same artifact.",
-                        status=409,
-                        details={
-                            "cube_id": context.cube_id,
-                            "revision_ref": revision_ref,
-                            "content_hash": content_hash,
-                            "version": version,
-                        },
-                    )
-                raise BackendError(
-                    "Cube version was not found.",
-                    status=404,
-                    details={"cube_id": context.cube_id, "version": version},
-                )
-            if not exact_selector_present:
-                return matches[0]
-        if not revision_ref and not content_hash and not version:
-            return refs[0]
-        if len(matches) == 1:
-            return matches[0]
-        raise BackendError(
-            "Cube version selector is ambiguous.",
-            status=409,
-            details={
-                "cube_id": context.cube_id,
-                "version": version,
-                "matches": matches,
-            },
-        )
-
-    def _select_cube_version(
-        self,
-        context: CubeGitContext,
-        *,
-        version: str,
-    ) -> dict[str, Any]:
-        """Select the newest artifact matching one cube version."""
-
-        refs = _mapping_list(self.list_library_cube_refs(context.cube_id).get("refs"))
-        for ref in refs:
-            if normalize_metadata_string(ref.get("version")) == version:
-                return ref
-        raise BackendError(
-            "Cube version was not found.",
-            status=404,
-            details={"cube_id": context.cube_id, "version": version},
-        )
 
     def _load_cached_or_historical_library_artifact(
         self,
@@ -590,11 +393,11 @@ class CubeLibraryArtifactService:
 
         for commit in history:
             revision_ref = commit.commit_id
-            payload_text = self._git_show_cube(context, revision_ref)
-            payload = self._read_revision_payload(payload_text)
+            payload_text = self._refs.show_cube(context, revision_ref)
+            payload = self._refs.read_revision_payload(payload_text)
             if normalize_metadata_string(payload.get("version")) != version:
                 continue
-            ref = self._cube_ref_payload(
+            ref = self._refs.ref_payload(
                 context,
                 revision_ref=revision_ref,
                 payload=payload,
@@ -623,7 +426,7 @@ class CubeLibraryArtifactService:
     ) -> dict[str, Any]:
         """Return the backend-facing Cube Library artifact for a git revision."""
 
-        payload_text = self._git_show_cube(context, revision_ref)
+        payload_text = self._refs.show_cube(context, revision_ref)
         return self._revision_artifact_from_text(context, payload_text)
 
     def _revision_artifact_from_text(
@@ -633,7 +436,7 @@ class CubeLibraryArtifactService:
     ) -> dict[str, Any]:
         """Return the backend-facing artifact for one git-show payload."""
 
-        payload = self._read_revision_payload(payload_text)
+        payload = self._refs.read_revision_payload(payload_text)
         content_hash = compute_cube_content_hash_bytes(payload_text.encode("utf-8"))
         display_fields = build_cube_identity_fields(
             cube_id=normalize_metadata_string(payload.get("cube_id"))
@@ -662,7 +465,7 @@ class CubeLibraryArtifactService:
                 target_model=display_fields["target_model"],
             ),
             "contentHash": content_hash,
-            "source": self._source_metadata_for_context(context),
+            "source": self._refs.source_metadata(context),
             "cube": dict(payload),
         }
 
@@ -739,55 +542,3 @@ class CubeLibraryArtifactService:
                     ),
                 },
             )
-
-    def _read_revision_payload(self, payload_text: str) -> Mapping[str, Any]:
-        """Parse one git-show cube payload."""
-
-        try:
-            payload = json.loads(payload_text)
-        except json.JSONDecodeError as exc:
-            raise BackendError(
-                "Revision payload is not valid JSON", status=500
-            ) from exc
-        if not isinstance(payload, Mapping):
-            raise BackendError("Revision payload is not a JSON object", status=500)
-        return payload
-
-    def _git_show_cube(self, context: CubeGitContext, revision_ref: str) -> str:
-        """Read one cube artifact from git history."""
-
-        try:
-            return self._library.tracked_repo_service.read_file_at_revision(
-                repo_root=context.repo_root,
-                revision=revision_ref,
-                repo_relative_path=context.repo_relative_path,
-            )
-        except RuntimeError as exc:
-            raise BackendError("Failed to load cube revision", status=500) from exc
-
-    def _source_metadata_for_context(self, context: CubeGitContext) -> dict[str, Any]:
-        """Build source metadata directly from resolved cube ownership context."""
-
-        if context.source_kind == "github":
-            tracked = self._library.tracked_repo_service.get_repo(
-                context.owner, context.repo
-            )
-            return {
-                "kind": "github",
-                "repoRef": f"{context.owner}/{context.repo}",
-                "owner": context.owner,
-                "repo": context.repo,
-                "branch": tracked.branch,
-                "path": context.repo_relative_path,
-                "localHeadSha": self._library.sources.local_head_sha(tracked),
-                "remoteHeadSha": tracked.remote_head_sha,
-                "dirty": self._library.sources.is_repo_path_dirty(
-                    context.repo_root, context.repo_relative_path
-                ),
-            }
-        return self._library.sources.local_source_metadata(
-            namespace=context.namespace,
-            source_path=context.repo_relative_path,
-            repo_root=context.repo_root,
-            repo_relative_path=context.repo_relative_path,
-        )

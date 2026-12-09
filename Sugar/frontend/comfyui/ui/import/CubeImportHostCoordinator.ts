@@ -20,7 +20,7 @@ import { comfyCommandIds } from '../core/ComfyCommandIds.js';
 import { comfyCommandServiceOr, rawComfyCommandExecutor } from '../core/ComfyCommandService.js';
 import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
 import type { SugarCubesUI } from '../SugarCubesUI.js';
-import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import { CubeHostFeedback } from '../core/CubeHostFeedback.js';
 import type { ComfyApplication } from '../types/graph.js';
 import type { Vec2 } from '../types/common.js';

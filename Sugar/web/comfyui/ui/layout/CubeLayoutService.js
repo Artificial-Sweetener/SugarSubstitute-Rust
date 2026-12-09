@@ -20,8 +20,9 @@ import { availableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js
 import { finishComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { CubeInstanceIndex } from './CubeInstanceIndex.js';
-import { appendAfter, deriveChainOrder, insertBefore, insertBetween, replaceCube, swapOrder, } from './CubeLayoutEngine.js';
+import { appendAfter, insertBefore, insertBetween, replaceCube, swapOrder, } from './CubeLayoutEngine.js';
 import { applyMoves } from './CubeMover.js';
+import { deriveChainOrder } from './CubeLayoutChainOrder.js';
 const LAYOUT_MOVE_OPTIONS = Object.freeze({ recomputeBounds: false });
 function readNumber(value, fallback = 0) {
     const num = Number(value);

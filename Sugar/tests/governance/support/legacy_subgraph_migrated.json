@@ -1,0 +1,201 @@
+{
+  "id": "legacy",
+  "version": 1,
+  "revision": 3,
+  "state": {
+    "lastNodeId": 2,
+    "lastLinkId": 15,
+    "lastGroupId": 0,
+    "lastRerouteId": 0
+  },
+  "config": {},
+  "name": "legacy",
+  "inputNode": {
+    "id": -10,
+    "bounding": [
+      -65.0,
+      100.0,
+      75.0,
+      100.0
+    ],
+    "pinned": false
+  },
+  "outputNode": {
+    "id": -20,
+    "bounding": [
+      810.0,
+      100.0,
+      75.0,
+      100.0
+    ],
+    "pinned": false
+  },
+  "inputs": [
+    {
+      "id": "legacy:input:0",
+      "type": "IMAGE",
+      "linkIds": [
+        10,
+        12
+      ],
+      "name": "image",
+      "label": "Picture",
+      "shape": 7
+    },
+    {
+      "id": "legacy:input:1",
+      "type": "FLOAT",
+      "linkIds": [
+        11
+      ],
+      "name": "strength"
+    }
+  ],
+  "outputs": [
+    {
+      "id": "legacy:output:0",
+      "type": "IMAGE",
+      "linkIds": [
+        13
+      ],
+      "name": "IMAGE",
+      "localized_name": "Bild"
+    },
+    {
+      "id": "legacy:output:1",
+      "type": "*",
+      "linkIds": [
+        14
+      ],
+      "name": "out",
+      "dir": 4,
+      "hasErrors": false
+    }
+  ],
+  "widgets": [],
+  "nodes": [
+    {
+      "id": 1,
+      "pos": [
+        100,
+        40
+      ],
+      "size": [
+        220,
+        90
+      ],
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "label": "Picture",
+          "shape": 7
+        },
+        {
+          "name": "strength",
+          "type": "FLOAT"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "localized_name": "Bild"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "pos": [
+        420,
+        "bad"
+      ],
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "out",
+          "type": [
+            "A",
+            "B"
+          ],
+          "dir": 4,
+          "hasErrors": 0
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "id": 10,
+      "origin_id": -10,
+      "origin_slot": 0,
+      "target_id": 1,
+      "target_slot": 0,
+      "type": "IMAGE"
+    },
+    {
+      "id": 11,
+      "origin_id": -10,
+      "origin_slot": 1,
+      "target_id": 1,
+      "target_slot": 1,
+      "type": "FLOAT"
+    },
+    {
+      "id": 12,
+      "origin_id": -10,
+      "origin_slot": 0,
+      "target_id": 2,
+      "target_slot": 0,
+      "type": "IMAGE",
+      "parentId": 5
+    },
+    {
+      "id": 13,
+      "origin_id": 1,
+      "origin_slot": 0,
+      "target_id": -20,
+      "target_slot": 0,
+      "type": "*"
+    },
+    {
+      "id": 14,
+      "origin_id": 2,
+      "origin_slot": 0,
+      "target_id": -20,
+      "target_slot": 1,
+      "type": "*"
+    },
+    {
+      "id": 15,
+      "origin_id": -10,
+      "origin_slot": -1,
+      "target_id": 2,
+      "target_slot": 0,
+      "type": "*"
+    }
+  ],
+  "floatingLinks": [],
+  "reroutes": [],
+  "groups": [
+    {
+      "title": "Group",
+      "bounding": [
+        60,
+        0,
+        700,
+        300
+      ]
+    }
+  ],
+  "extra": {
+    "ds": {
+      "scale": 1
+    }
+  }
+}

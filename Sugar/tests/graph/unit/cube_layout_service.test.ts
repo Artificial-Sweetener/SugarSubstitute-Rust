@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import { describe, expect, test, jest } from '@jest/globals';
 import { CubeLayoutService } from '../../../frontend/comfyui/ui/layout/CubeLayoutService.js';
-import type { LayoutEntry } from '../../../frontend/comfyui/ui/layout/CubeLayoutEngine.js';
+import type { LayoutEntry } from '../../../frontend/comfyui/ui/layout/CubeLayoutEntries.js';
 import type { LayoutServiceIndex } from '../../../frontend/comfyui/ui/layout/CubeLayoutService.js';
 import type { RectBounds } from '../../../frontend/comfyui/ui/types/common.js';
 

@@ -16,7 +16,7 @@
 /** Compose the current Comfy picker adapters behind one focused integration. */
 
 import type { CubeLibraryApi } from '../core/CubeLibraryApi.js';
-import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import type { NodeRenderer } from '../geometry/RendererGeometryPolicy.js';
 import { isRecord } from '../types/common.js';
 import { ComfyCubePickerCreationAdapter } from './ComfyCubePickerCreationAdapter.js';

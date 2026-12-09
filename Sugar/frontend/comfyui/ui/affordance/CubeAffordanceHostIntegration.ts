@@ -17,7 +17,7 @@
 
 import { isCubeNode, isDraftCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { readInstanceId } from '../cube/node/CubeNodeCatalog.js';
-import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import { CubeAffordancePolicy } from './CubeAffordancePolicy.js';
 import type { CubeHostAffordanceController } from './CubeHostAffordanceController.js';
 import { ComfyCubeCommandAdapter } from './ComfyCubeCommandAdapter.js';

@@ -17,7 +17,7 @@
 
 import { jest } from '@jest/globals';
 import { ComfyCubeRuntimeLifecycle } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntimeLifecycle.js';
-import type { ComfyCubeRuntime } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntimeContract.js';
 import { CubeInstanceActions } from '../../../frontend/comfyui/ui/cube/stack/CubeInstanceActions.js';
 import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNodeCatalog.js';
 import { CubeEditorContextResolver } from '../../../frontend/comfyui/ui/surface/CubeEditorContextResolver.js';

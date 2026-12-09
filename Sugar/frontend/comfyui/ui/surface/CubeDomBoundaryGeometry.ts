@@ -16,7 +16,7 @@
 /** Measure native Nodes 2.0 Cube boundary geometry before presentation mutates layout. */
 
 import { COMFY_SLOT_DOT } from '../core/ComfyVueSlotElements.js';
-import type { CubePortAnchor } from '../cube/connection/CubePortPresentationController.js';
+import type { CubePortAnchor } from '../cube/connection/CubePortLaneAllocation.js';
 
 const SOCKET_EDGE_INSET = 12;
 const DEFAULT_SOCKET_RADIUS = 6;

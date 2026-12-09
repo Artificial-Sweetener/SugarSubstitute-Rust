@@ -16,22 +16,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
-from typing import Any
 import re
 import subprocess
 import sys
+from collections.abc import Iterator, Mapping
 from pathlib import Path
+from typing import Any
 
 import pytest
 
-from sugarcubes.exporter import export_cubes
-from sugarcubes.exporter import definition_snapshot
-from sugarcubes.exporter.layout_serializer import coerce_float, coerce_int_value
-from sugarcubes.exporter.serializer import (
-    BINDING_SENTINEL,
-    _validate_authored_values_against_definitions,
+from sugarcubes.exporter import definition_snapshot, export_cubes
+from sugarcubes.exporter.authored_value_validation import (
+    validate_authored_values_against_definitions,
 )
+from sugarcubes.exporter.layout_values import coerce_float, coerce_int_value
+from sugarcubes.exporter.serializer import BINDING_SENTINEL
 
 
 def _walk_json(value: Any) -> Iterator[Any]:
@@ -1152,7 +1151,7 @@ def test_serializer_rejects_authored_values_that_contradict_definitions() -> Non
     ] = "euler_ancestral"
 
     with pytest.raises(ValueError, match="control_id=.*cfg"):
-        _validate_authored_values_against_definitions(payload)
+        validate_authored_values_against_definitions(payload)
 
 
 def test_serializer_preserves_explicit_blank_text_from_workflow() -> None:

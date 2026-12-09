@@ -21,7 +21,7 @@ import type { CubeHostFeedback } from '../core/CubeHostFeedback.js';
 import type { OverlayManager } from '../overlays/OverlayManager.js';
 import type { ComfyApplication } from '../types/graph.js';
 import type { CubeAffordanceHostLifecycle } from '../affordance/CubeAffordanceHostLifecycle.js';
-import type { ComfyCubeRuntime } from './ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from './ComfyCubeRuntimeContract.js';
 import type { ComfyCubeRuntimeLifecycle } from './ComfyCubeRuntimeLifecycle.js';
 import type { CubeWorkflowPreconfiguration } from './CubeWorkflowPreconfiguration.js';
 

@@ -16,7 +16,7 @@
 /** Verify the add button inserts through the Cube chain, the same operation the Add cubes dialog uses. */
 
 import { expect, jest, test } from '@jest/globals';
-import type { ComfyCubeRuntime } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntime.js';
+import type { ComfyCubeRuntime } from '../../../frontend/comfyui/ui/cube/ComfyCubeRuntimeContract.js';
 import type { ConstructedCube } from '../../../frontend/comfyui/ui/cube/CubeConstructionService.js';
 import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNodeCatalog.js';
 import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
