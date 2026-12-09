@@ -36,6 +36,7 @@ mod gates;
 mod governance;
 mod hosted_runner;
 mod infrastructure;
+mod installer;
 mod localization;
 mod long_paths;
 mod metrics;
@@ -80,7 +81,7 @@ fn run() -> Result<()> {
     let task = select_task(&arguments)?;
     if task == "help" {
         eprintln!(
-            "cargo xtask governance | ui | check | verify | storage-inventory | fingerprints | help\ngovernance: repository policies\nui: native UI ownership policy only\nfingerprints: record reviewed source fingerprints the gates report stale\ncheck: policies, formatting and strict Clippy\nverify: check plus tests and warning-free Rustdoc"
+            "cargo xtask governance | ui | check | verify | storage-inventory | fingerprints | help\ngovernance: repository policies\nui: native UI ownership policy only\nfingerprints: record reviewed source fingerprints the gates report stale\ncheck: policies, formatting, strict Clippy and, on Windows, the installer typecheck\nverify: check plus tests and warning-free Rustdoc"
         );
         return Ok(());
     }
@@ -122,6 +123,7 @@ fn run() -> Result<()> {
     for leg in gates::CLIPPY {
         command::cargo(root, leg, false)?;
     }
+    installer::typecheck(root)?;
     if task == "verify" {
         let testing: policy::Testing = policy::load(root, "governance/testing/policy.toml")?;
         let hosted = hosted_runner::declared();
