@@ -4,100 +4,37 @@
 //!
 //! The browser's own executable is not long-path aware: it stores nothing below a profile
 //! folder whose files would pass the legacy Windows path limit. A profile folder that deep is
-//! given to the browser through a hidden junction at the root of its volume. The profile's
-//! files stay in the installation; only the name the browser sees is short.
-use crate::volume_junction;
+//! given to the browser through the installation's short alias. The profile's files stay in
+//! the installation; only the name the browser sees is short.
 use std::{
     ffi::OsString,
-    io,
     os::windows::ffi::{OsStrExt as _, OsStringExt as _},
     path::{Path, PathBuf},
-    sync::Mutex,
 };
-use sugarsubstitute_contracts::windows_long_paths::{LEGACY_PATH_UNITS, alias::volume_name};
+use sugarsubstitute_contracts::windows_long_paths::alias;
 
-/// Path units the browser needs below its profile folder for its deepest stored file.
-const BROWSER_ROOM_UNITS: usize = 160;
-const NAME: &str = ".SugarSubstitute-profile-";
-
-/// The junctions this process handed the browser, removed when the desktop ends.
-static USED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
-
-/// Whether the browser can store its files directly below `profile`.
-fn fits(profile: &Path) -> bool {
-    profile.as_os_str().encode_wide().count() + BROWSER_ROOM_UNITS < LEGACY_PATH_UNITS
-}
-
-/// The junction that names `profile` to the browser.
-fn junction_for(profile: &Path) -> io::Result<PathBuf> {
+/// The folder to hand the browser for `profile`: the folder itself, or its short spelling.
+pub(crate) fn folder_for_browser(profile: &Path) -> PathBuf {
     let units: Vec<u16> = profile.as_os_str().encode_wide().collect();
-    volume_name(&units, NAME)
-        .map(|name| OsString::from_wide(&name).into())
-        .ok_or_else(|| io::Error::other("The browser profile folder is not on a lettered drive"))
+    alias::short(&units, alias::BROWSER_ROOM_UNITS)
+        .map_or_else(|| profile.to_path_buf(), |short| OsString::from_wide(&short).into())
 }
 
-/// The folder to hand the browser for `profile`: the folder itself, or its junction.
-///
-/// # Errors
-/// Returns the Windows error of creating the junction. An existing folder of the junction's
-/// name that is not a junction is never replaced.
-pub(crate) fn folder_for_browser(profile: &Path) -> io::Result<PathBuf> {
-    if fits(profile) {
-        return Ok(profile.to_path_buf());
-    }
-    let link = junction_for(profile)?;
-    if volume_junction::ensure(&link, profile)? {
-        tracing::info!(
-            operation = "browser_profile_junction_created",
-            "The browser reaches its profile folder through a junction at the volume root"
-        );
-    }
-    // A junction an earlier run left behind is this run's to remove as well.
-    let mut used = USED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    if !used.contains(&link) {
-        used.push(link.clone());
-    }
-    drop(used);
-    Ok(link)
-}
-
-/// The installation's spelling of a folder the browser `reported`: a path below this profile's
-/// junction is named below `profile`, once the junction is confirmed to still lead there.
+/// The installation's spelling of a folder the browser `reported`: a path below the short
+/// spelling of `profile` is named below `profile`.
 pub(crate) fn installed_spelling(reported: Vec<u16>, profile: &Path) -> Vec<u16> {
-    if fits(profile) {
+    let given = folder_for_browser(profile);
+    if given == profile {
         return reported;
     }
-    let Ok(link) = junction_for(profile) else { return reported };
-    let prefix: Vec<u16> = link.as_os_str().encode_wide().collect();
+    let prefix: Vec<u16> = given.as_os_str().encode_wide().collect();
     let below = reported.get(prefix.len()..).filter(|rest| {
         reported[..prefix.len()].iter().zip(&prefix).all(|(a, b)| fold(*a) == fold(*b))
             && rest.first().is_none_or(|unit| *unit == u16::from(b'\\'))
     });
-    let Some(below) = below else { return reported };
-    if !volume_junction::leads_to(&link, profile) {
-        return reported;
-    }
-    profile.as_os_str().encode_wide().chain(below.iter().copied()).collect()
-}
-
-/// Removes this process's junctions when the desktop run that holds it ends.
-pub(crate) struct Retirement;
-
-impl Drop for Retirement {
-    fn drop(&mut self) {
-        retire();
-    }
-}
-
-/// Remove the junctions this process used; the profile's files are untouched.
-fn retire() {
-    let used = std::mem::take(&mut *USED.lock().unwrap_or_else(std::sync::PoisonError::into_inner));
-    for link in used {
-        // Removing a junction as a directory removes the name alone.
-        if let Err(cause) = std::fs::remove_dir(&link) {
-            tracing::warn!(operation = "browser_profile_junction_retained", %cause,
-                "The browser profile junction could not be removed");
-        }
+    match below {
+        Some(below) => profile.as_os_str().encode_wide().chain(below.iter().copied()).collect(),
+        None => reported,
     }
 }
 
@@ -109,70 +46,35 @@ fn fold(unit: u16) -> u16 {
 mod tests {
     use super::*;
 
-    fn deep(base: &Path) -> PathBuf {
-        let mut path = base.to_path_buf();
-        for _ in 0..5 {
-            path.push("a-folder-name-of-fifty-characters-long-0000000000");
-        }
-        path.join("profile")
+    fn wide(path: &Path) -> Vec<u16> {
+        path.as_os_str().encode_wide().collect()
     }
 
     #[test]
-    fn a_profile_folder_with_room_for_the_browser_is_used_as_it_is() -> io::Result<()> {
+    fn a_profile_folder_with_room_for_the_browser_is_used_as_it_is() {
         let profile = Path::new(r"E:\SugarSubstitute\user\desktop-data\profile");
-        assert_eq!(folder_for_browser(profile)?, profile);
-        let reported: Vec<u16> = profile.join("EBWebView").as_os_str().encode_wide().collect();
+        assert_eq!(folder_for_browser(profile), profile);
+        let reported = wide(&profile.join("EBWebView"));
         assert_eq!(installed_spelling(reported.clone(), profile), reported);
-        Ok(())
     }
 
     #[test]
-    fn a_deep_profile_folder_reaches_the_browser_through_a_junction_that_keeps_its_files()
-    -> io::Result<()> {
-        let base =
-            std::env::temp_dir().join(format!("sugarsubstitute-alias-{}", std::process::id()));
-        let profile = deep(&base);
-        std::fs::create_dir_all(&profile)?;
-        let result = (|| {
-            let link = folder_for_browser(&profile)?;
-            assert_ne!(link, profile);
-            assert!(fits(&link));
-            assert_eq!(folder_for_browser(&profile)?, link, "a second launch reuses the name");
-            std::fs::write(link.join("stored"), b"kept")?;
-            assert_eq!(std::fs::read(profile.join("stored"))?, b"kept");
-            let reported: Vec<u16> = link.join("EBWebView").as_os_str().encode_wide().collect();
-            let expected: Vec<u16> = profile.join("EBWebView").as_os_str().encode_wide().collect();
-            assert_eq!(installed_spelling(reported, &profile), expected);
-            let elsewhere: Vec<u16> =
-                Path::new(r"E:\elsewhere").as_os_str().encode_wide().collect();
-            assert_eq!(installed_spelling(elsewhere.clone(), &profile), elsewhere);
-            retire();
-            assert!(std::fs::symlink_metadata(&link).is_err(), "the junction is removed");
-            // A run that ended abnormally leaves its junction behind.
-            volume_junction::ensure(&link, &profile)?;
-            assert_eq!(folder_for_browser(&profile)?, link);
-            retire();
-            assert!(std::fs::symlink_metadata(&link).is_err(), "a leftover junction is removed");
-            assert_eq!(std::fs::read(profile.join("stored"))?, b"kept");
-            Ok(())
-        })();
-        retire();
-        std::fs::remove_dir_all(&base)?;
-        result
-    }
-
-    #[test]
-    fn a_plain_folder_of_the_junctions_name_is_never_replaced() -> io::Result<()> {
-        let base =
-            std::env::temp_dir().join(format!("sugarsubstitute-taken-{}", std::process::id()));
-        let profile = deep(&base);
-        std::fs::create_dir_all(&profile)?;
-        let link = junction_for(&profile)?;
-        std::fs::create_dir(&link)?;
-        let refused = folder_for_browser(&profile);
-        std::fs::remove_dir(&link)?;
-        std::fs::remove_dir_all(&base)?;
-        assert!(refused.is_err());
-        Ok(())
+    fn a_deep_profile_folder_reaches_the_browser_through_the_installations_alias() {
+        let installation = PathBuf::from(format!(
+            r"Q:\{}\Installed",
+            ["folder-of-forty-characters-0000000000000"; 6].join(r"\")
+        ));
+        let root = alias::root(&wide(&installation)).unwrap_or_default();
+        assert!(alias::adopt(&wide(&installation), &root));
+        let profile = installation.join(r"user\desktop-data\profile");
+        let given = folder_for_browser(&profile);
+        let short = PathBuf::from(OsString::from_wide(&root)).join(r"user\desktop-data\profile");
+        assert_eq!(given, short);
+        assert_eq!(
+            installed_spelling(wide(&given.join("EBWebView")), &profile),
+            wide(&profile.join("EBWebView"))
+        );
+        let elsewhere = wide(Path::new(r"Q:\elsewhere"));
+        assert_eq!(installed_spelling(elsewhere.clone(), &profile), elsewhere);
     }
 }

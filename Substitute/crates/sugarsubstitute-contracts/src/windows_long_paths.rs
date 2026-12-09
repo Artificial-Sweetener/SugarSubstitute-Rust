@@ -106,7 +106,7 @@ pub fn subprocess_path(units: &[u16]) -> Result<Vec<u16>, LongPathError> {
 /// Rejects a name longer than [`COMPONENT_UNITS`] and a long path that is not fully qualified.
 pub fn subprocess_executable(units: &[u16]) -> Result<Vec<u16>, LongPathError> {
     components_fit(units)?;
-    if let Some(aliased) = alias::started(units) {
+    if let Some(aliased) = alias::image(units) {
         return Ok(aliased);
     }
     if extended_tail(units).is_some() || units.len() < LEGACY_PATH_UNITS {
@@ -119,8 +119,10 @@ pub fn subprocess_executable(units: &[u16]) -> Result<Vec<u16>, LongPathError> {
 /// Spell the working directory of a child process.
 ///
 /// `CreateProcessW` refuses a current directory at the legacy limit in either namespace. A
-/// deep directory is replaced by its nearest ancestor that fits, so the child still starts
-/// inside the same tree and never in an account or system folder.
+/// deep directory of an installation with an adopted [`alias`] is spelled through it, so the
+/// child starts in that directory. Any other deep directory is replaced by its nearest
+/// ancestor that fits, so the child still starts inside the same tree and never in an account
+/// or system folder.
 ///
 /// # Errors
 /// Rejects a name longer than [`COMPONENT_UNITS`] and a long path that is not fully qualified.
@@ -128,6 +130,9 @@ pub fn subprocess_working_directory(units: &[u16]) -> Result<Vec<u16>, LongPathE
     let spelled = subprocess_path(units)?;
     if !exceeds_legacy_limit(&spelled) {
         return Ok(spelled);
+    }
+    if let Some(aliased) = alias::short(&spelled, 0) {
+        return Ok(aliased);
     }
     let logical = logical(&spelled)?;
     let root = root_length(&logical);

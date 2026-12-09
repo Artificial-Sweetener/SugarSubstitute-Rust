@@ -32,6 +32,7 @@ pub(in crate::native) struct Api {
 pub(super) fn load(fields: &mut Fields) -> Result<(), NativeObservationError> {
     let parts = fields.parts.as_mut().ok_or_else(|| invalid("capture_loader_parts"))?;
     let path = parts.retention.client_path().map_err(|e| failure("capture_loader_path", e))?;
+    let path = crate::native::pins::image(path);
     let length = path.as_os_str().encode_wide().count();
     if length == 0 || length >= 32_768 {
         return Err(invalid("capture_loader_path_bound"));

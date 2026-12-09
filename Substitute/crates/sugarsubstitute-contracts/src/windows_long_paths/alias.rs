@@ -1,24 +1,31 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Start a deep installation's executables under a short name.
+//! Give a deep installation one short name for code that cannot take a long path.
 //!
-//! Code outside the application fails in a process whose image path reaches the legacy limit:
-//! the graphics driver ends the process, Windows refuses drop registration and crash capture
-//! cannot be registered. A deep installation is therefore reached through a junction at its
-//! volume's root, and its executables are started through that junction. Inside the
-//! application every path keeps the installation's own spelling; the alias appears only as
-//! the image path of a started process and is translated back where a process reads its own.
+//! Code outside the application fails on a path at the legacy limit: the graphics driver ends
+//! a process whose image path reaches it, Windows refuses drop registration and crash helper
+//! registration there, the browser stores nothing below a profile folder that deep, and no
+//! process starts in a working directory that long. A deep installation is therefore reached
+//! through one junction at its volume's root. [`image`] and [`short`] spell a path through it
+//! for that code alone; inside the application every path keeps the installation's own
+//! spelling, and [`installed`] translates a path such code reports back.
 //!
 //! The functions are lexical. The process entry creates or reads the junction and adopts the
 //! pair once.
 use super::{BACKSLASH, COLON, LEGACY_PATH_UNITS, LongPathError, extended, logical};
 use std::sync::OnceLock;
 
-const NAME: &str = ".SugarSubstitute-";
+/// The leading part of every alias name at a volume's root.
+pub const NAME: &str = ".SugarSubstitute-";
 const HASH_DIGITS: usize = 16;
 /// Units of the longest executable path below an installation:
 /// `\releases\<generation>\sugarsubstitute-launcher.exe`.
 const IMAGE_TAIL_UNITS: usize = 71;
+/// Units the browser needs below its profile folder for its deepest stored file.
+pub const BROWSER_ROOM_UNITS: usize = 160;
+/// Units of the deepest path outside code needs below an installation: the browser's files
+/// below the 26 units of `\user\desktop-data\profile`.
+const DEEPEST_TAIL_UNITS: usize = 26 + BROWSER_ROOM_UNITS;
 
 struct Adopted {
     installation: Vec<u16>,
@@ -27,10 +34,10 @@ struct Adopted {
 
 static ADOPTED: OnceLock<Adopted> = OnceLock::new();
 
-/// Whether an executable of `installation` reaches the legacy path limit.
+/// Whether a path outside code needs below `installation` reaches the legacy path limit.
 #[must_use]
 pub fn needed(installation: &[u16]) -> bool {
-    installation.len() + IMAGE_TAIL_UNITS >= LEGACY_PATH_UNITS
+    installation.len() + DEEPEST_TAIL_UNITS >= LEGACY_PATH_UNITS
 }
 
 /// A name for `folder` at its volume's root, `<drive>:\<prefix><hash>`, stable across runs
@@ -57,7 +64,7 @@ pub fn volume_name(folder: &[u16], prefix: &str) -> Option<Vec<u16>> {
     Some(name)
 }
 
-/// The alias an installation's executables are started through.
+/// The alias of an installation.
 #[must_use]
 pub fn root(installation: &[u16]) -> Option<Vec<u16>> {
     volume_name(installation, NAME)
@@ -98,13 +105,32 @@ pub fn installed(path: &[u16]) -> Result<Vec<u16>, LongPathError> {
     }
 }
 
-/// The spelling to start `executable` under: through the adopted alias when it belongs to
-/// the installation and the alias makes its path fit the legacy limit.
-pub(super) fn started(executable: &[u16]) -> Option<Vec<u16>> {
+/// The spelling to start an executable or load a library under: through the adopted alias
+/// when the file belongs to an installation whose executables reach the legacy limit. Every
+/// image of such an installation gets it, so its processes share one spelling.
+#[must_use]
+pub fn image(file: &[u16]) -> Option<Vec<u16>> {
     let adopted = ADOPTED.get()?;
-    let plain = logical(executable).ok()?;
+    if adopted.installation.len() + IMAGE_TAIL_UNITS < LEGACY_PATH_UNITS {
+        return None;
+    }
+    let plain = logical(file).ok()?;
     respelled(&plain, &adopted.installation, &adopted.alias)
         .filter(|aliased| aliased.len() < LEGACY_PATH_UNITS)
+}
+
+/// The spelling of `path` for code that needs `room` more units below it and cannot pass the
+/// legacy limit: through the adopted alias, when the path lies in the installation, its own
+/// spelling does not leave that room and the alias does.
+#[must_use]
+pub fn short(path: &[u16], room: usize) -> Option<Vec<u16>> {
+    let adopted = ADOPTED.get()?;
+    let plain = logical(path).ok()?;
+    if plain.len() + room < LEGACY_PATH_UNITS {
+        return None;
+    }
+    respelled(&plain, &adopted.installation, &adopted.alias)
+        .filter(|aliased| aliased.len() + room < LEGACY_PATH_UNITS)
 }
 
 /// `path` with its leading folder `from` replaced by `to`, when `path` lies below `from`.
@@ -130,6 +156,15 @@ pub fn own_image() -> std::io::Result<std::path::PathBuf> {
     let units: Vec<u16> = image.as_os_str().encode_wide().collect();
     let installed = installed(&units).map_err(std::io::Error::other)?;
     Ok(std::ffi::OsString::from_wide(&installed).into())
+}
+
+/// This process's executable; only Windows starts executables through an alias.
+///
+/// # Errors
+/// Returns the failure of reading the image path.
+#[cfg(not(windows))]
+pub fn own_image() -> std::io::Result<std::path::PathBuf> {
+    std::env::current_exe()
 }
 
 #[cfg(test)]
@@ -158,6 +193,8 @@ mod tests {
         assert_eq!(root(&wide(r"\\server\share\SugarSubstitute")), None);
         assert!(needed(&wide(&deep)));
         assert!(!needed(&wide(r"E:\SugarSubstitute")));
+        // The browser's profile is the deepest need, well before an executable's path.
+        assert!(needed(&wide(&format!(r"E:\{}", "a".repeat(80)))));
     }
 
     #[test]
@@ -178,6 +215,23 @@ mod tests {
         let outside = r"Q:\python\python.exe";
         assert_eq!(text(&super::super::subprocess_executable(&wide(outside))?), outside);
         assert_eq!(text(&installed(&wide(outside))?), outside);
+        // The browser's profile and a child's working directory use the same alias.
+        let profile = format!(r"{deep}\user\desktop-data\profile");
+        let through = format!(r"{}\user\desktop-data\profile", text(&alias));
+        let spelled = short(&wide(&profile), BROWSER_ROOM_UNITS).unwrap_or_default();
+        assert_eq!(text(&spelled), through);
+        assert_eq!(text(&installed(&spelled)?), text(&super::extended(&wide(&profile))?));
+        assert_eq!(short(&wide(r"Q:\elsewhere\profile"), BROWSER_ROOM_UNITS), None);
+        assert_eq!(
+            short(&wide(&format!(r"{deep}\x")), 0),
+            None,
+            "a path that fits keeps its spelling"
+        );
+        let folder = format!(r"{deep}\ComfyUI");
+        assert_eq!(
+            text(&super::super::subprocess_working_directory(&wide(&folder))?),
+            format!(r"{}\ComfyUI", text(&alias))
+        );
         Ok(())
     }
 

@@ -78,11 +78,11 @@ pub(super) fn register(
             .handler_path()
             .map_err(|cause| CrashError::new(CaptureOperation::Runtime, cause))?,
     )?;
-    let helper = parts
+    let client = parts
         .retention
         .client_path()
-        .map_err(|cause| CrashError::new(CaptureOperation::Runtime, cause))?
-        .with_file_name(crate::native::wer_registration::HELPER_FILE);
+        .map_err(|cause| CrashError::new(CaptureOperation::Runtime, cause))?;
+    let helper = pins::image(client).with_file_name(crate::native::wer_registration::HELPER_FILE);
     let input =
         fields.input.as_ref().ok_or_else(|| CrashError::invalid(CaptureOperation::Runtime))?;
     fields

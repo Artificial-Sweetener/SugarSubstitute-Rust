@@ -8,16 +8,18 @@ use std::{
     fs::OpenOptions,
     io,
     os::windows::{
-        ffi::OsStrExt as _,
+        ffi::{OsStrExt as _, OsStringExt as _},
         fs::{MetadataExt as _, OpenOptionsExt as _},
         io::AsRawHandle as _,
     },
-    path::Path,
+    path::{Path, PathBuf},
 };
 use windows::{
     Win32::{
         Foundation::HANDLE,
-        Storage::FileSystem::{FILE_ATTRIBUTE_HIDDEN, SetFileAttributesW},
+        Storage::FileSystem::{
+            FILE_ATTRIBUTE_HIDDEN, GetDriveTypeW, GetLogicalDrives, SetFileAttributesW,
+        },
         System::IO::DeviceIoControl,
     },
     core::HSTRING,
@@ -30,6 +32,7 @@ const MOUNT_POINT: u32 = 0xa000_0003;
 const SET_REPARSE_POINT: u32 = 0x0009_00a4;
 const MAX_REPARSE_BYTES: usize = 16 * 1024;
 const NT_PREFIX: [u16; 4] = [92, 63, 63, 92];
+const DRIVE_FIXED: u32 = 3;
 
 /// Make `link` a junction to the existing folder `target`, keeping one that already leads
 /// there. Returns whether this call created it.
@@ -143,4 +146,74 @@ fn create(link: &Path, target: &Path) -> io::Result<()> {
         }
     }
     linked
+}
+
+/// Remove the junction `link`, leaving the folder it leads to. A plain folder is left alone.
+/// # Errors
+/// `link` is not a junction, or the name cannot be removed.
+pub fn remove(link: &Path) -> io::Result<()> {
+    if target(link).is_none() {
+        return Err(io::Error::other("The name is not a junction"));
+    }
+    // Removing a junction as a directory removes the name alone.
+    std::fs::remove_dir(link)
+}
+
+/// The junctions named `<prefix>…` at the root of a fixed volume whose folder no longer exists.
+#[must_use]
+pub fn abandoned(prefix: &str) -> Vec<PathBuf> {
+    // SAFETY: the call takes no argument and returns a bit mask of drive letters.
+    let drives = unsafe { GetLogicalDrives() };
+    (0..26_u8)
+        .filter(|index| drives & (1 << index) != 0)
+        .map(|index| format!("{}:\\", char::from(b'A' + index)))
+        // SAFETY: the name is a live NUL-terminated string for the call.
+        .filter(|root| unsafe { GetDriveTypeW(&HSTRING::from(root.as_str())) } == DRIVE_FIXED)
+        .flat_map(|root| abandoned_in(Path::new(&root), prefix))
+        .collect()
+}
+
+fn abandoned_in(folder: &Path, prefix: &str) -> Vec<PathBuf> {
+    let Ok(entries) = std::fs::read_dir(folder) else { return Vec::new() };
+    entries
+        .flatten()
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with(prefix))
+        .map(|entry| entry.path())
+        .filter(|link| {
+            target(link).is_some_and(|target| {
+                let target: PathBuf = std::ffi::OsString::from_wide(&target).into();
+                matches!(std::fs::metadata(&target), Err(cause) if cause.kind() == io::ErrorKind::NotFound)
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_junction_names_its_folder_and_is_abandoned_once_the_folder_is_gone() -> io::Result<()> {
+        let base =
+            std::env::temp_dir().join(format!("sugarsubstitute-junction-{}", std::process::id()));
+        let folder = base.join("installed");
+        std::fs::create_dir_all(&folder)?;
+        let link = base.join(".Name-0123");
+        let result = (|| {
+            assert!(ensure(&link, &folder)?);
+            assert!(!ensure(&link, &folder)?, "a junction that leads there is kept");
+            std::fs::write(link.join("stored"), b"kept")?;
+            assert_eq!(std::fs::read(folder.join("stored"))?, b"kept");
+            assert!(leads_to(&link, &folder));
+            assert!(abandoned_in(&base, ".Name-").is_empty());
+            let taken = base.join(".Name-taken");
+            std::fs::create_dir(&taken)?;
+            assert!(ensure(&taken, &folder).is_err(), "a plain folder is never replaced");
+            std::fs::remove_dir_all(&folder)?;
+            assert_eq!(abandoned_in(&base, ".Name-"), std::slice::from_ref(&link));
+            std::fs::remove_dir(&link)
+        })();
+        std::fs::remove_dir_all(&base)?;
+        result
+    }
 }

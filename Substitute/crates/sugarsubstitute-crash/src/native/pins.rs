@@ -34,6 +34,15 @@ impl CloseReport {
         }
     }
 }
+/// The spelling a library of the installation is loaded and registered under. Windows
+/// registers a crash helper only by a path below the legacy limit, and the helper is named
+/// beside the loaded client, so a deep installation's client loads through its short alias.
+pub(super) fn image(path: &Path) -> std::path::PathBuf {
+    use std::os::windows::ffi::OsStringExt as _;
+    let units: Vec<u16> = path.as_os_str().encode_wide().collect();
+    sugarsubstitute_contracts::windows_long_paths::alias::image(&units)
+        .map_or_else(|| path.to_path_buf(), |short| std::ffi::OsString::from_wide(&short).into())
+}
 pub(super) fn wide(path: &Path) -> Result<Vec<u16>, CrashError> {
     crate::input::validate_path(path)?;
     let mut units = Vec::new();

@@ -92,7 +92,7 @@ pub(super) fn load(
         .retention
         .client_path()
         .map_err(|cause| CrashError::new(CaptureOperation::Runtime, cause))
-        .and_then(super::pins::wide)
+        .and_then(|path| super::pins::wide(&super::pins::image(path)))
     {
         Ok(path) => path,
         Err(cause) => return Err((cause, Some(memory), Some(parts))),
