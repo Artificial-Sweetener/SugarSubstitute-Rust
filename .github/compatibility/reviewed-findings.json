@@ -8109,6 +8109,35 @@
         "d639a5329821fcefbb28cf92",
         "e4825fca5117b1760a578269"
       ]
+    },
+    {
+      "kind": "upstream-source",
+      "reason": "Frontend 1.61.17, the patch release the standalone-frontend host moved to on 2026-12-09, changed 23 frontend sources containing symbols SugarCubes consumes (graph serialization, litegraph canvas and node, slot calculations, Vue node widgets, node definition locales, the agent panel, telemetry types). Every installed contract passed on that host in both browsers in run 48444381809 (Chromium 484 of 484). The listed SugarCubes consumers have no directly assigned live assertion: this records that coverage gap, not proof that those consumers are unaffected.",
+      "fingerprints": [
+        "1193bcb11ecabad433f4b89b",
+        "17b897b9bc2a4d6f80bf3b47",
+        "37665ec637636614b606ec23",
+        "456a7e0d24d9749725416adb",
+        "4695cba6dd5452fbfbac8e6b",
+        "506de453798da6e1f76192c3",
+        "5628e05008e8e33e39c2ea4f",
+        "5af79879ede71938412a1cd3",
+        "5e7286818ebe9370cfdd03ec",
+        "66b7c35b346d8abcd579c6b2",
+        "6eb2dbf95affba7694be140a",
+        "73d8e25ad4f8f6455305beb6",
+        "7e3f5bf22468d0157060c6ef",
+        "7fb6d505eda93cfaeca2424f",
+        "a755a41f1dc233e19fdccc36",
+        "b06c486526fc254985db25cb",
+        "b8c9bc31c6f054d971dba0c5",
+        "b9f010a905b1c68730c1998d",
+        "be3cf5648b778f325a310939",
+        "c426016c79dc645803901bf6",
+        "c7a6868defe980732cff4b63",
+        "d573ab6f5b8e51e6c448edca",
+        "f5278c47ec0bf295360dfb87"
+      ]
     }
   ]
 }
