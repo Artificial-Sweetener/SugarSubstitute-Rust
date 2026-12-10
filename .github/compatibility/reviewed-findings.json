@@ -8138,6 +8138,17 @@
         "d573ab6f5b8e51e6c448edca",
         "f5278c47ec0bf295360dfb87"
       ]
+    },
+    {
+      "kind": "presentation",
+      "reason": "Whether a node's image preview, its content wrapper and action row, and an input-entry button are mounted when a scenario samples the page differs from run to run on hosts whose inputs did not change: run 48464044073 sampled them on every host, run 48478871608 missed the three node elements on Firefox upstream-head alone, and run 48493797993 missed them on Firefox standalone-frontend and the input-entry button on Chromium v0.48.0. Every assertion of those scenarios passed in each run.",
+      "values": "vary",
+      "fingerprints": [
+        "101e550a6d701fcec0dc4c52",
+        "55cb8fcb83b98994c7e21a41",
+        "6148145da433271bc6f14c5d",
+        "bf12497669d6b12d7347a066"
+      ]
     }
   ]
 }
