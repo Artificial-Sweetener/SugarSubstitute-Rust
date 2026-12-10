@@ -6,7 +6,7 @@ The upstream workflow compares the same SugarCubes source with its development c
 
 Scheduled and manual runs on the default branch can notify as soon as one candidate and its matching control browser shard have finished. The first-alert job checks available receipts every 30 seconds. It requires the same SugarCubes product and suite digests, a passing control, and a candidate assertion failure or changed measured value in the same scenario. Its notification includes the versions, expected behavior, observed difference, assertion source, repair guidance and focused replay command. A missing browser, a setup failure or an unmatched control remains for the final report to diagnose.
 
-The final comparison updates the same repository issue after qualification. An existing incident keeps its full report while a new first finding is delivered as a comment. Pull requests produce a preview. The trusted reporting job records discovery, first confirmed difference, first new issue notification and final reporting times in the compatibility-report artifactâ€™s alert-timing.json. A null first notification means that run issued no early notification. The 30-minute release poll, runner queues and host installation also affect how soon maintainers hear about a release. [Workflow](../.github/workflows/sugar-upstream-compatibility.yml) Â· [First comparison](../.github/compatibility/first_alert.py)
+The final comparison updates the same repository issue after qualification. An existing incident keeps its full report while a new first finding is delivered as a comment. Pull requests produce a preview. The trusted reporting job records discovery, first confirmed difference, first new issue notification and final reporting times in the compatibility-report artifactâ€™s alert-timing.json. A null first notification means that run issued no early notification. The hourly release poll, runner queues and host installation also affect how soon maintainers hear about a release. [Workflow](../.github/workflows/sugar-upstream-compatibility.yml) Â· [First comparison](../.github/compatibility/first_alert.py)
 
 ## Which behaviors a green run covers
 
@@ -121,7 +121,30 @@ If a browser suite reaches its time limit, Playwright writes the checks it finis
 
 Each installed browser scenario that loads SugarCubes records console errors, unhandled exceptions and failed HTTP responses for extension assets. A new attributable error can trigger an alert even when the scenario otherwise passes. `browser-errors.json` lists the scene, browser, intended outcome, emitting asset, matching authored source and captured exception frame. Errors from an incomplete launch retain their evidence and comparison status.
 
-[The workflow](../.github/workflows/sugar-upstream-compatibility.yml) polls at minutes 13 and 43 each hour on the default branch. GitHub scheduling and runner availability affect delivery time. A changed upstream matrix or SugarCubes revision starts a fresh comparison. A trusted default-branch run opens one incident issue and updates it when the failure set changes. A fully green comparison closes the issue. Pull requests produce a comparison artifact. An unavailable control, missing checks or unavailable source evidence leave qualification incomplete. The scheduled monitor retries unchanged incomplete results in the next six-hour UTC window. A new upstream or SugarCubes revision is eligible at the next half-hour poll. Manual dispatch always retries immediately. Source changes identify dependencies requiring review. Browser results identify observed divergences.
+[The workflow](../.github/workflows/sugar-upstream-compatibility.yml) polls at minute 13 of each hour on the default branch. GitHub scheduling and runner availability affect delivery time. A trusted default-branch run opens one incident issue and updates it when the failure set changes. A fully green comparison closes the issue. Pull requests produce a comparison artifact. An unavailable control, missing checks or unavailable source evidence leave qualification incomplete. Source changes identify dependencies requiring review. Browser results identify observed divergences.
+
+## What a run repeats
+
+Each host, browser and shard is one job, identified by everything its evidence depends on: the SugarCubes tree, the qualification tooling, the workflow, the host's ComfyUI commit and frontend version, the browser and the partition. [The record of reviewed findings](../.github/compatibility/reviewed-findings.json) only judges evidence, so it is not part of the identity.
+
+A job whose every step passes on the default branch marks its identity with the run that holds its evidence. A later poll runs only the jobs whose identity is unmarked. A new ComfyUI release, frontend or upstream commit changes the identity of its own host alone, so that host runs and the others do not. The report reads the kept evidence of the jobs a run left out, the control's included, and judges the whole host set against the current record of reviewed findings every time. A poll whose every job and whose report already completed for the same hosts and sources does nothing.
+
+Only a passing job is marked. A failed or interrupted job runs again at the next poll, alone. A marker or an evidence artifact that GitHub has expired means the job runs. Markers are read from the default branch, which only its own runs can write. [Reuse](../.github/compatibility/proven.py)
+
+A pushed change or a pull request runs the scenarios and hosts the change can affect, in a run of its own that never waits for a poll.
+
+Two further schedules keep reuse honest.
+
+| Schedule | What runs | What it shows |
+| --- | --- | --- |
+| Daily, 5:43 AM UTC | One job whose identical inputs already passed, a different one each day | Its inputs did not change, so a different outcome is nondeterminism in the scenario or the host. The run summary names the sampled job. |
+| Sundays, 6:43 AM UTC | Every job on every host in both browsers, reusing nothing | A job identity that leaves out something its evidence depends on. |
+
+Each host's Python environment, the browser and the installed npm packages are kept under the pins they were built from. The Python environment is rebuilt once a week, which is when it takes up a newer CPU build of PyTorch.
+
+A release and a manual dispatch with `fresh` set also run every job. A manual dispatch without it repeats only unmarked jobs.
+
+A scenario the daily sample shows to be nondeterministic is repaired where it settles or measures: it waits for the state it asserts, and a measurement that legitimately differs between runs is recorded with `--values-vary`. Until it passes, its job stays unmarked and runs at every poll.
 
 The repository needs Actions and Issues enabled. Scheduled runs start when the workflow reaches the default branch. Maintainers receive notifications according to their GitHub issue subscriptions and notification settings.
 
