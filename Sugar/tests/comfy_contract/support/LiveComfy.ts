@@ -164,6 +164,20 @@ async function measurePresentation(page: Page, info: TestInfo): Promise<void> {
   );
 }
 
+const asksForReleases = (url: URL): boolean =>
+  url.pathname.endsWith('/releases') && url.searchParams.get('project') === 'comfyui';
+
+/**
+ * Answer Comfy's question about its newest release with none. On a host running exactly the
+ * newest release Comfy opens a "what's new" notice over the canvas, so the release service's
+ * answer on the day of a run would otherwise decide what a scenario can reach.
+ */
+async function withholdReleaseNotices(page: Page): Promise<void> {
+  const context = page.context();
+  await context.unroute(asksForReleases);
+  await context.route(asksForReleases, (route) => route.fulfill({ json: [] }));
+}
+
 /**
  * Load the host page until SugarCubes reports its setup, loading again when the machine ran out of
  * socket buffers. A load that still fails hands what the page was waiting for to `recordFailure`.
@@ -181,6 +195,7 @@ async function openHostPage(
   ) => Promise<unknown> = expectSugarLoaded,
 ): Promise<void> {
   let shortageSeen = false;
+  await withholdReleaseNotices(page);
   for (let attempt = 1; ; attempt += 1) {
     const startup = watchBrowserStartup(page, baseURL);
     try {
