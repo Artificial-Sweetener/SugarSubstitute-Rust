@@ -84,6 +84,8 @@ HARNESS = (
     "package-lock.json",
 )
 REPOSITORY_HARNESS = (".github/compatibility/", ".github/workflows/sugar-upstream-")
+# The record of reviewed findings changes how a report judges evidence, never what a host shows.
+EVIDENCE_JUDGES = (".github/compatibility/reviewed-findings.json",)
 UNRELATED_COMPONENTS = ("Substitute/", ".github/")
 
 
@@ -262,7 +264,9 @@ def assess(
             )
     for path in sorted(set(paths)):
         if not path.startswith("Sugar/"):
-            if path.startswith(REPOSITORY_HARNESS):
+            if path in EVIDENCE_JUDGES:
+                selection.none(path, "judges evidence without changing it")
+            elif path.startswith(REPOSITORY_HARNESS):
                 selection.everything(path, "Compatibility harness changed")
             elif path.startswith(UNRELATED_COMPONENTS):
                 selection.none(path, "outside SugarCubes")

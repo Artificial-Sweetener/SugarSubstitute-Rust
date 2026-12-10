@@ -215,8 +215,16 @@ def main() -> None:
         recalled: list[dict[str, str]] = []
         sampled = None
         if options.reuse and selection is None:
+            # A job that also proved the control alerts covers the same job without them.
+            drilled = {
+                job["proof"]: proven.identity(sources, job, True) for job in jobs
+            }
             jobs, recalled, sampled = proven.reuse(
-                jobs, os.environ["GITHUB_REPOSITORY"], options.reuse, options.sample
+                jobs,
+                os.environ["GITHUB_REPOSITORY"],
+                options.reuse,
+                options.sample,
+                drilled,
             )
         with open(options.github_output, "a", encoding="utf-8") as output:
             output.write(f"matrix={matrix}\n")

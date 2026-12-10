@@ -173,6 +173,16 @@ class KeptEvidence(unittest.TestCase):
         self.assertEqual(scheduled, self.jobs[1:])
         self.assertEqual(recalled, [{"name": "chromium-control-shard-1", "run": "7"}])
 
+    def test_evidence_of_the_same_job_doing_more_stands_in_for_it(self) -> None:
+        first = self.jobs[0]
+        larger = "f" * 64
+        held = {larger: {"name": proven.artifact(first), "run": "7"}}
+        scheduled, recalled, _ = proven.split(
+            self.jobs, held, self.everything, superset={first["proof"]: larger}
+        )
+        self.assertEqual(scheduled, self.jobs[1:])
+        self.assertEqual(recalled, [{"name": "chromium-control-shard-1", "run": "7"}])
+
     def test_a_changed_host_runs_alone(self) -> None:
         moved = copy.deepcopy(self.jobs)
         moved[2] = job("upstream-head", "chromium", 2, core="c" * 40)

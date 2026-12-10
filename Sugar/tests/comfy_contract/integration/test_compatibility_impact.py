@@ -237,6 +237,8 @@ def test_matrix_summary_names_the_historical_cases_and_full_qualification_obliga
     unknown = assess((".github/compatibility/report.py",))
     assert not unknown.area_local
     assert set(unknown.contracts) == {contract["id"] for contract in contracts}
+    reviewed = assess((".github/compatibility/reviewed-findings.json",))
+    assert not reviewed.contracts
 
 
 def test_indirect_feature_consumers_and_activation_changes_get_all_hosts() -> None:

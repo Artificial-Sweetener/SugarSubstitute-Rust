@@ -45,16 +45,18 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Sugar"))
+from tools.compatibility.impact import EVIDENCE_JUDGES  # noqa: E402
+
 LEDGER = "proven-jobs"
 # Each ledger carries forward what its run reused, so the newest few hold everything current.
 LEDGERS_READ = 8
-# The reviewed record only changes how a report judges evidence, never the evidence itself.
-REPORT_ONLY = ("reviewed-findings.json",)
 
 Reader = Callable[..., str]
 Entry = dict[str, str]
@@ -72,11 +74,7 @@ def evidence_sources(root: Path) -> bytes:
         cwd=root,
         text=True,
     ).splitlines()
-    tooling = [
-        line
-        for line in listed
-        if not line.endswith(tuple("/" + n for n in REPORT_ONLY))
-    ]
+    tooling = [line for line in listed if line.partition("	")[2] not in EVIDENCE_JUDGES]
     trees = subprocess.check_output(
         [
             "git",
@@ -131,8 +129,12 @@ def split(
     held: dict[str, Entry],
     kept: Callable[[str], set[str]],
     sample: int | None = None,
+    superset: dict[str, str] | None = None,
 ) -> tuple[list[dict[str, Any]], list[Entry], str | None]:
     """Separate the jobs that must run from those whose kept evidence a run still holds.
+
+    ``superset`` names, for a job's identity, the identity of the same job doing more; evidence
+    of the larger job stands in for the smaller one.
 
     ``sample`` picks one job with kept evidence to run again as the flakiness sample; successive
     numbers walk through every job. The third value names the sampled job, if any.
@@ -140,7 +142,9 @@ def split(
     scheduled, proven = [], []
     for job in jobs:
         name = artifact(job)
-        entry = held.get(job["proof"])
+        entry = held.get(job["proof"]) or held.get(
+            (superset or {}).get(job["proof"], "")
+        )
         if entry and entry["name"] == name and name in kept(entry["run"]):
             proven.append((job, entry))
         else:
@@ -203,6 +207,7 @@ def reuse(
     repo: str,
     branch: str,
     sample: int | None = None,
+    superset: dict[str, str] | None = None,
     read: Reader = gh,
 ) -> tuple[list[dict[str, Any]], list[Entry], str | None]:
     """Ask GitHub which of these jobs a run on ``branch`` already proved with identical inputs."""
@@ -221,7 +226,7 @@ def reuse(
             )
         return artifacts[run]
 
-    return split(jobs, read_ledgers(repo, branch, read), kept, sample)
+    return split(jobs, read_ledgers(repo, branch, read), kept, sample, superset)
 
 
 def recall(
