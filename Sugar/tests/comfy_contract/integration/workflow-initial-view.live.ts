@@ -90,25 +90,30 @@ for (const cube of [false, true]) {
             'S183: the committed workflow exposes the initial view on its native toolbar control',
           ).toHaveAttribute('aria-pressed', String(expected));
         }
-        await info.attach('measured-host-state', {
-          contentType: 'application/json',
-          body: JSON.stringify({
-            active,
-            ...evidence,
-            expected: expected ? 'masonry' : 'graph',
-            observed: (await masonry.isVisible()) ? 'masonry' : 'graph',
-          }),
-        });
-        if (expected)
-          await expect(
-            masonry,
-            'S183: the reopened ' + subject + ' workflow initially shows masonry',
-          ).toBeVisible();
-        else
-          await expect(
-            masonry,
-            'S183: the reopened ' + subject + ' workflow initially shows its graph',
-          ).toBeHidden();
+        try {
+          if (expected)
+            await expect(
+              masonry,
+              'S183: the reopened ' + subject + ' workflow initially shows masonry',
+            ).toBeVisible();
+          else
+            await expect(
+              masonry,
+              'S183: the reopened ' + subject + ' workflow initially shows its graph',
+            ).toBeHidden();
+        } finally {
+          // Recorded once the view has settled or the wait for it has ended: a sample taken while
+          // the workspace is still switching differs from run to run.
+          await info.attach('measured-host-state', {
+            contentType: 'application/json',
+            body: JSON.stringify({
+              active,
+              ...evidence,
+              expected: expected ? 'masonry' : 'graph',
+              observed: (await masonry.isVisible()) ? 'masonry' : 'graph',
+            }),
+          });
+        }
       },
     );
   }
