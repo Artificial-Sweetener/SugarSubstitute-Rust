@@ -127,11 +127,11 @@ Each installed browser scenario that loads SugarCubes records console errors, un
 
 Each host, browser and shard is one job, identified by everything its evidence depends on: the SugarCubes tree, the qualification tooling, the workflow, the host's ComfyUI commit and frontend version, the browser and the partition. [The record of reviewed findings](../.github/compatibility/reviewed-findings.json) only judges evidence, so it is not part of the identity.
 
-A job whose every step passes on the default branch marks its identity with the run that holds its evidence. A later poll runs only the jobs whose identity is unmarked. A new ComfyUI release, frontend or upstream commit changes the identity of its own host alone, so that host runs and the others do not. The report reads the kept evidence of the jobs a run left out, the control's included, and judges the whole host set against the current record of reviewed findings every time. A poll whose every job and whose report already completed for the same hosts and sources does nothing.
+When a default-branch run of every scenario has reported, it records the jobs it proved: those whose steps all passed and whose host and browser the report left without an unreviewed finding, each with the run that holds its evidence. A later poll runs only the jobs no recent record proves. A new ComfyUI release, frontend or upstream commit changes the identity of its own host alone, so that host runs and the others do not. The report reads the kept evidence of the jobs a run left out, the control's included, and judges the whole host set against the current record of reviewed findings every time. A poll whose every job and whose report already completed for the same hosts and sources does nothing, and so does a poll that starts while another run is still proving the same commit.
 
-Only a passing job is marked. A failed or interrupted job runs again at the next poll, alone. A marker or an evidence artifact that GitHub has expired means the job runs. Markers are read from the default branch, which only its own runs can write. [Reuse](../.github/compatibility/proven.py)
+A failed or interrupted job, and every job of a host and browser whose evidence raised an unreviewed finding, is recorded as unproven and runs again at the next poll. A record or an evidence artifact that GitHub has expired means the job runs. Records are read from the default branch of this repository alone. [Reuse](../.github/compatibility/proven.py)
 
-A pushed change or a pull request runs the scenarios and hosts the change can affect, in a run of its own that never waits for a poll.
+A pushed change or a pull request runs the scenarios and hosts the change can affect, in a run of its own that never waits for a poll. A poll starts at most 12 host jobs at a time, which leaves runners free for it.
 
 Two further schedules keep reuse honest.
 
@@ -140,11 +140,11 @@ Two further schedules keep reuse honest.
 | Daily, 5:43 AM UTC | One job whose identical inputs already passed, a different one each day | Its inputs did not change, so a different outcome is nondeterminism in the scenario or the host. The run summary names the sampled job. |
 | Sundays, 6:43 AM UTC | Every job on every host in both browsers, reusing nothing | A job identity that leaves out something its evidence depends on. |
 
-Each host's Python environment, the browser and the installed npm packages are kept under the pins they were built from. The Python environment is rebuilt once a week, which is when it takes up a newer CPU build of PyTorch.
+The browser and the installed npm packages are kept under the pins they were installed from. Each job installs its host's Python environment.
 
-A release and a manual dispatch with `fresh` set also run every job. A manual dispatch without it repeats only unmarked jobs.
+A release and a manual dispatch with `fresh` set also run every job. A manual dispatch without it repeats only unproven jobs.
 
-A scenario the daily sample shows to be nondeterministic is repaired where it settles or measures: it waits for the state it asserts, and a measurement that legitimately differs between runs is recorded with `--values-vary`. Until it passes, its job stays unmarked and runs at every poll.
+A scenario the daily sample shows to be nondeterministic is repaired where it settles or measures: it waits for the state it asserts, and a measurement that legitimately differs between runs is recorded with `--values-vary`. Until it passes, its job stays unproven and runs at every poll.
 
 The repository needs Actions and Issues enabled. Scheduled runs start when the workflow reaches the default branch. Maintainers receive notifications according to their GitHub issue subscriptions and notification settings.
 
