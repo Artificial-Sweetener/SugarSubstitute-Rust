@@ -181,9 +181,21 @@ def qualified_jobs_done(repo: str, run: str, attempt: str) -> bool:
 
 
 def watch(
-    matrix: dict[str, Any], cache: Path, repo: str, run: str, attempt: str, url: str
+    matrix: dict[str, Any],
+    cache: Path,
+    repo: str,
+    run: str,
+    attempt: str,
+    url: str,
+    recalled: dict[str, str] | None = None,
 ) -> Finding | None:
-    """Compare each newly available pair once, independently of other browsers and hosts."""
+    """Compare each newly available pair once, independently of other browsers and hosts.
+
+    ``recalled`` names the shard jobs this run did not repeat and the run keeping each one's
+    evidence. A job of this run is compared with the kept evidence of its counterpart; a pair
+    kept on both sides was compared by the runs that produced it.
+    """
+    recalled = recalled or {}
     lanes = matrix["include"]
     controls = [lane for lane in lanes if lane["name"] == "control"]
     if len(controls) != 1 or "selected_contracts" in matrix:
@@ -200,9 +212,11 @@ def watch(
     contracts = load_contracts()
 
     def receipt(
-        name: str, lane: dict[str, str], browser: str, number: int
+        source: tuple[str, str], lane: dict[str, str], browser: str, number: int
     ) -> Shard | None:
         """Cache an immutable artifact after validating its installed sources and partition."""
+        holder, artifact = source
+        name = f"{holder}-{artifact}"
         if name not in shards:
             if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
                 raise ValueError("Unexpected receipt name")
@@ -210,11 +224,11 @@ def watch(
             read_actions(
                 "run",
                 "download",
-                run,
+                holder,
                 "--repo",
                 repo,
                 "--name",
-                name,
+                artifact,
                 "--dir",
                 str(directory),
             )
@@ -247,21 +261,28 @@ def watch(
         )
         remaining = []
         for browser, number, lane in pending:
-            prefix = f"first-{attempt}-{browser}-"
-            reference = f"{prefix}control-shard-{number}"
-            name = f"{prefix}{lane['name']}-shard-{number}"
-            if not {reference, name} <= available:
+            sources = []
+            for host in ("control", lane["name"]):
+                kept = f"{browser}-{host}-shard-{number}"
+                early = f"first-{attempt}-{kept}"
+                if kept in recalled:
+                    sources.append((recalled[kept], kept))
+                elif early in available:
+                    sources.append((run, early))
+            if len(sources) == 2 and all(holder != run for holder, _ in sources):
+                continue
+            if len(sources) != 2:
                 remaining.append((browser, number, lane))
                 continue
-            before = receipt(reference, control, browser, number)
-            after = receipt(name, lane, browser, number)
+            before = receipt(sources[0], control, browser, number)
+            after = receipt(sources[1], lane, browser, number)
             if before and after:
                 try:
                     finding = first_difference(
                         before, after, control, lane, contracts, url, number
                     )
                 except ValueError as error:
-                    print(f"Cannot pair {name}: {error}", file=sys.stderr)
+                    print(f"Cannot pair {sources[1][1]}: {error}", file=sys.stderr)
                     continue
                 if finding:
                     return finding
@@ -276,7 +297,13 @@ def main() -> None:
     """Publish only from the repository's trusted full upstream monitor."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--matrix", required=True)
+    parser.add_argument(
+        "--recall",
+        default="[]",
+        help="The shard jobs this run did not repeat and the runs keeping their evidence",
+    )
     options = parser.parse_args()
+    recalled = {entry["name"]: entry["run"] for entry in json.loads(options.recall)}
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
     repo = os.environ["GITHUB_REPOSITORY"]
     if (
@@ -289,7 +316,9 @@ def main() -> None:
     run, attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
     url = f"{os.environ['GITHUB_SERVER_URL']}/{repo}/actions/runs/{run}/attempts/{attempt}"
     with tempfile.TemporaryDirectory() as temp:
-        finding = watch(json.loads(options.matrix), Path(temp), repo, run, attempt, url)
+        finding = watch(
+            json.loads(options.matrix), Path(temp), repo, run, attempt, url, recalled
+        )
     if finding:
         seen = datetime.now(timezone.utc).isoformat()
         delivered = publish_first(finding.body, finding.signature, repo)

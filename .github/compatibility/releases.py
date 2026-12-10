@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
 
+import proven
 from contract_cases import firefox_cases, load_contracts, required_contracts
 from shards import partition_count
 from tools.compatibility.browser_plan import encode_share
@@ -157,6 +158,21 @@ def main() -> None:
         type=Path,
         help="The change selection select_proof stored; omit to schedule the full matrix",
     )
+    parser.add_argument(
+        "--reuse",
+        metavar="BRANCH",
+        help="Leave out the jobs whose identical inputs already passed on this branch",
+    )
+    parser.add_argument(
+        "--drilled",
+        action="store_true",
+        help="The run also proves the control alerts, which the timer leaves out",
+    )
+    parser.add_argument(
+        "--sample",
+        type=int,
+        help="Repeat one already-proven job, chosen by this number, to measure flakiness",
+    )
     options = parser.parse_args()
     selection = (
         json.loads(options.selection.read_text(encoding="utf-8"))
@@ -166,6 +182,7 @@ def main() -> None:
     plan = plan_matrix(resolve(), selection)
     matrix = json.dumps(plan, separators=(",", ":"))
     if options.github_output:
+        root = CONTROL.parents[4]
         trees = subprocess.check_output(
             [
                 "git",
@@ -174,25 +191,40 @@ def main() -> None:
                 "HEAD:.github/compatibility",
                 "HEAD:.github/workflows/sugar-upstream-compatibility.yml",
             ],
-            cwd=CONTROL.parents[4],
+            cwd=root,
         )
-        identity = hashlib.sha256(trees + matrix.encode()).hexdigest()
+        sources = proven.evidence_sources(root)
+        jobs = [
+            {
+                "host": lane,
+                "browser": browser,
+                "shard": {"current": index, "total": total},
+            }
+            for lane in plan["include"]
+            for browser, total in plan["partitions"][lane["name"]].items()
+            for index in range(1, total + 1)
+        ]
+        for job in jobs:
+            job["proof"] = proven.identity(sources, job, options.drilled)
+        recalled: list[dict[str, str]] = []
+        sampled = None
+        if options.reuse and selection is None:
+            jobs, recalled, sampled = proven.reuse(
+                jobs, os.environ["GITHUB_REPOSITORY"], options.reuse, options.sample
+            )
         with open(options.github_output, "a", encoding="utf-8") as output:
             output.write(f"matrix={matrix}\n")
-            output.write(f"key={identity}\n")
-            jobs = [
-                {
-                    "host": lane,
-                    "browser": browser,
-                    "shard": {"current": index, "total": total},
-                }
-                for lane in plan["include"]
-                for browser, total in plan["partitions"][lane["name"]].items()
-                for index in range(1, total + 1)
-            ]
+            output.write(f"key={hashlib.sha256(trees + matrix.encode()).hexdigest()}\n")
             output.write(
                 "jobs=" + json.dumps({"include": jobs}, separators=(",", ":")) + "\n"
             )
+            output.write(f"pending={'true' if jobs else 'false'}\n")
+            output.write("recall=" + json.dumps(recalled, separators=(",", ":")) + "\n")
+            output.write(f"sampled={sampled or ''}\n")
+        print(
+            f"{len(jobs)} shard job(s) run; {len(recalled)} reuse kept evidence"
+            + (f"; flakiness sample: {sampled}" if sampled else "")
+        )
     else:
         print(matrix)
 

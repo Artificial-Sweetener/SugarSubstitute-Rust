@@ -144,6 +144,49 @@ class FirstAlert(unittest.TestCase):
         self.assertEqual(downloaded, [control, candidate])
         wait.assert_called_once_with(30)
 
+    def test_a_job_is_compared_with_the_kept_evidence_of_a_control_the_run_did_not_repeat(
+        self,
+    ) -> None:
+        candidate = "first-1-chromium-release-shard-2"
+        downloaded = []
+
+        def actions(*args: str) -> str:
+            if args[0] == "api":
+                return candidate
+            downloaded.append((args[2], args[args.index("--name") + 1]))
+            return ""
+
+        matrix = {
+            "include": [self.new, self.old],
+            "partitions": {
+                lane["name"]: {"chromium": 2, "firefox": 1}
+                for lane in (self.new, self.old)
+            },
+        }
+        kept = {
+            "chromium-control-shard-1": "77",
+            "chromium-control-shard-2": "77",
+            "chromium-release-shard-1": "77",
+            "firefox-control-shard-1": "77",
+            "firefox-release-shard-1": "77",
+        }
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch("first_alert.read_actions", actions),
+            patch("first_alert.qualified_jobs_done", return_value=True),
+            patch("first_alert.load_contracts", return_value=[self.rule]),
+            patch(
+                "first_alert.load_shard",
+                side_effect=[self.shard(), self.shard("saved file was empty")],
+            ),
+        ):
+            change = watch(matrix, Path(temp), "test/repo", "123", "1", "run", kept)
+        self.assertIsNotNone(change)
+        self.assertIn("saved file was empty", change.body)
+        self.assertEqual(
+            downloaded, [("77", "chromium-control-shard-2"), ("123", candidate)]
+        )
+
     def test_final_job_records_real_phase_intervals_and_reports_an_early_job_failure(
         self,
     ) -> None:

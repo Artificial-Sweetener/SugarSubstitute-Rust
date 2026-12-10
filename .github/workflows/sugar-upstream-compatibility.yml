@@ -2,10 +2,25 @@ name: SugarCubes upstream compatibility
 
 on:
   schedule:
-    - cron: '13,43 * * * *'
+    # The upstream watch runs only the shard jobs whose inputs changed since they last passed.
+    - cron: '13 * * * *'
+    # The flakiness sample repeats one job a day whose identical inputs already passed.
+    - cron: '43 5 * * *'
+    # The key guard runs every job on every host once a week, reusing nothing: a job's identity
+    # that leaves out something its evidence depends on shows here as a difference.
+    - cron: '43 6 * * 0'
   workflow_dispatch:
+    inputs:
+      fresh:
+        description: Run every job again, reusing no kept evidence
+        type: boolean
+        default: false
   # A SugarCubes release qualifies its commit on every host before it publishes.
   workflow_call:
+    inputs:
+      fresh:
+        type: boolean
+        default: true
   pull_request:
     paths:
       - 'Sugar/**'
@@ -21,22 +36,34 @@ on:
 permissions:
   contents: read
 
+env:
+  SAMPLE_CRON: '43 5 * * *'
+  FRESH_CRON: '43 6 * * 0'
+
+# A change is proven in a lane of its own run, so it neither waits for the upstream watch nor is
+# displaced by it. Watch runs on a branch follow one another.
 concurrency:
-  group: sugar-upstream-${{ github.ref }}
+  group: sugar-upstream-${{ github.ref }}-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.run_id || 'watch' }}
   cancel-in-progress: false
 
 jobs:
   discover:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     outputs:
       matrix: ${{ steps.releases.outputs.matrix }}
       selected_contracts: ${{ steps.impact.outputs.selected_contracts }}
       host_proof: ${{ steps.impact.outputs.host_proof }}
       jobs: ${{ steps.releases.outputs.jobs }}
+      pending: ${{ steps.releases.outputs.pending }}
+      recall: ${{ steps.releases.outputs.recall }}
+      marks: ${{ steps.mode.outputs.full }}
+      week: ${{ steps.mode.outputs.week }}
       discovered_at: ${{ steps.releases.outputs.discovered_at }}
       key: ${{ steps.releases.outputs.key }}
-      retry_key: ${{ steps.window.outputs.key }}
-      cached: ${{ steps.seen.outputs.cache-matched-key != '' }}
+      cached: ${{ steps.seen.outputs.cache-hit == 'true' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -57,26 +84,45 @@ jobs:
           path: ${{ runner.temp }}/selection/selection.json
           if-no-files-found: error
           retention-days: 14
+      - id: mode
+        name: Decide whether kept evidence may stand in for a job of this run
+        env:
+          FULL: ${{ github.event_name != 'pull_request' && github.event_name != 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+          FRESH: ${{ inputs.fresh }}
+          CRON: ${{ github.event.schedule }}
+        run: |
+          reuse=false
+          sample=
+          if [[ "$FULL" == true && "$FRESH" != true && "$CRON" != "$FRESH_CRON" ]]; then reuse=true; fi
+          if [[ "$reuse" == true && "$CRON" == "$SAMPLE_CRON" ]]; then sample=$(( $(date -u +%s) / 86400 )); fi
+          {
+            echo "full=$FULL"
+            echo "reuse=$reuse"
+            echo "sample=$sample"
+            echo "week=$(date -u +%G-%V)"
+          } >> "$GITHUB_OUTPUT"
       - id: releases
         env:
           GH_TOKEN: ${{ github.token }}
+          REUSE: ${{ steps.mode.outputs.reuse }}
+          SAMPLE: ${{ steps.mode.outputs.sample }}
+          BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           args=()
           if [[ -f "$RUNNER_TEMP/selection/selection.json" ]]; then args+=(--selection "$RUNNER_TEMP/selection/selection.json"); fi
-          python .github/compatibility/releases.py --github-output "$GITHUB_OUTPUT" "${args[@]}"
+          if [[ "$REUSE" == true ]]; then args+=(--reuse "$BRANCH"); fi
+          if [[ -n "$SAMPLE" ]]; then args+=(--sample "$SAMPLE"); fi
+          if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then args+=(--drilled); fi
+          python .github/compatibility/releases.py --github-output "$GITHUB_OUTPUT" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "discovered_at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
-      - id: window
-        if: github.event_name == 'schedule'
-        run: echo "key=$(( $(date -u +%s) / 21600 ))" >> "$GITHUB_OUTPUT"
+      # An upstream watch whose every job and whose report already completed has nothing to add.
       - uses: actions/cache/restore@v4
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' && steps.mode.outputs.reuse == 'true' && steps.mode.outputs.sample == ''
         id: seen
         with:
           lookup-only: true
           path: .compatibility-complete
-          key: sugar-upstream-v1-${{ steps.releases.outputs.key }}-${{ steps.window.outputs.key }}
-          restore-keys: |
-            sugar-upstream-complete-v1-${{ steps.releases.outputs.key }}
+          key: sugar-upstream-complete-v2-${{ steps.releases.outputs.key }}
 
   browser-plan:
     needs: discover
@@ -109,7 +155,7 @@ jobs:
   qualify:
     name: qualify / ${{ matrix.browser }} / ${{ matrix.host.name }} / ${{ matrix.shard.current }}
     needs: discover
-    if: needs.discover.outputs.cached != 'true' && needs.discover.outputs.host_proof != 'none'
+    if: needs.discover.outputs.cached != 'true' && needs.discover.outputs.host_proof != 'none' && needs.discover.outputs.pending == 'true'
     runs-on: windows-2022
     env:
       SUGARCUBES_VS_PRODUCT: Microsoft.VisualStudio.Product.Enterprise
@@ -120,7 +166,8 @@ jobs:
     strategy:
       fail-fast: false
       # One job per host, browser and shard, each host with its own share and shard count; Firefox
-      # runs only browser-dependent scenarios, and only where the change selects one.
+      # runs only browser-dependent scenarios, and only where the change selects one. A job whose
+      # identical inputs already passed on the default branch is left out of a full run.
       matrix: ${{ fromJSON(needs.discover.outputs.jobs) }}
     steps:
       - uses: actions/checkout@v6
@@ -133,6 +180,7 @@ jobs:
           path: upstream
           persist-credentials: false
       - uses: actions/setup-python@v6
+        id: python
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v6
@@ -140,18 +188,60 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: Sugar/package-lock.json
+      # Each prepared part is kept under the pins it was built from and saved as soon as it is
+      # built, so a failing scenario never costs the next job its environment.
+      - uses: actions/cache/restore@v4
+        id: modules
+        with:
+          path: Sugar/node_modules
+          key: sugar-host-modules-v1-${{ runner.os }}-${{ hashFiles('Sugar/package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        working-directory: Sugar
+        run: npm ci
+      - uses: actions/cache/save@v4
+        if: steps.modules.outputs.cache-hit != 'true'
+        with:
+          path: Sugar/node_modules
+          key: ${{ steps.modules.outputs.cache-primary-key }}
+      - uses: actions/cache/restore@v4
+        id: browser
+        with:
+          path: ~\AppData\Local\ms-playwright
+          key: sugar-host-browser-v1-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('Sugar/package-lock.json') }}
       - working-directory: Sugar
-        run: npm ci && npx playwright install --with-deps ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - uses: actions/cache/save@v4
+        if: steps.browser.outputs.cache-hit != 'true'
+        with:
+          path: ~\AppData\Local\ms-playwright
+          key: ${{ steps.browser.outputs.cache-primary-key }}
       - name: Install the GIMP companion's pinned Rust toolchain
         run: rustup toolchain install 1.93.1 --profile minimal
       - name: Build the GIMP readiness probe and verify its historical responses
         working-directory: Sugar
         run: node --import tsx scripts/compatibility/gimp-readiness.ts
+      # The host's Python environment is rebuilt each week, which is when it takes up a newer
+      # CPU build of PyTorch.
+      - uses: actions/cache/restore@v4
+        id: environment
+        with:
+          path: .host-python
+          key: sugar-host-python-v1-${{ runner.os }}-${{ steps.python.outputs.python-version }}-${{ matrix.host.frontend }}-${{ hashFiles('upstream/requirements.txt', 'upstream/manager_requirements.txt', 'Sugar/requirements.txt') }}-${{ needs.discover.outputs.week }}
+      - name: Use the host's own Python environment
+        run: |
+          if (-not (Test-Path .host-python/Scripts/python.exe)) { python -m venv .host-python }
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          (Resolve-Path .host-python/Scripts).Path | Add-Content $env:GITHUB_PATH
       - name: Install the release's CPU host
         id: install
         env:
           FRONTEND: ${{ matrix.host.frontend }}
+          PREPARED: ${{ steps.environment.outputs.cache-hit }}
         run: |
+          if ($env:PREPARED -eq 'true') {
+            python -c "import torch, comfyui_frontend_package"
+            if (-not $LASTEXITCODE) { "prepared=true" >> $env:GITHUB_OUTPUT; exit 0 }
+          }
           python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m pip install -r upstream/requirements.txt -r Sugar/requirements.txt
@@ -161,6 +251,11 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           python -m pip install "comfyui-frontend-package==$env:FRONTEND"
+      - uses: actions/cache/save@v4
+        if: steps.install.outputs.prepared != 'true'
+        with:
+          path: .host-python
+          key: ${{ steps.environment.outputs.cache-primary-key }}
       - uses: actions/download-artifact@v4
         if: needs.discover.outputs.selected_contracts != ''
         with:
@@ -223,6 +318,15 @@ jobs:
           path: ${{ runner.temp }}/evidence
           retention-days: 14
           if-no-files-found: warn
+      # Only a job whose every step passed marks its inputs as proven, naming the run that holds
+      # the evidence; a later full run with the same inputs reads that evidence and leaves the job out.
+      - if: success() && needs.discover.outputs.marks == 'true'
+        run: Set-Content proven-by-run "${{ github.run_id }}"
+      - uses: actions/cache/save@v4
+        if: success() && needs.discover.outputs.marks == 'true'
+        with:
+          path: proven-by-run
+          key: sugar-proven-v1-${{ matrix.proof }}-run-${{ github.run_id }}
 
   preview:
     needs: [discover, browser-plan, qualify]
@@ -270,7 +374,7 @@ jobs:
 
   first_alert:
     needs: discover
-    if: needs.discover.outputs.cached != 'true' && github.event_name != 'pull_request' && github.event_name != 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    if: needs.discover.outputs.cached != 'true' && needs.discover.outputs.pending == 'true' && github.event_name != 'pull_request' && github.event_name != 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
     timeout-minutes: 175
     permissions:
@@ -288,8 +392,9 @@ jobs:
         name: Compare available control and candidate shards
         env:
           MATRIX: ${{ needs.discover.outputs.matrix }}
+          RECALL: ${{ needs.discover.outputs.recall }}
           GH_TOKEN: ${{ github.token }}
-        run: python .github/compatibility/first_alert.py --matrix "$MATRIX"
+        run: python .github/compatibility/first_alert.py --matrix "$MATRIX" --recall "$RECALL"
 
   diagnose:
     needs: [discover, browser-plan, qualify, first_alert]
@@ -297,6 +402,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+      actions: read
       issues: write
     steps:
       - uses: actions/checkout@v6
@@ -305,6 +411,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: raw-shards
+      - name: Fetch the kept evidence of the jobs this run did not repeat
+        env:
+          RECALL: ${{ needs.discover.outputs.recall }}
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/compatibility/proven.py recall --plan "$RECALL" --into raw-shards
       - id: result
         if: always() && !cancelled()
         name: Compare expected and observed outcomes
@@ -347,12 +458,12 @@ jobs:
             evidence/chromium-control/host-interfaces.json
             evidence/chromium-control/ownership-review.json
             evidence/chromium-control/behavior-review.md
-      - if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && needs.discover.result == 'success' && github.event_name == 'schedule'
+      - if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && steps.result.outputs.complete == 'true' && needs.discover.result == 'success' && github.event_name == 'schedule'
         run: touch .compatibility-complete
       - uses: actions/cache/save@v4
-        if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && needs.discover.result == 'success' && github.event_name == 'schedule'
+        if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && steps.result.outputs.complete == 'true' && needs.discover.result == 'success' && github.event_name == 'schedule'
         with:
           path: .compatibility-complete
-          key: ${{ steps.result.outputs.complete == 'true' && format('sugar-upstream-complete-v1-{0}', needs.discover.outputs.key) || format('sugar-upstream-v1-{0}-{1}', needs.discover.outputs.key, needs.discover.outputs.retry_key) }}
+          key: sugar-upstream-complete-v2-${{ needs.discover.outputs.key }}
       - if: steps.result.outputs.failed == 'true'
         run: exit 1

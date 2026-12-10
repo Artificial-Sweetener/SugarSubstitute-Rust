@@ -28,6 +28,24 @@ finding none above it.
 - Commits follow the component's own commit rules. Scope commits to one component unless the
   outcome is a single cross-component change.
 
+## CI checks
+
+Main is green when these three checks have passed for its tree.
+
+- **SugarSubstitute verification** (`.github/workflows/substitute-verify.yml`) runs on a push that
+  changes `Substitute/` or the SugarCubes host contract.
+- **SugarCubes quality** (`.github/workflows/sugar-quality.yml`) runs on pull requests and on
+  branches other than main; on main, dispatch it for the commit.
+- **SugarCubes upstream compatibility** (`.github/workflows/sugar-upstream-compatibility.yml`) runs
+  the scenarios and hosts a pushed change can affect, and polls upstream hourly.
+
+A check proves its inputs, not a commit: a result for identical inputs stands, and a push that
+changes none of a check's inputs does not run it. The compatibility workflow keeps each host job's
+passing evidence under the job's inputs and repeats only the jobs whose inputs changed;
+`Sugar/COMPATIBILITY.md` describes what a run repeats, the daily flakiness sample and the weekly
+run that reuses nothing. A push-triggered compatibility run that finishes without host jobs
+selected nothing for that change; it is not a proof of the scenarios.
+
 ## Releases
 
 - Each component releases on its own: tags `sugarcubes-v<version>` and `substitute-v<version>`,
