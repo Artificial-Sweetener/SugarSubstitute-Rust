@@ -16,6 +16,7 @@
 """Exercise the reuse of a shard job's passing evidence for identical inputs."""
 
 import copy
+import json
 import subprocess
 import tempfile
 import unittest
@@ -143,53 +144,39 @@ class EvidenceSources(unittest.TestCase):
 
 
 class KeptEvidence(unittest.TestCase):
-    """Only a job whose identity is marked and whose evidence still exists is left out."""
+    """Only a job a ledger proves and whose evidence still exists is left out."""
 
     def setUp(self) -> None:
-        self.jobs = [job("control", shard) for shard in ("chromium", "firefox")] + [
+        self.jobs = [job("control", browser) for browser in ("chromium", "firefox")] + [
             job("upstream-head", "chromium", 2)
         ]
 
-    def marks(self, *pairs: tuple[dict[str, Any], str]) -> dict[str, list[str]]:
-        return proven.marked_runs(
-            [proven.marker(marked["proof"], run) for marked, run in pairs]
-            + ["sugar-proven-v1-not-a-marker", "unrelated-key"]
-        )
+    def held(self, run: str = "7") -> dict[str, dict[str, str]]:
+        return {
+            each["proof"]: {"name": proven.artifact(each), "run": run}
+            for each in self.jobs
+        }
 
     def everything(self, run: str) -> set[str]:
         return {proven.artifact(each) for each in self.jobs}
 
-    def test_a_job_without_a_marker_runs(self) -> None:
+    def test_a_job_no_ledger_proves_runs(self) -> None:
         scheduled, recalled, sampled = proven.split(self.jobs, {}, lambda run: set())
         self.assertEqual(scheduled, self.jobs)
         self.assertEqual(recalled, [])
         self.assertIsNone(sampled)
 
-    def test_a_marked_job_reuses_the_newest_run_that_still_holds_its_evidence(
-        self,
-    ) -> None:
-        first = self.jobs[0]
-        runs = self.marks((first, "7"), (first, "12"), (first, "9"))
-        held = {
-            "12": set(),
-            "9": {"chromium-control-shard-1"},
-            "7": {"chromium-control-shard-1"},
-        }
-        scheduled, recalled, _ = proven.split(self.jobs, runs, held.__getitem__)
+    def test_a_proven_job_whose_evidence_expired_runs(self) -> None:
+        scheduled, recalled, _ = proven.split(
+            self.jobs, self.held(), lambda run: {"chromium-control-shard-1"}
+        )
         self.assertEqual(scheduled, self.jobs[1:])
-        self.assertEqual(recalled, [{"name": "chromium-control-shard-1", "run": "9"}])
-
-    def test_a_marker_whose_evidence_expired_means_the_job_runs(self) -> None:
-        runs = self.marks((self.jobs[0], "7"))
-        scheduled, recalled, _ = proven.split(self.jobs, runs, lambda run: set())
-        self.assertEqual(scheduled, self.jobs)
-        self.assertEqual(recalled, [])
+        self.assertEqual(recalled, [{"name": "chromium-control-shard-1", "run": "7"}])
 
     def test_a_changed_host_runs_alone(self) -> None:
-        runs = self.marks(*((marked, "7") for marked in self.jobs))
         moved = copy.deepcopy(self.jobs)
         moved[2] = job("upstream-head", "chromium", 2, core="c" * 40)
-        scheduled, recalled, _ = proven.split(moved, runs, self.everything)
+        scheduled, recalled, _ = proven.split(moved, self.held(), self.everything)
         self.assertEqual(scheduled, [moved[2]])
         self.assertEqual(
             [entry["name"] for entry in recalled],
@@ -199,11 +186,10 @@ class KeptEvidence(unittest.TestCase):
     def test_the_flakiness_sample_repeats_one_proven_job_and_walks_through_all(
         self,
     ) -> None:
-        runs = self.marks(*((marked, "7") for marked in self.jobs))
         repeated = set()
         for number in range(len(self.jobs)):
             scheduled, recalled, sampled = proven.split(
-                self.jobs, runs, self.everything, sample=number
+                self.jobs, self.held(), self.everything, sample=number
             )
             self.assertEqual(len(scheduled), 1)
             self.assertEqual(proven.artifact(scheduled[0]), sampled)
@@ -218,25 +204,136 @@ class KeptEvidence(unittest.TestCase):
         self.assertIsNone(sampled)
 
 
-class GitHubReads(unittest.TestCase):
-    """Markers come from the named branch alone and evidence lands where a job would put it."""
+class Ledgers(unittest.TestCase):
+    """A run records what it judged; the newest record decides each job."""
 
-    def test_reuse_reads_markers_of_the_branch_and_each_holding_run_once(self) -> None:
-        jobs = [job("control", "chromium"), job("control", "firefox")]
-        calls: list[tuple[str, ...]] = []
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.raw = self.root / "raw"
+        self.evidence = self.root / "evidence"
+        self.proofs = {
+            "chromium-control-shard-1": "a" * 64,
+            "firefox-release-shard-1": "b" * 64,
+            "firefox-release-shard-2": "c" * 64,
+        }
+        for name in self.proofs:
+            self.stage(name)
+            (self.evidence / name.rsplit("-shard-", 1)[0]).mkdir(
+                parents=True, exist_ok=True
+            )
 
+    def stage(self, name: str, **changed: str) -> None:
+        (self.raw / name).mkdir(parents=True, exist_ok=True)
+        stages = {
+            "install": "success",
+            "runtime": "success",
+            "drill": "skipped",
+            "inventory": "skipped",
+            **changed,
+        }
+        (self.raw / name / "stages.json").write_text(json.dumps(stages), "utf-8")
+
+    def findings(self, pair: str, *reviewed: str | None) -> None:
+        (self.evidence / pair / "review-findings.json").write_text(
+            json.dumps(
+                [{"kind": "presentation", "reviewed": each} for each in reviewed]
+            ),
+            "utf-8",
+        )
+
+    def record(self, plan: list[dict[str, str]] | None = None) -> dict[str, Any]:
+        return proven.ledger(self.proofs, plan or [], self.raw, self.evidence, "9")
+
+    def test_a_clean_job_is_proven_by_this_run_or_by_the_run_it_was_recalled_from(
+        self,
+    ) -> None:
+        self.findings("firefox-release", "PrimeVue renamed it")
+        recorded = self.record([{"name": "firefox-release-shard-2", "run": "4"}])
+        self.assertEqual(
+            recorded,
+            {
+                "a" * 64: {"name": "chromium-control-shard-1", "run": "9"},
+                "b" * 64: {"name": "firefox-release-shard-1", "run": "9"},
+                "c" * 64: {"name": "firefox-release-shard-2", "run": "4"},
+            },
+        )
+
+    def test_an_unreviewed_finding_leaves_every_shard_of_its_host_unproven(
+        self,
+    ) -> None:
+        self.findings("firefox-release", "reviewed", None)
+        recorded = self.record()
+        self.assertIsNotNone(recorded["a" * 64])
+        self.assertIsNone(recorded["b" * 64])
+        self.assertIsNone(recorded["c" * 64])
+
+    def test_a_failed_stage_or_missing_evidence_leaves_the_job_unproven(self) -> None:
+        self.stage("chromium-control-shard-1", drill="failure")
+        self.stage("firefox-release-shard-1", runtime="failure")
+        (self.raw / "firefox-release-shard-2" / "stages.json").unlink()
+        self.assertEqual(set(self.record().values()), {None})
+
+    def test_a_host_the_report_did_not_assemble_is_unproven(self) -> None:
+        (self.evidence / "chromium-control").rmdir()
+        self.assertIsNone(self.record()["a" * 64])
+
+    def read(self, ledgers: dict[str, Any], calls: list[tuple[str, ...]]) -> Any:
         def read(*arguments: str) -> str:
             calls.append(arguments)
-            if "caches" in arguments[2]:
-                return "\n".join(proven.marker(each["proof"], "41") for each in jobs)
-            return "chromium-control-shard-1\nfirefox-control-shard-1\n"
+            if arguments[0] == "api":
+                return json.dumps([int(run) for run in ledgers])
+            ledger = ledgers[arguments[2]]
+            if ledger is None:
+                raise subprocess.CalledProcessError(1, "gh")
+            target = Path(arguments[arguments.index("--dir") + 1])
+            (target / "proven-jobs.json").write_text(json.dumps(ledger), "utf-8")
+            return ""
 
-        scheduled, recalled, _ = proven.reuse(jobs, "owner/repo", "main", read=read)
-        self.assertEqual(scheduled, [])
-        self.assertEqual({entry["run"] for entry in recalled}, {"41"})
-        self.assertEqual(len(calls), 2)
-        self.assertIn("ref=refs/heads/main", calls[0][2])
-        self.assertIn(f"key={proven.MARKER}", calls[0][2])
+        return read
+
+    def test_the_newest_ledger_decides_and_withdraws_what_an_older_one_recorded(
+        self,
+    ) -> None:
+        kept = {"name": "chromium-control-shard-1", "run": "3"}
+        calls: list[tuple[str, ...]] = []
+        held = proven.read_ledgers(
+            "owner/repo",
+            "main",
+            self.read(
+                {
+                    "12": {"a" * 64: None, "c" * 64: kept},
+                    "5": {"a" * 64: kept, "b" * 64: kept},
+                    "8": None,
+                },
+                calls,
+            ),
+        )
+        self.assertEqual(held, {"b" * 64: kept, "c" * 64: kept})
+        self.assertIn('head_branch == "main"', calls[0][-1])
+        self.assertIn("head_repository_id == .workflow_run.repository_id", calls[0][-1])
+
+    def test_a_malformed_ledger_entry_proves_nothing(self) -> None:
+        held = proven.read_ledgers(
+            "owner/repo",
+            "main",
+            self.read(
+                {
+                    "5": {
+                        "short": {"name": "ok", "run": "1"},
+                        "d" * 64: {"name": "../escape", "run": "1"},
+                        "e" * 64: {"name": "ok", "run": "1;2"},
+                    }
+                },
+                [],
+            ),
+        )
+        self.assertEqual(held, {})
+
+
+class GitHubReads(unittest.TestCase):
+    """Evidence lands where a job of the run would have put it."""
 
     def test_recall_downloads_each_artifact_under_its_own_name(self) -> None:
         calls: list[tuple[str, ...]] = []

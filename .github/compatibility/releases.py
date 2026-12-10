@@ -169,6 +169,11 @@ def main() -> None:
         help="The run also proves the control alerts, which the timer leaves out",
     )
     parser.add_argument(
+        "--marks",
+        action="store_true",
+        help="The run is trusted to mark what it proves; only a run of every contract does",
+    )
+    parser.add_argument(
         "--sample",
         type=int,
         help="Repeat one already-proven job, chosen by this number, to measure flakiness",
@@ -206,6 +211,7 @@ def main() -> None:
         ]
         for job in jobs:
             job["proof"] = proven.identity(sources, job, options.drilled)
+        proofs = {proven.artifact(job): job["proof"] for job in jobs}
         recalled: list[dict[str, str]] = []
         sampled = None
         if options.reuse and selection is None:
@@ -219,7 +225,11 @@ def main() -> None:
                 "jobs=" + json.dumps({"include": jobs}, separators=(",", ":")) + "\n"
             )
             output.write(f"pending={'true' if jobs else 'false'}\n")
+            # A traced share of the contracts is not the evidence a full job leaves.
+            marks = options.marks and "selected_contracts" not in plan
+            output.write(f"marks={'true' if marks else 'false'}\n")
             output.write("recall=" + json.dumps(recalled, separators=(",", ":")) + "\n")
+            output.write("proofs=" + json.dumps(proofs, separators=(",", ":")) + "\n")
             output.write(f"sampled={sampled or ''}\n")
         print(
             f"{len(jobs)} shard job(s) run; {len(recalled)} reuse kept evidence"

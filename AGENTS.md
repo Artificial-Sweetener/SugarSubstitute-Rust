@@ -40,8 +40,8 @@ Main is green when these three checks have passed for its tree.
   the scenarios and hosts a pushed change can affect, and polls upstream hourly.
 
 A check proves its inputs, not a commit: a result for identical inputs stands, and a push that
-changes none of a check's inputs does not run it. The compatibility workflow keeps each host job's
-passing evidence under the job's inputs and repeats only the jobs whose inputs changed;
+changes none of a check's inputs does not run it. The compatibility workflow records each host job it
+proved under the job's inputs and repeats only the jobs whose inputs changed;
 `Sugar/COMPATIBILITY.md` describes what a run repeats, the daily flakiness sample and the weekly
 run that reuses nothing. A push-triggered compatibility run that finishes without host jobs
 selected nothing for that change; it is not a proof of the scenarios.

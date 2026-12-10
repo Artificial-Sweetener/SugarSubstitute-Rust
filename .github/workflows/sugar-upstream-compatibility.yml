@@ -59,11 +59,11 @@ jobs:
       jobs: ${{ steps.releases.outputs.jobs }}
       pending: ${{ steps.releases.outputs.pending }}
       recall: ${{ steps.releases.outputs.recall }}
-      marks: ${{ steps.mode.outputs.full }}
-      week: ${{ steps.mode.outputs.week }}
+      proofs: ${{ steps.releases.outputs.proofs }}
+      marks: ${{ steps.releases.outputs.marks }}
       discovered_at: ${{ steps.releases.outputs.discovered_at }}
       key: ${{ steps.releases.outputs.key }}
-      cached: ${{ steps.seen.outputs.cache-hit == 'true' }}
+      cached: ${{ steps.seen.outputs.cache-hit == 'true' || steps.mode.outputs.busy == 'true' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -90,16 +90,24 @@ jobs:
           FULL: ${{ github.event_name != 'pull_request' && github.event_name != 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
           FRESH: ${{ inputs.fresh }}
           CRON: ${{ github.event.schedule }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           reuse=false
           sample=
+          busy=false
           if [[ "$FULL" == true && "$FRESH" != true && "$CRON" != "$FRESH_CRON" ]]; then reuse=true; fi
           if [[ "$reuse" == true && "$CRON" == "$SAMPLE_CRON" ]]; then sample=$(( $(date -u +%s) / 86400 )); fi
+          # A poll adds nothing while another run is still proving this commit: that run's jobs
+          # would all be repeated. The next poll reads what it proved.
+          if [[ "$reuse" == true && -z "$sample" && "$GITHUB_EVENT_NAME" == schedule ]]; then
+            others=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sugar-upstream-compatibility.yml/runs?head_sha=$GITHUB_SHA&per_page=100" --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID and .status != \"completed\" and .event != \"schedule\")] | length")
+            if [[ "$others" != 0 ]]; then busy=true; echo "Another run is still proving this commit; this poll adds nothing." >> "$GITHUB_STEP_SUMMARY"; fi
+          fi
           {
             echo "full=$FULL"
+            echo "busy=$busy"
             echo "reuse=$reuse"
             echo "sample=$sample"
-            echo "week=$(date -u +%G-%V)"
           } >> "$GITHUB_OUTPUT"
       - id: releases
         env:
@@ -107,12 +115,14 @@ jobs:
           REUSE: ${{ steps.mode.outputs.reuse }}
           SAMPLE: ${{ steps.mode.outputs.sample }}
           BRANCH: ${{ github.event.repository.default_branch }}
+          TRUSTED: ${{ github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
         run: |
           args=()
           if [[ -f "$RUNNER_TEMP/selection/selection.json" ]]; then args+=(--selection "$RUNNER_TEMP/selection/selection.json"); fi
           if [[ "$REUSE" == true ]]; then args+=(--reuse "$BRANCH"); fi
           if [[ -n "$SAMPLE" ]]; then args+=(--sample "$SAMPLE"); fi
           if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then args+=(--drilled); fi
+          if [[ "$TRUSTED" == true ]]; then args+=(--marks); fi
           python .github/compatibility/releases.py --github-output "$GITHUB_OUTPUT" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "discovered_at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
       # An upstream watch whose every job and whose report already completed has nothing to add.
@@ -165,6 +175,8 @@ jobs:
     timeout-minutes: 175
     strategy:
       fail-fast: false
+      # A watch run leaves runners free for a change pushed while it is under way.
+      max-parallel: ${{ (github.event_name == 'push' || github.event_name == 'pull_request') && 36 || 12 }}
       # One job per host, browser and shard, each host with its own share and shard count; Firefox
       # runs only browser-dependent scenarios, and only where the change selects one. A job whose
       # identical inputs already passed on the default branch is left out of a full run.
@@ -180,7 +192,6 @@ jobs:
           path: upstream
           persist-credentials: false
       - uses: actions/setup-python@v6
-        id: python
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v6
@@ -188,8 +199,9 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: Sugar/package-lock.json
-      # Each prepared part is kept under the pins it was built from and saved as soon as it is
-      # built, so a failing scenario never costs the next job its environment.
+      # The npm packages and the browser are kept under the pins they were installed from and
+      # saved as soon as they are installed, so a failing scenario never costs the next job them.
+      # A host's Python environment is close to 1 GB and is installed by each job.
       - uses: actions/cache/restore@v4
         id: modules
         with:
@@ -220,28 +232,11 @@ jobs:
       - name: Build the GIMP readiness probe and verify its historical responses
         working-directory: Sugar
         run: node --import tsx scripts/compatibility/gimp-readiness.ts
-      # The host's Python environment is rebuilt each week, which is when it takes up a newer
-      # CPU build of PyTorch.
-      - uses: actions/cache/restore@v4
-        id: environment
-        with:
-          path: .host-python
-          key: sugar-host-python-v1-${{ runner.os }}-${{ steps.python.outputs.python-version }}-${{ matrix.host.frontend }}-${{ hashFiles('upstream/requirements.txt', 'upstream/manager_requirements.txt', 'Sugar/requirements.txt') }}-${{ needs.discover.outputs.week }}
-      - name: Use the host's own Python environment
-        run: |
-          if (-not (Test-Path .host-python/Scripts/python.exe)) { python -m venv .host-python }
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          (Resolve-Path .host-python/Scripts).Path | Add-Content $env:GITHUB_PATH
       - name: Install the release's CPU host
         id: install
         env:
           FRONTEND: ${{ matrix.host.frontend }}
-          PREPARED: ${{ steps.environment.outputs.cache-hit }}
         run: |
-          if ($env:PREPARED -eq 'true') {
-            python -c "import torch, comfyui_frontend_package"
-            if (-not $LASTEXITCODE) { "prepared=true" >> $env:GITHUB_OUTPUT; exit 0 }
-          }
           python -m pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m pip install -r upstream/requirements.txt -r Sugar/requirements.txt
@@ -251,11 +246,6 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
           python -m pip install "comfyui-frontend-package==$env:FRONTEND"
-      - uses: actions/cache/save@v4
-        if: steps.install.outputs.prepared != 'true'
-        with:
-          path: .host-python
-          key: ${{ steps.environment.outputs.cache-primary-key }}
       - uses: actions/download-artifact@v4
         if: needs.discover.outputs.selected_contracts != ''
         with:
@@ -318,15 +308,6 @@ jobs:
           path: ${{ runner.temp }}/evidence
           retention-days: 14
           if-no-files-found: warn
-      # Only a job whose every step passed marks its inputs as proven, naming the run that holds
-      # the evidence; a later full run with the same inputs reads that evidence and leaves the job out.
-      - if: success() && needs.discover.outputs.marks == 'true'
-        run: Set-Content proven-by-run "${{ github.run_id }}"
-      - uses: actions/cache/save@v4
-        if: success() && needs.discover.outputs.marks == 'true'
-        with:
-          path: proven-by-run
-          key: sugar-proven-v1-${{ matrix.proof }}-run-${{ github.run_id }}
 
   preview:
     needs: [discover, browser-plan, qualify]
@@ -369,6 +350,21 @@ jobs:
             evidence/chromium-control/host-interfaces.json
             evidence/chromium-control/ownership-review.json
             evidence/chromium-control/behavior-review.md
+      # A run of every contract on the default branch records the jobs it proved: those whose
+      # steps all passed and whose host the report left without an unreviewed finding.
+      - name: Record the jobs this run proved for their inputs
+        if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
+        env:
+          PROOFS: ${{ needs.discover.outputs.proofs }}
+          RECALL: ${{ needs.discover.outputs.recall }}
+        run: python .github/compatibility/proven.py ledger --proofs "$PROOFS" --plan "$RECALL" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
+        with:
+          name: proven-jobs
+          path: proven-jobs.json
+          retention-days: 14
+          if-no-files-found: error
       - if: steps.result.outputs.failed == 'true'
         run: exit 1
 
@@ -465,5 +461,20 @@ jobs:
         with:
           path: .compatibility-complete
           key: sugar-upstream-complete-v2-${{ needs.discover.outputs.key }}
+      # A run of every contract on the default branch records the jobs it proved: those whose
+      # steps all passed and whose host the report left without an unreviewed finding.
+      - name: Record the jobs this run proved for their inputs
+        if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
+        env:
+          PROOFS: ${{ needs.discover.outputs.proofs }}
+          RECALL: ${{ needs.discover.outputs.recall }}
+        run: python .github/compatibility/proven.py ledger --proofs "$PROOFS" --plan "$RECALL" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
+        with:
+          name: proven-jobs
+          path: proven-jobs.json
+          retention-days: 14
+          if-no-files-found: error
       - if: steps.result.outputs.failed == 'true'
         run: exit 1
