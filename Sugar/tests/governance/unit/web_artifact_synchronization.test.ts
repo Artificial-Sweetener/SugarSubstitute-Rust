@@ -44,7 +44,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  rmSync(root, { recursive: true, force: true });
+  // Windows keeps the working directory of a process that has just exited in use for a moment.
+  rmSync(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 });
 
 test('exact verification rejects missing, stale and unexpected files without changing them', async () => {
