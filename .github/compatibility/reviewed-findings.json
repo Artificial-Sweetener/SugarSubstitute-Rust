@@ -8149,6 +8149,37 @@
         "6148145da433271bc6f14c5d",
         "bf12497669d6b12d7347a066"
       ]
+    },
+    {
+      "kind": "upstream-source",
+      "reason": "Frontend 1.61.18, the patch release the standalone-frontend host moved to on 2026-12-10, changed 25 frontend sources containing symbols SugarCubes consumes (interface and node definition locales, the execution store, the agent panel and its canvas placement, telemetry types). Every installed contract passed on that host in both browsers in run 48578773588 (Chromium 484 of 484, Firefox 210 of 210). The listed SugarCubes consumers have no directly assigned live assertion: this records that coverage gap, not proof that those consumers are unaffected.",
+      "fingerprints": [
+        "099facf15bd08503890c908b",
+        "12788dcf20903d61893219ef",
+        "192b0843d3f5773860bf0832",
+        "1ee69ecf8fbce2413cc50c71",
+        "34a4a9ccc956b9c45d99d3c7",
+        "45abe99dbfa3184087f24e54",
+        "48a6802a03eb7da4f21eca36",
+        "51016d22701045fa1aaf2b0e",
+        "534cf829cb8f944d3fc8cd97",
+        "570cc7bc0b857fe7e7f6a0c6",
+        "6dc3705d2e0f3d6900a7ae1b",
+        "6ef95bc262992611c75ec404",
+        "7a9e58e40246f013620e148e",
+        "7cdc7514eecbcb35ef2e8296",
+        "7f0c3f7dc41fd0a930e9c1d4",
+        "80507b0219b2bcec6babb965",
+        "88fe7167bbe77ccf343f268f",
+        "986bc339058d67818ebe06a9",
+        "a2e44c95e2039f436d502808",
+        "bd75f2b1b3df7a55261c7170",
+        "be1550f1a19f110a65f7d960",
+        "c540021b67618e94bb490e46",
+        "d0fb98d72b8f91ae50abd9cf",
+        "e2203499203314468b0f3e94",
+        "faf4628033f5b797dc9fa3c4"
+      ]
     }
   ]
 }
