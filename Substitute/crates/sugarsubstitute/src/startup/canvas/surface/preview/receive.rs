@@ -34,13 +34,6 @@ impl NativeSurface {
             && request.session()
                 == &sugarsubstitute_contracts::panel::PanelSession::for_main(identity)?
             && self.preview.watch.as_ref().is_some_and(|watch| watch.identity == identity)
-            && self.binding.as_ref().is_some_and(|binding| {
-                binding.identity == identity
-                    && binding.address == *request.address()
-                    && binding.committed
-                    && binding.placement.is_some()
-                    && binding.document.is_none()
-            })
             && !self.restoring
             && !self.pending.as_ref().is_some_and(|pending| {
                 matches!(
@@ -55,11 +48,11 @@ impl NativeSurface {
         if !authorized {
             return self.reply(identity, &request, CanvasSurfaceReplyStatus::Unavailable, claim);
         }
-        let binding = self.binding.as_mut().ok_or("Preview attachment disappeared")?;
-        if request.revision() <= binding.revision {
-            return self.reply(identity, &request, CanvasSurfaceReplyStatus::Stale, claim);
+        if let Err(status) = self.admit_attachment(identity, &request, |binding| {
+            binding.committed && binding.placement.is_some() && binding.document.is_none()
+        }) {
+            return self.reply(identity, &request, status, claim);
         }
-        binding.revision = request.revision();
         let status = match request.operation() {
             CanvasSurfaceOperation::PreviewBegin(begin) => {
                 if begin.format()
@@ -69,7 +62,7 @@ impl NativeSurface {
                     || self.preview.withdrawing
                 {
                     CanvasSurfaceReplyStatus::Unavailable
-                } else if !self.preview.is_not_older(begin.identity()) {
+                } else if !self.preview.order.admits(request.address(), begin.identity()) {
                     // A late frame of an earlier run, or an older frame of this one, never shows.
                     CanvasSurfaceReplyStatus::Stale
                 } else if let Some(memory) = session.preview_resident() {
@@ -97,7 +90,7 @@ impl NativeSurface {
                                         ended: false,
                                         aborted: false,
                                     });
-                                    self.preview.admitted(begin.identity());
+                                    self.preview.order.record(request.address(), begin.identity());
                                     CanvasSurfaceReplyStatus::Applied
                                 }
                                 Err(cause) => {

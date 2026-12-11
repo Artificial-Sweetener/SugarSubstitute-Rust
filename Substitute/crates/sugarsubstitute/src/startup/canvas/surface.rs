@@ -411,16 +411,9 @@ impl NativeSurface {
             lifecycle::admitted(&request);
             return self.prepare(identity, request, claim, session);
         }
-        let Some(binding) = &mut self.binding else {
-            return self.reply(identity, &request, CanvasSurfaceReplyStatus::Stale, claim);
-        };
-        if binding.identity != identity
-            || binding.address != *request.address()
-            || request.revision() <= binding.revision
-        {
-            return self.reply(identity, &request, CanvasSurfaceReplyStatus::Stale, claim);
+        if let Err(status) = self.admit_attachment(identity, &request, |_| true) {
+            return self.reply(identity, &request, status, claim);
         }
-        binding.revision = request.revision();
         lifecycle::admitted(&request);
         self.apply_operation(identity, request, allocation, claim, operation, session)
     }

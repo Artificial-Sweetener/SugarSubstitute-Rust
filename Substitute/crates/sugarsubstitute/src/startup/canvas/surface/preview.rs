@@ -3,11 +3,13 @@
 //! Retain bounded preview transfer custody independently of ordinary camera request settlement.
 mod assembly;
 mod camera;
+mod order;
 mod receive;
 mod status;
 use super::*;
 use crate::native_canvas::session::{PreviewOffer, PreviewStatus, PreviewToken};
 use assembly::Assembly;
+use order::PreviewOrder;
 use sugarsubstitute_contracts::{
     canvas_surface::{
         CanvasSurfaceDiscoveryStatus, CanvasSurfacePresentationChange,
@@ -68,9 +70,7 @@ pub(super) struct Preview {
     current: Option<Lease>,
     withdrawing: bool,
     shown: Option<Shown>,
-    /// The newest preview admitted on this navigation: workflow generation, run order and
-    /// sequence. A preview older than it is refused, so an older frame never replaces it.
-    latest: Option<(u64, u64, u64)>,
+    order: PreviewOrder,
     sequence: u64,
     pending_change: Option<(MainIdentity, CanvasSurfacePresentationChange)>,
     pub(super) notification: Option<DesktopStartupCommand>,
@@ -94,30 +94,8 @@ impl Preview {
     pub(super) fn close_correlations(&mut self) {
         self.current = None;
         self.shown = None;
-        self.latest = None;
+        self.order.clear();
         self.withdrawing = false;
-    }
-
-    /// Whether `identity` is no older than the newest preview admitted on this navigation: a run
-    /// and sequence at least as late, of the same workflow generation. A new workflow generation
-    /// starts afresh. The newest itself comes again only when the page shows a stopped run's newest
-    /// image again; anything older, such as a late frame of an earlier run, never shows.
-    pub(super) fn is_not_older(
-        &self,
-        identity: &sugarsubstitute_contracts::canvas_surface::CanvasSurfacePreviewIdentity,
-    ) -> bool {
-        self.latest.is_none_or(|(generation, run, sequence)| {
-            identity.generation() != generation
-                || (identity.run_order(), identity.sequence()) >= (run, sequence)
-        })
-    }
-
-    /// Record `identity` as the newest preview admitted on this navigation.
-    pub(super) fn admitted(
-        &mut self,
-        identity: &sugarsubstitute_contracts::canvas_surface::CanvasSurfacePreviewIdentity,
-    ) {
-        self.latest = Some((identity.generation(), identity.run_order(), identity.sequence()));
     }
 }
 

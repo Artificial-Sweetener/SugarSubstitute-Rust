@@ -5,6 +5,28 @@
 use super::*;
 
 impl NativeSurface {
+    /// Admit an ordered mutation for the exact current attachment. An operation that cannot run
+    /// on that attachment does not advance its revision.
+    pub(super) fn admit_attachment(
+        &mut self,
+        identity: MainIdentity,
+        request: &CanvasSurfaceRequest,
+        available: impl FnOnce(&Binding) -> bool,
+    ) -> Result<(), CanvasSurfaceReplyStatus> {
+        let binding = self.binding.as_mut().ok_or(CanvasSurfaceReplyStatus::Stale)?;
+        if binding.identity != identity
+            || binding.address != *request.address()
+            || request.revision() <= binding.revision
+        {
+            return Err(CanvasSurfaceReplyStatus::Stale);
+        }
+        if !available(binding) {
+            return Err(CanvasSurfaceReplyStatus::Unavailable);
+        }
+        binding.revision = request.revision();
+        Ok(())
+    }
+
     /// Admit a single candidate without destroying the preceding native presentation.
     pub(super) fn prepare(
         &mut self,
