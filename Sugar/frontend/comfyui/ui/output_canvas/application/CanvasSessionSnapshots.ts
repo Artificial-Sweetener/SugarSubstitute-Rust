@@ -102,11 +102,10 @@ export class CanvasSessionSnapshots {
   capture(
     context: WorkflowSessionContext,
     binding: SessionBinding,
-    outputs: readonly SessionOutput[],
     identities: WorkflowOutputIdentities,
     preferences: WorkflowViewSnapshot,
     route: SessionView['route'],
-  ): SessionView {
+  ): (outputs: readonly SessionOutput[]) => SessionView {
     const view = this.coordinator.primary(context.sessionId);
     const catalog = view ? this.coordinator.catalog(view) : null;
     if (!view || !catalog) throw new Error('Desktop canvas occurrence is unavailable.');
@@ -117,7 +116,7 @@ export class CanvasSessionSnapshots {
       ...(catalog.result.scenes?.scenes.flatMap((scene) => scene.outputs) ?? []),
     ].flatMap((set) => set.items);
     const addresses = canvasInspectionCatalog(catalog);
-    const outputFor = (slot: CanvasInspectionSlot | null, exact = false): SessionOutput | null => {
+    const outputIdFor = (slot: CanvasInspectionSlot | null, exact = false): string | null => {
       if (!slot) return null;
       const visible =
         !exact &&
@@ -138,22 +137,7 @@ export class CanvasSessionSnapshots {
                   canvasInspectionSlotKey(slot)),
           );
       const item = matches.sort((a, b) => b.provenance.runOrder - a.provenance.runOrder)[0];
-      return item
-        ? (outputs.find((output) => output.id === identities.output(binding.entryId, item.id)) ??
-            null)
-        : null;
-    };
-    const select = (slot: CanvasSelection | null): SessionSelection | null => {
-      const output = outputFor(slot);
-      return output
-        ? {
-            outputId: output.id,
-            sourceId: output.sourceId,
-            sceneId: output.scene?.sceneId ?? null,
-            batchIndex: output.batchIndex,
-            listIndex: output.listIndex,
-          }
-        : null;
+      return item ? identities.output(binding.entryId, item.id) : null;
     };
     const slots = [...addresses.values()];
     this.inspections.synchronize(view, context.generation, slots);
@@ -161,49 +145,62 @@ export class CanvasSessionSnapshots {
     const source = state.selection
       ? sources.find((source) => outputSourceId(source.nodeId) === state.selection?.sourceId)
       : null;
-    const selection = select(state.selection);
-    const multiScene = (catalog.result.scenes?.scenes.length ?? 0) > 1;
-    return Object.freeze({
-      canvasEnabled: preferences.canvas,
-      masonryEnabled: preferences.masonry,
-      editorWidth: preferences.editorWidth,
-      route,
-      follow: state.follow,
-      mode: state.mode,
-      linked: state.linked,
-      sourcePreview: state.sourcePreview,
-      selection,
-      comparison: Object.freeze({
-        enabled: state.comparison !== null,
-        selection: select(state.comparison?.secondary ?? null),
-        orientation: state.comparison?.orientation ?? 'vertical',
-        split: state.comparison?.split ?? 0.5,
-      }),
-      navigation: Object.freeze({
-        sceneOverview: multiScene && state.scene === null && state.mode === 'overview',
-        sceneId:
-          state.scene && catalog.result.scenes
-            ? identities.scene(binding.entryId, catalog.result.scenes.id, state.scene)
-            : null,
-        sourceId: selection?.sourceId ?? source?.id ?? null,
-        batchIndex: state.selection?.batchIndex ?? 0,
-        batchOverview: state.mode === 'overview' && !(multiScene && state.scene === null),
-      }),
-      sharedInspection: cameras.shared ? portableInspection(cameras.shared) : null,
-      cameras: Object.freeze(
-        cameras.individual.flatMap((sample) => {
-          const output = outputFor(sample.selection, true);
-          return output
-            ? [
-                Object.freeze({
-                  outputId: output.id,
-                  inspection: portableInspection(sample.inspection),
-                }),
-              ]
-            : [];
+    const selectionId = outputIdFor(state.selection);
+    const secondaryId = outputIdFor(state.comparison?.secondary ?? null);
+    const cameraOutputs = cameras.individual.map((sample) => ({
+      outputId: outputIdFor(sample.selection, true),
+      inspection: portableInspection(sample.inspection),
+    }));
+    const scene = catalog.result.scenes;
+    const sceneId =
+      state.scene && scene ? identities.scene(binding.entryId, scene.id, state.scene) : null;
+    const multiScene = (scene?.scenes.length ?? 0) > 1;
+    return (outputs) => {
+      const captured = new Map(outputs.map((output) => [output.id, output]));
+      const select = (id: string | null): SessionSelection | null => {
+        const output = id ? captured.get(id) : null;
+        return output
+          ? {
+              outputId: output.id,
+              sourceId: output.sourceId,
+              sceneId: output.scene?.sceneId ?? null,
+              batchIndex: output.batchIndex,
+              listIndex: output.listIndex,
+            }
+          : null;
+      };
+      const selection = select(selectionId);
+      return Object.freeze({
+        canvasEnabled: preferences.canvas,
+        masonryEnabled: preferences.masonry,
+        editorWidth: preferences.editorWidth,
+        route,
+        follow: state.follow,
+        mode: state.mode,
+        linked: state.linked,
+        sourcePreview: state.sourcePreview,
+        selection,
+        comparison: Object.freeze({
+          enabled: state.comparison !== null,
+          selection: select(secondaryId),
+          orientation: state.comparison?.orientation ?? 'vertical',
+          split: state.comparison?.split ?? 0.5,
         }),
-      ),
-    });
+        navigation: Object.freeze({
+          sceneOverview: multiScene && state.scene === null && state.mode === 'overview',
+          sceneId,
+          sourceId: selection?.sourceId ?? source?.id ?? null,
+          batchIndex: state.selection?.batchIndex ?? 0,
+          batchOverview: state.mode === 'overview' && !(multiScene && state.scene === null),
+        }),
+        sharedInspection: cameras.shared ? portableInspection(cameras.shared) : null,
+        cameras: Object.freeze(
+          cameraOutputs.flatMap(({ outputId, inspection }) =>
+            outputId && captured.has(outputId) ? [{ outputId, inspection }] : [],
+          ),
+        ),
+      });
+    };
   }
 
   /** Restore only current occurrence references after the result owner has imported exact artifact IDs. */

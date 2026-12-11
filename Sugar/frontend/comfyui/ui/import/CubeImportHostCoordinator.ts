@@ -16,9 +16,6 @@
 /** Coordinate native workflow imports and SugarScript host adapters. */
 
 import { nullableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
-import { comfyCommandIds } from '../core/ComfyCommandIds.js';
-import { comfyCommandServiceOr, rawComfyCommandExecutor } from '../core/ComfyCommandService.js';
-import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
 import type { SugarCubesUI } from '../SugarCubesUI.js';
 import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import { CubeHostFeedback } from '../core/CubeHostFeedback.js';
@@ -31,7 +28,10 @@ import {
 import { SugarScriptAuthoringApi } from '../sugarscript/SugarScriptAuthoringApi.js';
 import { SugarScriptFileDropAdapter } from '../sugarscript/SugarScriptFileDropAdapter.js';
 import { WorkflowFileDragAcceptor } from './WorkflowFileDragAcceptor.js';
-import { SugarScriptImportService } from '../sugarscript/SugarScriptImportService.js';
+import {
+  SugarScriptCompileError,
+  SugarScriptImportService,
+} from '../sugarscript/SugarScriptImportService.js';
 import {
   isSugarScriptFileHost,
   SugarScriptImageFileHostAdapter,
@@ -46,7 +46,6 @@ import { recordExactIntegers } from '../workflow/ExactIntegerRelations.js';
 import {
   carryScriptComposition,
   markUnsavedOutputs,
-  readUnsavedOutputInstances,
   type ImportedScriptRelations,
 } from '../workflow/ImportedScriptState.js';
 
@@ -66,6 +65,7 @@ interface CubeImportHostCoordinatorOptions {
   openSugarScriptFile(name: string, source: string): Promise<unknown>;
   /** Bring a dropped generated image's run back to the output canvas of the workflow it opened. */
   restoreRun(file: File, runId: string): Promise<unknown>;
+  openWorkflow<T>(name: string, build: () => T): Promise<T>;
 }
 
 /** What importing Cubes asks of the owner of the values Cubes share. */
@@ -87,6 +87,7 @@ export class CubeImportHostCoordinator {
   readonly #sugarScriptApi: SugarScriptAuthoringApi;
   readonly #legacyWorkflowApi: LegacyWorkflowAuthoringApi;
   readonly #sugarScriptFiles: SugarScriptFileDropAdapter | null;
+  readonly #openWorkflow: CubeImportHostCoordinatorOptions['openWorkflow'];
   readonly #sugarScriptImages: SugarScriptImageFileHostAdapter | null;
 
   constructor(options: CubeImportHostCoordinatorOptions) {
@@ -95,6 +96,7 @@ export class CubeImportHostCoordinator {
     this.#feedback = options.feedback;
     this.#getRuntime = options.getRuntime;
     this.#relations = options.relations;
+    this.#openWorkflow = options.openWorkflow;
     const { adapter } = this.#ui;
     this.#dropOrigin = new ComfyCanvasDropOriginAdapter({
       getCanvas: () => adapter.getCanvas() as CubePlacementCanvas | null,
@@ -117,8 +119,10 @@ export class CubeImportHostCoordinator {
     this.#sugarScriptImages = isSugarScriptFileHost(this.#app)
       ? new SugarScriptImageFileHostAdapter({
           host: this.#app,
-          importSource: (source) => this.importSugarScript(source),
-          importWorkflow: (workflow, source) => this.openLegacyWorkflow(workflow, source),
+          importSource: (source, name) =>
+            options.openSugarScriptFile(name.replace(/\.png$/i, '') + '.sugar', source),
+          importWorkflow: (workflow, source, name) =>
+            this.openLegacyWorkflow(workflow, source, name),
           validateWorkflow: (workflow) => this.#legacyWorkflowApi.compile(workflow),
           retainWorkflowSource: (source) =>
             new SugarScriptWorkflowArtifactCompanionService(this.#sugarScriptApi, () =>
@@ -142,25 +146,42 @@ export class CubeImportHostCoordinator {
     source: string,
     origin: Vec2 = this.computeDropOrigin(),
   ): Promise<NativeWorkflowMaterializationResult> {
+    const graph = nullableComfyApplicationGraph(this.#app);
+    const build = await this.prepareSugarScript(source);
+    if (nullableComfyApplicationGraph(this.#app) !== graph)
+      throw new Error('The workflow changed before import.');
+    return build(origin);
+  }
+
+  /** Compile a script before any destination is opened and bind its graph only at build time. */
+  async prepareSugarScript(
+    source: string,
+  ): Promise<(origin?: Vec2) => NativeWorkflowMaterializationResult> {
+    const response = await this.#sugarScriptApi.compile(source);
+    if (!response.plan) throw new SugarScriptCompileError(response.diagnostics);
+    return (origin = this.computeDropOrigin()) => this.#buildScript(response, source, origin);
+  }
+
+  /** Materialize in the currently committed destination. */
+  #buildScript(
+    response: Awaited<ReturnType<SugarScriptAuthoringApi['compile']>>,
+    source: string,
+    origin: Vec2,
+  ): NativeWorkflowMaterializationResult {
     const runtime = this.#getRuntime();
     runtime.graphScope.assertCurrentRoot('SugarScript import');
     const graph = this.#app?.graph;
     if (!graph) throw new Error('Comfy root graph is unavailable.');
-    return new SugarScriptImportService(
-      this.#sugarScriptApi,
-      this.#nativeWorkflowMaterializer(runtime, graph),
-      {
-        recordExact: (fields) => recordExactIntegers(graph, fields),
-        adoptNodeLinks: (instanceIds, links) =>
-          this.#relations().adoptNodeLinks(instanceIds, links),
-        adoptRelations: (instanceIds, script) =>
-          this.#relations().adoptScriptRelations(instanceIds, script),
-        carry: (workflow) => {
-          carryScriptComposition(graph, workflow);
-          markUnsavedOutputs(graph, readUnsavedOutputInstances(workflow));
-        },
+    return new SugarScriptImportService(this.#nativeWorkflowMaterializer(runtime, graph), {
+      recordExact: (fields) => recordExactIntegers(graph, fields),
+      adoptNodeLinks: (instanceIds, links) => this.#relations().adoptNodeLinks(instanceIds, links),
+      adoptRelations: (instanceIds, script) =>
+        this.#relations().adoptScriptRelations(instanceIds, script),
+      carry: (workflow, unsavedOutputs) => {
+        carryScriptComposition(graph, workflow);
+        markUnsavedOutputs(graph, unsavedOutputs);
       },
-    ).import(source, origin);
+    }).materialize(response, source, origin);
   }
 
   /** Reconcile and atomically import a persisted group-era Cube workflow. */
@@ -179,23 +200,15 @@ export class CubeImportHostCoordinator {
    */
   async openLegacyWorkflow(
     workflow: Record<string, unknown>,
-    source?: string,
+    source: string | undefined,
+    name: string,
   ): Promise<NativeWorkflowMaterializationResult> {
-    return this.#legacyWorkflows().open(workflow, source, async () => {
-      await this.#openBlankWorkflow();
-      return this.computeDropOrigin();
-    });
-  }
-
-  /** Ask Comfy for a new blank workflow and wait until it is the one on screen. */
-  async #openBlankWorkflow(): Promise<void> {
-    const app: unknown = this.#app;
-    const manager = comfyExtensionManager(app, null);
-    const command = comfyCommandServiceOr(manager, null);
-    const execute = command == null ? undefined : rawComfyCommandExecutor(command);
-    if (!command || typeof execute !== 'function')
-      throw new Error('Comfy cannot open a new workflow for this file.');
-    await Reflect.apply(execute, command, [comfyCommandIds.newBlankWorkflow]);
+    const response = await this.#legacyWorkflowApi.compile(workflow, source);
+    if (!response.plan) throw new Error('Persisted Cube workflow produced no native plan.');
+    const title = name.replace(/\.(json|png|webp)$/i, '') || 'Imported Workflow';
+    return this.#openWorkflow(title, () =>
+      this.#legacyWorkflows().materialize(response, this.computeDropOrigin(), workflow),
+    );
   }
 
   /** Bind the persisted-workflow import to the current root graph. */

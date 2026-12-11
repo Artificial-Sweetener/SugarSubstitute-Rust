@@ -98,6 +98,32 @@ def test_compile_route_resolves_catalog_cube_and_returns_native_import_plan(
     assert analysis["workflow"] == workflow
 
 
+def test_interactive_compile_returns_the_same_plan_and_metadata_without_a_workflow(
+    tmp_path: Path, backend_services_factory: BackendServicesFactory
+) -> None:
+    """An interactive materializer builds the plan once and retains its authoring state."""
+
+    services = backend_services_factory(
+        tmp_path, load_cube_artifact=load_cube, prepare_cube_import=prepare_import
+    )
+    _write_cube(ensure_tracked_repo(services) / "contract.cube")
+    compile_script = build_route_handlers(services).compile_sugarscript
+    source = f'use "{CUBE_ID}" as Native\nset Native.sampler.steps = 24\n'
+    full = asyncio.run(compile_script(FakeRequest(body={"source": source})))
+    compact = asyncio.run(
+        compile_script(FakeRequest(body={"source": source, "projection": "plan"}))
+    )
+    assert compact.status == full.status == 200
+    planned = _mapping(decode_json_response(compact))
+    serialized = _mapping(decode_json_response(full))
+    assert planned["plan"] == serialized["plan"]
+    assert planned["exact_integers"] == serialized["exact_integers"]
+    metadata = _mapping(planned["workflow_metadata"])
+    assert metadata["extra"] == _mapping(serialized["workflow"])["extra"]
+    assert "workflow" not in planned
+    assert "analysis" not in planned
+
+
 def test_compile_route_returns_located_diagnostics_and_no_plan(
     tmp_path: Path,
     backend_services_factory: BackendServicesFactory,

@@ -25,19 +25,14 @@ mod retirement;
 mod workspace;
 
 use super::*;
-use crate::input_documents::{
-    Autosave, AutosavePolicy, InputDocumentStore, Restored, SaveOutcome, StoreError,
-};
+use crate::input_documents::{Autosave, InputDocumentStore, Restored, SaveOutcome, StoreError};
 use final_save::{FinalSave, FinalStage};
 use std::hash::{DefaultHasher, Hash, Hasher};
+use sugarsubstitute_application::workspace_session::AutosavePolicy;
 use sugarsubstitute_application::workspace_session::close_save::{SaveFailure, SaveVerdict};
 use sugarsubstitute_canvas::{
     ArchiveError, ArchivedDocument, InputDocumentArchive, LayerContent, SourceReference,
 };
-
-/// Debounce of automatic saves, matching the workspace checkpoint's longest delay.
-pub(crate) const POLICY: AutosavePolicy =
-    AutosavePolicy { quiet: Duration::from_millis(250), longest: Duration::from_secs(2) };
 
 /// Startup restore and automatic saving of one session directory.
 pub(in crate::native_canvas::session) struct Persistence {
@@ -91,16 +86,26 @@ impl Session {
         plan: crate::input_documents::InputRestorePlan,
     ) {
         let waiting = matches!(plan, crate::input_documents::InputRestorePlan::AwaitingAssociation);
+        let rebuild = matches!(plan, crate::input_documents::InputRestorePlan::Rebuild);
         let source = match plan {
             crate::input_documents::InputRestorePlan::Verified(source) => Some(source),
             _ => None,
         };
+        let generation = source.as_ref().map_or(0, |source| source.generation_floor);
+        let autosave = rebuild
+            .then(|| Autosave::new(store.clone(), AutosavePolicy::default(), generation, None));
         self.inputs.persistence = Some(Persistence {
             store,
             source,
-            load: if waiting { Load::WaitingHost } else { Load::Pending },
-            autosave: None,
-            generation: 0,
+            load: if waiting {
+                Load::WaitingHost
+            } else if rebuild {
+                Load::Done
+            } else {
+                Load::Pending
+            },
+            autosave,
+            generation,
             signature: None,
             unsaved_since: None,
             final_save: None,
@@ -122,6 +127,16 @@ impl Session {
         persistence.source = match plan {
             crate::input_documents::InputRestorePlan::Current => None,
             crate::input_documents::InputRestorePlan::Verified(source) => Some(source),
+            crate::input_documents::InputRestorePlan::Rebuild => {
+                persistence.autosave = Some(Autosave::new(
+                    persistence.store.clone(),
+                    AutosavePolicy::default(),
+                    0,
+                    None,
+                ));
+                persistence.load = Load::Done;
+                return Ok(());
+            }
             crate::input_documents::InputRestorePlan::AwaitingAssociation => {
                 return Err("Input association remains unresolved".into());
             }
@@ -252,8 +267,16 @@ impl Session {
             _ => None,
         };
         let persistence = self.inputs.persistence.as_mut().ok_or("Input persistence vanished")?;
-        persistence.autosave =
-            Some(Autosave::new(persistence.store.clone(), POLICY, 0, restored.as_ref()));
+        if let Some(restored) = restored.as_ref() {
+            persistence.generation =
+                persistence.generation.max(Self::archive_generation(restored).unwrap_or_default());
+        }
+        persistence.autosave = Some(Autosave::new(
+            persistence.store.clone(),
+            AutosavePolicy::default(),
+            persistence.generation,
+            restored.as_ref(),
+        ));
         persistence.signature = None;
         Ok(())
     }
@@ -276,7 +299,8 @@ impl Session {
             None => {}
             Some(previous) if previous == signature => {}
             Some(_) => {
-                persistence.generation += 1;
+                persistence.generation =
+                    persistence.generation.checked_add(1).ok_or("Input generations exhausted")?;
                 persistence.unsaved_since.get_or_insert(now);
                 autosave.changed(persistence.generation, now)?;
             }
@@ -346,7 +370,8 @@ impl Session {
             }
         }
         let active = self.document.input.map(|document| (document, self.document.tools.target()));
-        InputDocumentArchive::new(documents, &metadata::encode(&self.inputs, active)?)
+        let generation = self.inputs.persistence.as_ref().map_or(0, |value| value.generation);
+        InputDocumentArchive::new(documents, &metadata::encode(&self.inputs, active, generation)?)
     }
 
     /// Rebuild the archived surfaces; documents of blank-based surfaces are restored at once.

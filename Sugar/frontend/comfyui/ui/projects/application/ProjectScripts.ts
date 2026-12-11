@@ -62,18 +62,12 @@ export interface ProjectWorkflowHost {
    * way a run captures it, so a mask painted there is a file the project can keep.
    */
   serialize(): Promise<unknown>;
-  /** Refuse a script whose Cubes cannot be built, before a tab is opened for it. */
-  checkScript(source: string): Promise<void>;
-  /** Show a new empty workflow tab under this name. */
-  openEmpty(name: string): Promise<void>;
-  /** Build the Cubes a script describes in the shown workflow. */
-  importScript(source: string): Promise<void>;
-  /** Close the tab `openEmpty` showed, when nothing could be built in it. */
-  discardOpened(): Promise<void>;
+  /** Compile once before creating any workflow tab. */
+  prepareScript(source: string): Promise<() => unknown>;
+  /** Allocate, name and build in a new tab, closing that exact tab on failure. */
+  openWorkflow<T>(name: string, build: (title: string) => T): Promise<T>;
   /** Tell Comfy the shown workflow holds nothing unsaved: its project script was just written. */
   markSaved(): void;
-  /** Present the shown workflow as its Cubes, the way a project is worked on. */
-  showCubes(): void;
 }
 
 /** One file a mask loader reads, and the name a project keeps it under. */
@@ -155,18 +149,12 @@ export class ProjectScripts {
     const plain = stored.replace(/\r\n?/g, '\n');
     const owner = projectOwnerOf(path);
     const text = owner && this.masks ? await this.masks.bring(owner, plain) : plain;
-    await this.workflows.checkScript(text);
+    const build = await this.workflows.prepareScript(text);
     const name = uniqueTabName(projectNameOf(text, path), this.workflows.openNames());
-    await this.workflows.openEmpty(name);
-    try {
-      await this.workflows.importScript(text);
-    } catch (error: unknown) {
-      // An empty tab under the project's name would save an empty script over the project.
-      await this.workflows.discardOpened();
-      throw error;
-    }
-    this.workflows.showCubes();
-    return name;
+    return this.workflows.openWorkflow(name, (title) => {
+      build();
+      return title;
+    });
   }
 
   /** Save the shown workflow as its project's script. */

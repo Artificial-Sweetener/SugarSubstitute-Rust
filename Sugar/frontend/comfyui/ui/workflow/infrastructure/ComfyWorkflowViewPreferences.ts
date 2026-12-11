@@ -46,6 +46,7 @@ export class ComfyWorkflowViewPreferences implements WorkflowViewSource, Workflo
   readonly #listeners = new Set<() => void>();
   #stop: (() => void) | null = null;
   #ready = false;
+  #desktop = false;
 
   /** Inject browser persistence so invalid/unavailable storage never blocks workflow switching. */
   constructor(
@@ -63,6 +64,7 @@ export class ComfyWorkflowViewPreferences implements WorkflowViewSource, Workflo
       logger.warn('SugarCubes could not restore workflow view preferences.', { error });
     }
     this.#views = new WorkflowViewPreferences(stored, (value) => {
+      if (this.#desktop) return;
       try {
         storage()?.setItem(WORKFLOW_VIEW_STORAGE_KEY, JSON.stringify(value));
       } catch (error: unknown) {
@@ -81,6 +83,18 @@ export class ComfyWorkflowViewPreferences implements WorkflowViewSource, Workflo
     return this.#ready;
   }
 
+  /** Embedded preferences migrate browser history on read and persist through native checkpoints. */
+  useDesktopCheckpoint(enabled: boolean): void {
+    this.#desktop = enabled;
+  }
+
+  /** Present the imported graph according to the same rule used when activating a tab. */
+  documentBuilt(): void {
+    const active = this.sessions.read().active;
+    if (active && this.#views.projectMasonry(this.documents.opensInMasonry(active.sessionId)))
+      this.#publish();
+  }
+
   /** Capture accepted choices for one occurrence without activating its graph or touching storage. */
   capture(sessionId: string): WorkflowViewSnapshot | null {
     const context = this.sessions.read().open.find((item) => item.sessionId === sessionId);
@@ -95,7 +109,10 @@ export class ComfyWorkflowViewPreferences implements WorkflowViewSource, Workflo
   restore(sessionId: string, snapshot: WorkflowViewSnapshot): void {
     const context = this.sessions.read().open.find((item) => item.sessionId === sessionId);
     if (!context) throw new Error('Restored workflow presentation occurrence is unavailable.');
-    this.#views.restore({ id: context.sessionId, path: context.path || null }, snapshot);
+    this.#views.restore(
+      { id: context.sessionId, path: context.path || null },
+      { ...snapshot, masonry: this.documents.opensInMasonry(context.sessionId) },
+    );
     this.#synchronize();
     this.#publish();
   }

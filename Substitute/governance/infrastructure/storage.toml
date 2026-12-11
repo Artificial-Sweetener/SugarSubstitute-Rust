@@ -4363,7 +4363,7 @@ rationale = "Owned temporary PNG fixtures stand in for ComfyUI input files while
 [[records]]
 path = "crates/sugarsubstitute/src/startup/canvas/tests/surface/inputs/persistence.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:813a7855f2018b33bb06804e2310418df3c5f08cc74145d14860f2af1d053b1c"
+source_sha256 = "sha256:1be4bc7b62fadf9c344032f7d423825434a72309b5790322d616c7e1012f4dd3"
 capabilities = ["std::fs::File::open", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::read", "std::fs::read_dir", "std::fs::remove_dir", "std::fs::remove_file", "std::fs::write"]
 disposition = "fixture"
 rationale = "An owned temporary session directory is inspected for saved archives, seeded with a corrupt one to qualify restore and rebuild, has its archive leaf replaced by a directory to inject a failed final close-save write, and has its archive held open by a reader to qualify the retried automatic save."
@@ -4555,7 +4555,7 @@ rationale = "An isolated temporary cache root and explicit target-existence chec
 [[records]]
 path = "crates/sugarsubstitute/src/input_documents/tests/storage.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:8aec420e450b4994a6e5b5fc73e4deb5cab9009dc0eab49cf34042164fe9799b"
+source_sha256 = "sha256:c3415871f116ef62cec2e6283e695938678a9b68d05478a3ec595441be1c3fcc"
 capabilities = ["std::fs::OpenOptions::new", "std::fs::read", "std::fs::read_dir", "std::fs::remove_file", "std::fs::write", "tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary session directories let real execution jobs save, damage, hold and reload input-document archives, proving atomic replacement, recovery copies, rejection evidence and preserved unknown files without user data."
@@ -4909,7 +4909,7 @@ rationale = "An owned temporary session directory holds retained originals: it i
 [[records]]
 path = "crates/sugarsubstitute/src/input_documents/tests/storage/legacy.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:9285e1c786407c187b9cccbb8518651214701836e576c1fcaad0de8f3e0b5fb1"
+source_sha256 = "sha256:81206edddb8d45f429f0c81d4bc56c6fa20ff46f9543dd1a3721e58e134162d3"
 capabilities = ["std::fs::read", "std::fs::write"]
 disposition = "fixture"
 rationale = "Owned temporary native archives qualify exact graph metadata association, immutable codec receipts, changed scope rejection and preservation of unmatched originals."
@@ -4981,7 +4981,7 @@ rationale = "Owned temporary profile records qualify stable namespaces, aggregat
 [[records]]
 path = "crates/sugarsubstitute/src/workspace_session/tests/storage.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:db040d6e6be3dce0d2c860bb01d20523cd8623e5fd562dae1939be1822a66a45"
+source_sha256 = "sha256:092e79a0f8a5d0dfab99a1143c0297e5039afc58e37703abd1bac327f16683ae"
 capabilities = ["method set_len", "std::fs::OpenOptions::new", "std::fs::metadata", "std::fs::read", "std::fs::remove_file", "std::fs::write"]
 disposition = "fixture"
 rationale = "Owned temporary checkpoint files qualify atomic publication, exact digest and bounds rejection, missing-current recovery and preserved previous/rejected originals."
@@ -4989,7 +4989,7 @@ rationale = "Owned temporary checkpoint files qualify atomic publication, exact 
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/closing_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:e9a3580b80863f2cd0bcd1aa5b4412f08996d3e1801f177247ec0ffce42a7cd7"
+source_sha256 = "sha256:7b81212eb03765b008a00444d3271a8a98328b9aa673f85883fcc5c63ac14280"
 capabilities = ["tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary workspace drives actual missing-checkpoint load and durable publication through the execution owner, proving ordinary startup polling retains the native peer until final delivery or the unchanged capture cutoff."

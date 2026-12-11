@@ -137,12 +137,11 @@ test('imports exact UUID finals and sparse batch positions with a restore-only p
   runs.restoreOrder(f.context.sessionId, imported.runOrder);
   expect(runs.outstanding()).toEqual([]);
   expect(runs.reserve({ session: f.context, sources: [] }).order).toBe(imported.runOrder + 1);
-  const captured = await f.outputs.capture(
+  const captured = await f.outputs.prepare(
     f.binding,
     f.checkpoint.scope.backend,
     result!,
-    new DesktopSessionCancellation(),
-  );
+  )(new DesktopSessionCancellation());
   expect(captured).toEqual(f.entry.outputs);
   expect(f.requests()).toBe(1);
 });
@@ -167,12 +166,11 @@ test('unavailable and changed artifacts retain exact membership and survive reca
   store.synchronize([f.context]);
   store.restoreSession(f.context, imported);
   expect(
-    await f.outputs.capture(
+    await f.outputs.prepare(
       f.binding,
       f.checkpoint.scope.backend,
       store.read(f.context.sessionId)!,
-      new DesktopSessionCancellation(),
-    ),
+    )(new DesktopSessionCancellation()),
   ).toEqual(f.entry.outputs);
   expect(f.requests()).toBe(1);
 });
@@ -255,14 +253,76 @@ test('initial receipt refusal preserves the visible source final for a later suc
   if (!media) throw new Error('Missing media.');
   store.retain({ run, source, ...media, merge: false, delivery: 'live' });
   await expect(
-    f.outputs.capture(
+    f.outputs.prepare(
       f.binding,
       f.checkpoint.scope.backend,
       store.read(f.context.sessionId)!,
-      new DesktopSessionCancellation(),
-    ),
+    )(new DesktopSessionCancellation()),
   ).rejects.toThrow('unavailable');
   expect(store.read(f.context.sessionId)?.outputs[0]?.items[0]?.file.filename).toBe('final.png');
+});
+
+test('a long batch keeps its accepted source and run throughout delayed receipt delivery', async () => {
+  const f = fixture();
+  const frozen = f.entry.submissions[0];
+  if (!frozen?.sources[0]) throw new Error('The fixture needs a frozen prompt source.');
+  const store = new WorkflowResultStore();
+  store.synchronize([f.context]);
+  const source = {
+    id: outputSourceId(frozen.sources[0].nodeId),
+    executionPath: frozen.sources[0].executionPath,
+    label: 'Long batch',
+    breadcrumb: [],
+    order: 0,
+  };
+  const run = {
+    session: f.context,
+    promptId: promptId(frozen.promptId),
+    order: frozen.runOrder,
+    status: 'running' as const,
+    sources: [source],
+  };
+  const images = Array.from({ length: 100 }, (_, index) => ({
+    filename: `final-${String(index)}.png`,
+  }));
+  const media = decodeComfyMedia({ images });
+  if (!media) throw new Error('Missing media.');
+  store.retain({ run, source, ...media, merge: false, delivery: 'live' });
+  const outputs = new WorkflowDesktopOutputs(f.identities, f.submissions, {
+    ...f.artifacts,
+    receipt: async (file, cancellation) => {
+      const receipt = await f.artifacts.receipt(file, cancellation);
+      if (f.requests() === 50) {
+        // A later run retires the live association before this byte transfer is complete.
+        f.submissions.retain(f.binding.entryId, new Set());
+        f.identities.retainMembership(
+          f.binding.entryId,
+          new Set(),
+          new Set(),
+          new Set(),
+          new Set(),
+        );
+      }
+      return receipt.available
+        ? {
+            ...receipt,
+            receipt: {
+              ...receipt.receipt,
+              file: { ...receipt.receipt.file, filename: file.filename },
+            },
+          }
+        : receipt;
+    },
+  });
+  const captured = await outputs.prepare(
+    f.binding,
+    f.checkpoint.scope.backend,
+    store.read(f.context.sessionId)!,
+  )(new DesktopSessionCancellation());
+  expect(captured.map((item) => item.file.filename)).toEqual(images.map((item) => item.filename));
+  expect(new Set(captured.map((item) => item.id)).size).toBe(images.length);
+  expect(new Set(captured.map((item) => item.sourceId))).toEqual(new Set([frozen.sources[0].id]));
+  expect(new Set(captured.map((item) => item.runId))).toEqual(new Set([frozen.runId]));
 });
 
 test('workflow snapshot source identity retains its observed graph revision and literal label after a reused node changes', async () => {
@@ -289,12 +349,11 @@ test('workflow snapshot source identity retains its observed graph revision and 
   const edited = { ...original, graphRevision: 8 };
   f.identities.sources(edited, [{ ...source, label: 'Reused node title' }]);
   f.outputs.retain(edited, result, new Set());
-  const captured = await f.outputs.capture(
+  const captured = await f.outputs.prepare(
     edited,
     f.checkpoint.scope.backend,
     result,
-    new DesktopSessionCancellation(),
-  );
+  )(new DesktopSessionCancellation());
   expect(captured[0]?.sourceId).toBe(expected?.id);
   expect(
     f.identities.inventory(edited.entryId).find((source) => source.id === captured[0]?.sourceId),

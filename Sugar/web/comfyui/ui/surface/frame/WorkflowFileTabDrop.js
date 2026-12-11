@@ -1,5 +1,5 @@
 /** File types ComfyUI opens as a workflow of their own. */
-const WORKFLOW_FILE = /\.(json|png|webp)$/i;
+const WORKFLOW_FILE = /\.(json|png|webp|sugar)$/i;
 /** The title ComfyUI gives the tab of a dropped file, or null when the file opens no workflow. */
 export function fileTabTitle(name) {
     if (!WORKFLOW_FILE.test(name))
@@ -72,8 +72,11 @@ export class WorkflowFileTabDrop {
             return;
         this.#ended();
     };
-    #drop = () => {
-        const index = this.#shown;
+    #drop = (event) => {
+        const file = event.dataTransfer?.files[0];
+        const index = file && fileTabTitle(file.name)
+            ? this.host.tabBar.hit(event.clientX, event.clientY)
+            : this.#shown;
         this.#ended();
         if (index === null)
             return;

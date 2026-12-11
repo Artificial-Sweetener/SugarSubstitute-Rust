@@ -8,30 +8,35 @@
 use super::{
     ArchiveFile, CURRENT_ARCHIVE, PREVIOUS_ARCHIVE, Rejection, Restored, SaveReceipt, StoreError,
 };
-use sha2::{Digest, Sha256};
+use crate::saved_generation::{Generation, GenerationFiles, MAX_ORIGINAL_BYTES, Original, stream};
 use std::{
     io::{self, Read},
-    path::{Path, PathBuf},
+    path::Path,
 };
 use sugarsubstitute_canvas::{
-    ArchiveError, ArchiveIntegrity, InputDocumentArchive, MAX_ARCHIVE_BYTES,
+    ArchiveError, ArchiveIntegrity, INPUT_ARCHIVE_VERSION, InputDocumentArchive, MAX_ARCHIVE_BYTES,
 };
 use sugarsubstitute_contracts::execution::{JobContext, MemoryClaim, MemoryLease};
-use sugarsubstitute_supervision::{
-    ArtifactError, ArtifactInput, ArtifactPublication, with_artifact_input, write_artifact,
-};
-
-/// Streaming copy and inspection buffer.
-const CHUNK_BYTES: usize = 64 * 1024;
-/// Largest file inspected or preserved as evidence; anything larger was not written here and
-/// is left untouched.
-const MAX_INSPECTED_BYTES: u64 = 4 * 1024 * 1024 * 1024;
+use sugarsubstitute_supervision::{ArtifactError, with_artifact_input};
+#[cfg(all(windows, feature = "native-composition"))]
+use sugarsubstitute_supervision::{ArtifactPublication, write_artifact};
 
 /// What one archive file holds, observed in a single streaming pass.
 enum Observed {
     Absent,
-    Archive { length: u64, digest: [u8; 32] },
-    Rejected { length: u64, digest: [u8; 32] },
+    Generation(Generation),
+    Future(u32),
+}
+
+impl Observed {
+    /// Keep future archive formats in place even when an older generation can be opened.
+    fn writable(self) -> Result<Option<Generation>, StoreError> {
+        match self {
+            Self::Absent => Ok(None),
+            Self::Generation(generation) => Ok(Some(generation)),
+            Self::Future(version) => Err(ArchiveError::UnsupportedVersion(version).into()),
+        }
+    }
 }
 
 /// Reuse the current streaming integrity policy before a historical container is copied.
@@ -43,8 +48,10 @@ pub(crate) fn classify_migration_source(
 ) -> Result<sugarsubstitute_supervision::setup_storage::HistoricalArchiveDisposition, StoreError> {
     use sugarsubstitute_supervision::setup_storage::HistoricalArchiveDisposition;
     match observe(path, context)? {
-        Observed::Archive { .. } => Ok(HistoricalArchiveDisposition::Validated),
-        Observed::Rejected { .. } => Ok(HistoricalArchiveDisposition::PreservedOriginal),
+        Observed::Generation(Generation::Valid(_)) => Ok(HistoricalArchiveDisposition::Validated),
+        Observed::Generation(Generation::Rejected(_)) | Observed::Future(_) => {
+            Ok(HistoricalArchiveDisposition::PreservedOriginal)
+        }
         Observed::Absent => Err(io::Error::new(
             io::ErrorKind::NotFound,
             "Historical archive disappeared before inspection",
@@ -58,6 +65,7 @@ pub(super) fn load(
     directory: &Path,
     memory: &MemoryLease,
     context: &JobContext,
+    accept: impl Fn(&InputDocumentArchive) -> bool,
 ) -> Result<Restored, StoreError> {
     let mut rejected = Vec::new();
     for (file, name) in
@@ -69,7 +77,10 @@ pub(super) fn load(
         let decoded =
             bytes.and_then(|(bytes, _claim)| InputDocumentArchive::decode(&bytes, memory, context));
         match decoded {
-            Ok(archive) => return Ok(Restored { archive: Some((file, archive)), rejected }),
+            Ok(archive) if accept(&archive) => {
+                return Ok(Restored { archive: Some((file, archive)), rejected });
+            }
+            Ok(_) => {}
             Err(cause) if cause.interrupted() => return Err(cause.into()),
             Err(cause) => {
                 tracing::warn!(operation = "input_documents_load", file = ?file, cause_chain = %crate::diagnostics::CauseChain(&cause),
@@ -95,37 +106,22 @@ pub(super) fn save(
     }
     let current = directory.join(CURRENT_ARCHIVE);
     let previous = directory.join(PREVIOUS_ARCHIVE);
-    let mut receipt =
-        SaveReceipt { bytes: bytes.len() as u64, kept_previous: false, evidence: vec![] };
-    match observe(&current, context)? {
-        Observed::Absent => {}
-        Observed::Archive { length, digest } => {
-            if let Observed::Rejected { length, digest } = observe(&previous, context)? {
-                receipt.evidence.push(preserve(directory, &previous, length, digest, context)?);
-            }
-            copy(
-                &current,
-                &previous,
-                ArtifactPublication::ReplaceSelected,
-                length,
-                digest,
-                context,
-            )?;
-            receipt.kept_previous = true;
-        }
-        Observed::Rejected { length, digest } => {
-            receipt.evidence.push(preserve(directory, &current, length, digest, context)?);
-        }
-    }
-    write_artifact(
-        &current,
-        true,
-        ArtifactPublication::ReplaceSelected,
-        bytes.len().max(1),
+    let evidence = |kind: &str, digest: [u8; 32]| {
+        let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+        directory.join(format!("input-documents.{kind}-{hex}.ssdoc"))
+    };
+    let files = GenerationFiles { current: &current, previous: &previous, evidence: &evidence };
+    let rotation = files.publish(
+        observe(&current, context)?.writable()?,
+        observe(&previous, context)?.writable()?,
+        &bytes,
         context,
-        |output| output.write_all(&bytes),
-    )
-    .map_err(artifact)?;
+    )?;
+    let receipt = SaveReceipt {
+        bytes: bytes.len() as u64,
+        kept_previous: rotation.kept_previous,
+        evidence: rotation.evidence,
+    };
     tracing::info!(
         operation = "input_documents_save",
         bytes = receipt.bytes,
@@ -180,7 +176,7 @@ fn read(
     path: &Path,
     context: &JobContext,
 ) -> Result<Option<Result<Charged, ArchiveError>>, StoreError> {
-    let result = with_artifact_input(path, MAX_INSPECTED_BYTES, context, |input| {
+    let result = with_artifact_input(path, MAX_ORIGINAL_BYTES, context, |input| {
         if input.len() > MAX_ARCHIVE_BYTES {
             return Ok(Err(ArchiveError::Oversized));
         }
@@ -200,7 +196,7 @@ fn read(
 
 /// Classify a file and digest its bytes without buffering it.
 fn observe(path: &Path, context: &JobContext) -> Result<Observed, StoreError> {
-    let result = with_artifact_input(path, MAX_INSPECTED_BYTES, context, |input| {
+    let result = with_artifact_input(path, MAX_ORIGINAL_BYTES, context, |input| {
         let length = input.len();
         let mut integrity = ArchiveIntegrity::new();
         let mut verdict =
@@ -211,11 +207,13 @@ fn observe(path: &Path, context: &JobContext) -> Result<Observed, StoreError> {
             }
             Ok(())
         })?;
-        let valid = verdict.and_then(|()| integrity.finish()).is_ok();
-        Ok::<_, io::Error>(if valid {
-            Observed::Archive { length, digest }
-        } else {
-            Observed::Rejected { length, digest }
+        let original = Original { length, digest };
+        Ok::<_, io::Error>(match verdict.and_then(|()| integrity.finish()) {
+            Ok(_) => Observed::Generation(Generation::Valid(original)),
+            Err(ArchiveError::UnsupportedVersion(version)) if version > INPUT_ARCHIVE_VERSION => {
+                Observed::Future(version)
+            }
+            Err(_) => Observed::Generation(Generation::Rejected(original)),
         })
     });
     match result {
@@ -224,71 +222,6 @@ fn observe(path: &Path, context: &JobContext) -> Result<Observed, StoreError> {
             Ok(Observed::Absent)
         }
         Err(cause) => Err(artifact(cause)),
-    }
-}
-
-/// Copy a rejected file beside itself under its digest, unless an earlier save already did.
-fn preserve(
-    directory: &Path,
-    source: &Path,
-    length: u64,
-    digest: [u8; 32],
-    context: &JobContext,
-) -> Result<PathBuf, StoreError> {
-    let hex = digest.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
-    let evidence = directory.join(format!("input-documents.rejected-{hex}.ssdoc"));
-    if matches!(observe(&evidence, context)?, Observed::Absent) {
-        copy(source, &evidence, ArtifactPublication::CreateOnly, length, digest, context)?;
-        tracing::warn!(
-            operation = "input_documents_evidence",
-            "Rejected input-document archive preserved"
-        );
-    }
-    Ok(evidence)
-}
-
-/// Copy `source` to `target` only if it still holds the observed length and digest.
-fn copy(
-    source: &Path,
-    target: &Path,
-    publication: ArtifactPublication,
-    length: u64,
-    digest: [u8; 32],
-    context: &JobContext,
-) -> Result<(), StoreError> {
-    let changed = || io::Error::other("Archive file changed while it was being copied");
-    with_artifact_input(source, MAX_INSPECTED_BYTES, context, |input| {
-        if input.len() != length {
-            return Err(changed());
-        }
-        let maximum = usize::try_from(length).map_err(io::Error::other)?.max(1);
-        write_artifact(target, false, publication, maximum, context, |output| {
-            if stream(input, context, |chunk| output.write_all(chunk))? != digest {
-                return Err(changed());
-            }
-            Ok(())
-        })
-        .map_err(io::Error::other)
-    })
-    .map_err(artifact)
-}
-
-/// Feed every remaining byte of `input` to `consume` in bounded chunks; returns their SHA-256.
-fn stream(
-    input: &mut ArtifactInput<'_>,
-    context: &JobContext,
-    mut consume: impl FnMut(&[u8]) -> io::Result<()>,
-) -> io::Result<[u8; 32]> {
-    let _claim = context.memory().claim(CHUNK_BYTES as u64).map_err(io::Error::other)?;
-    let mut buffer = vec![0; CHUNK_BYTES];
-    let mut hasher = Sha256::new();
-    loop {
-        let count = input.read(&mut buffer)?;
-        if count == 0 {
-            return Ok(hasher.finalize().into());
-        }
-        hasher.update(&buffer[..count]);
-        consume(&buffer[..count])?;
     }
 }
 

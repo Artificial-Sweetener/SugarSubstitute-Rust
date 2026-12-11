@@ -914,6 +914,9 @@
     "host selector or token .p-select-overlay",
     "host selector or token [data-testid=\"widget-select-default-overlay\"]"
   ],
+  "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts": [
+    "host member app.loadGraphData"
+  ],
   "frontend/comfyui/ui/core/ComfyWorkflowStore.ts": [
     "host open workflows openWorkflows",
     "host selected workflow activeWorkflow",
@@ -1366,6 +1369,9 @@
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": [
     "host member app.queuePrompt",
     "host member app?.queuePrompt"
+  ],
+  "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts": [
+    "host adapter member workflow.isBusy"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.ts": [
     "host member graph.nodes"
@@ -4773,8 +4779,7 @@
     "DOM probe .workflow-label",
     "DOM probe .workflow-tab",
     "DOM probe [role=\"tab\"]",
-    "DOM probe button",
-    "host adapter member app.loadGraphData"
+    "DOM probe button"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts": [
     "DOM lookup \"button[aria-label=\\\"Cancel current run\\\"]\"",
@@ -5132,9 +5137,6 @@
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueFlyout.ts": [
     "product CSS custom property --sc-gq-arrow"
-  ],
-  "frontend/comfyui/ui/surface/frame/queue/GenerationQueueMenus.ts": [
-    "host member this.host.app.loadGraphData"
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueReorder.ts": [
     "DOM lookup `${ROW}[data-dragging]`",

@@ -58,7 +58,7 @@ export class ComfyDesktopMaterialization {
             this.options.documents.arrange(checkpoint.entries);
             const shownEntry = checkpoint.entries.find((entry) => entry.id === checkpoint.activeEntry);
             if (shownEntry && contexts.has(shownEntry.id)) {
-                if (await this.options.documents.activate(shownEntry.document, fromPython))
+                if (await this.options.documents.activate(shownEntry))
                     adopted = true;
                 this.options.assertCurrent(cancellation);
             }
@@ -146,6 +146,7 @@ export class ComfyDesktopMaterialization {
             throw error;
         }
         finally {
+            this.options.documents.releaseMatches();
             this.#phase = null;
             this.#cancellation = null;
             this.options.refresh(false);

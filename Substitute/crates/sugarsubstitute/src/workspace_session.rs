@@ -185,6 +185,14 @@ impl WorkspaceStore {
     ) -> Result<SaveReceipt, StoreError> {
         files::save(self, checkpoint, set_aside, context)
     }
+    /// Collect input-generation pins from every preserved workspace record after publication.
+    #[cfg(all(windows, any(feature = "native-composition", test)))]
+    pub(crate) fn input_generation_references(
+        &self,
+        context: &sugarsubstitute_contracts::execution::JobContext,
+    ) -> Result<Option<std::collections::BTreeSet<String>>, StoreError> {
+        files::input_generation_references(self, context)
+    }
     /// Select an absolute installation-owned directory and independently trusted scope.
     /// The composition, not checkpoint/page data, selects this directory.
     /// # Errors

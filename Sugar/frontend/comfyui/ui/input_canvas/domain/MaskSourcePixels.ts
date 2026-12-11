@@ -27,6 +27,11 @@ import {
   canvasRasterByteLength,
 } from '../../core/embedded/CanvasRuntime.js';
 
+/** ComfyUI's mask alpha channel represents uncovered pixels. */
+function inverseAlpha(alpha: number): number {
+  return 255 - alpha;
+}
+
 /** Give geometric selection coverage one fixed image representation independent of loader settings. */
 export function maskSourceImage(source: CanvasPixelRaster): CanvasPixelRaster {
   if (source.format === 'rgba8') return source;
@@ -37,7 +42,7 @@ export function maskSourceImage(source: CanvasPixelRaster): CanvasPixelRaster {
     const value = values[index] ?? 0,
       offset = index * 4;
     rgba[offset] = rgba[offset + 1] = rgba[offset + 2] = value;
-    rgba[offset + 3] = 255 - value;
+    rgba[offset + 3] = inverseAlpha(value);
   }
   return encodeCanvasRaster(source.width, source.height, 'rgba8', rgba);
 }
@@ -52,7 +57,7 @@ export function interpretMaskSource(source: CanvasPixelRaster, channel: string):
   const component = channel === 'alpha' ? 3 : channel === 'green' ? 1 : channel === 'blue' ? 2 : 0;
   for (let index = 0; index < coverage.length; index++) {
     const value = values[index * 4 + component] ?? 0;
-    coverage[index] = channel === 'alpha' ? 255 - value : value;
+    coverage[index] = channel === 'alpha' ? inverseAlpha(value) : value;
   }
   return encodeCanvasRaster(image.width, image.height, 'coverage8', coverage);
 }

@@ -89,3 +89,17 @@ export function requireComfyWorkflowReorder(
   if (typeof reorder !== 'function') throw unavailable();
   return reorder as (this: ComfyWorkflowRegistry, from: number, to: number) => unknown;
 }
+/** Comfy passes a titled graph to its file lookup first. Choose a free title for a new tab. */
+export function availableComfyWorkflowTitle(store: unknown, title: string): string {
+  const lookup = isRecord(store) ? store.getWorkflowByPath : null;
+  if (typeof lookup !== 'function') return title;
+  const stem = title.replace(/\.json$/i, '') || 'Imported Workflow';
+  const taken = (name: string): boolean =>
+    Boolean(Reflect.apply(lookup, store, [`workflows/${name}.json`]));
+  if (!taken(stem)) return stem;
+  for (let number = 2; number <= 256; number++) {
+    const name = `${stem} (${String(number)})`;
+    if (!taken(name)) return name;
+  }
+  throw new Error('Comfy could not allocate a unique workflow title.');
+}

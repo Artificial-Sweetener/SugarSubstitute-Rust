@@ -17,7 +17,7 @@
 
 import type { Vec2 } from '../types/common.js';
 import type { SugarScriptDiagnostic } from './SugarScriptAuthoringModels.js';
-import type { SugarScriptAuthoringApi } from './SugarScriptAuthoringApi.js';
+import type { CompiledSugarScript } from './SugarScriptAuthoringApi.js';
 import type { ExactIntegerField } from '../workflow/ExactIntegerRelations.js';
 import { readImportedNodeLinks, type ImportedNodeLink } from '../workflow/ImportedNodeLinks.js';
 import {
@@ -55,22 +55,16 @@ export interface SugarScriptWorkflowState {
   /** Give the script's Cubes its overrides, own values and fixed seeds. */
   adoptRelations(instanceIds: readonly string[], script: ImportedScriptRelations): void;
   /** Keep on the workflow what only the script's writer reads. */
-  carry(workflow: Record<string, unknown>): void;
+  carry(workflow: Record<string, unknown>, unsavedOutputs: readonly string[]): void;
 }
 
 /** Keep compilation optional and make the resulting native graph self-contained. */
 export class SugarScriptImportService {
-  readonly #api: SugarScriptAuthoringApi;
   readonly #materializer: NativeWorkflowMaterializer;
   readonly #state: SugarScriptWorkflowState;
 
   /** Bind transport, graph mutation and the owners of a script's state. */
-  constructor(
-    api: SugarScriptAuthoringApi,
-    materializer: NativeWorkflowMaterializer,
-    state: SugarScriptWorkflowState,
-  ) {
-    this.#api = api;
+  constructor(materializer: NativeWorkflowMaterializer, state: SugarScriptWorkflowState) {
     this.#materializer = materializer;
     this.#state = state;
   }
@@ -82,13 +76,16 @@ export class SugarScriptImportService {
    * Its Cubes take exactly that once they exist: a node the script does not link is
    * independent, and a value it does not share is each Cube's own.
    */
-  async import(source: string, origin: Vec2): Promise<NativeWorkflowMaterializationResult> {
-    const response = await this.#api.compile(source);
+  materialize(
+    response: CompiledSugarScript,
+    source: string,
+    origin: Vec2,
+  ): NativeWorkflowMaterializationResult {
     if (!response.plan) throw new SugarScriptCompileError(response.diagnostics);
     const result = this.#materializer.materializeSugarScript(response.plan, source, origin);
-    const workflow = response.workflow;
+    const workflow = response.workflowMetadata;
     if (workflow) {
-      this.#state.carry(workflow);
+      this.#state.carry(workflow, response.unsavedOutputs);
       this.#state.adoptNodeLinks(result.instanceIds, readImportedNodeLinks(workflow) ?? []);
       this.#state.adoptRelations(result.instanceIds, readImportedScriptRelations(workflow));
     }

@@ -19,7 +19,7 @@ import { rawComfyCommandService, hasComfyCommandExecutor, rawComfyCommandExecuto
 import { comfyExtensionManagerValue } from '../core/ComfyExtensionManager.js';
 import { isRecord } from '../types/common.js';
 import { SugarScriptAuthoringApi } from '../sugarscript/SugarScriptAuthoringApi.js';
-import { SugarScriptCompileError } from '../sugarscript/SugarScriptImportService.js';
+import { uniqueTabName } from './domain/ProjectScript.js';
 import { ProjectScripts } from './application/ProjectScripts.js';
 import { ProjectMasks } from './application/ProjectMasks.js';
 import { ComfyProjectFiles, ComfyProjectMaskInputs, ComfyProjectWorkflows, } from './infrastructure/ComfyProjects.js';
@@ -50,18 +50,14 @@ export function createProjects(options) {
     };
     const files = new ComfyProjectFiles(fetchApi);
     const language = new SugarScriptAuthoringApi(options.cubeApi);
-    const scripts = new ProjectScripts(files, new ComfyProjectWorkflows({
+    const workflows = new ComfyProjectWorkflows({
         app: options.app,
         command,
-        checkScript: async (source) => {
-            const compiled = await language.compile(source);
-            if (!compiled.plan)
-                throw new SugarScriptCompileError(compiled.diagnostics);
-        },
-        importScript: options.importScript,
-        showCubes: options.showCubes,
+        prepareScript: options.prepareScript,
+        documentBuilt: options.documentBuilt,
         captureInputs: async (payload) => (await options.prepareInputs(payload)).payload,
-    }), (workflow) => language.render(workflow, options.stack()), new ProjectMasks(files, new ComfyProjectMaskInputs(fetchApi)));
+    });
+    const scripts = new ProjectScripts(files, workflows, (workflow) => language.render(workflow, options.stack()), new ProjectMasks(files, new ComfyProjectMaskInputs(fetchApi)));
     const commands = projectCommands({
         scripts,
         dialogs: options.dialogs,
@@ -102,5 +98,9 @@ export function createProjects(options) {
         describe: options.describe,
         exportWorkflow: () => command(comfyCommandIds.exportWorkflow),
     });
-    return { commands, open: (name, text) => scripts.openPicked(name, text) };
+    return {
+        commands,
+        open: (name, text) => scripts.openPicked(name, text),
+        openWorkflow: (name, build) => workflows.openWorkflow(uniqueTabName(name, workflows.openNames()), build),
+    };
 }

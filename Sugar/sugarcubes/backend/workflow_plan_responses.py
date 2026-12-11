@@ -26,6 +26,7 @@ from ..authoring import (
     NativeWorkflowImportPlan,
     project_native_workflow_plan,
 )
+from ..authoring.native_workflow_projection import native_workflow_extra
 from ..language.source import SugarScriptDiagnostic
 
 
@@ -57,23 +58,39 @@ def serialize_native_workflow_plan(plan: NativeWorkflowImportPlan) -> dict[str, 
 
 def serialize_sugarscript_result(
     result: NativeWorkflowAuthoringResult,
+    *,
+    plan_only: bool = False,
 ) -> dict[str, Any]:
     """Serialize one language result without leaking source text."""
 
-    return {
+    payload: dict[str, Any] = {
         "valid": result.is_valid,
         "plan": (
             serialize_native_workflow_plan(result.plan)
             if result.plan is not None
             else None
         ),
-        "workflow": (
+        "diagnostics": [serialize_diagnostic(item) for item in result.diagnostics],
+    }
+
+    if plan_only:
+        payload["workflow_metadata"] = (
+            {
+                "extra": native_workflow_extra(result.plan),
+                "unsaved_output_instance_ids": list(
+                    result.plan.script_state.unsaved_output_instance_ids
+                ),
+            }
+            if result.plan is not None
+            else None
+        )
+    else:
+        payload["workflow"] = (
             project_native_workflow_plan(result.plan)
             if result.plan is not None
             else None
-        ),
-        "diagnostics": [serialize_diagnostic(item) for item in result.diagnostics],
-    }
+        )
+    return payload
 
 
 def serialize_diagnostic(diagnostic: SugarScriptDiagnostic) -> dict[str, object]:

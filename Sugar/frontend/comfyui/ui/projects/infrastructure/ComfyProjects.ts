@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reach the user's projects folder and workflow tabs through Comfy's own services. */
 import { ComfyUserFileTransport } from '../../core/user_files/ComfyUserFileTransport.js';
+import { rollbackComfyWorkflowOpen } from '../../core/ComfyWorkflowOpening.js';
 import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
 import { comfyInputImageUpload } from '../../core/ComfyInputImageUpload.js';
 import { comfyWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
@@ -22,6 +23,7 @@ import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
 import {
   activeComfyWorkflow,
+  availableComfyWorkflowTitle,
   rawComfyOpenWorkflows,
   rawComfyWorkflowStore,
 } from '../../core/ComfyWorkflowStore.js';
@@ -148,18 +150,18 @@ export interface ComfyProjectWorkflowsOptions {
   readonly app: unknown;
   /** Run one Comfy command by its identifier. */
   command(id: string): Promise<void>;
-  /** Refuse a script whose Cubes cannot be built. */
-  checkScript(source: string): Promise<void>;
-  /** Build the Cubes a script describes in the shown workflow. */
-  importScript(source: string): Promise<unknown>;
-  /** Present the shown workflow as its Cubes. */
-  showCubes(): void;
+  /** Compile a script without changing the shown workflow. */
+  prepareScript(source: string): Promise<() => unknown>;
+  /** Reconcile the presentation from the newly built document. */
+  documentBuilt?(): void;
   /** Return a queue payload with what its input canvas holds captured into files, as a run does. */
   captureInputs(payload: unknown): Promise<unknown>;
 }
 
 /** Read and drive the workflow tabs Comfy owns, for opening a project into one. */
 export class ComfyProjectWorkflows implements ProjectWorkflowHost {
+  #opening = false;
+
   constructor(private readonly options: ComfyProjectWorkflowsOptions) {}
 
   activeName(): string | null {
@@ -192,36 +194,49 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
     return workflow;
   }
 
-  /** Let Comfy open its own empty tab, then give that tab the project's name. */
-  async openEmpty(name: string): Promise<void> {
-    await this.options.command(comfyCommandIds.newBlankWorkflow);
+  /** Build synchronously in the exact new workflow and retain every pre-existing tab on failure. */
+  async openWorkflow<T>(name: string, build: (title: string) => T): Promise<T> {
+    if (this.#opening) throw new Error('A workflow is already opening.');
     const store = this.#store();
-    const workflow = activeComfyWorkflow(store);
-    if (!isRecord(workflow) || workflow.isTemporary !== true)
-      throw new Error('Comfy did not open a new workflow.');
-    const { path, filename, fullFilename } = workflow;
-    if (
-      typeof path !== 'string' ||
-      typeof filename !== 'string' ||
-      typeof fullFilename !== 'string' ||
-      !fullFilename.startsWith(filename) ||
-      typeof store.renameWorkflow !== 'function'
-    )
-      throw new Error('Comfy workflow renaming is unavailable.');
-    if (filename === name) return;
-    const next =
-      path.slice(0, path.lastIndexOf('/') + 1) + name + fullFilename.slice(filename.length);
-    await Reflect.apply(store.renameWorkflow, store, [workflow, next]);
-  }
-
-  /** Close the shown tab without asking, while it is still one Comfy never saved. */
-  async discardOpened(): Promise<void> {
-    const store = this.#store();
-    const workflow = activeComfyWorkflow(store);
-    if (!isRecord(workflow) || workflow.isTemporary !== true) return;
-    if (typeof store.closeWorkflow !== 'function')
-      throw new Error('Comfy workflow closing is unavailable.');
-    await Reflect.apply(store.closeWorkflow, store, [workflow]);
+    if (typeof store.closeWorkflow !== 'function' || typeof store.renameWorkflow !== 'function')
+      throw new Error('Comfy workflow creation is unavailable.');
+    const before = rawComfyOpenWorkflows(store);
+    if (!Array.isArray(before)) throw new Error('Comfy workflow inventory is unavailable.');
+    const existing = new Set(before);
+    const previous = activeComfyWorkflow(store);
+    let opened: UnknownRecord | undefined;
+    this.#opening = true;
+    try {
+      await this.options.command(comfyCommandIds.newBlankWorkflow);
+      const workflow = activeComfyWorkflow(store);
+      if (!isRecord(workflow) || existing.has(workflow) || workflow.isTemporary !== true)
+        throw new Error('Comfy did not open a new workflow.');
+      opened = workflow;
+      const { path, filename, fullFilename } = workflow;
+      if (
+        typeof path !== 'string' ||
+        typeof filename !== 'string' ||
+        typeof fullFilename !== 'string' ||
+        !fullFilename.startsWith(filename)
+      )
+        throw new Error('Comfy workflow renaming is unavailable.');
+      const title = filename === name ? name : availableComfyWorkflowTitle(store, name);
+      if (filename !== title) {
+        const next =
+          path.slice(0, path.lastIndexOf('/') + 1) + title + fullFilename.slice(filename.length);
+        await Reflect.apply(store.renameWorkflow, store, [workflow, next]);
+      }
+      if (activeComfyWorkflow(store) !== workflow)
+        throw new Error('The workflow changed before import.');
+      const result = build(title);
+      this.options.documentBuilt?.();
+      return result;
+    } catch (error: unknown) {
+      await rollbackComfyWorkflowOpen(this.options.app, store, previous, opened, error);
+      throw error;
+    } finally {
+      this.#opening = false;
+    }
   }
 
   /**
@@ -238,16 +253,9 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
     }
   }
 
-  checkScript(source: string): Promise<void> {
-    return this.options.checkScript(source);
-  }
-
-  async importScript(source: string): Promise<void> {
-    await this.options.importScript(source);
-  }
-
-  showCubes(): void {
-    this.options.showCubes();
+  /** Prepare the compiled graph builder before allocating its destination. */
+  prepareScript(source: string): Promise<() => unknown> {
+    return this.options.prepareScript(source);
   }
 
   /** Narrow Comfy's workflow store on every use; it is replaced as Comfy starts. */

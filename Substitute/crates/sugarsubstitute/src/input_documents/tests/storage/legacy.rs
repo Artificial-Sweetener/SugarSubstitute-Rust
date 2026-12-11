@@ -4,6 +4,9 @@
 use super::*;
 use crate::input_documents::{InputRestorePlan, legacy};
 use sugarsubstitute_contracts::desktop_session::{decode_checkpoint, wire::v2::SessionCheckpoint};
+
+mod crash_probe;
+
 fn checkpoint(mask: &str) -> TestResult<SessionCheckpoint> {
     let vectors: serde_json::Value = serde_json::from_str(include_str!(
         "../../../../../../../Sugar/integrations/contracts/session_vectors.json"
@@ -147,6 +150,86 @@ fn restored_native_reference_must_match_actual_workflow_surface_and_mask() -> Te
         assert!(matches!(fixture.outcome(job)?, JobOutcome::Failure(StoreError::Unverified)));
     }
     assert_eq!(std::fs::read(passive.join(CURRENT_ARCHIVE))?, original);
+    Ok(())
+}
+
+#[test]
+fn compatible_strokes_survive_both_interrupted_workspace_write_orders() -> TestResult {
+    use crate::input_documents::workspace::{WorkspaceInputs, WorkspaceSurface, restore};
+    if let Some(root) = std::env::var_os("SUGAR_P1_CRASH_ROOT") {
+        return crash_probe::run(PathBuf::from(root));
+    }
+    let fixture = Fixture::new()?;
+    let first = archive(&fixture, 1)?;
+    let mut metadata: serde_json::Value = serde_json::from_slice(first.host_metadata())?;
+    metadata["version"] = 2.into();
+    metadata["generation"] = 11.into();
+    let later = fixture.archive_named("input-1", 71, &serde_json::to_vec(&metadata)?)?;
+    assert_ne!(first.documents(), later.documents());
+    let mut older = checkpoint("mask")?;
+    fixture.save(&first)??;
+    let directory = fixture.store.directory().to_owned();
+    let native = |archive, generation| WorkspaceInputs {
+        archive,
+        generation,
+        surfaces: vec![WorkspaceSurface {
+            workflow: "workflow-real".into(),
+            surface: "input".into(),
+            document: "input-1".into(),
+            masks: vec!["mask".into()],
+        }],
+    };
+    let retain = |native: WorkspaceInputs, mut checkpoint| -> TestResult<SessionCheckpoint> {
+        let directory = directory.clone();
+        let job = fixture.client.submit_blocking(
+            &fixture.scope,
+            fixture.spec(256 * 1024 * 1024)?,
+            move |context| {
+                native.retain(&directory, &mut checkpoint, &context)?;
+                Ok::<_, StoreError>(checkpoint)
+            },
+        )?;
+        let JobOutcome::Success(checkpoint) = fixture.outcome(job)? else {
+            return Err("Native generation did not reach its checkpoint".into());
+        };
+        Ok(checkpoint)
+    };
+    let reopened = |checkpoint| -> TestResult<InputDocumentArchive> {
+        let directory = directory.clone();
+        let job = fixture.client.submit_blocking(
+            &fixture.scope,
+            fixture.spec(256 * 1024 * 1024)?,
+            move |context| {
+                let chosen =
+                    restore(&directory, &checkpoint, &context)?.ok_or(StoreError::Unverified)?;
+                chosen.load_worker(context.memory(), &context)
+            },
+        )?;
+        let JobOutcome::Success(restored) = fixture.outcome(job)? else {
+            return Err("Archive selection failed".into());
+        };
+        Ok(restored.archive.ok_or("Expected saved input documents")?.1)
+    };
+    older = retain(native(first.clone(), 10), older)?;
+    assert_eq!(reopened(older.clone())?, first);
+
+    // The checkpoint captured the strokes before the native autosave rotated.
+    let newer = retain(native(later.clone(), 11), older.clone())?;
+    assert_eq!(reopened(newer)?, later);
+
+    // The native autosave published the strokes before the checkpoint was activated.
+    fixture.save(&later)??;
+    assert_eq!(reopened(older.clone())?, later);
+
+    // A newer archive in this directory has a document with the same numeric ID, but
+    // the authored workflow identity differs. It is skipped even before graph sync.
+    metadata["generation"] = 12.into();
+    metadata["workflows"][0]["workflow"] = "workflow-unrelated".into();
+    let unrelated = fixture.archive_named("input-1", 99, &serde_json::to_vec(&metadata)?)?;
+    fixture.save(&unrelated)??;
+    assert_eq!(reopened(older.clone())?, later);
+    fixture.save(&unrelated)??;
+    assert_eq!(reopened(older)?, first);
     Ok(())
 }
 #[test]

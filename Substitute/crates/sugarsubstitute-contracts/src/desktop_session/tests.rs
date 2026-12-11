@@ -163,18 +163,29 @@ fn a_version_one_checkpoint_reads_as_version_two_and_is_written_back_as_version_
 }
 
 #[test]
-fn a_checkpoint_naming_a_scroll_is_written_and_read_as_version_two() -> Result<(), Box<dyn Error>> {
-    let mut checkpoint = decode_checkpoint(&first_version()?)?;
-    let entry = checkpoint.entries.first_mut().ok_or("The fixture has no entry")?;
-    entry.view.scroll = Some(wire::v2::SessionScroll { cube: Some("12".into()), offset: 319 });
-    let bytes = encode_checkpoint(&checkpoint)?;
-    let written: serde_json::Value = serde_json::from_slice(&bytes)?;
-    assert_eq!(written["version"], 2);
-    assert_eq!(
-        written["entries"][0]["view"]["scroll"],
-        serde_json::json!({"cube": "12", "offset": 319})
-    );
-    assert_eq!(decode_checkpoint(&bytes)?, checkpoint);
+fn canonical_checkpoint_writer_uses_the_shared_version_vectors() -> Result<(), Box<dyn Error>> {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Vector {
+        label: String,
+        entry: usize,
+        scroll: Option<wire::v2::SessionScroll>,
+        native_version: u64,
+    }
+
+    let vectors: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../../Sugar/integrations/contracts/session_vectors.json"
+    ))?;
+    let cases: Vec<Vector> = serde_json::from_value(vectors["checkpointVersions"].clone())?;
+    for case in cases {
+        let mut checkpoint = decode_checkpoint(&first_version()?)?;
+        let entry = checkpoint.entries.get_mut(case.entry).ok_or("The fixture has no entry")?;
+        entry.view.scroll = case.scroll;
+        let bytes = encode_checkpoint(&checkpoint)?;
+        let written: serde_json::Value = serde_json::from_slice(&bytes)?;
+        assert_eq!(written["version"], case.native_version, "{}", case.label);
+        assert_eq!(decode_checkpoint(&bytes)?, checkpoint, "{}", case.label);
+    }
     Ok(())
 }
 

@@ -76,7 +76,8 @@ export class SugarScriptFileDropAdapter {
     const file = readSugarFile(event.dataTransfer);
     if (!file) return;
     event.preventDefault();
-    event.stopImmediatePropagation();
+    // The tab strip can still consume the drop position from its document capture listener.
+    event.stopPropagation();
     void this.#open(file);
   }
 

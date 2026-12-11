@@ -50,6 +50,12 @@ interface Vector {
 interface Vectors {
   readonly scope: SessionScope;
   readonly origin: string;
+  readonly checkpointVersions: readonly {
+    readonly label: string;
+    readonly entry: number;
+    readonly scroll: { readonly cube: string | null; readonly offset: number } | null;
+    readonly nativeVersion: number;
+  }[];
   readonly checkpoints: readonly Vector[];
   readonly messages: readonly Vector[];
   readonly admissions: readonly {
@@ -90,22 +96,21 @@ test.each(vectors.checkpoints)('checkpoint: $label', ({ value, valid }) => {
   }
 });
 
-test('a checkpoint naming a scroll goes to a host that keeps it as version 2, and to any other as version 1', () => {
+test.each(vectors.checkpointVersions)('checkpoint writer: $label', (vector) => {
   const base = vectors.checkpoints[0];
   if (!base) throw new Error('Missing mixed-workspace fixture');
   const value = decodeDesktopCheckpoint(JSON.stringify(base.value));
-  const entry = value?.entries[0];
+  const entry = value?.entries[vector.entry];
   if (!value || !entry) throw new Error('Missing entry fixture');
   const scrolled = {
     ...value,
-    entries: [
-      { ...entry, view: { ...entry.view, scroll: { cube: '12', offset: 319 } } },
-      ...value.entries.slice(1),
-    ],
+    entries: value.entries.map((item, index) =>
+      index === vector.entry ? { ...item, view: { ...item.view, scroll: vector.scroll } } : item,
+    ),
   };
   const kept = decodeDesktopCheckpoint(encodeDesktopCheckpoint(scrolled, true));
   expect(kept).toEqual(scrolled);
-  expect(JSON.parse(encodeDesktopCheckpoint(scrolled, true)).version).toBe(2);
+  expect(JSON.parse(encodeDesktopCheckpoint(scrolled, true)).version).toBe(vector.nativeVersion);
   const first = JSON.parse(encodeDesktopCheckpoint(scrolled, false));
   expect(first.version).toBe(1);
   expect(first).toEqual(base.value);

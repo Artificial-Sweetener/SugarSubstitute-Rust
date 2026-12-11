@@ -25,7 +25,7 @@ import { isRecord } from '../types/common.js';
 import type { CubeLibraryApi } from '../core/CubeLibraryApi.js';
 import { SugarScriptAuthoringApi } from '../sugarscript/SugarScriptAuthoringApi.js';
 import type { CubeStackView } from '../cube/chain/CubeStackView.js';
-import { SugarScriptCompileError } from '../sugarscript/SugarScriptImportService.js';
+import { uniqueTabName } from './domain/ProjectScript.js';
 import { ProjectScripts } from './application/ProjectScripts.js';
 import { ProjectMasks } from './application/ProjectMasks.js';
 import {
@@ -51,9 +51,8 @@ export interface ProjectCompositionOptions {
   readonly dialogs: ProjectDialogs;
   notify(severity: 'success' | 'error', title: string, message: string): void;
   describe(error: unknown): string;
-  importScript(source: string): Promise<unknown>;
-  /** Present the shown workflow as its Cubes. */
-  showCubes(): void;
+  prepareScript(source: string): Promise<() => unknown>;
+  documentBuilt(): void;
   /** The stack the page shows, which a saved script lists its Cubes in. */
   stack(): CubeStackView | null;
   /** Prepare a queue payload's inputs the way a run does: canvas sources captured into files. */
@@ -75,6 +74,8 @@ export interface Projects {
   readonly commands: readonly ProjectCommand[];
   /** Open a script the person brought to the page, by its file name and text, in its own tab. */
   open(name: string, text: string): Promise<string>;
+  /** Share tab custody with other materialized workflow imports. */
+  openWorkflow<T>(name: string, build: () => T): Promise<T>;
 }
 
 /** Build the project feature over Comfy's services. */
@@ -96,19 +97,16 @@ export function createProjects(options: ProjectCompositionOptions): Projects {
   };
   const files = new ComfyProjectFiles(fetchApi);
   const language = new SugarScriptAuthoringApi(options.cubeApi);
+  const workflows = new ComfyProjectWorkflows({
+    app: options.app,
+    command,
+    prepareScript: options.prepareScript,
+    documentBuilt: options.documentBuilt,
+    captureInputs: async (payload) => (await options.prepareInputs(payload)).payload,
+  });
   const scripts = new ProjectScripts(
     files,
-    new ComfyProjectWorkflows({
-      app: options.app,
-      command,
-      checkScript: async (source) => {
-        const compiled = await language.compile(source);
-        if (!compiled.plan) throw new SugarScriptCompileError(compiled.diagnostics);
-      },
-      importScript: options.importScript,
-      showCubes: options.showCubes,
-      captureInputs: async (payload) => (await options.prepareInputs(payload)).payload,
-    }),
+    workflows,
     (workflow) => language.render(workflow, options.stack()),
     new ProjectMasks(files, new ComfyProjectMaskInputs(fetchApi)),
   );
@@ -157,5 +155,10 @@ export function createProjects(options: ProjectCompositionOptions): Projects {
     describe: options.describe,
     exportWorkflow: () => command(comfyCommandIds.exportWorkflow),
   });
-  return { commands, open: (name, text) => scripts.openPicked(name, text) };
+  return {
+    commands,
+    open: (name, text) => scripts.openPicked(name, text),
+    openWorkflow: (name, build) =>
+      workflows.openWorkflow(uniqueTabName(name, workflows.openNames()), build),
+  };
 }

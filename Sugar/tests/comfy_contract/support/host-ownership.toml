@@ -1448,6 +1448,13 @@ behavior = "The projected native component and private node-data module are copi
 fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
 
 [[interaction]]
+name = "Retain workflow occurrences through native rename and save"
+owner = "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts"
+dependencies = ["host adapter member workflow.isBusy"]
+behavior = "The native store detaches and reattaches the same workflow object during a rename or save. While isBusy is true, defer a session inventory that would retire a detached object. The completed inventory retains its occurrence, and a normal close still retires it."
+fixtures = ["tests/execution/integration/workflow_identity_peers.test.ts::Comfy rename retains the open occurrence across its temporary store detach"]
+
+[[interaction]]
 name = "Find the native queue toggle in the active toolbar"
 owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
 dependencies = ["host control landmark queue-overlay-toggle", "host selector or token [data-testid=\"queue-overlay-toggle\"]", "DOM selector declaration [data-testid=\"queue-overlay-toggle\"]"]

@@ -96,6 +96,7 @@ impl Fixture {
         host.execution.reserve_workspace_capacity(CAPACITY)?;
         host.workspace = Some(WorkspaceWork::new(
             directory.path().to_path_buf(),
+            None,
             ScopeSpec { id: ScopeId::new(3)?, deadline: None },
             host.jobs.clone(),
         ));

@@ -67,19 +67,28 @@ def build_sugarscript_route_handlers(
                 raise BackendError("'source' field is required", status=400)
             if len(source.encode("utf-8")) > _MAX_SOURCE_BYTES:
                 raise BackendError("SugarScript source exceeds 1 MB", status=413)
+            projection = body.get("projection", "workflow")
+            if projection not in ("plan", "workflow"):
+                raise BackendError(
+                    "Unknown SugarScript compilation projection", status=400
+                )
             # A stored script has Windows line endings; its values hold plain newlines.
             result = services.sugarscript_authoring.compile(
                 source.replace("\r\n", "\n").replace("\r", "\n")
             )
-            payload = serialize_sugarscript_result(result)
-            workflow = payload.get("workflow")
-            payload["analysis"] = (
-                workflow_analysis_response(services.workflow_analysis.analyze(workflow))
-                if result.is_valid and workflow is not None
-                else None
-            )
-            if isinstance(payload["analysis"], dict):
-                payload["workflow"] = payload["analysis"]["workflow"]
+            plan_only = projection == "plan"
+            payload = serialize_sugarscript_result(result, plan_only=plan_only)
+            if not plan_only:
+                workflow = payload.get("workflow")
+                payload["analysis"] = (
+                    workflow_analysis_response(
+                        services.workflow_analysis.analyze(workflow)
+                    )
+                    if result.is_valid and workflow is not None
+                    else None
+                )
+                if isinstance(payload["analysis"], dict):
+                    payload["workflow"] = payload["analysis"]["workflow"]
             # A page holds numbers as doubles; it is told the digits of each it would round.
             payload["exact_integers"] = [
                 {

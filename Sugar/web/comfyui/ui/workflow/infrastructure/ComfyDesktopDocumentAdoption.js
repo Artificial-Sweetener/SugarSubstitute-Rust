@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Give a restored tab the document its checkpoint saved when Comfy brought back an older one. */
 import { storedComfyApplicationCanvas } from '../../core/ComfyApplicationCanvas.js';
-import { setComfyTrackedBaseline, restoreInactiveComfyDocument, } from '../../core/ComfyTrackedDocument.js';
+import { restoreComfyWorkflowBaseline, restoreInactiveComfyDocument, } from '../../core/ComfyTrackedDocument.js';
 import { comfyWorkflowTracker, hasComfyWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
 import { adoptComfyCanvasView } from '../../core/ComfyCanvasTransform.js';
 import { isRecord } from '../../types/common.js';
@@ -54,14 +54,6 @@ export class ComfyDesktopDocumentAdoption {
             await invoke(workflow, 'load');
             assertCurrent(current);
         }
-        const sameGraph = this.options.documents.capture(context, 0).graphJson === document.graphJson;
-        if (sameGraph) {
-            if (pythonImport && hasComfyWorkflowTracker(workflow)) {
-                setComfyTrackedBaseline(comfyWorkflowTracker(workflow), parseGraph(document.baselineGraphJson ?? document.graphJson));
-                workflow.isModified = document.dirty;
-            }
-            return false;
-        }
         const draft = this.options.draftTimes(text(workflow.path) ?? '');
         if (draft === 'unreadable' && !pythonImport)
             return false;
@@ -73,8 +65,10 @@ export class ComfyDesktopDocumentAdoption {
             return false;
         const graph = parseGraph(document.graphJson);
         const view = { scale: document.view.scale, offset: [document.view.x, document.view.y] };
+        const sameGraph = this.options.documents.capture(context, 0).graphJson === document.graphJson;
         if (active) {
-            await this.#load(graph, workflow, current);
+            if (!sameGraph)
+                await this.#load(graph, workflow, current);
             const canvas = storedComfyApplicationCanvas(this.#app);
             if (isRecord(canvas))
                 adoptComfyCanvasView(canvas, view);
@@ -87,9 +81,8 @@ export class ComfyDesktopDocumentAdoption {
             workflow.content = document.graphJson;
         }
         // Comfy's load makes the loaded graph its own baseline; the saved baseline says what is unsaved.
-        setComfyTrackedBaseline(tracker, parseGraph(document.baselineGraphJson ?? document.graphJson));
-        workflow.isModified = document.dirty;
-        return true;
+        restoreComfyWorkflowBaseline(workflow, parseGraph(document.baselineGraphJson ?? document.graphJson), document.dirty);
+        return !sameGraph;
     }
     /** Admit one owned public load and refuse any competing load before more restore effects. */
     async #load(graph, workflow, current) {

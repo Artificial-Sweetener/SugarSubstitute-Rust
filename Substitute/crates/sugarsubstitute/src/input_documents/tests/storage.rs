@@ -59,8 +59,16 @@ impl Fixture {
 
     /// Run execution on a clock that already reads `now`, as on a host that has been up for long.
     fn with_clock(now: Moment) -> TestResult<Self> {
+        Self::with_memory(now, 0)
+    }
+
+    fn with_memory(now: Moment, extra_bytes: u64) -> TestResult<Self> {
         let wake = Arc::new(Wake::default());
-        let owner = ExecutionOwner::new(Arc::new(FixedClock(now)), wake.clone())?;
+        let owner = ExecutionOwner::with_additional_memory(
+            Arc::new(FixedClock(now)),
+            wake.clone(),
+            extra_bytes,
+        )?;
         let client = owner.client();
         let scope =
             client.create_scope(ScopeSpec { id: ScopeId::new(1)?, deadline: None }, None)?;
@@ -245,11 +253,101 @@ fn unsupported_and_truncated_archives_are_observable_misses() -> TestResult {
         loaded.rejected[0].cause,
         ArchiveError::UnsupportedVersion(version) if version == unsupported
     ));
+    assert!(matches!(
+        fixture.save(&fixture.archive(2, b"replacement")?)?,
+        Err(StoreError::Archive(ArchiveError::UnsupportedVersion(version))) if version == unsupported
+    ));
+    assert_eq!(std::fs::read(fixture.path(CURRENT_ARCHIVE))?, future);
     std::fs::write(fixture.path(CURRENT_ARCHIVE), &bytes[..bytes.len() - 9])?;
     let loaded = fixture.load()?;
     assert!(loaded.archive.is_none());
     assert!(matches!(loaded.rejected[0].cause, ArchiveError::Truncated));
     assert_eq!(fixture.names()?, [CURRENT_ARCHIVE], "rejection alone changes no file");
+    Ok(())
+}
+
+#[test]
+fn corrupt_digest_named_input_evidence_refuses_replacement() -> TestResult {
+    use sha2::{Digest, Sha256};
+    let fixture = Fixture::new()?;
+    fixture.save(&fixture.archive(1, b"one")?)??;
+    fixture.save(&fixture.archive(2, b"two")?)??;
+    let damaged = b"bad archive";
+    std::fs::write(fixture.path(CURRENT_ARCHIVE), damaged)?;
+    let digest: String = Sha256::digest(damaged).iter().map(|byte| format!("{byte:02x}")).collect();
+    let evidence = fixture.path(&format!("input-documents.rejected-{digest}.ssdoc"));
+    std::fs::write(&evidence, b"wrong evidence")?;
+    assert!(fixture.save(&fixture.archive(3, b"three")?)?.is_err());
+    assert_eq!(std::fs::read(fixture.path(CURRENT_ARCHIVE))?, damaged);
+    assert_eq!(std::fs::read(evidence)?, b"wrong evidence");
+    Ok(())
+}
+
+#[cfg(feature = "native-composition")]
+#[test]
+fn native_mask_encoding_and_editor_feather_match_shared_vectors() -> TestResult {
+    use crate::native_canvas::{mask_file_pixels, session::inputs::MaskChannel};
+    use serde::Deserialize;
+    use sugarsubstitute_image_ops::{coverage_from_u8, coverage_to_u8};
+
+    #[derive(Deserialize)]
+    struct Encoding {
+        coverage: u8,
+        rgba: [u8; 4],
+    }
+    #[derive(Deserialize)]
+    struct Decoding {
+        rgba: [u8; 4],
+        channels: [u8; 4],
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Feather {
+        width: u32,
+        height: u32,
+        radius_pixels: f32,
+        coverage: Vec<u8>,
+        editor_gaussian_zero_padded: Vec<u8>,
+    }
+    #[derive(Deserialize)]
+    struct Vectors {
+        encoding: Vec<Encoding>,
+        decoding: Vec<Decoding>,
+        feather: Feather,
+    }
+    let vectors: Vectors = serde_json::from_str(include_str!(
+        "../../../../../../Sugar/integrations/contracts/mask_file_pixels.json"
+    ))?;
+    let channels = [MaskChannel::Red, MaskChannel::Green, MaskChannel::Blue, MaskChannel::Alpha];
+    for pixel in vectors.encoding {
+        assert_eq!(mask_file_pixels::from_coverage(pixel.coverage), pixel.rgba);
+        assert_eq!(channels.map(|channel| channel.read(pixel.rgba)), [pixel.coverage; 4]);
+    }
+    for pixel in vectors.decoding {
+        assert_eq!(channels.map(|channel| channel.read(pixel.rgba)), pixel.channels);
+    }
+    let fixture = Fixture::new()?;
+    let feather = vectors.feather;
+    let job = fixture.client.submit_blocking(
+        &fixture.scope,
+        fixture.spec(4 * 1024 * 1024)?,
+        move |context| {
+            let extent = Extent::new(feather.width, feather.height)?;
+            let mut mask = Coverage::new(extent, 0, context.memory())?;
+            let region = Region::new(0, 0, feather.width, feather.height)?;
+            let samples: Vec<_> = feather.coverage.into_iter().map(coverage_from_u8).collect();
+            mask.write(region, &samples, context.memory())?;
+            let edited = mask.feather(feather.radius_pixels, &context)?;
+            let mut sampled = vec![0; samples.len()];
+            edited.read(region, &mut sampled)?;
+            assert_eq!(
+                sampled.into_iter().map(coverage_to_u8).collect::<Vec<_>>(),
+                feather.editor_gaussian_zero_padded
+            );
+            Ok::<_, sugarsubstitute_image_ops::ImageError>(())
+        },
+    )?;
+    assert!(matches!(fixture.outcome(job)?, JobOutcome::Success(())));
     Ok(())
 }
 

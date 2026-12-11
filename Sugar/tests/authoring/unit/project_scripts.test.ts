@@ -86,24 +86,24 @@ function tabs(active: string | null, open: readonly string[] = active ? [active]
     activeName: () => active,
     openNames: () => [...open, ...opened],
     serialize: async () => ({ nodes: [] }),
-    checkScript: async (source) => {
+    prepareScript: async (source) => {
       if (source.includes('missing')) throw new Error('Cube not found');
+      return () => {
+        if (source.includes('unbuildable')) throw new Error('Cube boundary is unavailable.');
+        imported.push(source);
+      };
     },
-    openEmpty: async (name) => {
+    openWorkflow: async (name, build) => {
       opened.push(name);
-    },
-    importScript: async (source) => {
-      if (source.includes('unbuildable')) throw new Error('Cube boundary is unavailable.');
-      imported.push(source);
-    },
-    discardOpened: async () => {
-      discarded.push(opened.pop() ?? '<none>');
+      try {
+        return build(name);
+      } catch (error: unknown) {
+        discarded.push(opened.pop() ?? '<none>');
+        throw error;
+      }
     },
     markSaved: () => {
       saved.push(active ?? '<none>');
-    },
-    showCubes: () => {
-      imported.push('<shown as Cubes>');
     },
   };
   return { host, opened, imported, discarded, saved };
@@ -225,10 +225,7 @@ test('opening builds the script in a new tab named for its project, numbered whe
   expect(await scripts.open('Bune/Bune.sugar')).toBe('Bune (2)');
   expect(t.opened).toEqual(['Bune (2)']);
   // A stored script has Windows line endings; the values it is built from hold plain newlines.
-  expect(t.imported).toEqual([
-    '# Project: Bune\n\nuse "a" as A\nset A.n.v = """x\ny"""\n',
-    '<shown as Cubes>',
-  ]);
+  expect(t.imported).toEqual(['# Project: Bune\n\nuse "a" as A\nset A.n.v = """x\ny"""\n']);
   // A script that cannot be built opens no tab.
   await expect(scripts.open('Broken/Broken.sugar')).rejects.toThrow('Cube not found');
   expect(t.opened).toEqual(['Bune (2)']);
@@ -279,11 +276,20 @@ test('a project opens into Comfy’s own new tab, renamed to the project', async
     fullFilename: 'Unsaved Workflow.json',
   };
   const renamed: unknown[] = [];
+  const opened = {
+    ...active,
+    path: 'workflows/Untitled.json',
+    filename: 'Untitled',
+    fullFilename: 'Untitled.json',
+  };
   const store = {
     activeWorkflow: active,
     openWorkflows: [active, { filename: 'Other' }],
     renameWorkflow: async (workflow: unknown, path: string) => {
       renamed.push([workflow, path]);
+    },
+    closeWorkflow: async (workflow: unknown) => {
+      store.openWorkflows = store.openWorkflows.filter((tab) => tab !== workflow);
     },
   };
   const commands: string[] = [];
@@ -294,10 +300,10 @@ test('a project opens into Comfy’s own new tab, renamed to the project', async
     },
     command: async (id) => {
       commands.push(id);
+      store.openWorkflows.push(opened);
+      store.activeWorkflow = opened;
     },
-    checkScript: async () => undefined,
-    importScript: async () => undefined,
-    showCubes: () => undefined,
+    prepareScript: async () => () => undefined,
     captureInputs: async (payload) => ({
       workflow: { captured: (payload as { workflow: unknown }).workflow },
       output: (payload as { output: unknown }).output,
@@ -319,9 +325,22 @@ test('a project opens into Comfy’s own new tab, renamed to the project', async
   });
   host.markSaved();
   expect(tracked).toEqual(['checkState', 'reset', 'updateModified']);
-  await host.openEmpty('Bune');
+  await host.openWorkflow('Bune', () => undefined);
   expect(commands).toEqual(['Comfy.NewBlankWorkflow']);
-  expect(renamed).toEqual([[active, 'workflows/Bune.json']]);
+  expect(renamed).toEqual([[opened, 'workflows/Bune.json']]);
+  const before = JSON.stringify(active);
+  store.openWorkflows = store.openWorkflows.filter((tab) => tab !== opened);
+  store.activeWorkflow = active;
+  await expect(
+    host.openWorkflow('Broken', () => {
+      // A failure must close the allocated tab even if the user has moved elsewhere.
+      store.activeWorkflow = active;
+      throw new Error('Failed build');
+    }),
+  ).rejects.toThrow('Failed build');
+  expect(store.openWorkflows).not.toContain(opened);
+  expect(store.openWorkflows).toContain(active);
+  expect(JSON.stringify(active)).toBe(before);
 });
 
 test('a script chosen from disk opens as its project when the projects folder holds it', async () => {
@@ -612,9 +631,7 @@ test('project naming reads each native service once and observes the next store 
       },
     },
     command: async () => {},
-    checkScript: async () => {},
-    importScript: async () => {},
-    showCubes: () => {},
+    prepareScript: async () => () => undefined,
     captureInputs: async (payload) => payload,
   });
   expect(host.activeName()).toBe('first');

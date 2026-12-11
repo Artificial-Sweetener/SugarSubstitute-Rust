@@ -97,19 +97,6 @@ export function readImportedScriptRelations(
   };
 }
 
-/** Name the Cube instances whose outputs a compiled script says are not saved. */
-export function readUnsavedOutputInstances(workflow: Record<string, unknown>): readonly string[] {
-  const nodes: unknown[] = Array.isArray(workflow.nodes) ? workflow.nodes : [];
-  return nodes.flatMap((node) => {
-    const properties = isRecord(node) && isRecord(node.properties) ? node.properties : null;
-    const cube =
-      properties && isRecord(properties.sugarcubes_cube) ? properties.sugarcubes_cube : null;
-    return properties?.sugarcubes_save_outputs === false && typeof cube?.instance_id === 'string'
-      ? [cube.instance_id]
-      : [];
-  });
-}
-
 /** Mark the named Cube instances of a workflow as not saving their outputs. */
 export function markUnsavedOutputs(root: object, instanceIds: readonly string[]): void {
   if (!instanceIds.length) return;

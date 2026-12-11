@@ -356,8 +356,8 @@ repair = "Compare the folder response and the native user's file against the res
 [[contract]]
 id = "selected-project-workflow"
 test = "opening a SugarCubes project selects its native tab"
-owners = ["frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "frontend/comfyui/ui/core/ComfyExtensionManager.ts", "frontend/comfyui/ui/core/ComfyWorkflowStore.ts"]
-assumption = "Creating a project opens and names a distinct native workflow tab. Discarding the temporary project removes it and preserves the other open tabs and their order. The installed-host snapshot records which workflow Comfy still reports as active after closing."
+owners = ["frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "frontend/comfyui/ui/core/ComfyExtensionManager.ts", "frontend/comfyui/ui/core/ComfyWorkflowStore.ts", "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts"]
+assumption = "Creating a project opens and names a distinct native workflow tab. A failed build removes the temporary tab and restores the prior graph, selection and tab order in both renderer modes."
 repair = "Compare the active native workflow object and filename, the untouched list of pre-existing tabs, and the native selection after close and the temporary tab returned after Comfy.NewBlankWorkflow. Check renameWorkflow and closeWorkflow on the active manager's workflow store."
 
 [[contract]]
@@ -1085,6 +1085,13 @@ registered_commands = ["SugarCubes.OpenSugarScript", "SugarCubes.SaveSugarScript
 owners = ["frontend/comfyui/ui/SugarCubesCommands.ts", "frontend/comfyui/ui/projects/presentation/ProjectCommands.ts", "frontend/comfyui/ui/projects/application/ProjectScripts.ts", "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "frontend/comfyui/ui/projects/ProjectComposition.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts"]
 assumption = "Opening a chosen Sugar script selects the named workflow tab. Save and Save As preserve the Cube alias and authored width in two user files. Export to Comfy Workflow downloads a native graph from which the same Cube and value can be recovered."
 repair = "Check which frame action stopped. Inspect command registration and the active workflow name if no project opens, the user file path and script text if a save changes, or the exported JSON and graphToPrompt if the recovered alias or value changes."
+
+[[contract]]
+id = "workflow-file-drop-destination"
+test = "Recipe PNG and SugarScript drops build in new tabs"
+owners = ["frontend/comfyui/ui/import/CubeImportHostCoordinator.ts", "frontend/comfyui/ui/sugarscript/SugarScriptImageFileHostAdapter.ts", "frontend/comfyui/ui/sugarscript/SugarScriptFileDropAdapter.ts", "frontend/comfyui/ui/surface/frame/WorkflowFileTabDrop.ts", "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts"]
+assumption = "A recipe PNG dropped on the graph or a SugarScript file dropped on the tab bar opens a named Cube workflow beside the existing tabs in both renderer modes."
+repair = "Check the drop destination, accepted file metadata, compile response, and the selected native workflow and its Cube materialization."
 
 [[contract]]
 id = "masonry-stack-preferences"

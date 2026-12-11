@@ -62,7 +62,8 @@ export class SugarScriptFileDropAdapter {
         if (!file)
             return;
         event.preventDefault();
-        event.stopImmediatePropagation();
+        // The tab strip can still consume the drop position from its document capture listener.
+        event.stopPropagation();
         void this.#open(file);
     }
     /** Contain file read and compilation failures at the user-visible host boundary. */

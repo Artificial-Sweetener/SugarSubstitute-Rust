@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Encode the host metadata of an input-document archive: version-one JSON recording every
+//! Encode the host metadata of an input-document archive, recording every
 //! workflow's surfaces with their document and layer identities, synced mask state and the
 //! active input document.
 //!
@@ -11,13 +11,15 @@ use super::*;
 use serde::{Deserialize, Serialize};
 use std::hash::{Hash, Hasher};
 
-/// The only metadata version this build writes and reads.
-const VERSION: u32 = 1;
+/// Version two records the native autosave generation. Version one has no ordering evidence.
+const VERSION: u32 = 2;
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Metadata {
     version: u32,
+    #[serde(default)]
+    generation: Option<u64>,
     next_identity: u64,
     active: Option<Active>,
     workflows: Vec<WorkflowRecord>,
@@ -80,6 +82,7 @@ enum ChannelRecord {
 
 /// Surfaces, identities and active state restored from metadata.
 pub(super) struct RestoredMetadata {
+    pub(super) generation: Option<u64>,
     pub(super) next_identity: u64,
     pub(super) workflows: Vec<(Arc<str>, Vec<Surface>)>,
     pub(super) active: Option<(InputDocumentId, Option<LayerId>)>,
@@ -89,9 +92,11 @@ pub(super) struct RestoredMetadata {
 pub(super) fn encode(
     inputs: &InputDocuments,
     active: Option<(InputDocumentId, Option<LayerId>)>,
+    generation: u64,
 ) -> Result<Vec<u8>, ArchiveError> {
     let metadata = Metadata {
         version: VERSION,
+        generation: Some(generation),
         next_identity: inputs.next_identity,
         active: active.map(|(document, mask)| Active {
             document: document.get() & !IDENTITY_NAMESPACE,
@@ -112,7 +117,9 @@ pub(super) fn encode(
 /// Decode and validate metadata into surface records holding no documents.
 pub(super) fn decode(bytes: &[u8]) -> Result<RestoredMetadata, Box<dyn Error>> {
     let metadata: Metadata = serde_json::from_slice(bytes)?;
-    if metadata.version != VERSION || metadata.next_identity & IDENTITY_NAMESPACE != 0 {
+    if !matches!((metadata.version, metadata.generation), (1, None) | (VERSION, Some(_)))
+        || metadata.next_identity & IDENTITY_NAMESPACE != 0
+    {
         return Err("Unsupported input-document host metadata".into());
     }
     let mut identities = Vec::new();
@@ -141,7 +148,12 @@ pub(super) fn decode(bytes: &[u8]) -> Result<RestoredMetadata, Box<dyn Error>> {
             Ok((document, active.mask.map(LayerId::new).transpose()?))
         })
         .transpose()?;
-    Ok(RestoredMetadata { next_identity: metadata.next_identity, workflows, active })
+    Ok(RestoredMetadata {
+        generation: metadata.generation,
+        next_identity: metadata.next_identity,
+        workflows,
+        active,
+    })
 }
 
 /// Digest one surface's synced state for change detection, without allocating.

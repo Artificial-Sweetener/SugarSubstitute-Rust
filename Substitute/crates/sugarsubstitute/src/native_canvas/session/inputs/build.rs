@@ -45,15 +45,12 @@ pub(super) enum CreateBase {
 
 impl MaskChannel {
     /// Coverage value of one straight RGBA sample, as `LoadImageMask` reads it.
-    pub(in crate::native_canvas::session) const fn read(
-        self,
-        [red, green, blue, alpha]: [u8; 4],
-    ) -> u8 {
+    pub(crate) const fn read(self, [red, green, blue, alpha]: [u8; 4]) -> u8 {
         match self {
             Self::Red => red,
             Self::Green => green,
             Self::Blue => blue,
-            Self::Alpha => 255 - alpha,
+            Self::Alpha => crate::native_canvas::mask_file_pixels::inverse_alpha(alpha),
         }
     }
 }

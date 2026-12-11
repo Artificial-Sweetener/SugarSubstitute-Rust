@@ -1792,25 +1792,39 @@ compatibility = "migrate"
 migrations = ["1->2"]
 
 # Host metadata inside an input-document archive: workflow surfaces with their document and
-# layer identities, synced mask state and the active input document. Unknown versions and
+# layer identities, synced mask state, autosave generation and the active input document. Unknown versions and
 # inconsistent mappings are rejected, and documents are rebuilt from the workflow.
 [[formats]]
 id = "input-document-host-metadata-v1"
 owner = "sugarsubstitute"
 sources = ["crates/sugarsubstitute/src/native_canvas/session/inputs/archive/metadata.rs"]
-source_sha256 = "sha256:25a3190afa24aa4898fe0f0f250b0de408ac2cf27fa6c3cdcb83841daad26fd3"
+source_sha256 = "sha256:ddf730e39d192d7bb687640149bdb06af72d3fd88e377e15ea2c08217604d9d4"
+classification = "authored_document"
+preservation = "must_preserve"
+current_version = 2
+accepted_versions = [1, 2]
+compatibility = "migrate"
+migrations = ["1->2"]
+
+[[formats]]
+id = "comfy-mask-png-coverage-v1"
+owner = "sugarsubstitute"
+shared_component = "sugarcubes-contracts"
+sources = ["crates/sugarsubstitute/src/native_canvas/mask_file_pixels.rs", "Sugar/integrations/contracts/mask_file_pixels.json"]
+source_sha256 = "sha256:da5ddd657866a2209681990d27789bb6466a8e97d98c50e4a568fff3532d2eae"
 classification = "authored_document"
 preservation = "must_preserve"
 current_version = 1
 accepted_versions = [1]
 compatibility = "reject"
 migrations = []
+
 # Session-directory layout: current archive, recovery copy and digest-named rejection evidence.
 [[formats]]
 id = "input-document-store-v1"
 owner = "sugarsubstitute"
 sources = ["crates/sugarsubstitute/src/input_documents.rs", "crates/sugarsubstitute/src/input_documents/files.rs"]
-source_sha256 = "sha256:15bfaadeff6e6f3ebdd8260a449907e58bb56fa2a44025695fa2ab246d9e55c1"
+source_sha256 = "sha256:0b705fc74add3e526e045623a822d4cad04d0403c970e640326817e10a225dfa"
 classification = "authored_document"
 preservation = "must_preserve"
 current_version = 1
@@ -1823,7 +1837,7 @@ id = "sugarcubes-desktop-session-v1"
 owner = "sugarsubstitute-contracts"
 shared_component = "sugarcubes-contracts"
 sources = ["crates/sugarsubstitute-contracts/src/configuration/identity.rs", "crates/sugarsubstitute-contracts/src/desktop_session.rs", "crates/sugarsubstitute-contracts/src/desktop_session/document.rs", "crates/sugarsubstitute-contracts/src/desktop_session/identity.rs", "crates/sugarsubstitute-contracts/src/desktop_session/navigation.rs", "crates/sugarsubstitute-contracts/src/desktop_session/placement.rs", "crates/sugarsubstitute-contracts/src/desktop_session/primitives.rs", "crates/sugarsubstitute-contracts/src/desktop_session/protocol.rs", "crates/sugarsubstitute-contracts/src/desktop_session/scenes.rs", "crates/sugarsubstitute-contracts/src/desktop_session/snapshot.rs", "crates/sugarsubstitute-contracts/src/desktop_session/submissions.rs", "crates/sugarsubstitute-contracts/src/desktop_session/wire.rs", "Sugar/integrations/contracts/SessionProtocol.generated.rs", "crates/sugarsubstitute-contracts/src/installation/identity.rs", "Sugar/integrations/contracts/session.schema.json", "Sugar/integrations/contracts/session_shape_vectors.json", "Sugar/integrations/contracts/session_vectors.json"]
-source_sha256 = "sha256:a220af32277ccea85e5952ff07d5a564d998e49439e23195fb6e28498c294cab"
+source_sha256 = "sha256:0c38a4e2144fa4732e9e63bdb4c5671bcce906203426f0885da030e8b345a825"
 classification = "protocol"
 preservation = "must_preserve"
 current_version = 1
@@ -1836,7 +1850,7 @@ id = "desktop-workspace-session-v1"
 owner = "sugarsubstitute-contracts"
 shared_component = "sugarcubes-contracts"
 sources = ["crates/sugarsubstitute-contracts/src/configuration/identity.rs", "crates/sugarsubstitute-contracts/src/desktop_session.rs", "crates/sugarsubstitute-contracts/src/desktop_session/document.rs", "crates/sugarsubstitute-contracts/src/desktop_session/identity.rs", "crates/sugarsubstitute-contracts/src/desktop_session/navigation.rs", "crates/sugarsubstitute-contracts/src/desktop_session/placement.rs", "crates/sugarsubstitute-contracts/src/desktop_session/primitives.rs", "crates/sugarsubstitute-contracts/src/desktop_session/protocol.rs", "crates/sugarsubstitute-contracts/src/desktop_session/scenes.rs", "crates/sugarsubstitute-contracts/src/desktop_session/snapshot.rs", "crates/sugarsubstitute-contracts/src/desktop_session/submissions.rs", "crates/sugarsubstitute-contracts/src/desktop_session/wire.rs", "Sugar/integrations/contracts/SessionProtocol.generated.rs", "crates/sugarsubstitute-contracts/src/installation/identity.rs", "Sugar/integrations/contracts/session.schema.json", "Sugar/integrations/contracts/session_shape_vectors.json", "Sugar/integrations/contracts/session_vectors.json"]
-source_sha256 = "sha256:a220af32277ccea85e5952ff07d5a564d998e49439e23195fb6e28498c294cab"
+source_sha256 = "sha256:0c38a4e2144fa4732e9e63bdb4c5671bcce906203426f0885da030e8b345a825"
 classification = "authoritative_state"
 preservation = "must_preserve"
 current_version = 1
@@ -1849,7 +1863,7 @@ id = "desktop-output-manifest-v1"
 owner = "sugarsubstitute-contracts"
 shared_component = "sugarcubes-contracts"
 sources = ["crates/sugarsubstitute-contracts/src/configuration/identity.rs", "crates/sugarsubstitute-contracts/src/desktop_session.rs", "crates/sugarsubstitute-contracts/src/desktop_session/document.rs", "crates/sugarsubstitute-contracts/src/desktop_session/identity.rs", "crates/sugarsubstitute-contracts/src/desktop_session/navigation.rs", "crates/sugarsubstitute-contracts/src/desktop_session/placement.rs", "crates/sugarsubstitute-contracts/src/desktop_session/primitives.rs", "crates/sugarsubstitute-contracts/src/desktop_session/protocol.rs", "crates/sugarsubstitute-contracts/src/desktop_session/scenes.rs", "crates/sugarsubstitute-contracts/src/desktop_session/snapshot.rs", "crates/sugarsubstitute-contracts/src/desktop_session/submissions.rs", "crates/sugarsubstitute-contracts/src/desktop_session/wire.rs", "Sugar/integrations/contracts/SessionProtocol.generated.rs", "crates/sugarsubstitute-contracts/src/installation/identity.rs", "Sugar/integrations/contracts/session.schema.json", "Sugar/integrations/contracts/session_shape_vectors.json", "Sugar/integrations/contracts/session_vectors.json"]
-source_sha256 = "sha256:a220af32277ccea85e5952ff07d5a564d998e49439e23195fb6e28498c294cab"
+source_sha256 = "sha256:0c38a4e2144fa4732e9e63bdb4c5671bcce906203426f0885da030e8b345a825"
 classification = "authoritative_state"
 preservation = "must_preserve"
 current_version = 1
@@ -1862,7 +1876,7 @@ id = "desktop-window-placement-v1"
 owner = "sugarsubstitute-contracts"
 shared_component = "sugarcubes-contracts"
 sources = ["crates/sugarsubstitute-contracts/src/configuration/identity.rs", "crates/sugarsubstitute-contracts/src/desktop_session.rs", "crates/sugarsubstitute-contracts/src/desktop_session/document.rs", "crates/sugarsubstitute-contracts/src/desktop_session/identity.rs", "crates/sugarsubstitute-contracts/src/desktop_session/navigation.rs", "crates/sugarsubstitute-contracts/src/desktop_session/placement.rs", "crates/sugarsubstitute-contracts/src/desktop_session/primitives.rs", "crates/sugarsubstitute-contracts/src/desktop_session/protocol.rs", "crates/sugarsubstitute-contracts/src/desktop_session/scenes.rs", "crates/sugarsubstitute-contracts/src/desktop_session/snapshot.rs", "crates/sugarsubstitute-contracts/src/desktop_session/submissions.rs", "crates/sugarsubstitute-contracts/src/desktop_session/wire.rs", "Sugar/integrations/contracts/SessionProtocol.generated.rs", "crates/sugarsubstitute-contracts/src/installation/identity.rs", "Sugar/integrations/contracts/session.schema.json", "Sugar/integrations/contracts/session_shape_vectors.json", "Sugar/integrations/contracts/session_vectors.json"]
-source_sha256 = "sha256:a220af32277ccea85e5952ff07d5a564d998e49439e23195fb6e28498c294cab"
+source_sha256 = "sha256:0c38a4e2144fa4732e9e63bdb4c5671bcce906203426f0885da030e8b345a825"
 classification = "authoritative_state"
 preservation = "must_preserve"
 current_version = 1
@@ -1875,7 +1889,7 @@ id = "desktop-session-assets-v1"
 owner = "sugarsubstitute-contracts"
 shared_component = "sugarcubes-contracts"
 sources = ["crates/sugarsubstitute-contracts/src/configuration/identity.rs", "crates/sugarsubstitute-contracts/src/desktop_session.rs", "crates/sugarsubstitute-contracts/src/desktop_session/document.rs", "crates/sugarsubstitute-contracts/src/desktop_session/identity.rs", "crates/sugarsubstitute-contracts/src/desktop_session/navigation.rs", "crates/sugarsubstitute-contracts/src/desktop_session/placement.rs", "crates/sugarsubstitute-contracts/src/desktop_session/primitives.rs", "crates/sugarsubstitute-contracts/src/desktop_session/protocol.rs", "crates/sugarsubstitute-contracts/src/desktop_session/scenes.rs", "crates/sugarsubstitute-contracts/src/desktop_session/snapshot.rs", "crates/sugarsubstitute-contracts/src/desktop_session/submissions.rs", "crates/sugarsubstitute-contracts/src/desktop_session/wire.rs", "Sugar/integrations/contracts/SessionProtocol.generated.rs", "crates/sugarsubstitute-contracts/src/installation/identity.rs", "Sugar/integrations/contracts/session.schema.json", "Sugar/integrations/contracts/session_shape_vectors.json", "Sugar/integrations/contracts/session_vectors.json"]
-source_sha256 = "sha256:a220af32277ccea85e5952ff07d5a564d998e49439e23195fb6e28498c294cab"
+source_sha256 = "sha256:0c38a4e2144fa4732e9e63bdb4c5671bcce906203426f0885da030e8b345a825"
 classification = "authoritative_state"
 preservation = "must_preserve"
 current_version = 1
@@ -2024,7 +2038,7 @@ current_version = 1
 accepted_versions = [1]
 compatibility = "reject"
 migrations = []
-source_sha256 = "sha256:178a14fc79be04b8465df3be5e53465912c1f701827fb2060b7fa9939eb426d9"
+source_sha256 = "sha256:f584a696e953a47c24b385dbde1c3ee0d4cc4f0c38b877036385fa0a9fa87ab5"
 
 [[formats]]
 id = "desktop-session-native-transport-v1"

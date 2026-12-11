@@ -75,6 +75,15 @@ export class WorkflowViewPreferences {
     get snapshot() {
         return this.#snapshot;
     }
+    /** Re-read the active graph's presentation after building it in an already open tab. */
+    projectMasonry(masonry) {
+        const current = this.#selected ? this.#live.get(this.#selected) : undefined;
+        if (!current || current.view.masonry === masonry)
+            return false;
+        current.view = Object.freeze({ ...current.view, masonry });
+        this.#snapshot = current.view;
+        return true;
+    }
     /** Capture one explicit live occurrence, including temporary workflows without browser-history keys. */
     snapshotFor(binding, defaults) {
         const current = this.#live.get(binding.id);

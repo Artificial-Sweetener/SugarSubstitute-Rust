@@ -107,6 +107,7 @@
   "frontend/comfyui/ui/core/ComfyVueSlotElements.ts",
   "frontend/comfyui/ui/core/ComfyWheelCapture.ts",
   "frontend/comfyui/ui/core/ComfyWidgetSelect.ts",
+  "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts",
   "frontend/comfyui/ui/core/ComfyWorkflowStore.ts",
   "frontend/comfyui/ui/core/ComposedAncestry.ts",
   "frontend/comfyui/ui/core/ContentDigest.ts",

@@ -290,6 +290,7 @@ const importHostCoordinator = new CubeImportHostCoordinator({
   relations: () => relations.relations,
   openSugarScriptFile: (name, source) => projects.open(name, source),
   restoreRun: (file, runId) => workflowExecution.restoreDroppedImage(file, runId),
+  openWorkflow: (name, build) => projects.openWorkflow(name, build),
 });
 const extensionSetupLifecycle = new CubeExtensionSetupLifecycle({
   api,
@@ -452,8 +453,8 @@ const projects = createProjects({
   dialogs: ui.dialogs,
   notify: pushToastMessage,
   describe: readErrorMessage,
-  importScript: (source) => importHostCoordinator.importSugarScript(source),
-  showCubes: () => workflowWorkspace.masonry.show(),
+  prepareScript: (source) => importHostCoordinator.prepareSugarScript(source),
+  documentBuilt: () => workflowWorkspace.documentBuilt(),
   stack: () => cubeRuntimeLifecycle.current()?.chain.view() ?? null,
   prepareInputs: (payload) => canvasInputs.preparation.prepare(payload),
   hostDialog: workflowFields.fileChoice,

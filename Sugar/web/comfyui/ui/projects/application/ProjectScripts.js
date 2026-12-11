@@ -71,19 +71,12 @@ export class ProjectScripts {
         const plain = stored.replace(/\r\n?/g, '\n');
         const owner = projectOwnerOf(path);
         const text = owner && this.masks ? await this.masks.bring(owner, plain) : plain;
-        await this.workflows.checkScript(text);
+        const build = await this.workflows.prepareScript(text);
         const name = uniqueTabName(projectNameOf(text, path), this.workflows.openNames());
-        await this.workflows.openEmpty(name);
-        try {
-            await this.workflows.importScript(text);
-        }
-        catch (error) {
-            // An empty tab under the project's name would save an empty script over the project.
-            await this.workflows.discardOpened();
-            throw error;
-        }
-        this.workflows.showCubes();
-        return name;
+        return this.workflows.openWorkflow(name, (title) => {
+            build();
+            return title;
+        });
     }
     /** Save the shown workflow as its project's script. */
     async save() {

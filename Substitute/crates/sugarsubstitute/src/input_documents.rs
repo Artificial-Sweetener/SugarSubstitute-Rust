@@ -29,7 +29,7 @@ mod tests;
 #[cfg(all(windows, feature = "native-composition"))]
 pub(crate) mod workspace;
 
-pub use autosave::{Autosave, AutosaveError, AutosavePolicy, AutosaveSchedule, SaveOutcome};
+pub use autosave::{Autosave, AutosaveError, AutosaveSchedule, SaveOutcome};
 
 use std::{error::Error, fmt, io, path::PathBuf};
 use sugarsubstitute_canvas::{ArchiveError, InputDocumentArchive, MAX_ARCHIVE_BYTES};
@@ -142,6 +142,8 @@ pub struct SaveReceipt {
 pub struct InputDocumentStore {
     directory: PathBuf,
     expected: Option<[u8; 32]>,
+    #[cfg(all(windows, feature = "native-composition"))]
+    pub(crate) generation_floor: u64,
 }
 /// Native input startup authority, resolved before workflow sync can replace retained documents.
 #[derive(Clone, Debug)]
@@ -151,6 +153,8 @@ pub(crate) enum InputRestorePlan {
     Current,
     /// Load an independently codec/fingerprint/metadata-validated immutable archive.
     Verified(InputDocumentStore),
+    /// Rebuild input documents when neither store generation belongs to this workspace.
+    Rebuild,
     /// Hold workflow sync until the host associates the passive legacy archive or declines it.
     AwaitingAssociation,
 }
@@ -165,7 +169,12 @@ impl InputDocumentStore {
                 "Input-document directory must be absolute",
             )));
         }
-        Ok(Self { directory, expected: None })
+        Ok(Self {
+            directory,
+            expected: None,
+            #[cfg(all(windows, feature = "native-composition"))]
+            generation_floor: 0,
+        })
     }
 
     #[cfg(all(windows, feature = "native-composition"))]
@@ -182,10 +191,10 @@ impl InputDocumentStore {
         memory: &MemoryLease,
         context: &sugarsubstitute_contracts::execution::JobContext,
     ) -> Result<Restored, StoreError> {
-        let restored = files::load(&self.directory, memory, context)?;
-        if self.expected.is_some_and(|expected| {
-            restored.archive.as_ref().is_none_or(|(_, archive)| archive.fingerprint() != expected)
-        }) {
+        let restored = files::load(&self.directory, memory, context, |archive| {
+            self.expected.is_none_or(|expected| archive.fingerprint() == expected)
+        })?;
+        if self.expected.is_some() && restored.archive.is_none() {
             return Err(StoreError::Unverified);
         }
         Ok(restored)

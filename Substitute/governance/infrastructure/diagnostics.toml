@@ -616,6 +616,13 @@ disposition = "fixture"
 rationale = "The managed-launch test child prints readiness and cleanup markers into captured pipes so the harness can prove owned process termination."
 
 [[records]]
+path = "crates/sugarsubstitute/src/input_documents/tests/storage/legacy/crash_probe.rs"
+owner = "sugarsubstitute"
+source_sha256 = "sha256:77a042210209888c9955bd54eff96a49cd04c28b6feff2fff324644c260f4db1"
+disposition = "fixture"
+rationale = "The qualification child prints its durable write boundary and the recovered mask generation so the external Windows runner can prove termination and fresh-process recovery."
+
+[[records]]
 path = "installer/attach-package.mjs"
 owner = "sugarsubstitute-xtask"
 source_sha256 = "sha256:626f6a7c6249f5f8cb60fdc8f316d35edcb692f268f494f631543cb387fdaf0d"

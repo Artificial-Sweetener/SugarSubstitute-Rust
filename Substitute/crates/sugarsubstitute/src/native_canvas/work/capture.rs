@@ -70,7 +70,8 @@ pub(in crate::native_canvas) fn render(
                 })
                 .ok_or_else(|| WorkError::invalid("The captured mask layer is unavailable"))?;
             coverage_raster(coverage, extent, &mut output, context, |value, pixel| {
-                pixel.copy_from_slice(&[value, value, value, 255 - value]);
+                pixel
+                    .copy_from_slice(&crate::native_canvas::mask_file_pixels::from_coverage(value));
             })?;
         }
         CapturePixels::Selection => match snapshot.selection() {

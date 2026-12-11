@@ -3,6 +3,7 @@
 //! Debounce policy on a deterministic clock, and store behavior on real execution and files.
 use super::*;
 use std::time::Duration;
+use sugarsubstitute_application::workspace_session::AutosavePolicy;
 use sugarsubstitute_contracts::execution::{Moment, TimeError};
 
 #[cfg(windows)]

@@ -86,6 +86,7 @@ mod production;
 #[cfg(all(target_os = "windows", feature = "windows-native-host"))]
 mod production_output;
 mod render_transfer;
+mod saved_generation;
 #[cfg(all(windows, feature = "windows-native-host"))]
 mod scope_sequence;
 /// Branded installer composition and off-screen surface qualification.

@@ -17,46 +17,109 @@
 import { desktopCheckpointError, utf8Bytes } from '../../core/embedded/SessionRuntime.js';
 import { readComfyWorkflowInputState } from '../../input_canvas/infrastructure/ComfyWorkflowInputState.js';
 import { DesktopSessionRefusal, } from '../domain/DesktopSession.js';
+const WORKSPACE_GRAPH_BYTES = 128 * 1024 * 1024;
 /** Keep checkpoint inventory and bounded DTO admission together; this owner never changes workflow state. */
 export class ComfyDesktopCapture {
     options;
-    /** Each workflow's entry as last captured, kept for a capture that cannot read it again. */
+    /** Each workflow's last durable entry, available if its live capture fails. */
     #kept = new Map();
+    #candidate = null;
+    #retry = new Map();
     constructor(options) {
         this.options = options;
     }
+    /** Only native acknowledgement makes a locally produced entry a recovery source. */
+    acknowledge(id, revision) {
+        const candidate = this.#candidate;
+        if (candidate?.id !== id || candidate.revision !== revision)
+            return;
+        this.restore(candidate);
+        this.#candidate = null;
+    }
+    /** Seed fallback entries from a checkpoint the host supplied for successful restoration. */
+    restore(checkpoint) {
+        this.#kept.clear();
+        for (const entry of checkpoint.entries)
+            this.#kept.set(entry.id, entry);
+    }
     /** Freeze all semantic owners before awaiting receipts; the client refuses any later observation fence. */
     async capture(id, revision, cancellation) {
-        const snapshot = this.options.execution.sessions.read();
+        try {
+            return await this.#capture(id, revision, cancellation);
+        }
+        catch (error) {
+            if (!(error instanceof DesktopSessionRefusal && error.code === 'stale'))
+                this.#retry.clear();
+            throw error;
+        }
+    }
+    async #capture(id, revision, cancellation) {
         const versions = await this.options.versions();
-        const entries = [];
-        let total = 0;
-        for (const context of snapshot.open) {
-            this.options.assertCurrent(cancellation);
-            const binding = this.options.bindings.binding(context.sessionId);
+        this.options.assertCurrent(cancellation);
+        const snapshot = this.options.execution.sessions.read();
+        const fence = this.options.bindings.fence();
+        const bindings = new Map(fence.bindings.map((binding) => [binding.runtimeSession, binding]));
+        for (const session of this.#retry.keys())
+            if (!bindings.has(session))
+                this.#retry.delete(session);
+        const capturedAt = this.options.now();
+        const route = this.options.settingsRoute?.read() ?? 'workflow';
+        let plannedBytes = 0;
+        const plans = snapshot.open.map((context) => {
+            const binding = bindings.get(context.sessionId);
+            if (!binding)
+                throw new DesktopSessionRefusal('stale', 'The open workflow inventory changed.');
             try {
-                const entry = await this.#entry(context, binding, total, cancellation);
-                total += entry.bytes;
-                entries.push(entry.entry);
-                this.#kept.set(binding.entryId, entry.entry);
+                const retry = this.#retry.get(binding.runtimeSession);
+                const current = retry && sameOccurrenceRevision(retry.binding, binding);
+                const plan = current
+                    ? { bytes: documentBytes(retry.entry.document), realize: async () => retry.entry }
+                    : this.#planEntry(context, binding);
+                plannedBytes += plan.bytes;
+                if (plannedBytes > WORKSPACE_GRAPH_BYTES)
+                    throw new DesktopSessionRefusal('too-large', 'Desktop workspace exceeds checkpoint admission.');
+                return { binding, realize: plan.realize };
             }
             catch (error) {
-                // A workflow that changed while it was captured is captured again, not kept.
+                if (error instanceof DesktopSessionRefusal && error.code === 'too-large')
+                    throw error;
+                const reason = error instanceof Error
+                    ? error
+                    : new Error('Could not capture this workflow.', { cause: error });
+                return { binding, realize: () => Promise.reject(reason) };
+            }
+        });
+        const entries = [];
+        let total = 0;
+        for (const { binding, realize } of plans) {
+            this.options.assertCurrent(cancellation);
+            let entry;
+            try {
+                entry = await realize(cancellation);
+                this.#retry.set(binding.runtimeSession, { binding, entry });
+            }
+            catch (error) {
+                if (this.options.bindings.fence().revision !== fence.revision)
+                    throw new DesktopSessionRefusal('stale', 'The workspace changed during checkpoint capture.');
                 if (cancellation.cancelled() ||
                     (error instanceof DesktopSessionRefusal &&
                         (error.code === 'too-large' || error.code === 'stale')))
                     throw error;
-                // One workflow that cannot be captured keeps the state it was last saved with, so it
-                // never costs the other workflows their save.
                 const kept = this.#kept.get(binding.entryId);
-                if (kept)
-                    entries.push(kept);
+                if (!kept)
+                    throw error;
+                entry = kept;
                 console.warn('SugarCubes kept a workflow at its last saved state.', {
                     entry: binding.entryId,
-                    kept: Boolean(kept),
                     error,
                 });
             }
+            total += documentBytes(entry.document);
+            if (total > WORKSPACE_GRAPH_BYTES)
+                throw new DesktopSessionRefusal('too-large', 'Desktop workspace exceeds checkpoint admission.');
+            entries.push(entry);
+            if (this.options.bindings.fence().revision !== fence.revision)
+                throw new DesktopSessionRefusal('stale', 'The workspace changed during checkpoint capture.');
         }
         const assets = new Map();
         for (const output of entries.flatMap((entry) => entry.outputs)) {
@@ -82,60 +145,71 @@ export class ComfyDesktopCapture {
             id,
             revision,
             previousId: this.options.previousId(),
-            capturedAt: this.options.now(),
+            capturedAt,
             scope: this.options.scope,
             producer: 'SugarCubes desktop frontend',
             frontend: versions.frontend,
             sugarcubes: versions.sugarcubes,
             entries: Object.freeze(entries),
             activeEntry: snapshot.active
-                ? this.options.bindings.binding(snapshot.active.sessionId).entryId
+                ? (bindings.get(snapshot.active.sessionId)?.entryId ?? null)
                 : null,
-            route: this.options.settingsRoute?.read() ?? 'workflow',
+            route,
             placement: null,
             assets: Object.freeze([...assets.values()]),
         });
         const rule = desktopCheckpointError(checkpoint);
         if (rule !== null)
             throw new DesktopSessionRefusal('invalid', `Desktop checkpoint failed semantic admission: ${rule}.`);
+        this.#candidate = checkpoint;
+        this.#retry.clear();
         return checkpoint;
     }
-    /** Capture one open workflow's entry, refusing when it would overflow the checkpoint. */
-    async #entry(context, binding, total, cancellation) {
+    /** Sample each owner synchronously; resolving byte receipts cannot change the entry's meaning. */
+    #planEntry(context, binding) {
         const document = this.options.documents.capture(context, binding.graphRevision);
-        const bytes = utf8Bytes(document.graphJson) + utf8Bytes(document.baselineGraphJson ?? '');
-        if (total + bytes > 128 * 1024 * 1024)
-            throw new DesktopSessionRefusal('too-large', 'Desktop workspace exceeds checkpoint admission.');
         const result = this.options.execution.results.read(context.sessionId);
         const preferences = this.options.presentation.capture(context.sessionId);
         if (!result || !preferences)
             throw new DesktopSessionRefusal('stale', 'Desktop workflow owner was retired.');
-        const outputs = await this.options.outputs.capture(binding, this.options.scope.backend, result, cancellation);
-        this.options.assertCurrent(cancellation);
-        // Results arriving while receipts were awaited can advance this workflow past the captured
-        // document; the capture then describes no single moment and is retried, not refused.
-        if (!sameBinding(this.options.bindings.binding(context.sessionId), binding))
-            throw new DesktopSessionRefusal('stale', 'Desktop workflow changed while its checkpoint was captured.');
+        const input = this.options.input.get(binding.entryId) ?? null;
+        const scroll = this.options.presentation.captureScroll(context.sessionId);
+        const submissions = this.options.submissions.read(binding.entryId);
+        const receipts = this.options.outputs.prepare(binding, this.options.scope.backend, result);
         const route = readComfyWorkflowInputState(JSON.parse(document.graphJson))?.route ?? 'output';
-        const view = Object.freeze({
-            ...this.options.canvas.capture(context, binding, outputs, this.options.identities, preferences, route),
-            scroll: this.options.presentation.captureScroll(context.sessionId),
-        });
+        const view = this.options.canvas.capture(context, binding, this.options.identities, preferences, route);
+        const sources = this.options.identities.inventory(binding.entryId);
         return {
-            bytes,
-            entry: Object.freeze({
-                id: binding.entryId,
-                document,
-                input: this.options.input.get(binding.entryId) ?? null,
-                view,
-                sourceRevision: binding.sourceRevision,
-                navigationRevision: binding.navigationRevision,
-                sources: this.options.identities.inventory(binding.entryId),
-                outputs,
-                submissions: this.options.submissions.read(binding.entryId),
-            }),
+            bytes: documentBytes(document),
+            realize: async (cancellation) => {
+                const outputs = await receipts(cancellation);
+                this.options.assertCurrent(cancellation);
+                return Object.freeze({
+                    id: binding.entryId,
+                    document,
+                    input,
+                    view: Object.freeze({ ...view(outputs), scroll }),
+                    sourceRevision: binding.sourceRevision,
+                    navigationRevision: binding.navigationRevision,
+                    sources,
+                    outputs,
+                    submissions,
+                });
+            },
         };
     }
+}
+/** A retry can reuse a peer only when the host-observed revisions still describe its capture. */
+function sameOccurrenceRevision(before, after) {
+    return (before.entryId === after.entryId &&
+        before.generation === after.generation &&
+        before.graphRevision === after.graphRevision &&
+        before.sourceRevision === after.sourceRevision &&
+        before.navigationRevision === after.navigationRevision);
+}
+/** Account for both graph snapshots, including a retained fallback entry. */
+function documentBytes(document) {
+    return utf8Bytes(document.graphJson) + utf8Bytes(document.baselineGraphJson ?? '');
 }
 /** Describe exact temporary bytes the native publisher must verify and retain before durable acknowledgement. */
 function requestedTemporaryAsset(output) {
@@ -157,13 +231,4 @@ function requestedTemporaryAsset(output) {
         extension,
         media: output.media,
     });
-}
-/** Whether a workflow still sits at the exact revisions a capture started from. */
-function sameBinding(left, right) {
-    return (left.entryId === right.entryId &&
-        left.runtimeSession === right.runtimeSession &&
-        left.generation === right.generation &&
-        left.graphRevision === right.graphRevision &&
-        left.sourceRevision === right.sourceRevision &&
-        left.navigationRevision === right.navigationRevision);
 }

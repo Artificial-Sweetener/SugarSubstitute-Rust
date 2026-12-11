@@ -17,6 +17,15 @@ impl Default for AutosavePolicy {
         Self { quiet: Duration::from_millis(250), longest: Duration::from_secs(2) }
     }
 }
+impl AutosavePolicy {
+    /// Choose the earlier of the quiet window and the maximum wait from the first edit.
+    ///
+    /// # Errors
+    /// A deadline exceeds the monotonic clock's range.
+    pub fn deadline(self, first: Moment, latest: Moment) -> Result<Moment, TimeError> {
+        Ok(latest.checked_add(self.quiet)?.min(first.checked_add(self.longest)?))
+    }
+}
 #[derive(Default)]
 pub(super) struct Schedule {
     first: Option<Moment>,
@@ -26,7 +35,7 @@ impl Schedule {
     pub(super) fn changed(&mut self, now: Moment) -> Result<(), TimeError> {
         let policy = AutosavePolicy::default();
         let first = self.first.unwrap_or(now);
-        let due = now.checked_add(policy.quiet)?.min(first.checked_add(policy.longest)?);
+        let due = policy.deadline(first, now)?;
         self.first = Some(first);
         self.due = Some(due);
         Ok(())

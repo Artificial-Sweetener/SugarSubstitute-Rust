@@ -42,7 +42,9 @@ impl WorkspaceWork {
             Ok(()) => tracing::info!(
                 operation = "workspace_capture_offered",
                 outcome = "publishing",
+                checkpoint = %ticket.checkpoint,
                 revision = ticket.revision,
+                input_generation = native.generation,
                 "A workspace capture received its canvas inputs"
             ),
             // The page moved on while this capture waited for the canvas's inputs; the driver
@@ -53,7 +55,9 @@ impl WorkspaceWork {
                 tracing::info!(
                     operation = "workspace_capture_offered",
                     outcome = "superseded",
+                    checkpoint = %ticket.checkpoint,
                     revision = ticket.revision,
+                    input_generation = native.generation,
                     "A workspace capture was superseded while it waited for canvas inputs"
                 );
                 return Ok(());
@@ -115,11 +119,13 @@ impl WorkspaceWork {
             .ok_or("Workspace transfer admission overflow")?;
         let spec = self.job(bytes, until)?;
         let ticket = input.ticket.clone();
+        let closing = ticket.closing;
         let set_aside =
             self.driver.as_ref().ok_or("Workspace driver absent")?.sets_aside_original();
         let directory =
             self.input_directory.clone().ok_or("Workspace native archive directory absent")?;
         let user = self.user.clone();
+        let installation = self.installation.clone();
         let profile = self.profile.as_ref().ok_or("Workspace profile absent")?.clone();
         let retirements = self.retirements.clone();
         let client = self.client.as_ref().ok_or("Workspace execution absent")?;
@@ -152,6 +158,19 @@ impl WorkspaceWork {
                     retirements.lock().map_err(|_| StoreError::Changed)?.retain(|owner| !Arc::ptr_eq(owner,&transfer));
                 }
                 result?;
+            }
+            if !closing
+                && let Some(installation) = installation
+                && let Err(cause) = crate::input_documents::workspace::retirement::retire(
+                    &installation,
+                    &profile.workspace,
+                    &directory,
+                    &input.captured.checkpoint,
+                    &context,
+                )
+            {
+                tracing::warn!(operation = "workspace_input_retirement", cause = %cause,
+                    "Input generations were kept after a retirement failure");
             }
             let receipt = profile.workspace.save_worker(&input.captured.checkpoint,set_aside,&context)?;
             Ok(Published { captured: input.captured,receipt })

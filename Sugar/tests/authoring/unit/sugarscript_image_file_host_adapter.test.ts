@@ -16,11 +16,58 @@
 /** Verify script-only image handling composes with Comfy's file authority. */
 
 import { jest } from '@jest/globals';
+import { openSerializedComfyWorkflow } from '../../../frontend/comfyui/ui/core/ComfyWorkflowOpening.js';
 import {
   SugarScriptImageFileHostAdapter,
   type SugarScriptFileHost,
 } from '../../../frontend/comfyui/ui/sugarscript/SugarScriptImageFileHostAdapter.js';
 import type { PngArtifactInput } from '../../../frontend/comfyui/ui/sugarscript/PngSugarScriptArtifactReader.js';
+
+test('native workflow failures restore the prior graph and close only the failed destination', async () => {
+  const previous = { filename: 'Previous', content: JSON.stringify(ordinaryWorkflow()) };
+  const sibling = { filename: 'Sibling', content: '{}' };
+  const incomplete = { filename: 'Rejected', content: '{}' };
+  const openWorkflows = [sibling, previous];
+  const workflow = {
+    activeWorkflow: previous,
+    openWorkflows,
+    closeWorkflow: jest.fn(async (target: typeof incomplete) => {
+      openWorkflows.splice(openWorkflows.indexOf(target), 1);
+      workflow.activeWorkflow = sibling;
+    }),
+  };
+  let current = previous.content;
+  const host = {
+    extensionManager: { workflow },
+    handleFile: async (_file: File) => {
+      current = incomplete.content;
+      return undefined;
+    },
+    async loadGraphData(graph: unknown, _clean: boolean, _view: boolean, target: object | string) {
+      current = JSON.stringify(graph);
+      if (typeof target === 'string') {
+        openWorkflows.push(incomplete);
+        workflow.activeWorkflow = incomplete;
+        throw new Error('Native graph loading failed.');
+      }
+      workflow.activeWorkflow = previous;
+    },
+  };
+  createAdapter(host, async () => undefined).setup();
+  const png = pngFile(textChunk('workflow', JSON.stringify(ordinaryWorkflow())));
+  await expect(host.handleFile(png)).rejects.toThrow('Comfy did not open the new workflow.');
+  expect(current).toBe(previous.content);
+  expect(openWorkflows).toEqual([sibling, previous]);
+  expect(workflow.closeWorkflow).not.toHaveBeenCalled();
+
+  await expect(openSerializedComfyWorkflow(host, {}, 'Rejected')).rejects.toThrow(
+    'Native graph loading failed.',
+  );
+  expect(workflow.closeWorkflow).toHaveBeenCalledWith(incomplete);
+  expect(openWorkflows).toEqual([sibling, previous]);
+  expect(workflow.activeWorkflow).toBe(previous);
+  expect(current).toBe(previous.content);
+});
 
 test('imports a script-only image without invoking Comfy workflow loading', async () => {
   const original = jest.fn(async () => 'host');
@@ -35,7 +82,10 @@ test('imports a script-only image without invoking Comfy workflow loading', asyn
   );
 
   expect(result).toBe('imported');
-  expect(importSource).toHaveBeenCalledWith('use "sdxl" as Base\n');
+  expect(importSource).toHaveBeenCalledWith(
+    'use "sdxl" as Base\n',
+    expect.stringMatching(/\.png$/),
+  );
   expect(original).not.toHaveBeenCalled();
   adapter.dispose();
   expect(host.handleFile).toBe(original);
@@ -57,7 +107,10 @@ test('materializes valid SugarScript from paired images without loading stale wo
     host.handleFile(paired, 'file_drop', { deferWarnings: true }),
   ).resolves.toBeUndefined();
 
-  expect(importSource).toHaveBeenCalledWith('use "sdxl" as Base\n');
+  expect(importSource).toHaveBeenCalledWith(
+    'use "sdxl" as Base\n',
+    expect.stringMatching(/\.png$/),
+  );
   expect(validateWorkflow).toHaveBeenCalledWith(managedWorkflow());
   expect(original).not.toHaveBeenCalled();
   expect(retainWorkflowSource).not.toHaveBeenCalled();
@@ -88,7 +141,7 @@ test('materializes valid SugarScript even when the attached legacy workflow cann
 
   await expect(host.handleFile(paired)).resolves.toBe('imported');
 
-  expect(importSource).toHaveBeenCalledWith('use "available.cube" as Available');
+  expect(importSource).toHaveBeenCalledWith('use "available.cube" as Available', 'recipe.png');
   expect(importWorkflow).not.toHaveBeenCalled();
   expect(original).not.toHaveBeenCalled();
   expect(push).toHaveBeenCalledWith('success', 'SugarScript workflow imported', 'recipe.png');
@@ -237,7 +290,11 @@ test('falls back to the attached workflow when SugarScript materialization fails
     'Error: located source diagnostic',
   );
   expect(original).not.toHaveBeenCalled();
-  expect(importWorkflow).toHaveBeenCalledWith(managedWorkflow());
+  expect(importWorkflow).toHaveBeenCalledWith(
+    managedWorkflow(),
+    undefined,
+    expect.stringMatching(/\.png$/),
+  );
 });
 
 test('loads a valid group-era workflow when exact Cube validation cannot resolve its source', async () => {
@@ -308,7 +365,11 @@ test('loads a valid group-era workflow when exact reconciliation fails after sou
 
   await expect(host.handleFile(paired)).resolves.toBe('native-workflow');
 
-  expect(importWorkflow).toHaveBeenCalledWith(managedWorkflow());
+  expect(importWorkflow).toHaveBeenCalledWith(
+    managedWorkflow(),
+    undefined,
+    expect.stringMatching(/\.png$/),
+  );
   expect(original).toHaveBeenCalledWith(paired);
   expect(retainWorkflowSource).toHaveBeenCalledWith('invalid source');
   expect(push).toHaveBeenCalledWith(
@@ -328,7 +389,11 @@ test('imports a workflow-only image through exact reconciliation instead of Comf
     host.handleFile(pngFile(textChunk('workflow', JSON.stringify(managedWorkflow())))),
   ).resolves.toBe('workflow');
 
-  expect(importWorkflow).toHaveBeenCalledWith(managedWorkflow());
+  expect(importWorkflow).toHaveBeenCalledWith(
+    managedWorkflow(),
+    undefined,
+    expect.stringMatching(/\.png$/),
+  );
   expect(original).not.toHaveBeenCalled();
 });
 

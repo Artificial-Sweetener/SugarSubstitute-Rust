@@ -31,12 +31,10 @@ export class SugarScriptCompileError extends Error {
 }
 /** Keep compilation optional and make the resulting native graph self-contained. */
 export class SugarScriptImportService {
-    #api;
     #materializer;
     #state;
     /** Bind transport, graph mutation and the owners of a script's state. */
-    constructor(api, materializer, state) {
-        this.#api = api;
+    constructor(materializer, state) {
         this.#materializer = materializer;
         this.#state = state;
     }
@@ -47,14 +45,13 @@ export class SugarScriptImportService {
      * Its Cubes take exactly that once they exist: a node the script does not link is
      * independent, and a value it does not share is each Cube's own.
      */
-    async import(source, origin) {
-        const response = await this.#api.compile(source);
+    materialize(response, source, origin) {
         if (!response.plan)
             throw new SugarScriptCompileError(response.diagnostics);
         const result = this.#materializer.materializeSugarScript(response.plan, source, origin);
-        const workflow = response.workflow;
+        const workflow = response.workflowMetadata;
         if (workflow) {
-            this.#state.carry(workflow);
+            this.#state.carry(workflow, response.unsavedOutputs);
             this.#state.adoptNodeLinks(result.instanceIds, readImportedNodeLinks(workflow) ?? []);
             this.#state.adoptRelations(result.instanceIds, readImportedScriptRelations(workflow));
         }

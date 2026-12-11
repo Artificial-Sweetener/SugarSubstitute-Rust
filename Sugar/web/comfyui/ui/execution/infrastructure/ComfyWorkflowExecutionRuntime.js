@@ -68,6 +68,7 @@ export class ComfyWorkflowExecutionRuntime {
     /** Expose only supported document-boundary access while this runtime retains adapter lifecycle ownership. */
     workflowDocuments = Object.freeze({
         readHostWorkflow: (session) => this.#adapter?.readHostWorkflow(session) ?? null,
+        readStoredWorkflow: (session) => this.#adapter?.readStoredWorkflow(session) ?? null,
         identifyHostWorkflow: (workflow) => this.#adapter?.identifyHostWorkflow(workflow) ?? null,
         refresh: () => this.#adapter?.refresh() ?? false,
         readLoadSequence: () => this.#adapter?.readLoadSequence() ?? 0,

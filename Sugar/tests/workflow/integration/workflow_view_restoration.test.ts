@@ -98,3 +98,51 @@ test('does not let failed loads or unavailable storage discard accepted user cho
   expect(views.snapshot).toEqual({ canvas: false, masonry: true, editorWidth: 0 });
   views.dispose();
 });
+
+test('embedded choices follow checkpoint occurrences and imported views follow their document', () => {
+  const sessions = new WorkflowSessionStore();
+  const a = { sessionId: workflowSessionId('a'), title: 'Duplicate', path: 'workflows/a.json' };
+  const b = { sessionId: workflowSessionId('b'), title: 'Duplicate', path: 'workflows/b.json' };
+  sessions.synchronize([a, b], a.sessionId);
+  const storage = {
+    getItem: jest.fn(() =>
+      JSON.stringify([
+        {
+          path: a.path,
+          canvas: false,
+          editorWidth: 290,
+          scroll: { cube: 'old', offset: 4 },
+        },
+      ]),
+    ),
+    setItem: jest.fn(),
+  };
+  const isCube = new Set<string>();
+  const recordView = jest.fn(() => true);
+  const views = new ComfyWorkflowViewPreferences(
+    sessions,
+    () => storage,
+    () => true,
+    { opensInMasonry: (id) => isCube.has(id), recordView },
+    { warn: jest.fn() },
+  );
+  views.useDesktopCheckpoint(true);
+  views.setup();
+  expect(views.snapshot).toEqual({ canvas: false, masonry: false, editorWidth: 290 });
+  views.restore(a.sessionId, { canvas: true, masonry: true, editorWidth: 660 });
+  views.restoreScroll(a.sessionId, { cube: 'A', offset: 39 });
+  expect(views.snapshot).toEqual({ canvas: true, masonry: false, editorWidth: 660 });
+  expect(views.captureScroll(a.sessionId)).toEqual({ cube: 'A', offset: 39 });
+
+  sessions.synchronize([a, b], b.sessionId);
+  expect(views.snapshot.editorWidth).toBe(0);
+  expect(views.captureScroll(b.sessionId)).toBeNull();
+  isCube.add(b.sessionId);
+  views.documentBuilt();
+  expect(views.snapshot.masonry).toBe(true);
+  expect(recordView).not.toHaveBeenCalled();
+  views.change({ canvas: false });
+  views.bindScroll()?.record({ cube: 'B', offset: 60 });
+  expect(storage.setItem).not.toHaveBeenCalled();
+  views.dispose();
+});

@@ -82,7 +82,7 @@ export class WorkflowDesktopOutputs {
         this.identities.retainMembership(binding.entryId, sources, runs, outputs, scenes);
     }
     /** Capture every retained final once, including scene finals outside the currently selected scene. */
-    async capture(binding, backend, result, cancellation) {
+    prepare(binding, backend, result) {
         const retained = new Map();
         const collect = (sets, scene) => {
             for (const set of sets)
@@ -107,14 +107,11 @@ export class WorkflowDesktopOutputs {
                     count: result.scenes.scenes.length,
                     title: scene.title,
                 });
-        const outputs = [];
-        for (const { item, source, set, scene, listIndex } of retained.values()) {
-            assertCurrent(cancellation);
+        const planned = Array.from(retained.values(), ({ item, source, set, scene, listIndex }) => {
             if (item.artifact) {
                 if (item.artifact.output.entryId !== binding.entryId)
                     throw new DesktopSessionRefusal('identity-mismatch', 'Retained final belongs to another workflow occurrence.');
-                outputs.push(item.artifact.output);
-                continue;
+                return { kind: 'retained', output: item.artifact.output };
             }
             const provenance = item.provenance;
             const prompt = provenance.promptId?.slice('prompt:'.length) ?? null;
@@ -123,36 +120,57 @@ export class WorkflowDesktopOutputs {
                 : (this.#snapshotSources.get(set) ?? this.identities.sources(binding, [source])[0]);
             if (!capturedSource)
                 throw new DesktopSessionRefusal('identity-mismatch', 'Final output has no accepted immutable source association.');
-            const resolved = await this.artifacts.receipt(item.file, cancellation);
-            assertCurrent(cancellation);
-            if (!resolved.available)
-                throw new DesktopSessionRefusal('unavailable', `Final output receipt is unavailable: ${resolved.code}.`);
-            const receipt = resolved.receipt;
-            outputs.push(Object.freeze({
-                id: this.identities.output(binding.entryId, item.id),
-                entryId: binding.entryId,
-                backend,
-                promptId: prompt,
-                runId: this.identities.run(binding.entryId, prompt ??
-                    `snapshot:${provenance.kind === 'workflow-snapshot' ? provenance.snapshotId : item.id}`),
-                runOrder: provenance.runOrder,
-                sourceId: capturedSource.id,
+            return {
+                kind: 'live',
+                item,
                 scene,
                 listIndex,
-                batchIndex: item.batchIndex,
-                imageIndex: listIndex,
-                file: Object.freeze({ ...receipt.file }),
-                assetDigest: receipt.file.storage === 'temp' ? receipt.digest : null,
-                digest: receipt.digest,
-                bytes: receipt.bytes,
-                width: receipt.width,
-                height: receipt.height,
-                media: receipt.media,
-                mime: receipt.mime,
-                metadataEmbedded: receipt.metadataEmbedded,
-            }));
-        }
-        return Object.freeze(outputs);
+                prompt,
+                id: this.identities.output(binding.entryId, item.id),
+                runId: this.identities.run(binding.entryId, prompt ??
+                    `snapshot:${provenance.kind === 'workflow-snapshot' ? provenance.snapshotId : item.id}`),
+                sourceId: capturedSource.id,
+            };
+        });
+        return async (cancellation) => {
+            const outputs = [];
+            for (const plannedItem of planned) {
+                assertCurrent(cancellation);
+                if (plannedItem.kind === 'retained') {
+                    outputs.push(plannedItem.output);
+                    continue;
+                }
+                const { item, scene, listIndex, prompt, id, runId, sourceId } = plannedItem;
+                const resolved = await this.artifacts.receipt(item.file, cancellation);
+                assertCurrent(cancellation);
+                if (!resolved.available)
+                    throw new DesktopSessionRefusal('unavailable', `Final output receipt is unavailable: ${resolved.code}.`);
+                const receipt = resolved.receipt;
+                outputs.push(Object.freeze({
+                    id,
+                    entryId: binding.entryId,
+                    backend,
+                    promptId: prompt,
+                    runId,
+                    runOrder: item.provenance.runOrder,
+                    sourceId,
+                    scene,
+                    listIndex,
+                    batchIndex: item.batchIndex,
+                    imageIndex: listIndex,
+                    file: Object.freeze({ ...receipt.file }),
+                    assetDigest: receipt.file.storage === 'temp' ? receipt.digest : null,
+                    digest: receipt.digest,
+                    bytes: receipt.bytes,
+                    width: receipt.width,
+                    height: receipt.height,
+                    media: receipt.media,
+                    mime: receipt.mime,
+                    metadataEmbedded: receipt.metadataEmbedded,
+                }));
+            }
+            return Object.freeze(outputs);
+        };
     }
 }
 /** Retire external work before any new checkpoint or runtime mutation. */

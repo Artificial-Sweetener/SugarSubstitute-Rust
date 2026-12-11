@@ -318,7 +318,7 @@ fn settle_saves(inputs: &mut Inputs) -> Result<(), Box<dyn Error>> {
 fn stroke_after_a_save(
     directory: &std::path::Path,
 ) -> Result<(Inputs, Vec<u8>, Moment), Box<dyn Error>> {
-    let longest = crate::native_canvas::session::inputs::AUTOSAVE.longest;
+    let longest = sugarsubstitute_application::workspace_session::AutosavePolicy::default().longest;
     let archive = session_directory(directory).join("input-documents.ssdoc");
     let mut first = Inputs::start(directory)?;
     let image = synced(&first.workflow(sync(None))?, "image")?.clone();
@@ -355,7 +355,7 @@ fn a_hard_kill_loses_at_most_one_autosave_window_of_strokes() -> Result<(), Box<
 #[test]
 fn a_save_blocked_by_a_reader_of_the_archive_retries_after_the_quiet_period()
 -> Result<(), Box<dyn Error>> {
-    let quiet = crate::native_canvas::session::inputs::AUTOSAVE.quiet;
+    let quiet = sugarsubstitute_application::workspace_session::AutosavePolicy::default().quiet;
     let directory = anchor()?;
     let archive = session_directory(directory.path()).join("input-documents.ssdoc");
     let (mut first, saved, due) = stroke_after_a_save(directory.path())?;

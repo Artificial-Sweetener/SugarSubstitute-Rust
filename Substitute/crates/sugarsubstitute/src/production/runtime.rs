@@ -163,13 +163,7 @@ fn run_desktop(
     #[cfg(feature = "native-composition")]
     content.configure_composition(composition_scope)?;
     #[cfg(feature = "native-composition")]
-    content.configure_workspace(
-        sugarsubstitute_configuration::layout::InstallationLayout::for_image_directory(
-            &role.installation,
-        )
-        .user(),
-        workspace_scope,
-    )?;
+    content.configure_workspace(&role.installation, workspace_scope)?;
     // The parent's installation root anchors the canvas's runtime cache scope, beside the
     // installation's other runtime cache consumers. The cache owner validates it on a worker.
     content.configure_canvas(role.installation, canvas_health, canvas_scope)?;

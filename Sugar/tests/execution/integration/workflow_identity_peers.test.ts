@@ -80,8 +80,36 @@ function fixture() {
     () => adapter.readPeerWorkflowStates(),
     () => adapter.commitLoadedWorkflowState(),
   );
-  return { host, active, adapter, observer, root, state, logger };
+  return { host, active, adapter, observer, root, state, logger, sessions };
 }
+
+test('Comfy rename retains the open occurrence across its temporary store detach', () => {
+  const f = fixture();
+  const store = Object.assign(f.host.extensionManager.workflow, { isBusy: true });
+  const original = f.sessions.read().active;
+  if (!original) throw new Error('The fixture needs the active workflow.');
+  store.openWorkflows = [];
+  f.host.notify();
+  expect(f.sessions.read().open).toEqual([original]);
+
+  f.active.path = 'workflows/Renamed.json';
+  f.active.filename = 'Renamed';
+  store.openWorkflows = [f.active];
+  store.isBusy = false;
+  f.host.notify();
+  expect(f.sessions.read().active).toMatchObject({
+    sessionId: original.sessionId,
+    path: f.active.path,
+    title: f.active.filename,
+  });
+  store.openWorkflows = [];
+  f.host.notify();
+  store.openWorkflows = [f.active];
+  f.host.notify();
+  expect(f.sessions.read().active?.sessionId).not.toBe(original.sessionId);
+  f.observer.dispose();
+  f.adapter.dispose();
+});
 
 test('a workflow sharing its identity with a restored tab not loaded yet takes a fresh identity', () => {
   const f = fixture();

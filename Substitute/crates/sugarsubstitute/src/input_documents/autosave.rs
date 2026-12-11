@@ -12,23 +12,13 @@
 //! once within the shutdown bound.
 use super::{InputDocumentStore, SaveReceipt, StoreError};
 use crate::job_sequence::JobSequence;
-use std::{error::Error, fmt, time::Duration};
+use std::{error::Error, fmt};
+use sugarsubstitute_application::workspace_session::AutosavePolicy;
 use sugarsubstitute_canvas::{ArchiveError, InputDocumentArchive};
 use sugarsubstitute_contracts::execution::{
     AdmissionError, ExecutionPort, IdentityError, JobClass, JobOutcome, JobSpec, Moment, Operation,
     OwnedJob, Scope, TerminalKind, TimeError,
 };
-
-/// Debounce timing for automatic saves. A save has no cutoff of its own: it ends with its result,
-/// an observed failure or cancellation, and only [`Autosave::flush`] is bounded, by the shutdown
-/// cutoff.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct AutosavePolicy {
-    /// Quiet period after the latest change before a save starts.
-    pub quiet: Duration,
-    /// Longest a change waits while further changes keep arriving.
-    pub longest: Duration,
-}
 
 /// Deterministic debounce over host-assigned, increasing content generations.
 #[derive(Debug)]
@@ -54,10 +44,11 @@ impl AutosaveSchedule {
         if generation <= self.latest {
             return Ok(());
         }
+        let first = self.first.unwrap_or(now);
+        let due = self.policy.deadline(first, now)?;
         self.latest = generation;
-        let first = *self.first.get_or_insert(now);
-        self.due =
-            Some(now.checked_add(self.policy.quiet)?.min(first.checked_add(self.policy.longest)?));
+        self.first = Some(first);
+        self.due = Some(due);
         Ok(())
     }
 

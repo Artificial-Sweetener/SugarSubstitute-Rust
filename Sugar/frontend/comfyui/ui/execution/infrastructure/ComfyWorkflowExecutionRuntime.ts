@@ -99,6 +99,8 @@ export class ComfyWorkflowExecutionRuntime {
   readonly workflowDocuments = Object.freeze({
     readHostWorkflow: (session: WorkflowSessionId): unknown =>
       this.#adapter?.readHostWorkflow(session) ?? null,
+    readStoredWorkflow: (session: WorkflowSessionId): unknown =>
+      this.#adapter?.readStoredWorkflow(session) ?? null,
     identifyHostWorkflow: (workflow: unknown): WorkflowSessionId | null =>
       this.#adapter?.identifyHostWorkflow(workflow) ?? null,
     refresh: (): boolean => this.#adapter?.refresh() ?? false,

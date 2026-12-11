@@ -289,9 +289,6 @@
     "host selector or token .comfy-markdown": 1,
     "host selector or token .p-toast-message-content": 1
   },
-  "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts": {
-    "host adapter member app.loadGraphData": 1
-  },
   "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts": {
     "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")": 3
   },

@@ -12,13 +12,13 @@ impl<B: StartupBackend> StartupHost<B> {
     #[cfg(feature = "native-composition")]
     pub(crate) fn configure_workspace(
         &mut self,
-        user: std::path::PathBuf,
+        installation: &std::path::Path,
         spec: sugarsubstitute_contracts::execution::ScopeSpec,
     ) -> Result<(), Box<dyn Error>> {
         if self.started
             || self.workspace.is_some()
             || self.canvas.is_some()
-            || !user.is_absolute()
+            || !installation.is_absolute()
             || spec.deadline.is_some()
             || spec.id <= self.scopes.child.id
             || spec.id <= self.scopes.render.id
@@ -30,7 +30,15 @@ impl<B: StartupBackend> StartupHost<B> {
             return Err("Workspace scope precedes composition owner".into());
         }
         self.execution.reserve_workspace_capacity(workspace::CAPACITY)?;
-        self.workspace = Some(workspace::WorkspaceWork::new(user, spec, self.jobs.clone()));
+        let layout = sugarsubstitute_configuration::layout::InstallationLayout::for_image_directory(
+            installation,
+        );
+        self.workspace = Some(workspace::WorkspaceWork::new(
+            layout.user(),
+            Some(layout.root().to_owned()),
+            spec,
+            self.jobs.clone(),
+        ));
         Ok(())
     }
 

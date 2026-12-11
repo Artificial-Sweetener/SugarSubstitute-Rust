@@ -128,30 +128,36 @@ def project_native_workflow_plan(
         "nodes": nodes,
         "links": links,
         **workflow_definition_fields(definitions),
-        "extra": {
-            "sugarcubes_authoring_semantic_hash": plan.semantic_hash,
-            **composition_entry(
-                {
-                    "field_annotations": [
-                        {
-                            "annotation_id": (
-                                f"{annotation.namespace}:{annotation.instance_id}:"
-                                f"{annotation.node_symbol}:{annotation.input_name}"
-                            ),
-                            "namespace": annotation.namespace,
-                            "endpoint": {
-                                "instance_id": annotation.instance_id,
-                                "node_symbol": annotation.node_symbol,
-                                "input_name": annotation.input_name,
-                            },
-                            "payload": deepcopy(dict(annotation.payload)),
-                        }
-                        for annotation in plan.field_annotations
-                    ],
-                    **script_state_metadata(plan.script_state),
-                }
-            ),
-        },
+        "extra": native_workflow_extra(plan),
+    }
+
+
+def native_workflow_extra(plan: NativeWorkflowImportPlan) -> dict[str, object]:
+    """Project the script state shared by interactive imports and serialized workflows."""
+
+    return {
+        "sugarcubes_authoring_semantic_hash": plan.semantic_hash,
+        **composition_entry(
+            {
+                "field_annotations": [
+                    {
+                        "annotation_id": (
+                            f"{annotation.namespace}:{annotation.instance_id}:"
+                            f"{annotation.node_symbol}:{annotation.input_name}"
+                        ),
+                        "namespace": annotation.namespace,
+                        "endpoint": {
+                            "instance_id": annotation.instance_id,
+                            "node_symbol": annotation.node_symbol,
+                            "input_name": annotation.input_name,
+                        },
+                        "payload": deepcopy(dict(annotation.payload)),
+                    }
+                    for annotation in plan.field_annotations
+                ],
+                **script_state_metadata(plan.script_state),
+            }
+        ),
     }
 
 

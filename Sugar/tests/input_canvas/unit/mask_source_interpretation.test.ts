@@ -22,32 +22,48 @@ import {
   decodeCanvasRaster,
   encodeCanvasRaster,
 } from '../../../integrations/shared/CanvasRasterEncoding.js';
+import { readFileSync } from 'node:fs';
+import { featherMaskCoverage } from '../../../frontend/comfyui/ui/input_canvas/domain/MaskCoverageFilters.js';
+
+const vectors = JSON.parse(
+  readFileSync('integrations/contracts/mask_file_pixels.json', 'utf8'),
+) as {
+  encoding: { coverage: number; rgba: number[] }[];
+  decoding: { rgba: number[]; channels: number[] }[];
+  feather: {
+    width: number;
+    height: number;
+    radiusPixels: number;
+    coverage: number[];
+    loaderBoxClipped: number[];
+  };
+};
+const channels = ['red', 'green', 'blue', 'alpha'] as const;
 
 test('each image channel produces its real mask and alpha follows Comfy inversion', () => {
-  const source = encodeCanvasRaster(
-    2,
-    1,
-    'rgba8',
-    Uint8Array.from([10, 20, 30, 0, 60, 90, 120, 200]),
-  );
+  const pixels = vectors.decoding.flatMap((pixel) => pixel.rgba);
+  const source = encodeCanvasRaster(vectors.decoding.length, 1, 'rgba8', Uint8Array.from(pixels));
   expect(maskSourceImage(source)).toBe(source);
-  for (const [channel, expected] of [
-    ['red', [10, 60]],
-    ['green', [20, 90]],
-    ['blue', [30, 120]],
-    ['alpha', [255, 55]],
-  ] as const)
-    expect([...decodeCanvasRaster(interpretMaskSource(source, channel))]).toEqual(expected);
-  expect([...decodeCanvasRaster(source)]).toEqual([10, 20, 30, 0, 60, 90, 120, 200]);
+  for (const [component, channel] of channels.entries())
+    expect([...decodeCanvasRaster(interpretMaskSource(source, channel))]).toEqual(
+      vectors.decoding.map((pixel) => pixel.channels[component]),
+    );
+  expect([...decodeCanvasRaster(source)]).toEqual(pixels);
   expect(() => interpretMaskSource(source, 'luminance')).toThrow('Unsupported');
 });
 
 test('selection uses one fixed image representation independent of channel settings', () => {
-  const source = encodeCanvasRaster(4, 1, 'coverage8', Uint8Array.from([0, 64, 128, 255]));
+  const coverage = vectors.encoding.map((pixel) => pixel.coverage);
+  const source = encodeCanvasRaster(coverage.length, 1, 'coverage8', Uint8Array.from(coverage));
   const image = maskSourceImage(source);
-  expect([...decodeCanvasRaster(image)]).toEqual([
-    0, 0, 0, 255, 64, 64, 64, 191, 128, 128, 128, 127, 255, 255, 255, 0,
-  ]);
-  for (const channel of ['red', 'green', 'blue', 'alpha'])
-    expect([...decodeCanvasRaster(interpretMaskSource(image, channel))]).toEqual([0, 64, 128, 255]);
+  expect([...decodeCanvasRaster(image)]).toEqual(vectors.encoding.flatMap((pixel) => pixel.rgba));
+  for (const channel of channels)
+    expect([...decodeCanvasRaster(interpretMaskSource(image, channel))]).toEqual(coverage);
+});
+
+test('loader feather uses a cropped pixel-radius box at the edge of its input', () => {
+  const { width, height, radiusPixels, coverage, loaderBoxClipped } = vectors.feather;
+  expect([...featherMaskCoverage(Uint8Array.from(coverage), width, height, radiusPixels)]).toEqual(
+    loaderBoxClipped,
+  );
 });

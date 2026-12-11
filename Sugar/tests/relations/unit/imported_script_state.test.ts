@@ -19,7 +19,6 @@ import {
   carryScriptComposition,
   markUnsavedOutputs,
   readImportedScriptRelations,
-  readUnsavedOutputInstances,
 } from '../../../frontend/comfyui/ui/workflow/ImportedScriptState.js';
 
 const endpoint = (instance: string, symbol: string, input: string) => ({
@@ -104,7 +103,6 @@ test('the workflow keeps what the script writer reads beside the page own record
 });
 
 test('Cubes a script says are not saved are marked so on the workflow', () => {
-  expect(readUnsavedOutputInstances(compiled)).toEqual(['second']);
   const first = {
     properties: { sugarcubes_cube: { instance_id: 'first' } } as Record<string, unknown>,
   };

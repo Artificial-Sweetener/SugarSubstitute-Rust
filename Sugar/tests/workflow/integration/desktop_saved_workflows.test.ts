@@ -18,6 +18,10 @@ import { desktopRuntimeFixture } from '../support/desktop_runtime.js';
 import { DesktopSessionCancellation } from '../../../frontend/comfyui/ui/workflow/domain/DesktopSession.js';
 import { DesktopSessionClient } from '../../../frontend/comfyui/ui/workflow/application/DesktopSessionClient.js';
 import { desktopSessionChunks } from '../../../frontend/comfyui/ui/workflow/application/DesktopSessionTransfer.js';
+import {
+  parseRelationState,
+  RELATION_METADATA_KEY,
+} from '../../../frontend/comfyui/ui/relations/infrastructure/RelationWorkflowMetadata.js';
 import { isDesktopCheckpoint } from '../../../integrations/shared/SessionSnapshot.js';
 import { utf8Bytes } from '../../../integrations/shared/SessionPrimitives.js';
 import { createHash } from 'node:crypto';
@@ -36,11 +40,17 @@ const RELAUNCH_IDENTITIES = 90_000;
 const graphs = {
   'workflows/Proof A.json': {
     nodes: [{ id: 7, type: 'SaveImage', title: 'Final A' }],
-    extra: { title: 'A' },
+    extra: {
+      title: 'A',
+      [RELATION_METADATA_KEY]: { schema: 1, localSeedModes: { sampler: 'increment' } },
+    },
   },
   'workflows/Proof B.json': {
     nodes: [{ id: 7, type: 'SaveImage', title: 'Final B' }],
-    extra: { title: 'B' },
+    extra: {
+      title: 'B',
+      [RELATION_METADATA_KEY]: { schema: 1, localSeedModes: { sampler: 'fixed' } },
+    },
   },
 } as const;
 const [pathA, pathB] = Object.keys(graphs) as [keyof typeof graphs, keyof typeof graphs];
@@ -234,6 +244,8 @@ async function captureFirstLaunch(): Promise<{
     await generate(first, 'prompt-b', 'b-final.png');
     await first.host.open(pathA);
     await settle();
+    first.presentation.change({ editorWidth: 645 });
+    first.presentation.bindScroll()?.record({ cube: null, offset: 42 });
     const checkpoint = await first.runtime.capture(
       first.nextId(),
       30,
@@ -281,6 +293,19 @@ test('two saved workflows opened through the store, generated in, captured and r
     expect(recaptured.entries.map((entry) => entry.outputs)).toEqual(
       saved.map((entry) => entry.outputs),
     );
+    expect(recaptured.entries.map((entry) => entry.sources.map(({ id }) => id))).toEqual(
+      saved.map((entry) => entry.sources.map(({ id }) => id)),
+    );
+    expect(recaptured.entries[0]?.view).toMatchObject({
+      editorWidth: 645,
+      scroll: { cube: null, offset: 42 },
+    });
+    expect(
+      recaptured.entries.map((entry) => {
+        const graph = JSON.parse(entry.document.graphJson) as { extra: Record<string, unknown> };
+        return parseRelationState(graph.extra[RELATION_METADATA_KEY]).localSeedModes.sampler;
+      }),
+    ).toEqual(['increment', 'fixed']);
     expect(recaptured.entries.map((entry) => entry.document.path)).toEqual([pathA, pathB]);
     expect(recaptured.activeEntry).toBe(saved[0]?.id);
   } finally {

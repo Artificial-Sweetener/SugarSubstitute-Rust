@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Associate the supported SugarCubes input metadata record with actual native archive custody.
 use super::*;
+pub(crate) mod retirement;
 use sugarsubstitute_contracts::{
     desktop_session::wire::{SessionInput, v2::SessionCheckpoint},
     execution::JobContext,
@@ -67,8 +68,9 @@ pub(super) fn selection(root: &serde_json::Value) -> Result<Option<Selection>, S
     }
     Ok(Some(Selection { workflow: workflow.into(), surface: key("surface")?, mask: key("mask")? }))
 }
-/// Select a content-addressed restore archive only after its existing codec and native metadata
-/// independently validate every document association. Invalid originals remain untouched.
+/// Reconcile the checkpoint with the autosave store. A newer autosave has to prove the same
+/// native document associations for the entire checkpoint before its strokes can supersede
+/// the linked generation.
 pub(crate) fn restore(
     directory: &std::path::Path,
     checkpoint: &SessionCheckpoint,
@@ -78,7 +80,9 @@ pub(crate) fn restore(
     let Some(first) = references.next() else {
         return Ok(None);
     };
-    if references.any(|input| input.signature != first.signature) {
+    if references
+        .any(|input| input.signature != first.signature || input.generation != first.generation)
+    {
         return Err(StoreError::Unverified);
     }
     let mut digest = [0u8; 32];
@@ -89,31 +93,68 @@ pub(crate) fn restore(
         let text = std::str::from_utf8(bytes).map_err(io::Error::other)?;
         digest[index] = u8::from_str_radix(text, 16).map_err(io::Error::other)?;
     }
-    let store = InputDocumentStore::for_reference(
-        directory.join("checkpoints").join(&first.signature),
-        digest,
-    )?;
-    let restored = store.load_worker(context.memory(), context)?;
-    let archive = &restored.archive.as_ref().ok_or(StoreError::Unverified)?.1;
-    for entry in &checkpoint.entries {
-        if let Some(input) = &entry.input {
+    let associations = checkpoint
+        .entries
+        .iter()
+        .filter_map(|entry| entry.input.as_ref().map(|input| (entry, input)))
+        .map(|(entry, input)| {
             let graph =
                 serde_json::from_str(&entry.document.graph_json).map_err(io::Error::other)?;
             let selected = selection(&graph)?.ok_or(StoreError::Unverified)?;
             if input.surface != selected.surface || input.mask != selected.mask {
                 return Err(StoreError::Unverified);
             }
-            if !crate::native_canvas::session::Session::archive_association(
-                archive,
-                &selected.workflow,
-                input,
-            ) {
-                return Err(StoreError::Unverified);
+            Ok((selected.workflow, input))
+        })
+        .collect::<Result<Vec<_>, StoreError>>()?;
+    let bindings = |archive: &InputDocumentArchive| {
+        associations
+            .iter()
+            .map(|(workflow, input)| {
+                crate::native_canvas::session::Session::archive_input_binding(
+                    archive, workflow, input,
+                )
+            })
+            .collect::<Option<Vec<_>>>()
+    };
+    let mut linked = InputDocumentStore::for_reference(
+        directory.join("checkpoints").join(&first.signature),
+        digest,
+    )?;
+    let linked_bindings = match linked.load_worker(context.memory(), context) {
+        Ok(restored) => restored.archive.as_ref().and_then(|(_, archive)| bindings(archive)),
+        Err(cause) if cause.interrupted() => return Err(cause),
+        Err(_) => None,
+    };
+    let accepts = |archive: &InputDocumentArchive| {
+        let Some(candidate) = bindings(archive) else { return false };
+        archive.fingerprint() == digest
+            || (linked_bindings.as_ref() == Some(&candidate)
+                && crate::native_canvas::session::Session::archive_generation(archive)
+                    .is_some_and(|generation| generation > first.generation))
+    };
+    match files::load(directory, context.memory(), context, accepts) {
+        Ok(restored) => {
+            if let Some((_, archive)) = restored.archive {
+                let mut store = InputDocumentStore::for_reference(
+                    directory.to_path_buf(),
+                    archive.fingerprint(),
+                )?;
+                store.generation_floor = first.generation;
+                return Ok(Some(store));
             }
         }
+        Err(cause) if cause.interrupted() => return Err(cause),
+        Err(cause) => tracing::warn!(operation = "workspace_input_restore", cause = %cause,
+            "Unable to inspect input autosaves; trying the linked checkpoint generation"),
     }
-    Ok(Some(store))
+    if linked_bindings.is_none() {
+        return Err(StoreError::Unverified);
+    }
+    linked.generation_floor = first.generation;
+    Ok(Some(linked))
 }
+
 impl WorkspaceInputs {
     /// Add only independently matched native references, then retain their exact archive in
     /// the existing codec under its content fingerprint. No graph nodes or edges are inspected.

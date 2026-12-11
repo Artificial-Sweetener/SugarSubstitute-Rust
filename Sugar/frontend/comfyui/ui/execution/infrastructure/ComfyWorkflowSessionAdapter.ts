@@ -16,7 +16,7 @@
 /** Translate public workflow-store objects into explicit in-memory session bindings. */
 
 import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription.js';
-import { comfyTrackedGraph } from '../../core/ComfyTrackedDocument.js';
+import { comfyTrackedGraph, storedComfyWorkflowDocument } from '../../core/ComfyTrackedDocument.js';
 import {
   comfyWorkflowTracker,
   hasComfyWorkflowTracker,
@@ -48,7 +48,6 @@ export class ComfyWorkflowSessionAdapter {
   readonly #identities = new WeakMap<object, WorkflowSessionId>();
   readonly #open = new Map<WorkflowSessionId, UnknownRecord>();
   readonly #loads = new Map<number, PendingLoad>();
-  readonly #contents = new WeakMap<object, { content: string; state: unknown }>();
   #unsubscribe: (() => void) | null = null;
   #active = false;
   #lastLoadSequence = 0;
@@ -92,6 +91,12 @@ export class ComfyWorkflowSessionAdapter {
         this.#workflow,
         () => new TypeError('Comfy open workflows are malformed.'),
       );
+      // Comfy detaches and reattaches a workflow inside rename and save transactions.
+      if (
+        this.#workflow.isBusy === true &&
+        [...this.#open.values()].some((workflow) => !workflows.includes(workflow))
+      )
+        return true;
       const bindings: WorkflowSessionBinding[] = [];
       const nextOpen = new Map<WorkflowSessionId, UnknownRecord>();
       let selected: WorkflowSessionId | null = null;
@@ -166,9 +171,7 @@ export class ComfyWorkflowSessionAdapter {
 
   /** Read the same named workflow's serialized topology for validating restoration source membership. */
   readStoredWorkflow(sessionId: WorkflowSessionId): unknown {
-    const workflow = this.#open.get(sessionId);
-    const tracker = checkedWorkflowTracker(workflow);
-    return tracker == null ? undefined : comfyTrackedGraph(tracker);
+    return storedComfyWorkflowDocument(this.#open.get(sessionId)) ?? undefined;
   }
 
   /** Expose one explicitly bound workflow only to the adjacent supported-host document adapter. */
@@ -223,7 +226,7 @@ export class ComfyWorkflowSessionAdapter {
     const owner = this.#graphOwner();
     return this.#opened().flatMap((workflow) => {
       if (owner && sameWorkflow(workflow, owner)) return [];
-      const state = this.#storedState(workflow);
+      const state = storedComfyWorkflowDocument(workflow);
       return state === undefined ? [] : [state];
     });
   }
@@ -263,27 +266,6 @@ export class ComfyWorkflowSessionAdapter {
   #opened(): UnknownRecord[] {
     const workflows = rawComfyOpenWorkflows(this.#workflow);
     return Array.isArray(workflows) ? workflows.filter(isRecord) : [];
-  }
-
-  /** A loaded workflow's tracked state, or an unloaded workflow's parsed serialized content. */
-  #storedState(workflow: UnknownRecord): unknown {
-    if (hasComfyWorkflowTracker(workflow)) return comfyTrackedGraph(comfyWorkflowTracker(workflow));
-    const content = workflow.content;
-    if (typeof content !== 'string') return undefined;
-    const cached = this.#contents.get(workflow);
-    if (cached?.content === content) return cached.state;
-    let state: unknown;
-    try {
-      state = JSON.parse(content) as unknown;
-    } catch (error: unknown) {
-      this.options.logger.error('SugarCubes could not read an unloaded workflow.', {
-        path: text(workflow.path),
-        error,
-      });
-      state = undefined;
-    }
-    this.#contents.set(workflow, { content, state });
-    return state;
   }
 
   /** Stop this adapter's subscription while leaving session/resource teardown to their owners. */

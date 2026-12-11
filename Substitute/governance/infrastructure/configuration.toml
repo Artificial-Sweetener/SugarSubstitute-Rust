@@ -77,6 +77,20 @@ capabilities = ["environment"]
 rationale = "Reads only USERPROFILE, once per process, so report and log text can replace the person's profile folder with <user-home>. It selects no setting and overrides no configuration."
 
 [[records]]
+path = "crates/sugarsubstitute/src/input_documents/tests/storage/legacy.rs"
+owner = "sugarsubstitute"
+source_sha256 = "sha256:81206edddb8d45f429f0c81d4bc56c6fa20ff46f9543dd1a3721e58e134162d3"
+capabilities = ["environment"]
+rationale = "Reads the qualification child's isolated output directory when the interruption test is invoked by the external Windows process runner."
+
+[[records]]
+path = "crates/sugarsubstitute/src/input_documents/tests/storage/legacy/crash_probe.rs"
+owner = "sugarsubstitute"
+source_sha256 = "sha256:77a042210209888c9955bd54eff96a49cd04c28b6feff2fff324644c260f4db1"
+capabilities = ["environment"]
+rationale = "Reads the external runner's test-only write or restart action. The probe publishes through the actual storage owners."
+
+[[records]]
 path = "crates/sugarsubstitute-crash/build.rs"
 owner = "sugarsubstitute-crash"
 source_sha256 = "sha256:cb874c07e5888e7b91bd63917522232067ed5f3670b2c9b3322860bc53ad83f7"
@@ -309,7 +323,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute/src/lib.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:d895fbdf10cced40ff2fe0d50ce6b3cbe00238feffe8f3985b5ae5010a11c4e3"
+source_sha256 = "sha256:82632900610a9f0c67945b5da820b0b2a70289210b0893c24b0c2432f7fa685f"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 

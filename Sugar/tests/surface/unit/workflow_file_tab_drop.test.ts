@@ -34,10 +34,17 @@ function fixture() {
 }
 
 /** Dispatch one drag event that carries files, as a browser reports a drag from the desktop. */
-function drag(type: string, y: number, init: { files?: boolean; related?: Element | null } = {}) {
+function drag(
+  type: string,
+  y: number,
+  init: { files?: boolean; related?: Element | null; file?: string } = {},
+) {
   const event = new MouseEvent(type, { bubbles: true, clientX: 200, clientY: y });
   Object.defineProperty(event, 'dataTransfer', {
-    value: { types: init.files === false ? ['text/plain'] : ['Files'] },
+    value: {
+      types: init.files === false ? ['text/plain'] : ['Files'],
+      files: init.file ? [new File([], init.file)] : [],
+    },
   });
   Object.defineProperty(event, 'relatedTarget', { value: init.related ?? null });
   document.body.dispatchEvent(event);
@@ -81,6 +88,15 @@ test('dropping on the tab bar asks for the opened workflow to take that place', 
   drag('drop', 10);
   expect(f.tabBar.preview).toHaveBeenLastCalledWith(null, 0);
   expect(f.placeNextOpened.mock.calls).toEqual([[1]]);
+  f.drop.dispose();
+});
+
+test('a browser without drag filenames still places a dropped script at the actual tab position', () => {
+  const f = fixture();
+  drag('dragover', 10);
+  expect(f.tabBar.preview).not.toHaveBeenCalled();
+  drag('drop', 10, { file: 'Workflow.sugar' });
+  expect(f.placeNextOpened).toHaveBeenCalledWith(1);
   f.drop.dispose();
 });
 

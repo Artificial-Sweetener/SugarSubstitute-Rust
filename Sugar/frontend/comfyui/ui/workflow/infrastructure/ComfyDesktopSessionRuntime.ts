@@ -333,13 +333,16 @@ export class ComfyDesktopSessionRuntime implements DesktopSessionRuntime {
         'stale',
         'Explicit workflow intent superseded startup restoration.',
       );
-    return this.#materialization.materialize(checkpoint, cancellation);
+    const bindings = await this.#materialization.materialize(checkpoint, cancellation);
+    this.#capture.restore(checkpoint);
+    return bindings;
   }
 
   /** Advance only after the host confirms durable activation; page-local capture never grants durability. */
   acknowledged(id: string, revision: number): void {
     if (!this.#acknowledged || revision > this.#acknowledged.revision) {
       this.#acknowledged = { id, revision };
+      this.#capture.acknowledge(id, revision);
       this.#intent.acknowledged();
     }
   }
@@ -406,7 +409,7 @@ export class ComfyDesktopSessionRuntime implements DesktopSessionRuntime {
             }
           : null,
     });
-    this.bindings.changed();
+    this.#refresh(false);
   }
 
   /** Advance semantic observation revisions from authoritative snapshots, never from preview transport frames. */
@@ -426,7 +429,6 @@ export class ComfyDesktopSessionRuntime implements DesktopSessionRuntime {
       for (const id of this.#input.keys())
         if (!bindings.some((binding) => binding.entryId === id)) this.#input.delete(id);
       if (!this.#readiness.read().committed || snapshot.loading) return;
-      if (this.#reading.pending()) return;
       const observe = (
         session: WorkflowSessionId,
         owner: 'graph' | 'source' | 'navigation',
@@ -437,17 +439,23 @@ export class ComfyDesktopSessionRuntime implements DesktopSessionRuntime {
       };
       for (const context of snapshot.open) {
         if (graphs) {
-          const document: SessionDocument = this.#documents.capture(
-            context,
-            this.bindings.binding(context.sessionId).graphRevision,
-          );
-          const { graphRevision: _revision, view: _view, ...authored } = document;
-          this.#graphViews.set(context.sessionId, document.view);
-          observe(context.sessionId, 'graph', JSON.stringify(authored));
-          this.#identities.sources(
-            this.bindings.binding(context.sessionId),
-            decodeComfyWorkflowSources(JSON.parse(document.graphJson) as unknown),
-          );
+          try {
+            const document: SessionDocument = this.#documents.capture(
+              context,
+              this.bindings.binding(context.sessionId).graphRevision,
+            );
+            const { graphRevision: _revision, view: _view, ...authored } = document;
+            this.#graphViews.set(context.sessionId, document.view);
+            observe(context.sessionId, 'graph', JSON.stringify(authored));
+            this.#identities.sources(
+              this.bindings.binding(context.sessionId),
+              decodeComfyWorkflowSources(JSON.parse(document.graphJson) as unknown),
+            );
+          } catch (error: unknown) {
+            // Leave any previously observed revisions in place for durable entry fallback.
+            if (!(error instanceof DesktopSessionRefusal && error.code === 'not-committed'))
+              this.options.report(error, 'protocol');
+          }
         }
         const result = this.options.execution.results.read(context.sessionId);
         if (result)

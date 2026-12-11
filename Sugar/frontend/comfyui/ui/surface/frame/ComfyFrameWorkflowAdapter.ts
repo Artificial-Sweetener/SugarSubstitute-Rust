@@ -20,8 +20,8 @@ import {
   rawComfyCommandExecutor,
 } from '../../core/ComfyCommandService.js';
 import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription.js';
-import { comfyTrackedGraph } from '../../core/ComfyTrackedDocument.js';
-import { checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
+import { openSerializedComfyWorkflow } from '../../core/ComfyWorkflowOpening.js';
+import { storedComfyWorkflowDocument } from '../../core/ComfyTrackedDocument.js';
 import { checkedComfyDocumentRoot } from '../../core/ComfyApplicationGraph.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import {
@@ -158,11 +158,8 @@ export class ComfyFrameWorkflowAdapter {
 
   /** Open a closed workflow again in a new tab through Comfy's own graph loading. */
   async reopen(record: ClosedWorkflow): Promise<void> {
-    const load = this.#app.loadGraphData;
-    if (typeof load !== 'function') throw new Error('Comfy workflow loading is unavailable.');
     const graph: unknown = JSON.parse(record.graphJson);
-    // A title makes Comfy open the graph as a new unsaved workflow beside the open ones.
-    await load.call(this.#app, graph, true, true, record.title);
+    await openSerializedComfyWorkflow(this.#app, graph, record.title);
   }
 
   /** Project the retained native tab's complete action model without changing the active workflow. */
@@ -236,15 +233,7 @@ export class ComfyFrameWorkflowAdapter {
       const root = checkedComfyDocumentRoot(this.#app);
       if (isRecord(root) && typeof root.serialize === 'function') return root.serialize();
     }
-    const tracker = checkedWorkflowTracker(workflow);
-    if (tracker && isRecord(comfyTrackedGraph(tracker))) return comfyTrackedGraph(tracker);
-    if (typeof workflow.content !== 'string') return null;
-    try {
-      return JSON.parse(workflow.content) as unknown;
-    } catch {
-      // Content Comfy itself could not parse has no document to reopen.
-      return null;
-    }
+    return storedComfyWorkflowDocument(workflow);
   }
 
   /** Narrow the dynamic host collection before exposing any workflow facts. */

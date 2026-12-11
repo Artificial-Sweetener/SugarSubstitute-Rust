@@ -99,7 +99,7 @@ function fixture() {
   row.append(native);
   outer.append(row);
   document.body.append(outer);
-  const ids = ['first', 'second', 'unread'].map(workflowSessionId);
+  const ids = ['first', 'second', 'unread', 'reopened'].map(workflowSessionId);
   const sessions = new WorkflowSessionStore();
   const firstGraph = {
     nodes: [{ id: 1, type: 'First <node>' }],
@@ -135,7 +135,15 @@ function fixture() {
     $subscribe: () => () => undefined,
   };
   const title = (workflow: object): string =>
-    workflow === first ? 'First' : workflow === second ? 'Second' : 'Unread';
+    workflow === first
+      ? 'First'
+      : workflow === second
+        ? 'Second'
+        : workflow === unread
+          ? 'Unread'
+          : (workflow as { filename: string }).filename;
+  const sessionId = (workflow: object) =>
+    ids[workflow === first ? 0 : workflow === second ? 1 : workflow === unread ? 2 : 3]!;
   /** Mirror Comfy's native tabs, which the frame drives for activation and closing. */
   const paint = (): void => {
     native.replaceChildren(
@@ -160,15 +168,26 @@ function fixture() {
     paint();
     sessions.synchronize(
       store.openWorkflows.map((workflow) => ({
-        sessionId: ids[workflow === first ? 0 : workflow === second ? 1 : 2]!,
+        sessionId: sessionId(workflow),
         title: title(workflow),
         path: (workflow as { path: string }).path,
       })),
-      ids[1]!,
+      sessionId(store.activeWorkflow),
     );
   };
   let closes = true;
-  const loadGraphData = jest.fn(async () => undefined);
+  const loadGraphData = jest.fn(
+    async (graph: unknown, _clean: boolean, _view: boolean, name: string) => {
+      const tab = {
+        path: `workflows/${name}.json`,
+        filename: name,
+        changeTracker: { activeState: graph },
+      };
+      store.openWorkflows.push(tab);
+      store.activeWorkflow = tab;
+      synchronize();
+    },
+  );
   const app = {
     graph: { serialize: () => ({ nodes: [{ id: 2, type: 'Second' }] }) },
     loadGraphData,

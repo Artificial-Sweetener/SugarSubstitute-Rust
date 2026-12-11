@@ -14,8 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Offer everything the generation queue and its jobs can do, as menus. */
+import { openSerializedComfyWorkflow } from '../../../core/ComfyWorkflowOpening.js';
 import { SystemClipboard } from '../../../core/SystemClipboard.js';
-import { isRecord } from '../../../types/common.js';
 import { jobTabTitle } from './GenerationQueueTabDrop.js';
 import { hasFailedJobs, pendingJobCount, } from './GenerationQueueRows.js';
 /**
@@ -180,11 +180,9 @@ export class GenerationQueueMenus {
     /** Open a finished job's workflow as a new tab beside the open ones. */
     async openWorkflow(job) {
         const workflow = await this.host.actions.workflow(job.id);
-        const load = isRecord(this.host.app) ? this.host.app.loadGraphData : null;
-        if (!workflow || typeof load !== 'function')
+        if (!workflow)
             throw new Error('ComfyUI kept no workflow for this job.');
-        // A title makes ComfyUI open the graph as a new unsaved workflow beside the open ones.
-        await Reflect.apply(load, this.host.app, [workflow, true, true, jobTabTitle(job)]);
+        await openSerializedComfyWorkflow(this.host.app, workflow, jobTabTitle(job));
     }
     async #exportWorkflow(job) {
         const workflow = await this.host.actions.workflow(job.id);

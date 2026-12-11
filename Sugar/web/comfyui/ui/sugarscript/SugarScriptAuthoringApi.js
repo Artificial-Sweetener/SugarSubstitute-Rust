@@ -27,22 +27,28 @@ export class SugarScriptAuthoringApi {
     /**
      * Compile bounded source without mutating or queueing a workflow.
      *
-     * The reply also carries the compiled workflow, whose metadata records the script's editor
-     * state, and names each whole number this page cannot hold, with its digits.
+     * The reply carries the script's editor state and exact whole numbers beside the plan.
      */
     async compile(source) {
         const result = await this.#api.fetchJson('/sugarcubes/v2/sugarscript/compile', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ source }),
+            body: JSON.stringify({ source, projection: 'plan' }),
         });
         if (result.response.status !== 200 && result.response.status !== 422) {
             throw new Error(readBackendError(result.data, result.response.status));
         }
-        const workflow = 'workflow' in result.data ? result.data.workflow : null;
+        const metadata = 'workflow_metadata' in result.data ? result.data.workflow_metadata : null;
+        const authoring = readSugarScriptAuthoringResponse(result.data);
+        if (authoring.plan && (!isRecord(metadata) || !isRecord(metadata.extra)))
+            throw new TypeError('SugarScript plan has no workflow metadata.');
+        const unsaved = isRecord(metadata) ? metadata.unsaved_output_instance_ids : null;
         return {
-            ...readSugarScriptAuthoringResponse(result.data),
-            workflow: isRecord(workflow) ? workflow : null,
+            ...authoring,
+            workflowMetadata: isRecord(metadata) ? { extra: metadata.extra } : null,
+            unsavedOutputs: Array.isArray(unsaved)
+                ? unsaved.filter((id) => typeof id === 'string')
+                : [],
             exactIntegers: readExactIntegerFields('exact_integers' in result.data ? result.data.exact_integers : undefined),
         };
     }

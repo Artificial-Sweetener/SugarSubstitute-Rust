@@ -80,6 +80,7 @@ enum Active {
 }
 pub(super) struct WorkspaceWork {
     user: PathBuf,
+    installation: Option<PathBuf>,
     spec: ScopeSpec,
     jobs: JobSequence,
     client: Option<ExecutionClient>,
@@ -124,9 +125,15 @@ pub(super) struct WorkspaceWork {
     record: Option<OwnedJob<(), StoreError>>,
 }
 impl WorkspaceWork {
-    pub(super) fn new(user: PathBuf, spec: ScopeSpec, jobs: JobSequence) -> Self {
+    pub(super) fn new(
+        user: PathBuf,
+        installation: Option<PathBuf>,
+        spec: ScopeSpec,
+        jobs: JobSequence,
+    ) -> Self {
         Self {
             user,
+            installation,
             spec,
             jobs,
             client: None,
@@ -246,7 +253,7 @@ impl WorkspaceWork {
                     Err(cause) => {
                         tracing::warn!(operation="workspace_input_restore",cause=%cause,"Native archive association unavailable; original workspace protected");
                         restored.protected = true;
-                        crate::input_documents::InputRestorePlan::Current
+                        crate::input_documents::InputRestorePlan::Rebuild
                     }
                 },
                 None if restored.protected => crate::input_documents::InputRestorePlan::Current,

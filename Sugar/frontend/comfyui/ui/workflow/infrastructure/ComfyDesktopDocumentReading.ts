@@ -45,11 +45,6 @@ export class ComfyDesktopDocumentReading {
     void this.#drain();
   }
 
-  /** Whether any open document is still waiting for Comfy to read it. */
-  pending(): boolean {
-    return this.options.documents.unread().length > 0;
-  }
-
   /** Retire the pass; a read already in flight finishes inside Comfy but nothing observes it. */
   dispose(): void {
     this.#disposed = true;
@@ -63,6 +58,16 @@ export class ComfyDesktopDocumentReading {
         try {
           await this.options.documents.read(next);
         } catch (cause: unknown) {
+          if (
+            this.#disposed ||
+            !this.options.documents
+              .unread()
+              .some(
+                (context) =>
+                  context.sessionId === next.sessionId && context.generation === next.generation,
+              )
+          )
+            continue;
           this.#failed.set(next.sessionId, next.generation);
           this.options.report(
             new Error(`Workflow "${next.path}" could not be read for the desktop session.`, {

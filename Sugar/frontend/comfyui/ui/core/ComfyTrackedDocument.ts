@@ -14,7 +14,57 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read and update the graph documents held by Comfy's workflow change tracker. */
-import type { UnknownRecord } from '../types/common.js';
+import { isRecord, type UnknownRecord } from '../types/common.js';
+import { checkedWorkflowTracker } from './ComfyTrackedWorkflow.js';
+
+const serializedDocuments = new WeakMap<object, { text: string; graph: UnknownRecord | null }>();
+
+/** A stored Comfy graph is a record. Missing or unreadable content awaits the host document. */
+export function parseComfyWorkflowDocument(text: unknown): UnknownRecord | null {
+  if (typeof text !== 'string') return null;
+  try {
+    const graph: unknown = JSON.parse(text);
+    return isRecord(graph) && !Array.isArray(graph) ? graph : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The inactive document comes from its tracker, or the content Comfy loaded for that tab. */
+export function storedComfyWorkflowDocument(workflow: unknown): UnknownRecord | null {
+  if (!isRecord(workflow)) return null;
+  const tracker = checkedWorkflowTracker(workflow);
+  const graph = tracker ? comfyTrackedGraph(tracker) : null;
+  if (isRecord(graph) && !Array.isArray(graph)) return graph;
+  const text = workflow.content;
+  if (typeof text !== 'string') return null;
+  const cached = serializedDocuments.get(workflow);
+  if (cached?.text === text) return cached.graph;
+  const content = parseComfyWorkflowDocument(text);
+  serializedDocuments.set(workflow, { text, graph: content });
+  return content;
+}
+
+/** The saved baseline is the tracker's original graph, with Comfy's file bytes as fallback. */
+export function savedComfyWorkflowBaseline(workflow: UnknownRecord): UnknownRecord | null {
+  const baseline = comfyTrackedBaseline(checkedWorkflowTracker(workflow));
+  return isRecord(baseline) && !Array.isArray(baseline)
+    ? baseline
+    : parseComfyWorkflowDocument(workflow.originalContent);
+}
+
+/** Restore the original baseline after Comfy configures a graph and takes it as its own baseline. */
+export function restoreComfyWorkflowBaseline(
+  workflow: UnknownRecord,
+  graph: UnknownRecord,
+  dirty: boolean,
+): boolean {
+  const tracker = checkedWorkflowTracker(workflow);
+  if (!tracker) return false;
+  setComfyTrackedBaseline(tracker, graph);
+  workflow.isModified = dirty;
+  return true;
+}
 
 interface TrackedDocument extends UnknownRecord {
   activeState?: unknown;

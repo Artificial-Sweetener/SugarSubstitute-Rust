@@ -6,6 +6,26 @@
     "backend": "00000000-0000-4000-8000-000000000004"
   },
   "origin": "http://127.0.0.1:8188",
+  "checkpointVersions": [
+    {
+      "label": "no recorded masonry scroll uses version 1",
+      "entry": 0,
+      "scroll": null,
+      "nativeVersion": 1
+    },
+    {
+      "label": "a named Cube and offset use version 2",
+      "entry": 0,
+      "scroll": { "cube": "12", "offset": 319 },
+      "nativeVersion": 2
+    },
+    {
+      "label": "an origin scroll without a Cube still uses version 2",
+      "entry": 1,
+      "scroll": { "cube": null, "offset": 0 },
+      "nativeVersion": 2
+    }
+  ],
   "currentFence": {
     "webview": "00000000-0000-4000-8000-000000000046",
     "revision": 9,

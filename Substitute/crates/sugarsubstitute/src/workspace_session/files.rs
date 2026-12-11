@@ -2,21 +2,17 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Preserve originals and publish complete bounded checkpoints through checked artifact I/O.
 use super::*;
+use crate::saved_generation::{Generation, GenerationFiles, MAX_ORIGINAL_BYTES, Original};
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use sugarsubstitute_contracts::{
     desktop_session::{decode_checkpoint, encode_checkpoint, reads_checkpoint_version},
     execution::{JobContext, MemoryClaim},
 };
-use sugarsubstitute_supervision::{
-    ArtifactError, ArtifactPublication, with_artifact_input, write_artifact,
-};
-const SCRATCH: usize = 64 * 1024;
-const MAX_ORIGINAL_BYTES: u64 = 4 * 1024 * 1024 * 1024;
+use sugarsubstitute_supervision::{ArtifactError, with_artifact_input};
 struct Candidate {
-    bytes: Vec<u8>,
+    original: Original,
     _claim: MemoryClaim,
-    digest: String,
     decoded: Result<SessionCheckpoint, SessionError>,
     protected: bool,
 }
@@ -51,7 +47,7 @@ pub(super) fn load(
             }
             Err(_) => result.rejected.push(RejectedCheckpoint {
                 file,
-                digest: candidate.digest,
+                digest: hex(&candidate.original.digest),
                 protected: candidate.protected,
             }),
         }
@@ -92,54 +88,31 @@ pub(super) fn save(
             return Err(SessionError::Stale.into());
         }
     }
-    let mut receipt = SaveReceipt {
+    let evidence_path = |kind: &str, digest: [u8; 32]| {
+        store.directory.join(format!("workspace.{kind}-{}.json", hex(&digest)))
+    };
+    let files =
+        GenerationFiles { current: &current, previous: &previous, evidence: &evidence_path };
+    // Keep a failed restore independently of ordinary rotation.
+    let set_aside = if set_aside && let Some(candidate) = &old {
+        Some(files.preserve(&current, candidate.original, "unrestored", context)?)
+    } else {
+        None
+    };
+    let rotation = files.publish(
+        old.as_ref().map(Candidate::generation),
+        backup.as_ref().map(Candidate::generation),
+        &bytes,
+        context,
+    )?;
+    let receipt = SaveReceipt {
         checkpoint_id: checkpoint.id.clone(),
         revision: checkpoint.revision,
         bytes: bytes.len() as u64,
-        kept_previous: false,
-        evidence: vec![],
-        set_aside: None,
+        kept_previous: rotation.kept_previous,
+        evidence: rotation.evidence,
+        set_aside,
     };
-    // A checkpoint a failed restore left unrestored is kept under its own name before the
-    // ordinary rotation can replace it.
-    if set_aside && let Some(candidate) = &old {
-        receipt.set_aside =
-            Some(preserve(&store.directory, &current, candidate, "unrestored", context)?);
-    }
-    if let Some(candidate) = &backup
-        && candidate.decoded.is_err()
-    {
-        receipt.evidence.push(preserve(
-            &store.directory,
-            &previous,
-            candidate,
-            "rejected",
-            context,
-        )?);
-    }
-    if let Some(candidate) = &old {
-        if candidate.decoded.is_ok() {
-            copy(&current, &previous, candidate, ArtifactPublication::ReplaceSelected, context)?;
-            receipt.kept_previous = true;
-        } else {
-            receipt.evidence.push(preserve(
-                &store.directory,
-                &current,
-                candidate,
-                "rejected",
-                context,
-            )?);
-        }
-    }
-    write_artifact(
-        &current,
-        true,
-        ArtifactPublication::ReplaceSelected,
-        bytes.len().max(1),
-        context,
-        |output| output.write_all(&bytes),
-    )
-    .map_err(artifact)?;
     tracing::info!(operation="workspace_checkpoint_saved", checkpoint=%checkpoint.id,
         revision=checkpoint.revision, bytes=receipt.bytes, "Workspace checkpoint durably published");
     Ok(receipt)
@@ -157,7 +130,7 @@ fn read(
         let mut bytes = Vec::new();
         bytes.try_reserve_exact(input.len() as usize).map_err(io::Error::other)?;
         input.read_to_end(&mut bytes)?;
-        let digest = hex(&Sha256::digest(&bytes));
+        let original = Original { length: input.len(), digest: Sha256::digest(&bytes).into() };
         let version = serde_json::from_slice::<serde_json::Value>(&bytes)
             .ok()
             .and_then(|value| value.get("version").and_then(serde_json::Value::as_u64));
@@ -167,7 +140,7 @@ fn read(
         if protected {
             decoded = Err(SessionError::Stale);
         }
-        Ok::<_, StoreError>(Candidate { bytes, _claim: claim, digest, decoded, protected })
+        Ok::<_, StoreError>(Candidate { original, _claim: claim, decoded, protected })
     });
     match result {
         Ok(candidate) => Ok(Some(candidate)),
@@ -175,69 +148,64 @@ fn read(
         Err(cause) => Err(artifact(cause)),
     }
 }
-/// Copy `source` to `workspace.<kind>-<digest>.json`, once: an existing copy must hold the same
-/// bytes.
-fn preserve(
-    directory: &Path,
-    source: &Path,
-    candidate: &Candidate,
-    kind: &str,
-    context: &JobContext,
-) -> Result<PathBuf, StoreError> {
-    let path = directory.join(format!("workspace.{kind}-{}.json", candidate.digest));
-    match with_artifact_input(&path, MAX_ORIGINAL_BYTES, context, |input| digest(input, context)) {
-        Ok(existing) if existing == candidate.digest => return Ok(path),
-        Ok(_) => return Err(StoreError::Changed),
-        Err(ArtifactError::Storage(cause)) if cause.kind() == io::ErrorKind::NotFound => {}
-        Err(cause) => return Err(artifact(cause)),
-    }
-    copy(source, &path, candidate, ArtifactPublication::CreateOnly, context)?;
-    Ok(path)
-}
-fn copy(
-    source: &Path,
-    target: &Path,
-    candidate: &Candidate,
-    publication: ArtifactPublication,
-    context: &JobContext,
-) -> Result<(), StoreError> {
-    with_artifact_input(source, MAX_ORIGINAL_BYTES, context, |input| {
-        if input.len() != candidate.bytes.len() as u64 {
-            return Err(StoreError::Changed);
+impl Candidate {
+    /// Classify the captured bytes after the caller has checked version and scope protection.
+    fn generation(&self) -> Generation {
+        if self.decoded.is_ok() {
+            Generation::Valid(self.original)
+        } else {
+            Generation::Rejected(self.original)
         }
-        write_artifact(target, true, publication, candidate.bytes.len().max(1), context, |output| {
-            let _scratch = context.memory().claim(SCRATCH as u64).map_err(io::Error::other)?;
-            let mut buffer = vec![0; SCRATCH];
-            let mut hash = Sha256::new();
-            loop {
-                let count = input.read(&mut buffer)?;
-                if count == 0 {
-                    break;
-                }
-                hash.update(&buffer[..count]);
-                output.write_all(&buffer[..count])?;
-            }
-            if hex(&hash.finalize()) != candidate.digest {
-                return Err(StoreError::Changed);
-            }
-            Ok::<_, StoreError>(())
-        })
-        .map_err(artifact)
-    })
-    .map_err(artifact)
+    }
 }
-fn digest(input: &mut dyn Read, context: &JobContext) -> Result<String, StoreError> {
-    let _scratch = context.memory().claim(SCRATCH as u64).map_err(io::Error::other)?;
-    let mut buffer = vec![0; SCRATCH];
-    let mut hash = Sha256::new();
+
+/// Collect pins from all potential restore points, including set-aside and rejected originals.
+/// A record whose scope, encoding or references cannot be proven protects the entire store.
+#[cfg(all(windows, any(feature = "native-composition", test)))]
+pub(super) fn input_generation_references(
+    store: &WorkspaceStore,
+    context: &JobContext,
+) -> Result<Option<std::collections::BTreeSet<String>>, StoreError> {
+    let mut records = sugarsubstitute_supervision::RecordDirectory::open(
+        &store.directory,
+        false,
+        false,
+        context,
+    )?;
+    let mut restart = true;
+    let mut current = false;
+    let mut retained = std::collections::BTreeSet::new();
     loop {
-        let count = input.read(&mut buffer)?;
-        if count == 0 {
-            return Ok(hex(&hash.finalize()));
+        let page = records.page(restart, context)?;
+        restart = false;
+        if page.is_empty() {
+            return Ok(current.then_some(retained));
         }
-        hash.update(&buffer[..count]);
+        for entry in page {
+            let name = entry.name.as_str();
+            if name != CURRENT_CHECKPOINT
+                && name != PREVIOUS_CHECKPOINT
+                && !["workspace.rejected-", "workspace.unrestored-"]
+                    .iter()
+                    .any(|prefix| name.starts_with(prefix) && name.ends_with(".json"))
+            {
+                continue;
+            }
+            let Some(candidate) = read(&store.directory.join(name), &store.scope, context)? else {
+                return Ok(None);
+            };
+            let Ok(checkpoint) = candidate.decoded else { return Ok(None) };
+            current |= name == CURRENT_CHECKPOINT;
+            retained.extend(
+                checkpoint
+                    .entries
+                    .into_iter()
+                    .filter_map(|entry| entry.input.map(|value| value.signature)),
+            );
+        }
     }
 }
+
 pub(super) fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }

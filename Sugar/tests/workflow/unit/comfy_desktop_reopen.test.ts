@@ -138,10 +138,107 @@ test('the shown tab is opened as Comfy opens a tab: its document read first, the
     sessions: {} as never,
     adapter: {} as never,
   });
-  const document = entry('c', 'saved', saved.path).document;
+  const document = entry('c', 'saved', saved.path);
   expect(await documents.activate(document)).toBe(true);
   expect(calls).toEqual(['load', 'loadGraphData']);
   // The tab already shown is left alone.
   expect(await documents.activate(document)).toBe(false);
   expect(calls).toEqual(['load', 'loadGraphData']);
+});
+
+test('restores five distinct occurrences with duplicate labels and a missing saved file', () => {
+  const saved = entry('saved', 'Kept', 'workflows/Kept.json');
+  const missing = entry('missing', 'Deleted', 'workflows/Deleted.json');
+  const first = entry('first', 'Duplicate', null);
+  const second = entry('second', 'Duplicate', null);
+  const third = entry('third', 'Duplicate', null);
+  const stableGraph = (id: string): string =>
+    JSON.stringify({
+      nodes: [],
+      extra: {
+        sugarcubes_input_canvas: {
+          version: 1,
+          id: 'workflow-' + id,
+          route: 'input',
+          surface: null,
+          mask: null,
+        },
+      },
+    });
+  const entries = [
+    { ...first, document: { ...first.document, graphJson: stableGraph('first') } },
+    saved,
+    missing,
+    { ...second, document: { ...second.document, graphJson: stableGraph('second') } },
+    { ...third, document: { ...third.document, graphJson: stableGraph('third') } },
+  ];
+  const initial = [
+    {
+      filename: 'Duplicate',
+      isTemporary: true,
+      path: 'workflows/Duplicate (2).json',
+      content: stableGraph('second'),
+    },
+    {
+      filename: 'Kept',
+      isTemporary: false,
+      path: saved.document.path!,
+      content: saved.document.graphJson,
+    },
+    {
+      filename: 'Duplicate',
+      isTemporary: true,
+      path: 'workflows/Duplicate.json',
+      content: stableGraph('first'),
+    },
+  ];
+  const known = new Map(initial.map((item) => [item.path, item]));
+  const store = {
+    openWorkflows: [...initial],
+    getWorkflowByPath: (path: string) => known.get(path),
+    createTemporary(filename: string, graph: unknown) {
+      const path = 'workflows/recovered/' + filename;
+      const created = { filename, isTemporary: true, path, content: JSON.stringify(graph) };
+      known.set(path, created);
+      return created;
+    },
+    openWorkflowsInBackground({ left }: { left: string[] }) {
+      // Pinia supplies a different view of the same newly allocated workflow.
+      this.openWorkflows = left.flatMap((path) => {
+        const item = known.get(path);
+        return item ? [new Proxy(item, {})] : [];
+      });
+    },
+    reorderWorkflows(from: number, to: number) {
+      const [moved] = this.openWorkflows.splice(from, 1);
+      if (moved) this.openWorkflows.splice(to, 0, moved);
+    },
+  };
+  const documents = new ComfyDesktopDocuments({
+    app: { extensionManager: { workflow: store } },
+    sessions: {
+      read: () => ({
+        open: store.openWorkflows.map((item) => ({
+          sessionId: item.path,
+          title: item.filename,
+          path: item.path,
+          generation: 0,
+        })),
+      }),
+    } as never,
+    adapter: {
+      refresh: () => true,
+      identifyHostWorkflow: (workflow: { path: string }) => workflow.path,
+    } as never,
+  });
+  const existing = documents.match(entries, () => true);
+  expect([...existing.keys()]).toEqual(['first', 'saved', 'second']);
+  expect(documents.reopen(entries, new Set(['missing', 'third']))).toBe(true);
+  const matched = documents.match(entries, () => true);
+  expect([...matched.keys()]).toEqual(entries.map((item) => item.id));
+  expect(new Set([...matched.values()].map((context) => context.sessionId)).size).toBe(5);
+  documents.arrange(entries);
+  expect(store.openWorkflows.map((item) => item.path)).toEqual(
+    [...matched.values()].map((context) => context.path),
+  );
 });

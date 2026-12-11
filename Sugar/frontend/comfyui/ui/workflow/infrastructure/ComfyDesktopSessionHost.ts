@@ -117,6 +117,7 @@ export class ComfyDesktopSessionHost {
         hostTakesScroll: this.options.hostTakesScroll,
       });
       this.#client.install();
+      this.options.presentation.useDesktopCheckpoint(true);
     } catch (error: unknown) {
       this.dispose();
       throw error;
@@ -129,5 +130,6 @@ export class ComfyDesktopSessionHost {
     this.#client = null;
     this.#runtime?.dispose();
     this.#runtime = null;
+    this.options.presentation.useDesktopCheckpoint(false);
   }
 }

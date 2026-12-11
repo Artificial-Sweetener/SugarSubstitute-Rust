@@ -14,13 +14,19 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify project storage and the Comfy readiness response consumed by the editor companion. */
-import { LINKED_IMAGES_WORKFLOW, command, loadWorkflow } from '../support/NativeWorkflow.js';
+import {
+  LINKED_IMAGES_WORKFLOW,
+  command,
+  loadWorkflow,
+  setting,
+} from '../support/NativeWorkflow.js';
 import { test, expect } from '../support/LiveComfy.js';
 import type { ComfyProjectFiles } from '../../../frontend/comfyui/ui/projects/infrastructure/ComfyProjects.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { createConnection } from 'node:net';
 import { runCompanionReadinessTests } from '../../../scripts/compatibility/gimp-readiness.js';
 import { randomUUID } from 'node:crypto';
+import { crc32 } from 'node:zlib';
 import { readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import type { ComfyWildcardFiles } from '../../../frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.js';
@@ -173,77 +179,176 @@ test('the projects folder returned to the desktop contains the file saved by the
   }
 });
 
-test('opening a SugarCubes project selects its native tab and discarding it removes only that tab', async ({
-  loaded: page,
-}) => {
-  await loadWorkflow(page);
-  const title = 'compat-project-' + randomUUID();
-  const result = await page.evaluate(async (name) => {
-    const { app } = await import('/scripts/app.js');
-    const modulePath = '/extensions/SugarCubes/comfyui/ui/projects/infrastructure/ComfyProjects.js';
-    const {
-      ComfyProjectWorkflows,
-    }: typeof import('../../../frontend/comfyui/ui/projects/infrastructure/ComfyProjects.js') =
-      await import(modulePath);
-    const host = app as typeof app & {
-      extensionManager: {
-        command: { execute(id: string): Promise<void> };
-        workflow: { activeWorkflow: unknown };
-      };
-    };
-    const adapter = new ComfyProjectWorkflows({
-      app,
-      command: (id) => host.extensionManager.command.execute(id),
-      checkScript: async () => {},
-      importScript: async () => {},
-      showCubes: () => {},
-      captureInputs: async (payload) => payload,
-    });
-    const before = host.extensionManager.workflow.activeWorkflow;
-    const priorName = adapter.activeName();
-    const priorTabs = adapter.openNames();
-    try {
-      await adapter.openEmpty(name);
-      return {
-        name: adapter.activeName(),
-        opened: adapter.openNames().includes(name),
-        distinct: host.extensionManager.workflow.activeWorkflow !== before,
-        priorName,
-        priorTabs,
-      };
-    } finally {
-      if (host.extensionManager.workflow.activeWorkflow !== before) await adapter.discardOpened();
+test(
+  'opening a SugarCubes project selects its native tab and discarding it removes only that tab',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    for (const nodes2 of [false, true]) {
+      await setting(page, 'Comfy.VueNodes.Enabled', nodes2);
+      await loadWorkflow(page);
+      const title = 'compat-project-' + randomUUID();
+      const result = await page.evaluate(async (name) => {
+        const { app } = await import('/scripts/app.js');
+        const modulePath =
+          '/extensions/SugarCubes/comfyui/ui/projects/infrastructure/ComfyProjects.js';
+        const {
+          ComfyProjectWorkflows,
+        }: typeof import('../../../frontend/comfyui/ui/projects/infrastructure/ComfyProjects.js') =
+          await import(modulePath);
+        const host = app as typeof app & {
+          extensionManager: {
+            command: { execute(id: string): Promise<void> };
+            workflow: { activeWorkflow: unknown };
+          };
+        };
+        const adapter = new ComfyProjectWorkflows({
+          app,
+          command: (id) => host.extensionManager.command.execute(id),
+          prepareScript: async () => () => undefined,
+          captureInputs: async (payload) => payload,
+        });
+        const before = host.extensionManager.workflow.activeWorkflow;
+        const priorName = adapter.activeName();
+        const originalGraph = JSON.stringify(app.graph.serialize());
+        const priorTabs = adapter.openNames();
+        const observed: { name?: string | null; opened?: boolean; distinct?: boolean } = {};
+        const failure = new Error('Controlled build failure');
+        try {
+          await adapter.openWorkflow(name, () => {
+            observed.name = adapter.activeName();
+            observed.opened = adapter.openNames().includes(name);
+            observed.distinct = host.extensionManager.workflow.activeWorkflow !== before;
+            throw failure;
+          });
+        } catch (cause: unknown) {
+          if (cause !== failure) throw cause;
+        }
+        return {
+          observed,
+          priorName,
+          priorTabs,
+          active: adapter.activeName(),
+          tabs: adapter.openNames(),
+          originalGraph,
+          rolledBackGraph: JSON.stringify(app.graph.serialize()),
+        };
+      }, title);
+      expect(result.observed).toEqual({ name: title, opened: true, distinct: true });
+      expect(result.tabs).toEqual(result.priorTabs);
+      expect(result.active).toBe(result.priorName);
+      expect(result.rolledBackGraph).toBe(result.originalGraph);
     }
-  }, title);
-  expect(result.name).toBe(title);
-  expect(result.opened).toBe(true);
-  expect(result.distinct).toBe(true);
-  const after = await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const host = app as typeof app & {
-      extensionManager: {
-        workflow: { activeWorkflow?: { filename: string }; openWorkflows: { filename: string }[] };
-      };
-    };
-    const { activeWorkflow, openWorkflows } = host.extensionManager.workflow;
-    return {
-      name: activeWorkflow?.filename ?? null,
-      tabs: openWorkflows.map((item) => item.filename),
-    };
-  });
-  expect(after.tabs).toEqual(result.priorTabs);
-  const selected =
-    after.name === title
-      ? 'discarded project'
-      : after.name === result.priorName
-        ? 'prior workflow'
-        : after.name === null
-          ? 'no active workflow'
-          : after.tabs.includes(after.name)
-            ? 'another open workflow'
-            : 'another unlisted workflow';
-  expect(selected).toMatchSnapshot('native-selection-after-project-discard.txt');
-});
+  },
+);
+
+/** Put the recipe in a valid text chunk in a one-pixel PNG. */
+function workflowPng(keyword: 'workflow' | 'sugar_script', source: string): number[] {
+  const image = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/2RkAAAAASUVORK5CYII=',
+    'base64',
+  );
+  const text = Buffer.from('tEXt' + keyword + '\0' + source, 'latin1');
+  const chunk = Buffer.alloc(text.length + 8);
+  chunk.writeUInt32BE(text.length - 4, 0);
+  text.copy(chunk, 4);
+  chunk.writeUInt32BE(crc32(text), chunk.length - 4);
+  return [...image.subarray(0, -12), ...chunk, ...image.subarray(-12)];
+}
+
+test(
+  'Recipe PNG and SugarScript drops build in new tabs in both native renderers',
+  { tag: '@browser' },
+  async ({ loaded: page, request }) => {
+    const script = 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Added\n';
+    const legacy = await request.post('/api/sugarcubes/v2/sugarscript/compile', {
+      data: { source: script },
+    });
+    await expect(legacy).toBeOK();
+    const projected = (await legacy.json()) as { workflow: unknown };
+    const files = [
+      { extension: 'sugar', contents: script, cube: true },
+      { extension: 'png', contents: workflowPng('sugar_script', script), cube: true },
+      {
+        extension: 'png',
+        contents: workflowPng('workflow', JSON.stringify(LINKED_IMAGES_WORKFLOW)),
+        cube: false,
+      },
+      {
+        extension: 'png',
+        contents: workflowPng('workflow', JSON.stringify(projected.workflow)),
+        cube: true,
+      },
+    ];
+    for (const nodes2 of [false, true]) {
+      await setting(page, 'Comfy.VueNodes.Enabled', nodes2);
+      await loadWorkflow(page);
+      for (const destination of ['canvas', 'tabs']) {
+        for (const { extension, contents, cube } of files) {
+          const title = 'compat-recipe-' + randomUUID();
+          const before = await page.evaluate(
+            async ({ title, extension, contents, destination }) => {
+              const { app } = await import('/scripts/app.js');
+              const host = app as typeof app & {
+                extensionManager: { workflow: { openWorkflows: unknown[] } };
+              };
+              const count = host.extensionManager.workflow.openWorkflows.length;
+              const target =
+                destination === 'canvas'
+                  ? document.querySelector('#graph-canvas')
+                  : document.querySelector('.sc-workflow-title, .workflow-tab');
+              if (!target)
+                throw new Error(`The workflow drop destination ${destination} was not mounted.`);
+              const rect = target.getBoundingClientRect();
+              const transfer = new DataTransfer();
+              transfer.items.add(
+                new File(
+                  [typeof contents === 'string' ? contents : Uint8Array.from(contents)],
+                  title + '.' + extension,
+                  { type: extension === 'png' ? 'image/png' : 'text/plain' },
+                ),
+              );
+              for (const event of ['dragover', 'drop']) {
+                target.dispatchEvent(
+                  new DragEvent(event, {
+                    bubbles: true,
+                    cancelable: true,
+                    dataTransfer: transfer,
+                    clientX: rect.left + 1,
+                    clientY: rect.top + 1,
+                  }),
+                );
+              }
+              return count;
+            },
+            { title, extension, contents, destination },
+          );
+          await expect
+            .poll(() =>
+              page.evaluate(async () => {
+                const { app } = await import('/scripts/app.js');
+                const host = app as typeof app & {
+                  extensionManager: {
+                    workflow: { activeWorkflow: { filename: string }; openWorkflows: unknown[] };
+                  };
+                };
+                const store = host.extensionManager.workflow;
+                const graph = JSON.parse(JSON.stringify(app.graph.serialize())) as {
+                  nodes: { type: string; properties?: { sugarcubes_kind?: string } }[];
+                };
+                return {
+                  title: store.activeWorkflow.filename,
+                  count: store.openWorkflows.length,
+                  cube: graph.nodes.some((node) => node.properties?.sugarcubes_kind === 'cube'),
+                  built: graph.nodes.length > 0,
+                };
+              }),
+            )
+            .toEqual({ title, count: before + 1, cube, built: true });
+        }
+      }
+    }
+  },
+);
 
 test(
   'Save as in the Substitute frame preserves the original file and reopens the linked graph from its copy',

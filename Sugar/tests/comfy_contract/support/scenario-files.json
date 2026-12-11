@@ -139,7 +139,8 @@
     "native-workflow-view-history",
     "selected-project-workflow",
     "separate-native-workflow-trackers",
-    "wildcard-storage"
+    "wildcard-storage",
+    "workflow-file-drop-destination"
   ],
   "host.live.ts": [
     "frame-menu",

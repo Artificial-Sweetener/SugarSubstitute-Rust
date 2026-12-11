@@ -1,3 +1,68 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Read and update the graph documents held by Comfy's workflow change tracker. */
+import { isRecord } from '../types/common.js';
+import { checkedWorkflowTracker } from './ComfyTrackedWorkflow.js';
+const serializedDocuments = new WeakMap();
+/** A stored Comfy graph is a record. Missing or unreadable content awaits the host document. */
+export function parseComfyWorkflowDocument(text) {
+    if (typeof text !== 'string')
+        return null;
+    try {
+        const graph = JSON.parse(text);
+        return isRecord(graph) && !Array.isArray(graph) ? graph : null;
+    }
+    catch {
+        return null;
+    }
+}
+/** The inactive document comes from its tracker, or the content Comfy loaded for that tab. */
+export function storedComfyWorkflowDocument(workflow) {
+    if (!isRecord(workflow))
+        return null;
+    const tracker = checkedWorkflowTracker(workflow);
+    const graph = tracker ? comfyTrackedGraph(tracker) : null;
+    if (isRecord(graph) && !Array.isArray(graph))
+        return graph;
+    const text = workflow.content;
+    if (typeof text !== 'string')
+        return null;
+    const cached = serializedDocuments.get(workflow);
+    if (cached?.text === text)
+        return cached.graph;
+    const content = parseComfyWorkflowDocument(text);
+    serializedDocuments.set(workflow, { text, graph: content });
+    return content;
+}
+/** The saved baseline is the tracker's original graph, with Comfy's file bytes as fallback. */
+export function savedComfyWorkflowBaseline(workflow) {
+    const baseline = comfyTrackedBaseline(checkedWorkflowTracker(workflow));
+    return isRecord(baseline) && !Array.isArray(baseline)
+        ? baseline
+        : parseComfyWorkflowDocument(workflow.originalContent);
+}
+/** Restore the original baseline after Comfy configures a graph and takes it as its own baseline. */
+export function restoreComfyWorkflowBaseline(workflow, graph, dirty) {
+    const tracker = checkedWorkflowTracker(workflow);
+    if (!tracker)
+        return false;
+    setComfyTrackedBaseline(tracker, graph);
+    workflow.isModified = dirty;
+    return true;
+}
 /** Read the current graph from the required native tracker, preserving object identity. */
 export function comfyTrackedGraph(tracker) {
     return tracker.activeState;

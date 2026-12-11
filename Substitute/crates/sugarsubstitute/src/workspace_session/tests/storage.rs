@@ -102,6 +102,99 @@ fn foreign_scope_and_nonincreasing_publication_cannot_replace_good_state() -> Te
     assert_eq!(std::fs::read(fixture.path(CURRENT_CHECKPOINT))?, bytes);
     Ok(())
 }
+
+#[test]
+fn corrupt_digest_named_workspace_evidence_refuses_replacement() -> TestResult {
+    use sha2::{Digest, Sha256};
+    let fixture = Fixture::new()?;
+    fixture.save(checkpoint(1)?)??;
+    fixture.save(checkpoint(2)?)??;
+    let damaged = b"{\"version\":2,";
+    let current = fixture.path(CURRENT_CHECKPOINT);
+    std::fs::write(&current, damaged)?;
+    let digest = files::hex(&Sha256::digest(damaged));
+    let evidence = fixture.path(&format!("workspace.rejected-{digest}.json"));
+    std::fs::write(&evidence, b"wrong evidence")?;
+    assert!(fixture.save(checkpoint(3)?)?.is_err());
+    assert_eq!(std::fs::read(current)?, damaged);
+    assert_eq!(std::fs::read(evidence)?, b"wrong evidence");
+    Ok(())
+}
+
+#[test]
+fn interrupted_checkpoint_and_refused_swap_leave_the_last_valid_current() -> TestResult {
+    use std::os::windows::fs::OpenOptionsExt;
+
+    let fixture = Fixture::new()?;
+    fixture.save(checkpoint(1)?)??;
+    let current = fixture.path(CURRENT_CHECKPOINT);
+    let original = std::fs::read(&current)?;
+    let store = fixture.store.clone();
+    let next = checkpoint(2)?;
+    let gate = Arc::new(crate::completion_wake::Gate::default());
+    let worker_gate = gate.clone();
+    let job = fixture.client.submit_blocking(&fixture.scope, fixture.spec()?, move |context| {
+        worker_gate.hold();
+        files::save(&store, &next, false, &context)
+    })?;
+    job.cancel();
+    gate.release();
+    assert!(!matches!(fixture.terminal(job)?, JobOutcome::Success(_)));
+    assert_eq!(std::fs::read(&current)?, original);
+
+    let locked = std::fs::OpenOptions::new().read(true).share_mode(1).open(&current)?;
+    assert!(matches!(fixture.save(checkpoint(2)?)?, Err(StoreError::Storage(_))));
+    drop(locked);
+    assert_eq!(std::fs::read(&current)?, original);
+    assert_eq!(fixture.load()?.checkpoint.map(|(_, checkpoint)| checkpoint.revision), Some(1));
+    Ok(())
+}
+
+#[test]
+fn input_reclamation_requires_every_preserved_workspace_generation_to_be_readable() -> TestResult {
+    use sugarsubstitute_contracts::desktop_session::wire::SessionInput;
+    let fixture = Fixture::new()?;
+    let checkpoint_with = |revision, digit: char| -> TestResult<SessionCheckpoint> {
+        let identity = checkpoint(revision)?;
+        let vectors: serde_json::Value = serde_json::from_str(VECTORS)?;
+        let mut checkpoint =
+            decode_checkpoint(&serde_json::to_vec(&vectors["checkpoints"][4]["value"])?)?;
+        checkpoint.id = identity.id;
+        checkpoint.revision = identity.revision;
+        checkpoint.entries.truncate(1);
+        checkpoint.assets.clear();
+        checkpoint.entries.first_mut().ok_or("Missing checkpoint occurrence")?.input =
+            Some(SessionInput {
+                document_id: String::from("input-1"),
+                generation: u64::from(revision),
+                signature: digit.to_string().repeat(64),
+                surface: None,
+                mask: None,
+            });
+        Ok(checkpoint)
+    };
+    let pins = || -> TestResult<Option<std::collections::BTreeSet<String>>> {
+        let store = fixture.store.clone();
+        let job =
+            fixture.client.submit_blocking(&fixture.scope, fixture.spec()?, move |context| {
+                store.input_generation_references(&context)
+            })?;
+        let JobOutcome::Success(pins) = fixture.terminal(job)? else {
+            return Err("Input generation custody could not be inventoried".into());
+        };
+        Ok(pins)
+    };
+    fixture.save(checkpoint_with(1, 'a')?)??;
+    assert!(fixture.save_with(checkpoint_with(2, 'b')?, true)??.set_aside.is_some());
+    fixture.save(checkpoint_with(3, 'c')?)??;
+    assert_eq!(pins()?, Some(['a', 'b', 'c'].map(|digit| digit.to_string().repeat(64)).into()));
+    fixture.save(checkpoint_with(4, 'd')?)??;
+    assert_eq!(pins()?, Some(['a', 'c', 'd'].map(|digit| digit.to_string().repeat(64)).into()));
+    let rejected = fixture.path(&format!("workspace.rejected-{}.json", "e".repeat(64)));
+    std::fs::write(rejected, b"unreadable original")?;
+    assert_eq!(pins()?, None);
+    Ok(())
+}
 #[test]
 fn retained_asset_is_immutable_and_wrong_source_never_publishes() -> TestResult {
     use sha2::{Digest, Sha256};

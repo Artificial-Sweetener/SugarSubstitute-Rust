@@ -122,13 +122,14 @@ test('a workflow from a file is reconciled before its own workflow opens, and pl
     data: { valid: plan !== null, diagnostics: [], plan, exact_integers: [] },
   });
   let plan: unknown = { semantic_hash: 'a'.repeat(64), instances: [], connections: [] };
+  const api = new LegacyWorkflowAuthoringApi({
+    fetchJson: async () => {
+      order.push('reconciled');
+      return reply(plan);
+    },
+  } as unknown as CubeLibraryApi);
   const service = new LegacyWorkflowImportService(
-    new LegacyWorkflowAuthoringApi({
-      fetchJson: async () => {
-        order.push('reconciled');
-        return reply(plan);
-      },
-    } as unknown as CubeLibraryApi),
+    api,
     {
       materializeWorkflow: (_plan: unknown, origin: readonly number[]) => {
         order.push('placed at ' + origin.join());
@@ -138,21 +139,19 @@ test('a workflow from a file is reconciled before its own workflow opens, and pl
     () => undefined,
     () => undefined,
   );
-  await service.open({ version: 0.4 }, undefined, async () => {
+  const workflow = { version: 0.4 };
+  const open = async () => {
+    const response = await api.compile(workflow);
+    if (!response.plan) throw new Error('Invalid persisted workflow.');
     order.push('own workflow opened');
-    return [40, 60];
-  });
+    service.materialize(response, [40, 60], workflow);
+  };
+  await open();
   expect(order).toEqual(['reconciled', 'own workflow opened', 'placed at 40,60']);
 
-  // A file that cannot be imported opens nothing.
   plan = null;
   order.length = 0;
-  await expect(
-    service.open({ version: 0.4 }, undefined, async () => {
-      order.push('own workflow opened');
-      return [0, 0];
-    }),
-  ).rejects.toThrow();
+  await expect(open()).rejects.toThrow();
   expect(order).not.toContain('own workflow opened');
 });
 
