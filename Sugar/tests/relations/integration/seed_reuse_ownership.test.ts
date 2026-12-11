@@ -17,6 +17,7 @@
 import { jest } from '@jest/globals';
 import { NativeRelationWorkflowPort } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.js';
 import { WorkflowRelations } from '../../../frontend/comfyui/ui/relations/application/WorkflowRelations.js';
+import { NativeRelationExecution } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.js';
 import { NativeWorkflowSeedReuse } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.js';
 import { WorkflowSeedHistory } from '../../../frontend/comfyui/ui/execution/application/WorkflowSeedHistory.js';
 import { WorkflowSessionStore } from '../../../frontend/comfyui/ui/execution/application/WorkflowSessionStore.js';
@@ -220,3 +221,56 @@ test('restores and locks the linked master from a follower-only submission witho
   expect(f.graph.afterChange).toHaveBeenCalledTimes(1);
   expect(f.error).not.toHaveBeenCalled();
 });
+
+test.each([
+  { mode: 'fixed', expected: [99, 99], calls: 0 },
+  { mode: 'increment', expected: [100, 101], calls: 2 },
+  { mode: 'randomize', expected: [302, 701], calls: 2 },
+] as const)(
+  'queues matching linked seeds in $mode mode for every submission',
+  ({ mode, expected, calls }) => {
+    const a = sampler('a');
+    const b = sampler('b');
+    const independent = sampler('unlinked');
+    a.widgets![1]!.value = mode;
+    const f = fixture([nativeCube('left', [a]), nativeCube('right', [b]), independent]);
+    f.relations.setOverrideEnabled('seed', false);
+    const master = f.relations.snapshot().fields.find((field) => field.cubeId === 'left');
+    const follower = f.relations.snapshot().fields.find((field) => field.cubeId === 'right');
+    if (!master || !follower) throw new Error('Missing seed field');
+    f.relations.linkField(follower.id, master.id);
+
+    const step = jest.fn((_domain, value: number) =>
+      mode === 'randomize' ? (value === 99 ? 302 : 701) : value + 1,
+    );
+    const execution = new NativeRelationExecution(
+      f.relations,
+      f.port.inventorySource,
+      console,
+      undefined,
+      step,
+    );
+    expect(execution.prepare({})).toEqual({});
+    expect(step).not.toHaveBeenCalled();
+
+    for (const [index, value] of expected.entries()) {
+      const nativeSeed = 170 + index;
+      const payload = {
+        output: {
+          'left:a': { inputs: { seed: 99 } },
+          'right:b': { inputs: { seed: 99 } },
+          unlinked: { inputs: { seed: nativeSeed } },
+        },
+      };
+      expect(execution.prepare(payload)).toMatchObject({
+        output: {
+          'left:a': { inputs: { seed: value } },
+          'right:b': { inputs: { seed: value } },
+          unlinked: { inputs: { seed: nativeSeed } },
+        },
+      });
+      expect(payload.output['left:a']?.inputs.seed).toBe(99);
+    }
+    expect(step).toHaveBeenCalledTimes(calls);
+  },
+);

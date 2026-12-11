@@ -20,6 +20,7 @@ import { ComfyPromptQueueBridge } from '../../../frontend/comfyui/ui/execution/i
 import { ComfyWorkflowScenePrompts } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.js';
 import { WorkflowSubmissionContexts } from '../../../frontend/comfyui/ui/execution/application/WorkflowSubmissionContexts.js';
 import { workflowSessionId } from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
+import { cubeFacePromptRole } from '../../../frontend/comfyui/ui/surface/CubeFacePromptPolicy.js';
 import type { ComfyGraph, ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 
 /** A positive prompt node whose text authors two scenes. */
@@ -105,10 +106,10 @@ test('a prompt without several scenes queues unchanged', async () => {
 
 test('prompts inside a Cube split by scene, with roles from the sampler inputs they reach', async () => {
   const contexts = new WorkflowSubmissionContexts();
-  const field = (id: number, value: string) => ({
+  const field = (id: number, title: string, value: string) => ({
     id,
     type: 'CLIPTextEncode',
-    title: 'CLIP Text Encode',
+    title,
     widgets: [{ name: 'text', type: 'customtext', value }],
     outputs: [],
   });
@@ -118,8 +119,14 @@ test('prompts inside a Cube split by scene, with roles from the sampler inputs t
     id: 73,
     type: 'cube',
     widgets: [{ name: 'text', type: 'customtext', value: positive }],
-    subgraph: { _nodes: [field(72, positive), field(74, negative)] },
+    subgraph: {
+      _nodes: [field(72, 'Negative Prompt', positive), field(74, 'Positive Prompt', negative)],
+    },
   };
+  expect(cube.subgraph._nodes.map((node) => cubeFacePromptRole(node as ComfyNode))).toEqual([
+    'negative',
+    'positive',
+  ]);
   const scenes = new ComfyWorkflowScenePrompts(
     () => ({ graph: { _nodes: [cube] } as unknown as ComfyGraph }),
     contexts,
@@ -144,6 +151,7 @@ test('prompts inside a Cube split by scene, with roles from the sampler inputs t
   const prompts = scenes.expand(payload) as {
     output: Record<string, { inputs: { text: string } }>;
   }[];
+  expect(prompts.map((prompt) => contexts.read(prompt)?.scene?.key)).toEqual(['morning', 'night']);
   expect(prompts.map((prompt) => prompt.output['73:72']?.inputs.text)).toEqual([
     'a castle\n\nsunrise',
     'a castle\n\nstars',
