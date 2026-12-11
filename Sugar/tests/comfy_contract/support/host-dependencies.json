@@ -1350,7 +1350,11 @@
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
     "host adapter member api.addEventListener",
-    "host adapter member api.removeEventListener"
+    "host adapter member api.removeEventListener",
+    "host transport addEventListener b_preview_with_metadata",
+    "host transport addEventListener progress_state",
+    "host transport removeEventListener b_preview_with_metadata",
+    "host transport removeEventListener progress_state"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": [
     "host adapter member api.fetchApi"
@@ -4781,8 +4785,7 @@
     "DOM probe .queue-button-group",
     "DOM probe button",
     "DOM probe button[aria-label=\"Cancel current run\"]",
-    "DOM probe button[data-testid=\"queue-button\"]",
-    "host member app.api"
+    "DOM probe button[data-testid=\"queue-button\"]"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts": [
     "DOM lookup \"button[aria-label=\\\"Cancel current run\\\"]\"",
@@ -5102,21 +5105,16 @@
     "native request path GET /settings/{}"
   ],
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": [
-    "dynamic member detail",
-    "host transport addEventListener b_preview_with_metadata",
     "host transport addEventListener execution_error",
     "host transport addEventListener execution_interrupted",
     "host transport addEventListener execution_start",
     "host transport addEventListener execution_success",
-    "host transport addEventListener progress_state",
     "host transport addEventListener reconnected",
     "host transport addEventListener status",
-    "host transport removeEventListener b_preview_with_metadata",
     "host transport removeEventListener execution_error",
     "host transport removeEventListener execution_interrupted",
     "host transport removeEventListener execution_start",
     "host transport removeEventListener execution_success",
-    "host transport removeEventListener progress_state",
     "host transport removeEventListener reconnected",
     "host transport removeEventListener status"
   ],

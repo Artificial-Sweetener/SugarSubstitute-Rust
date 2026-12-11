@@ -13,8 +13,10 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Read ComfyUI's jobs, the running job's progress and each job's workflow name. */
+/** Read ComfyUI's server-wide jobs and project the active execution's progress. */
 import { comfyQueuedPrompts } from '../../../core/ComfyQueuedPrompts.js';
+import type { WorkflowProgressStore } from '../../../execution/application/WorkflowProgressStore.js';
+import { promptId } from '../../../execution/domain/ExecutionIdentity.js';
 import { COMFY_PROMPT_QUEUE } from '../../../core/ComfyPromptQueueRoutes.js';
 import { ACTIVE_COMFY_JOBS, FINISHED_COMFY_JOBS, comfyJobPath } from './ComfyJobRoutes.js';
 import { comfyFileViewPath } from '../../../core/ComfyFileView.js';
@@ -68,27 +70,57 @@ export class ComfyQueueJobSource {
   readonly #names = new Map<string, string | null>();
   readonly #listeners = new Set<(snapshot: QueueSnapshot) => void>();
   readonly #onRefresh = (): void => void this.refresh();
-  readonly #onProgress = (event: Event): void => this.#progress(event);
-  readonly #onPreview = (event: Event): void => this.#previewed(event);
-  #snapshot: QueueSnapshot = { jobs: [], progress: NO_QUEUE_PROGRESS };
-  #preview: string | null = null;
-  /** Counts progress and previews of a running job, which prove a job ran while a read was out. */
-  #liveSignals = 0;
-  #reading = false;
+  #jobs: readonly QueueJob[] = [];
+  #preview: { readonly blob: Blob; readonly url: string } | null = null;
+  #stopProgress: (() => void) | null = null;
+  #reading: Promise<void> | null = null;
   #again = false;
   #started = false;
+  #listed = false;
 
+  /** Project node names when the running workflow is present in the page. */
   constructor(
     private readonly api: ComfyQueueApi,
     private readonly report: (error: unknown) => void,
-    /** Name a node of the running workflow for the person, or null when it is not on the page. */
+    private readonly progress: Pick<
+      WorkflowProgressStore,
+      'readActive' | 'subscribe'
+    > | null = null,
     private readonly nodeName: (nodeId: string) => string | null = () => null,
     private readonly urls: Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'> = URL,
   ) {}
 
   /** The latest snapshot, for a view that opens between changes. */
   get snapshot(): QueueSnapshot {
-    return this.#snapshot;
+    const active = this.progress?.readActive();
+    const blob = active?.preview ?? null;
+    if ((this.#preview?.blob ?? null) !== blob) {
+      this.#forgetPreview();
+      if (blob && this.#started) this.#preview = { blob, url: this.urls.createObjectURL(blob) };
+    }
+    if (!active) return { jobs: this.#jobs, progress: NO_QUEUE_PROGRESS };
+    const job = this.#jobs.find((candidate) => promptId(candidate.id) === active.id);
+    const jobs =
+      job?.status === 'pending'
+        ? this.#jobs.map((candidate) =>
+            candidate === job ? { ...candidate, status: 'running' as const } : candidate,
+          )
+        : this.#jobs;
+    return {
+      jobs,
+      progress: {
+        jobId: job?.id ?? null,
+        percent: active.workflow === null ? null : Math.round(active.workflow),
+        node: active.node === null ? null : this.nodeName(active.node),
+        nodePercent: active.sampler === null ? null : Math.round(active.sampler),
+        previewUrl: this.#preview?.url ?? null,
+      },
+    };
+  }
+
+  /** The first successful listing takes over from the native button's startup count. */
+  get listed(): boolean {
+    return this.#listed;
   }
 
   /** Follow ComfyUI's queue until the returned function is called. */
@@ -97,8 +129,7 @@ export class ComfyQueueJobSource {
     if (!this.#started) {
       this.#started = true;
       for (const type of REFRESH_EVENTS) this.api.addEventListener(type, this.#onRefresh);
-      this.api.addEventListener('progress_state', this.#onProgress);
-      this.api.addEventListener('b_preview_with_metadata', this.#onPreview);
+      this.#stopProgress = this.progress?.subscribe(() => this.#publish()) ?? null;
       void this.refresh();
     }
     return () => {
@@ -106,42 +137,41 @@ export class ComfyQueueJobSource {
       if (this.#listeners.size > 0 || !this.#started) return;
       this.#started = false;
       for (const type of REFRESH_EVENTS) this.api.removeEventListener(type, this.#onRefresh);
-      this.api.removeEventListener('progress_state', this.#onProgress);
-      this.api.removeEventListener('b_preview_with_metadata', this.#onPreview);
+      this.#stopProgress?.();
+      this.#stopProgress = null;
       this.#forgetPreview();
     };
   }
 
   /** Read ComfyUI's jobs again; overlapping requests collapse into one further read. */
-  async refresh(): Promise<void> {
+  refresh(): Promise<void> {
     if (this.#reading) {
       this.#again = true;
-      return;
+      return this.#reading;
     }
-    this.#reading = true;
+    const reading = this.#readJobs();
+    this.#reading = reading;
+    return reading;
+  }
+
+  async #readJobs(): Promise<void> {
     try {
       do {
         this.#again = false;
-        const signals = this.#liveSignals;
         const [active, history] = await Promise.all([
           this.#list(ACTIVE_COMFY_JOBS),
           this.#list(FINISHED_COMFY_JOBS),
         ]);
         const records = [...active, ...history];
         await this.#learnNames(records);
-        const jobs = records.flatMap((record) => this.#job(record));
-        // A listing read before the job started cannot outrank the progress or picture it sent since;
-        // the event that ends the job starts another read.
-        const running =
-          jobs.some((job) => job.status === 'running') || this.#liveSignals !== signals;
-        // Once nothing runs, what was said about the last job must not sit on the next one.
-        if (!running) this.#forgetPreview();
-        this.#publish({ jobs, progress: running ? this.#snapshot.progress : NO_QUEUE_PROGRESS });
+        this.#jobs = records.flatMap((record) => this.#job(record));
+        this.#listed = true;
+        this.#publish();
       } while (this.#again);
     } catch (error: unknown) {
       this.report(error);
     } finally {
-      this.#reading = false;
+      this.#reading = null;
     }
   }
 
@@ -219,57 +249,13 @@ export class ComfyQueueJobSource {
     ];
   }
 
-  /** Total progress is the share of the job's nodes that are done, counting a node part way. */
-  #progress(event: Event): void {
-    const detail: unknown = Reflect.get(event, 'detail');
-    const nodes = isRecord(detail) && isRecord(detail.nodes) ? Object.entries(detail.nodes) : [];
-    if (nodes.length === 0) return;
-    this.#liveSignals += 1;
-    let done = 0;
-    let node: string | null = null;
-    let nodePercent: number | null = null;
-    for (const [id, state] of nodes) {
-      if (!isRecord(state)) continue;
-      const max = number(state.max) ?? 0;
-      const share = max > 0 ? Math.min(1, Math.max(0, (number(state.value) ?? 0) / max)) : null;
-      if (state.state === 'finished') done += 1;
-      else if (state.state === 'running') {
-        done += share ?? 0;
-        if (node === null) {
-          const shown = typeof state.display_node_id === 'string' ? state.display_node_id : id;
-          node = this.nodeName(shown) ?? this.nodeName(id);
-          nodePercent = share === null ? null : Math.round(share * 100);
-        }
-      }
-    }
-    const percent = Math.round((done / nodes.length) * 100);
-    const last = this.#snapshot.progress;
-    if (percent === last.percent && node === last.node && nodePercent === last.nodePercent) return;
-    this.#publish({ ...this.#snapshot, progress: { ...last, percent, node, nodePercent } });
-  }
-
-  /** Show the picture ComfyUI sends while the running job forms. */
-  #previewed(event: Event): void {
-    const detail: unknown = Reflect.get(event, 'detail');
-    const blob = isRecord(detail) ? detail.blob : null;
-    if (!(blob instanceof Blob)) return;
-    this.#liveSignals += 1;
-    const url = this.urls.createObjectURL(blob);
-    this.#forgetPreview();
-    this.#preview = url;
-    this.#publish({
-      ...this.#snapshot,
-      progress: { ...this.#snapshot.progress, previewUrl: url },
-    });
-  }
-
   #forgetPreview(): void {
-    if (this.#preview !== null) this.urls.revokeObjectURL(this.#preview);
+    if (this.#preview !== null) this.urls.revokeObjectURL(this.#preview.url);
     this.#preview = null;
   }
 
-  #publish(snapshot: QueueSnapshot): void {
-    this.#snapshot = snapshot;
+  #publish(): void {
+    const snapshot = this.snapshot;
     for (const listener of this.#listeners) listener(snapshot);
   }
 }

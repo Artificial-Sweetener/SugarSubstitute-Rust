@@ -45,19 +45,32 @@ export interface ComfyWorkflowEventAdapterOptions {
   queue(remaining: number): void;
 }
 
+interface ComfyExecutionEventApi {
+  addEventListener(name: string, listener: (event: unknown) => void): void;
+  removeEventListener(name: string, listener: (event: unknown) => void): void;
+}
+
+function isExecutionEventApi(api: unknown): api is ComfyExecutionEventApi {
+  return (
+    isRecord(api) &&
+    typeof api.addEventListener === 'function' &&
+    typeof api.removeEventListener === 'function'
+  );
+}
+
 /** Register job-qualified execution and previews without assigning anonymous bytes to current UI state. */
 export class ComfyWorkflowEventAdapter {
-  readonly #api: UnknownRecord;
+  readonly #api: ComfyExecutionEventApi;
   readonly #listeners = new Map<string, (event: unknown) => void>();
+  readonly #stateListener = this.#listener('progress_state', (event) => this.#progressState(event));
+  readonly #previewListener = this.#listener('b_preview_with_metadata', (event) =>
+    this.#enhancedPreview(event),
+  );
   #installed = false;
 
   /** Validate host capabilities without depending on private frontend stores or WebSocket internals. */
   constructor(private readonly options: ComfyWorkflowEventAdapterOptions) {
-    if (
-      !isRecord(options.api) ||
-      typeof options.api.addEventListener !== 'function' ||
-      typeof options.api.removeEventListener !== 'function'
-    )
+    if (!isExecutionEventApi(options.api))
       throw new TypeError('Comfy execution event API is unavailable.');
     this.#api = options.api;
   }
@@ -65,9 +78,6 @@ export class ComfyWorkflowEventAdapter {
   /** Register all listeners transactionally, containing unexpected adaptation failures at this boundary. */
   install(): void {
     if (this.#installed) return;
-    const add = this.#api.addEventListener;
-    if (typeof add !== 'function')
-      throw new TypeError('Comfy execution event subscription is unavailable.');
     const handlers: Readonly<Record<string, (event: unknown) => void>> = {
       executed: (event) => {
         const decoded = decodeComfyFinalEvent(event);
@@ -95,8 +105,6 @@ export class ComfyWorkflowEventAdapter {
             this.options.progress.completed(id, decodeComfyExecutionPaths(nodes));
         }),
       progress: (event) => this.#progress(event),
-      progress_state: (event) => this.#progressState(event),
-      b_preview_with_metadata: (event) => this.#enhancedPreview(event),
       status: (event) => {
         const info = comfyEventDetail(event)?.exec_info;
         const remaining = isRecord(info) ? info.queue_remaining : null;
@@ -112,20 +120,12 @@ export class ComfyWorkflowEventAdapter {
     };
     try {
       for (const [name, handle] of Object.entries(handlers)) {
-        const listener = (event: unknown): void => {
-          if (!this.#installed) return;
-          try {
-            handle(event);
-          } catch (error: unknown) {
-            this.options.logger.error('SugarCubes workflow event adaptation failed.', {
-              event: name,
-              error,
-            });
-          }
-        };
+        const listener = this.#listener(name, handle);
         this.#listeners.set(name, listener);
-        add.call(this.#api, name, listener);
+        this.#api.addEventListener(name, listener);
       }
+      this.#api.addEventListener('progress_state', this.#stateListener);
+      this.#api.addEventListener('b_preview_with_metadata', this.#previewListener);
       this.#installed = true;
     } catch (error: unknown) {
       this.dispose();
@@ -136,20 +136,41 @@ export class ComfyWorkflowEventAdapter {
   /** Detach precisely this adapter's listeners while preserving unrelated host subscriptions. */
   dispose(): void {
     this.#installed = false;
-    const remove = this.#api.removeEventListener;
-    for (const [name, listener] of this.#listeners) {
+    if (!this.#listeners.size) return;
+    this.#unsubscribe('progress_state', () =>
+      this.#api.removeEventListener('progress_state', this.#stateListener),
+    );
+    this.#unsubscribe('b_preview_with_metadata', () =>
+      this.#api.removeEventListener('b_preview_with_metadata', this.#previewListener),
+    );
+    for (const [name, listener] of this.#listeners)
+      this.#unsubscribe(name, () => this.#api.removeEventListener(name, listener));
+    this.#listeners.clear();
+  }
+
+  #listener(name: string, handle: (event: unknown) => void): (event: unknown) => void {
+    return (event) => {
+      if (!this.#installed) return;
       try {
-        if (typeof remove !== 'function')
-          throw new TypeError('Comfy execution event unsubscription is unavailable.');
-        remove.call(this.#api, name, listener);
+        handle(event);
       } catch (error: unknown) {
-        this.options.logger.error('SugarCubes workflow event unsubscription failed.', {
+        this.options.logger.error('SugarCubes workflow event adaptation failed.', {
           event: name,
           error,
         });
       }
+    };
+  }
+
+  #unsubscribe(name: string, remove: () => void): void {
+    try {
+      remove();
+    } catch (error: unknown) {
+      this.options.logger.error('SugarCubes workflow event unsubscription failed.', {
+        event: name,
+        error,
+      });
     }
-    this.#listeners.clear();
   }
 
   /** Translate supported host connection-loss events through the same execution and connectivity owners. */
@@ -210,6 +231,7 @@ export class ComfyWorkflowEventAdapter {
     if (!detail || !(detail.blob instanceof Blob)) return;
     const id = decodeComfyPreviewPromptId(detail);
     if (!id) return;
+    this.options.progress.preview(id, detail.blob);
     const paths = decodeComfyExecutionPaths([
       detail.nodeId,
       detail.realNodeId,

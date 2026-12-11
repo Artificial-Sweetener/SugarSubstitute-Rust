@@ -129,20 +129,22 @@ export class ComfyGenerationQueueSurface {
     }
     if (button && (this.#glyph.parentElement !== button || this.#badge.parentElement !== button))
       button.append(this.#glyph, this.#badge);
-    const text = [...(button?.childNodes ?? [])]
-      .filter((node) => node !== this.#glyph && node !== this.#badge)
-      .map((node) => node.textContent ?? '')
-      .join(' ');
-    // Comfy counts the running job with the waiting ones; the badge says how many still wait.
-    const active = Number(/^\s*(\d+)/.exec(text)?.[1] ?? '0');
-    const cancel = this.document.querySelector<HTMLButtonElement>(COMFY_CANCEL_CURRENT_RUN);
-    const count = String(
-      this.#pending ?? Math.max(0, active - (cancel && !cancel.disabled ? 1 : 0)),
-    );
+    const count = String(this.#pending ?? this.#nativePending(button));
     if (this.#badge.textContent !== count) this.#badge.textContent = count;
     this.#badge.hidden = count === '0';
     this.#markCollapsed(button?.getAttribute('aria-pressed') === 'false');
     this.#position();
+  }
+
+  /** During startup Comfy's badge includes the running job, while ours counts only waiting jobs. */
+  #nativePending(button: HTMLButtonElement | null): number {
+    const text = [...(button?.childNodes ?? [])]
+      .filter((node) => node !== this.#glyph && node !== this.#badge)
+      .map((node) => node.textContent ?? '')
+      .join(' ');
+    const active = Number(/^\s*(\d+)/.exec(text)?.[1] ?? '0');
+    const cancel = this.document.querySelector<HTMLButtonElement>(COMFY_CANCEL_CURRENT_RUN);
+    return Math.max(0, active - (cancel && !cancel.disabled ? 1 : 0));
   }
 
   /** State on the page root whether the queue is collapsed, for the frame's styles to read. */

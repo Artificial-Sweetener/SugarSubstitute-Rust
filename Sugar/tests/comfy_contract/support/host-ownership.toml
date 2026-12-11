@@ -1042,18 +1042,11 @@ behavior = "Stale picker entries use the unregister function read from the curre
 fixtures = ["tests/browser/integration/comfy_cube_picker_definition_adapter.test.ts::stale picker cleanup captures one removal method while graph cleanup reacquires it after deletion", "tests/browser/integration/comfy_cube_picker_definition_adapter.test.ts::registers updates, unregisters removals, and refreshes Vue consumers", "tests/comfy_contract/integration/native-host.live.ts::refreshing the picker unregisters a removed Cube type and restores it without disturbing ordinary nodes"]
 
 [[interaction]]
-name = "Show native node progress in the generation queue"
-owner = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
-dependencies = ["host transport addEventListener progress_state", "host transport removeEventListener progress_state"]
-behavior = "Subscribe on the first queue observer. Count finished nodes and the fractional progress of running nodes, show the first running node's display name, and publish changes in whole percentages. Release the listener when the last observer leaves."
-fixtures = ["tests/surface/unit/comfy_queue_job_source.test.ts::progress is the share of the running job’s nodes that are done", "tests/comfy_contract/integration/queue-progress.live.ts::the generation queue shows the running node percentage and the pixels of its native preview"]
-
-[[interaction]]
-name = "Display and release the native generation preview image"
-owner = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
-dependencies = ["host transport addEventListener b_preview_with_metadata", "host transport removeEventListener b_preview_with_metadata"]
-behavior = "Accept the browser-decoded Blob carried by the native preview event. Assign its object URL to the running row, release the previous URL on replacement and clear the preview when the queue finishes. The last observer releases the listener and outstanding image."
-fixtures = ["tests/surface/unit/comfy_queue_job_source.test.ts::progress is the share of the running job’s nodes that are done", "tests/comfy_contract/integration/queue-progress.live.ts::the generation queue shows the running node percentage and the pixels of its native preview"]
+name = "Follow native job execution, progress and preview events"
+owner = "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
+dependencies = ["host transport addEventListener progress_state", "host transport removeEventListener progress_state", "host transport addEventListener b_preview_with_metadata", "host transport removeEventListener b_preview_with_metadata"]
+behavior = "Decode qualified job identities and exact node paths into shared workflow and sampler progress. Accept decoded preview bytes only for the matching active prompt and release exact subscriptions at teardown."
+fixtures = ["tests/execution/integration/workflow_event_lifetime.test.ts::public execution events keep workflow and sampler progress separate and retire terminal jobs", "tests/surface/unit/comfy_queue_job_source.test.ts::queue overlays only the active job with the execution store’s sampler and frame", "tests/comfy_contract/integration/queue-progress.live.ts::the generation queue shows the running node percentage and the pixels of its native preview"]
 
 [[interaction]]
 name = "Address native media files"

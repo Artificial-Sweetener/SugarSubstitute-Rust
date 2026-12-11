@@ -90,7 +90,9 @@ test('a historical native job key with reserved characters opens and cancels onl
         await import(uri);
       let changed = 0;
       const errors: string[] = [];
-      const actions = new ComfyQueueActions(api as unknown as ComfyQueueApi, null, () => changed++);
+      const actions = new ComfyQueueActions(api as unknown as ComfyQueueApi, null, () => {
+        changed++;
+      });
       const detail = await actions.workflow(id).catch((e: unknown) => {
         errors.push(String(e));
         return null;

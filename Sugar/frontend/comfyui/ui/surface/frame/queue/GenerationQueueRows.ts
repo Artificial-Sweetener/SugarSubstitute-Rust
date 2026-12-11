@@ -79,6 +79,7 @@ export type QueueItem =
 
 /** What ComfyUI last said about the job that is running. */
 export interface QueueProgress {
+  readonly jobId: string | null;
   /** Whole-number progress of the whole job, or null while ComfyUI has not reported any. */
   readonly percent: number | null;
   /** The node at work and how far along it is. */
@@ -97,6 +98,7 @@ export interface QueueClock {
 
 /** Nothing reported yet. */
 export const NO_QUEUE_PROGRESS: QueueProgress = {
+  jobId: null,
   percent: null,
   node: null,
   nodePercent: null,
@@ -163,20 +165,22 @@ export function queueItems(
         job.previewUrl,
       ),
     );
-  for (const job of active)
+  for (const job of active) {
+    const live = progress.jobId === job.id ? progress : NO_QUEUE_PROGRESS;
     items.push(
       row(
         job,
         'active',
-        progress.percent === null ? 'Running' : `${String(progress.percent)}% complete`,
-        progress.node === null
+        live.percent === null ? 'Running' : `${String(live.percent)}% complete`,
+        live.node === null
           ? ''
-          : progress.nodePercent === null
-            ? progress.node
-            : `${progress.node}: ${String(progress.nodePercent)}%`,
-        progress.previewUrl ?? job.previewUrl,
+          : live.nodePercent === null
+            ? live.node
+            : `${live.node}: ${String(live.nodePercent)}%`,
+        live.previewUrl ?? job.previewUrl,
       ),
     );
+  }
   // Finished jobs sit under the day they ended. One day with nothing above it needs no heading.
   const days = resolved.map((job) => dayLabel(recencyOrNull(job), clock));
   const headed = waiting.length + active.length > 0 || new Set(days).size > 1;

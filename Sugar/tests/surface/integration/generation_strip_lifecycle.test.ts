@@ -58,6 +58,8 @@ function fixture() {
     () => 0,
     async () => true,
     { hit: () => null, preview: () => undefined, place: () => undefined },
+    { readActive: () => null, subscribe: () => () => undefined },
+    () => false,
   );
   return { host, native, frame, cancel, queueSettings, changes, execute, report };
 }

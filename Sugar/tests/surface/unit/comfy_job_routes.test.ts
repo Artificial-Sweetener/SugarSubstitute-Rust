@@ -19,7 +19,7 @@ import { ComfyQueueActions } from '../../../frontend/comfyui/ui/surface/frame/qu
 
 test('job detail and cancellation preserve every reserved character in one native job ID', async () => {
   const requests: [string, RequestInit | undefined][] = [];
-  const changed = jest.fn();
+  const changed = jest.fn<() => void>();
   const api = {
     fetchApi: async (route: string, init?: RequestInit) => {
       requests.push([route, init]);
@@ -57,7 +57,7 @@ test('job detail and cancellation preserve every reserved character in one nativ
 
 test('queue clearing and history removal notify once per successful native mutation', async () => {
   const sent: [string, unknown][] = [];
-  const changed = jest.fn();
+  const changed = jest.fn<() => void>();
   const api = {
     fetchApi: async (path: string, init?: RequestInit) => {
       sent.push([path, JSON.parse(String(init?.body)) as unknown]);

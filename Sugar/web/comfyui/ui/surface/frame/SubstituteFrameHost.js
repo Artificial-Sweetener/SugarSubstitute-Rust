@@ -314,7 +314,7 @@ export class SubstituteFrameHost {
         content.setAttribute('data-sc-frame-native', '');
         mount.append(this.#view.element);
         this.#desktop.attach(mount);
-        this.#generation = new GenerationStripHost(this.options.document, this.#view.element, this.options.app, this.options.report, this.options.adoptJobSeeds, this.options.confirm, this.#view.tabDrop);
+        this.#generation = new GenerationStripHost(this.options.document, this.#view.element, this.options.app, this.options.report, this.options.adoptJobSeeds, this.options.confirm, this.#view.tabDrop, this.options.progress, () => this.options.progress.read(this.options.sessions.presentation()).visible);
         this.#sidebarClose = new SidebarPanelClose(this.options.document, () => {
             const open = sidebar.active();
             if (open)

@@ -16,6 +16,7 @@
 
 /** Follow real jobs, queue changes and binary previews through the installed browser client. */
 import { expect, test } from '../support/LiveComfy.js';
+import { observeInstalledQueueProgress } from '../support/InstalledQueueProgress.js';
 import type { Page } from '@playwright/test';
 import { withHeldNativeQueue } from '../support/HeldNativeQueue.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
@@ -29,103 +30,107 @@ async function frame(page: Page, enabled: boolean) {
 }
 
 async function watchQueue(page: Page) {
-  return page.evaluateHandle(async () => {
-    const module = '/extensions/SugarCubes/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.js';
-    const client = '/scripts/api.js';
-    const { ComfyQueueJobSource: Source } = (await import(module)) as {
-      ComfyQueueJobSource: typeof ComfyQueueJobSource;
-    };
-    const { api } = (await import(client)) as { api: ComfyQueueApi & { clientId: string } };
-    const errors: string[] = [],
-      events: { type: string; id: string }[] = [],
-      revoked: string[] = [];
-    const urls = new Map<string, Promise<number[]>>();
-    const source = new Source(
-      api,
-      (error) => errors.push(String(error)),
-      () => null,
-      {
-        createObjectURL(blob) {
-          return URL.createObjectURL(blob);
+  const installed = await observeInstalledQueueProgress(page);
+  return page
+    .evaluateHandle(async ({ live, errors, close }) => {
+      const module = '/extensions/SugarCubes/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.js';
+      const client = '/scripts/api.js';
+      const { ComfyQueueJobSource: Source } = (await import(module)) as {
+        ComfyQueueJobSource: typeof ComfyQueueJobSource;
+      };
+      const { api } = (await import(client)) as { api: ComfyQueueApi & { clientId: string } };
+      const events: { type: string; id: string }[] = [],
+        revoked: string[] = [];
+      const urls = new Map<string, Promise<number[]>>();
+      const source = new Source(
+        api,
+        (error) => errors.push(String(error)),
+        live,
+        () => null,
+        {
+          createObjectURL(blob) {
+            return URL.createObjectURL(blob);
+          },
+          revokeObjectURL(url) {
+            revoked.push(url);
+            URL.revokeObjectURL(url);
+          },
         },
-        revokeObjectURL(url) {
-          revoked.push(url);
-          URL.revokeObjectURL(url);
+      );
+      const transitions = new Map<string, string[]>();
+      const nativeEvent = (event: Event) => {
+        const id = (event as CustomEvent<{ prompt_id?: string }>).detail?.prompt_id;
+        if (id) events.push({ type: event.type, id });
+      };
+      const names = [
+        'execution_start',
+        'execution_error',
+        'execution_interrupted',
+        'execution_success',
+      ];
+      for (const name of names) api.addEventListener(name, nativeEvent);
+      const unsubscribe = source.subscribe((snapshot) => {
+        for (const { id, status } of snapshot.jobs) {
+          const states = transitions.get(id) ?? [];
+          if (states.at(-1) !== status) states.push(status);
+          transitions.set(id, states);
+        }
+        const url = snapshot.progress.previewUrl;
+        if (url && !urls.has(url)) {
+          urls.set(
+            url,
+            fetch(url)
+              .then((r) => r.blob())
+              .then(async (blob) => {
+                const bitmap = await createImageBitmap(blob);
+                try {
+                  const canvas = document.createElement('canvas');
+                  canvas.width = bitmap.width;
+                  canvas.height = bitmap.height;
+                  const ctx = canvas.getContext('2d')!;
+                  ctx.drawImage(bitmap, 0, 0);
+                  return [bitmap.width, bitmap.height, ...ctx.getImageData(0, 0, 1, 1).data];
+                } finally {
+                  bitmap.close();
+                }
+              })
+              .catch((error: unknown) => {
+                errors.push(String(error));
+                return [];
+              }),
+          );
+        }
+      });
+      return {
+        clientId: api.clientId,
+        job(id: string) {
+          const job = source.snapshot.jobs.find((j) => j.id === id);
+          return {
+            status: job?.status,
+            error: job?.error,
+            name: job?.workflowName,
+            transitions: transitions.get(id) ?? [],
+            events: events.filter((e) => e.id === id).map((e) => e.type),
+            errors,
+          };
         },
-      },
-    );
-    const transitions = new Map<string, string[]>();
-    const nativeEvent = (event: Event) => {
-      const id = (event as CustomEvent<{ prompt_id?: string }>).detail?.prompt_id;
-      if (id) events.push({ type: event.type, id });
-    };
-    const names = [
-      'execution_start',
-      'execution_error',
-      'execution_interrupted',
-      'execution_success',
-    ];
-    for (const name of names) api.addEventListener(name, nativeEvent);
-    const unsubscribe = source.subscribe((snapshot) => {
-      for (const { id, status } of snapshot.jobs) {
-        const states = transitions.get(id) ?? [];
-        if (states.at(-1) !== status) states.push(status);
-        transitions.set(id, states);
-      }
-      const url = snapshot.progress.previewUrl;
-      if (url && !urls.has(url)) {
-        urls.set(
-          url,
-          fetch(url)
-            .then((r) => r.blob())
-            .then(async (blob) => {
-              const bitmap = await createImageBitmap(blob);
-              try {
-                const canvas = document.createElement('canvas');
-                canvas.width = bitmap.width;
-                canvas.height = bitmap.height;
-                const ctx = canvas.getContext('2d')!;
-                ctx.drawImage(bitmap, 0, 0);
-                return [bitmap.width, bitmap.height, ...ctx.getImageData(0, 0, 1, 1).data];
-              } finally {
-                bitmap.close();
-              }
-            })
-            .catch((error: unknown) => {
-              errors.push(String(error));
-              return [];
-            }),
-        );
-      }
-    });
-    return {
-      clientId: api.clientId,
-      job(id: string) {
-        const job = source.snapshot.jobs.find((j) => j.id === id);
-        return {
-          status: job?.status,
-          error: job?.error,
-          name: job?.workflowName,
-          transitions: transitions.get(id) ?? [],
-          events: events.filter((e) => e.id === id).map((e) => e.type),
-          errors,
-        };
-      },
-      async previews() {
-        const ids = [...urls.keys()];
-        return {
-          pixels: await Promise.all(urls.values()),
-          revoked: revoked.map((url) => ids.indexOf(url)),
-          current: ids.indexOf(source.snapshot.progress.previewUrl ?? ''),
-          errors,
-        };
-      },
-      release() {
-        unsubscribe();
-        for (const name of names) api.removeEventListener(name, nativeEvent);
-      },
-    };
-  });
+        async previews() {
+          const ids = [...urls.keys()];
+          return {
+            pixels: await Promise.all(urls.values()),
+            revoked: revoked.map((url) => ids.indexOf(url)),
+            current: ids.indexOf(source.snapshot.progress.previewUrl ?? ''),
+            errors,
+          };
+        },
+        release() {
+          unsubscribe();
+          close();
+          for (const name of names) api.removeEventListener(name, nativeEvent);
+        },
+      };
+    }, installed)
+    .finally(() => installed.dispose());
 }
 
 for (const lifecycle of ['mounted', 'released'] as const) {

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present ComfyUI's queue as the generation queue: a fly-out from its button, or a pinned panel. */
 import { graphFromComfyApplicationRecord } from '../../../core/ComfyApplicationGraph.js';
+import type { WorkflowProgressStore } from '../../../execution/application/WorkflowProgressStore.js';
 import type { HostSurfaceObserver } from '../../../core/HostSurfaceObserver.js';
 import { captureGraphNodeReader } from '../../../graph/GraphQuery.js';
 import { ContextMenu } from '../../../menus/ContextMenu.js';
@@ -51,6 +52,9 @@ export interface GenerationQueueControllerOptions {
   readonly document: Document;
   readonly app: unknown;
   readonly api: ComfyQueueApi;
+  readonly progress: Pick<WorkflowProgressStore, 'readActive' | 'subscribe'>;
+  readonly activeWorkflowShown: () => boolean;
+  readonly actions: ComfyQueueActions;
   /** Take a job's seeds into the current workflow. */
   useSeeds(jobId: string): Promise<void>;
   /** Tell the person how many jobs still wait, on the queue's button. */
@@ -61,8 +65,6 @@ export interface GenerationQueueControllerOptions {
   report(error: unknown): void;
   /** The workflow tab bar, where a finished job may be dropped to open it as a tab. */
   readonly tabBar?: WorkflowTabDropTarget;
-  /** Slide the pinned queue out before it is put away, then run `then`. */
-  leaveDock?(then: () => void): void;
 }
 
 /**
@@ -95,13 +97,10 @@ export class GenerationQueueController {
     this.#style = document.createElement('style');
     this.#style.textContent = generationQueueViewCss;
     document.head.append(this.#style);
-    this.#source = new ComfyQueueJobSource(options.api, options.report, (id) => this.#nodeName(id));
-    this.#actions = new ComfyQueueActions(
-      options.api,
-      options.app,
-      () => void this.#source.refresh(),
-      options.leaveDock ? (then) => options.leaveDock?.(then) : undefined,
+    this.#source = new ComfyQueueJobSource(options.api, options.report, options.progress, (id) =>
+      options.activeWorkflowShown() ? this.#nodeName(id) : id,
     );
+    this.#actions = options.actions;
     this.#menu = new ContextMenu(document);
     this.#dialogs = new GenerationQueueDialogs(document);
     this.#menus = new GenerationQueueMenus({
@@ -171,6 +170,11 @@ export class GenerationQueueController {
     this.#run('Run progress bar setting not read', () =>
       this.#actions.withholdUnaskedProgressBar(),
     );
+  }
+
+  /** Observe the server state after a mutation from either queue surface. */
+  refresh(): Promise<void> {
+    return this.#source.refresh();
   }
 
   /** Follow the frame's accepted theme. */
@@ -250,7 +254,7 @@ export class GenerationQueueController {
     const snapshot: QueueSnapshot = this.#source.snapshot;
     const view = { ...this.#view, currentWorkflowId: this.#actions.currentWorkflowId };
     const pending = pendingJobCount(snapshot.jobs);
-    this.options.showPending(pending);
+    if (this.#source.listed) this.options.showPending(pending);
     const details = new Map(snapshot.jobs.map((job) => [job.id, describe(job)]));
     const narrowed = view.tab !== 'all' || view.workflow !== 'all' || view.search.trim().length > 0;
     const summary = queueSummary(snapshot.jobs);
@@ -297,7 +301,6 @@ export class GenerationQueueController {
     view.previewWaiting(order);
     void this.#actions
       .reorder([...order].reverse())
-      .then(() => this.#source.refresh())
       .catch((error: unknown) => {
         this.options.report(error);
         this.options.notify(

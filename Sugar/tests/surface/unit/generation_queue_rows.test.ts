@@ -64,7 +64,11 @@ function items(
 ): readonly QueueItem[] {
   return queueItems(
     jobs,
-    { ...NO_QUEUE_PROGRESS, percent },
+    {
+      ...NO_QUEUE_PROGRESS,
+      jobId: jobs.find((job) => job.status === 'running')?.id ?? null,
+      percent,
+    },
     { ...DEFAULT_QUEUE_VIEW, ...view },
     CLOCK,
   );
@@ -188,7 +192,7 @@ test('each row also carries what ComfyUI says beside the status', () => {
   ];
   const rows = queueItems(
     jobs,
-    { percent: 45, node: 'KSampler', nodePercent: 30, previewUrl: 'blob:live' },
+    { jobId: 'run', percent: 45, node: 'KSampler', nodePercent: 30, previewUrl: 'blob:live' },
     DEFAULT_QUEUE_VIEW,
     CLOCK,
   ).flatMap((item) => (item.kind === 'row' ? [item.row] : []));

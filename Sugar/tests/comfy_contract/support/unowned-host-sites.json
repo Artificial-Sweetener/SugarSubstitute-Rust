@@ -45,8 +45,8 @@
     "host adapter member api.queuePrompt": 4
   },
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": {
-    "host adapter member api.addEventListener": 1,
-    "host adapter member api.removeEventListener": 1
+    "host adapter member api.addEventListener": 3,
+    "host adapter member api.removeEventListener": 3
   },
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": {
     "host adapter member api.fetchApi": 1

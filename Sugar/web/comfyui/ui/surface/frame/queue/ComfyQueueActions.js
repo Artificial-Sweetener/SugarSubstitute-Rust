@@ -54,14 +54,14 @@ export class ComfyQueueActions {
     /** Stop one job that is waiting or running. */
     async cancel(jobId) {
         await this.#post(cancelComfyJobPath(jobId));
-        this.changed();
+        await this.changed();
     }
     /** Stop every job that is running. */
     async cancelAll(jobIds) {
         if (jobIds.length === 0)
             return;
         await this.#post(CANCEL_COMFY_JOBS, { job_ids: jobIds });
-        this.changed();
+        await this.changed();
     }
     /**
      * Run the waiting jobs in `order`, soonest first. ComfyUI has no way to move a waiting job, so
@@ -69,26 +69,34 @@ export class ComfyQueueActions {
      */
     async reorder(order) {
         await this.#post('/sugarcubes/v2/queue/order', { order });
-        this.changed();
+        await this.changed();
     }
     /** Forget one finished job. Its saved outputs are not touched. */
     async remove(jobId) {
         await this.#post(COMFY_PROMPT_HISTORY, { delete: [jobId] });
-        this.changed();
+        await this.changed();
     }
     /** Drop every job that is still waiting. */
     async clearWaiting() {
         await this.#post(COMFY_PROMPT_QUEUE, { clear: true });
-        this.changed();
+        await this.changed();
+    }
+    /** Interrupt the active generation without clearing waiting jobs or changing run mode. */
+    async interrupt() {
+        const api = this.api;
+        if (!isRecord(api) || typeof api.interrupt !== 'function')
+            throw new Error('Comfy generation API is unavailable.');
+        await api.interrupt(null);
+        await this.changed();
     }
     /** Forget every finished job. Saved outputs are not touched. */
     async clearFinished() {
         await this.#post(COMFY_PROMPT_HISTORY, { clear: true });
-        this.changed();
+        await this.changed();
     }
     /** Read the workflow a finished job ran, or null when ComfyUI kept none. */
     async workflow(jobId) {
-        const response = await this.api.fetchApi(comfyJobPath(jobId));
+        const response = await this.#fetch(comfyJobPath(jobId));
         if (!response.ok)
             throw new Error(`ComfyUI answered ${String(response.status)} for the job`);
         const detail = await response.json();
@@ -137,7 +145,7 @@ export class ComfyQueueActions {
      * "off"; a stored choice, either way, is the person's and is left alone.
      */
     async withholdUnaskedProgressBar() {
-        const response = await this.api.fetchApi(`/settings/${encodeURIComponent(QUEUE_PROGRESS_BAR_SETTING)}`);
+        const response = await this.#fetch(`/settings/${encodeURIComponent(QUEUE_PROGRESS_BAR_SETTING)}`);
         if (!response.ok)
             throw new Error(`ComfyUI answered ${String(response.status)} for its settings`);
         const stored = await response.json();
@@ -195,7 +203,7 @@ export class ComfyQueueActions {
             Reflect.apply(show, dialog, [error]);
     }
     async #post(route, body) {
-        const response = await this.api.fetchApi(route, {
+        const response = await this.#fetch(route, {
             method: 'POST',
             ...(body === undefined
                 ? {}
@@ -203,6 +211,11 @@ export class ComfyQueueActions {
         });
         if (!response.ok)
             throw new Error(`ComfyUI answered ${String(response.status)} for ${route}`);
+    }
+    #fetch(route, options) {
+        if (!this.api)
+            throw new Error('Comfy generation API is unavailable.');
+        return this.api.fetchApi(route, options);
     }
     #store(name) {
         const manager = comfyExtensionManagerValue(this.app);

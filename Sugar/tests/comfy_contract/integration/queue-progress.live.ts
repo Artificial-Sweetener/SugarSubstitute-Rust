@@ -20,11 +20,14 @@ import type {
   ComfyQueueJobSource,
 } from '../../../frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.js';
 
+import { observeInstalledQueueProgress } from '../support/InstalledQueueProgress.js';
+
 test(
   'the generation queue shows the running node percentage and the pixels of its native preview',
   { tag: '@browser' },
   async ({ loaded: page }) => {
-    const observer = await page.evaluateHandle(async () => {
+    const installed = await observeInstalledQueueProgress(page);
+    const observer = await page.evaluateHandle(async ({ live, errors }) => {
       const module = '/extensions/SugarCubes/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.js';
       const { ComfyQueueJobSource: Source }: { ComfyQueueJobSource: typeof ComfyQueueJobSource } =
         await import(module);
@@ -32,13 +35,9 @@ test(
       const { api }: { api: ComfyQueueApi & { clientId: string } } = await import(client);
       if (!api.clientId)
         throw new Error('The installed browser needs its assigned queue client ID');
-      const errors: string[] = [];
+      const report = (error: unknown) => errors.push(String(error));
       const progress = new Set<string>();
-      const source = new Source(
-        api,
-        (error) => errors.push(String(error)),
-        (id) => (id === '1' ? 'Preview fixture' : null),
-      );
+      const source = new Source(api, report, live, (id) => (id === '1' ? 'Preview fixture' : null));
       const thumbnails = new Map<string, Promise<number[]>>();
       const unsubscribe = source.subscribe(({ progress: frame }) => {
         if (frame.node)
@@ -69,6 +68,9 @@ test(
           });
         thumbnails.set(frame.previewUrl, pixels);
       });
+      const close = () => {
+        unsubscribe();
+      };
       try {
         const response = await api.fetchApi('/prompt', {
           method: 'POST',
@@ -95,18 +97,18 @@ test(
               errors: [...errors],
             };
           },
-          close: unsubscribe,
+          close,
         };
       } catch (error) {
-        unsubscribe();
+        close();
         throw error;
       }
-    });
+    }, installed);
     try {
       await expect
         .poll(() => observer.evaluate((s) => s.read()))
         .toMatchObject({
-          progress: expect.arrayContaining([['Preview fixture', 50, 50]]),
+          progress: expect.arrayContaining([['Preview fixture', 50, null]]),
           thumbnails: [[2, 1, 17, 85, 204, 255, 17, 85, 204, 255]],
           job: 'completed',
           cleared: true,
@@ -121,6 +123,8 @@ test(
       } finally {
         await observer.evaluate((s) => s.close());
         await observer.dispose();
+        await installed.evaluate((s) => s.close());
+        await installed.dispose();
       }
     }
   },

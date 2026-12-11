@@ -20,7 +20,6 @@ import { ContextMenu } from '../../../menus/ContextMenu.js';
 import { isRecord } from '../../../types/common.js';
 import { findGenerationQueueDock, observeGenerationQueueDock } from '../GenerationQueueDock.js';
 import { applyOwnedTheme } from '../../appearance/ThemeService.js';
-import { ComfyQueueActions } from './ComfyQueueActions.js';
 import { ComfyQueueJobSource, } from './ComfyQueueJobSource.js';
 import { DEFAULT_QUEUE_VIEW, pendingJobCount, queueItems, queueSummary, } from './GenerationQueueRows.js';
 import { GenerationQueueDialogs } from './GenerationQueueDialogs.js';
@@ -63,8 +62,8 @@ export class GenerationQueueController {
         this.#style = document.createElement('style');
         this.#style.textContent = generationQueueViewCss;
         document.head.append(this.#style);
-        this.#source = new ComfyQueueJobSource(options.api, options.report, (id) => this.#nodeName(id));
-        this.#actions = new ComfyQueueActions(options.api, options.app, () => void this.#source.refresh(), options.leaveDock ? (then) => options.leaveDock?.(then) : undefined);
+        this.#source = new ComfyQueueJobSource(options.api, options.report, options.progress, (id) => options.activeWorkflowShown() ? this.#nodeName(id) : id);
+        this.#actions = options.actions;
         this.#menu = new ContextMenu(document);
         this.#dialogs = new GenerationQueueDialogs(document);
         this.#menus = new GenerationQueueMenus({
@@ -125,6 +124,10 @@ export class GenerationQueueController {
         this.#mountPanel();
         this.#render();
         this.#run('Run progress bar setting not read', () => this.#actions.withholdUnaskedProgressBar());
+    }
+    /** Observe the server state after a mutation from either queue surface. */
+    refresh() {
+        return this.#source.refresh();
     }
     /** Follow the frame's accepted theme. */
     setPalette(dark) {
@@ -205,7 +208,8 @@ export class GenerationQueueController {
         const snapshot = this.#source.snapshot;
         const view = { ...this.#view, currentWorkflowId: this.#actions.currentWorkflowId };
         const pending = pendingJobCount(snapshot.jobs);
-        this.options.showPending(pending);
+        if (this.#source.listed)
+            this.options.showPending(pending);
         const details = new Map(snapshot.jobs.map((job) => [job.id, describe(job)]));
         const narrowed = view.tab !== 'all' || view.workflow !== 'all' || view.search.trim().length > 0;
         const summary = queueSummary(snapshot.jobs);
@@ -252,7 +256,6 @@ export class GenerationQueueController {
         view.previewWaiting(order);
         void this.#actions
             .reorder([...order].reverse())
-            .then(() => this.#source.refresh())
             .catch((error) => {
             this.options.report(error);
             this.options.notify('error', 'Queue not reordered', error instanceof Error ? error.message : String(error));

@@ -17,6 +17,8 @@
 import { jest } from '@jest/globals';
 import { ComfyGenerationAdapter } from '../../../frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.js';
 
+import { ComfyQueueActions } from '../../../frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.js';
+
 afterEach(() => document.body.replaceChildren());
 
 /** Mount the host-owned run controls without depending on a Nodes renderer. */
@@ -42,17 +44,32 @@ function fixture() {
     interrupt: jest.fn(async (_prompt: string | null) => {
       calls.push('interrupt');
     }),
-    clearItems: jest.fn(async (_kind: string) => {
-      calls.push('clear');
+    fetchApi: jest.fn(async (route: string, _options?: RequestInit) => {
+      calls.push(route);
+      return { ok: true } as Response;
     }),
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
   };
   const app = { extensionManager: { queueSettings, command: { execute } }, api };
-  return { native, run, group, cancel, batch, execute, queueSettings, app, api, calls };
+  return {
+    native,
+    run,
+    group,
+    cancel,
+    batch,
+    execute,
+    queueSettings,
+    app,
+    api,
+    calls,
+    actions: new ComfyQueueActions(api, app, () => undefined),
+  };
 }
 
 test('generation uses the native batch setting and canonical host command', async () => {
   const host = fixture();
-  const adapter = new ComfyGenerationAdapter(document, host.app);
+  const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
   adapter.setBatch(3);
   expect(host.queueSettings.batchCount).toBe(3);
   await adapter.generate();
@@ -68,7 +85,7 @@ test('Generate follows the native Run button, not the batch count steppers mount
   host.batch.append(stepper);
   host.group.prepend(host.batch);
   host.run.dataset.testid = 'queue-button';
-  const adapter = new ComfyGenerationAdapter(document, host.app);
+  const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
   expect(adapter.read().generateEnabled).toBe(true);
   host.run.disabled = true;
   expect(adapter.read().generateEnabled).toBe(false);
@@ -83,7 +100,7 @@ test('skip interrupts only; cancel stops the loop, keeps the mode and clears pen
   const host = fixture();
   host.cancel.disabled = false;
   host.queueSettings.mode = 'instant-running';
-  const adapter = new ComfyGenerationAdapter(document, host.app);
+  const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
   await adapter.skip();
   expect(host.calls).toEqual(['interrupt']);
   expect(host.api.interrupt).toHaveBeenCalledWith(null);
@@ -93,8 +110,14 @@ test('skip interrupts only; cancel stops the loop, keeps the mode and clears pen
   // Continuous stays chosen; only its running loop stops.
   expect(host.queueSettings.mode).toBe('instant-idle');
   expect(adapter.read().mode).toBe('continuous');
-  expect(host.calls).toEqual(['clear', 'interrupt']);
-  expect(host.api.clearItems).toHaveBeenCalledWith('queue');
+  expect(host.calls).toEqual(['/queue', 'interrupt']);
+  expect(host.api.fetchApi).toHaveBeenCalledWith(
+    '/queue',
+    expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ clear: true }),
+    }),
+  );
   // ComfyUI's interrupt and clear commands show toasts; Skip and Stop never run them.
   expect(host.execute).not.toHaveBeenCalled();
 });
@@ -104,7 +127,7 @@ test('cancel stops a continuous loop between two of its runs, with nothing runni
   // The queue is empty for a moment between runs: ComfyUI's own cancel is disabled.
   host.cancel.disabled = true;
   host.queueSettings.mode = 'instant-running';
-  const adapter = new ComfyGenerationAdapter(document, host.app);
+  const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
   expect(adapter.read().cancelEnabled).toBe(true);
   await adapter.cancel();
   expect(host.queueSettings.mode).toBe('instant-idle');
@@ -117,7 +140,7 @@ test('cancel stops a continuous loop between two of its runs, with nothing runni
 
 test('continuous generation is the ComfyUI instant mode: Generate starts the loop and stops it', async () => {
   const host = fixture();
-  const adapter = new ComfyGenerationAdapter(document, host.app);
+  const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
   expect(adapter.read().mode).toBe('generate');
   adapter.setMode('continuous');
   expect(host.queueSettings.mode).toBe('instant-idle');
@@ -136,21 +159,21 @@ test('continuous generation is the ComfyUI instant mode: Generate starts the loo
 
 test('missing host controls fail closed and native visibility is restored on disposal', () => {
   const host = fixture();
-  const adapter = new ComfyGenerationAdapter(document, host.app);
+  const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
   adapter.read();
   expect(host.batch.hasAttribute('data-sc-generation-native')).toBe(true);
   expect(host.group.hasAttribute('data-sc-generation-native')).toBe(true);
   expect(adapter.read().skipEnabled).toBe(false);
   adapter.dispose();
   expect(host.native.querySelector('[data-sc-generation-native]')).toBeNull();
-  const absent = new ComfyGenerationAdapter(document, {});
+  const absent = new ComfyGenerationAdapter(document, {}, host.actions);
   expect(absent.read().generateEnabled).toBe(false);
   expect(() => absent.setBatch(2)).toThrow();
 });
 
 test('batch validation clamps finite counts and rejects invalid values', () => {
   const host = fixture();
-  const adapter = new ComfyGenerationAdapter(document, host.app);
+  const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
   adapter.setBatch(2000);
   expect(host.queueSettings.batchCount).toBe(999);
   adapter.setBatch(0);
@@ -167,7 +190,7 @@ test('cancel fences already admitted batch submissions before clearing and inter
   host.execute.mockImplementation(async (id) => {
     if (id === 'Comfy.QueuePrompt') await admission;
   });
-  const adapter = new ComfyGenerationAdapter(document, host.app);
+  const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
   const submitting = adapter.generate();
   expect(adapter.read().cancelEnabled).toBe(true);
   const canceling = adapter.cancel();
@@ -177,18 +200,30 @@ test('cancel fences already admitted batch submissions before clearing and inter
   release();
   await Promise.all([submitting, canceling]);
   expect(host.execute.mock.calls).toEqual([['Comfy.QueuePrompt']]);
-  expect(host.calls).toEqual(['clear', 'interrupt']);
+  expect(host.calls).toEqual(['/queue', 'interrupt']);
 });
 
 test('host action failures propagate and release the admission barrier', async () => {
   const host = fixture();
   const failure = new Error('submission rejected');
   host.execute.mockRejectedValueOnce(failure);
-  const adapter = new ComfyGenerationAdapter(document, host.app);
+  const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
   await expect(adapter.generate()).rejects.toBe(failure);
   expect(adapter.read().cancelEnabled).toBe(false);
   host.cancel.disabled = false;
-  host.api.clearItems.mockRejectedValueOnce(failure);
+  host.api.fetchApi.mockRejectedValueOnce(failure);
   await expect(adapter.cancel()).rejects.toBe(failure);
   expect(adapter.read().generateEnabled).toBe(true);
+});
+
+test('row cancellation keeps the continuous loop and sends only the selected job request', async () => {
+  const host = fixture();
+  host.cancel.disabled = false;
+  host.queueSettings.mode = 'instant-running';
+  const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
+  await host.actions.cancel('waiting');
+  await host.actions.cancel('running');
+  expect(host.calls).toEqual(['/jobs/waiting/cancel', '/jobs/running/cancel']);
+  expect(adapter.read().looping).toBe(true);
+  expect(host.execute).not.toHaveBeenCalled();
 });

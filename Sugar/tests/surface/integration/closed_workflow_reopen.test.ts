@@ -204,6 +204,7 @@ function fixture() {
     hostColorScheme: { follow: jest.fn(), release: jest.fn() },
     activity: new WorkflowOutputActivity(),
     progress: {
+      readActive: () => null,
       read: () => ({ visible: false, workflow: 0, sampler: 0 }),
       subscribe: () => () => undefined,
     },

@@ -24,6 +24,14 @@ export interface WorkflowProgressSnapshot {
   readonly sampler: number;
 }
 
+export interface ActiveJobProgress {
+  readonly id: PromptId;
+  readonly workflow: number | null;
+  readonly node: string | null;
+  readonly sampler: number | null;
+  readonly preview: Blob | null;
+}
+
 const idle: WorkflowProgressSnapshot = Object.freeze({ visible: false, workflow: 0, sampler: 0 });
 
 /** Retain one backend execution while the existing run registry owns workflow attribution. */
@@ -31,38 +39,57 @@ export class WorkflowProgressStore {
   readonly #completed = new Set<string>();
   readonly #listeners = new Set<() => void>();
   #active: PromptId | null = null;
-  #sampler = 0;
-  #node = '';
+  #sampler: number | null = null;
+  #node: string | null = null;
+  #preview: Blob | null = null;
 
   /** Resolve immutable submitted node paths from the authoritative accepted-run owner. */
   constructor(private readonly run: (id: PromptId) => WorkflowRun | null) {}
 
   /** Show only the running workflow generation, including acceptance arriving after its first event. */
   read(context: WorkflowSessionContext | null): WorkflowProgressSnapshot {
-    const run = this.#active ? this.run(this.#active) : null;
+    const active = this.readActive();
+    const run = active ? this.run(active.id) : null;
     if (
       !context ||
+      !active ||
       !run ||
       run.session.sessionId !== context.sessionId ||
       run.session.generation !== context.generation ||
       ['complete', 'cancelled', 'error'].includes(run.status)
     )
       return idle;
-    const paths = new Set(run.sources.map((source) => source.executionPath));
-    const completed = [...this.#completed].filter((path) => paths.has(path)).length;
     return Object.freeze({
       visible: true,
-      workflow: paths.size ? (completed / paths.size) * 100 : 0,
-      sampler: this.#sampler,
+      workflow: active.workflow ?? 0,
+      sampler: active.sampler ?? 0,
     });
+  }
+
+  /** Publish the same progress and preview for the queue, also identifying jobs from other clients. */
+  readActive(): ActiveJobProgress | null {
+    const id = this.#active;
+    if (!id) return null;
+    const run = this.run(id);
+    const paths = new Set(run?.sources.map((source) => source.executionPath));
+    const completed = [...this.#completed].filter((path) => paths.has(path)).length;
+    return {
+      id,
+      workflow: paths.size ? (completed / paths.size) * 100 : null,
+      node: this.#node,
+      sampler: this.#sampler,
+      preview: this.#preview,
+    };
   }
 
   /** Replace the single executing job without retaining stale progress from its predecessor. */
   started(id: PromptId): void {
+    if (id === this.#active) return;
     this.#active = id;
     this.#completed.clear();
-    this.#sampler = 0;
-    this.#node = '';
+    this.#sampler = null;
+    this.#node = null;
+    this.#preview = null;
     this.refresh();
   }
 
@@ -85,8 +112,18 @@ export class WorkflowProgressStore {
   /** Clear a finished sampler while retaining whole-workflow progress. */
   nodeFinished(id: PromptId, paths: readonly string[]): void {
     if (id !== this.#active) return;
-    if (paths.includes(this.#node)) this.#sampler = 0;
+    if (this.#node !== null && paths.includes(this.#node)) {
+      this.#sampler = null;
+      this.#node = null;
+    }
     this.completed(id, paths);
+  }
+
+  /** Retain only a frame qualified for the execution that currently owns progress. */
+  preview(id: PromptId, blob: Blob): void {
+    if (id !== this.#active) return;
+    this.#preview = blob;
+    this.refresh();
   }
 
   /** Ignore a delayed terminal notification belonging to another job. */
@@ -98,8 +135,9 @@ export class WorkflowProgressStore {
   reset(): void {
     this.#active = null;
     this.#completed.clear();
-    this.#sampler = 0;
-    this.#node = '';
+    this.#sampler = null;
+    this.#node = null;
+    this.#preview = null;
     this.refresh();
   }
 

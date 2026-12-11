@@ -23,6 +23,8 @@ import { GenerationQueueDock } from './GenerationQueueDock.js';
 import { GenerationQueueRowMenu, type QueueJobSeed } from './GenerationQueueRowMenu.js';
 import { GenerationQueueController } from './queue/GenerationQueueController.js';
 import type { ComfyQueueApi } from './queue/ComfyQueueJobSource.js';
+import { ComfyQueueActions } from './queue/ComfyQueueActions.js';
+import type { WorkflowProgressStore } from '../../execution/application/WorkflowProgressStore.js';
 import { ToastService } from '../../core/ToastService.js';
 import type { HostToast } from '../../core/ComfyAdapter.js';
 import type { WorkflowTabDropTarget } from './WorkflowTabGhost.js';
@@ -49,8 +51,17 @@ export class GenerationStripHost {
     adoptJobSeeds: (seeds: readonly QueueJobSeed[]) => number,
     confirm: (title: string, message: string, agree: string) => Promise<boolean>,
     tabBar: WorkflowTabDropTarget,
+    progress: Pick<WorkflowProgressStore, 'readActive' | 'subscribe'>,
+    activeWorkflowShown: () => boolean,
   ) {
-    this.#adapter = new ComfyGenerationAdapter(document, app);
+    const api = isRecord(app) && isComfyQueueApi(app.api) ? app.api : null;
+    const actions = new ComfyQueueActions(
+      api,
+      app,
+      () => this.#queueView?.refresh(),
+      (then) => this.#dock.leave(then),
+    );
+    this.#adapter = new ComfyGenerationAdapter(document, app, actions);
     this.#style = document.createElement('style');
     this.#style.textContent = generationStripCss;
     document.head.append(this.#style);
@@ -90,18 +101,19 @@ export class GenerationStripHost {
       notify: (severity, title, message) => toasts.push(severity, title, message),
       report,
     });
-    const api = isRecord(app) && isComfyQueueApi(app.api) ? app.api : null;
     // Without ComfyUI's API client there is nothing to list, and ComfyUI's own queue stays.
     this.#queueView = api
       ? new GenerationQueueController({
           document,
           app,
           api,
+          actions,
+          progress,
+          activeWorkflowShown,
           useSeeds: (jobId) => this.#rowMenu.useSeeds(jobId),
           showPending: (count) => this.#queue.setPending(count),
           confirm,
           tabBar,
-          leaveDock: (then) => this.#dock.leave(then),
           notify: (severity, title, message) => toasts.push(severity, title, message),
           report,
         })

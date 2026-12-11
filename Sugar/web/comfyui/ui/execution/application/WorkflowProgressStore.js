@@ -5,35 +5,55 @@ export class WorkflowProgressStore {
     #completed = new Set();
     #listeners = new Set();
     #active = null;
-    #sampler = 0;
-    #node = '';
+    #sampler = null;
+    #node = null;
+    #preview = null;
     /** Resolve immutable submitted node paths from the authoritative accepted-run owner. */
     constructor(run) {
         this.run = run;
     }
     /** Show only the running workflow generation, including acceptance arriving after its first event. */
     read(context) {
-        const run = this.#active ? this.run(this.#active) : null;
+        const active = this.readActive();
+        const run = active ? this.run(active.id) : null;
         if (!context ||
+            !active ||
             !run ||
             run.session.sessionId !== context.sessionId ||
             run.session.generation !== context.generation ||
             ['complete', 'cancelled', 'error'].includes(run.status))
             return idle;
-        const paths = new Set(run.sources.map((source) => source.executionPath));
-        const completed = [...this.#completed].filter((path) => paths.has(path)).length;
         return Object.freeze({
             visible: true,
-            workflow: paths.size ? (completed / paths.size) * 100 : 0,
-            sampler: this.#sampler,
+            workflow: active.workflow ?? 0,
+            sampler: active.sampler ?? 0,
         });
+    }
+    /** Publish the same progress and preview for the queue, also identifying jobs from other clients. */
+    readActive() {
+        const id = this.#active;
+        if (!id)
+            return null;
+        const run = this.run(id);
+        const paths = new Set(run?.sources.map((source) => source.executionPath));
+        const completed = [...this.#completed].filter((path) => paths.has(path)).length;
+        return {
+            id,
+            workflow: paths.size ? (completed / paths.size) * 100 : null,
+            node: this.#node,
+            sampler: this.#sampler,
+            preview: this.#preview,
+        };
     }
     /** Replace the single executing job without retaining stale progress from its predecessor. */
     started(id) {
+        if (id === this.#active)
+            return;
         this.#active = id;
         this.#completed.clear();
-        this.#sampler = 0;
-        this.#node = '';
+        this.#sampler = null;
+        this.#node = null;
+        this.#preview = null;
         this.refresh();
     }
     /** Count exact completed and cached execution paths once. */
@@ -56,9 +76,18 @@ export class WorkflowProgressStore {
     nodeFinished(id, paths) {
         if (id !== this.#active)
             return;
-        if (paths.includes(this.#node))
-            this.#sampler = 0;
+        if (this.#node !== null && paths.includes(this.#node)) {
+            this.#sampler = null;
+            this.#node = null;
+        }
         this.completed(id, paths);
+    }
+    /** Retain only a frame qualified for the execution that currently owns progress. */
+    preview(id, blob) {
+        if (id !== this.#active)
+            return;
+        this.#preview = blob;
+        this.refresh();
     }
     /** Ignore a delayed terminal notification belonging to another job. */
     terminal(id) {
@@ -69,8 +98,9 @@ export class WorkflowProgressStore {
     reset() {
         this.#active = null;
         this.#completed.clear();
-        this.#sampler = 0;
-        this.#node = '';
+        this.#sampler = null;
+        this.#node = null;
+        this.#preview = null;
         this.refresh();
     }
     /** Publish acceptance and progress updates without graph discovery or tab relayout. */

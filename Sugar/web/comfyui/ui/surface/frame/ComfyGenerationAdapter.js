@@ -27,17 +27,17 @@ const INSTANT_RUNNING = 'instant-running';
 /** Delegate generation policy and persistence to Comfy's existing command and settings owners. */
 export class ComfyGenerationAdapter {
     document;
+    queue;
     #manager;
-    #api;
     #marked = new Set();
     #submissions = new Set();
     #listeners = new Set();
     #canceling = false;
     /** Narrow external store access before exposing facts to the strip. */
-    constructor(document, app) {
+    constructor(document, app, queue) {
         this.document = document;
+        this.queue = queue;
         this.#manager = comfyExtensionManager(app, null);
-        this.#api = isRecord(app) && isRecord(app.api) ? app.api : null;
     }
     /** Project native availability while retaining the mounted controls for mode restoration. */
     read() {
@@ -130,7 +130,7 @@ export class ComfyGenerationAdapter {
     async skip() {
         if (!this.read().skipEnabled)
             return;
-        await this.#interrupt();
+        await this.queue.interrupt();
     }
     /**
      * Stop a running continuous loop and pending work before interrupting the active host
@@ -148,8 +148,8 @@ export class ComfyGenerationAdapter {
         try {
             // Comfy submits a batch asynchronously; clear only after its already-admitted requests finish.
             await Promise.allSettled([...this.#submissions]);
-            await this.#clearPending();
-            await this.#interrupt();
+            await this.queue.clearWaiting();
+            await this.queue.interrupt();
         }
         finally {
             this.#canceling = false;
@@ -195,23 +195,6 @@ export class ComfyGenerationAdapter {
     #notify() {
         for (const listener of this.#listeners)
             listener();
-    }
-    /**
-     * Interrupt the running generation through ComfyUI's API. The person pressed Skip or Stop, so
-     * the toasts ComfyUI's own interrupt command shows would only repeat what they just did.
-     */
-    async #interrupt() {
-        const api = this.#api;
-        if (!api || typeof api.interrupt !== 'function')
-            throw new Error('Comfy generation API is unavailable.');
-        await api.interrupt.call(api, null);
-    }
-    /** Clear the waiting jobs through ComfyUI's API, without its command's confirmation toast. */
-    async #clearPending() {
-        const api = this.#api;
-        if (!api || typeof api.clearItems !== 'function')
-            throw new Error('Comfy generation API is unavailable.');
-        await api.clearItems.call(api, 'queue');
     }
     /** Keep command failures intact for the shared SugarCubes feedback boundary. */
     async #execute(id) {

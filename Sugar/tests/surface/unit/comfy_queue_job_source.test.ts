@@ -22,6 +22,9 @@ import {
   type QueueSnapshot,
 } from '../../../frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.js';
 
+import { WorkflowProgressStore } from '../../../frontend/comfyui/ui/execution/application/WorkflowProgressStore.js';
+import { promptId } from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
+
 const SAVING = (name: string) => ({ sugarcubes_output_saving: { workflow_name: name } });
 
 /** A ComfyUI that answers from `routes` and lets a test raise its events. */
@@ -119,7 +122,7 @@ test('jobs carry the workflow name their page recorded, read once per job', asyn
     '/jobs/done': { workflow: { extra_data: SAVING(' Portrait ') } },
   });
   const report = jest.fn();
-  const source = new ComfyQueueJobSource(host.api, report);
+  const source = new ComfyQueueJobSource(host.api, report, new WorkflowProgressStore(() => null));
   const seen: QueueSnapshot[] = [];
   const stop = source.subscribe((snapshot) => seen.push(snapshot));
   await settle();
@@ -156,51 +159,48 @@ test('jobs carry the workflow name their page recorded, read once per job', asyn
   expect(host.listening()).toBe(0);
 });
 
-test('progress is the share of the running job’s nodes that are done', async () => {
+test('queue overlays only the active job with the execution store’s sampler and frame', async () => {
   const host = comfy({
-    [ACTIVE]: { jobs: [{ id: 'run', status: 'in_progress' }] },
+    [ACTIVE]: {
+      jobs: [
+        { id: 'run', status: 'in_progress' },
+        { id: 'external', status: 'pending' },
+      ],
+    },
     [HISTORY]: { jobs: [] },
-    '/queue': { queue_running: [[1, 'run', {}, {}]], queue_pending: [] },
+    '/queue': { queue_running: [[1, 'run', {}, {}]], queue_pending: [[2, 'external', {}, {}]] },
   });
   const urls = { createObjectURL: jest.fn(() => 'blob:live'), revokeObjectURL: jest.fn() };
+  const progress = new WorkflowProgressStore(() => null);
   const source = new ComfyQueueJobSource(
     host.api,
     jest.fn(),
+    progress,
     (id) => (id === 'b' ? 'KSampler' : null),
     urls,
   );
   const stop = source.subscribe(() => undefined);
   await settle();
-  expect(source.snapshot.progress.percent).toBeNull();
-
-  host.raise('progress_state', {
-    nodes: {
-      a: { state: 'finished' },
-      b: { state: 'running', value: 5, max: 10 },
-      c: { state: 'pending' },
-      d: { state: 'pending' },
-    },
-  });
-  expect(source.snapshot.progress).toMatchObject({
-    percent: 38,
-    node: 'KSampler',
-    nodePercent: 50,
-  });
-
-  // The picture ComfyUI sends as the job forms becomes the running row's thumbnail.
-  host.raise('b_preview_with_metadata', { blob: new Blob(['x']) });
-  expect(source.snapshot.progress.previewUrl).toBe('blob:live');
-
-  // Once nothing is running the figure is dropped rather than left on the next job.
-  host.routes[ACTIVE] = { jobs: [] };
-  host.raise('execution_success');
-  await settle();
+  const run = promptId('run');
+  progress.started(run);
+  progress.sampler(run, 'b', 5, 10);
+  progress.preview(run, new Blob(['x']));
+  progress.preview(promptId('external'), new Blob(['stale']));
   expect(source.snapshot.progress).toEqual({
+    jobId: 'run',
     percent: null,
-    node: null,
-    nodePercent: null,
-    previewUrl: null,
+    node: 'KSampler',
+    nodePercent: progress.readActive()?.sampler,
+    previewUrl: 'blob:live',
   });
+  expect(source.snapshot.jobs.map((job) => [job.id, job.status])).toEqual([
+    ['run', 'running'],
+    ['external', 'pending'],
+  ]);
+  expect(urls.createObjectURL).toHaveBeenCalledTimes(1);
+
+  progress.terminal(run);
+  expect(source.snapshot.progress.previewUrl).toBeNull();
   expect(urls.revokeObjectURL).toHaveBeenCalledWith('blob:live');
   stop();
 });
@@ -222,7 +222,8 @@ test('a job listing read before the job started never drops the picture it sent 
     return fetchApi(route);
   };
   const urls = { createObjectURL: jest.fn(() => 'blob:live'), revokeObjectURL: jest.fn() };
-  const source = new ComfyQueueJobSource(host.api, jest.fn(), () => null, urls);
+  const progress = new WorkflowProgressStore(() => null);
+  const source = new ComfyQueueJobSource(host.api, jest.fn(), progress, () => null, urls);
   const stop = source.subscribe(() => undefined);
   await settle();
 
@@ -230,13 +231,17 @@ test('a job listing read before the job started never drops the picture it sent 
   holdNext = true;
   host.raise('status');
   await settle();
-  host.raise('b_preview_with_metadata', { blob: new Blob(['x']) });
+  const run = promptId('run');
+  progress.started(run);
+  progress.preview(run, new Blob(['x']));
   answer();
   await settle();
   expect(source.snapshot.progress.previewUrl).toBe('blob:live');
   expect(urls.revokeObjectURL).not.toHaveBeenCalled();
 
   // A read that begins after the job ended still lets the picture go.
+  expect(source.snapshot.jobs[0]?.status).toBe('running');
+  progress.terminal(run);
   host.routes[ACTIVE] = { jobs: [] };
   host.raise('execution_success');
   await settle();
@@ -252,7 +257,7 @@ test('a failed read is reported and the last good queue stays', async () => {
     '/queue': { queue_running: [], queue_pending: [[1, 'wait', {}, SAVING('Demo')]] },
   });
   const report = jest.fn();
-  const source = new ComfyQueueJobSource(host.api, report);
+  const source = new ComfyQueueJobSource(host.api, report, new WorkflowProgressStore(() => null));
   const stop = source.subscribe(() => undefined);
   await settle();
   expect(source.snapshot.jobs).toHaveLength(1);

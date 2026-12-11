@@ -57,7 +57,7 @@ export interface SubstituteFrameHostOptions {
   readonly hostColorScheme: HostColorScheme;
   readonly sessions: WorkflowSessionStore;
   readonly activity: WorkflowOutputActivity;
-  readonly progress: Pick<WorkflowProgressStore, 'read' | 'subscribe'>;
+  readonly progress: Pick<WorkflowProgressStore, 'read' | 'readActive' | 'subscribe'>;
   /** The host's ComfyUI: whether it can be started again now, and the request to do so. */
   readonly backend: { readonly canRestart: boolean; restart(): void };
   /** The names of files dragged over the window, when the host supplies them. */
@@ -377,6 +377,8 @@ export class SubstituteFrameHost {
       this.options.adoptJobSeeds,
       this.options.confirm,
       this.#view.tabDrop,
+      this.options.progress,
+      () => this.options.progress.read(this.options.sessions.presentation()).visible,
     );
     this.#sidebarClose = new SidebarPanelClose(this.options.document, () => {
       const open = sidebar.active();
