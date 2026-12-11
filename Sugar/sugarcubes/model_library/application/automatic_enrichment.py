@@ -187,14 +187,34 @@ class AutomaticModelEnrichment:
             entry.evidence.kind
         ) and provider in self._freshness.providers(entry.evidence.kind)
 
+    def can_retry_miss(self, entry: ModelCatalogEntry, provider: str) -> bool:
+        """Retry only a completed miss still eligible under the current provider policy."""
+        return (
+            entry.sha256 is not None
+            and self.supports_provider(entry, provider)
+            and self._freshness.asked_provider(entry, provider)
+            and not any(
+                record.metadata.provider.casefold() == provider
+                for record in self._repository.provider_records(entry.sha256)
+            )
+        )
+
     async def refresh(
-        self, model_id: str, *, automatic: bool = True
+        self,
+        model_id: str,
+        *,
+        automatic: bool = True,
+        retry_provider: str | None = None,
     ) -> dict[str, object]:
         """Give one model what it is owed; a refresh a person asked for always asks again."""
         async with self._enrichment.activity.work():
-            return await self._refresh(model_id, automatic=automatic)
+            return await self._refresh(
+                model_id, automatic=automatic, retry_provider=retry_provider
+            )
 
-    async def _refresh(self, model_id: str, *, automatic: bool) -> dict[str, object]:
+    async def _refresh(
+        self, model_id: str, *, automatic: bool, retry_provider: str | None
+    ) -> dict[str, object]:
         """Keep catalog, freshness and retry publication inside one maintenance lease."""
         entry = await complete_blocking_model_work(
             self._repository.find_entry, model_id
@@ -205,7 +225,15 @@ class AutomaticModelEnrichment:
         if not self._enabled(entry.evidence.kind):
             await self._fill(model_id)
             return {"modelId": model_id, "status": "disabled"}
-        providers = self._freshness.providers(entry.evidence.kind)
+        if retry_provider is not None and not await complete_blocking_model_work(
+            self.can_retry_miss, entry, retry_provider
+        ):
+            return cached
+        providers = (
+            (retry_provider,)
+            if retry_provider
+            else self._freshness.providers(entry.evidence.kind)
+        )
         scope = ",".join(providers)
         if automatic and not await complete_blocking_model_work(
             self.needs_refresh, entry
@@ -244,7 +272,7 @@ class AutomaticModelEnrichment:
                 return cached
             identified = replace(current, sha256=sha256)
             result = await self._enrichment.refresh(
-                identified, replace_labels=not automatic
+                identified, replace_labels=not automatic, retry_provider=retry_provider
             )
             previous = await complete_blocking_model_work(
                 self._freshness.read, identified

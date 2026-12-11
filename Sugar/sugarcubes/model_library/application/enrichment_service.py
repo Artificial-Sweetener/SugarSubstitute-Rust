@@ -17,7 +17,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 import logging
 from typing import Protocol
@@ -66,9 +66,14 @@ class ModelEnrichmentService:
     provider: ModelProvider
     thumbnails: ModelThumbnailFill
     activity: ModelMetadataActivity = field(default_factory=ModelMetadataActivity)
+    retry_providers: Mapping[str, ModelProvider] = field(default_factory=dict)
 
     async def refresh(
-        self, entry: ModelCatalogEntry, *, replace_labels: bool = False
+        self,
+        entry: ModelCatalogEntry,
+        *,
+        replace_labels: bool = False,
+        retry_provider: str | None = None,
     ) -> ModelEnrichmentResult:
         """Resolve content identity and merge provider evidence into the stored records.
 
@@ -77,15 +82,24 @@ class ModelEnrichmentService:
         here removes a stored record or replaces a stored image.
         """
         async with self.activity.work():
-            return await self._refresh(entry, replace_labels=replace_labels)
+            return await self._refresh(
+                entry, replace_labels=replace_labels, retry_provider=retry_provider
+            )
 
     async def _refresh(
-        self, entry: ModelCatalogEntry, *, replace_labels: bool
+        self,
+        entry: ModelCatalogEntry,
+        *,
+        replace_labels: bool,
+        retry_provider: str | None,
     ) -> ModelEnrichmentResult:
         """Publish merged provider evidence inside the retained operation lease."""
         model_id = entry.evidence.location_id
         sha256 = await self.fingerprints.refresh(entry)
-        versions = await self.provider.lookup(
+        source = (
+            self.retry_providers[retry_provider] if retry_provider else self.provider
+        )
+        versions = await source.lookup(
             sha256,
             entry.evidence.kind,
             lambda: self.fingerprints.weights_hash(entry),

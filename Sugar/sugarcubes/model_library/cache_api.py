@@ -33,7 +33,7 @@ def register_model_cache_routes(
     """Translate bounded provider actions without embedding persistence policy in HTTP handlers."""
 
     async def read(request: web.Request) -> web.Response:
-        """Return current usage after prior model image publication finishes."""
+        """Read current committed usage without draining model image publication."""
         try:
             summary = await runtime.civitai_cache.summary()
         except (OSError, sqlite3.Error, ValueError):

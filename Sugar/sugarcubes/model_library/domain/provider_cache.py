@@ -20,7 +20,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-ProviderCacheAction = Literal["clear_thumbnails", "clear_metadata", "refresh"]
+ProviderCacheAction = Literal[
+    "clear_thumbnails", "clear_metadata", "refresh", "retry_misses"
+]
 
 
 def provider_cache_action(value: object) -> ProviderCacheAction:
@@ -31,6 +33,8 @@ def provider_cache_action(value: object) -> ProviderCacheAction:
         return "clear_metadata"
     if value == "refresh":
         return "refresh"
+    if value == "retry_misses":
+        return "retry_misses"
     raise ValueError("Unknown provider cache action.")
 
 

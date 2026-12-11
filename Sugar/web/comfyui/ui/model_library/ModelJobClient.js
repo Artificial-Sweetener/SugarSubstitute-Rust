@@ -36,6 +36,8 @@ export class ModelJobClient {
                     throw new Error('Model job status is unavailable.');
                 job = decodeJob(await next.json());
             }
+            if (job.status === 'cancelled')
+                throw new Error(job.error || 'The model operation was cancelled.');
             if (job.status !== 'completed')
                 throw new Error(job.error || 'The model operation did not complete.');
             return job.result;

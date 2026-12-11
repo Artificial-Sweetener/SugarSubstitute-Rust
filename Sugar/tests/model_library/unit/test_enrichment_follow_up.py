@@ -68,9 +68,14 @@ class _LeasedEnrichment:
         self.release = asyncio.Event()
 
     async def refresh(
-        self, model_id: str, *, automatic: bool = True
+        self,
+        model_id: str,
+        *,
+        automatic: bool = True,
+        retry_provider: str | None = None,
     ) -> dict[str, object]:
         """Report provider metadata as found after the proof releases the lease."""
+        assert retry_provider is None
         async with self.activity.work():
             self.inside.set()
             await self.release.wait()
@@ -174,7 +179,11 @@ class _RecordedEnrichment:
         self._owed = owed
 
     async def refresh(
-        self, model_id: str, *, automatic: bool = True
+        self,
+        model_id: str,
+        *,
+        automatic: bool = True,
+        retry_provider: str | None = None,
     ) -> dict[str, object]:
         """Report the work and answer as an unchanged model does."""
         self.refreshed.put_nowait(model_id)
@@ -248,7 +257,11 @@ class _CommittingEnrichment:
         self._commits = commits
 
     async def refresh(
-        self, model_id: str, *, automatic: bool = True
+        self,
+        model_id: str,
+        *,
+        automatic: bool = True,
+        retry_provider: str | None = None,
     ) -> dict[str, object]:
         """Answer as a lookup that found nothing, with or without a catalog commit."""
         if self._commits:

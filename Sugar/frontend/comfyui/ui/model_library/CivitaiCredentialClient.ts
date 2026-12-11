@@ -20,6 +20,26 @@ import { modelApiError } from './ModelApiTransport.js';
 import type { ModelApiFetch } from './ModelApiTransport.js';
 import type { CivitaiCredentialPort, CivitaiCredentialStatus } from './ModelDiscovery.js';
 
+/** Clear deliberate input before submitting it, leaving focus and dismissal with the dialog. */
+export function takeCivitaiKey(value: string, busy: boolean, clear: () => void): string | null {
+  const key = value.trim();
+  if (busy || !key) return null;
+  clear();
+  return key;
+}
+
+/** Confirm configuration before the caller resumes its protected selection. */
+export async function configureCivitaiKey(
+  credentials: CivitaiCredentialPort,
+  key: string,
+  signal: AbortSignal,
+): Promise<CivitaiCredentialStatus> {
+  const status = await credentials.save(key, signal);
+  if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+  if (!status.configured) throw new Error('The CivitAI key could not be saved.');
+  return status;
+}
+
 const path = '/sugarcubes/v1/models/credentials/civitai';
 
 /** Address secure host persistence without retaining keys in browser preferences or shared assets. */

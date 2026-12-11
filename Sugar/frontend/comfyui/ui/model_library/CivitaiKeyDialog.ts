@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own explicit secure key entry through the shared Fluent modal and credential port. */
+import { configureCivitaiKey, takeCivitaiKey } from './CivitaiCredentialClient.js';
 import { comfyTextInput } from '../core/ComfyControlClasses.js';
 import { ModalShell } from '../dialogs/ModalShell.js';
 import type { CivitaiCredentialPort } from './ModelDiscovery.js';
@@ -70,19 +71,18 @@ export class CivitaiKeyDialog {
       confirmLabel: 'Save key',
       cancelLabel: 'Cancel',
       onConfirm: () => {
-        if (busy || !input.value.trim()) return;
+        const key = takeCivitaiKey(input.value, busy, () => {
+          input.value = '';
+        });
+        if (!key) return;
         busy = true;
         const controller = new AbortController();
         this.#controller = controller;
         this.#shell.setBusy(true);
         feedback.textContent = '';
-        const key = input.value.trim();
-        input.value = '';
-        void this.#credentials
-          .save(key, controller.signal)
-          .then((status) => {
+        void configureCivitaiKey(this.#credentials, key, controller.signal)
+          .then(() => {
             if (controller.signal.aborted) return;
-            if (!status.configured) throw new Error('The CivitAI key could not be saved.');
             this.#shell.close(true);
           })
           .catch((error: unknown) => {

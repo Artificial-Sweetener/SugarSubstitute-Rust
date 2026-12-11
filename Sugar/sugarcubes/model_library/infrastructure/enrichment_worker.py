@@ -59,9 +59,10 @@ class ModelEnrichmentWorker:
         self._published = published
         self._interval = interval
         self._reconsider = False
+        self._catch_up: tuple[str, Callable[[], None]] | None = None
         self._shown: OrderedDict[str, None] = OrderedDict()
         self._loop: asyncio.AbstractEventLoop | None = None
-        self._pending: OrderedDict[str, bool] = OrderedDict()
+        self._pending: OrderedDict[str, tuple[bool, str | None]] = OrderedDict()
         self._wake = asyncio.Event()
         self._task: asyncio.Task[None] | None = None
         self._current: str | None = None
@@ -121,7 +122,7 @@ class ModelEnrichmentWorker:
         if generation == self._generation:
             for identity in owed:
                 if identity != self._current:
-                    self._pending.setdefault(identity, True)
+                    self._pending.setdefault(identity, (True, None))
         self._wake.set()
 
     @asynccontextmanager
@@ -143,16 +144,53 @@ class ModelEnrichmentWorker:
         self._generation += 1
         self._pending.clear()
 
-    async def request_refresh(self, provider: str) -> None:
+    def reconsider_misses(self, provider: str, invalidate: Callable[[], None]) -> None:
+        """Coalesce effective configuration changes into one pass on the worker loop."""
+
+        def schedule() -> None:
+            self._catch_up = (provider, invalidate)
+            self._reconsider = True
+            self._wake.set()
+
+        loop = self._loop
+        if loop is None:
+            schedule()
+        elif not loop.is_closed():
+            loop.call_soon_threadsafe(schedule)
+
+    async def request_refresh(
+        self, provider: str, *, misses_only: bool = False
+    ) -> None:
         """Queue deliberate current-policy refresh without deleting existing presentation."""
-        entries = await asyncio.to_thread(self._repository.list_entries)
-        for entry in entries:
-            if self._enrichment.supports_provider(entry, provider):
-                self._pending[entry.evidence.location_id] = False
+        eligible = (
+            self._enrichment.can_retry_miss
+            if misses_only
+            else self._enrichment.supports_provider
+        )
+
+        def candidates() -> tuple[str, ...]:
+            return tuple(
+                entry.evidence.location_id
+                for entry in self._repository.list_entries()
+                if eligible(entry, provider)
+            )
+
+        generation = self._generation
+        identities = await asyncio.to_thread(candidates)
+        if generation != self._generation:
+            return
+        for identity in identities:
+            self._pending[identity] = (False, provider if misses_only else None)
         self._wake.set()
         self.start()
 
-    async def refresh(self, model_id: str, *, automatic: bool = False) -> ModelJob:
+    async def refresh(
+        self,
+        model_id: str,
+        *,
+        automatic: bool = False,
+        retry_provider: str | None = None,
+    ) -> ModelJob:
         """Share one per-model job between automatic and explicit consumer requests."""
         if await asyncio.to_thread(self._repository.find_entry, model_id) is None:
             raise ValueError("The requested model was not found in the catalog.")
@@ -161,7 +199,9 @@ class ModelEnrichmentWorker:
             """Run follow-up work only after the enrichment released its metadata lease."""
             before = await asyncio.to_thread(self._repository.revision)
             try:
-                result = await self._enrichment.refresh(model_id, automatic=automatic)
+                result = await self._enrichment.refresh(
+                    model_id, automatic=automatic, retry_provider=retry_provider
+                )
             finally:
                 # A job that changed a catalog row announced itself with that commit.
                 if self._published is not None and before == await asyncio.to_thread(
@@ -202,10 +242,16 @@ class ModelEnrichmentWorker:
                     await self._refill_reconsidered()
                 if not self._pending:
                     break
-                self._current, automatic = self._pending.popitem(last=False)
+                self._current, (automatic, retry_provider) = self._pending.popitem(
+                    last=False
+                )
                 self._idle.clear()
                 try:
-                    job = await self.refresh(self._current, automatic=automatic)
+                    job = await self.refresh(
+                        self._current,
+                        automatic=automatic,
+                        retry_provider=retry_provider,
+                    )
                     await self._jobs.wait(job.job_id)
                 except (OSError, RuntimeError, ValueError):
                     _LOGGER.exception(
@@ -227,6 +273,12 @@ class ModelEnrichmentWorker:
         changes first.
         """
         self._reconsider = False
+        catch_up, self._catch_up = self._catch_up, None
+        if catch_up is not None:
+            provider, invalidate = catch_up
+            await self._ready.wait()
+            invalidate()
+            await self.request_refresh(provider, misses_only=True)
         await self.refill()
         self.prioritize(tuple(self._shown))
 

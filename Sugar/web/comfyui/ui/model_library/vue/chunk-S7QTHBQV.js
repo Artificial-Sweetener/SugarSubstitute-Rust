@@ -7,6 +7,14 @@ import {
   watchEffect
 } from "./chunk-OJTDXCRK.js";
 
+// frontend/comfyui/ui/model_library/CivitaiCredentialClient.ts
+function takeCivitaiKey(value, busy, clear) {
+  const key = value.trim();
+  if (busy || !key) return null;
+  clear();
+  return key;
+}
+
 // frontend/comfyui/ui/core/ComfyControlClasses.ts
 var comfyControlClass = Object.freeze({
   component: "p-component",
@@ -178,11 +186,10 @@ var CivitaiCredentialLayer = defineComponent({
             "aria-label": "CivitAI API key",
             onSubmit: (event) => {
               event.preventDefault();
-              if (!props.busy && key.value.trim()) {
-                const candidate = key.value;
+              const candidate = takeCivitaiKey(key.value, props.busy, () => {
                 key.value = "";
-                props.actions.saveCredential(candidate);
-              }
+              });
+              if (candidate) props.actions.saveCredential(candidate);
             }
           },
           [

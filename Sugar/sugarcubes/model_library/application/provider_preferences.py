@@ -43,9 +43,14 @@ class ModelProviderPreferenceRepository(Protocol):
 class ModelProviderPreferenceService:
     """Keep settings policy shared across all live adapters and frontends."""
 
-    def __init__(self, repository: ModelProviderPreferenceRepository) -> None:
+    def __init__(
+        self,
+        repository: ModelProviderPreferenceRepository,
+        lookup_enabled: Callable[[], None] = lambda: None,
+    ) -> None:
         """Bind the configured model-root repository."""
         self._repository = repository
+        self._lookup_enabled = lookup_enabled
         self._changed: Callable[[], None] | None = None
 
     def watch(self, changed: Callable[[], None]) -> None:
@@ -63,8 +68,11 @@ class ModelProviderPreferenceService:
         self, patch: ModelProviderPreferencePatch
     ) -> ModelProviderPreferences:
         """Merge only explicit choices, preserving changes from other consumers."""
-        value = self._repository.change(
-            lambda current: replace(
+        enabled = False
+
+        def transition(current: ModelProviderPreferences) -> ModelProviderPreferences:
+            nonlocal enabled
+            updated = replace(
                 current,
                 metadata_lookup_enabled=patch.get(
                     "metadata_lookup_enabled", current.metadata_lookup_enabled
@@ -85,7 +93,14 @@ class ModelProviderPreferenceService:
                     "thumbnail_reveal_on_hover", current.thumbnail_reveal_on_hover
                 ),
             )
-        )
+            enabled = (
+                updated.metadata_lookup_enabled and not current.metadata_lookup_enabled
+            )
+            return updated
+
+        value = self._repository.change(transition)
+        if enabled:
+            self._lookup_enabled()
         if self._changed is not None:
             self._changed()
         return value

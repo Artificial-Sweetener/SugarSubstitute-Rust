@@ -46,7 +46,8 @@ export class ModelProviderCacheClient {
     /** Read bounded usage without triggering model scans or provider requests. */
     async load() {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 20000);
+        const timeout = new Error('Reading cache usage timed out.');
+        const timer = setTimeout(() => controller.abort(timeout), 20000);
         try {
             const response = await this.#fetch('/sugarcubes/v1/models/cache/civitai', {
                 signal: controller.signal,
@@ -56,6 +57,9 @@ export class ModelProviderCacheClient {
             const payload = await response.json();
             return decodeModelProviderCacheSummary(payload);
         }
+        catch (error) {
+            throw controller.signal.aborted ? timeout : error;
+        }
         finally {
             clearTimeout(timer);
         }
@@ -63,7 +67,8 @@ export class ModelProviderCacheClient {
     /** Observe an explicit action to completion before showing its committed usage evidence. */
     async execute(action, progress) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 120000);
+        const timeout = new Error('Waiting for the cache action timed out.');
+        const timer = setTimeout(() => controller.abort(timeout), 120000);
         try {
             const response = await this.#fetch(`/sugarcubes/v1/models/cache/civitai/${action}`, {
                 method: 'POST',
@@ -76,6 +81,9 @@ export class ModelProviderCacheClient {
                 running: 'Updating model cache…',
             }, progress, controller.signal);
             return decodeModelProviderCacheSummary(payload);
+        }
+        catch (error) {
+            throw controller.signal.aborted ? timeout : error;
         }
         finally {
             clearTimeout(timer);

@@ -18,7 +18,11 @@ import { isRecord } from '../types/common.js';
 import { modelApiError, type ModelApiFetch } from './ModelApiTransport.js';
 import { ModelJobClient } from './ModelJobClient.js';
 
-export type ModelProviderCacheAction = 'clear_thumbnails' | 'clear_metadata' | 'refresh';
+export type ModelProviderCacheAction =
+  | 'clear_thumbnails'
+  | 'clear_metadata'
+  | 'refresh'
+  | 'retry_misses';
 
 /** Describe provider-specific records and physical prepared image usage. */
 export interface ModelProviderCacheSummary {
@@ -60,7 +64,8 @@ export class ModelProviderCacheClient {
   /** Read bounded usage without triggering model scans or provider requests. */
   async load(): Promise<ModelProviderCacheSummary> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 20000);
+    const timeout = new Error('Reading cache usage timed out.');
+    const timer = setTimeout(() => controller.abort(timeout), 20000);
     try {
       const response = await this.#fetch('/sugarcubes/v1/models/cache/civitai', {
         signal: controller.signal,
@@ -68,6 +73,8 @@ export class ModelProviderCacheClient {
       if (!response.ok) throw await modelApiError(response, 'Model cache usage is unavailable.');
       const payload: unknown = await response.json();
       return decodeModelProviderCacheSummary(payload);
+    } catch (error: unknown) {
+      throw controller.signal.aborted ? timeout : error;
     } finally {
       clearTimeout(timer);
     }
@@ -79,7 +86,8 @@ export class ModelProviderCacheClient {
     progress: (message: string) => void,
   ): Promise<ModelProviderCacheSummary> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 120000);
+    const timeout = new Error('Waiting for the cache action timed out.');
+    const timer = setTimeout(() => controller.abort(timeout), 120000);
     try {
       const response = await this.#fetch(`/sugarcubes/v1/models/cache/civitai/${action}`, {
         method: 'POST',
@@ -97,6 +105,8 @@ export class ModelProviderCacheClient {
         controller.signal,
       );
       return decodeModelProviderCacheSummary(payload);
+    } catch (error: unknown) {
+      throw controller.signal.aborted ? timeout : error;
     } finally {
       clearTimeout(timer);
     }

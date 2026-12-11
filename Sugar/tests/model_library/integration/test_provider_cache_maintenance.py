@@ -18,13 +18,19 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable, Callable
+import hashlib
 from pathlib import Path
 
 import pytest
 
+from sugarcubes.model_library.application.credential_service import (
+    CredentialStorageStatus,
+)
 from sugarcubes.model_library.infrastructure.enrichment_cache import (
     SqliteModelEnrichmentCache,
 )
+from sugarcubes.model_library.domain.provider_models import ProviderModelVersion
 from sugarcubes.model_library.infrastructure.runtime import ModelLibraryRuntime
 from tests.model_library.support.enrichment import ObservedProvider
 from tests.model_library.support.model_roots import FixtureFileRoots
@@ -105,5 +111,113 @@ def test_cache_actions_preserve_file_evidence_and_reference_decision_states(
             assert len(provider.hashes) == 2
         await runtime.automatic_enrichment.close()
         await runtime.jobs.close()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("trigger", ("cache_action", "credential", "lookup_enabled"))
+def test_catch_up_recovers_only_a_completed_miss_and_reads_usage_during_ingest(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    trigger: str,
+) -> None:
+    """Keep a positive record and allow committed summary reads during a blocked lookup."""
+    monkeypatch.delenv("CIVITAI_API_KEY", raising=False)
+    for name in ("found", "missing"):
+        (tmp_path / (name + ".safetensors")).write_bytes(name.encode())
+    found = hashlib.sha256(b"found").hexdigest()
+    missed = hashlib.sha256(b"missing").hexdigest()
+
+    async def exercise() -> None:
+        started = asyncio.Event()
+        released = asyncio.Event()
+
+        class Provider(ObservedProvider):
+            async def lookup(
+                self,
+                sha256: str,
+                kind: str,
+                weights_hash: Callable[[], Awaitable[str | None]],
+                *,
+                ask_again: bool = False,
+            ) -> tuple[ProviderModelVersion, ...]:
+                self.hashes.append(sha256)
+                if sha256 == found:
+                    return (fixture_provider_version(preview=False),)
+                if self.hashes.count(missed) == 1:
+                    return ()
+                started.set()
+                await released.wait()
+                return (fixture_provider_version(preview=False),)
+
+        class Credentials:
+            key: str | None = None
+
+            def status(self) -> CredentialStorageStatus:
+                """Support ephemeral test credentials."""
+                return CredentialStorageStatus(True, "fixture")
+
+            def load_api_key(self) -> str | None:
+                """Return the current synthetic credential."""
+                return self.key
+
+            def save_api_key(self, api_key: str) -> None:
+                """Change the synthetic credential without contacting a provider."""
+                self.key = api_key
+
+            def clear_api_key(self) -> None:
+                """Remove the synthetic credential."""
+                self.key = None
+
+        provider = Provider()
+        runtime = ModelLibraryRuntime(
+            FixtureFileRoots(tmp_path),
+            enrichment_provider=provider,
+            credential_store=Credentials(),
+        )
+        try:
+            runtime.catalog.refresh()
+            identities = {
+                entry.evidence.file_title: entry.evidence.location_id
+                for entry in runtime.repository.list_entries()
+            }
+            for identity in identities.values():
+                await runtime.jobs.wait(
+                    (await runtime.refresh_metadata(identity)).job_id
+                )
+            assert provider.hashes.count(found) == provider.hashes.count(missed) == 1
+            if trigger == "cache_action":
+                retry = runtime.cache_actions.start("retry_misses")
+                await await_outcome(runtime.jobs.wait(retry.job_id))
+                assert retry.status == "completed"
+            elif trigger == "credential":
+                runtime.automatic_enrichment.start()
+                await runtime.credentials.save("synthetic-key")
+                await runtime.credentials.save("  synthetic-key  ")
+            else:
+                runtime.automatic_enrichment.start()
+                runtime.preferences.configure({"metadata_lookup_enabled": False})
+                runtime.preferences.configure({"metadata_lookup_enabled": True})
+                runtime.preferences.configure({"metadata_lookup_enabled": True})
+            await await_outcome(started.wait())
+            assert (
+                await await_outcome(runtime.civitai_cache.summary())
+            ).provider_record_count == 1
+            assert (
+                provider.hashes.count(found) == 1 and provider.hashes.count(missed) == 2
+            )
+            released.set()
+            active = runtime.jobs.active("metadata-refresh:" + identities["missing"])
+            if active is not None:
+                await await_outcome(runtime.jobs.wait(active.job_id))
+            assert all(
+                not runtime.owed_work.can_retry_miss(entry, "civitai")
+                for entry in runtime.repository.list_entries()
+            )
+            assert (await runtime.civitai_cache.summary()).provider_record_count == 2
+        finally:
+            released.set()
+            await runtime.automatic_enrichment.close()
+            await runtime.jobs.close()
 
     asyncio.run(exercise())

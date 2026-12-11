@@ -51,7 +51,9 @@ class ProviderCacheQueue(Protocol):
     def discard_pending(self) -> None:
         """Discard candidates chosen before the maintenance transition."""
 
-    async def request_refresh(self, provider: str) -> None:
+    async def request_refresh(
+        self, provider: str, *, misses_only: bool = False
+    ) -> None:
         """Queue explicit refresh only for kinds where the provider is enabled."""
 
 
@@ -84,9 +86,8 @@ class ModelProviderCacheService:
         self._provider = provider
 
     async def summary(self) -> ProviderCacheSummary:
-        """Read a coherent usage snapshot after prior publication drains."""
-        async with self._activity.maintenance():
-            return await complete_blocking_model_work(self._storage.summary)
+        """Read committed usage directly through the stores while ingestion continues."""
+        return await complete_blocking_model_work(self._storage.summary)
 
     async def execute(
         self, action: ProviderCacheAction, commit: Callable[[], None]
@@ -100,12 +101,16 @@ class ModelProviderCacheService:
                 elif action == "clear_metadata":
                     await complete_blocking_model_work(self._storage.clear_metadata)
                     self._invalidate_missing()
-                else:
+                elif action == "refresh":
                     await complete_blocking_model_work(self._storage.clear_retries)
                     self._invalidate_missing()
-                self._queue.discard_pending()
-                summary = await complete_blocking_model_work(self._storage.summary)
+                else:
+                    self._invalidate_missing()
+                if action != "retry_misses":
+                    self._queue.discard_pending()
             await self._updates.invalidate()
-            if action == "refresh":
-                await self._queue.request_refresh(self._provider)
-            return summary
+            if action in ("refresh", "retry_misses"):
+                await self._queue.request_refresh(
+                    self._provider, misses_only=action == "retry_misses"
+                )
+            return await self.summary()

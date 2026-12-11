@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own reference discovery, explicit credentials, acquisition, and contained recoverable feedback. */
+import { configureCivitaiKey } from './CivitaiCredentialClient.js';
 import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import { COMFY_DIALOG_PARTS } from '../dialogs/ComfyDialogParts.js';
 import { ModalShell } from '../dialogs/ModalShell.js';
@@ -261,11 +262,9 @@ export class ModelDiscoveryDialog {
         this.#controller = controller;
         this.#update({ credentialBusy: true, credentialError: '' });
         try {
-            const status = await this.#credentials.save(key, controller.signal);
+            const status = await configureCivitaiKey(this.#credentials, key, controller.signal);
             if (controller.signal.aborted || !this.#open)
                 return;
-            if (!status.configured)
-                throw new Error('The CivitAI credential could not be saved.');
             this.#credentialStatus = status;
             this.#update({ credential: false, credentialBusy: false });
             await this.#download();

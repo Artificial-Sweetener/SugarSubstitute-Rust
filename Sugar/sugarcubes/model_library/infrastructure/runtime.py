@@ -120,7 +120,8 @@ class ModelLibraryRuntime:
         self.preferences = ModelProviderPreferenceService(
             SqliteModelProviderPreferences(
                 self.repository.asset_root.parent / "provider-preferences.sqlite3"
-            )
+            ),
+            self._retry_civitai_misses,
         )
         self.relationships = model_relationships()
         self.content_overrides = SqliteModelContentOverrides(self.repository.database)
@@ -159,7 +160,10 @@ class ModelLibraryRuntime:
         civitai_transport = CivitaiTransport(credential_source)
         download_access = CivitaiDownloadAccess(civitai_transport)
         self.credentials = CivitaiCredentialService(
-            secure_store, credential_source, CivitaiApiKeyValidator(civitai_transport)
+            secure_store,
+            credential_source,
+            CivitaiApiKeyValidator(civitai_transport),
+            self._retry_civitai_misses,
         )
         provider = CivitaiModelProvider(
             activity=self.metadata_activity,
@@ -169,6 +173,7 @@ class ModelLibraryRuntime:
             lookup_enabled=self.preferences.metadata_lookup_enabled,
             requested_lookup_enabled=self.preferences.missing_model_lookup_enabled,
         )
+        self._invalidate_civitai_misses = provider.invalidate_missing
         self.download_preferences = SqliteDownloadPreferences(self.repository.database)
         installer = OrganizedModelDownloads(
             ModelArtifactDownloads(
@@ -283,6 +288,12 @@ class ModelLibraryRuntime:
                 self.repository, provider_previews, self.preferences.image_policy
             ),
             activity=self.metadata_activity,
+            retry_providers={
+                "civitai": enrichment_provider
+                or ModelMetadataProviders(
+                    (RegisteredModelProvider(frozenset(), provider),)
+                )
+            },
         )
         enrichment_attempts = SqliteEnrichmentAttempts(
             self.repository.asset_root.parent / "enrichment.sqlite3"
@@ -334,6 +345,12 @@ class ModelLibraryRuntime:
         self._initial_scan: ModelJob | None = None
         self.watcher = ModelCatalogWatcher(
             ModelFolderObservations(roots), self.repository, self.jobs, self.refresh
+        )
+
+    def _retry_civitai_misses(self) -> None:
+        """Schedule one catch-up for an effective configuration change."""
+        self.automatic_enrichment.reconsider_misses(
+            "civitai", self._invalidate_civitai_misses
         )
 
     def _preferences_changed(self) -> None:

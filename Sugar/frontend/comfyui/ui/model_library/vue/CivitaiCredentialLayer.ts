@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render Substitute's contained explicit-key prompt without browser-native dialogs. */
 
+import { takeCivitaiKey } from '../CivitaiCredentialClient.js';
 import { comfyButton, comfyControlClass } from '../../core/ComfyControlClasses.js';
 import { defineComponent, h, nextTick, onMounted, ref, watchEffect } from 'vue';
 import { ModalDismissal } from '../../dialogs/ModalDismissal.js';
@@ -87,11 +88,10 @@ export const CivitaiCredentialLayer = defineComponent({
               'aria-label': 'CivitAI API key',
               onSubmit: (event: Event) => {
                 event.preventDefault();
-                if (!props.busy && key.value.trim()) {
-                  const candidate = key.value;
+                const candidate = takeCivitaiKey(key.value, props.busy, () => {
                   key.value = '';
-                  props.actions.saveCredential(candidate);
-                }
+                });
+                if (candidate) props.actions.saveCredential(candidate);
               },
             },
             [

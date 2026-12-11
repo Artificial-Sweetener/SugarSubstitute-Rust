@@ -30,19 +30,31 @@ export class ModelProviderCacheSettings {
   readonly #summary = new SettingsState('Loading cache usage…');
   readonly #idle = new SettingsState(false);
   #registered = false;
+  #loaded = false;
 
   constructor(
     private readonly client: ModelProviderCacheClient,
     private readonly report: (error: unknown) => void,
   ) {}
 
-  /** Contribute the usage and maintenance rows and read the usage. */
+  /** Contribute the usage and maintenance rows without reading the cache at startup. */
   setup(app: unknown): void {
     if (this.#registered) return;
     this.#registered = true;
     const catalog = settingsCatalogFor(app);
     catalog.contribute('model_sources.provider_cache.civitai_usage', {
-      controls: [{ kind: 'status', text: this.#summary }],
+      controls: [
+        {
+          kind: 'status',
+          text: {
+            read: () => this.#summary.read(),
+            subscribe: (listener) => {
+              this.#load();
+              return this.#summary.subscribe(listener);
+            },
+          },
+        },
+      ],
     });
     catalog.contribute('model_sources.provider_cache.civitai_maintenance', {
       controls: (
@@ -50,17 +62,25 @@ export class ModelProviderCacheSettings {
           ['clear_thumbnails', 'Clear thumbnails'],
           ['clear_metadata', 'Clear metadata'],
           ['refresh', 'Refresh'],
+          ['retry_misses', 'Retry prior misses'],
         ] as const
       ).map(([action, label]) => ({
         kind: 'button' as const,
         button: { label, run: () => this.#execute(action), enabled: this.#idle },
       })),
     });
+  }
+
+  /** Read usage only when the settings workspace mounts its usage control. */
+  #load(): void {
+    if (this.#loaded) return;
+    this.#loaded = true;
     void this.client
       .load()
       .then((value) => this.#show(value))
       .catch((error: unknown) => {
-        this.#summary.set('Cache usage unavailable.');
+        this.#loaded = false;
+        this.#summary.set(error instanceof Error ? error.message : 'Cache usage unavailable.');
         this.#idle.set(true);
         this.report(error);
       });
@@ -72,7 +92,7 @@ export class ModelProviderCacheSettings {
     try {
       this.#show(await this.client.execute(action, (message) => this.#summary.set(message)));
     } catch (error: unknown) {
-      this.#summary.set('Cache action did not complete.');
+      this.#summary.set(error instanceof Error ? error.message : 'Cache action did not complete.');
       this.#idle.set(true);
       throw error;
     }

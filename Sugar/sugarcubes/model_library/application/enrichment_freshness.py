@@ -88,6 +88,11 @@ class ModelEnrichmentFreshness:
         # A miss recorded before files were also asked for by their weights is asked once more.
         return record.metadata is None and record.policy != LEARNED_POLICY
 
+    def asked_provider(self, entry: ModelCatalogEntry, provider: str) -> bool:
+        """Identify a completed lookup for this provider and the current file content."""
+        record = self.read(entry)
+        return record is not None and provider in record.providers
+
     def record(self, evidence: ModelEvidence, record: ModelEnrichmentRecord) -> None:
         """Persist completed freshness evidence through its single storage boundary."""
         self._cache.save(evidence, record)

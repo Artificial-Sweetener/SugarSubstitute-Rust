@@ -53,7 +53,7 @@ function mount(fetchApi: ModelApiFetch) {
   );
   return { root: rows.root, rows, report };
 }
-test.each(['clear_thumbnails', 'clear_metadata', 'refresh'] as const)(
+test.each(['clear_thumbnails', 'clear_metadata', 'refresh', 'retry_misses'] as const)(
   'runs %s only after its deliberate click and shows committed usage',
   async (action) => {
     const calls: { path: string; method: string | undefined }[] = [];
@@ -77,8 +77,10 @@ test.each(['clear_thumbnails', 'clear_metadata', 'refresh'] as const)(
         'Clear thumbnails',
         'Clear metadata',
         'Refresh',
+        'Retry prior misses',
       ]);
-      const button = buttons[['clear_thumbnails', 'clear_metadata', 'refresh'].indexOf(action)];
+      const button =
+        buttons[['clear_thumbnails', 'clear_metadata', 'refresh', 'retry_misses'].indexOf(action)];
       if (!button) throw new Error('Missing action.');
       button.click();
       button.click();
@@ -132,7 +134,7 @@ test('retries initial usage failure and reports failed jobs without rendering er
   try {
     await settle();
     // An unavailable read leaves the actions free, so Refresh can retry it.
-    expect(harness.root.textContent).toContain('Cache usage unavailable.');
+    expect(harness.root.textContent).toContain('Offline');
     expect(
       Array.from(harness.root.querySelectorAll('button')).every((item) => !item.disabled),
     ).toBe(true);

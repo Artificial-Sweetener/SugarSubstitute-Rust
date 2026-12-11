@@ -22,6 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
+from .blocking_model_work import complete_blocking_model_work
 from ..domain.credentials import validated_civitai_key
 
 
@@ -73,11 +74,14 @@ class CivitaiCredentialService:
         store: CivitaiCredentialStore,
         source: Callable[[], str | None],
         validator: CivitaiCredentialValidator,
+        changed: Callable[[], None] = lambda: None,
     ) -> None:
         """Bind secure persistence, the authoritative precedence source, and provider validation."""
         self._store = store
         self._source = source
         self._validator = validator
+        self._changed = changed
+        self._transition = asyncio.Lock()
 
     async def status(self) -> dict[str, object]:
         """Expose only configured state and secure-storage capability to frontend consumers."""
@@ -97,11 +101,23 @@ class CivitaiCredentialService:
         key = validated_civitai_key(api_key)
         if not self._store.status().available:
             raise ValueError("Secure CivitAI credential storage is unavailable.")
-        await asyncio.to_thread(self._store.save_api_key, key)
+        await self._change(lambda: self._store.save_api_key(key))
 
     async def clear(self) -> None:
         """Remove persisted material and let the authoritative source resolve any host override."""
-        await asyncio.to_thread(self._store.clear_api_key)
+        await self._change(self._store.clear_api_key)
+
+    async def _change(self, operation: Callable[[], None]) -> None:
+        """Notify exactly once if the effective key changes after a committed operation."""
+        async with self._transition:
+
+            def commit() -> None:
+                before = self._source()
+                operation()
+                if before != self._source():
+                    self._changed()
+
+            await complete_blocking_model_work(commit)
 
     async def test(self, api_key: str | None = None) -> CredentialTestResult:
         """Match Substitute's candidate-or-stored-key test without saving or exposing plaintext."""
