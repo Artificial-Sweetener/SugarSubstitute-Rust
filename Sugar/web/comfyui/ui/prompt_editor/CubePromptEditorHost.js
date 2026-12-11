@@ -20,7 +20,8 @@ import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { PromptWidgetBinding } from './PromptWidgetBinding.js';
 import { ComfyCanvasEditorKeyBoundary } from './ComfyCanvasEditorKeyBoundary.js';
 import { preparePromptLoraCatalog, promptLoraMediaRevision, promptLoraModel, promptLoraName, } from './PromptLoraCatalog.js';
-import { feedsPromptControl, promptUpstreamLoras } from './PromptControlSupport.js';
+import { comfyPromptModelCompatibilityContext } from '../model_library/ComfyModelCompatibilityContext.js';
+import { feedsPromptControl, promptControlEncoders, promptUpstreamLoras, } from './PromptControlSupport.js';
 import { promptModelCompletions } from './PromptModelCompletions.js';
 import { registerPromptEditorSurfaceOwner } from './PromptEditorSurface.js';
 import { defaultPreferenceSource, } from './PromptEditorPreferences.js';
@@ -43,6 +44,7 @@ export class CubePromptEditorHost {
     #regions = null;
     #releaseRegions = null;
     #catalogSnapshot = null;
+    #app;
     #loraCatalog = null;
     /** Open surfaces drawing catalog models, told whenever the catalog they read changes. */
     #catalogWatchers = new Set();
@@ -75,6 +77,7 @@ export class CubePromptEditorHost {
         this.#release ??= registerPromptEditorSurfaceOwner(this.#document, this);
         const scenes = canvas?.prompts?.scenes;
         this.#sceneQueue ??= scenes ? (scene) => scenes.queueScene(scene) : null;
+        this.#app = canvas?.app ?? this.#app;
         const models = canvas?.models;
         this.#models ??= models ?? null;
         this.#modelCompletions ??= models
@@ -315,7 +318,9 @@ export class CubePromptEditorHost {
             },
             regionAccent: this.#regions?.accent.current() ?? null,
             sceneQueue: this.#sceneQueue,
-            promptControl: feedsPromptControl(session.node),
+            promptControl: () => feedsPromptControl(session.node),
+            loraCompatibility: () => this.#loraCompatibility(session.node),
+            pickLora: this.#models ? (anchor) => this.#pickLora(anchor, session.node) : null,
             loraUpstream: () => promptUpstreamLoras(session.node, this.#loraCatalog),
             regionHover: (ordinal) => {
                 try {
@@ -348,6 +353,7 @@ export class CubePromptEditorHost {
             regionAccent: null,
             sceneQueue: null,
             promptControl: false,
+            pickLora: null,
             loraUpstream: () => [],
             regionHover: () => undefined,
         });
@@ -365,7 +371,6 @@ export class CubePromptEditorHost {
             appearance: this.appearance,
             wildcardCatalog: this.#wildcards?.catalog ?? null,
             modelCompletions: this.#modelCompletions,
-            pickLora: this.#models ? (anchor) => this.#pickLora(anchor) : null,
             loraMenu: (backendValue) => {
                 const item = this.#loraCatalog ? promptLoraModel(this.#loraCatalog, backendValue) : null;
                 return item && this.#models ? this.#models.modelMenu(item) : [];
@@ -377,9 +382,15 @@ export class CubePromptEditorHost {
         };
     }
     /** Open the model picker over the installed LoRAs and name the chosen one as a prompt writes it. */
-    async #pickLora(anchor) {
-        const item = await this.#models?.chooseModel('loras', 'Search LoRA', anchor);
+    async #pickLora(anchor, node) {
+        const item = await this.#models?.chooseModel('loras', 'Search LoRA', anchor, () => this.#loraCompatibility(node));
         return item ? promptLoraName(item.value) : null;
+    }
+    /** Follow the prompt's own Cube and encoder paths as the visible catalog changes. */
+    #loraCompatibility(node) {
+        return this.#catalogSnapshot
+            ? comfyPromptModelCompatibilityContext(this.#app, node, promptControlEncoders(node), this.#catalogSnapshot)
+            : null;
     }
     /** Load optional model metadata independently of initial component construction. */
     async #loadCatalog(session) {

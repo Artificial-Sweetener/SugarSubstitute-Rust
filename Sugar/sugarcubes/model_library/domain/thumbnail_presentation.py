@@ -122,11 +122,14 @@ def present_thumbnail(
         (
             item
             for item in metadata.previews
-            if not item.thumbnails and downloads_tier(policy, item.tier)
+            if not item.thumbnails
+            and not item.refusal
+            and downloads_tier(policy, item.tier)
         ),
         None,
     )
     return ThumbnailPresentation(
         wanted=wanted,
-        filtered=wanted is None and bool(stored or metadata.previews),
+        filtered=wanted is None
+        and bool(stored or any(not item.refusal for item in metadata.previews)),
     )

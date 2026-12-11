@@ -18,6 +18,6 @@ import { isRecord } from '../types/common.js';
 /** Use the host's model-option refresh lifecycle without changing any selected field values. */
 export async function refreshComfyModelChoices(app) {
     if (!isRecord(app) || typeof app.refreshComboInNodes !== 'function')
-        throw new Error('The model was downloaded. Reload ComfyUI to refresh available model choices.');
+        throw new Error('ComfyUI could not refresh the legal model choices automatically.');
     await app.refreshComboInNodes.call(app);
 }

@@ -1,6 +1,6 @@
 import {
   SugarPromptMenu
-} from "./chunk-H66FF5P6.js";
+} from "./chunk-RVHHJ2O5.js";
 export {
   SugarPromptMenu
 };

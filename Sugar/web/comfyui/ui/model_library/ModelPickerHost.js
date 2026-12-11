@@ -14,25 +14,17 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own reversible model-picker mounts independently of theme and layout preferences. */
-import { ComfySettingMethods, comfySettingsRecord } from '../core/ComfyUiSettings.js';
 import { COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
-import { ModelDetectorDialog } from './ModelDetectorDialog.js';
-import { ModelPickerSession } from './ModelPickerSession.js';
-import { ModelMenu } from './ModelMenu.js';
-import { ComfySettingStore } from '../settings/workspace/ComfySettingStore.js';
-import { settingsCatalogFor } from '../settings/workspace/SettingsCatalog.js';
-import { isRecord } from '../types/common.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { createComfyRendererModeChangeSource, resolveComfyRendererMode, } from '../core/ComfyRendererMode.js';
+import { ModelPickerGalleries } from './ModelPickerGalleries.js';
+import { registerModelPickerPreference } from './ModelPickerPreference.js';
 import { ModelPickerAppearance } from './ModelPickerAppearance.js';
 import { readComfyModelFields } from './ComfyModelFieldAdapter.js';
 import { ComfyNodeVNodeIndex } from '../surface/ComfyVueTree.js';
 import { sameModelFiles } from './ModelCatalog.js';
-import { liveCatalogModels } from './LiveCatalogModels.js';
-import { modelPickerChoices, orderModelsByTitle } from './ModelPickerChoices.js';
+import { modelPickerChoices } from './ModelPickerChoices.js';
 import { mountModelPicker } from './vue/ModelPickerVueRuntime.js';
-import { mountModelGallery } from './vue/ModelGalleryVueRuntime.js';
-import { openModelChooser } from './vue/ModelChooserVueRuntime.js';
 import { ModelPickerSessions } from './ModelPickerSessions.js';
 import { ModelEmptyPickerDiscovery } from './ModelEmptyPickerDiscovery.js';
 import { ModelPageActivity } from './ModelPageActivity.js';
@@ -40,13 +32,11 @@ import { comfyModelCompatibilityContext } from './ComfyModelCompatibilityContext
 import { mountedModelContextContributions } from './ModelMountedContextContributions.js';
 import { resolveCubeInstalledModel } from './CubeInstalledModelResolution.js';
 import { registerNativeFieldEnhancement } from '../surface/NativeFieldPresentation.js';
-/** Persist model-picker presentation separately from visual style. */
-export const MODEL_PICKER_SETTING = 'SugarCubes.Models.EnhancedPicker';
 /** Follow node and renderer lifetimes while keeping Comfy authoritative for field values. */
 export class ModelPickerHost {
     #options;
     #sessions;
-    #menu = null;
+    #galleries;
     #discovery;
     #page;
     #appearance;
@@ -85,31 +75,13 @@ export class ModelPickerHost {
             })
             : null;
         this.#appearance = new ModelPickerAppearance(options.document, options.app);
+        this.#galleries = new ModelPickerGalleries(options, this.#appearance);
     }
     /** Register the independent Nodes 2.0 preference and owned lifecycle subscriptions. */
     setup() {
         if (this.#setup || this.#disposed)
             return;
         this.#setup = true;
-        const app = isRecord(this.#options.app) ? this.#options.app : {};
-        const methods = new ComfySettingMethods(comfySettingsRecord(app));
-        if (!methods.register)
-            throw new Error('Comfy settings are unavailable for model pickers.');
-        methods.register({
-            id: MODEL_PICKER_SETTING,
-            name: 'Enhanced model pickers',
-            type: 'hidden',
-            defaultValue: true,
-            onChange: (value) => this.setEnabled(value === true),
-        });
-        settingsCatalogFor(this.#options.app).contribute('model_sources.model_library.enhanced_picker', {
-            controls: [
-                {
-                    kind: 'switch',
-                    value: new ComfySettingStore(this.#options.app).value(MODEL_PICKER_SETTING, (value) => value !== false),
-                },
-            ],
-        });
         this.#observer = new HostSurfaceObserver(this.#options.document.body, `${COMFY_NODE_CARD},.sc-model-popup`, (changes) => {
             if (!this.#active)
                 return;
@@ -137,8 +109,7 @@ export class ModelPickerHost {
         this.#options.document.addEventListener('focusout', this.#nativeFocusOut);
         this.#unsubscribe = createComfyRendererModeChangeSource(this.#options.app).subscribe(() => this.#reconcile());
         this.#page?.start();
-        const value = methods.read ? methods.read(MODEL_PICKER_SETTING) : true;
-        this.setEnabled(value !== false);
+        registerModelPickerPreference(this.#options.app, (enabled) => this.setEnabled(enabled));
     }
     /** Suspend enhancement without changing any workflow widget value. */
     setEnabled(enabled) {
@@ -149,70 +120,17 @@ export class ModelPickerHost {
     contextContributions(root) {
         return mountedModelContextContributions(this.#mounts.values(), root, this.#options.app, this.#held(), () => this.#resolveCubeFields());
     }
-    /**
-     * Mount the picker's popup surface and wall for an owner that keeps its own candidates.
-     *
-     * The surface is laid out by its container and themed like every picker popup, whether or not
-     * field pickers are enabled.
-     */
+    /** Present a live wall in a prompt completion popup. */
     mountGallery(events) {
-        const element = this.#options.document.createElement('div');
-        element.className = 'sc-model-popup sc-model-popup-inline';
-        const gallery = mountModelGallery(element, events, this.#shown);
-        this.#appearance.track(element);
-        return {
-            element,
-            update: (items, active) => gallery.update(items, active),
-            neighbor: (active, key) => gallery.neighbor(active, key),
-            dispose: () => {
-                gallery.dispose();
-                this.#appearance.release(element);
-                element.remove();
-            },
-        };
+        return this.#galleries.mountGallery(events);
     }
-    /**
-     * Let a person choose one installed model of a kind from the picker popup opened at a point.
-     *
-     * The popup has its own search box and folders. It resolves with the chosen model, or null
-     * when it is dismissed or the catalog cannot be read.
-     */
-    async chooseModel(kind, label, anchor) {
-        const catalog = this.#options.catalog;
-        const held = catalog.current() ?? (await catalog.load());
-        if (this.#disposed)
-            return null;
-        const items = liveCatalogModels(catalog, held, (snapshot) => orderModelsByTitle(snapshot.items.filter((item) => item.kind === kind)), this.#options.reportError);
-        return new Promise((resolve) => {
-            // A model chosen here belongs to no workflow field, so a chosen version applies nowhere.
-            const session = new ModelPickerSession(this.#options.document, () => null);
-            const request = {
-                items,
-                label,
-                anchor,
-                context: this.#context(),
-                session,
-                shown: this.#shown,
-            };
-            const chooser = openModelChooser(this.#options.document, request, (item) => {
-                if (chooser.popup)
-                    this.#appearance.release(chooser.popup);
-                resolve(item);
-            });
-            if (chooser.popup)
-                this.#appearance.track(chooser.popup);
-        });
+    /** Open the independent installed-model chooser. */
+    chooseModel(kind, label, anchor, compatibility) {
+        return this.#galleries.chooseModel(kind, label, anchor, compatibility);
     }
-    /**
-     * The rows about one model, for a menu SugarCubes opens outside the picker, such as a prompt's
-     * LoRA banner: the same rows every model picker surface shows.
-     */
+    /** Present the same catalog actions on a prompt's installed LoRA. */
     modelMenu(item) {
-        if (this.#disposed)
-            return [];
-        // A model chosen here belongs to no workflow field, so a chosen version applies nowhere.
-        this.#menu ??= new ModelMenu(this.#context(), new ModelPickerSession(this.#options.document, () => null));
-        return this.#menu.project(item);
+        return this.#galleries.modelMenu(item);
     }
     /**
      * The catalog as its owner holds it now. Field pickers are published to only while this host
@@ -222,32 +140,12 @@ export class ModelPickerHost {
     #held() {
         return this.#options.catalog.current() ?? this.#snapshot;
     }
-    /**
-     * Every wall this host mounts reports the models it has on screen, and the model library looks
-     * those up before the rest. A failed report offers a person nothing to act on; the next
-     * report asks again.
-     */
-    #shown = (items) => {
-        void this.#options.catalog.prioritize?.(items).catch(() => undefined);
-    };
-    /** The owners behind every model menu this host opens. */
-    #context() {
-        return {
-            actions: this.#options.catalog,
-            updates: this.#options.updates,
-            feedback: this.#options.feedback,
-            detectors: this.#options.detectors,
-            outputs: this.#options.outputs,
-            detectorDialog: (item) => new ModelDetectorDialog(this.#options.document, item, this.#options.detectors),
-        };
-    }
     /** Release mounted Vue apps, pending discovery, and temporary native-control annotations. */
     dispose() {
         if (this.#disposed)
             return;
         this.#disposed = true;
-        this.#menu?.dispose();
-        this.#menu = null;
+        this.#galleries.dispose();
         this.#page?.dispose();
         this.#deactivate();
         this.#observer?.disconnect();
@@ -363,14 +261,11 @@ export class ModelPickerHost {
                             if (mount.root === root && !live.has(anchor))
                                 this.#release(anchor);
                         for (const binding of bindings) {
-                            const compatibilityKey = JSON.stringify(comfyModelCompatibilityContext(this.#options.app, binding, this.#snapshot));
                             const current = this.#mounts.get(binding.anchor);
-                            if (current &&
-                                current.kind === binding.kind &&
-                                current.compatibilityKey === compatibilityKey &&
-                                sameOptions(current.options, binding.options) &&
-                                (binding.options.length > 0 || current.scanning === this.#snapshot.scanning))
+                            if (current?.kind === binding.kind && current.binding.identity === binding.identity) {
+                                this.#publishChoices(current, this.#snapshot);
                                 continue;
+                            }
                             if (!binding.enhancementReady())
                                 continue;
                             if (current)
@@ -401,12 +296,16 @@ export class ModelPickerHost {
                                 anchor: binding.anchor,
                                 container,
                                 kind: binding.kind,
-                                options: binding.options,
                                 picker,
                                 releaseDiscovery,
-                                releasePresentation,
+                                discoveryChoices: binding.options,
                                 scanning: this.#snapshot.scanning,
-                                compatibilityKey,
+                                releasePresentation,
+                                releaseChoices: binding.subscribe(() => {
+                                    const mount = this.#mounts.get(binding.anchor);
+                                    if (mount && this.#snapshot)
+                                        this.#publishChoices(mount, this.#snapshot);
+                                }),
                             });
                             const mount = this.#mounts.get(binding.anchor);
                             if (mount)
@@ -428,8 +327,18 @@ export class ModelPickerHost {
     }
     /** Apply one shared resolution to still-live mounts without publishing stale asynchronous choices. */
     #publishChoices(mount, snapshot) {
+        const options = mount.binding.options;
+        if (this.#discovery &&
+            (mount.scanning !== snapshot.scanning ||
+                mount.discoveryChoices.length !== options.length ||
+                mount.discoveryChoices.some((value, index) => value !== options[index]))) {
+            mount.releaseDiscovery();
+            mount.scanning = snapshot.scanning;
+            mount.discoveryChoices = options;
+            mount.releaseDiscovery = this.#discovery.bind(mount.root, mount.binding, (action) => mount.picker.updateDiscovery(action));
+        }
         if (mount.kind !== 'ultralytics') {
-            const choices = modelPickerChoices(snapshot.items, mount.kind, mount.options, mount.binding.optionLabel);
+            const choices = modelPickerChoices(snapshot.items, mount.kind, options, mount.binding.optionLabel);
             // A publication that changed none of this field's models leaves the field as it is.
             const shown = this.#published.get(mount);
             if (shown?.length === choices.length && shown.every((item, index) => item === choices[index]))
@@ -439,7 +348,7 @@ export class ModelPickerHost {
             return;
         }
         void this.#options.detectors
-            .resolve(mount.options, snapshot.revision)
+            .resolve(options, snapshot.revision)
             .then((items) => {
             if (this.#active &&
                 this.#snapshot?.revision === snapshot.revision &&
@@ -460,6 +369,7 @@ export class ModelPickerHost {
         if (!mount)
             return;
         mount.releaseDiscovery();
+        mount.releaseChoices();
         mount.picker.dispose();
         this.#appearance.release(mount.container);
         mount.container.remove();
@@ -496,8 +406,4 @@ export class ModelPickerHost {
         this.#queue(event.target);
         this.#schedule();
     };
-}
-/** Remount when the host changes its legal options, preserving their exact order. */
-function sameOptions(left, right) {
-    return left.length === right.length && left.every((value, index) => value === right[index]);
 }

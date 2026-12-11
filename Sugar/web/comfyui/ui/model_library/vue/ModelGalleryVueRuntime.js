@@ -1,6 +1,6 @@
 import {
   ModelPickerWall
-} from "./chunk-25UP3IXP.js";
+} from "./chunk-42KSAZNC.js";
 import {
   shownModels
 } from "./chunk-HP45EZMK.js";
@@ -12,8 +12,8 @@ import {
 import "./chunk-QBK6AEYB.js";
 import "./chunk-5LUG4ZB5.js";
 import "./chunk-BYXBJQAS.js";
-import "./chunk-K7ZHJNG4.js";
-import "./chunk-SPVIVHMR.js";
+import "./chunk-UCYL4Q73.js";
+import "./chunk-WFA4BATR.js";
 import "./chunk-W2YTYCO4.js";
 import "./chunk-FGK24KN5.js";
 import {
@@ -41,7 +41,8 @@ function mountModelGallery(element, events, shown = null) {
       },
       onGeometry: (measured) => {
         width = measured;
-      }
+      },
+      onContext: (item, event) => events.context?.(item, event)
     })
   });
   app.config.idPrefix = identity;

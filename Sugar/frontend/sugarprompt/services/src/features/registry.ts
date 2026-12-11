@@ -16,6 +16,12 @@
 /** Retained feature registry in donor priority order; settings and decisions share this owner. */
 import type { FeatureDefinition, FeatureId } from './contracts.js';
 
+const schedulingFeatures = new Set<FeatureId>([
+  'lora_autocomplete',
+  'lora_picker',
+  'lora_trigger_words',
+]);
+
 /** Construct frozen registry metadata; all retained capabilities default to allowed. */
 function definition(
   id: FeatureId,
@@ -27,6 +33,7 @@ function definition(
 ): FeatureDefinition {
   return Object.freeze({
     id,
+    ...(schedulingFeatures.has(id) ? { requiresScheduling: true } : {}),
     label,
     aliases: Object.freeze(aliases),
     syntax,

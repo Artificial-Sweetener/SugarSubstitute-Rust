@@ -74,10 +74,11 @@ test('enhances registered relation choices through their own callback without du
   binding?.writeValue('blocked.safetensors');
   expect(writes).toEqual([reference]);
   expect(native.emit).not.toHaveBeenCalled();
-  expect(modelPickerChoices([], 'checkpoints', values, binding?.optionLabel)[1]?.title).toBe(
-    '🔗 Other Cube',
-  );
-  expect(modelPickerChoices([], 'checkpoints', values, binding?.optionLabel)[1]?.folder).toBe('');
+  expect(
+    modelPickerChoices([], 'checkpoints', values, binding?.optionLabel).find(
+      (item) => item.value === reference,
+    ),
+  ).toMatchObject({ title: '🔗 Other Cube', folder: '' });
 });
 
 test('uses promoted leaf contracts while retaining the native name and legal callback path', () => {
@@ -158,7 +159,10 @@ test('reads fresh legal choices after verified acquisition instead of retaining 
   const native = nativeModelFieldFixture();
   const field = readComfyModelFields(native.card, native.snapshot)[0];
   if (!field) throw new Error('Expected the declared native checkpoint field.');
-  native.props.widget.options = { values: ['fresh.safetensors'] };
+  native.props.widget = {
+    ...native.props.widget,
+    options: { values: ['fresh.safetensors'] },
+  };
   expect(field.options).toEqual(['fresh.safetensors']);
   field.writeValue('Flux\\alpha.safetensors');
   expect(native.emit).not.toHaveBeenCalled();

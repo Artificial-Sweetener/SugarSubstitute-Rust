@@ -60,6 +60,7 @@ def encode_metadata(metadata: ModelMetadata) -> str:
                 {
                     "url": item.url,
                     "tier": item.tier,
+                    **({"refusal": item.refusal} if item.refusal else {}),
                     "thumbnails": [image.to_payload() for image in item.thumbnails],
                 }
                 for item in metadata.previews
@@ -131,6 +132,7 @@ def _preview(value: object) -> PreviewCandidate:
     return PreviewCandidate(
         url=_string(value.get("url")),
         tier=tier,
+        refusal=_string(value.get("refusal", "")),
         thumbnails=tuple(_thumbnail(item) for item in variants),
     )
 

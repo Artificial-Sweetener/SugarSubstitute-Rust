@@ -1,8 +1,8 @@
 import {
   installSugarPromptStyles
-} from "./chunk-2IYHP7YQ.js";
-import "./chunk-Y4LK4XAU.js";
-import "./chunk-HOER6HVA.js";
+} from "./chunk-MAYKX5B4.js";
+import "./chunk-IZJTVNVL.js";
+import "./chunk-AKVTDTND.js";
 export {
   installSugarPromptStyles
 };

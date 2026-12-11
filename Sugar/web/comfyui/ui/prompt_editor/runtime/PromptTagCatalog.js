@@ -1,8 +1,8 @@
 import {
   bundledPromptTags,
   preparePromptTagCatalog
-} from "./chunk-OPYQ5QEZ.js";
-import "./chunk-HOER6HVA.js";
+} from "./chunk-REQCHFDN.js";
+import "./chunk-AKVTDTND.js";
 export {
   bundledPromptTags,
   preparePromptTagCatalog

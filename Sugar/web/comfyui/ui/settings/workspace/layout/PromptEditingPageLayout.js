@@ -1,11 +1,12 @@
+import { featureDefinitions } from '../../../prompt_editor/PromptEditorPreferences.js';
 import { row } from '../SettingsLayoutRows.js';
-/** One feature switch's text and icon, keyed by its feature registry id. */
-const featureRow = (section, id, title, description, icon) => row(`prompt_editing.${section}.${id}`, title, description, icon, undefined, [
-    'prompt',
-    'editor',
-    'feature',
-    id,
-]);
+/** Bind the registered feature to its settings surface. */
+export function promptFeatureSetting(id) {
+    const section = id === 'danbooru_url_import' ? 'danbooru' : 'features';
+    return `prompt_editing.${section}.${id}`;
+}
+/** Associate presentation copy and icon with a declared feature. */
+const featureRow = (id, description, icon) => row(promptFeatureSetting(id), featureDefinitions.find((feature) => feature.id === id)?.label ?? id, description, icon, undefined, ['prompt', 'editor', 'feature', id]);
 /** The page's place in the navigation, its text, and its sections' rows. */
 export const promptEditingPage = {
     id: 'prompt_editing',
@@ -25,17 +26,17 @@ export const promptEditingPage = {
             id: 'features',
             title: 'Editor features',
             rows: [
-                featureRow('features', 'emphasis', 'Emphasis weights', 'Adjust weighted prompt text and show emphasis controls.', 'text-effects-sparkle'),
-                featureRow('features', 'wildcard_syntax', 'Wildcard syntax', 'Highlight and resolve wildcard tokens.', 'braces-variable'),
-                featureRow('features', 'wildcard_autocomplete', 'Wildcard autocomplete', 'Suggest wildcard completions while editing prompts.', 'text-bullet-list-square-sparkle'),
-                featureRow('features', 'autocomplete_ghost_text', 'Autocomplete ghost text', 'Preview the selected autocomplete suffix inline while editing prompts.', 'text-field'),
-                featureRow('features', 'lora_syntax', 'LoRA syntax', 'Parse and decorate Prompt Control LoRA schedule tokens in prompts.', 'tag-multiple'),
-                featureRow('features', 'lora_autocomplete', 'LoRA autocomplete', 'Suggest LoRA names from the model catalog while editing prompts.', 'tag-search'),
-                featureRow('features', 'lora_picker', 'LoRA picker', 'Insert Prompt Control LoRA schedule tokens from the prompt menu.', 'panel-right-cursor'),
-                featureRow('features', 'lora_trigger_words', 'LoRA trigger words', 'Suggest trigger words for LoRAs that affect this prompt.', 'text-asterisk'),
-                featureRow('features', 'segment_reorder', 'Segment reorder', 'Reorder prompt lines and comma-separated prompt segments.', 'reorder'),
-                featureRow('features', 'spellcheck', 'Spellcheck', 'Underline prompt prose spelling issues and offer corrections.', 'text-grammar-checkmark'),
-                featureRow('features', 'duplicate_segment_diagnostics', 'Duplicate segment warnings', 'Underline repeated prompt segments and offer cleanup actions.', 'text-bullet-list-square-warning'),
+                featureRow('emphasis', 'Adjust weighted prompt text and show emphasis controls.', 'text-effects-sparkle'),
+                featureRow('wildcard_syntax', 'Highlight and resolve wildcard tokens.', 'braces-variable'),
+                featureRow('wildcard_autocomplete', 'Suggest wildcard completions while editing prompts.', 'text-bullet-list-square-sparkle'),
+                featureRow('autocomplete_ghost_text', 'Preview the selected autocomplete suffix inline while editing prompts.', 'text-field'),
+                featureRow('lora_syntax', 'Parse and decorate Prompt Control LoRA schedule tokens in prompts.', 'tag-multiple'),
+                featureRow('lora_autocomplete', 'Suggest LoRA names from the model catalog while editing prompts.', 'tag-search'),
+                featureRow('lora_picker', 'Insert Prompt Control LoRA schedule tokens from the prompt menu.', 'panel-right-cursor'),
+                featureRow('lora_trigger_words', 'Suggest trigger words for LoRAs that affect this prompt.', 'text-asterisk'),
+                featureRow('segment_reorder', 'Reorder prompt lines and comma-separated prompt segments.', 'reorder'),
+                featureRow('spellcheck', 'Underline prompt prose spelling issues and offer corrections.', 'text-grammar-checkmark'),
+                featureRow('duplicate_segment_diagnostics', 'Underline repeated prompt segments and offer cleanup actions.', 'text-bullet-list-square-warning'),
             ],
         },
         {
@@ -57,7 +58,7 @@ export const promptEditingPage = {
             id: 'danbooru',
             title: 'Danbooru prompt integration',
             rows: [
-                featureRow('danbooru', 'danbooru_url_import', 'Danbooru URL import', 'Paste supported Danbooru post or image URLs as prompt tags.', 'link-edit'),
+                featureRow('danbooru_url_import', 'Paste supported Danbooru post or image URLs as prompt tags.', 'link-edit'),
             ],
         },
     ],

@@ -36,6 +36,54 @@ afterAll(async () => {
   await fixture.close();
 });
 
+test('a projected prompt keeps its full scroll viewport inside the card', async () => {
+  const page = await browser.newPage();
+  const prompt = Array.from({ length: 44 }, (_, index) => `Prompt line ${String(index + 1)}`).join(
+    '\n',
+  );
+  try {
+    await page.goto(address);
+    await page.waitForFunction(() => !!window.promptBrowserProof);
+    await page.evaluate((text) => window.promptBrowserProof.mount('nodes-2', 1, text), prompt);
+    await page.locator('.cm-content').waitFor({ state: 'visible' });
+    await page.evaluate(() => {
+      const card = document.querySelector<HTMLElement>('main .lg-node');
+      const row = card?.querySelector<HTMLElement>('.proof-native-prompt-frame');
+      if (!card || !row) throw new Error('Missing native prompt row');
+      card.dataset.cubeFaceNative = 'nodes-2';
+      row.classList.add('lg-node-widget');
+      Object.assign(row.style, {
+        display: 'grid',
+        gridTemplateRows: 'minmax(0, 1fr)',
+        height: '142px',
+        padding: '8px 10px',
+        boxSizing: 'border-box',
+      });
+    });
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.sc-cube-prompt-editor')?.getBoundingClientRect().height === 320,
+    );
+    const bounds = await page.locator('main .lg-node-widget').evaluate((row) => {
+      const editor = row.querySelector<HTMLElement>('.sc-cube-prompt-editor');
+      const scroller = row.querySelector<HTMLElement>('.cm-scroller');
+      if (!editor || !scroller) throw new Error('Missing projected editor');
+      scroller.scrollTop = scroller.scrollHeight;
+      return {
+        inset: row.getBoundingClientRect().bottom - editor.getBoundingClientRect().bottom,
+        scroll: scroller.scrollTop,
+        available: scroller.scrollHeight - scroller.clientHeight,
+      };
+    });
+    expect(bounds.inset).toBeGreaterThanOrEqual(8);
+    expect(bounds.available).toBeGreaterThan(0);
+    expect(bounds.scroll).toBe(bounds.available);
+    expect(await page.evaluate(() => window.promptBrowserProof.read().source)).toBe(prompt);
+  } finally {
+    await page.close();
+  }
+});
+
 test.each(['nodes-1', 'nodes-2'] as const)(
   '%s paints rich syntax before focus and retains every visible weight through native scrolling',
   async (renderer) => {

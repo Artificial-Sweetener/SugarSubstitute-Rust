@@ -25,6 +25,7 @@ import logging
 import time
 
 import aiohttp
+from ..domain.thumbnail_safety import RejectedModelPreview
 from .provider_tls import provider_tls_context
 
 from ..domain.provider_models import ProviderModelVersion
@@ -143,7 +144,9 @@ class OpenModelDbProvider:
     async def read_preview(self, url: str) -> bytes:
         """Read reviewed OpenModelDB image origins with bounded decoding and no credentials."""
         if not approved_openmodeldb_preview(url):
-            raise ValueError("The OpenModelDB preview origin is not approved.")
+            raise RejectedModelPreview(
+                "The OpenModelDB preview origin is not approved."
+            )
         async with aiohttp.ClientSession(
             timeout=aiohttp.ClientTimeout(total=10),
             connector=aiohttp.TCPConnector(ssl=provider_tls_context()),

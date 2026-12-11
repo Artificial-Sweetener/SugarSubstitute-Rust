@@ -14,13 +14,15 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove installed model identities, literal labels and banner artwork cross the editor boundary unchanged. */
+import { withoutLoraExtension } from '../../../frontend/sugarprompt/services/src/index.js';
 import {
   preparePromptLoraCatalog,
   promptLoraItem,
   promptLoraMediaRevision,
   promptLoraModel,
-  promptLoraName,
 } from '../../../frontend/comfyui/ui/prompt_editor/PromptLoraCatalog.js';
+import { filterModelChoices } from '../../../frontend/comfyui/ui/model_library/ModelPickerChoices.js';
+import type { ModelCatalogItem } from '../../../frontend/comfyui/ui/model_library/ModelCatalog.js';
 import { promptCatalogFixture } from '../support/PromptCatalogFixture.js';
 
 test('prioritizes canonical installed identities only after native resolution and respects cancellation', async () => {
@@ -160,9 +162,11 @@ test('installed LoRAs are completed by anything a person knows them by and map b
 });
 
 test('an installed LoRA is named as a prompt writes it and found as the editor describes it', () => {
-  expect(promptLoraName('folder\\example.safetensors')).toBe('folder\\example');
-  expect(promptLoraName('plain.ckpt')).toBe('plain');
-  expect(promptLoraName('no-extension')).toBe('no-extension');
+  expect(withoutLoraExtension('folder\\example.safetensors')).toBe('folder\\example');
+  expect(withoutLoraExtension('plain.ckpt')).toBe('plain');
+  expect(withoutLoraExtension('folder/model.v3.PTH')).toBe('folder/model.v3');
+  expect(withoutLoraExtension('folder/model.v3.bin')).toBe('folder/model.v3');
+  expect(withoutLoraExtension('no-extension')).toBe('no-extension');
   const adapter = preparePromptLoraCatalog(promptCatalogFixture(), 'http://localhost/');
   expect(promptLoraItem(adapter, 'folder/example.safetensors')).toMatchObject({
     model: { promptName: 'folder/example', backendValue: 'folder/example.safetensors' },
@@ -219,4 +223,60 @@ test('a LoRA whose name or words changed replaces the catalog', () => {
     expect(later).not.toBe(first);
     expect(promptLoraMediaRevision(first)).toBe(0);
   }
+});
+
+test.each<Partial<ModelCatalogItem>>([
+  { title: 'modelspike' },
+  { version: 'modelspike' },
+  { value: 'modelspike.pth' },
+  { relativePath: 'modelspike/name.pth' },
+  { folder: 'modelspike' },
+  { baseModel: 'modelspike' },
+  { trainedWords: ['modelspike'] },
+  { tags: ['modelspike'] },
+])('live picker and completion refresh from the same indexed field %j', (delta) => {
+  const snapshot = promptCatalogFixture();
+  const item = snapshot.items[0];
+  if (!item) throw new Error('Missing LoRA');
+  const original = preparePromptLoraCatalog(snapshot, 'http://localhost/');
+  const indexed = { ...item, ...delta };
+  const next = preparePromptLoraCatalog(
+    { ...snapshot, revision: snapshot.revision + 1, items: [indexed] },
+    'http://localhost/',
+    undefined,
+    original,
+  );
+  expect(original.completionCatalog?.search('modelspike')).toEqual([]);
+  expect(filterModelChoices([indexed], 'modelspike', '')).toEqual([indexed]);
+  expect(
+    next.completionCatalog?.search('modelspike').map((choice) => choice.item.model.backendValue),
+  ).toEqual([indexed.value]);
+});
+
+test('search and prompt resolution retain both legal spellings of one LoRA', async () => {
+  const snapshot = promptCatalogFixture();
+  const item = snapshot.items[0];
+  if (!item) throw new Error('Missing LoRA');
+  const catalog = preparePromptLoraCatalog(
+    { ...snapshot, items: [{ ...item, aliases: ['linked/example.bin'] }] },
+    'http://localhost/',
+  );
+  const [resource] = await catalog.resolve(['linked/example.bin'], new AbortController().signal);
+  expect(resource).toMatchObject({ resolution: 'found', model: { backendValue: item.value } });
+  expect(
+    catalog.completionCatalog
+      ?.search('linked/example')
+      .map((choice) => choice.item.model.backendValue),
+  ).toEqual([item.value]);
+});
+
+test('LoRA completion and the field picker match out-of-order search terms', () => {
+  const snapshot = promptCatalogFixture();
+  const item = snapshot.items[0];
+  if (!item) throw new Error('Missing LoRA');
+  const revised = { ...item, title: 'Vibrant Colors', tags: ['watercolor'], folder: 'Portraits' };
+  const catalog = preparePromptLoraCatalog({ ...snapshot, items: [revised] }, 'http://localhost/');
+  expect(filterModelChoices([revised], 'portrait vibrant watercolor', '')).toEqual([revised]);
+  expect(catalog.completionCatalog?.search('portrait vibrant watercolor')).toHaveLength(1);
+  expect(catalog.completionCatalog?.search('portrait vibrant missing')).toHaveLength(0);
 });

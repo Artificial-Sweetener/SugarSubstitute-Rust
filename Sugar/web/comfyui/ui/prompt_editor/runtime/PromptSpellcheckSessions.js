@@ -1,7 +1,7 @@
 import {
   spellcheckSessionFor
-} from "./chunk-GCJDHKL5.js";
-import "./chunk-HOER6HVA.js";
+} from "./chunk-TD3AIGEF.js";
+import "./chunk-AKVTDTND.js";
 export {
   spellcheckSessionFor
 };

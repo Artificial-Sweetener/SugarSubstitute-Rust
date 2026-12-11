@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Filter and rank Cubes that can follow one live Cube through proximity. */
 
+import { cubePickerSearchText } from './CubePickerDescriptor.js';
 import { comfySocketType } from '../graph/ComfySocketType.js';
 import { comfyNodeOutputs } from '../graph/ComfyNodeSockets.js';
 import { comfySocketLinks, hasComfySocketLinkArray } from '../graph/ComfySocketLinks.js';
@@ -79,9 +80,7 @@ export class CubeAddCandidateCatalog {
           description: descriptor.description,
           targetModel: descriptor.targetModel,
           sameModel,
-          searchText: [descriptor.displayName, descriptor.description, ...descriptor.searchTerms]
-            .join(' ')
-            .toLocaleLowerCase(),
+          searchText: cubePickerSearchText(descriptor),
         } satisfies CubeAddCandidate;
       })
       .sort(compareCandidates);

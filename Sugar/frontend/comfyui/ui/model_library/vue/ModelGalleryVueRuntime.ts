@@ -26,6 +26,7 @@ export type ModelGalleryArrow = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRi
 export interface ModelGalleryEvents {
   /** The person chose the model at this position of the shown order. */
   activate(index: number): void;
+  context?(item: ModelCatalogItem, event: MouseEvent): void;
 }
 
 export interface MountedModelGallery {
@@ -63,6 +64,7 @@ export function mountModelGallery(
         onGeometry: (measured: number) => {
           width = measured;
         },
+        onContext: (item: ModelCatalogItem, event: MouseEvent) => events.context?.(item, event),
       }),
   });
   app.config.idPrefix = identity;

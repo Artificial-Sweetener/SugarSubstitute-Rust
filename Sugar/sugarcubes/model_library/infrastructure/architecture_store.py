@@ -20,6 +20,7 @@ from __future__ import annotations
 from ..domain.architecture import ModelArchitecture
 from ..domain.models import ModelEvidence
 from .catalog_database import ModelCatalogDatabase
+from .catalog_observations import OBSERVED_MODEL_FILES
 
 
 class SqliteModelArchitectures:
@@ -55,12 +56,17 @@ class SqliteModelArchitectures:
         with self._database.connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
-                "SELECT size_bytes,modified_ns FROM model_files WHERE id=?",
+                OBSERVED_MODEL_FILES + " WHERE f.id=?",
                 (evidence.location_id,),
             ).fetchone()
-            if row is None or (row["size_bytes"], row["modified_ns"]) != (
+            if row is None or (
+                row["size_bytes"],
+                row["modified_ns"],
+                row["file_key"],
+            ) != (
                 evidence.size_bytes,
                 evidence.modified_ns,
+                evidence.file_key,
             ):
                 return False
             values = (
@@ -70,15 +76,29 @@ class SqliteModelArchitectures:
                 architecture.base if architecture else None,
                 architecture.comfy_class if architecture else None,
             )
+            details = (
+                architecture.source if architecture else "",
+                architecture.family if architecture else "",
+                architecture.training_hash if architecture else "",
+                architecture.layout if architecture else "",
+                architecture.variant if architecture else "",
+            )
             previous = connection.execute(
-                "SELECT size_bytes,modified_ns,signature,base,comfy_class FROM model_architectures WHERE id=?",
+                """SELECT a.size_bytes,a.modified_ns,a.signature,a.base,a.comfy_class,
+                    d.source,d.family,d.training_hash,d.layout,d.variant
+                    FROM model_architectures a LEFT JOIN model_architecture_details d
+                    ON d.id=a.id AND d.signature=a.signature WHERE a.id=?""",
                 (evidence.location_id,),
             ).fetchone()
-            if previous is not None and tuple(previous) == values:
+            if previous is not None and tuple(previous) == (*values, *details):
                 return False
             connection.execute(
                 "INSERT OR REPLACE INTO model_architectures VALUES (?,?,?,?,?,?)",
                 (evidence.location_id, *values),
+            )
+            connection.execute(
+                "INSERT OR REPLACE INTO model_architecture_details VALUES (?,?,?,?,?,?,?)",
+                (evidence.location_id, signature, *details),
             )
             self._database.advance_revision(connection, (evidence.location_id,))
             return True

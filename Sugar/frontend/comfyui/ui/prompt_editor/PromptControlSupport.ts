@@ -89,12 +89,12 @@ export function promptUpstreamLoras(
 }
 
 /** The Prompt Control encoders reached by text leaving this node, in discovery order. */
-function promptControlEncoders(node: ComfyNode): readonly ComfyNode[] {
+export function promptControlEncoders(node: ComfyNode): readonly ComfyNode[] {
   const nodes = graphNodes(node);
   const encoders: ComfyNode[] = [];
   for (const key of textPath(node)) {
     const member = nodes.get(key);
-    if (member && member !== node && isPromptControlEncoder(member)) encoders.push(member);
+    if (member && isPromptControlEncoder(member)) encoders.push(member);
   }
   return encoders;
 }

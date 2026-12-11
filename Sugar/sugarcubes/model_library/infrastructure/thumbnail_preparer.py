@@ -22,6 +22,7 @@ import hashlib
 
 from PIL import Image, ImageFilter, ImageOps
 
+from ..domain.thumbnail_safety import RejectedModelPreview
 from ..domain.banner_crop import choose_banner_crop
 from ..domain.models import ThumbnailReference
 from ..domain.thumbnail_sources import ThumbnailSourceOrigin, thumbnail_source_origin
@@ -51,7 +52,9 @@ class ModelThumbnailPreparer:
     def prepare(self, content: bytes) -> tuple[ThumbnailReference, ...]:
         """Generate cached image variants without loading any model weights."""
         if not content or len(content) > 20 * 1024 * 1024:
-            raise ValueError("Model preview must be between 1 byte and 20 MiB.")
+            raise RejectedModelPreview(
+                "Model preview must be between 1 byte and 20 MiB."
+            )
         return self._assets.prepare_source(
             self._origin,
             hashlib.sha256(_PREPARATION_POLICY + content).hexdigest(),

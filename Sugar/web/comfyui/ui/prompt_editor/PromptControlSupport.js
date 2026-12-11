@@ -81,12 +81,12 @@ export function promptUpstreamLoras(node, catalog) {
     });
 }
 /** The Prompt Control encoders reached by text leaving this node, in discovery order. */
-function promptControlEncoders(node) {
+export function promptControlEncoders(node) {
     const nodes = graphNodes(node);
     const encoders = [];
     for (const key of textPath(node)) {
         const member = nodes.get(key);
-        if (member && member !== node && isPromptControlEncoder(member))
+        if (member && isPromptControlEncoder(member))
             encoders.push(member);
     }
     return encoders;

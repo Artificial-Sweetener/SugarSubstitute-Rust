@@ -20,11 +20,17 @@ from __future__ import annotations
 import aiohttp
 
 
+class ProviderResponseTooLarge(ValueError):
+    """The decoded provider response crossed the configured size limit."""
+
+
 async def read_bounded_response(response: aiohttp.ClientResponse, limit: int) -> bytes:
     """Enforce the decoded size limit even when transport content length is inaccurate."""
     result = bytearray()
     async for block in response.content.iter_chunked(64 * 1024):
         if len(result) + len(block) > limit:
-            raise ValueError("The provider response exceeds the supported size limit.")
+            raise ProviderResponseTooLarge(
+                "The provider response exceeds the supported size limit."
+            )
         result.extend(block)
     return bytes(result)

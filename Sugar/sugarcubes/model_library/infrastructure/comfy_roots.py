@@ -18,12 +18,14 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 import hashlib
 import logging
 import os
 from pathlib import Path
 from typing import Protocol, cast
 
+from .file_observation import physical_file_key
 from ...comfy.folder_registry import load_folder_registry
 from ..domain.models import ModelEvidence
 
@@ -118,7 +120,7 @@ class ComfyModelRoots:
         )
         for kind in selected:
             self._folders.filename_list_cache.pop(kind, None)
-        entries: list[ModelEvidence] = []
+        entries: dict[str, ModelEvidence] = {}
         for kind in selected:
             if kind not in self._folders.folder_names_and_paths:
                 continue
@@ -140,17 +142,28 @@ class ComfyModelRoots:
                     )
                     continue
                 root_id = self._root_identity(root)
-                entries.append(
-                    ModelEvidence(
-                        kind=kind,
-                        value=value,
-                        root_id=root_id,
-                        relative_path=model_path.relative_to(root).as_posix(),
-                        size_bytes=stat.st_size,
-                        modified_ns=stat.st_mtime_ns,
-                    )
+                entry = ModelEvidence(
+                    kind=kind,
+                    value=value,
+                    root_id=root_id,
+                    relative_path=model_path.relative_to(root).as_posix(),
+                    size_bytes=stat.st_size,
+                    modified_ns=stat.st_mtime_ns,
+                    file_key=physical_file_key(stat),
                 )
-        return tuple(entries)
+                held = entries.get(entry.location_id)
+                if held is not None:
+                    choices = sorted(
+                        {entry.value, held.value, *held.aliases},
+                        key=lambda name: (
+                            name.count("/") + name.count("\\"),
+                            name.casefold(),
+                            name,
+                        ),
+                    )
+                    entry = replace(entry, value=choices[0], aliases=tuple(choices[1:]))
+                entries[entry.location_id] = entry
+        return tuple(entries.values())
 
     def _root_identity(self, root: Path) -> str:
         """Keep roots inside the portable model folder stable across machine and directory moves."""

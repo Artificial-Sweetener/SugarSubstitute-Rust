@@ -20,6 +20,11 @@
  * prompt again. It is given this instead, and a new one only when the library's authority changes,
  * which an editor does show: names it cannot find are unknown until the library is complete.
  */
+import {
+  orderCompatibleModels,
+  type ModelCompatibilityContext,
+} from '../../model_library/ModelCompatibility.js';
+import type { ModelCatalogItem } from '../../model_library/ModelCatalog.js';
 import type { LoraCompletionCatalog } from '../../../../sugarprompt/services/src/index.js';
 
 /** The revision an editor sees for the library, whichever catalog currently answers for it. */
@@ -29,16 +34,29 @@ export const PROMPT_LIBRARY_REVISION = 'library';
 export class PromptCompletionCatalog {
   #current: LoraCompletionCatalog | null = null;
   #held: LoraCompletionCatalog | null = null;
+  #model: (backendValue: string) => ModelCatalogItem | null = () => null;
+  unfiltered = false;
+
+  constructor(readonly compatibility: () => ModelCompatibilityContext | null = () => null) {}
 
   /** Search `next` from now on; the returned catalog is the same object unless authority changed. */
-  follow(next: LoraCompletionCatalog | null): LoraCompletionCatalog | null {
+  follow(
+    next: LoraCompletionCatalog | null,
+    model?: (backendValue: string) => ModelCatalogItem | null,
+  ): LoraCompletionCatalog | null {
+    if (model) this.#model = model;
     this.#current = next;
     if (!next) this.#held = null;
     else if (this.#held?.authoritative !== next.authoritative)
       this.#held = Object.freeze({
         revision: PROMPT_LIBRARY_REVISION,
         authoritative: next.authoritative,
-        search: (query: string) => this.#current?.search(query) ?? [],
+        search: (query: string) =>
+          orderCompatibleModels(
+            this.#current?.search(query) ?? [],
+            this.unfiltered ? null : this.compatibility(),
+            (row) => this.#model(row.item.model.backendValue),
+          ),
       });
     return this.#held;
   }

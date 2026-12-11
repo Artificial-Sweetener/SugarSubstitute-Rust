@@ -14,7 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decode a host-acquired browser image outside CodeMirror input, measurement and paint. */
-import type { LoraMediaDecoder, LoraMediaReference, LoraRaster } from './lora-media-contracts.js';
+import type {
+  LoraMediaDecoder,
+  LoraMediaReference,
+  LoraMediaSource,
+  LoraRaster,
+} from './lora-media-contracts.js';
 
 /** Bound retained rasters to 65,536 pixels and 512 pixels on either edge, preserving their source aspect ratio. */
 function rasterSize(width: number, height: number): { width: number; height: number } {
@@ -109,16 +114,21 @@ class BrowserLoraRaster implements LoraRaster {
 }
 
 /** Decode one address once for everyone waiting on it; no single waiter can cancel the others. */
-function decodeShared(key: string, reference: LoraMediaReference): Promise<SharedBitmap | null> {
+function decodeShared(
+  key: string,
+  reference: LoraMediaReference,
+  source: LoraMediaSource,
+): Promise<SharedBitmap | null> {
   const running = decoding.get(key);
   if (running) return running;
   const work = (async (): Promise<SharedBitmap | null> => {
-    const image = new Image();
-    image.referrerPolicy = 'no-referrer';
     try {
-      image.src = reference.url;
-      await image.decode();
-      if (image.naturalWidth !== reference.width || image.naturalHeight !== reference.height)
+      const image = await source(reference);
+      if (
+        !image ||
+        image.naturalWidth !== reference.width ||
+        image.naturalHeight !== reference.height
+      )
         return null;
       const size = rasterSize(image.naturalWidth, image.naturalHeight);
       const bitmap = await createImageBitmap(image, {
@@ -133,9 +143,6 @@ function decodeShared(key: string, reference: LoraMediaReference): Promise<Share
     } catch (cause) {
       if (cause instanceof DOMException) return null;
       throw cause;
-    } finally {
-      // Removing the URL releases the temporary image; the host alone owns URL revocation.
-      image.removeAttribute('src');
     }
   })();
   decoding.set(key, work);
@@ -147,12 +154,23 @@ function decodeShared(key: string, reference: LoraMediaReference): Promise<Share
 }
 
 /** Expected browser decode/bitmap failures become explicit unavailable media; other failures remain observable. */
-export const decodeLoraMedia: LoraMediaDecoder = async (reference, signal) => {
-  if (signal.aborted) return null;
-  const key = `${reference.url}|${String(reference.width)}x${String(reference.height)}`;
-  const kept = shared.get(key);
-  if (kept) return retain(kept);
-  const entry = await decodeShared(key, reference);
-  // A waiter that was cancelled takes no hold; the decoded image stays kept for the next one.
-  return entry && !signal.aborted ? retain(entry) : null;
-};
+export function loraMediaDecoder(source: LoraMediaSource): LoraMediaDecoder {
+  return async (reference, signal) => {
+    if (signal.aborted) return null;
+    const key = `${reference.url}|${String(reference.width)}x${String(reference.height)}`;
+    const kept = shared.get(key);
+    if (kept) return retain(kept);
+    const entry = await decodeShared(key, reference, source);
+    // A waiter that was cancelled takes no hold; the decoded image stays kept for the next one.
+    return entry && !signal.aborted ? retain(entry) : null;
+  };
+}
+
+/** Standalone editor clients can supply URLs without hosting a shared pixels cache. */
+export const decodeLoraMedia = loraMediaDecoder(async (reference) => {
+  const image = new Image();
+  image.referrerPolicy = 'no-referrer';
+  image.src = reference.url;
+  await image.decode();
+  return image;
+});

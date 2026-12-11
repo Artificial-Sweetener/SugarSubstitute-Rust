@@ -1,0 +1,72 @@
+// frontend/comfyui/ui/model_library/ModelCompatibility.ts
+function modelCompatibility(item, context) {
+  const traits = item.traits;
+  const localArchitecture = item.architecture?.base;
+  if (traits?.conflict && (item.kind !== "loras" || !localArchitecture)) return "unknown";
+  if (item.id.startsWith("literal:") && !item.relativePath.includes(".")) return "full";
+  const architecture = localArchitecture || traits?.architecture || "";
+  if (context.architecture && architecture && architecture !== context.architecture)
+    return "incompatible";
+  if (context.addon) {
+    const support = traits?.compatibleTargets.find(
+      (target) => target.family === context.family
+    )?.support;
+    if (support) return support;
+    if (context.family && traits?.family) return "incompatible";
+    if (context.architecture && architecture === context.architecture) {
+      return context.family && architecture === "SDXL" ? "architecture" : "full";
+    }
+    return "unknown";
+  }
+  if (context.architecture && !architecture) return "unknown";
+  if (context.family && !traits?.family) return "unknown";
+  if (context.family && traits?.family !== context.family) return "incompatible";
+  return "full";
+}
+function orderCompatibleModels(items, context, model) {
+  if (!context) return items;
+  const matched = [];
+  const familyUnknown = [];
+  for (const item of items) {
+    const entry = model(item);
+    if (!entry) continue;
+    const decision = modelCompatibility(entry, context);
+    if (decision === "architecture") familyUnknown.push(item);
+    else if (decision === "full" || decision === "partial") matched.push(item);
+  }
+  return [...matched, ...familyUnknown];
+}
+
+// frontend/comfyui/ui/prompt_editor/runtime/PromptCompletionCatalog.ts
+var PROMPT_LIBRARY_REVISION = "library";
+var PromptCompletionCatalog = class {
+  constructor(compatibility = () => null) {
+    this.compatibility = compatibility;
+  }
+  #current = null;
+  #held = null;
+  #model = () => null;
+  unfiltered = false;
+  /** Search `next` from now on; the returned catalog is the same object unless authority changed. */
+  follow(next, model) {
+    if (model) this.#model = model;
+    this.#current = next;
+    if (!next) this.#held = null;
+    else if (this.#held?.authoritative !== next.authoritative)
+      this.#held = Object.freeze({
+        revision: PROMPT_LIBRARY_REVISION,
+        authoritative: next.authoritative,
+        search: (query) => orderCompatibleModels(
+          this.#current?.search(query) ?? [],
+          this.unfiltered ? null : this.compatibility(),
+          (row) => this.#model(row.item.model.backendValue)
+        )
+      });
+    return this.#held;
+  }
+};
+
+export {
+  PROMPT_LIBRARY_REVISION,
+  PromptCompletionCatalog
+};

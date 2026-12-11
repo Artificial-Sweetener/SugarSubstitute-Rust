@@ -20,6 +20,10 @@ from __future__ import annotations
 from enum import StrEnum
 
 
+class RejectedModelPreview(ValueError):
+    """Identify fixed bytes or an origin that cannot be admitted for this offered URL."""
+
+
 class CivitaiThumbnailSafety(StrEnum):
     """Retain all user-selectable reference policies with stable persistence identities."""
 

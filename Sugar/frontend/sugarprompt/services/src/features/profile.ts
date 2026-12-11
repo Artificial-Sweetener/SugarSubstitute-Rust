@@ -210,9 +210,7 @@ export function resolveFeatureProfile(
   dependencies(decisions, definitions);
   for (const entry of definitions) {
     const schedulingMissing =
-      context.mode === 'workflow' &&
-      !context.loraScheduling &&
-      ['lora_autocomplete', 'lora_picker', 'lora_trigger_words'].includes(entry.id);
+      context.mode === 'workflow' && !context.loraScheduling && entry.requiresScheduling === true;
     if (
       decisions.get(entry.id)?.enabled &&
       (schedulingMissing || context.unavailableFeatures?.includes(entry.id))

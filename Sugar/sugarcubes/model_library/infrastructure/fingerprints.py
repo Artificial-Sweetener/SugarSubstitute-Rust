@@ -22,6 +22,7 @@ import hashlib
 from pathlib import Path
 from threading import Event
 
+from .file_observation import matches_file_observation
 from ..application.ports import ModelRoots
 from ..domain.models import ModelEvidence
 
@@ -79,10 +80,7 @@ class ApprovedModelFingerprints:
             raise ValueError("The requested model is no longer available.")
         path = Path(resolved)
         before = path.stat()
-        if (
-            before.st_size != evidence.size_bytes
-            or before.st_mtime_ns != evidence.modified_ns
-        ):
+        if not matches_file_observation(evidence, before):
             raise ValueError("The model changed before fingerprinting began.")
         digest = hashlib.sha256()
         with path.open("rb") as stream:

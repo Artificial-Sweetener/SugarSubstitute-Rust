@@ -228,6 +228,7 @@ export interface PromptEditorApi {
   setTagCompletionCatalog(catalog: TagCompletionCatalog | null): void;
   /** Replace prepared model suggestions, retiring the active completion context without source/history mutation. */
   setLoraCompletionCatalog(catalog: LoraCompletionCatalog | null): void;
+  refreshLoraCompletions(requested?: boolean): void;
   /** Replace prepared wildcard metadata, retiring source-bound commands while preserving source and native history. */
   setWildcardCatalog(catalog: WildcardCatalog | null): void;
   /** Replace immutable host titles, retiring source-bound suggestions while preserving native source/history. */

@@ -20,6 +20,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
+from sugarcubes.model_library.infrastructure.file_observation import physical_file_key
 from sugarcubes.model_library.domain.models import ModelEvidence
 
 
@@ -93,6 +94,7 @@ class FixtureFileRoots:
                     path.relative_to(self._root).as_posix(),
                     stat.st_size,
                     stat.st_mtime_ns,
+                    physical_file_key(stat),
                 )
             )
         return tuple(result)

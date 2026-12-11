@@ -28,6 +28,7 @@ from ..domain.models import ModelCatalogEntry
 from ..domain.provider_metadata import (
     with_blurred_variants,
     with_fetched_preview,
+    with_refused_preview,
     without_lost_images,
 )
 from ..domain.thumbnail_presentation import ThumbnailPresentation, present_thumbnail
@@ -42,11 +43,14 @@ class ModelPreviewUnavailableError(RuntimeError):
     reported without a traceback; every other cause keeps its traceback.
     """
 
-    def __init__(self, message: str, *, reason: str, expected: bool) -> None:
+    def __init__(
+        self, message: str, *, reason: str, expected: bool, terminal: bool = False
+    ) -> None:
         """Keep the plain cause and its classification beside the chained original error."""
         super().__init__(message)
         self.reason = reason
         self.expected = expected
+        self.terminal = terminal
 
 
 class ModelPreviewPreparer(Protocol):
@@ -101,14 +105,20 @@ class ModelThumbnailFill:
             ModelPreviewUnavailableError: The image could not be downloaded or prepared.
         """
         changed = False
-        # At most: forget lost files, fetch one image, blur what was fetched.
-        for _ in range(3):
+        attempted: set[str] = set()
+        recovered_lost = False
+        prepared_blur = False
+        # Each pass retires lost assets, completes a provider offer, or prepares blur.
+        while True:
             entry = await complete_blocking_model_work(
                 self.repository.find_entry, model_id
             )
             if entry is None or entry.sha256 is None:
                 return changed
             if await complete_blocking_model_work(self.lost, entry):
+                if recovered_lost:
+                    return changed
+                recovered_lost = True
                 # Files deleted from disk are forgotten, so the stored offer is owed again.
                 await complete_blocking_model_work(
                     self.repository.save_provider_metadata,
@@ -130,12 +140,22 @@ class ModelThumbnailFill:
                 self.repository.provider_records, entry.sha256
             )
             if owed.wanted is not None:
-                records = with_fetched_preview(
-                    records,
-                    owed.wanted.url,
-                    await self.previews.prepare(owed.wanted.url),
-                )
+                url = owed.wanted.url
+                if url in attempted:
+                    return changed
+                attempted.add(url)
+                try:
+                    thumbnails = await self.previews.prepare(url)
+                except ModelPreviewUnavailableError as error:
+                    if not error.terminal:
+                        raise
+                    records = with_refused_preview(records, url, error.reason)
+                else:
+                    records = with_fetched_preview(records, url, thumbnails)
             else:
+                if prepared_blur:
+                    return changed
+                prepared_blur = True
                 records = with_blurred_variants(
                     records, owed.unblurred, await self.previews.blur(owed.unblurred)
                 )
@@ -146,4 +166,3 @@ class ModelThumbnailFill:
                 prepared_assets_changed=True,
             )
             changed = True
-        return changed

@@ -424,10 +424,12 @@ test('completes the arrow-key highlight from an empty search without committing 
   expect(document.querySelector('.sc-model-completion')?.textContent).toBe('alpha');
   field.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   await nextTick();
-  expect(document.querySelector('.sc-model-completion')?.textContent).toBe('beta');
+  expect(document.querySelector('.sc-model-completion')?.textContent).toBe('alpine');
   field.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
   await nextTick();
   expect(document.querySelector('.sc-model-completion')?.textContent).toBe('alpha');
+  field.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  await nextTick();
   field.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   await nextTick();
   field.input.dispatchEvent(
@@ -449,12 +451,10 @@ test('completes short substring searches against the arrow-key highlight', async
   field.input.value = 'fl';
   field.input.dispatchEvent(new Event('input', { bubbles: true }));
   await nextTick();
-  expect(document.querySelector('.sc-model-completion')?.textContent).toBe('flux_v10ForFP8');
+  expect(document.querySelector('.sc-model-completion')?.textContent).toBe('flux1');
   field.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
   await nextTick();
-  expect(document.querySelector('.sc-model-completion')?.textContent).toBe('flux1');
-  field.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-  await nextTick();
+  expect(document.querySelector('.sc-model-completion')?.textContent).toBe('flux_v10ForFP8');
   field.input.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }),
   );
@@ -528,6 +528,9 @@ test('accepts metadata-only search results without appending the query to the fi
 test('keeps the highlighted file through Tab when multiple folders contain the same filename', async () => {
   const field = fixture(['Other\\beta.safetensors']);
   field.input.click();
+  await nextTick();
+  field.input.value = 'be';
+  field.input.dispatchEvent(new Event('input', { bubbles: true }));
   await nextTick();
   field.input.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
   await nextTick();

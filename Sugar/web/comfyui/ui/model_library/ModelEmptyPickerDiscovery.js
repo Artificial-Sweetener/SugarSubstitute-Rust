@@ -93,6 +93,7 @@ export class ModelEmptyPickerDiscovery {
         return !queryModelCatalog(snapshot.items, {
             kind: binding.kind,
             compatibleWith: compatibility,
-        }).some((item) => binding.options.includes(item.value));
+        }).some((item) => binding.options.includes(item.value) ||
+            item.aliases?.some((alias) => binding.options.includes(alias)));
     }
 }

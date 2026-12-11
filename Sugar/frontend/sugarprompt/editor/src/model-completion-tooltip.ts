@@ -106,7 +106,7 @@ class ModelCompletionTooltip implements TooltipView {
 
   /** Pressing a candidate never takes the caret out of the prompt. */
   private readonly pressed = (event: MouseEvent): void => {
-    if (event.button === 0) event.preventDefault();
+    if (event.button === 0 || event.button === 2) event.preventDefault();
   };
 
   /** Focus that reaches the gallery returns to the prompt, which keeps the one caret. */

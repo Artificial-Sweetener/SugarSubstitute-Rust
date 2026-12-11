@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Query prepared metadata without duplicating provider relationship or compatibility rules. */
+import { modelMatchesSearch } from './ModelPickerChoices.js';
 import type { ModelCatalogItem } from './ModelCatalog.js';
 import type { ModelRequirement } from '../cube/ModelRequirement.js';
 
@@ -36,22 +37,30 @@ export interface ModelCatalogQuery {
 export function modelCompatibility(
   item: ModelCatalogItem,
   context: ModelCompatibilityContext,
-): 'full' | 'partial' | 'incompatible' | 'unknown' {
+): 'full' | 'partial' | 'architecture' | 'incompatible' | 'unknown' {
   const traits = item.traits;
-  if (traits?.conflict) return 'unknown';
-  const architecture = traits?.architecture || item.architecture?.base || '';
-  if (context.addon && context.family) {
+  const localArchitecture = item.architecture?.base;
+  if (traits?.conflict && (item.kind !== 'loras' || !localArchitecture)) return 'unknown';
+  if (item.id.startsWith('literal:') && !item.relativePath.includes('.')) return 'full';
+  const architecture = localArchitecture || traits?.architecture || '';
+  if (context.architecture && architecture && architecture !== context.architecture)
+    return 'incompatible';
+  if (context.addon) {
     const support = traits?.compatibleTargets.find(
       (target) => target.family === context.family,
     )?.support;
-    return support ?? (traits?.family ? 'incompatible' : 'unknown');
+    if (support) return support;
+    if (context.family && traits?.family) return 'incompatible';
+    if (context.architecture && architecture === context.architecture) {
+      // SDXL's tensors establish the architecture, with lineage still unresolved.
+      return context.family && architecture === 'SDXL' ? 'architecture' : 'full';
+    }
+    return 'unknown';
   }
   if (context.architecture && !architecture) return 'unknown';
-  if (context.architecture && architecture !== context.architecture) return 'incompatible';
   if (context.family && !traits?.family) return 'unknown';
   if (context.family && traits?.family !== context.family) return 'incompatible';
-  // Architecture alone cannot establish release-specific addon compatibility.
-  return context.addon ? 'unknown' : 'full';
+  return 'full';
 }
 
 /** Expose filters for existing pickers and a future browser without creating a browser surface. */
@@ -59,7 +68,6 @@ export function queryModelCatalog(
   items: readonly ModelCatalogItem[],
   query: ModelCatalogQuery,
 ): readonly ModelCatalogItem[] {
-  const terms = query.text?.trim().toLowerCase().split(/\s+/).filter(Boolean) ?? [];
   return items.filter(
     (item) =>
       (!query.kind || item.kind === query.kind) &&
@@ -71,22 +79,31 @@ export function queryModelCatalog(
         query.tags.every((tag) =>
           item.tags?.some((value) => value.toLowerCase() === tag.toLowerCase()),
         )) &&
-      terms.every((term) =>
-        [
-          item.value,
-          item.title,
-          item.baseModel,
-          item.traits?.familyName ?? '',
-          ...item.trainedWords,
-          ...(item.tags ?? []),
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(term),
-      ) &&
+      (!query.text || modelMatchesSearch(item, query.text)) &&
       (!query.compatibleWith ||
-        ['full', 'partial'].includes(modelCompatibility(item, query.compatibleWith))),
+        ['full', 'partial', 'architecture'].includes(
+          modelCompatibility(item, query.compatibleWith),
+        )),
   );
+}
+
+/** Keep architecture-only matches after the identified families, preserving each group's order. */
+export function orderCompatibleModels<T>(
+  items: readonly T[],
+  context: ModelCompatibilityContext | null,
+  model: (item: T) => ModelCatalogItem | null,
+): readonly T[] {
+  if (!context) return items;
+  const matched: T[] = [];
+  const familyUnknown: T[] = [];
+  for (const item of items) {
+    const entry = model(item);
+    if (!entry) continue;
+    const decision = modelCompatibility(entry, context);
+    if (decision === 'architecture') familyUnknown.push(item);
+    else if (decision === 'full' || decision === 'partial') matched.push(item);
+  }
+  return [...matched, ...familyUnknown];
 }
 
 /** Preserve a compatible selection; choose a full match before a partial match for missing models. */

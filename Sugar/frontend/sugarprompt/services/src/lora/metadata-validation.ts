@@ -97,12 +97,20 @@ function thumbnail(value: unknown): LoraThumbnail {
 
 /** Copy canonical identities literally; lookup normalization is derived separately and never mutates these values. */
 export function readLoraModelIdentity(value: unknown): LoraModelIdentity {
-  const raw = loraRecord(value, ['promptName', 'backendValue', 'basename']);
+  const keys = ['promptName', 'backendValue', 'basename'];
+  if (value && typeof value === 'object' && Object.hasOwn(value, 'aliases')) keys.push('aliases');
+  const raw = loraRecord(value, keys);
+  const aliases = raw.aliases;
+  if (keys.includes('aliases') && (!Array.isArray(aliases) || aliases.length > 256))
+    throw new TypeError('Invalid LoRA filename aliases');
   const basename = loraText(raw.basename, 4096);
   if (/[\\/]/u.test(basename)) throw new TypeError('Invalid LoRA basename');
   return Object.freeze({
     promptName: loraText(raw.promptName, 4096),
     backendValue: loraText(raw.backendValue, 4096),
+    ...(Array.isArray(aliases)
+      ? { aliases: Object.freeze(aliases.map((alias: unknown) => loraText(alias, 4096))) }
+      : {}),
     basename,
   });
 }

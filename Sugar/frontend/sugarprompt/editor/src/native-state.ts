@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Assemble the supported native editing state; the controller owns its view and public lifetime. */
+import type { LoraMediaSource } from './lora-media-contracts.js';
 import { searchMatchExtension } from './search-matches.js';
 import { savedSegments } from './saved-segment-menu.js';
 import { savedSegmentActions } from './saved-segment-actions.js';
@@ -56,7 +57,11 @@ import { loraPresentation } from './lora-presentation.js';
 import { nativeLoraSchedule } from './lora-schedule.js';
 import { loraSchedulePreparation } from './lora-schedule-preparation.js';
 import { loraMedia } from './lora-media-state.js';
-import { loraMediaPreparation, loraMediaErrors } from './lora-media-preparation.js';
+import {
+  loraMediaPreparation,
+  loraMediaErrors,
+  loraMediaSource,
+} from './lora-media-preparation.js';
 import { deleteGrapheme } from './input-policy.js';
 import { nativeGraphemes } from './native-graphemes.js';
 import { compositionHistory } from './composition-history.js';
@@ -124,6 +129,7 @@ export interface NativeStateOptions {
   /** Source-free spelling failures are observed at the injected host boundary. */
   readonly onSpellcheckError?: (cause: unknown) => void;
   /** Unexpected browser media failure is observed at the host boundary; expected unavailable images retain fallback rendering. */
+  readonly loraMediaSource?: LoraMediaSource;
   readonly onLoraMediaError?: (cause: unknown) => void;
 }
 
@@ -178,6 +184,7 @@ export function createNativeState(source: string, options: NativeStateOptions): 
       semanticRefresh,
       loraSchedulePreparation,
       loraMediaPreparation,
+      ...(options.loraMediaSource ? [loraMediaSource.of(options.loraMediaSource)] : []),
       ...(options.onLoraMediaError ? [loraMediaErrors.of(options.onLoraMediaError)] : []),
       promptMouseSelection,
       drawnSelection,

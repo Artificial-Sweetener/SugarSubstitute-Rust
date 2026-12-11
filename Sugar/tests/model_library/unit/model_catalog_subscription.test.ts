@@ -210,3 +210,64 @@ test('every surface hears of a catalog one of them read, without waiting for the
   expect(client.current()?.revision).toBe(5);
   release();
 });
+
+test('refreshes native choices before publishing stable model additions, renames and removals', async () => {
+  const stable = 'a'.repeat(64);
+  const added = 'b'.repeat(64);
+  const updates = [
+    { revision: 2, models: [model(added, 'new')], removed: [] },
+    { revision: 3, models: [{ ...model(added, 'new'), title: 'Reindexed' }], removed: [] },
+    { revision: 4, models: [model(added, 'renamed')], removed: [] },
+    { revision: 5, models: [], removed: [added] },
+  ];
+  const order: string[] = [];
+  let onFinished: () => void = () => undefined;
+  let onFailure: (error: unknown) => void = () => undefined;
+  const finished = new Promise<void>((resolve, reject) => {
+    onFinished = resolve;
+    onFailure = reject;
+  });
+  const fetch: ModelApiFetch = async (path, options) => {
+    if (path === '/sugarcubes/v1/models')
+      return response({
+        schemaVersion: 1,
+        revision: 1,
+        models: [model(stable, 'stable')],
+        fieldContracts: [],
+      });
+    const change = updates.shift();
+    if (change) return response({ schemaVersion: 1, ...change });
+    return new Promise<Response>((_resolve, reject) => {
+      options?.signal?.addEventListener(
+        'abort',
+        () => reject(new DOMException('Cancelled', 'AbortError')),
+        { once: true },
+      );
+    });
+  };
+  const client = new ModelCatalogClient(fetch, async () => {
+    order.push('host options');
+  });
+  await client.load();
+  const stop = client.watch(
+    (snapshot) => {
+      order.push(snapshot.items.map((item) => item.value).join(','));
+      if (snapshot.revision === 5) onFinished();
+    },
+    (error) => onFailure(error),
+  );
+  try {
+    await finished;
+    expect(order).toEqual([
+      'host options',
+      'stable.safetensors,new.safetensors',
+      'stable.safetensors,new.safetensors',
+      'host options',
+      'stable.safetensors,renamed.safetensors',
+      'host options',
+      'stable.safetensors',
+    ]);
+  } finally {
+    stop();
+  }
+});

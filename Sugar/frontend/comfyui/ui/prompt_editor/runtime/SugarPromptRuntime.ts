@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the adopted native editor for Cube fields while preserving its sole editing and drag owners. */
+import { decodeModelPixels } from '../../model_library/ModelImagePresentation.js';
 import { captureComfyWheel } from '../../core/ComfyWheelCapture.js';
 import type { ContextMenuEntry } from '../../menus/ContextMenu.js';
 import { mountEditor } from '../../../../sugarprompt/editor/src/index.js';
@@ -45,6 +46,8 @@ import type {
 import { spellcheckSessionFor } from './PromptSpellcheckSessions.js';
 import type { PromptEditorPreferenceSource } from '../PromptEditorPreferences.js';
 import { SugarPromptMenu } from './SugarPromptMenu.js';
+import { promptLoraModel } from '../PromptLoraCatalog.js';
+import type { ModelCompatibilityContext } from '../../model_library/ModelCompatibility.js';
 import { PromptCompletionCatalog } from './PromptCompletionCatalog.js';
 import { PromptLoraScheduling } from './PromptLoraScheduling.js';
 import { PromptCatalogAdmission } from './PromptCatalogAdmission.js';
@@ -95,7 +98,8 @@ export interface SugarPromptMountOptions {
   /** The wildcard folder's catalog when the editor mounts, or null before it was read. */
   readonly wildcardCatalog: WildcardCatalog | null;
   /** Whether this prompt reaches an encoder that loads the LoRAs written in it. */
-  readonly promptControl: boolean;
+  readonly promptControl: boolean | (() => boolean);
+  readonly loraCompatibility?: () => ModelCompatibilityContext | null;
   /** The model library gallery that presents LoRA candidates, or null when it is unavailable. */
   readonly modelCompletions: ModelCompletionPopupHost | null;
   /**
@@ -163,7 +167,8 @@ export class SugarPromptEditor {
   #allocatedHeight: number | null = null;
   #menuPoint: PromptMenuPoint | null = null;
   readonly #scheduling: PromptLoraScheduling;
-  readonly #completion = new PromptCompletionCatalog();
+  #promptControl: boolean;
+  readonly #completion: PromptCompletionCatalog;
   #completionShown: LoraCompletionCatalog | null = null;
   readonly #admission: PromptCatalogAdmission;
   #search: PromptSearchPainter | null = null;
@@ -172,6 +177,8 @@ export class SugarPromptEditor {
   constructor(document: Document, options: SugarPromptMountOptions) {
     installSugarPromptStyles(document);
     this.#options = options;
+    this.#promptControl = this.#supportsScheduling();
+    this.#completion = new PromptCompletionCatalog(options.loraCompatibility);
     this.#committedSource = options.source;
     this.element = document.createElement('div');
     this.element.className = 'sugarprompt-editor sc-cube-prompt-editor';
@@ -213,8 +220,12 @@ export class SugarPromptEditor {
     this.#api = mountEditor(this.#content, {
       source: options.source,
       menuPresentation: (root) =>
-        new SugarPromptMenu(root, options.report, options.loraMenu, (open) =>
-          this.#admission.menuPresented(open),
+        new SugarPromptMenu(
+          root,
+          options.report,
+          options.loraMenu,
+          (open) => this.#admission.menuPresented(open),
+          () => this.#completionFilter(),
         ),
       tooltipTransport: (plane) => new SugarPromptTooltip(plane),
       label: options.label,
@@ -246,6 +257,7 @@ export class SugarPromptEditor {
       onUpdate: (snapshot) => this.#observe(snapshot),
       onSearchRefresh: (request) => this.#search?.refresh(request),
       onLayout: (metrics) => this.#layout(metrics),
+      loraMediaSource: (reference) => decodeModelPixels(reference.url, reference),
       onLoraMediaError: options.report,
       onRegionHover: options.regionHover,
       regionAccent: options.regionAccent,
@@ -264,7 +276,7 @@ export class SugarPromptEditor {
     });
     this.#scheduling = new PromptLoraScheduling(
       this.#api,
-      options.promptControl,
+      () => this.#promptControl,
       options.loraUpstream,
     );
     markComfyPromptInput(this.element);
@@ -290,7 +302,7 @@ export class SugarPromptEditor {
       document ? promptDocumentPreferences(document, preferences) : preferences,
       {
         mode: document ? 'library' : 'workflow',
-        loraScheduling: this.#options.promptControl,
+        loraScheduling: this.#promptControl,
         unavailableFeatures: [
           ...(this.#options.booruPostLookup ? [] : (['danbooru_url_import'] as const)),
           ...(this.#options.spellcheck ? [] : (['spellcheck'] as const)),
@@ -329,7 +341,17 @@ export class SugarPromptEditor {
 
   /** Adopt a new catalog once the person is not using this prompt; the newest one wins. */
   setLoraCatalog(adapter: LoraResourceAdapter): void {
-    if (!this.#disposed && this.#adapter !== adapter) this.#admission.offerCatalog(adapter);
+    if (this.#disposed) return;
+    const completion = this.#completion.follow(adapter.completionCatalog ?? null, (value) =>
+      promptLoraModel(adapter, value),
+    );
+    if (completion !== this.#completionShown) {
+      this.#completionShown = completion;
+      this.#api.setLoraCompletionCatalog(completion);
+    } else {
+      this.#api.refreshLoraCompletions();
+    }
+    if (this.#adapter !== adapter) this.#admission.offerCatalog(adapter);
   }
 
   /** Show the current catalog's changed LoRA images on this prompt's chips. */
@@ -342,11 +364,6 @@ export class SugarPromptEditor {
     if (this.#disposed || this.#adapter === adapter) return;
     this.#adapter = adapter;
     this.#reopenResources();
-    const completion = this.#completion.follow(adapter.completionCatalog ?? null);
-    if (completion !== this.#completionShown) {
-      this.#completionShown = completion;
-      this.#api.setLoraCompletionCatalog(completion);
-    }
     this.#publishScheduling();
   }
 
@@ -368,7 +385,35 @@ export class SugarPromptEditor {
 
   /** Republish the models loaded ahead of this prompt's encoder when they or the catalog changed. */
   #publishScheduling(): void {
-    if (!this.#disposed && this.#adapter) this.#scheduling.publish();
+    if (this.#disposed || !this.#adapter) return;
+    const supported = this.#supportsScheduling();
+    if (this.#promptControl !== supported) {
+      this.#promptControl = supported;
+      this.#api.setFeatureProfile(this.#profile(this.#options.preferences.current()));
+    }
+    this.#scheduling.publish();
+  }
+
+  #supportsScheduling(): boolean {
+    const support = this.#options.promptControl;
+    return typeof support === 'function' ? support() : support;
+  }
+
+  #completionFilter(): ContextMenuEntry | null {
+    const context = this.#completion.compatibility();
+    if (!context || !this.#options.modelCompletions || this.#options.readOnly) return null;
+    return {
+      label: this.#completion.unfiltered ? `Show only ${context.label}` : 'Show all LoRAs',
+      select: () => {
+        this.#completion.unfiltered = !this.#completion.unfiltered;
+        void this.#api
+          .focus()
+          .then((focused) => {
+            if (focused && !this.#disposed) this.#api.refreshLoraCompletions(true);
+          })
+          .catch(this.#options.report);
+      },
+    };
   }
 
   /** Insert the LoRA a person picks from the model picker, or hand the caret back unchanged. */

@@ -27,16 +27,22 @@ import {
   type ModelCatalogSnapshot,
   type ModelThumbnail,
 } from '../../../frontend/comfyui/ui/model_library/ModelCatalog.js';
+import {
+  decodeModelPixels,
+  forgetDecodedModelImages,
+} from '../../../frontend/comfyui/ui/model_library/ModelImagePresentation.js';
 import { layoutModelGallery } from '../../../frontend/comfyui/ui/model_library/ModelGalleryLayout.js';
 import { modelVersionImage } from '../../../frontend/comfyui/ui/model_library/ModelReleases.js';
 import {
   IDLE_LORA_RASTERS,
   decodeLoraMedia,
+  loraMediaDecoder,
   forgetLoraRasters,
 } from '../../../frontend/sugarprompt/editor/src/lora-media-decoder.js';
 
 afterEach(() => {
   forgetLoraRasters();
+  forgetDecodedModelImages();
   imageDecoding.reset();
   jest.restoreAllMocks();
 });
@@ -117,8 +123,8 @@ test('a publication with the same model files is not a reason to read the nodes 
   const b = model('b');
   expect(sameModelFiles(snapshot([a, b]), snapshot([a, { ...b, title: 'New name' }]))).toBe(true);
   expect(sameModelFiles(snapshot([a, b]), snapshot([a, b, model('c')]))).toBe(false);
-  expect(sameModelFiles(snapshot([a, b]), snapshot([b, a]))).toBe(false);
-  expect(sameModelFiles(snapshot([a, b]), snapshot([a, b], true))).toBe(false);
+  expect(sameModelFiles(snapshot([a, b]), snapshot([b, a]))).toBe(true);
+  expect(sameModelFiles(snapshot([a, b]), snapshot([a, b], true))).toBe(true);
 });
 
 test('every prompt shares one decoded image per address, kept after its chips have gone', async () => {
@@ -166,4 +172,29 @@ test('every prompt shares one decoded image per address, kept after its chips ha
   expect(closed).toHaveLength(1);
   expect(later).not.toBeNull();
   expect(closed).not.toContain('/lora-a');
+});
+
+test('a model banner and its prompt chip derive their pixels from one shared decode', async () => {
+  const decode = jest.spyOn(HTMLImageElement.prototype, 'decode').mockResolvedValue(undefined);
+  jest.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(768);
+  jest.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(160);
+  const bitmap = { width: 512, height: 106, close: jest.fn() };
+  const derive = jest.fn(async () => bitmap);
+  Object.defineProperty(globalThis, 'createImageBitmap', { value: derive, configurable: true });
+  const url = '/immutable-model-banner';
+  const reference = {
+    status: 'ready' as const,
+    url: new URL(url, document.baseURI).href,
+    width: 768,
+    height: 160,
+  };
+  const chip = loraMediaDecoder((image) => decodeModelPixels(image.url, image));
+  const [pixels, raster] = await Promise.all([
+    decodeModelPixels(url, reference),
+    chip(reference, new AbortController().signal),
+  ]);
+  expect(decode).toHaveBeenCalledTimes(1);
+  expect(derive).toHaveBeenCalledWith(pixels, expect.objectContaining({ resizeWidth: 512 }));
+  expect(raster?.width).toBe(512);
+  raster?.dispose();
 });

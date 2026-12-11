@@ -72,12 +72,15 @@ export function prepareWildcardCsvEncoding(
   });
 }
 /** Parse quoted commas, doubled quotes, multiline cells, post-quote whitespace and exact CR/LF/CRLF records. */
-export function parseWildcardCsv(source: string): WildcardCsvDocument {
+export function parseWildcardCsv(
+  source: string,
+  limit = Number.POSITIVE_INFINITY,
+): WildcardCsvDocument {
   const records: WildcardCsvCell[][] = [];
   let row: WildcardCsvCell[] = [],
-    index = 0,
+    index = source.startsWith('\uFEFF') ? 1 : 0,
     valid = true;
-  while (index <= source.length) {
+  while (index <= source.length && records.length < limit) {
     const from = index,
       characters: string[] = [],
       characterRanges: SourceRange[] = [];
@@ -108,6 +111,13 @@ export function parseWildcardCsv(source: string): WildcardCsvDocument {
         index++;
       }
       postQuoteText = source.slice(postQuoteStart, index);
+      // Preserve recoverable data for file readers while marking edits to malformed CSV unsafe.
+      if (Array.from(postQuoteText).some((character) => !whitespace.test(character))) {
+        for (let at = postQuoteStart; at < index; at++) {
+          characters.push(requireValue(source[at], 'csv'));
+          characterRanges.push({ from: at, to: at + 1 });
+        }
+      }
     } else {
       while (index < source.length && !/[,\r\n]/u.test(requireValue(source[index], 'csv'))) {
         if (source[index] === '"') valid = false;

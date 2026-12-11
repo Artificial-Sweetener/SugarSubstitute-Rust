@@ -44,6 +44,7 @@ export class CompletionPreparation {
   private pending: {
     readonly freshness: EditorFreshness;
     readonly caret: number;
+    readonly modelOnly?: boolean;
   } | null = null;
   private queued = false;
   private disposed = false;
@@ -97,6 +98,20 @@ export class CompletionPreparation {
         freshness: update.state.field(editorFreshness),
         caret: update.state.selection.main.head,
       };
+    this.queue();
+  }
+  /** Keep an open picker current or reopen the model query after an explicit filter action. */
+  refreshModels(requested: boolean): void {
+    if (
+      !this.view.hasFocus ||
+      (!requested && this.view.state.field(completionSession)?.result.surface !== 'models')
+    )
+      return;
+    this.pending = {
+      freshness: this.view.state.field(editorFreshness),
+      caret: this.view.state.selection.main.head,
+      ...(requested ? { modelOnly: true } : {}),
+    };
     this.queue();
   }
   /** Native blur retires pending intent even when an intervening state update suppresses CM's deferred focus notification; refocus and teardown fence dismissal. */
@@ -163,6 +178,10 @@ export class CompletionPreparation {
     )
       return;
     const result = prepareCompletionOptions(state);
+    if (pending.modelOnly && result?.surface !== 'models') {
+      this.pending = null;
+      return;
+    }
     const resourceStatus = state.field(loraPresentation).snapshot.status,
       host = state.facet(loraSchedulingHost);
     if (
@@ -277,6 +296,11 @@ const completionPreparation = ViewPlugin.fromClass(CompletionPreparation, {
     },
   },
 });
+
+/** Refresh the LoRA query without editing source or changing selection. */
+export function refreshModelCompletions(view: EditorView, requested: boolean): void {
+  view.plugin(completionPreparation)?.refreshModels(requested);
+}
 /** One native state/session projects every prompt suggestion kind through supported CodeMirror extensions. */
 export const promptCompletions: Extension = [
   completionSession,

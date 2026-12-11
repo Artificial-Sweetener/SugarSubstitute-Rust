@@ -137,3 +137,16 @@ function readRequiredString(value) {
 function readOptionalString(value) {
     return typeof value === 'string' ? value.trim() : '';
 }
+/** Search the catalog's Cube identity, descriptive terms and declared model support. */
+export function cubePickerSearchText(descriptor) {
+    return [
+        descriptor.displayName,
+        descriptor.cubeId,
+        descriptor.description,
+        descriptor.targetModel,
+        ...descriptor.supportedModels,
+        ...descriptor.searchTerms,
+    ]
+        .join(' ')
+        .toLocaleLowerCase();
+}

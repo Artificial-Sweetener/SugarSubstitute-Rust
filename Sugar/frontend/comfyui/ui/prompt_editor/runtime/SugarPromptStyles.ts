@@ -26,6 +26,10 @@ export function installSugarPromptStyles(document: Document): void {
 ${COMFY_NODE_WIDGET} :has(> .sc-cube-prompt-editor) > label {
   display: none;
 }
+/* Comfy assigns a graph widget height inline. Projected cards size to their mounted editor. */
+[data-cube-face-native="nodes-2"] ${COMFY_NODE_WIDGET}:has(.sc-cube-prompt-editor) {
+  height: auto !important;
+}
 .sugarprompt-editor {
   min-height: 0;
   position: relative;

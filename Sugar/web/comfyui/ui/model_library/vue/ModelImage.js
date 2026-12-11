@@ -1,6 +1,6 @@
 import {
   useModelImage
-} from "./chunk-SPVIVHMR.js";
+} from "./chunk-WFA4BATR.js";
 import "./chunk-OJTDXCRK.js";
 export {
   useModelImage

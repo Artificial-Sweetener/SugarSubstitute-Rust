@@ -1,19 +1,19 @@
 import {
   spellcheckSessionFor
-} from "./chunk-GCJDHKL5.js";
+} from "./chunk-TD3AIGEF.js";
 import {
   SugarPromptMenu
-} from "./chunk-H66FF5P6.js";
+} from "./chunk-RVHHJ2O5.js";
 import {
   installSugarPromptStyles
-} from "./chunk-2IYHP7YQ.js";
+} from "./chunk-MAYKX5B4.js";
 import {
   SugarPromptTooltip
 } from "./chunk-5N7RXSME.js";
 import {
   promptTagCatalog
-} from "./chunk-MNIHEQUR.js";
-import "./chunk-OPYQ5QEZ.js";
+} from "./chunk-ZHOWZE6E.js";
+import "./chunk-REQCHFDN.js";
 import {
   clipboardRefusalObserver
 } from "./chunk-BHDD52XD.js";
@@ -27,13 +27,13 @@ import {
   PromptLineGutter,
   promptDocumentKind,
   promptDocumentPreferences
-} from "./chunk-Y4LK4XAU.js";
+} from "./chunk-IZJTVNVL.js";
 import {
   PromptLoraScheduling
-} from "./chunk-NU6E4HLK.js";
+} from "./chunk-E4W3ENKT.js";
 import {
   PromptCompletionCatalog
-} from "./chunk-UGQLUC67.js";
+} from "./chunk-RAWSXCCO.js";
 import {
   ClipboardSession,
   ConditioningTopology,
@@ -144,10 +144,13 @@ import {
   wildcardDelimiters,
   wildcardGhostText,
   wildcardReplacement
-} from "./chunk-HOER6HVA.js";
+} from "./chunk-AKVTDTND.js";
 import {
   PromptSearchPainter
 } from "./chunk-3Y3NCOJU.js";
+
+// frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts
+import { decodeModelPixels } from "../../model_library/ModelImagePresentation.js";
 
 // frontend/comfyui/ui/core/ComfyWheelCapture.ts
 var COMFY_WHEEL_ATTRIBUTE = "data-capture-wheel";
@@ -13092,232 +13095,6 @@ GutterMarker.prototype.mapMode = MapMode.TrackBefore;
 GutterMarker.prototype.startSide = GutterMarker.prototype.endSide = -1;
 GutterMarker.prototype.point = true;
 
-// frontend/sugarprompt/services/src/search/capture.ts
-var stale = Object.freeze({ status: "stale" });
-var issuedResults = /* @__PURE__ */ new WeakSet();
-function captureSearchContext(context, current6) {
-  if (!current6()) return stale;
-  if (context === null) return { status: "captured", value: null };
-  if (typeof context !== "object" || Array.isArray(context))
-    throw new TypeError("Invalid search context");
-  const fieldId = context.fieldId;
-  if (!current6()) return stale;
-  const queryId = context.queryId;
-  if (!current6()) return stale;
-  if (typeof fieldId !== "string" || !fieldId || typeof queryId !== "string" || !queryId)
-    throw new TypeError("Invalid search context");
-  return {
-    status: "captured",
-    value: Object.freeze({ fieldId, queryId })
-  };
-}
-function captureSearchRevealAdapter(adapter, current6) {
-  if (!current6()) return stale;
-  if (adapter === null) return { status: "captured", value: null };
-  if (!adapter || typeof adapter !== "object" && typeof adapter !== "function")
-    throw new TypeError("Invalid search reveal adapter");
-  const reveal = adapter.reveal;
-  if (!current6()) return stale;
-  if (typeof reveal !== "function") throw new TypeError("Invalid search reveal adapter");
-  const captured2 = {
-    /** Preserve the host method's actual receiver without rereading its property. */
-    reveal: (intent, signal) => Reflect.apply(reveal, adapter, [intent, signal])
-  };
-  return {
-    status: "captured",
-    value: Object.freeze(captured2)
-  };
-}
-function captureSearchNavigation(intent, current6) {
-  if (!current6()) return stale;
-  if (!intent || typeof intent !== "object" || Array.isArray(intent))
-    throw new TypeError("Invalid search navigation intent");
-  const request = intent.request;
-  if (!current6()) return stale;
-  const resultRevision = intent.resultRevision;
-  if (!current6()) return stale;
-  const matchId = intent.matchId;
-  if (!current6()) return stale;
-  const select = intent.select;
-  if (!current6()) return stale;
-  const scroll = intent.scroll;
-  if (!current6()) return stale;
-  const focus = intent.focus;
-  if (!current6()) return stale;
-  if ([select, scroll, focus].some((value) => typeof value !== "boolean"))
-    throw new TypeError("Invalid search navigation intent");
-  if (typeof matchId !== "string" || !matchId) throw new TypeError("Invalid search match identity");
-  if (!Number.isSafeInteger(resultRevision) || resultRevision < 0)
-    throw new RangeError("Invalid search result revision");
-  return {
-    status: "captured",
-    value: Object.freeze({
-      request,
-      resultRevision,
-      matchId,
-      select,
-      scroll,
-      focus
-    })
-  };
-}
-function captureSearchResults(results, current6) {
-  if (!current6()) return stale;
-  if (!results || typeof results !== "object" || Array.isArray(results))
-    throw new TypeError("Invalid search results");
-  if (issuedResults.has(results)) return { status: "captured", value: results };
-  const request = results.request;
-  if (!current6()) return stale;
-  const resultRevision = results.resultRevision;
-  if (!current6()) return stale;
-  const activeIndex = results.activeIndex;
-  if (!current6()) return stale;
-  const sourceMatches = results.matches;
-  if (!current6()) return stale;
-  if (!Array.isArray(sourceMatches)) throw new TypeError("Invalid search matches");
-  const count = sourceMatches.length;
-  if (!current6()) return stale;
-  if (!Number.isSafeInteger(count) || count < 0) throw new RangeError("Invalid search match count");
-  if (!Number.isSafeInteger(resultRevision) || resultRevision < 0)
-    throw new RangeError("Invalid search result revision");
-  if (activeIndex !== null && (!Number.isSafeInteger(activeIndex) || activeIndex < 0 || activeIndex >= count))
-    throw new RangeError("Invalid active search index");
-  const ids = /* @__PURE__ */ new Set(), matches = [];
-  for (let index = 0; index < count; index++) {
-    const match = sourceMatches[index];
-    if (!current6()) return stale;
-    if (!match || typeof match !== "object" || Array.isArray(match))
-      throw new TypeError("Invalid search match");
-    const matchId = match.matchId;
-    if (!current6()) return stale;
-    const from = match.from;
-    if (!current6()) return stale;
-    const to = match.to;
-    if (!current6()) return stale;
-    if (typeof matchId !== "string" || !matchId || ids.has(matchId))
-      throw new TypeError("Invalid search match identity");
-    if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 0 || from >= to)
-      throw new RangeError("Empty or reversed search range");
-    ids.add(matchId);
-    matches.push(Object.freeze({ matchId, from, to }));
-  }
-  const value = Object.freeze({
-    request,
-    resultRevision,
-    activeIndex,
-    matches: Object.freeze(matches)
-  });
-  issuedResults.add(value);
-  return { status: "captured", value };
-}
-
-// frontend/sugarprompt/services/src/search/session.ts
-var SearchSession = class {
-  request = null;
-  pending = null;
-  disposed = false;
-  generation = 0;
-  refresh;
-  intent;
-  /** Observe one finite component's recomputation and host visibility boundary. */
-  constructor(refresh, intent) {
-    this.refresh = refresh;
-    this.intent = intent;
-  }
-  /** Current request remains immutable until source or query/field identity changes. */
-  current() {
-    return this.request;
-  }
-  /** Only a genuine issued nonnull request can match the current source/query lifetime. */
-  accepts(request) {
-    return !this.disposed && this.request !== null && request === this.request;
-  }
-  /** Detach the captured controller before abort listeners can install newer work. */
-  abortPending() {
-    const pending = this.pending;
-    this.pending = null;
-    pending?.abort();
-  }
-  /** Newer synchronous intent wins at every cancellation and host visibility boundary. */
-  setContext(context, revision) {
-    if (this.disposed) throw new Error("Search session disposed");
-    const generation = ++this.generation;
-    const captured2 = captureSearchContext(
-      context,
-      () => !this.disposed && generation === this.generation
-    );
-    if (captured2.status === "stale") return this.request;
-    this.abortPending();
-    if (this.disposed || generation !== this.generation) return this.request;
-    const previous = this.request;
-    this.request = captured2.value ? Object.freeze({
-      fieldId: captured2.value.fieldId,
-      queryId: captured2.value.queryId,
-      sourceRevision: revision,
-      identity: Symbol()
-    }) : null;
-    const current6 = this.request;
-    if (current6) {
-      if (previous && previous.fieldId !== current6.fieldId)
-        this.intent(Object.freeze({ kind: "clear", fieldId: previous.fieldId }));
-      if (!this.accepts(current6)) return this.request;
-      this.intent(Object.freeze({ kind: "filter", request: current6 }));
-      if (this.accepts(current6))
-        queueMicrotask(() => {
-          if (this.accepts(current6)) this.refresh(current6);
-        });
-    } else if (previous) this.intent(Object.freeze({ kind: "clear", fieldId: previous.fieldId }));
-    return this.request;
-  }
-  /** Source/context retirement creates a fresh ticket; cancellation reentry may supersede that request. */
-  retire(revision) {
-    if (this.request) this.setContext(this.request, revision);
-  }
-  /** Reveal waits on the host layout boundary; detached cancellation settles ignored aborts. */
-  async reveal(request, matchId, adapter) {
-    if (!this.accepts(request)) return "cancelled";
-    const generation = ++this.generation;
-    this.abortPending();
-    if (generation !== this.generation || !this.accepts(request)) return "cancelled";
-    const controller = new AbortController();
-    this.pending = controller;
-    const current6 = () => generation === this.generation && this.accepts(request) && this.pending === controller && !controller.signal.aborted;
-    let abort;
-    const cancelled = new Promise((resolve) => {
-      abort = () => resolve("cancelled");
-      controller.signal.addEventListener("abort", abort, { once: true });
-    });
-    const intent = Object.freeze({ kind: "reveal", request, matchId });
-    try {
-      this.intent(intent);
-      if (!current6()) return "cancelled";
-      const captured2 = captureSearchRevealAdapter(adapter, current6);
-      if (captured2.status === "stale") return "cancelled";
-      const outcome = captured2.value ? await Promise.race([captured2.value.reveal(intent, controller.signal), cancelled]) : "ready";
-      if (!current6()) return "cancelled";
-      if (outcome !== "ready" && outcome !== "unavailable" && outcome !== "cancelled")
-        throw new TypeError("Invalid search reveal outcome");
-      return outcome;
-    } finally {
-      controller.signal.removeEventListener("abort", abort);
-      if (this.pending === controller) this.pending = null;
-    }
-  }
-  /** Cancelling old work preserves any newer controller created by its synchronous abort listener. */
-  cancel() {
-    this.generation++;
-    this.abortPending();
-  }
-  /** Retire admission before invoking external abort listeners so teardown cannot revive work. */
-  dispose() {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.request = null;
-    this.generation++;
-    this.abortPending();
-  }
-};
-
 // node_modules/@lezer/common/dist/index.js
 var DefaultBufferLength = 1024;
 var nextPropID = 0;
@@ -17816,1616 +17593,6 @@ var editorFreshness = StateField.define({
   }
 });
 
-// frontend/sugarprompt/editor/src/input-settlement.ts
-var inactiveCommand = Object.freeze({
-  /** No accepted input is pending. */
-  finish() {
-  },
-  /** No resource is retained. */
-  cancel() {
-  }
-});
-var inactiveInput = Object.freeze({
-  /** Standalone states have no observed native input lifetime. */
-  hasCompositionInput: () => false,
-  /** No native composition descriptor is retained. */
-  cancelCompositionInput() {
-  },
-  /** No physical key belongs to an unmounted state. */
-  hasHeldKey: () => false,
-  /** Return the inert finite boundary for state-only consumers. */
-  reserveCommand: () => inactiveCommand
-});
-var nativeInputSettlement = Facet.define({
-  /** Reject competing observers that would disagree about native input settlement. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple native input settlement owners");
-    return values[0] ?? inactiveInput;
-  }
-});
-function nativeCompositionStarted(view) {
-  return view.compositionStarted || view.state.facet(nativeInputSettlement).hasCompositionInput(view);
-}
-
-// frontend/sugarprompt/services/src/search/highlights.ts
-var SEARCH_MATCH_HIGHLIGHT = "sc-search-match";
-var SEARCH_CURRENT_HIGHLIGHT = "sc-search-current";
-var SearchHighlightRanges = class {
-  #owned = [];
-  view;
-  /** Bind the window whose highlight registry is shared; one without the API shows nothing. */
-  constructor(view) {
-    this.view = view;
-  }
-  /** Whether this window can show highlights at all. */
-  get supported() {
-    const view = this.view;
-    return !!view?.Highlight && !!view.CSS?.highlights;
-  }
-  /** Replace this contributor's ranges, leaving every other contributor's in place. */
-  replace(matches, current6) {
-    this.clear();
-    const view = this.view;
-    const registry = view?.CSS?.highlights;
-    const Highlight = view?.Highlight;
-    if (!registry || !Highlight) return;
-    for (const [name2, ranges] of [
-      [SEARCH_MATCH_HIGHLIGHT, matches],
-      [SEARCH_CURRENT_HIGHLIGHT, current6]
-    ]) {
-      if (ranges.length === 0) continue;
-      let highlight = registry.get(name2);
-      if (!highlight) {
-        highlight = new Highlight();
-        registry.set(name2, highlight);
-      }
-      for (const range of ranges) {
-        highlight.add(range);
-        this.#owned.push({ name: name2, range });
-      }
-    }
-  }
-  /** Remove this contributor's ranges; a highlight left empty leaves the registry. */
-  clear() {
-    const registry = this.view?.CSS?.highlights;
-    for (const { name: name2, range } of this.#owned) {
-      const highlight = registry?.get(name2);
-      highlight?.delete(range);
-      if (highlight?.size === 0) registry?.delete(name2);
-    }
-    this.#owned = [];
-  }
-};
-
-// frontend/sugarprompt/editor/src/presentation.ts
-function validateRichRendering(value) {
-  if (typeof value !== "boolean") throw new TypeError("Rich rendering requires a boolean");
-}
-var richRendering = Facet.define({
-  /** Reject competing presentation owners and use the donor's rich default. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple rich presentation owners");
-    return values[0] ?? true;
-  }
-});
-
-// frontend/sugarprompt/editor/src/projection-contracts.ts
-function emptyProjection(sourceIdentity, emphasisEnabled, loraEnabled, wildcardEnabled, loraPresentation2, loraMedia2, wildcardCatalog2, sceneErrors2, documentKind2) {
-  return {
-    documentKind: documentKind2,
-    sourceIdentity,
-    emphasisEnabled,
-    loraEnabled,
-    wildcardEnabled,
-    hasLoras: false,
-    sceneSyntax: Decoration.none,
-    sceneBands: Object.freeze([]),
-    loraPresentation: loraPresentation2,
-    loraMedia: loraMedia2,
-    wildcardCatalog: wildcardCatalog2,
-    sceneErrors: sceneErrors2,
-    wildcardDiagnostics: RangeSet.empty,
-    mutedWildcard: null,
-    all: Decoration.none,
-    regionHovers: Object.freeze({}),
-    regionPalette: null,
-    allAtomic: Decoration.none,
-    tokens: RangeSet.empty,
-    expanded: [],
-    decorations: Decoration.none,
-    atomic: Decoration.none,
-    revealed: null,
-    retainRevealOpening: false,
-    accented: [],
-    weightDraft: null
-  };
-}
-
-// frontend/sugarprompt/editor/src/lora-presentation.ts
-var installLoraPresentation = StateEffect.define();
-var unavailable = Object.freeze({
-  status: "unavailable",
-  resources: Object.freeze([])
-});
-function prepareLoraPresentation(state, snapshot) {
-  const pages = /* @__PURE__ */ new Map();
-  for (const resource of snapshot.resources) {
-    const page = prepareLoraPage(resource);
-    if (page) pages.set(resource.name, page);
-  }
-  return {
-    sourceIdentity: state.field(editorFreshness).source,
-    snapshot,
-    byName: new Map(snapshot.resources.map((value) => [value.name, value])),
-    pages
-  };
-}
-var loraPresentation = StateField.define({
-  /** No parser, host request or resource acquisition occurs during state creation. */
-  create(state) {
-    return prepareLoraPresentation(state, unavailable);
-  },
-  /** Selection and unrelated transactions reuse the actual index; only source-current publications replace it. */
-  update(prepared4, transaction) {
-    const identity = transaction.state.field(editorFreshness).source;
-    if (prepared4.sourceIdentity !== identity && prepared4.snapshot.resources.length === 0 && prepared4.snapshot.status !== "ready")
-      prepared4 = { ...prepared4, sourceIdentity: identity };
-    for (const effect of transaction.effects)
-      if (effect.is(installLoraPresentation) && effect.value.sourceIdentity === transaction.state.field(editorFreshness).source)
-        prepared4 = effect.value;
-    return prepared4;
-  }
-});
-function projectedLora(state, name2) {
-  const prepared4 = state.field(loraPresentation);
-  const known = prepared4.byName.get(name2);
-  const record2 = prepared4.sourceIdentity === state.field(editorFreshness).source || known && isCatalogStableLoraResource(known) ? known : void 0;
-  return record2 ?? {
-    name: name2,
-    resolution: prepared4.snapshot.status === "unavailable" || prepared4.snapshot.status === "failed" || prepared4.snapshot.status === "disposed" ? "unavailable" : "pending-authority"
-  };
-}
-
-// frontend/sugarprompt/editor/src/lora-media-state.ts
-var installLoraMedia = StateEffect.define();
-var loraMedia = StateField.define({
-  /** A new native view starts with no decoded media. */
-  create() {
-    return /* @__PURE__ */ new Map();
-  },
-  /** Reuse actual prepared objects across native selection and accept only current pool publications. */
-  update(media, transaction) {
-    for (const effect of transaction.effects)
-      if (effect.is(installLoraMedia) && effect.value.freshness === transaction.state.field(editorFreshness))
-        media = effect.value.media;
-    return media;
-  }
-});
-function retireLoraMedia(state) {
-  if (!state.field(loraMedia).size) return state;
-  return state.update({
-    effects: installLoraMedia.of({
-      freshness: state.field(editorFreshness),
-      media: /* @__PURE__ */ new Map()
-    }),
-    annotations: Transaction.addToHistory.of(false)
-  }).state;
-}
-
-// frontend/sugarprompt/editor/src/weight-input-mount.ts
-var weightInputFactory = Facet.define({
-  /** Duplicate numeric owners are an observable configuration invariant. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Duplicate native weight input owner");
-    return values[0] ?? null;
-  }
-});
-var mounted = /* @__PURE__ */ new WeakMap();
-function mountWeightInput(view, key3, cell, value) {
-  const factory = view.state.facet(weightInputFactory);
-  if (!factory) throw new Error("Native weight input owner missing");
-  mounted.set(cell, factory(view, key3, cell, value));
-}
-function releaseWeightInput(cell) {
-  const current6 = mounted.get(cell);
-  mounted.delete(cell);
-  current6?.release();
-}
-
-// frontend/sugarprompt/editor/src/weight-value.ts
-function weightValue(value) {
-  const element = document.createElement("span");
-  element.className = "sp-weight-value";
-  element.textContent = value;
-  return element;
-}
-
-// frontend/sugarprompt/editor/src/projection-widgets.ts
-var SourceToken = class extends RangeValue {
-  /** Whole-token pointer geometry can be reserved independently of concealed-marker exposure. */
-  exposesSyntaxOnHold;
-  /** Prepare the intrinsic hold-rendering capability once with the canonical token. */
-  constructor(exposesSyntaxOnHold = true) {
-    super();
-    this.exposesSyntaxOnHold = exposesSyntaxOnHold;
-  }
-};
-var SourceWidget = class extends WidgetType {
-  token;
-  /** Most concealed syntax reveals on interior selection; structural atomic rows use their dedicated name editor. */
-  revealOnInteriorSelection = true;
-  /** Retain only the identity used by the projection's range index. */
-  constructor(token) {
-    super();
-    this.token = token;
-  }
-  /** Canonical readonly mounts reuse the native renderer; media-bearing widgets defer only absolute pixels through the supplied finite owner. */
-  toReadonlyDOM(view, _media) {
-    return this.toDOM(view);
-  }
-  /** Delegate pointer input to native selection across the widget's source boundaries. */
-  ignoreEvent(event) {
-    return event.target !== null && event.target instanceof Element && !!event.target.closest(".sp-exact-weight-input");
-  }
-};
-var EmphasisWidget = class extends SourceWidget {
-  part;
-  weight;
-  synthetic;
-  draftKey;
-  feedback;
-  /** Capture prepared literal display inputs outside rendering. */
-  constructor(token, part, weight = "", synthetic = false, draftKey = null, feedback2 = 0) {
-    super(token);
-    this.part = part;
-    this.weight = weight;
-    this.synthetic = synthetic;
-    this.draftKey = draftKey;
-    this.feedback = feedback2;
-  }
-  /** Keep actual DOM when the semantic display inputs have not changed. */
-  eq(other) {
-    return this.sameContent(other) && this.feedback === other.feedback;
-  }
-  /** Supported widget updates change only owned feedback classes, retaining exact input and glyph children. */
-  updateDOM(dom, _view, from) {
-    if (!this.sameContent(from)) return false;
-    this.paintFeedback(dom);
-    return true;
-  }
-  /** Every semantic constructor input affecting the child graph participates in native reuse. */
-  sameContent(other) {
-    return this.part === other.part && this.weight === other.weight && this.synthetic === other.synthetic && this.draftKey === other.draftKey;
-  }
-  /** Both parentheses accent; only the suffix numeric anchor publishes readiness and adjustment roles. */
-  paintFeedback(dom) {
-    dom.classList.toggle("sp-emphasis-accent", this.feedback !== 0);
-    dom.classList.toggle("sp-wheel-ready", this.part === "suffix" && (this.feedback & 1) !== 0);
-    dom.classList.toggle(
-      "sp-adjustment-content",
-      this.part === "suffix" && (this.feedback & 2) !== 0
-    );
-  }
-  /** Construct emphasis chrome with literal DOM APIs. */
-  toDOM(view) {
-    const wrapper = document.createElement("span");
-    wrapper.className = `sp-emphasis-${this.part}`;
-    this.paintFeedback(wrapper);
-    const parenthesis = document.createElement("span");
-    parenthesis.className = "sp-emphasis-parenthesis";
-    parenthesis.textContent = this.part === "prefix" ? "(" : ")";
-    wrapper.append(parenthesis);
-    if (this.part === "suffix") {
-      const weight = document.createElement("span");
-      weight.className = "sp-emphasis-weight";
-      weight.dataset.weightNeutral = String(this.synthetic);
-      if (this.draftKey) mountWeightInput(view, this.draftKey, weight, this.weight);
-      else weight.append(weightValue(this.weight));
-      wrapper.append(weight);
-      wrapper.setAttribute("aria-label", `emphasis weight ${this.weight}`);
-    }
-    return wrapper;
-  }
-  /** CodeMirror widget removal releases its finite native numeric child. */
-  destroy(dom) {
-    const cell = dom.querySelector(".sp-emphasis-weight");
-    if (cell) releaseWeightInput(cell);
-  }
-};
-var ParenthesisWidget = class extends SourceWidget {
-  parenthesis;
-  /** Prepare the glyph independently of document mutation or DOM construction. */
-  constructor(token, parenthesis) {
-    super(token);
-    this.parenthesis = parenthesis;
-  }
-  /** Reuse actual DOM when the visible glyph remains the same. */
-  eq(other) {
-    return this.parenthesis === other.parenthesis;
-  }
-  /** Render one ordinary-font literal glyph; source remains owned by CodeMirror. */
-  toDOM() {
-    const glyph = document.createElement("span");
-    glyph.className = "sp-literal-parenthesis";
-    glyph.textContent = this.parenthesis;
-    return glyph;
-  }
-};
-function sourceDecorationToken(value) {
-  const widget = value.spec.widget, token = value.spec.sourceToken;
-  return widget instanceof SourceWidget ? widget.token : token instanceof SourceToken ? token : null;
-}
-
-// frontend/sugarprompt/editor/src/wildcard-catalog.ts
-var wildcardCatalog = Facet.define({
-  /** Select the single explicit mount/reconfiguration authority. */
-  combine(values) {
-    return values[0] ?? null;
-  }
-});
-
-// frontend/sugarprompt/editor/src/scene-errors.ts
-var emptyErrors = Object.freeze({
-  sourceIdentity: null,
-  keys: /* @__PURE__ */ new Set()
-});
-function prepareSceneErrors(sourceIdentity, keys) {
-  if (!Array.isArray(keys) || Array.from(keys).some(
-    (key3) => typeof key3 !== "string" || !key3 || normalizeSceneTitle(key3) !== key3
-  ))
-    throw new TypeError("Scene errors require normalized nonempty keys");
-  return Object.freeze({ sourceIdentity, keys: new Set(keys) });
-}
-var installSceneErrors = StateEffect.define();
-var sceneErrors = StateField.define({
-  /** A fresh baseline has no external validation result. */
-  create() {
-    return emptyErrors;
-  },
-  /** Stale effects cannot republish errors after typing, undo or baseline replacement. */
-  update(current6, transaction) {
-    let next = changesExactSource(transaction) ? emptyErrors : current6;
-    for (const effect of transaction.effects)
-      if (effect.is(installSceneErrors) && effect.value.sourceIdentity === transaction.state.field(editorFreshness).source)
-        next = effect.value;
-    return next;
-  }
-});
-
-// frontend/sugarprompt/editor/src/region-color.ts
-function regionChannels(ordinal, total, base2) {
-  const { r, g, b } = regionPaletteColor(base2, ordinal, total);
-  return [r, g, b];
-}
-function hoverChannels(channels) {
-  const [red, green, blue] = channels.map((channel) => channel * 257), maximum = Math.max(red, green, blue), minimum = Math.min(red, green, blue), chroma = maximum - minimum, f = Math.fround;
-  let hue = 65535, saturation = 0;
-  if (chroma) {
-    saturation = Math.round(f(f(chroma / maximum) * 65535));
-    let sector2 = maximum === red ? f((green - blue) / chroma) : maximum === green ? f(2 + f((blue - red) / chroma)) : f(4 + f((red - green) / chroma));
-    if (sector2 < 0) sector2 = f(sector2 + 6);
-    hue = Math.round(f(sector2 * 6e3));
-  }
-  const amplified = Math.floor(maximum * 135 / 100), value = Math.min(65535, amplified);
-  saturation = Math.max(0, saturation - Math.max(0, amplified - 65535));
-  if (!saturation) return [value, value, value].map((channel) => Math.round(channel / 257));
-  const position = hue === 36e3 ? 0 : f(hue / 6e3), sector = Math.floor(position), fraction = f(position - sector), s = f(saturation / 65535), v = f(value / 65535), low = f(v * f(1 - s)), middle = sector % 2 ? f(v * f(1 - f(s * fraction))) : f(v * f(1 - f(s * f(1 - fraction))));
-  const output = sector === 0 ? [v, middle, low] : sector === 1 ? [middle, v, low] : sector === 2 ? [low, v, middle] : sector === 3 ? [low, middle, v] : sector === 4 ? [middle, low, v] : [v, low, middle];
-  return output.map((channel) => Math.round(Math.round(f(channel * 65535)) / 257));
-}
-function prepareRegionColor(ordinal, total, base2 = REGION_PALETTE_BASE) {
-  const channels = regionChannels(ordinal, total, base2);
-  return Object.freeze({
-    normal: ordinal === 0 ? formatRegionHex(base2) : `rgb(${channels.join(", ")})`,
-    hover: `rgb(${hoverChannels(channels).join(", ")})`
-  });
-}
-
-// frontend/sugarprompt/editor/src/region-paint.ts
-var DEFAULT_REGION_PALETTE = formatRegionHex(REGION_PALETTE_BASE);
-var regionPalette = Facet.define({
-  /** Duplicate palette authority is an observable configuration invariant. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple region palette owners");
-    return values[0] ?? DEFAULT_REGION_PALETTE;
-  }
-});
-var regionRailMetrics = Object.freeze({
-  axis: -3,
-  width: 2,
-  hoverWidth: 3.5
-});
-var scopes = /* @__PURE__ */ new WeakMap();
-function preparedRegionPaint(scope, palette = DEFAULT_REGION_PALETTE) {
-  const cached = scopes.get(scope);
-  const previous = cached?.get(palette);
-  if (previous) return previous;
-  const base2 = parseRegionHex(palette);
-  if (!base2) throw new TypeError("Invalid region palette");
-  const total = scope.document.regions.separators.length;
-  const paints = Object.freeze(
-    scope.document.regions.separators.map(
-      (_, ordinal) => Object.freeze({
-        scopeId: scope.id,
-        ordinal,
-        ...prepareRegionColor(ordinal, total, base2)
-      })
-    )
-  );
-  scopes.set(scope, new Map([...cached ?? [], [palette, paints]]));
-  return paints;
-}
-
-// frontend/sugarprompt/editor/src/projection-exposure.ts
-var holdProjectionToken = StateEffect.define();
-var releaseProjectionToken = StateEffect.define();
-var retireRichProjection = StateEffect.define();
-function current(held, state) {
-  const freshness = state.field(editorFreshness);
-  return held.freshness.source === freshness.source && held.freshness.context === freshness.context && state.facet(richRendering);
-}
-function currentAdmission(candidate, state) {
-  return current(candidate, state) && candidate.prepared.sourceIdentity === state.field(editorFreshness).source && candidate.prepared.loraPresentation === state.field(loraPresentation) && candidate.prepared.loraMedia === state.field(loraMedia) && candidate.prepared.wildcardCatalog === state.facet(wildcardCatalog) && candidate.prepared.sceneErrors === state.field(sceneErrors) && (candidate.prepared.regionPalette === null || candidate.prepared.regionPalette === state.facet(regionPalette));
-}
-var heldProjection = StateField.define({
-  /** Mounted rendering begins without a pointer reservation. */
-  create() {
-    return null;
-  },
-  /** Validate current token admission and retire source/context, explicit selection replacement or native lifetime boundaries. */
-  update(held, transaction) {
-    if (held && (!current(held, transaction.state) || transaction.selection && !transaction.isUserEvent("select.pointer")))
-      held = null;
-    for (const effect of transaction.effects) {
-      if (effect.is(retireRichProjection)) held = null;
-      else if (effect.is(releaseProjectionToken) && held?.session === effect.value) held = null;
-      else if (effect.is(holdProjectionToken) && currentAdmission(effect.value, transaction.state)) {
-        const candidate = effect.value;
-        candidate.prepared.tokens.between(
-          candidate.range.from,
-          candidate.range.to,
-          (from, to, token) => {
-            if (from === candidate.range.from && to === candidate.range.to)
-              held = {
-                session: candidate.session,
-                freshness: candidate.freshness,
-                range: candidate.range,
-                exposesSyntax: token.exposesSyntaxOnHold
-              };
-          }
-        );
-      }
-    }
-    return held;
-  }
-});
-function exposeSelectedSyntax(prepared4, state) {
-  const positions = state.selection.ranges.flatMap((range) => [range.anchor, range.head]);
-  const expanded = /* @__PURE__ */ new Set();
-  const bounds = /* @__PURE__ */ new Map();
-  if (prepared4.revealed)
-    prepared4.tokens.between(prepared4.revealed.from, prepared4.revealed.to, (from, to, token) => {
-      if (requireValue(prepared4.revealed, "projection-exposure").from <= from && to <= requireValue(prepared4.revealed, "projection-exposure").to) {
-        expanded.add(token);
-        bounds.set(token, { from, to });
-      }
-    });
-  const held = state.field(heldProjection, false);
-  if (held?.exposesSyntax)
-    prepared4.tokens.between(held.range.from, held.range.to, (from, to, token) => {
-      if (from === held.range.from && to === held.range.to) {
-        expanded.add(token);
-        bounds.set(token, { from, to });
-      }
-    });
-  for (const position of positions)
-    prepared4.all.between(position, position, (from, to, value) => {
-      const widget = value.spec.widget;
-      if (from < position && position < to && widget instanceof SourceWidget && widget.revealOnInteriorSelection)
-        expanded.add(widget.token);
-    });
-  if (expanded.size === prepared4.expanded.length && prepared4.expanded.every((token) => expanded.has(token)))
-    return prepared4;
-  for (const position of positions)
-    prepared4.tokens.between(position, position, (from, to, token) => {
-      if (expanded.has(token)) bounds.set(token, { from, to });
-    });
-  let decorations2 = prepared4.all, atomic2 = prepared4.allAtomic;
-  for (const [token, range] of bounds) {
-    decorations2 = decorations2.update({
-      filterFrom: range.from,
-      filterTo: range.to,
-      filter: (_from, _to, value) => !(value.spec.widget instanceof SourceWidget && value.spec.widget.token === token)
-    });
-    atomic2 = atomic2.update({
-      filterFrom: range.from,
-      filterTo: range.to,
-      filter: (_from, _to, value) => value.spec.widget.token !== token
-    });
-  }
-  return { ...prepared4, decorations: decorations2, atomic: atomic2, expanded: [...expanded] };
-}
-
-// frontend/sugarprompt/editor/src/weight-target.ts
-var weightLabelSelector = ".sp-emphasis-weight, .sp-lora-weight";
-var steppableLabelSelector = `${weightLabelSelector}, .sp-wildcard-tag[data-numeric='true']`;
-function weightEditingAllowed(state, kind) {
-  if (state.readOnly) return false;
-  const profile = state.facet(featureProfile);
-  return kind === void 0 ? featureEnabled(profile, "emphasis") || featureEnabled(profile, "lora_syntax") || featureEnabled(profile, "wildcard_syntax") : featureEnabled(
-    profile,
-    kind === "emphasis" ? "emphasis" : kind === "lora" ? "lora_syntax" : "wildcard_syntax"
-  );
-}
-
-// frontend/sugarprompt/editor/src/exact-weight-draft.ts
-var setExactWeightDraft = StateEffect.define();
-var exactWeightDraft = StateField.define({
-  /** Baselines contain no native numeric draft. */
-  create: () => null,
-  /** Only current editable rich subjects admit publication. */
-  update(current6, transaction) {
-    const valid2 = (value) => (value.phase === "editing" || value.phase === "awaiting-commit") && value.freshness === transaction.state.field(editorFreshness) && transaction.state.facet(richRendering) && weightEditingAllowed(transaction.state, value.kind);
-    if (current6 && !valid2(current6)) current6 = null;
-    for (const effect of transaction.effects)
-      if (effect.is(setExactWeightDraft) && (!effect.value || valid2(effect.value)))
-        current6 = effect.value;
-    return current6;
-  }
-});
-
-// frontend/sugarprompt/editor/src/lora-media-contracts.ts
-var pendingLoraMedia = Object.freeze({
-  status: "pending"
-});
-var unavailableLoraMedia = Object.freeze({
-  status: "unavailable"
-});
-
-// frontend/sugarprompt/editor/src/lora-widget.ts
-function label(text, maximum) {
-  const characters = Array.from(text.trim());
-  return characters.length <= maximum ? characters.join("") : characters.slice(0, maximum - 3).join("") + "...";
-}
-function basename(name2) {
-  return name2.replaceAll("\\", "/").split("/").at(-1) || name2;
-}
-function feedback(resource) {
-  switch (resource.resolution) {
-    case "found":
-      return "Installed";
-    case "missing":
-      return "Missing model";
-    case "ambiguous":
-      return resource.candidateCount === null ? "Ambiguous model name" : `Ambiguous model name (${resource.candidateCount} candidates)`;
-    case "pending-authority":
-      return "Waiting for catalog authority";
-    case "unavailable":
-      return "Catalog unavailable";
-  }
-}
-var LoraWidget = class extends SourceWidget {
-  resource;
-  weight;
-  title;
-  subtitle;
-  status;
-  titleLabel;
-  /** Compact version text retains secondary paint; the primary separator has its own literal span. */
-  subtitleLabel;
-  initial;
-  media;
-  preparedMedia;
-  adjustment;
-  draftKey;
-  /** Capture fully prepared display inputs; DOM construction performs no parsing, catalog traversal or media acquisition. */
-  constructor(token, resource, weight, adjustment = "none", media, draftKey = null) {
-    super(token);
-    this.resource = resource;
-    this.weight = weight;
-    this.adjustment = adjustment;
-    this.draftKey = draftKey;
-    this.title = resource.resolution === "found" ? resource.title || resource.model.basename : basename(resource.name);
-    this.subtitle = resource.resolution === "found" ? resource.subtitle?.trim() ?? "" : "";
-    this.status = feedback(resource);
-    this.titleLabel = label(this.title, 20);
-    this.subtitleLabel = this.subtitle ? label(this.subtitle, 15) : "";
-    this.initial = Array.from(this.title.trim())[0]?.toUpperCase() ?? "L";
-    this.preparedMedia = media ?? (resource.resolution === "found" && resource.thumbnail.status === "ready" ? pendingLoraMedia : unavailableLoraMedia);
-    this.media = this.preparedMedia.status;
-  }
-  /** Equivalent immutable descriptors retain actual native DOM across preparation and selection. */
-  eq(other) {
-    return this.sameContent(other) && this.adjustment === other.adjustment;
-  }
-  /** Native feedback changes only its two owned class tokens; equivalent content retains decoded media and numeric subtree identity. */
-  updateDOM(dom, _view, from) {
-    if (!this.sameContent(from) && !this.awaitsReplacementImage(dom, from)) return false;
-    dom.classList.toggle("sp-wheel-ready", this.adjustment === "wheel");
-    dom.classList.toggle("sp-adjustment-content", this.adjustment === "pointer");
-    return true;
-  }
-  /**
-   * A chip showing an image keeps it while the model's replacement image is not ready: still
-   * being prepared, or failed. The chip is rebuilt once the replacement is ready, or when the
-   * model no longer has an image.
-   */
-  awaitsReplacementImage(dom, from) {
-    return this.sameLabels(from) && this.preparedMedia.status !== "ready" && this.resource.resolution === "found" && this.resource.thumbnail.status === "ready" && dom.querySelector(".sp-lora-media") !== null;
-  }
-  /** One immutable comparison owns every constructor operand that can change the retained child graph or attributes. */
-  sameContent(other) {
-    return this.sameLabels(other) && this.media === other.media && this.preparedMedia === other.preparedMedia;
-  }
-  /** Everything a chip shows apart from its image. */
-  sameLabels(other) {
-    return this.resource.name === other.resource.name && this.resource.resolution === other.resource.resolution && this.title === other.title && this.subtitle === other.subtitle && this.status === other.status && this.weight === other.weight && this.draftKey === other.draftKey;
-  }
-  /** Create the shared bar through safe literal DOM APIs; CodeMirror owns pointer selection and lifecycle. */
-  toDOM(view) {
-    return this.createDOM(view, null);
-  }
-  /** Preserve the same canonical chrome while the readonly owner admits viewport raster pixels separately. */
-  toReadonlyDOM(view, media) {
-    return this.createDOM(view, media);
-  }
-  /** One native constructor owns both normal rendering and readonly deferred absolute media. */
-  createDOM(view, media) {
-    const chip = document.createElement("span");
-    chip.className = "sp-lora-chip" + (this.adjustment === "wheel" ? " sp-wheel-ready" : this.adjustment === "pointer" ? " sp-adjustment-content" : "");
-    chip.dataset.resolution = this.resource.resolution;
-    chip.dataset.media = this.media;
-    chip.setAttribute("role", this.draftKey ? "group" : "img");
-    chip.setAttribute(
-      "aria-label",
-      `LoRA ${this.resource.name}, ${this.title}${this.subtitle ? ", " + this.subtitle : ""}, ${this.status}, weight ${this.weight}`
-    );
-    chip.title = `${this.title}${this.subtitle ? " - " + this.subtitle : ""} \xB7 ${this.status}`;
-    const backing = document.createElement("span");
-    backing.className = "sp-lora-backing";
-    backing.setAttribute("aria-hidden", "true");
-    if (this.preparedMedia.status === "ready" && media) {
-      media.defer(backing, this.preparedMedia.raster);
-    } else if (this.preparedMedia.status === "ready") {
-      const raster = this.preparedMedia.raster;
-      const canvas = document.createElement("canvas");
-      canvas.className = "sp-lora-media";
-      canvas.width = raster.width;
-      canvas.height = raster.height;
-      canvas.setAttribute("aria-hidden", "true");
-      this.preparedMedia.raster.paint(canvas);
-      backing.append(canvas);
-    }
-    const initial = document.createElement("span");
-    initial.className = "sp-lora-initial";
-    initial.textContent = this.initial;
-    initial.setAttribute("aria-hidden", "true");
-    const title = document.createElement("span");
-    title.className = "sp-lora-title";
-    title.textContent = this.titleLabel;
-    const subtitle = document.createElement("span");
-    subtitle.className = "sp-lora-subtitle";
-    subtitle.textContent = this.subtitleLabel;
-    const weight = document.createElement("span");
-    weight.className = "sp-lora-weight";
-    if (this.draftKey) mountWeightInput(view, this.draftKey, weight, this.weight);
-    else weight.append(weightValue(this.weight));
-    chip.append(backing, initial, title);
-    if (this.subtitleLabel) {
-      const separator = document.createElement("span");
-      separator.className = "sp-lora-separator";
-      separator.textContent = " - ";
-      chip.append(separator);
-    }
-    chip.append(subtitle, weight);
-    return chip;
-  }
-  /** CodeMirror widget removal releases the input mount while preserving native parent ownership. */
-  destroy(dom) {
-    const cell = dom.querySelector(".sp-lora-weight");
-    if (cell) releaseWeightInput(cell);
-  }
-};
-
-// frontend/sugarprompt/editor/src/exact-weight-projection.ts
-function decorateWeightInput(decorations2, target, key3) {
-  const replacements = [];
-  decorations2.between(target.range.from, target.range.to, (from, to, value) => {
-    const widget = value.spec.widget;
-    let replacement = null;
-    if (target.kind === "emphasis" && from === target.range.to && widget instanceof EmphasisWidget && widget.part === "suffix" && widget.draftKey !== key3)
-      replacement = new EmphasisWidget(
-        widget.token,
-        widget.part,
-        widget.weight,
-        widget.synthetic,
-        key3,
-        widget.feedback
-      );
-    else if (target.kind === "lora" && from === target.range.from && to === target.range.to && widget instanceof LoraWidget && widget.draftKey !== key3)
-      replacement = new LoraWidget(
-        widget.token,
-        widget.resource,
-        widget.weight,
-        widget.adjustment,
-        widget.preparedMedia,
-        key3
-      );
-    if (replacement)
-      replacements.push(
-        (from === to ? Decoration.widget({ widget: replacement, side: 1 }) : Decoration.replace({ widget: replacement })).range(from, to)
-      );
-  });
-  if (!replacements.length) return decorations2;
-  return decorations2.update({
-    filterFrom: target.range.from,
-    filterTo: target.range.to,
-    filter: (from, to) => !replacements.some((value) => value.from === from && value.to === to),
-    add: replacements
-  });
-}
-function projectWeightInput(prepared4, state) {
-  const draft = state.field(exactWeightDraft, false) ?? null;
-  let decorations2 = prepared4.decorations;
-  if (prepared4.weightDraft && prepared4.weightDraft !== draft)
-    decorations2 = decorateWeightInput(decorations2, prepared4.weightDraft, null);
-  if (draft) decorations2 = decorateWeightInput(decorations2, draft, draft.key);
-  return decorations2 === prepared4.decorations && prepared4.weightDraft === draft ? prepared4 : { ...prepared4, decorations: decorations2, weightDraft: draft };
-}
-
-// frontend/sugarprompt/editor/src/wheel-feedback.ts
-var showWheelFeedback = StateEffect.define();
-var emptyFeedback = Object.freeze({
-  target: null
-});
-var wheelFeedback = StateField.define({
-  /** Newly mounted editors have no authorized hover. */
-  create() {
-    return emptyFeedback;
-  },
-  /** Consume only current prepared ranges; native selection is unaffected. */
-  update(value, transaction) {
-    if (transaction.startState.field(editorFreshness) !== transaction.state.field(editorFreshness) || transaction.startState.facet(richRendering) !== transaction.state.facet(richRendering))
-      value = emptyFeedback;
-    for (const effect of transaction.effects) {
-      if (!effect.is(showWheelFeedback)) continue;
-      const ready = effect.value;
-      value = ready && ready.freshness === transaction.state.field(editorFreshness) && transaction.state.facet(richRendering) && ready.range.from < ready.range.to ? {
-        target: ready
-      } : emptyFeedback;
-    }
-    return value;
-  }
-});
-
-// frontend/sugarprompt/editor/src/wildcard-widget.ts
-var WildcardWidget = class extends SourceWidget {
-  part;
-  group;
-  /** Prepared catalog status controls shell paint without resolving during DOM construction. */
-  resolution;
-  adjustment;
-  /** Capture prepared group, resolution and adjustment metadata without parsing or catalog work in DOM construction. */
-  constructor(token, part, group, resolution, adjustment = "none") {
-    super(token);
-    this.part = part;
-    this.group = group;
-    this.resolution = resolution;
-    this.adjustment = adjustment;
-  }
-  /** Equal literal chrome and prepared paint status retain real native DOM across semantic preparations. */
-  eq(other) {
-    return this.part === other.part && this.resolution === other.resolution && this.group.displayTag === other.group.displayTag && this.group.explicit === other.group.explicit && this.group.numeric === other.group.numeric && this.adjustment === other.adjustment;
-  }
-  /** Render the donor's compact braces and italic tag through literal DOM APIs. */
-  toDOM() {
-    const wrapper = document.createElement("span");
-    wrapper.className = `sp-wildcard-${this.part}`;
-    wrapper.dataset.resolution = this.resolution;
-    if (this.adjustment !== "none")
-      wrapper.classList.add(
-        this.adjustment === "wheel" ? "sp-wheel-ready" : "sp-adjustment-content"
-      );
-    const brace = document.createElement("span");
-    brace.className = "sp-wildcard-brace";
-    brace.textContent = this.part === "prefix" ? "{" : "}";
-    wrapper.append(brace);
-    if (this.part === "suffix" && this.group.displayTag !== null) {
-      const tag = document.createElement("span");
-      tag.className = "sp-wildcard-tag";
-      tag.textContent = this.group.displayTag;
-      tag.dataset.explicit = String(this.group.explicit);
-      tag.dataset.numeric = String(this.group.numeric);
-      tag.setAttribute("aria-label", `Wildcard group ${this.group.displayTag}`);
-      wrapper.append(tag);
-    }
-    return wrapper;
-  }
-};
-
-// frontend/sugarprompt/editor/src/weight-feedback-decoration.ts
-function sameWeightSubject(first, second) {
-  return first.kind === second.kind && first.range.from === second.range.from && first.range.to === second.range.to;
-}
-function decorateWeightFeedback(decorations2, subject, wheel, adjusting) {
-  const replacements = [];
-  const adjustment = adjusting ? "pointer" : wheel ? "wheel" : "none";
-  const emphasisFeedback = adjusting ? wheel ? 3 : 2 : wheel ? 1 : 0;
-  const { range, kind } = subject;
-  const observe = (from, to, value) => {
-    if (replacements.some(
-      (item) => item.before.from === from && item.before.to === to && item.before.value === value
-    ))
-      return;
-    const widget = value.spec.widget;
-    let replacement = null;
-    if (kind === "emphasis" && widget instanceof EmphasisWidget && (widget.part === "prefix" ? to === range.from : from === range.to) && widget.feedback !== emphasisFeedback)
-      replacement = new EmphasisWidget(
-        widget.token,
-        widget.part,
-        widget.weight,
-        widget.synthetic,
-        widget.draftKey,
-        emphasisFeedback
-      );
-    else if (kind === "lora" && widget instanceof LoraWidget && from === range.from && to === range.to && widget.adjustment !== adjustment)
-      replacement = new LoraWidget(
-        widget.token,
-        widget.resource,
-        widget.weight,
-        adjustment,
-        widget.preparedMedia,
-        widget.draftKey
-      );
-    else if (kind === "wildcard" && widget instanceof WildcardWidget && (widget.part === "prefix" ? from === range.from : to === range.to) && widget.adjustment !== adjustment)
-      replacement = new WildcardWidget(
-        widget.token,
-        widget.part,
-        widget.group,
-        widget.resolution,
-        adjustment
-      );
-    if (replacement) {
-      const after = (from === to ? Decoration.widget({ ...value.spec, widget: replacement }) : Decoration.replace({ ...value.spec, widget: replacement })).range(from, to);
-      replacements.push({ before: value.range(from, to), after });
-    }
-  };
-  decorations2.between(range.from, range.from, observe);
-  if (range.to !== range.from) decorations2.between(range.to, range.to, observe);
-  for (const { before, after } of replacements)
-    decorations2 = decorations2.update({
-      filterFrom: before.from,
-      filterTo: before.to,
-      filter: (from, to, value) => !(from === before.from && to === before.to && value === before.value),
-      add: [after]
-    });
-  return decorations2;
-}
-
-// frontend/sugarprompt/editor/src/weight-session.ts
-var installWeightSession = StateEffect.define();
-var retireWeightSession = StateEffect.define();
-function publishedSession(value, transaction) {
-  const range = Object.freeze({ ...value.range });
-  const ranges = [];
-  if (transaction.state.facet(richRendering) && value.neutral) {
-    const token = new SourceToken();
-    ranges.push(
-      Decoration.widget({
-        widget: new EmphasisWidget(token, "prefix", "", false, null, 2),
-        side: -1
-      }).range(range.from),
-      Decoration.widget({
-        widget: new EmphasisWidget(token, "suffix", "1.00", true, null, 2),
-        side: 1
-      }).range(range.to)
-    );
-  }
-  return Object.freeze({
-    owner: value.owner,
-    kind: value.kind,
-    token: value.owner === "wheel" ? value.token : null,
-    range,
-    boundary: value.boundary,
-    neutral: value.neutral,
-    decorations: Decoration.set(ranges, true)
-  });
-}
-var weightSession = StateField.define({
-  /** Baselines and remounts never inherit an adjustment target. */
-  create() {
-    return null;
-  },
-  /** Unrelated changes retire intent; a source-current command alone can replace it with its exact resulting range. */
-  update(current6, transaction) {
-    const before = transaction.startState.field(editorFreshness);
-    const after = transaction.state.field(editorFreshness);
-    if (before.context !== after.context || transaction.startState.facet(richRendering) !== transaction.state.facet(richRendering))
-      return null;
-    let next = changesExactSource(transaction) || transaction.selection ? null : current6;
-    for (const effect of transaction.effects) {
-      if (effect.is(retireWeightSession)) next = null;
-      if (effect.is(installWeightSession) && effect.value.freshness.source === before.source && effect.value.freshness.context === before.context && !transaction.state.readOnly)
-        next = publishedSession(effect.value, transaction);
-    }
-    return next;
-  },
-  provide: (field) => [
-    exactWeightDraft,
-    wheelFeedback,
-    EditorView.decorations.compute([field, exactWeightDraft, wheelFeedback], (state) => {
-      const session = state.field(field), draft = state.field(exactWeightDraft);
-      if (!session?.neutral) return session?.decorations ?? Decoration.none;
-      const wheel = state.field(wheelFeedback).target;
-      const chrome2 = decorateWeightFeedback(
-        session.decorations,
-        session,
-        !!wheel && sameWeightSubject(wheel, session),
-        true
-      );
-      return draft ? decorateWeightInput(chrome2, draft, draft.key) : chrome2;
-    })
-  ]
-});
-
-// frontend/sugarprompt/editor/src/projection-feedback.ts
-function projectWeightFeedback(prepared4, state) {
-  const wheel = state.field(wheelFeedback, false)?.target;
-  const session = state.field(weightSession, false);
-  const active = session && (session.kind === "emphasis" || session.owner === "pointer") ? { kind: session.kind, range: session.range } : null;
-  const ready = wheel ? { kind: wheel.kind, range: wheel.range } : null;
-  const accented = [];
-  if (active) accented.push(active);
-  if (ready && !accented.some((subject) => sameWeightSubject(subject, ready))) accented.push(ready);
-  let all = prepared4.all, decorations2 = prepared4.decorations;
-  for (const subject of [...prepared4.accented, ...accented]) {
-    const adjusting = !!active && sameWeightSubject(active, subject);
-    const readyNow = !!ready && sameWeightSubject(ready, subject);
-    const updated = decorateWeightFeedback(all, subject, readyNow, adjusting);
-    decorations2 = decorations2 === all ? updated : decorateWeightFeedback(decorations2, subject, readyNow, adjusting);
-    all = updated;
-  }
-  if (all === prepared4.all && decorations2 === prepared4.decorations && accented.length === prepared4.accented.length && accented.every(
-    (subject, index) => sameWeightSubject(subject, requireValue(prepared4.accented[index], "projection-feedback"))
-  ))
-    return prepared4;
-  return { ...prepared4, all, decorations: decorations2, accented };
-}
-
-// frontend/sugarprompt/editor/src/projection-diagnostics.ts
-function projectWildcardDiagnosticVisibility(prepared4, state) {
-  if (prepared4.sourceIdentity !== state.field(editorFreshness).source) return prepared4;
-  const caret = state.selection.main.head;
-  let muted = null;
-  prepared4.wildcardDiagnostics.between(caret, caret, (from, to, value) => {
-    if (diagnosticIsActive(from, to, caret, value.committedAtEnd)) muted = value;
-  });
-  let decorations2 = prepared4.decorations;
-  for (const value of /* @__PURE__ */ new Set([prepared4.mutedWildcard, muted])) {
-    if (!value) continue;
-    const active = String(value === muted);
-    let replacement = null;
-    decorations2.between(value.bodyFrom, value.bodyTo, (_from, _to, mark) => {
-      if (mark.spec.wildcardDiagnostic === value && mark.spec.attributes?.["data-diagnostic-active"] !== active)
-        replacement = Decoration.mark({
-          ...mark.spec,
-          attributes: {
-            ...mark.spec.attributes,
-            "data-diagnostic-active": active
-          }
-        });
-    });
-    if (replacement)
-      decorations2 = decorations2.update({
-        filterFrom: value.bodyFrom,
-        filterTo: value.bodyTo,
-        filter: (_from, _to, mark) => mark.spec.wildcardDiagnostic !== value,
-        add: [replacement.range(value.bodyFrom, value.bodyTo)]
-      });
-  }
-  return decorations2 === prepared4.decorations && muted === prepared4.mutedWildcard ? prepared4 : { ...prepared4, decorations: decorations2, mutedWildcard: muted };
-}
-
-// frontend/sugarprompt/editor/src/rich-projection.ts
-var installProjection = StateEffect.define();
-var installUnmeasuredProjection = StateEffect.define();
-function projectionCurrent(prepared4, state) {
-  return projectsRichSyntax(state) && prepared4.sourceIdentity === state.field(editorFreshness).source && prepared4.documentKind === state.facet(documentKind) && prepared4.emphasisEnabled === featureEnabled(state.facet(featureProfile), "emphasis") && prepared4.loraEnabled === featureEnabled(state.facet(featureProfile), "lora_syntax") && prepared4.wildcardEnabled === featureEnabled(state.facet(featureProfile), "wildcard_syntax") && prepared4.loraPresentation === state.field(loraPresentation) && prepared4.loraMedia === state.field(loraMedia) && prepared4.wildcardCatalog === state.facet(wildcardCatalog) && prepared4.sceneErrors === state.field(sceneErrors) && regionPaletteCurrent(prepared4, state);
-}
-function regionPaletteCurrent(prepared4, state) {
-  return prepared4.regionPalette === null || prepared4.regionPalette === state.facet(regionPalette);
-}
-var unmeasuredProjection = StateField.define({
-  /** Native creation discovers no source. */
-  create: () => null,
-  /** Source/configuration retirement releases output; measured publication transfers it to the paint owner. */
-  update(prepared4, transaction) {
-    let next = transaction.startState.readOnly === transaction.state.readOnly && transaction.startState.facet(featureProfile) === transaction.state.facet(featureProfile) && prepared4 && projectionCurrent(prepared4, transaction.state) ? prepared4 : null;
-    for (const effect of transaction.effects) {
-      if (effect.is(retireRichProjection)) return null;
-      if (effect.is(installUnmeasuredProjection) && projectionCurrent(effect.value, transaction.state))
-        next = effect.value;
-      if (effect.is(installProjection) && projectionCurrent(effect.value, transaction.state))
-        next = null;
-    }
-    return next;
-  }
-});
-function currentUnmeasuredProjection(state) {
-  const prepared4 = state.field(unmeasuredProjection, false);
-  return prepared4 && projectionCurrent(prepared4, state) ? prepared4 : null;
-}
-function currentCanonicalProjection(state) {
-  const painted = state.field(richProjection);
-  return currentUnmeasuredProjection(state) ?? (projectionCurrent(painted, state) ? painted : null);
-}
-function currentInputProjection(state) {
-  const painted = state.field(richProjection);
-  const prepared4 = currentCanonicalProjection(state);
-  if (!prepared4) return null;
-  return exposeSelectedSyntax(
-    prepared4.revealed === painted.revealed && prepared4.retainRevealOpening === painted.retainRevealOpening ? prepared4 : {
-      ...prepared4,
-      revealed: painted.revealed,
-      retainRevealOpening: painted.retainRevealOpening
-    },
-    state
-  );
-}
-function currentSourceDisplayProjection(state) {
-  const prepared4 = currentCanonicalProjection(state);
-  if (!prepared4) return null;
-  const painted = state.field(richProjection);
-  return exposeSelectedSyntax(
-    {
-      ...prepared4,
-      decorations: prepared4.all,
-      atomic: prepared4.allAtomic,
-      expanded: [],
-      revealed: painted.revealed,
-      retainRevealOpening: painted.retainRevealOpening,
-      weightDraft: null
-    },
-    state
-  );
-}
-var revealProjectionToken = StateEffect.define();
-var restoreRevealedRange = StateEffect.define({
-  /** Deleted source bounds can exceed the current document; map its surviving anchor through native history instead. */
-  map(value, changes) {
-    if (!value) return null;
-    const anchor = changes.mapPos(value.anchor, -1), delta = anchor - value.anchor;
-    return {
-      anchor,
-      range: { from: value.range.from + delta, to: value.range.to + delta },
-      retainOpening: value.retainOpening
-    };
-  }
-});
-function mappedReveal(revealed, transaction) {
-  if (!revealed || !changesExactSource(transaction)) return revealed;
-  if (!transaction.isUserEvent("input.type") && !transaction.isUserEvent("input.paste") && !transaction.isUserEvent("delete"))
-    return null;
-  const from = transaction.changes.mapPos(revealed.from, -1), to = transaction.changes.mapPos(revealed.to, 1);
-  return from < to ? { from, to } : null;
-}
-function projectsRichSyntax(state) {
-  return state.facet(richRendering);
-}
-function initialProjection(state) {
-  return emptyProjection(
-    projectsRichSyntax(state) ? null : state.field(editorFreshness).source,
-    featureEnabled(state.facet(featureProfile), "emphasis"),
-    featureEnabled(state.facet(featureProfile), "lora_syntax"),
-    featureEnabled(state.facet(featureProfile), "wildcard_syntax"),
-    state.field(loraPresentation),
-    state.field(loraMedia),
-    state.facet(wildcardCatalog),
-    state.field(sceneErrors),
-    state.facet(documentKind)
-  );
-}
-var richProjection = StateField.define({
-  /** Initialize the intrinsic field before construction installs its complete source projection. */
-  create: initialProjection,
-  /** Map existing native ranges immediately and reject stale semantic publications. */
-  update(prepared4, transaction) {
-    if (transaction.effects.some((effect) => effect.is(retireRichProjection)))
-      return initialProjection(transaction.state);
-    const identity = transaction.state.field(editorFreshness).source;
-    const emphasisEnabled = featureEnabled(transaction.state.facet(featureProfile), "emphasis");
-    const loraEnabled = featureEnabled(transaction.state.facet(featureProfile), "lora_syntax"), resources = transaction.state.field(loraPresentation), media = transaction.state.field(loraMedia);
-    const wildcardEnabled = featureEnabled(
-      transaction.state.facet(featureProfile),
-      "wildcard_syntax"
-    );
-    const catalog = transaction.state.facet(wildcardCatalog);
-    const errors = transaction.state.field(sceneErrors);
-    const kind = transaction.state.facet(documentKind);
-    if (!projectsRichSyntax(transaction.state)) {
-      if (prepared4.sourceIdentity === identity && prepared4.documentKind === kind && prepared4.emphasisEnabled === emphasisEnabled && prepared4.loraEnabled === loraEnabled && prepared4.wildcardEnabled === wildcardEnabled && prepared4.loraPresentation === resources && prepared4.loraMedia === media && prepared4.wildcardCatalog === catalog && prepared4.sceneErrors === errors && prepared4.all.size === 0)
-        return prepared4;
-      return emptyProjection(
-        identity,
-        emphasisEnabled,
-        loraEnabled,
-        wildcardEnabled,
-        resources,
-        media,
-        catalog,
-        errors,
-        kind
-      );
-    }
-    let next = prepared4;
-    let revealed = mappedReveal(prepared4.revealed, transaction);
-    let retainRevealOpening = prepared4.retainRevealOpening;
-    if (!projectsRichSyntax(transaction.startState) || prepared4.documentKind !== kind || prepared4.emphasisEnabled !== emphasisEnabled || prepared4.loraEnabled !== loraEnabled || prepared4.wildcardEnabled !== wildcardEnabled)
-      next = emptyProjection(
-        null,
-        emphasisEnabled,
-        loraEnabled,
-        wildcardEnabled,
-        resources,
-        media,
-        catalog,
-        errors,
-        kind
-      );
-    if (next !== prepared4) {
-      revealed = null;
-      retainRevealOpening = false;
-    }
-    if (next.wildcardCatalog !== catalog)
-      next = { ...next, sourceIdentity: null, wildcardCatalog: catalog };
-    if (next.sceneErrors !== errors) next = { ...next, sourceIdentity: null, sceneErrors: errors };
-    if (!regionPaletteCurrent(next, transaction.state)) next = { ...next, sourceIdentity: null };
-    if (next.loraPresentation !== resources || next.loraMedia !== media)
-      next = {
-        ...next,
-        sourceIdentity: next.sourceIdentity === identity && !next.hasLoras ? identity : null,
-        loraPresentation: resources,
-        loraMedia: media
-      };
-    if (changesExactSource(transaction)) {
-      const all = next.all.map(transaction.changes);
-      const atomic2 = next.allAtomic.map(transaction.changes);
-      next = {
-        ...next,
-        sourceIdentity: null,
-        emphasisEnabled,
-        all,
-        allAtomic: atomic2,
-        tokens: next.tokens.map(transaction.changes),
-        wildcardDiagnostics: next.wildcardDiagnostics.map(transaction.changes),
-        expanded: [],
-        decorations: all,
-        atomic: atomic2,
-        revealed,
-        // Interior emphasis bounds include inserted body text; atomic outer bounds follow replacement exclusion.
-        accented: next.accented.map((subject) => ({
-          kind: subject.kind,
-          range: {
-            from: transaction.changes.mapPos(
-              subject.range.from,
-              subject.kind === "emphasis" ? -1 : 1
-            ),
-            to: transaction.changes.mapPos(subject.range.to, subject.kind === "emphasis" ? 1 : -1)
-          }
-        }))
-      };
-    }
-    for (const effect of transaction.effects)
-      if (effect.is(installProjection) && projectionCurrent(effect.value, transaction.state)) {
-        if (effect.value.sourceIdentity !== next.sourceIdentity || effect.value.all !== next.all || effect.value.tokens !== next.tokens)
-          next = effect.value.revealed === revealed && effect.value.retainRevealOpening === retainRevealOpening ? effect.value : { ...effect.value, revealed, retainRevealOpening };
-      }
-    for (const effect of transaction.effects) {
-      if (effect.is(revealProjectionToken) && effect.value.sourceIdentity === identity && (next.sourceIdentity === identity || currentUnmeasuredProjection(transaction.state) !== null)) {
-        const range = effect.value.range;
-        (currentUnmeasuredProjection(transaction.state) ?? next).tokens.between(
-          range.from,
-          range.to,
-          (from, to) => {
-            if (from === range.from && to === range.to) {
-              revealed = range;
-              retainRevealOpening = transaction.isUserEvent("select.structural");
-            }
-          }
-        );
-      } else if (effect.is(restoreRevealedRange) && (transaction.isUserEvent("undo") || transaction.isUserEvent("redo")) && (emphasisEnabled || loraEnabled || wildcardEnabled)) {
-        revealed = effect.value?.range ?? null;
-        retainRevealOpening = effect.value?.retainOpening ?? false;
-      }
-    }
-    const held = transaction.state.field(heldProjection);
-    if (held?.exposesSyntax && transaction.isUserEvent("select.pointer") && transaction.state.selection.ranges.every(
-      (range) => held.range.from <= range.from && range.to <= held.range.to
-    )) {
-      revealed = held.range;
-      retainRevealOpening = false;
-    }
-    if (revealed && (!transaction.state.selection.ranges.some(
-      (range) => [range.anchor, range.head].some(
-        (position) => (requireValue(revealed, "rich-projection").from < position || retainRevealOpening && requireValue(revealed, "rich-projection").from === position) && position <= requireValue(revealed, "rich-projection").to
-      )
-    ) || revealed.from < 0 || revealed.from >= revealed.to || revealed.to > transaction.newDoc.length))
-      revealed = null;
-    if (!revealed) retainRevealOpening = false;
-    if (next.revealed !== revealed || next.retainRevealOpening !== retainRevealOpening)
-      next = { ...next, revealed, retainRevealOpening };
-    return projectWeightInput(
-      projectWeightFeedback(
-        projectWildcardDiagnosticVisibility(
-          exposeSelectedSyntax(next, transaction.state),
-          transaction.state
-        ),
-        transaction.state
-      ),
-      transaction.state
-    );
-  },
-  /** Every projection configuration includes its intrinsic held-token exposure state. */
-  provide: (field) => [
-    heldProjection,
-    EditorView.decorations.from(field, (value) => value.decorations),
-    EditorView.atomicRanges.of((view) => view.state.field(field).atomic)
-  ]
-});
-var richProjectionExtension = [
-  unmeasuredProjection,
-  richProjection,
-  EditorView.editorAttributes.compute([richProjection, editorFreshness], (state) => ({
-    "data-diagnostic-source": state.field(richProjection).sourceIdentity === state.field(editorFreshness).source ? "ready" : "pending"
-  })),
-  invertedEffects.of((transaction) => {
-    if (!changesExactSource(transaction)) return [];
-    const previous = transaction.startState.field(richProjection), current6 = transaction.state.field(richProjection), before = previous.revealed, after = current6.revealed;
-    return before === after && previous.retainRevealOpening === current6.retainRevealOpening ? [] : [
-      restoreRevealedRange.of(
-        before ? {
-          range: before,
-          anchor: transaction.changes.mapPos(before.from, -1),
-          retainOpening: previous.retainRevealOpening
-        } : null
-      )
-    ];
-  })
-];
-
-// frontend/sugarprompt/editor/src/search-matches.ts
-var SearchRange = class extends RangeValue {
-  index;
-  /** Capture the stable host ordering independently of native sorted range indexing. */
-  constructor(index) {
-    super();
-    this.index = index;
-  }
-};
-var installSearchMatches = StateEffect.define();
-var searchMatches = StateField.define({
-  create: () => null,
-  update(current6, transaction) {
-    const freshness = transaction.state.field(editorFreshness);
-    let next = current6 && freshnessRejection(freshness, current6.freshness) ? null : current6;
-    for (const effect of transaction.effects)
-      if (effect.is(installSearchMatches)) {
-        const value = effect.value;
-        next = value && freshnessRejection(freshness, value.freshness) ? null : value;
-      }
-    return next;
-  }
-});
-function prepareSearchMatches(state, input) {
-  const captured2 = captureSearchResults(input, () => true);
-  if (captured2.status !== "captured") throw new Error("Search capture unexpectedly retired");
-  const results = captured2.value;
-  const logical = state.doc.toString(), endings = state.field(lineEndings), matches = results.matches;
-  const positions = sourcePositionsToDocument(
-    logical,
-    endings,
-    matches.flatMap((match) => [match.from, match.to])
-  );
-  const ranges = matches.map(
-    (_match, index) => Object.freeze({
-      from: requireValue(positions[index * 2], "search-matches"),
-      to: requireValue(positions[index * 2 + 1], "search-matches")
-    })
-  );
-  return Object.freeze({
-    results,
-    freshness: state.field(editorFreshness),
-    ranges: Object.freeze(ranges),
-    indexed: RangeSet.of(
-      ranges.map((range, index) => new SearchRange(index).range(range.from, range.to)),
-      true
-    ),
-    byId: new Map(matches.map((match, index) => [match.matchId, index]))
-  });
-}
-function searchSnapshot(state, request) {
-  const results = state.field(searchMatches)?.results;
-  return Object.freeze({
-    request,
-    resultRevision: results?.resultRevision ?? null,
-    matchCount: results?.matches.length ?? 0,
-    activeMatchId: results?.activeIndex === null || results?.activeIndex === void 0 ? null : requireValue(results.matches[results.activeIndex], "search-matches").matchId
-  });
-}
-var MatchHighlights = class {
-  #ranges;
-  #measure;
-  constructor(view) {
-    this.#ranges = new SearchHighlightRanges(view.dom.ownerDocument.defaultView);
-    this.#measure = {
-      read: (measured) => matchRanges(measured),
-      write: ({ matches, current: current6 }) => this.#ranges.replace(matches, current6)
-    };
-    view.requestMeasure(this.#measure);
-  }
-  update(update) {
-    if (searchHighlightsNeedMeasure(update.startState, update.state))
-      update.view.requestMeasure(this.#measure);
-  }
-  destroy() {
-    this.#ranges.clear();
-  }
-};
-function searchHighlightsNeedMeasure(before, after) {
-  return before.field(searchMatches) !== null || after.field(searchMatches) !== null;
-}
-function matchRanges(view) {
-  const found = { matches: [], current: [] };
-  const prepared4 = view.state.field(searchMatches);
-  if (!prepared4) return found;
-  const atomic2 = view.state.field(richProjection, false)?.atomic;
-  prepared4.indexed.between(view.viewport.from, view.viewport.to, (from, to, value) => {
-    let atom = null;
-    atomic2?.between(from, to, (start, end) => {
-      if (start < to && end > from) atom = { from: start, to: end };
-    });
-    const range = atom ? atomRange(view, atom, view.state.sliceDoc(from, to)) : textRange2(view, from, to);
-    if (range)
-      (value.index === prepared4.results.activeIndex ? found.current : found.matches).push(range);
-  });
-  return found;
-}
-function textRange2(view, from, to) {
-  const start = view.domAtPos(from, 1);
-  const end = view.domAtPos(to, -1);
-  const range = view.dom.ownerDocument.createRange();
-  try {
-    range.setStart(start.node, start.offset);
-    range.setEnd(end.node, end.offset);
-  } catch {
-    return null;
-  }
-  return range.collapsed ? null : range;
-}
-function atomRange(view, atom, text) {
-  const at2 = view.domAtPos(atom.from, 1);
-  const widget = at2.node.childNodes[at2.offset];
-  if (!widget) return null;
-  const document2 = view.dom.ownerDocument;
-  const range = document2.createRange();
-  const needle = text.toLowerCase();
-  const walker = document2.createTreeWalker(widget, 4);
-  for (let node = walker.nextNode(); needle && node; node = walker.nextNode()) {
-    const index = (node.nodeValue ?? "").toLowerCase().indexOf(needle);
-    if (index < 0) continue;
-    range.setStart(node, index);
-    range.setEnd(node, index + needle.length);
-    return range;
-  }
-  range.selectNodeContents(widget);
-  return range.collapsed ? null : range;
-}
-var searchMatchExtension = [
-  searchMatches,
-  ViewPlugin.fromClass(MatchHighlights)
-];
-
-// frontend/sugarprompt/editor/src/native-search.ts
-var NativeSearch = class {
-  session;
-  freshness;
-  composition;
-  adapter = null;
-  generation = 0;
-  focusAbort;
-  disposed = false;
-  surface;
-  revision;
-  /** Host callbacks observe recomputation/visibility; the existing surface owns focus readiness. */
-  constructor(surface, revision, refresh, intent) {
-    this.surface = surface;
-    this.revision = revision;
-    this.freshness = this.currentFreshness();
-    this.composition = nativeCompositionStarted(surface.view);
-    this.session = new SearchSession(refresh, intent);
-  }
-  /** Read the existing native freshness owner without constructing source text. */
-  currentFreshness() {
-    return this.surface.view.state.field(editorFreshness);
-  }
-  /** Generation protects external callbacks and avoids accessing a disposed native surface. */
-  current(generation) {
-    return !this.disposed && generation === this.generation;
-  }
-  /** Each search intent cancels only its own pending canonical focus before reentrant cancellation can issue newer work. */
-  advance() {
-    const generation = ++this.generation, previous = this.focusAbort;
-    this.focusAbort = void 0;
-    previous?.abort();
-    return generation;
-  }
-  /** The canonical native owner controls readiness; search retains only its own cancellation signal until settlement. */
-  async focus(generation) {
-    if (!this.current(generation)) return false;
-    const controller = new AbortController();
-    this.focusAbort = controller;
-    try {
-      return await this.surface.focus("preserve-viewport", controller.signal);
-    } finally {
-      if (this.focusAbort === controller) this.focusAbort = void 0;
-    }
-  }
-  /** A prepared publication/navigation also requires exact current source/context and query/result identity. */
-  admits(generation, prepared4) {
-    return this.current(generation) && !nativeCompositionStarted(this.surface.view) && this.currentFreshness() === prepared4.freshness && this.session.accepts(prepared4.results.request);
-  }
-  /** Composition observation consumes the actual input facet through the existing publication boundary. */
-  observe() {
-    if (this.disposed) return;
-    const freshness = this.currentFreshness(), composition = nativeCompositionStarted(this.surface.view);
-    const changed = freshness !== this.freshness, ended = this.composition && !composition;
-    if (!changed && composition === this.composition) return;
-    this.freshness = freshness;
-    this.composition = composition;
-    const generation = this.advance();
-    if (!this.current(generation)) return;
-    this.session.cancel();
-    if (!this.current(generation)) return;
-    if (changed || ended) this.session.retire(this.revision());
-  }
-  /** Context replacement validates before retiring paint, then checks every synchronous cancellation/dispatch boundary. */
-  changeContext(context) {
-    const generation = this.advance();
-    const captured2 = captureSearchContext(context, () => this.current(generation));
-    if (captured2.status === "stale")
-      return { generation, accepted: false, request: this.session.current() };
-    this.surface.retireHandoff("preserve-input");
-    if (!this.current(generation))
-      return { generation, accepted: false, request: this.session.current() };
-    this.session.cancel();
-    if (!this.current(generation))
-      return { generation, accepted: false, request: this.session.current() };
-    this.surface.view.dispatch({
-      effects: installSearchMatches.of(null),
-      annotations: Transaction.addToHistory.of(false)
-    });
-    if (!this.current(generation))
-      return { generation, accepted: false, request: this.session.current() };
-    const revision = this.revision();
-    if (!this.current(generation))
-      return { generation, accepted: false, request: this.session.current() };
-    this.session.setContext(captured2.value, revision);
-    return {
-      generation,
-      accepted: this.current(generation),
-      request: this.session.current()
-    };
-  }
-  /** Newer query/field intent from synchronous host callbacks wins over the issuing caller. */
-  setContext(context) {
-    return this.changeContext(context).request;
-  }
-  /** Replace the host adapter only after cancellation callbacks have had the chance to supersede this intent. */
-  setAdapter(adapter) {
-    const generation = this.advance();
-    const captured2 = captureSearchRevealAdapter(adapter, () => this.current(generation));
-    if (captured2.status === "stale") return;
-    this.surface.retireHandoff("preserve-input");
-    if (!this.current(generation)) return;
-    this.session.cancel();
-    if (this.current(generation)) this.adapter = captured2.value;
-  }
-  /** Publish increasing current host results; reentrant cancellation cannot lower or clear newer output. */
-  publish(input) {
-    if (this.disposed) return { status: "stale" };
-    const generation = this.advance();
-    const captured2 = captureSearchResults(input, () => this.current(generation));
-    if (captured2.status === "stale") return { status: "stale" };
-    const results = captured2.value;
-    if (this.disposed || !this.session.accepts(results.request) || nativeCompositionStarted(this.surface.view))
-      return { status: "stale" };
-    const current6 = this.surface.view.state.field(searchMatches)?.results;
-    if (current6 && results.resultRevision <= current6.resultRevision) return { status: "stale" };
-    const prepared4 = prepareSearchMatches(this.surface.view.state, results);
-    this.surface.retireHandoff("preserve-input");
-    if (!this.admits(generation, prepared4)) return { status: "stale" };
-    this.session.cancel();
-    if (!this.admits(generation, prepared4)) return { status: "stale" };
-    const latest = this.surface.view.state.field(searchMatches)?.results;
-    if (latest && results.resultRevision <= latest.resultRevision) return { status: "stale" };
-    this.surface.view.dispatch({
-      effects: installSearchMatches.of(prepared4),
-      annotations: Transaction.addToHistory.of(false)
-    });
-    return {
-      status: this.admits(generation, prepared4) && this.surface.view.state.field(searchMatches) === prepared4 ? "applied" : "stale"
-    };
-  }
-  /** Navigation rechecks actual native composition and identity after host reveal, dispatch and measured focus. */
-  async navigate(input) {
-    if (this.disposed) return { status: "cancelled" };
-    if (nativeCompositionStarted(this.surface.view)) return { status: "unavailable" };
-    const generation = this.advance();
-    const captured2 = captureSearchNavigation(input, () => this.current(generation));
-    if (captured2.status === "stale") return { status: "stale" };
-    const intent = captured2.value;
-    const prepared4 = this.surface.view.state.field(searchMatches), index = prepared4?.byId.get(intent.matchId) ?? -1;
-    if (!prepared4 || index < 0 || !this.session.accepts(intent.request) || prepared4.results.request !== intent.request || prepared4.results.resultRevision !== intent.resultRevision)
-      return { status: "stale" };
-    this.surface.retireHandoff("preserve-input");
-    if (!this.admits(generation, prepared4) || this.surface.view.state.field(searchMatches) !== prepared4)
-      return { status: "stale" };
-    const reveal = await this.session.reveal(intent.request, intent.matchId, this.adapter);
-    if (reveal !== "ready") return { status: reveal };
-    if (!this.admits(generation, prepared4) || this.surface.view.state.field(searchMatches) !== prepared4)
-      return { status: "stale" };
-    const range = requireValue(prepared4.ranges[index], "native-search"), selected = {
-      ...prepared4,
-      results: { ...prepared4.results, activeIndex: index }
-    };
-    this.surface.retireHandoff("preserve-input");
-    if (!this.admits(generation, prepared4) || this.surface.view.state.field(searchMatches) !== prepared4)
-      return { status: "stale" };
-    this.surface.view.dispatch({
-      ...intent.select ? { selection: EditorSelection.range(range.from, range.to) } : {},
-      effects: [
-        installSearchMatches.of(selected),
-        ...intent.scroll ? [EditorView.scrollIntoView(EditorSelection.range(range.from, range.to))] : []
-      ],
-      annotations: Transaction.addToHistory.of(false)
-    });
-    if (!this.admits(generation, selected) || this.surface.view.state.field(searchMatches) !== selected)
-      return { status: "stale" };
-    if (!intent.focus) return { status: "applied" };
-    const focused = await this.focus(generation);
-    return {
-      status: !this.admits(generation, selected) || this.surface.view.state.field(searchMatches) !== selected ? "stale" : focused ? "applied" : "unavailable"
-    };
-  }
-  /** Clear follows the same query admission boundary and never focuses over newer or composing intent. */
-  async clear(focus) {
-    if (typeof focus !== "boolean") throw new TypeError("Invalid search clear focus intent");
-    const cleared = this.changeContext(null);
-    if (!cleared.accepted || cleared.request !== null) return { status: "stale" };
-    if (!focus) return { status: "applied" };
-    if (nativeCompositionStarted(this.surface.view)) return { status: "unavailable" };
-    const freshness = this.currentFreshness(), focused = await this.focus(cleared.generation);
-    return {
-      status: !this.current(cleared.generation) || nativeCompositionStarted(this.surface.view) || this.currentFreshness() !== freshness || this.session.current() !== null ? "stale" : focused ? "applied" : "unavailable"
-    };
-  }
-  /** Observe source-free current identity without retaining another result owner. */
-  snapshot() {
-    return searchSnapshot(this.surface.view.state, this.session.current());
-  }
-  /** Close native admission and focus readiness before external abort callbacks can attempt revival. */
-  dispose() {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.adapter = null;
-    try {
-      this.advance();
-    } finally {
-      this.session.dispose();
-    }
-  }
-};
-
 // frontend/sugarprompt/editor/src/reorder-native-targets.ts
 function createEmptyReorderTarget(document2) {
   const root = document2.createElement("span"), target = document2.createElement("span");
@@ -21133,6 +19300,3585 @@ function prepareInspectionStructure(state, profile, seed) {
   return completePreparation(prepareProfile(state, profile, seed));
 }
 
+// frontend/sugarprompt/editor/src/input-settlement.ts
+var inactiveCommand = Object.freeze({
+  /** No accepted input is pending. */
+  finish() {
+  },
+  /** No resource is retained. */
+  cancel() {
+  }
+});
+var inactiveInput = Object.freeze({
+  /** Standalone states have no observed native input lifetime. */
+  hasCompositionInput: () => false,
+  /** No native composition descriptor is retained. */
+  cancelCompositionInput() {
+  },
+  /** No physical key belongs to an unmounted state. */
+  hasHeldKey: () => false,
+  /** Return the inert finite boundary for state-only consumers. */
+  reserveCommand: () => inactiveCommand
+});
+var nativeInputSettlement = Facet.define({
+  /** Reject competing observers that would disagree about native input settlement. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple native input settlement owners");
+    return values[0] ?? inactiveInput;
+  }
+});
+function nativeCompositionStarted(view) {
+  return view.compositionStarted || view.state.facet(nativeInputSettlement).hasCompositionInput(view);
+}
+
+// frontend/sugarprompt/editor/src/completion-session.ts
+var nextIdentity = 0;
+var installCompletion = StateEffect.define();
+var selectCompletion = StateEffect.define();
+var requestCompletionAcceptance = StateEffect.define();
+function current(state, result2) {
+  const option = result2.options[0];
+  return !!option && !state.readOnly && state.selection.main.empty && option.freshness === state.field(editorFreshness) && option.caret === state.selection.main.head;
+}
+function completionIdentity(option) {
+  return option.kind === "tag" ? `tag:${option.label}` : option.kind === "trigger" ? `trigger:${option.backendValue}:${option.label}` : option.kind === "wildcard" ? `wildcard:${option.label}` : option.kind === "scene" ? `scene:${option.label}` : `lora:${option.item.model.backendValue}`;
+}
+function followInput(session, transaction) {
+  const state = transaction.state, freshness = state.field(editorFreshness);
+  if (state.readOnly || !state.selection.main.empty || freshness.context !== session.freshness.context || !transaction.docChanged || !transaction.isUserEvent("input.type") && !transaction.isUserEvent("delete") || transaction.isUserEvent("input.type.compose"))
+    return null;
+  let count = 0, inside = true;
+  transaction.changes.iterChangedRanges((from, to) => {
+    count++;
+    if (from < session.query.contentFrom || to > session.query.to) inside = false;
+  });
+  const caret = transaction.changes.mapPos(session.caret, 1), end = transaction.changes.mapPos(session.query.to, 1);
+  if (count !== 1 || !inside || state.selection.main.head !== caret || caret < session.query.contentFrom || caret > end)
+    return null;
+  return {
+    ...session,
+    phase: "refreshing",
+    freshness,
+    caret,
+    acceptance: null,
+    query: { ...session.query, to: end }
+  };
+}
+function publish(session, result2, transaction, selectedExplicitly) {
+  const state = transaction.state;
+  const compatible = session && session.query.kind === result2.query.kind && (session.query.scope === result2.query.scope || session.query.scope.container.location.kind === "prompt" && result2.query.scope.container.location.kind === "prompt") && session.query.from === result2.query.from && session.query.contentFrom === result2.query.contentFrom;
+  const previous = compatible && (selectedExplicitly || session.phase === "refreshing") ? session.result.options[session.selected] : null;
+  const selected = previous ? result2.options.findIndex(
+    (option) => completionIdentity(option) === completionIdentity(previous)
+  ) : -1;
+  const samePresentation = compatible && session.result.options.length === result2.options.length && result2.options.every((option, index) => {
+    const previous2 = requireValue(session.result.options[index], "completion-session");
+    return option.kind === previous2.kind && option.label === previous2.label && option.detail === previous2.detail && (option.kind !== "lora" || previous2.kind === "lora" && option.item === previous2.item);
+  });
+  return {
+    session: {
+      id: compatible ? session.id : `sp-completions-${++nextIdentity}`,
+      result: result2,
+      selected: Math.max(0, selected),
+      phase: "ready",
+      query: result2.query,
+      freshness: state.field(editorFreshness),
+      caret: state.selection.main.head,
+      acceptance: null,
+      presentation: samePresentation ? session.presentation : Symbol()
+    },
+    selectedExplicitly: !!compatible && selectedExplicitly && selected >= 0
+  };
+}
+var completionState = StateField.define({
+  /** Baselines begin without an active suggestion session. */
+  create() {
+    return { session: null, selectedExplicitly: false };
+  },
+  /** Apply only source-current publication and bounded, same-session selection intent. */
+  update(previous, transaction) {
+    let session = previous.session;
+    let selectedExplicitly = previous.selectedExplicitly;
+    if (session && (session.freshness !== transaction.state.field(editorFreshness) || session.caret !== transaction.state.selection.main.head || !transaction.state.selection.main.empty || transaction.state.readOnly))
+      session = followInput(session, transaction);
+    if (!session) selectedExplicitly = false;
+    for (const effect of transaction.effects) {
+      if (effect.is(installCompletion)) {
+        const result2 = effect.value;
+        if (!result2) {
+          session = null;
+          selectedExplicitly = false;
+        } else if (current(transaction.state, result2)) {
+          const published = publish(session, result2, transaction, selectedExplicitly);
+          session = published.session;
+          selectedExplicitly = published.selectedExplicitly;
+        }
+      } else if (effect.is(selectCompletion) && session && effect.value.result === session.result) {
+        const index = effect.value.index;
+        if (Number.isSafeInteger(index) && index >= 0 && index < session.result.options.length) {
+          selectedExplicitly = true;
+          if (index !== session.selected || session.acceptance !== null)
+            session = { ...session, selected: index, acceptance: null };
+        }
+      } else if (effect.is(requestCompletionAcceptance) && session?.phase === "refreshing" && effect.value.result === session.result) {
+        const option = Number.isSafeInteger(effect.value.index) ? session.result.options[effect.value.index] : void 0;
+        if (option) {
+          selectedExplicitly = true;
+          session = {
+            ...session,
+            selected: effect.value.index,
+            acceptance: {
+              identity: completionIdentity(option),
+              activation: effect.value.activation
+            }
+          };
+        }
+      }
+    }
+    return session === previous.session && selectedExplicitly === previous.selectedExplicitly ? previous : { session, selectedExplicitly };
+  }
+});
+var completionSession = StateField.define({
+  /** Observe the initial authoritative session supplied by the same extension provision. */
+  create: (state) => state.field(completionState).session,
+  /** Observe the authoritative owner without reproducing publication or selection rules. */
+  update: (_previous, transaction) => transaction.state.field(completionState).session,
+  /** Include the one authority whenever a consumer mounts the visible session observation. */
+  provide: () => completionState
+});
+function selectedCompletion(state) {
+  const session = state.field(completionSession);
+  return session?.result.options[session.selected] ?? null;
+}
+
+// frontend/sugarprompt/editor/src/prompt-completion-model.ts
+var tagCompletionCatalog = Facet.define({
+  /** Reject multiple catalogs competing to rank the same native completion session. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple tag completion catalogs");
+    return values[0] ?? null;
+  }
+});
+var sceneTitleCatalog = Facet.define({
+  /** Competing title authorities cannot share one native suggestion session. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple scene title catalogs");
+    return values[0] ?? null;
+  }
+});
+var loraCompletionCatalog = Facet.define({
+  /** Catalog replacement is a context change; competing model catalog owners are rejected. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple LoRA completion catalogs");
+    return values[0] ?? null;
+  }
+});
+
+// frontend/sugarprompt/editor/src/presentation.ts
+function validateRichRendering(value) {
+  if (typeof value !== "boolean") throw new TypeError("Rich rendering requires a boolean");
+}
+var richRendering = Facet.define({
+  /** Reject competing presentation owners and use the donor's rich default. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple rich presentation owners");
+    return values[0] ?? true;
+  }
+});
+
+// frontend/sugarprompt/editor/src/ingestion.ts
+function insideCrLf(text, position) {
+  return text[position - 1] === "\r" && text[position] === "\n";
+}
+function insideScalar(text, position) {
+  const before = text.charCodeAt(position - 1), after = text.charCodeAt(position);
+  return before >= 55296 && before <= 56319 && after >= 56320 && after <= 57343;
+}
+function minimalChangedSourceRange(before, after) {
+  let from = 0, beforeTo = before.length, afterTo = after.length;
+  while (from < beforeTo && from < afterTo && before[from] === after[from]) from++;
+  while (beforeTo > from && afterTo > from && before[beforeTo - 1] === after[afterTo - 1]) {
+    beforeTo--;
+    afterTo--;
+  }
+  if (insideCrLf(before, from) || insideCrLf(after, from) || insideScalar(before, from) || insideScalar(after, from))
+    from--;
+  if (insideCrLf(before, beforeTo) || insideCrLf(after, afterTo) || insideScalar(before, beforeTo) || insideScalar(after, afterTo)) {
+    beforeTo++;
+    afterTo++;
+  }
+  return { from, beforeTo, afterTo };
+}
+function minimalSourceReplacement(state, text) {
+  const original = readExactSource(state);
+  if (original === text) return void 0;
+  const changed = minimalChangedSourceRange(original, text);
+  return exactReplacement(
+    state,
+    changed.from,
+    changed.beforeTo,
+    text.slice(changed.from, changed.afterTo)
+  );
+}
+function prepareNativeIngestionState(state) {
+  return state.field(semanticStructures).native ? [] : [
+    state.update({
+      effects: installSemanticStructure.of({
+        purpose: "native",
+        prepared: prepareNativeStructure(state)
+      }),
+      annotations: Transaction.addToHistory.of(false)
+    })
+  ];
+}
+function enteredTextInsertion(state, from, to, text, lexicon, intoValue = false) {
+  const logical = state.doc.toString(), endings = state.field(lineEndings);
+  const start = sourceToDocument(logical, endings, from), end = sourceToDocument(logical, endings, to);
+  if (from > to) throw new RangeError("Reversed insertion range");
+  const canonical = state.facet(richRendering) || intoValue;
+  const transactions = canonical ? [...prepareNativeIngestionState(state)] : [];
+  const current6 = transactions.at(-1)?.state ?? state;
+  const native = current6.field(semanticStructures, false)?.native;
+  if (canonical && native) {
+    const context = {
+      values: native.nativeValues,
+      semantics: native.documentSemantics,
+      enabled: true,
+      composing: false
+    };
+    const admitted = nativeDocumentValueAt(current6, context, {
+      from: start,
+      to: end
+    });
+    if (admitted.status === "ready") {
+      const target = admitted.target, range = target.decodedRange;
+      const provenance = prepareDocumentValuePaste(target, range, text, lexicon);
+      const normal = provenance.normalization;
+      const changed = minimalChangedSourceRange(target.scope.mapping.text, normal.text);
+      const insertedEnd2 = range.from + text.length;
+      const mapped = requireValue(normal.boundaryPositions[insertedEnd2], "ingestion");
+      const caret2 = insideCrLf(normal.text, mapped) ? mapped + 1 : mapped;
+      const outcome = prepareDocumentValueEdit(current6, {
+        context,
+        target,
+        range: { from: changed.from, to: changed.beforeTo },
+        text: normal.text.slice(changed.from, changed.afterTo),
+        publication: { purpose: "paste", normalization: provenance },
+        selection: {
+          ranges: [{ kind: "decoded", anchor: caret2, head: caret2 }],
+          mainIndex: 0
+        }
+      });
+      if (outcome.status === "rejected") throw new Error("decoded-ingestion-command-refused");
+      transactions.push(...outcome.edit.transactions);
+      return Object.freeze({
+        startState: state,
+        transactions: Object.freeze(transactions),
+        edit: outcome.edit
+      });
+    }
+  }
+  const original = readExactSource(current6), proposed = original.slice(0, from) + text + original.slice(to);
+  const insertedEnd = from + text.length, caret = insideCrLf(proposed, insertedEnd) ? insertedEnd + 1 : insertedEnd;
+  const encoded = encodeSource(proposed);
+  const selection = {
+    anchor: sourceToDocument(encoded.logical, encoded.endings, caret)
+  };
+  const source = minimalSourceReplacement(current6, proposed);
+  if (source) delete source.userEvent;
+  transactions.push(current6.update({ ...source, selection, userEvent: "input.paste" }));
+  return Object.freeze({
+    startState: state,
+    transactions: Object.freeze(transactions),
+    edit: null
+  });
+}
+
+// frontend/sugarprompt/editor/src/completion-splice.ts
+function prepareCompletionScope(state) {
+  const semantic = state.field(semanticStructures).native;
+  if (!semantic || state.readOnly || !state.selection.main.empty) return null;
+  const context = Object.freeze({
+    values: semantic.nativeValues,
+    semantics: semantic.documentSemantics,
+    enabled: true,
+    composing: false
+  }), caret = state.selection.main.head, admitted = nativeDocumentValueAt(state, context, {
+    from: caret,
+    to: caret
+  });
+  return admitted.status === "ready" ? Object.freeze({ context, target: admitted.target }) : null;
+}
+function completionPosition(scope, decoded) {
+  return requireValue(scope.target.entry.semanticMapping, "completion-splice").decodedToLogical[decoded] ?? null;
+}
+function prepareScopedCompletionEdit(state, scope, range, text, normalization = null) {
+  const provenance = normalization ? prepareDocumentValuePaste(scope.target, range, text, normalization.lexicon) : null;
+  const normal = provenance?.normalization;
+  const changed = normal ? minimalChangedSourceRange(scope.target.scope.mapping.text, normal.text) : null;
+  const caret = normal ? requireValue(normal.boundaryPositions[range.from + text.length], "completion-splice") : range.from + text.length;
+  const outcome = prepareDocumentValueEdit(state, {
+    context: scope.context,
+    target: scope.target,
+    range: changed ? { from: changed.from, to: changed.beforeTo } : range,
+    text: changed ? requireValue(normal, "completion-splice").text.slice(changed.from, changed.afterTo) : text,
+    selection: {
+      ranges: [
+        {
+          kind: "decoded",
+          anchor: caret,
+          head: caret
+        }
+      ],
+      mainIndex: 0
+    },
+    publication: {
+      purpose: "completion",
+      ...provenance ? { normalization: provenance } : {}
+    }
+  });
+  return outcome.status === "rejected" ? null : outcome.edit;
+}
+
+// frontend/sugarprompt/editor/src/lora-completion-options.ts
+function loraCompletionOptions(state, scope, query, caret, catalog) {
+  const source = scope.target.scope.mapping.text, rows = catalog.search(query.queryText), from = completionPosition(scope, query.replacementRange.from), contentFrom = completionPosition(scope, query.nameRange.from), to = completionPosition(scope, query.nameFieldRange.to);
+  if (!rows.length || from === null || contentFrom === null || to === null) return null;
+  const options = [];
+  for (const row of rows) {
+    const replacement = loraReplacement(source, query, row.scheduleName);
+    options.push(
+      Object.freeze({
+        label: row.display,
+        detail: row.scheduleName,
+        kind: "lora",
+        item: row.item,
+        freshness: state.field(editorFreshness),
+        caret,
+        // The rest of a name is previewed only where typing would continue it: at the name's end.
+        ghost: caret === to ? loraCompletionSuffix(query.queryText, row.display, row.scheduleName) : "",
+        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
+      })
+    );
+  }
+  return options.length ? Object.freeze({
+    surface: "models",
+    from,
+    to: caret,
+    query: Object.freeze({
+      scope: scope.target.scope,
+      kind: "lora",
+      from,
+      contentFrom,
+      to
+    }),
+    options: Object.freeze(options)
+  }) : null;
+}
+
+// frontend/sugarprompt/editor/src/model-completion-popup.ts
+var modelCompletionPopupHost = Facet.define({ combine: (values) => values.at(-1) ?? null });
+function validateModelCompletionPopupHost(value) {
+  if (value == null) return;
+  if (typeof captureRecord(value, ["mount"]).mount !== "function")
+    throw new TypeError("invalid-model-completion-popup-host");
+}
+function captureModelCompletionPopupHost(value) {
+  if (value === null) return null;
+  const mount = captureRecord(value, ["mount"]).mount;
+  if (typeof mount !== "function") throw new TypeError("invalid-model-completion-popup-host");
+  return Object.freeze({
+    mount: (events) => Reflect.apply(mount, value, [events])
+  });
+}
+
+// frontend/sugarprompt/editor/src/lora-presentation.ts
+var installLoraPresentation = StateEffect.define();
+var unavailable = Object.freeze({
+  status: "unavailable",
+  resources: Object.freeze([])
+});
+function prepareLoraPresentation(state, snapshot) {
+  const pages = /* @__PURE__ */ new Map();
+  for (const resource of snapshot.resources) {
+    const page = prepareLoraPage(resource);
+    if (page) pages.set(resource.name, page);
+  }
+  return {
+    sourceIdentity: state.field(editorFreshness).source,
+    snapshot,
+    byName: new Map(snapshot.resources.map((value) => [value.name, value])),
+    pages
+  };
+}
+var loraPresentation = StateField.define({
+  /** No parser, host request or resource acquisition occurs during state creation. */
+  create(state) {
+    return prepareLoraPresentation(state, unavailable);
+  },
+  /** Selection and unrelated transactions reuse the actual index; only source-current publications replace it. */
+  update(prepared4, transaction) {
+    const identity = transaction.state.field(editorFreshness).source;
+    if (prepared4.sourceIdentity !== identity && prepared4.snapshot.resources.length === 0 && prepared4.snapshot.status !== "ready")
+      prepared4 = { ...prepared4, sourceIdentity: identity };
+    for (const effect of transaction.effects)
+      if (effect.is(installLoraPresentation) && effect.value.sourceIdentity === transaction.state.field(editorFreshness).source)
+        prepared4 = effect.value;
+    return prepared4;
+  }
+});
+function projectedLora(state, name2) {
+  const prepared4 = state.field(loraPresentation);
+  const known = prepared4.byName.get(name2);
+  const record2 = prepared4.sourceIdentity === state.field(editorFreshness).source || known && isCatalogStableLoraResource(known) ? known : void 0;
+  return record2 ?? {
+    name: name2,
+    resolution: prepared4.snapshot.status === "unavailable" || prepared4.snapshot.status === "failed" || prepared4.snapshot.status === "disposed" ? "unavailable" : "pending-authority"
+  };
+}
+
+// frontend/sugarprompt/editor/src/lora-schedule.ts
+function captureLoraSchedulingHost(host) {
+  if (!host || typeof host !== "object" || Array.isArray(host) || Object.keys(host).sort().join() !== "catalogRevision,context")
+    throw new TypeError("Invalid scheduling host");
+  if (host.context !== null) assertPreparedLoraSchedulingContext(host.context);
+  if (host.catalogRevision !== null && (typeof host.catalogRevision !== "string" || !host.catalogRevision.trim() || host.catalogRevision.length > 256))
+    throw new TypeError("Invalid scheduling catalog revision");
+  return Object.freeze({
+    context: host.context,
+    catalogRevision: host.catalogRevision
+  });
+}
+var loraSchedulingHost = Facet.define({
+  /** An absent host remains explicitly unavailable. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple LoRA scheduling hosts");
+    return values[0] ?? Object.freeze({ context: null, catalogRevision: null });
+  }
+});
+var installLoraSchedule = StateEffect.define();
+function current2(state, value) {
+  return featureEnabled(state.facet(featureProfile), "lora_trigger_words") && value.freshness === state.field(editorFreshness) && value.host === state.facet(loraSchedulingHost) && value.resources === state.field(loraPresentation);
+}
+var nativeLoraSchedule = StateField.define({
+  /** Baselines await finite off-input preparation. */
+  create() {
+    return null;
+  },
+  /** Accept only publications that still match every native dependency. */
+  update(value, transaction) {
+    if (value && !current2(transaction.state, value)) value = null;
+    for (const effect of transaction.effects)
+      if (effect.is(installLoraSchedule) && current2(transaction.state, effect.value))
+        value = effect.value;
+    return value;
+  }
+});
+
+// frontend/sugarprompt/editor/src/wildcard-catalog.ts
+var wildcardCatalog = Facet.define({
+  /** Select the single explicit mount/reconfiguration authority. */
+  combine(values) {
+    return values[0] ?? null;
+  }
+});
+
+// frontend/sugarprompt/editor/src/wildcard-completion-options.ts
+function wildcardCompletionOptions(state, scope, query, caret, catalog) {
+  if (query.prefix.length > 4096) return null;
+  const result2 = catalog.search(query.prefix);
+  if (result2.status !== "ready") return null;
+  const source = scope.target.scope.mapping.text, from = completionPosition(scope, query.replacementRange.from), contentFrom = completionPosition(scope, query.contentRange.from), to = completionPosition(scope, query.contentFieldRange.to);
+  if (from === null || contentFrom === null || to === null) return null;
+  const options = [];
+  for (const row of result2.suggestions) {
+    const style = row.sourceLabel === "TXT wildcard" ? "simple" : "csv";
+    if (!isWildcardCompletionBody(row.tag, style)) continue;
+    const replacement = wildcardReplacement(source, query, row.tag, style);
+    options.push(
+      Object.freeze({
+        kind: "wildcard",
+        label: row.tag,
+        detail: row.sourceLabel,
+        freshness: state.field(editorFreshness),
+        caret,
+        ghost: wildcardGhostText(source, query, row.tag),
+        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
+      })
+    );
+  }
+  return options.length ? Object.freeze({
+    surface: "words",
+    from,
+    to: caret,
+    query: Object.freeze({
+      scope: scope.target.scope,
+      kind: "wildcard",
+      from,
+      contentFrom,
+      to
+    }),
+    options: Object.freeze(options)
+  }) : null;
+}
+
+// frontend/sugarprompt/editor/src/scene-completion-options.ts
+function sceneCompletionOptions(state, scope, query, caret, catalog) {
+  if (scope.context.values.scopes.values.kind !== "prompt" || !scope.target.scope.sceneQueries)
+    return null;
+  const source = scope.target.scope.mapping.text, titles = catalog.search(query.prefix), from = completionPosition(scope, query.replacementRange.from);
+  if (!titles.length || from === null) return null;
+  const options = [];
+  for (const title of titles) {
+    const replacement = sceneReplacement(source, query, title);
+    options.push(
+      Object.freeze({
+        kind: "scene",
+        label: title,
+        detail: "Scene",
+        freshness: state.field(editorFreshness),
+        caret,
+        ghost: completionSuffix(title, query.prefix),
+        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
+      })
+    );
+  }
+  return options.length ? Object.freeze({
+    surface: "words",
+    from,
+    to: caret,
+    query: Object.freeze({
+      scope: scope.target.scope,
+      kind: "scene",
+      from,
+      contentFrom: from,
+      to: caret
+    }),
+    options: Object.freeze(options)
+  }) : null;
+}
+
+// frontend/sugarprompt/editor/src/completion-options.ts
+function prepareCompletionOptions(state) {
+  const scope = prepareCompletionScope(state);
+  if (!scope) return null;
+  const caret = state.selection.main.head, source = scope.target.scope.mapping.text, decodedCaret = scope.target.decodedRange.from, routed = resolveCompletionQuery(
+    scope.target.scope,
+    state.facet(featureProfile),
+    decodedCaret,
+    false
+  );
+  if (!routed) return null;
+  if (routed.kind === "lora") {
+    const catalog2 = state.facet(loraCompletionCatalog);
+    return catalog2 && state.facet(modelCompletionPopupHost) ? loraCompletionOptions(state, scope, routed.query, caret, catalog2) : null;
+  }
+  if (routed.kind === "wildcard") {
+    const catalog2 = state.facet(wildcardCatalog);
+    return catalog2 ? wildcardCompletionOptions(state, scope, routed.query, caret, catalog2) : null;
+  }
+  if (routed.kind === "scene") {
+    const catalog2 = state.facet(sceneTitleCatalog);
+    return catalog2 ? sceneCompletionOptions(state, scope, routed.query, caret, catalog2) : null;
+  }
+  const catalog = state.facet(tagCompletionCatalog), exactCaret = requireValue(
+    scope.target.scope.mapping.decodedToSource[decodedCaret],
+    "completion-options"
+  ), schedule = state.field(nativeLoraSchedule, false)?.scopes.at(exactCaret)?.snapshot, triggers = schedule?.status === "ready" && featureEnabled(state.facet(featureProfile), "lora_trigger_words") ? schedule.triggers : null;
+  if (!catalog && !triggers) return null;
+  const result2 = findPromptTextCompletions(catalog, triggers, source, routed.query), from = completionPosition(scope, result2.query.replacementRange.from), to = completionPosition(scope, result2.query.activeTagEnd);
+  if (!result2.matches.length || from === null || to === null) return null;
+  const options = [];
+  for (const row of result2.matches) {
+    const word = row.kind === "tag" ? row.value.tag : row.value.word;
+    const prepareEdit = (current6, activation) => {
+      const prepared4 = prepareTagReplacement(source, result2.query, word, activation === "keyboard");
+      const replacement = prepared4.right && prepared4.right.match.consumesVisiblePrefix(result2.query.prefix) ? prepared4.right.replacement : prepared4.retainRight;
+      return prepareScopedCompletionEdit(
+        current6,
+        requireValue(scope, "completion-options"),
+        replacement.range,
+        replacement.text,
+        { lexicon: catalog?.lexicon }
+      );
+    };
+    options.push(
+      Object.freeze({
+        ...row.kind === "tag" ? { kind: "tag" } : { kind: "trigger", backendValue: row.value.backendValue },
+        label: word,
+        detail: row.kind === "trigger" ? row.value.display : row.value.sourceLabel ?? (row.value.popularity === null ? "" : row.value.popularity.toLocaleString("en-US")),
+        freshness: state.field(editorFreshness),
+        caret,
+        ghost: tagGhostText(source, result2.query, word),
+        prepareEdit
+      })
+    );
+  }
+  return options.length ? Object.freeze({
+    surface: "words",
+    from,
+    to: caret,
+    query: Object.freeze({
+      scope: scope.target.scope,
+      kind: "tag",
+      from,
+      contentFrom: from,
+      to
+    }),
+    options: Object.freeze(options)
+  }) : null;
+}
+
+// frontend/sugarprompt/editor/src/focus-handoff.ts
+var nativeFocusHandoff = Facet.define({
+  combine: (values) => {
+    if (values.length > 1) throw new Error("Multiple native focus owners");
+    return values[0] ?? null;
+  }
+});
+function captureFocusHandoff(view, purpose = "panel") {
+  return view.state.facet(nativeFocusHandoff)?.capture(purpose) ?? {
+    restore: () => Promise.resolve(false),
+    cancel: () => void 0
+  };
+}
+function currentFocusHandoff(view, handoff) {
+  return view.state.facet(nativeFocusHandoff)?.current(handoff) ?? true;
+}
+function refocusCapturedHandoff(view, handoff) {
+  return view.state.facet(nativeFocusHandoff)?.refocus(handoff) ?? Promise.resolve(false);
+}
+
+// frontend/sugarprompt/editor/src/prompt-completion-acceptance.ts
+function completionOptionTransaction(state, result2, index, activation) {
+  const session = state.field(completionSession), option = Number.isSafeInteger(index) ? result2.options[index] : void 0;
+  if (!session || session.result !== result2 || session.phase !== "ready" || !option || session.freshness !== state.field(editorFreshness) || session.caret !== state.selection.main.head)
+    return null;
+  return completionAcceptanceTransaction(state, option, activation);
+}
+function acceptCompletionOption(view, result2, index, activation) {
+  if (!view.hasFocus || view.compositionStarted || view.composing) return false;
+  const transaction = completionOptionTransaction(view.state, result2, index, activation);
+  if (!transaction) return false;
+  const handoff = captureFocusHandoff(view);
+  if (view.state !== transaction.startState || !currentFocusHandoff(view, handoff) || !view.hasFocus || view.compositionStarted || view.composing) {
+    handoff.cancel();
+    return false;
+  }
+  view.dispatch(transaction);
+  void handoff.restore();
+  return true;
+}
+function completionAcceptanceTransaction(state, prepared4, activation) {
+  if (state.readOnly || state.field(editorFreshness) !== prepared4.freshness || !state.selection.main.empty || state.selection.main.head !== prepared4.caret)
+    return null;
+  const semantic = state.field(semanticStructures, false)?.native;
+  if (!semantic) return null;
+  const edit = prepared4.prepareEdit(state, activation);
+  const transaction = edit?.transactions[0];
+  if (!edit || edit.transactions.length !== 1 || transaction?.startState !== state) return null;
+  return currentDocumentValueEdit(
+    state,
+    {
+      values: semantic.nativeValues,
+      semantics: semantic.documentSemantics,
+      enabled: true,
+      composing: false
+    },
+    edit
+  ) === null ? transaction : null;
+}
+
+// frontend/sugarprompt/editor/src/completion-ghost.ts
+var CompletionGhost = class extends WidgetType {
+  text;
+  /** Capture immutable prepared display text for one selected option. */
+  constructor(text) {
+    super();
+    this.text = text;
+  }
+  /** Reuse the actual DOM widget while the selected completion produces the same suffix. */
+  eq(other) {
+    return this.text === other.text;
+  }
+  /** Safe text content preserves literal host metadata without HTML parsing. */
+  toDOM() {
+    const span = document.createElement("span");
+    span.className = "cm-tag-ghost";
+    span.setAttribute("aria-hidden", "true");
+    span.append(document.createTextNode(this.text));
+    return span;
+  }
+  /**
+   * Retext the mounted ghost in place: inserting or removing elements makes the page's
+   * document-wide :has() rules restyle the whole document in Chromium.
+   */
+  updateDOM(dom) {
+    const text = dom.firstChild;
+    if (!(text instanceof Text) || dom.childNodes.length !== 1) return false;
+    text.data = this.text;
+    return true;
+  }
+  /** Pointer events remain on native editable text. */
+  ignoreEvent() {
+    return true;
+  }
+};
+var GhostProjection = class {
+  decorations = Decoration.none;
+  view;
+  shown = false;
+  /** Initialize from already prepared native completion metadata. */
+  constructor(view) {
+    this.view = view;
+    this.refresh();
+  }
+  /** Source/context/selection/permission changes recompute a bounded projection from one selected row. */
+  update(_update) {
+    this.refresh();
+  }
+  /** Composition/focus observations suppress ghost rendering without inspecting or preparing source. */
+  refresh() {
+    const state = this.view.state, prepared4 = selectedCompletion(state), caret = state.selection.main.head;
+    const visible = state.selection.main.empty && !state.readOnly && this.view.hasFocus && !this.view.compositionStarted && !this.view.composing && featureEnabled(state.facet(featureProfile), "autocomplete_ghost_text");
+    const text = visible && prepared4?.ghost && prepared4.freshness === state.field(editorFreshness) && prepared4.caret === caret ? prepared4.ghost : (
+      // Typing inside the query keeps the shown ghost mounted but empty until refreshed rows arrive.
+      visible && this.shown && state.field(completionSession)?.phase === "refreshing" ? "" : null
+    );
+    this.shown = text !== null;
+    this.decorations = text === null ? Decoration.none : Decoration.set([
+      Decoration.widget({ widget: new CompletionGhost(text), side: 1 }).range(caret)
+    ]);
+  }
+};
+var completionGhostProjection = [
+  ViewPlugin.fromClass(GhostProjection, {
+    decorations: (value) => value.decorations
+  }),
+  EditorView.baseTheme({
+    ".cm-tag-ghost": {
+      color: "#758098",
+      opacity: "0.7",
+      pointerEvents: "none",
+      userSelect: "none"
+    },
+    ".cm-tooltip-autocomplete": { maxWidth: "min(32rem, 95vw)" }
+  })
+];
+
+// frontend/sugarprompt/editor/src/completion-option-dom.ts
+function createCompletionOption(option, id, index, count) {
+  const dom = document.createElement("div");
+  dom.id = `${id}-${index}`;
+  dom.dataset.index = String(index);
+  dom.setAttribute("role", "option");
+  dom.setAttribute("aria-posinset", String(index + 1));
+  dom.setAttribute("aria-setsize", String(count));
+  dom.setAttribute("aria-label", option.label + (option.detail ? `, ${option.detail}` : ""));
+  const label2 = document.createElement("span"), detail = document.createElement("span");
+  label2.className = "cm-completionLabel";
+  label2.textContent = option.label;
+  detail.className = "cm-completionDetail";
+  detail.textContent = option.detail;
+  dom.className = "sp-completion-row";
+  dom.append(label2, detail);
+  return { dom, label: label2, detail, option };
+}
+function relabelCompletionRow(node, option, id, index, count) {
+  node.dom.id = `${id}-${index}`;
+  node.dom.setAttribute("aria-setsize", String(count));
+  node.dom.setAttribute("aria-label", option.label + (option.detail ? `, ${option.detail}` : ""));
+  writeText(node.label, option.label);
+  writeText(node.detail, option.detail);
+  node.option = option;
+}
+function writeText(element, text) {
+  const only = element.firstChild;
+  if (only?.nodeType === Node.TEXT_NODE && only === element.lastChild) only.nodeValue = text;
+  else element.textContent = text;
+}
+
+// frontend/sugarprompt/editor/src/completion-theme.ts
+var completionTheme = EditorView.baseTheme({
+  ".cm-tooltip.cm-tooltip-autocomplete": {
+    overflow: "hidden",
+    boxSizing: "border-box",
+    border: "0",
+    padding: "0 1px",
+    boxShadow: "inset 0 0 0 1px light-dark(#00000011, #0000002d)",
+    borderRadius: "8px",
+    backgroundColor: "light-dark(#f8f8f8, #282828)",
+    color: "light-dark(black, white)"
+  },
+  ".sp-completion-viewport": {
+    overflowY: "auto",
+    overflowX: "hidden",
+    height: "100%",
+    maxHeight: "10em",
+    minWidth: "min(258px, calc(100vw - 10px))",
+    fontFamily: "inherit",
+    scrollbarWidth: "none"
+  },
+  ".sp-completion-scrollbar": {
+    display: "block",
+    position: "sticky",
+    top: "0",
+    height: "0",
+    width: "100%",
+    margin: "0",
+    padding: "0",
+    border: "0",
+    pointerEvents: "none",
+    zIndex: "3"
+  },
+  ".sp-completion-scroll-thumb": {
+    position: "absolute",
+    right: "1px",
+    width: "12px",
+    minHeight: "0",
+    pointerEvents: "auto",
+    touchAction: "none",
+    cursor: "default"
+  },
+  ".sp-completion-scroll-thumb::before": {
+    content: '""',
+    position: "absolute",
+    right: "3px",
+    top: "0",
+    width: "3px",
+    height: "100%",
+    borderRadius: "3px",
+    backgroundColor: "light-dark(#00000072, #ffffff8b)",
+    transition: "width 150ms ease 200ms",
+    pointerEvents: "none"
+  },
+  ".sp-completion-scroll-thumb:hover::before": { width: "6px" },
+  ".sp-completion-content": { position: "relative" },
+  ".cm-tooltip-autocomplete .sp-completion-viewport": {
+    maxHeight: "min(338px, var(--sp-completion-inner-height, 338px))"
+  },
+  ".cm-tooltip-autocomplete .sp-completion-content": {
+    paddingTop: "3px",
+    paddingBottom: "5px",
+    boxSizing: "border-box"
+  },
+  ".sp-completion-row": {
+    position: "relative",
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) auto",
+    alignItems: "center",
+    columnGap: "8px",
+    height: "33px",
+    boxSizing: "border-box",
+    padding: "0 16px",
+    fontSize: "14px",
+    whiteSpace: "nowrap",
+    cursor: "pointer"
+  },
+  ".sp-completion-row .cm-completionDetail": {
+    maxWidth: "160px",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    textAlign: "right",
+    position: "relative",
+    zIndex: "1",
+    color: "inherit",
+    fontSize: "12px"
+  },
+  ".sp-completion-row::before": {
+    content: '""',
+    position: "absolute",
+    inset: "4px 6px 0",
+    borderRadius: "5px",
+    pointerEvents: "none"
+  },
+  ".sp-completion-row[aria-selected=true]::before": {
+    backgroundColor: "light-dark(#00000012, #ffffff14)"
+  },
+  ".sp-completion-row:not([aria-selected=true]):hover::before": {
+    backgroundColor: "light-dark(#00000017, #ffffff14)"
+  },
+  ".sp-completion-row .cm-completionLabel": {
+    position: "relative",
+    zIndex: "1",
+    overflow: "hidden",
+    textOverflow: "ellipsis"
+  },
+  // The host's picker gallery brings its whole surface: the wrapper adds no panel chrome and only
+  // bounds the surface to the space the caret line leaves.
+  ".cm-tooltip.sp-model-completions": {
+    display: "flex",
+    flexDirection: "column",
+    boxSizing: "border-box",
+    maxWidth: "calc(100vw - 8px)",
+    maxHeight: "var(--sp-completion-outer-height, none)",
+    padding: "0",
+    border: "0",
+    borderRadius: "0",
+    background: "none",
+    boxShadow: "none"
+  },
+  ".sp-model-completions > *": { minHeight: "0", maxHeight: "100%" }
+});
+
+// frontend/sugarprompt/editor/src/completion-scrollbar.ts
+function completionThumb(height, extent, top2) {
+  if (![height, extent, top2].every(Number.isFinite) || height <= 0 || extent <= height) return null;
+  const track = Math.max(0, height - 30);
+  const length = Math.min(track, Math.max(30, Math.floor(track * height / extent)));
+  const travel = track - length;
+  if (travel <= 0) return null;
+  return {
+    length,
+    travel,
+    top: 15 + Math.floor(Math.max(0, Math.min(extent - height, top2)) / (extent - height) * travel)
+  };
+}
+var CompletionScrollbar = class {
+  dom;
+  thumb;
+  viewport;
+  measure;
+  result = null;
+  presentation = null;
+  generation = 0;
+  drag = null;
+  geometry = null;
+  disposed = false;
+  /** Acquire only an inert zero-height carrier and one owned pointer target inside the native scroll ancestry. */
+  constructor(viewport, measure) {
+    this.viewport = viewport;
+    this.measure = measure;
+    this.dom = viewport.ownerDocument.createElement("div");
+    this.thumb = viewport.ownerDocument.createElement("div");
+    try {
+      this.dom.className = "sp-completion-scrollbar";
+      this.dom.setAttribute("aria-hidden", "true");
+      this.thumb.className = "sp-completion-scroll-thumb";
+      this.thumb.hidden = true;
+      this.dom.append(this.thumb);
+      this.thumb.addEventListener("pointerdown", this.started);
+      this.thumb.addEventListener("pointermove", this.moved);
+      this.thumb.addEventListener("pointerup", this.ended);
+      this.thumb.addEventListener("pointercancel", this.ended);
+      this.thumb.addEventListener("lostpointercapture", this.ended);
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+  /** Candidate replacement retires the captured pointer before a new publication can consume its geometry. */
+  session(result2, presentation2) {
+    if (this.disposed) return;
+    if (this.result === result2 && this.presentation === presentation2) return;
+    this.result = result2;
+    this.presentation = presentation2;
+    this.invalidate();
+  }
+  /** Actual resize/placement invalidates geometry; ordinary native scroll does not retire its own drag. */
+  invalidate() {
+    if (this.disposed) return;
+    this.generation++;
+    this.geometry = null;
+    this.cancel();
+  }
+  /** Capture actual dimensions only inside the existing Tooltip CodeMirror READ phase. */
+  read() {
+    const result2 = this.result, presentation2 = this.presentation, generation = this.generation;
+    if (this.disposed || !result2 || !presentation2) return null;
+    const height = this.viewport.clientHeight, extent = this.viewport.scrollHeight, top2 = this.viewport.scrollTop, rect = this.viewport.getBoundingClientRect(), physical = rect.height;
+    if (this.disposed || this.result !== result2 || this.presentation !== presentation2 || this.generation !== generation)
+      return null;
+    if (![height, extent, top2, physical].every(Number.isFinite) || height <= 0 || extent < height || physical <= 0)
+      return null;
+    if (![rect.left, rect.top, rect.width].every(Number.isFinite) || rect.width <= 0) return null;
+    return {
+      result: result2,
+      presentation: presentation2,
+      generation,
+      height,
+      extent,
+      top: top2,
+      scale: physical / height,
+      left: rect.left,
+      physicalTop: rect.top,
+      width: rect.width
+    };
+  }
+  /** Project one current native measurement; a released pre-baseline pointer cannot be revived here. */
+  project(geometry) {
+    if (!geometry || !this.current(geometry)) return;
+    const previous = this.geometry;
+    if (previous && (previous.left !== geometry.left || previous.physicalTop !== geometry.physicalTop || previous.width !== geometry.width || previous.height !== geometry.height || previous.scale !== geometry.scale || previous.extent !== geometry.extent))
+      this.cancel();
+    if (!this.current(geometry)) return;
+    this.geometry = geometry;
+    const thumb = completionThumb(geometry.height, geometry.extent, geometry.top);
+    this.thumb.hidden = !thumb;
+    if (!this.current(geometry)) return;
+    if (!thumb) {
+      this.cancel();
+      return;
+    }
+    this.thumb.style.height = `${thumb.length}px`;
+    if (!this.current(geometry)) return;
+    this.thumb.style.top = `${thumb.top}px`;
+    if (!this.current(geometry)) return;
+    const drag = this.drag;
+    if (drag && !drag.baseline && drag.result === geometry.result && drag.presentation === geometry.presentation) {
+      drag.baseline = geometry;
+      if (drag.y !== drag.startY) this.scroll(drag);
+    }
+  }
+  /** Release every owned listener, pointer and carrier independently after retiring publication authority. */
+  destroy() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.generation++;
+    this.result = null;
+    this.presentation = null;
+    this.geometry = null;
+    const causes = [];
+    for (const release2 of [
+      () => this.cancel(),
+      () => this.thumb.removeEventListener("pointerdown", this.started),
+      () => this.thumb.removeEventListener("pointermove", this.moved),
+      () => this.thumb.removeEventListener("pointerup", this.ended),
+      () => this.thumb.removeEventListener("pointercancel", this.ended),
+      () => this.thumb.removeEventListener("lostpointercapture", this.ended),
+      () => this.dom.remove()
+    ]) {
+      try {
+        release2();
+      } catch (error) {
+        causes.push(error);
+      }
+    }
+    if (causes.length === 1) throw causes[0];
+    if (causes.length > 1)
+      throw new AggregateError(causes, "Completion scrollbar retirement failed");
+  }
+  /** Pure publication checks precede and follow callback-capable native attachment observations. */
+  current(geometry) {
+    const matches = () => !this.disposed && this.result === geometry.result && this.presentation === geometry.presentation && this.generation === geometry.generation;
+    return matches() && this.viewport.isConnected && this.dom.parentElement === this.viewport && matches();
+  }
+  /** A primary press reserves one exact pointer; fresh native geometry is obtained by the existing measure queue. */
+  started = (event) => {
+    if (this.disposed || event.button !== 0 || this.drag || !this.result || !this.presentation || this.thumb.hidden)
+      return;
+    const drag = {
+      pointer: event.pointerId,
+      result: this.result,
+      presentation: this.presentation,
+      startY: event.clientY,
+      y: event.clientY,
+      baseline: null
+    };
+    this.drag = drag;
+    try {
+      event.preventDefault();
+      if (this.disposed || this.drag !== drag) return;
+      this.thumb.setPointerCapture(event.pointerId);
+      if (this.drag !== drag || this.disposed) {
+        if (!this.ownsPointer(drag.pointer) && this.thumb.hasPointerCapture(drag.pointer))
+          this.thumb.releasePointerCapture(drag.pointer);
+        return;
+      }
+      this.measure();
+    } catch (error) {
+      this.fail(error);
+    }
+  };
+  /** Coalesce input before baseline admission; current admitted deltas only assign the native scrollTop. */
+  moved = (event) => {
+    const drag = this.drag;
+    if (!drag || event.pointerId !== drag.pointer) return;
+    drag.y = event.clientY;
+    try {
+      this.scroll(drag);
+    } catch (error) {
+      this.fail(error);
+    }
+  };
+  /** Pointer completion is latched before release callbacks and before any pending native READ can settle. */
+  ended = (event) => {
+    if (this.drag?.pointer !== event.pointerId) return;
+    try {
+      this.cancel();
+    } catch (error) {
+      this.fail(error);
+    }
+  };
+  /** A retained scale/extent baseline never derives a competing scroll value or observes native layout in input. */
+  scroll(drag) {
+    const baseline = drag.baseline;
+    if (!baseline || this.drag !== drag || !this.current(baseline) || this.drag !== drag) return;
+    const maximum = baseline.extent - baseline.height, thumb = completionThumb(baseline.height, baseline.extent, baseline.top);
+    if (!thumb) return;
+    this.viewport.scrollTop = Math.max(
+      0,
+      Math.min(
+        maximum,
+        baseline.top + (drag.y - drag.startY) / baseline.scale * maximum / thumb.travel
+      )
+    );
+    if (this.drag === drag && this.current(baseline) && this.drag === drag) this.measure();
+  }
+  /** Observe the current pointer after native capture callbacks without reviving a retired record. */
+  ownsPointer(pointer) {
+    return this.drag?.pointer === pointer;
+  }
+  /** Clear the captured record before releasing native capture, preserving reentrant newer pointer ownership. */
+  cancel() {
+    const drag = this.drag;
+    this.drag = null;
+    if (!drag) return;
+    let captured2 = true;
+    const causes = [];
+    try {
+      captured2 = this.thumb.hasPointerCapture(drag.pointer);
+    } catch (error) {
+      causes.push(error);
+    }
+    if (captured2 && !this.ownsPointer(drag.pointer)) {
+      try {
+        this.thumb.releasePointerCapture(drag.pointer);
+      } catch (error) {
+        causes.push(error);
+      }
+    }
+    if (causes.length === 1) throw causes[0];
+    if (causes.length > 1) throw new AggregateError(causes, "Completion pointer retirement failed");
+  }
+  /** Native event/acquisition failures retire this finite adapter and preserve the raw primary before cleanup causes. */
+  fail(primary) {
+    try {
+      this.destroy();
+    } catch (cleanup) {
+      throw new AggregateError([primary, cleanup], "Completion scrollbar failed");
+    }
+    throw primary;
+  }
+};
+
+// frontend/sugarprompt/editor/src/completion-space.ts
+function completionHeight(space, caret, above, scale, border, lineHeight) {
+  const available = (above ? caret.top - space.top : space.bottom - caret.bottom) - 6;
+  if (![available, scale, border, lineHeight].every(Number.isFinite) || scale <= 0 || border < 0 || lineHeight <= 0)
+    return null;
+  const outer = Math.max(0, available / scale);
+  const inner = Math.max(0, outer - border);
+  return { outer, inner, visible: inner >= lineHeight };
+}
+function readCompletionHeight(view, dom, space, caret) {
+  if (!space) return null;
+  const coordinates = view.coordsAtPos(caret);
+  if (!coordinates) return null;
+  const style = requireValue(dom.ownerDocument.defaultView, "completion-space").getComputedStyle(
+    dom
+  );
+  const scale = dom.getBoundingClientRect().height / parseFloat(style.height);
+  return completionHeight(
+    space,
+    coordinates,
+    dom.classList.contains("cm-tooltip-above"),
+    scale,
+    parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth) + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom),
+    view.defaultLineHeight
+  );
+}
+function applyCompletionHeight(dom, height, current6) {
+  const outer = height ? `${height.outer}px` : "", inner = height ? `${height.inner}px` : "", visibility = height?.visible ? "" : "hidden";
+  if (dom.style.getPropertyValue("--sp-completion-outer-height") === outer && dom.style.getPropertyValue("--sp-completion-inner-height") === inner && dom.style.visibility === visibility)
+    return current6() ? "unchanged" : "retired";
+  if (!current6()) return "retired";
+  if (visibility) {
+    dom.style.visibility = visibility;
+    if (!current6()) return "retired";
+  }
+  dom.style.setProperty("--sp-completion-outer-height", outer);
+  if (!current6()) return "retired";
+  dom.style.setProperty("--sp-completion-inner-height", inner);
+  if (!current6()) return "retired";
+  dom.style.visibility = visibility;
+  return current6() ? "changed" : "retired";
+}
+
+// frontend/sugarprompt/editor/src/model-completion-tooltip.ts
+var mounted = /* @__PURE__ */ new WeakMap();
+function modelCompletionNeighbor(view, selected, key3) {
+  return mounted.get(view)?.neighbor(selected, key3) ?? null;
+}
+var ModelCompletionTooltip = class {
+  dom = document.createElement("div");
+  /** Keep the completion gap from the caret line; CodeMirror chooses the side. */
+  offset = { x: 0, y: 6 };
+  /** The surface is bounded through its own height variable rather than native resizing. */
+  resize = false;
+  view;
+  popup;
+  space = null;
+  shown = null;
+  selected = -1;
+  queued = false;
+  disposed = false;
+  /** Mount the host's gallery once for this completion lifetime. */
+  constructor(view) {
+    this.view = view;
+    this.dom.className = "sp-model-completions";
+    const host = view.state.facet(modelCompletionPopupHost);
+    if (!host) throw new Error("Model completions require a host gallery");
+    this.popup = host.mount({ activate: (index) => this.activate(index) });
+    this.dom.append(this.popup.element);
+    this.dom.addEventListener("mousedown", this.pressed);
+    this.dom.addEventListener("focusin", this.focused);
+    mounted.set(view, this.popup);
+    this.project();
+  }
+  /** Bound the surface once it is in the document. */
+  mount() {
+    this.measure();
+  }
+  /** Follow the session's ranked models and current candidate. */
+  update(update) {
+    if (this.disposed) return;
+    const before = update.startState.field(completionSession), after = update.state.field(completionSession);
+    if (before?.result !== after?.result || before?.selected !== after?.selected) {
+      this.project();
+      this.measure();
+    }
+  }
+  /** Retain the native available space; the caret geometry is read in a measurement phase. */
+  positioned(space) {
+    this.space = { ...space };
+    this.measure();
+  }
+  /** Release the gallery with the tooltip. */
+  destroy() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.dom.removeEventListener("mousedown", this.pressed);
+    this.dom.removeEventListener("focusin", this.focused);
+    if (mounted.get(this.view) === this.popup) mounted.delete(this.view);
+    this.popup.dispose();
+  }
+  /** Pressing a candidate never takes the caret out of the prompt. */
+  pressed = (event) => {
+    if (event.button === 0 || event.button === 2) event.preventDefault();
+  };
+  /** Focus that reaches the gallery returns to the prompt, which keeps the one caret. */
+  focused = () => {
+    if (!this.disposed) void captureFocusHandoff(this.view).restore();
+  };
+  /** Hand the session's models to the gallery only when they or the current one changed. */
+  project() {
+    const session = this.view.state.field(completionSession);
+    if (!session || session.result.surface !== "models") return;
+    if (this.shown === session.result && this.selected === session.selected) return;
+    this.shown = session.result;
+    this.selected = session.selected;
+    this.popup.update(
+      session.result.options.map((option) => option.item),
+      session.selected
+    );
+  }
+  /** Accept the pointed candidate now, or as soon as a refreshing session is current again. */
+  activate(index) {
+    if (this.disposed) return;
+    const session = this.view.state.field(completionSession);
+    if (!session || session.result !== this.shown || !session.result.options[index]) return;
+    if (acceptCompletionOption(this.view, session.result, index, "pointer")) return;
+    if (session.phase === "refreshing")
+      this.view.dispatch({
+        effects: requestCompletionAcceptance.of({
+          result: session.result,
+          index,
+          activation: "pointer"
+        }),
+        annotations: Transaction.addToHistory.of(false)
+      });
+  }
+  /** Bound the surface to the space left on the side CodeMirror chose. */
+  measure() {
+    if (this.disposed || this.queued) return;
+    this.queued = true;
+    this.view.requestMeasure({
+      key: this,
+      read: () => {
+        const session = this.view.state.field(completionSession);
+        return session && this.space ? {
+          session,
+          height: readCompletionHeight(this.view, this.dom, this.space, session.caret)
+        } : null;
+      },
+      write: (measured) => {
+        this.queued = false;
+        if (this.disposed || !measured) return;
+        const current6 = () => !this.disposed && this.view.state.field(completionSession) === measured.session;
+        if (applyCompletionHeight(this.dom, measured.height, current6) === "changed") this.measure();
+      }
+    });
+  }
+};
+function createModelCompletionTooltip(view) {
+  return new ModelCompletionTooltip(view);
+}
+
+// frontend/sugarprompt/editor/src/completion-tooltip.ts
+var CompletionTooltip = class {
+  dom = document.createElement("div");
+  /** The adopted panel gap delegates both above/below placement to the supported native tooltip owner. */
+  offset = { x: 0, y: 6 };
+  /** This viewport reserves its own gap; native placement still owns the side and anchor. */
+  resize = false;
+  space = null;
+  viewport = document.createElement("div");
+  content = document.createElement("div");
+  nodes = /* @__PURE__ */ new Map();
+  view;
+  observer;
+  scrollbar;
+  result = null;
+  presentation = null;
+  disposed = false;
+  ensureSelected = true;
+  queued = false;
+  measurementRevision = 0;
+  /** Own tooltip nodes and listeners; never create another input or a competing selection owner. */
+  constructor(view) {
+    this.view = view;
+    this.dom.className = "cm-tooltip-autocomplete";
+    this.viewport.className = "sp-completion-viewport";
+    this.viewport.setAttribute("role", "listbox");
+    this.viewport.setAttribute("aria-label", "Completions");
+    this.viewport.tabIndex = 0;
+    this.content.className = "sp-completion-content";
+    this.scrollbar = new CompletionScrollbar(this.viewport, () => this.measure());
+    let observer = null;
+    try {
+      this.viewport.append(this.scrollbar.dom, this.content);
+      this.dom.append(this.viewport);
+      this.viewport.addEventListener("scroll", this.scrolled);
+      this.viewport.addEventListener("mousedown", this.pressed);
+      this.viewport.addEventListener("focus", this.focused);
+      this.observer = observer = new ResizeObserver(() => {
+        try {
+          this.scrollbar.invalidate();
+          this.measure();
+        } catch (error) {
+          this.fail(error);
+        }
+      });
+      this.project();
+    } catch (error) {
+      this.disposed = true;
+      const causes = [error];
+      for (const release2 of [
+        () => this.scrollbar.destroy(),
+        () => observer?.disconnect(),
+        () => this.viewport.removeEventListener("scroll", this.scrolled),
+        () => this.viewport.removeEventListener("mousedown", this.pressed),
+        () => this.viewport.removeEventListener("focus", this.focused),
+        () => this.dom.remove()
+      ]) {
+        try {
+          release2();
+        } catch (cleanup) {
+          causes.push(cleanup);
+        }
+      }
+      if (causes.length === 1) throw error;
+      throw new AggregateError(causes, "Completion tooltip acquisition failed");
+    }
+  }
+  /** Observe only this finite tooltip's actual local viewport. */
+  mount() {
+    try {
+      this.observer.observe(this.viewport);
+      this.measure();
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+  /** Native candidate/selection state remains authoritative; raster publications only repaint retained visible nodes. */
+  update(update) {
+    if (this.disposed) return;
+    try {
+      const before = update.startState.field(completionSession), after = update.state.field(completionSession);
+      if (before?.result !== after?.result || before?.selected !== after?.selected) {
+        this.ensureSelected = true;
+        if (before?.selected !== after?.selected) this.scrollbar.invalidate();
+        this.project();
+        this.measure();
+      }
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+  /** Retain only native available-space operands; actual caret and box geometry stay in READ. */
+  positioned(space) {
+    this.space = { ...space };
+    this.measure();
+  }
+  /** Teardown prevents queued geometry/media publication and releases every owned observation and node. */
+  destroy() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.measurementRevision++;
+    this.result = null;
+    this.nodes.clear();
+    const causes = [];
+    for (const release2 of [
+      () => this.scrollbar.destroy(),
+      () => this.observer.disconnect(),
+      () => this.viewport.removeEventListener("scroll", this.scrolled),
+      () => this.viewport.removeEventListener("mousedown", this.pressed),
+      () => this.viewport.removeEventListener("focus", this.focused)
+    ]) {
+      try {
+        release2();
+      } catch (error) {
+        causes.push(error);
+      }
+    }
+    if (causes.length === 1) throw causes[0];
+    if (causes.length > 1) throw new AggregateError(causes, "Completion tooltip retirement failed");
+  }
+  /** Independent list scrolling changes only the derived scrollbar. */
+  scrolled = () => {
+    this.measure();
+  };
+  /** Keyboard/assistive entry delegates immediately to the native textbox and its active descendant, preserving one caret owner. */
+  focused = () => {
+    if (!this.disposed) void captureFocusHandoff(this.view).restore();
+  };
+  /** Pointer acceptance uses the actual rendered candidate and native freshness, retaining editable focus. */
+  pressed = (event) => {
+    if (event.button !== 0 || !(event.target instanceof Element)) return;
+    const target = event.target.closest("[role=option]");
+    if (!target || !this.content.contains(target)) return;
+    const node = this.nodes.get(Number(target.dataset.index));
+    const session = this.view.state.field(completionSession);
+    event.preventDefault();
+    if (node?.dom === target && session?.result === this.result) {
+      const index = Number(target.dataset.index);
+      if (acceptCompletionOption(this.view, session.result, index, "pointer")) return;
+      if (session.phase === "refreshing")
+        this.view.dispatch({
+          effects: requestCompletionAcceptance.of({
+            result: session.result,
+            index,
+            activation: "pointer"
+          }),
+          annotations: Transaction.addToHistory.of(false)
+        });
+    }
+  };
+  /** Coalesce native measurement; preparation never walks candidates in the keyboard or paint stack. */
+  measure() {
+    if (this.disposed) return;
+    this.measurementRevision++;
+    if (this.queued) return;
+    this.queued = true;
+    try {
+      this.view.requestMeasure({
+        key: this,
+        read: () => {
+          try {
+            const session = this.view.state.field(completionSession);
+            const selected = session?.selected;
+            const node = selected === void 0 ? void 0 : this.nodes.get(selected)?.dom;
+            return {
+              revision: this.measurementRevision,
+              result: session?.result,
+              presentation: session?.presentation,
+              available: session && this.space ? readCompletionHeight(this.view, this.dom, this.space, session.caret) : void 0,
+              scrollbar: this.scrollbar.read(),
+              width: this.viewport.clientWidth,
+              height: this.viewport.clientHeight,
+              top: this.viewport.scrollTop,
+              optionTop: node?.offsetTop,
+              optionHeight: node?.offsetHeight
+            };
+          } catch (error) {
+            return this.fail(error);
+          }
+        },
+        write: (measurement) => {
+          try {
+            this.queued = false;
+            if (this.disposed) return;
+            const session = this.view.state.field(completionSession);
+            if (!session || session.result !== this.result) return;
+            if (session.result !== measurement.result || session.presentation !== measurement.presentation || this.measurementRevision !== measurement.revision) {
+              this.measure();
+              return;
+            }
+            const current6 = () => !this.disposed && this.measurementRevision === measurement.revision && this.view.state.field(completionSession) === session;
+            if (measurement.available !== void 0) {
+              const height = applyCompletionHeight(this.dom, measurement.available, current6);
+              if (height !== "unchanged") {
+                if (height === "changed") {
+                  this.scrollbar.invalidate();
+                  if (current6()) this.measure();
+                }
+                return;
+              }
+            }
+            let top2 = measurement.top;
+            const optionTop = measurement.optionTop, optionHeight = measurement.optionHeight;
+            if (this.ensureSelected && optionTop !== void 0 && optionHeight !== void 0) {
+              if (optionTop < top2) top2 = optionTop;
+              else if (optionTop + optionHeight > top2 + measurement.height)
+                top2 = optionTop + optionHeight - measurement.height;
+              this.viewport.scrollTop = Math.max(0, top2);
+              if (!current6()) return;
+              top2 = this.viewport.scrollTop;
+              if (!current6()) return;
+              this.ensureSelected = false;
+            }
+            if (!current6()) return;
+            this.scrollbar.project(measurement.scrollbar && { ...measurement.scrollbar, top: top2 });
+          } catch (error) {
+            this.fail(error);
+          }
+        }
+      });
+    } catch (error) {
+      this.fail(error);
+    }
+  }
+  /** Unexpected native callbacks retire all owned resources and preserve the primary raw cause. */
+  fail(primary) {
+    try {
+      this.destroy();
+    } catch (cleanup) {
+      throw new AggregateError([primary, cleanup], "Completion tooltip failed");
+    }
+    throw primary;
+  }
+  /** Relabel the plain rows in place for the session's current word candidates. */
+  project() {
+    if (this.disposed) return;
+    const session = this.view.state.field(completionSession);
+    if (!session || session.result.surface !== "words") return;
+    this.scrollbar.session(session.result, session.presentation);
+    if (this.disposed || this.view.state.field(completionSession) !== session) return;
+    const relabel = this.presentation !== session.presentation;
+    this.presentation = session.presentation;
+    this.result = session.result;
+    this.viewport.id = session.id;
+    const count = session.result.options.length;
+    for (const [index, node] of this.nodes)
+      if (index >= count) {
+        node.dom.remove();
+        this.nodes.delete(index);
+      }
+    for (const [index, option] of session.result.options.entries()) {
+      let node = this.nodes.get(index);
+      if (node && relabel) relabelCompletionRow(node, option, session.id, index, count);
+      if (!node) {
+        node = createCompletionOption(option, session.id, index, count);
+        this.nodes.set(index, node);
+        this.content.append(node.dom);
+      }
+      node.option = option;
+      node.dom.setAttribute("aria-selected", String(index === session.selected));
+    }
+  }
+};
+function createTooltip(view) {
+  return new CompletionTooltip(view);
+}
+var completionTooltips = [
+  // Words and models each have one surface; a session shows the one its result names.
+  showTooltip.compute([completionSession, "selection"], (state) => {
+    const session = state.field(completionSession);
+    return session ? {
+      pos: state.selection.main.head,
+      create: session.result.surface === "models" ? createModelCompletionTooltip : createTooltip
+    } : null;
+  }),
+  EditorView.contentAttributes.compute([completionSession], (state) => {
+    const session = state.field(completionSession);
+    return session ? {
+      "aria-autocomplete": "list",
+      "aria-controls": session.id,
+      "aria-activedescendant": `${session.id}-${session.selected}`,
+      "aria-busy": String(session.phase === "refreshing")
+    } : { "aria-autocomplete": "list" };
+  }),
+  completionTheme
+];
+
+// frontend/sugarprompt/editor/src/prompt-completion.ts
+var CompletionPreparation = class {
+  pending = null;
+  queued = false;
+  disposed = false;
+  view;
+  /** Mount inactive; baseline restoration never invents a user completion request. */
+  constructor(view) {
+    this.view = view;
+  }
+  /** Retire superseded work and refresh focused queries after native input or specialized catalog publication through the existing semantic owner. */
+  update(update) {
+    if (this.pending && (this.pending.freshness !== update.state.field(editorFreshness) || this.pending.caret !== update.state.selection.main.head || !update.state.selection.main.empty))
+      this.pending = null;
+    if (update.focusChanged && !this.view.hasFocus) this.blur();
+    if (update.docChanged && update.transactions.some(
+      (transaction) => (transaction.isUserEvent("input") || transaction.isUserEvent("delete")) && !transaction.isUserEvent("input.exact") && !transaction.isUserEvent("input.complete")
+    ))
+      this.pending = {
+        freshness: update.state.field(editorFreshness),
+        caret: update.state.selection.main.head
+      };
+    if ((update.state.facet(loraCompletionCatalog) !== update.startState.facet(loraCompletionCatalog) || update.state.facet(wildcardCatalog) !== update.startState.facet(wildcardCatalog) || update.state.facet(sceneTitleCatalog) !== update.startState.facet(sceneTitleCatalog)) && this.view.hasFocus && !update.state.readOnly && update.state.selection.main.empty)
+      this.pending = {
+        freshness: update.state.field(editorFreshness),
+        caret: update.state.selection.main.head
+      };
+    if (update.state.field(nativeLoraSchedule) !== update.startState.field(nativeLoraSchedule) && update.state.field(completionSession) && this.view.hasFocus)
+      this.pending = {
+        freshness: update.state.field(editorFreshness),
+        caret: update.state.selection.main.head
+      };
+    this.queue();
+  }
+  /** Keep an open picker current or reopen the model query after an explicit filter action. */
+  refreshModels(requested) {
+    if (!this.view.hasFocus || !requested && this.view.state.field(completionSession)?.result.surface !== "models")
+      return;
+    this.pending = {
+      freshness: this.view.state.field(editorFreshness),
+      caret: this.view.state.selection.main.head,
+      ...requested ? { modelOnly: true } : {}
+    };
+    this.queue();
+  }
+  /** Native blur retires pending intent even when an intervening state update suppresses CM's deferred focus notification; refocus and teardown fence dismissal. */
+  blur() {
+    this.pending = null;
+    queueMicrotask(() => {
+      if (!this.disposed && !this.view.hasFocus) dismissCompletion(this.view);
+    });
+  }
+  /** Destroyed views cannot publish queued options or retain a preparation epoch. */
+  destroy() {
+    this.disposed = true;
+    this.pending = null;
+  }
+  /** Native preedit suppresses both current suggestions and retained preparation. */
+  compositionStart() {
+    this.pending = null;
+    dismissCompletion(this.view);
+  }
+  /** Follow the existing native key/composition settlement before observing cached semantics. */
+  resume() {
+    this.queue();
+  }
+  /** Explicit dismissal/navigation retires preparation even before a tooltip has been published. */
+  cancel() {
+    this.pending = null;
+  }
+  /** Semantic preparation and physical key release converge on one microtask, never parsing during input/paint. */
+  queue() {
+    if (this.disposed || this.queued || !this.pending) return;
+    this.queued = true;
+    this.view.requestMeasure({
+      key: this,
+      /** Native measurement flushes accepted DOM input before any asynchronous session publication. */
+      read: () => !this.disposed,
+      /** Candidate preparation follows native settlement outside measurement and paint. */
+      write: (live) => queueMicrotask(() => {
+        this.queued = false;
+        if (live && !this.disposed) this.prepare();
+      })
+    });
+  }
+  /** Resolve the already prepared source slot and reject reentrant source/context replacement before publication. */
+  prepare() {
+    const pending = this.pending, state = this.view.state;
+    if (!pending) return;
+    if (pending.freshness !== state.field(editorFreshness) || pending.caret !== state.selection.main.head || !state.selection.main.empty || state.readOnly || !this.view.hasFocus) {
+      this.pending = null;
+      return;
+    }
+    if (this.view.compositionStarted || this.view.composing || state.facet(nativeInputSettlement).hasHeldKey(this.view) || !state.field(semanticStructures).native)
+      return;
+    const result2 = prepareCompletionOptions(state);
+    if (pending.modelOnly && result2?.surface !== "models") {
+      this.pending = null;
+      return;
+    }
+    const resourceStatus = state.field(loraPresentation).snapshot.status, host = state.facet(loraSchedulingHost);
+    if (!result2 && featureEnabled(state.facet(featureProfile), "lora_trigger_words") && host.context?.supported && host.context.catalogRevision === host.catalogRevision && (!state.field(nativeLoraSchedule) || resourceStatus === "idle" || resourceStatus === "loading"))
+      return;
+    const previous = state.field(completionSession);
+    const request = previous?.acceptance;
+    if (this.pending !== pending || this.view.state.field(editorFreshness) !== pending.freshness)
+      return;
+    this.pending = null;
+    this.view.dispatch({
+      effects: installCompletion.of(result2),
+      annotations: Transaction.addToHistory.of(false)
+    });
+    const current6 = this.view.state.field(completionSession);
+    const selected = selectedCompletion(this.view.state);
+    if (request && current6 && previous?.id === current6.id && selected && completionIdentity(selected) === request.identity)
+      acceptCompletionOption(this.view, current6.result, current6.selected, request.activation);
+  }
+};
+function dismissCompletion(view) {
+  view.plugin(completionPreparation)?.cancel();
+  if (!view.state.field(completionSession)) return false;
+  view.dispatch({
+    effects: installCompletion.of(null),
+    annotations: Transaction.addToHistory.of(false)
+  });
+  return true;
+}
+function acceptSelected(view) {
+  const session = view.state.field(completionSession);
+  if (!selectedCompletion(view.state) || !session) return false;
+  if (acceptCompletionOption(view, session.result, session.selected, "keyboard")) return true;
+  if (session.phase === "refreshing") {
+    view.dispatch({
+      effects: requestCompletionAcceptance.of({
+        result: session.result,
+        index: session.selected,
+        activation: "keyboard"
+      }),
+      annotations: Transaction.addToHistory.of(false)
+    });
+    return true;
+  }
+  return false;
+}
+function moveWordSelection(view, delta) {
+  const session = view.state.field(completionSession);
+  if (!session || session.result.surface !== "words") return false;
+  const count = session.result.options.length;
+  view.dispatch({
+    effects: selectCompletion.of({
+      result: session.result,
+      index: (session.selected + delta + count) % count
+    }),
+    annotations: Transaction.addToHistory.of(false)
+  });
+  return true;
+}
+function moveModelSelection(view, key3) {
+  const session = view.state.field(completionSession);
+  if (!session || session.result.surface !== "models") return false;
+  const index = modelCompletionNeighbor(view, session.selected, key3);
+  if (index !== null && index !== session.selected && session.result.options[index])
+    view.dispatch({
+      effects: selectCompletion.of({ result: session.result, index }),
+      annotations: Transaction.addToHistory.of(false)
+    });
+  return true;
+}
+function dismissAndNavigate(view) {
+  dismissCompletion(view);
+  return false;
+}
+var completionPreparation = ViewPlugin.fromClass(CompletionPreparation, {
+  eventObservers: {
+    /** Actual content focus loss cannot retain suggestions or a queued acceptance request. */
+    blur() {
+      this.blur();
+    },
+    /** Preedit stays wholly native and excludes semantic acceptance. */
+    compositionstart() {
+      this.compositionStart();
+    },
+    /** Committed input follows CodeMirror's native composition flush. */
+    compositionend() {
+      queueMicrotask(() => queueMicrotask(() => this.resume()));
+    },
+    /** Physical key release lets prepared source queries proceed. */
+    keyup() {
+      this.resume();
+    }
+  }
+});
+function refreshModelCompletions(view, requested) {
+  view.plugin(completionPreparation)?.refreshModels(requested);
+}
+var promptCompletions = [
+  completionSession,
+  completionPreparation,
+  completionTooltips,
+  completionGhostProjection,
+  Prec.highest(
+    keymap.of([
+      {
+        key: "ArrowDown",
+        run: (view) => moveModelSelection(view, "ArrowDown") || moveWordSelection(view, 1) || dismissAndNavigate(view)
+      },
+      {
+        key: "ArrowUp",
+        run: (view) => moveModelSelection(view, "ArrowUp") || moveWordSelection(view, -1) || dismissAndNavigate(view)
+      },
+      {
+        key: "ArrowLeft",
+        run: (view) => moveModelSelection(view, "ArrowLeft") || dismissAndNavigate(view)
+      },
+      {
+        key: "ArrowRight",
+        run: (view) => moveModelSelection(view, "ArrowRight") || dismissAndNavigate(view)
+      },
+      { key: "Tab", run: acceptSelected },
+      { key: "Escape", run: dismissCompletion },
+      ...["Home", "End", "Enter"].map((key3) => ({
+        key: key3,
+        run: dismissAndNavigate
+      }))
+    ])
+  )
+];
+
+// frontend/sugarprompt/services/src/search/capture.ts
+var stale = Object.freeze({ status: "stale" });
+var issuedResults = /* @__PURE__ */ new WeakSet();
+function captureSearchContext(context, current6) {
+  if (!current6()) return stale;
+  if (context === null) return { status: "captured", value: null };
+  if (typeof context !== "object" || Array.isArray(context))
+    throw new TypeError("Invalid search context");
+  const fieldId = context.fieldId;
+  if (!current6()) return stale;
+  const queryId = context.queryId;
+  if (!current6()) return stale;
+  if (typeof fieldId !== "string" || !fieldId || typeof queryId !== "string" || !queryId)
+    throw new TypeError("Invalid search context");
+  return {
+    status: "captured",
+    value: Object.freeze({ fieldId, queryId })
+  };
+}
+function captureSearchRevealAdapter(adapter, current6) {
+  if (!current6()) return stale;
+  if (adapter === null) return { status: "captured", value: null };
+  if (!adapter || typeof adapter !== "object" && typeof adapter !== "function")
+    throw new TypeError("Invalid search reveal adapter");
+  const reveal = adapter.reveal;
+  if (!current6()) return stale;
+  if (typeof reveal !== "function") throw new TypeError("Invalid search reveal adapter");
+  const captured2 = {
+    /** Preserve the host method's actual receiver without rereading its property. */
+    reveal: (intent, signal) => Reflect.apply(reveal, adapter, [intent, signal])
+  };
+  return {
+    status: "captured",
+    value: Object.freeze(captured2)
+  };
+}
+function captureSearchNavigation(intent, current6) {
+  if (!current6()) return stale;
+  if (!intent || typeof intent !== "object" || Array.isArray(intent))
+    throw new TypeError("Invalid search navigation intent");
+  const request = intent.request;
+  if (!current6()) return stale;
+  const resultRevision = intent.resultRevision;
+  if (!current6()) return stale;
+  const matchId = intent.matchId;
+  if (!current6()) return stale;
+  const select = intent.select;
+  if (!current6()) return stale;
+  const scroll = intent.scroll;
+  if (!current6()) return stale;
+  const focus = intent.focus;
+  if (!current6()) return stale;
+  if ([select, scroll, focus].some((value) => typeof value !== "boolean"))
+    throw new TypeError("Invalid search navigation intent");
+  if (typeof matchId !== "string" || !matchId) throw new TypeError("Invalid search match identity");
+  if (!Number.isSafeInteger(resultRevision) || resultRevision < 0)
+    throw new RangeError("Invalid search result revision");
+  return {
+    status: "captured",
+    value: Object.freeze({
+      request,
+      resultRevision,
+      matchId,
+      select,
+      scroll,
+      focus
+    })
+  };
+}
+function captureSearchResults(results, current6) {
+  if (!current6()) return stale;
+  if (!results || typeof results !== "object" || Array.isArray(results))
+    throw new TypeError("Invalid search results");
+  if (issuedResults.has(results)) return { status: "captured", value: results };
+  const request = results.request;
+  if (!current6()) return stale;
+  const resultRevision = results.resultRevision;
+  if (!current6()) return stale;
+  const activeIndex = results.activeIndex;
+  if (!current6()) return stale;
+  const sourceMatches = results.matches;
+  if (!current6()) return stale;
+  if (!Array.isArray(sourceMatches)) throw new TypeError("Invalid search matches");
+  const count = sourceMatches.length;
+  if (!current6()) return stale;
+  if (!Number.isSafeInteger(count) || count < 0) throw new RangeError("Invalid search match count");
+  if (!Number.isSafeInteger(resultRevision) || resultRevision < 0)
+    throw new RangeError("Invalid search result revision");
+  if (activeIndex !== null && (!Number.isSafeInteger(activeIndex) || activeIndex < 0 || activeIndex >= count))
+    throw new RangeError("Invalid active search index");
+  const ids = /* @__PURE__ */ new Set(), matches = [];
+  for (let index = 0; index < count; index++) {
+    const match = sourceMatches[index];
+    if (!current6()) return stale;
+    if (!match || typeof match !== "object" || Array.isArray(match))
+      throw new TypeError("Invalid search match");
+    const matchId = match.matchId;
+    if (!current6()) return stale;
+    const from = match.from;
+    if (!current6()) return stale;
+    const to = match.to;
+    if (!current6()) return stale;
+    if (typeof matchId !== "string" || !matchId || ids.has(matchId))
+      throw new TypeError("Invalid search match identity");
+    if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 0 || from >= to)
+      throw new RangeError("Empty or reversed search range");
+    ids.add(matchId);
+    matches.push(Object.freeze({ matchId, from, to }));
+  }
+  const value = Object.freeze({
+    request,
+    resultRevision,
+    activeIndex,
+    matches: Object.freeze(matches)
+  });
+  issuedResults.add(value);
+  return { status: "captured", value };
+}
+
+// frontend/sugarprompt/services/src/search/session.ts
+var SearchSession = class {
+  request = null;
+  pending = null;
+  disposed = false;
+  generation = 0;
+  refresh;
+  intent;
+  /** Observe one finite component's recomputation and host visibility boundary. */
+  constructor(refresh, intent) {
+    this.refresh = refresh;
+    this.intent = intent;
+  }
+  /** Current request remains immutable until source or query/field identity changes. */
+  current() {
+    return this.request;
+  }
+  /** Only a genuine issued nonnull request can match the current source/query lifetime. */
+  accepts(request) {
+    return !this.disposed && this.request !== null && request === this.request;
+  }
+  /** Detach the captured controller before abort listeners can install newer work. */
+  abortPending() {
+    const pending = this.pending;
+    this.pending = null;
+    pending?.abort();
+  }
+  /** Newer synchronous intent wins at every cancellation and host visibility boundary. */
+  setContext(context, revision) {
+    if (this.disposed) throw new Error("Search session disposed");
+    const generation = ++this.generation;
+    const captured2 = captureSearchContext(
+      context,
+      () => !this.disposed && generation === this.generation
+    );
+    if (captured2.status === "stale") return this.request;
+    this.abortPending();
+    if (this.disposed || generation !== this.generation) return this.request;
+    const previous = this.request;
+    this.request = captured2.value ? Object.freeze({
+      fieldId: captured2.value.fieldId,
+      queryId: captured2.value.queryId,
+      sourceRevision: revision,
+      identity: Symbol()
+    }) : null;
+    const current6 = this.request;
+    if (current6) {
+      if (previous && previous.fieldId !== current6.fieldId)
+        this.intent(Object.freeze({ kind: "clear", fieldId: previous.fieldId }));
+      if (!this.accepts(current6)) return this.request;
+      this.intent(Object.freeze({ kind: "filter", request: current6 }));
+      if (this.accepts(current6))
+        queueMicrotask(() => {
+          if (this.accepts(current6)) this.refresh(current6);
+        });
+    } else if (previous) this.intent(Object.freeze({ kind: "clear", fieldId: previous.fieldId }));
+    return this.request;
+  }
+  /** Source/context retirement creates a fresh ticket; cancellation reentry may supersede that request. */
+  retire(revision) {
+    if (this.request) this.setContext(this.request, revision);
+  }
+  /** Reveal waits on the host layout boundary; detached cancellation settles ignored aborts. */
+  async reveal(request, matchId, adapter) {
+    if (!this.accepts(request)) return "cancelled";
+    const generation = ++this.generation;
+    this.abortPending();
+    if (generation !== this.generation || !this.accepts(request)) return "cancelled";
+    const controller = new AbortController();
+    this.pending = controller;
+    const current6 = () => generation === this.generation && this.accepts(request) && this.pending === controller && !controller.signal.aborted;
+    let abort;
+    const cancelled = new Promise((resolve) => {
+      abort = () => resolve("cancelled");
+      controller.signal.addEventListener("abort", abort, { once: true });
+    });
+    const intent = Object.freeze({ kind: "reveal", request, matchId });
+    try {
+      this.intent(intent);
+      if (!current6()) return "cancelled";
+      const captured2 = captureSearchRevealAdapter(adapter, current6);
+      if (captured2.status === "stale") return "cancelled";
+      const outcome = captured2.value ? await Promise.race([captured2.value.reveal(intent, controller.signal), cancelled]) : "ready";
+      if (!current6()) return "cancelled";
+      if (outcome !== "ready" && outcome !== "unavailable" && outcome !== "cancelled")
+        throw new TypeError("Invalid search reveal outcome");
+      return outcome;
+    } finally {
+      controller.signal.removeEventListener("abort", abort);
+      if (this.pending === controller) this.pending = null;
+    }
+  }
+  /** Cancelling old work preserves any newer controller created by its synchronous abort listener. */
+  cancel() {
+    this.generation++;
+    this.abortPending();
+  }
+  /** Retire admission before invoking external abort listeners so teardown cannot revive work. */
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.request = null;
+    this.generation++;
+    this.abortPending();
+  }
+};
+
+// frontend/sugarprompt/services/src/search/highlights.ts
+var SEARCH_MATCH_HIGHLIGHT = "sc-search-match";
+var SEARCH_CURRENT_HIGHLIGHT = "sc-search-current";
+var SearchHighlightRanges = class {
+  #owned = [];
+  view;
+  /** Bind the window whose highlight registry is shared; one without the API shows nothing. */
+  constructor(view) {
+    this.view = view;
+  }
+  /** Whether this window can show highlights at all. */
+  get supported() {
+    const view = this.view;
+    return !!view?.Highlight && !!view.CSS?.highlights;
+  }
+  /** Replace this contributor's ranges, leaving every other contributor's in place. */
+  replace(matches, current6) {
+    this.clear();
+    const view = this.view;
+    const registry = view?.CSS?.highlights;
+    const Highlight = view?.Highlight;
+    if (!registry || !Highlight) return;
+    for (const [name2, ranges] of [
+      [SEARCH_MATCH_HIGHLIGHT, matches],
+      [SEARCH_CURRENT_HIGHLIGHT, current6]
+    ]) {
+      if (ranges.length === 0) continue;
+      let highlight = registry.get(name2);
+      if (!highlight) {
+        highlight = new Highlight();
+        registry.set(name2, highlight);
+      }
+      for (const range of ranges) {
+        highlight.add(range);
+        this.#owned.push({ name: name2, range });
+      }
+    }
+  }
+  /** Remove this contributor's ranges; a highlight left empty leaves the registry. */
+  clear() {
+    const registry = this.view?.CSS?.highlights;
+    for (const { name: name2, range } of this.#owned) {
+      const highlight = registry?.get(name2);
+      highlight?.delete(range);
+      if (highlight?.size === 0) registry?.delete(name2);
+    }
+    this.#owned = [];
+  }
+};
+
+// frontend/sugarprompt/editor/src/projection-contracts.ts
+function emptyProjection(sourceIdentity, emphasisEnabled, loraEnabled, wildcardEnabled, loraPresentation2, loraMedia2, wildcardCatalog2, sceneErrors2, documentKind2) {
+  return {
+    documentKind: documentKind2,
+    sourceIdentity,
+    emphasisEnabled,
+    loraEnabled,
+    wildcardEnabled,
+    hasLoras: false,
+    sceneSyntax: Decoration.none,
+    sceneBands: Object.freeze([]),
+    loraPresentation: loraPresentation2,
+    loraMedia: loraMedia2,
+    wildcardCatalog: wildcardCatalog2,
+    sceneErrors: sceneErrors2,
+    wildcardDiagnostics: RangeSet.empty,
+    mutedWildcard: null,
+    all: Decoration.none,
+    regionHovers: Object.freeze({}),
+    regionPalette: null,
+    allAtomic: Decoration.none,
+    tokens: RangeSet.empty,
+    expanded: [],
+    decorations: Decoration.none,
+    atomic: Decoration.none,
+    revealed: null,
+    retainRevealOpening: false,
+    accented: [],
+    weightDraft: null
+  };
+}
+
+// frontend/sugarprompt/editor/src/lora-media-state.ts
+var installLoraMedia = StateEffect.define();
+var loraMedia = StateField.define({
+  /** A new native view starts with no decoded media. */
+  create() {
+    return /* @__PURE__ */ new Map();
+  },
+  /** Reuse actual prepared objects across native selection and accept only current pool publications. */
+  update(media, transaction) {
+    for (const effect of transaction.effects)
+      if (effect.is(installLoraMedia) && effect.value.freshness === transaction.state.field(editorFreshness))
+        media = effect.value.media;
+    return media;
+  }
+});
+function retireLoraMedia(state) {
+  if (!state.field(loraMedia).size) return state;
+  return state.update({
+    effects: installLoraMedia.of({
+      freshness: state.field(editorFreshness),
+      media: /* @__PURE__ */ new Map()
+    }),
+    annotations: Transaction.addToHistory.of(false)
+  }).state;
+}
+
+// frontend/sugarprompt/editor/src/weight-input-mount.ts
+var weightInputFactory = Facet.define({
+  /** Duplicate numeric owners are an observable configuration invariant. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Duplicate native weight input owner");
+    return values[0] ?? null;
+  }
+});
+var mounted2 = /* @__PURE__ */ new WeakMap();
+function mountWeightInput(view, key3, cell, value) {
+  const factory = view.state.facet(weightInputFactory);
+  if (!factory) throw new Error("Native weight input owner missing");
+  mounted2.set(cell, factory(view, key3, cell, value));
+}
+function releaseWeightInput(cell) {
+  const current6 = mounted2.get(cell);
+  mounted2.delete(cell);
+  current6?.release();
+}
+
+// frontend/sugarprompt/editor/src/weight-value.ts
+function weightValue(value) {
+  const element = document.createElement("span");
+  element.className = "sp-weight-value";
+  element.textContent = value;
+  return element;
+}
+
+// frontend/sugarprompt/editor/src/projection-widgets.ts
+var SourceToken = class extends RangeValue {
+  /** Whole-token pointer geometry can be reserved independently of concealed-marker exposure. */
+  exposesSyntaxOnHold;
+  /** Prepare the intrinsic hold-rendering capability once with the canonical token. */
+  constructor(exposesSyntaxOnHold = true) {
+    super();
+    this.exposesSyntaxOnHold = exposesSyntaxOnHold;
+  }
+};
+var SourceWidget = class extends WidgetType {
+  token;
+  /** Most concealed syntax reveals on interior selection; structural atomic rows use their dedicated name editor. */
+  revealOnInteriorSelection = true;
+  /** Retain only the identity used by the projection's range index. */
+  constructor(token) {
+    super();
+    this.token = token;
+  }
+  /** Canonical readonly mounts reuse the native renderer; media-bearing widgets defer only absolute pixels through the supplied finite owner. */
+  toReadonlyDOM(view, _media) {
+    return this.toDOM(view);
+  }
+  /** Delegate pointer input to native selection across the widget's source boundaries. */
+  ignoreEvent(event) {
+    return event.target !== null && event.target instanceof Element && !!event.target.closest(".sp-exact-weight-input");
+  }
+};
+var EmphasisWidget = class extends SourceWidget {
+  part;
+  weight;
+  synthetic;
+  draftKey;
+  feedback;
+  /** Capture prepared literal display inputs outside rendering. */
+  constructor(token, part, weight = "", synthetic = false, draftKey = null, feedback2 = 0) {
+    super(token);
+    this.part = part;
+    this.weight = weight;
+    this.synthetic = synthetic;
+    this.draftKey = draftKey;
+    this.feedback = feedback2;
+  }
+  /** Keep actual DOM when the semantic display inputs have not changed. */
+  eq(other) {
+    return this.sameContent(other) && this.feedback === other.feedback;
+  }
+  /** Supported widget updates change only owned feedback classes, retaining exact input and glyph children. */
+  updateDOM(dom, _view, from) {
+    if (!this.sameContent(from)) return false;
+    this.paintFeedback(dom);
+    return true;
+  }
+  /** Every semantic constructor input affecting the child graph participates in native reuse. */
+  sameContent(other) {
+    return this.part === other.part && this.weight === other.weight && this.synthetic === other.synthetic && this.draftKey === other.draftKey;
+  }
+  /** Both parentheses accent; only the suffix numeric anchor publishes readiness and adjustment roles. */
+  paintFeedback(dom) {
+    dom.classList.toggle("sp-emphasis-accent", this.feedback !== 0);
+    dom.classList.toggle("sp-wheel-ready", this.part === "suffix" && (this.feedback & 1) !== 0);
+    dom.classList.toggle(
+      "sp-adjustment-content",
+      this.part === "suffix" && (this.feedback & 2) !== 0
+    );
+  }
+  /** Construct emphasis chrome with literal DOM APIs. */
+  toDOM(view) {
+    const wrapper = document.createElement("span");
+    wrapper.className = `sp-emphasis-${this.part}`;
+    this.paintFeedback(wrapper);
+    const parenthesis = document.createElement("span");
+    parenthesis.className = "sp-emphasis-parenthesis";
+    parenthesis.textContent = this.part === "prefix" ? "(" : ")";
+    wrapper.append(parenthesis);
+    if (this.part === "suffix") {
+      const weight = document.createElement("span");
+      weight.className = "sp-emphasis-weight";
+      weight.dataset.weightNeutral = String(this.synthetic);
+      if (this.draftKey) mountWeightInput(view, this.draftKey, weight, this.weight);
+      else weight.append(weightValue(this.weight));
+      wrapper.append(weight);
+      wrapper.setAttribute("aria-label", `emphasis weight ${this.weight}`);
+    }
+    return wrapper;
+  }
+  /** CodeMirror widget removal releases its finite native numeric child. */
+  destroy(dom) {
+    const cell = dom.querySelector(".sp-emphasis-weight");
+    if (cell) releaseWeightInput(cell);
+  }
+};
+var ParenthesisWidget = class extends SourceWidget {
+  parenthesis;
+  /** Prepare the glyph independently of document mutation or DOM construction. */
+  constructor(token, parenthesis) {
+    super(token);
+    this.parenthesis = parenthesis;
+  }
+  /** Reuse actual DOM when the visible glyph remains the same. */
+  eq(other) {
+    return this.parenthesis === other.parenthesis;
+  }
+  /** Render one ordinary-font literal glyph; source remains owned by CodeMirror. */
+  toDOM() {
+    const glyph = document.createElement("span");
+    glyph.className = "sp-literal-parenthesis";
+    glyph.textContent = this.parenthesis;
+    return glyph;
+  }
+};
+function sourceDecorationToken(value) {
+  const widget = value.spec.widget, token = value.spec.sourceToken;
+  return widget instanceof SourceWidget ? widget.token : token instanceof SourceToken ? token : null;
+}
+
+// frontend/sugarprompt/editor/src/scene-errors.ts
+var emptyErrors = Object.freeze({
+  sourceIdentity: null,
+  keys: /* @__PURE__ */ new Set()
+});
+function prepareSceneErrors(sourceIdentity, keys) {
+  if (!Array.isArray(keys) || Array.from(keys).some(
+    (key3) => typeof key3 !== "string" || !key3 || normalizeSceneTitle(key3) !== key3
+  ))
+    throw new TypeError("Scene errors require normalized nonempty keys");
+  return Object.freeze({ sourceIdentity, keys: new Set(keys) });
+}
+var installSceneErrors = StateEffect.define();
+var sceneErrors = StateField.define({
+  /** A fresh baseline has no external validation result. */
+  create() {
+    return emptyErrors;
+  },
+  /** Stale effects cannot republish errors after typing, undo or baseline replacement. */
+  update(current6, transaction) {
+    let next = changesExactSource(transaction) ? emptyErrors : current6;
+    for (const effect of transaction.effects)
+      if (effect.is(installSceneErrors) && effect.value.sourceIdentity === transaction.state.field(editorFreshness).source)
+        next = effect.value;
+    return next;
+  }
+});
+
+// frontend/sugarprompt/editor/src/region-color.ts
+function regionChannels(ordinal, total, base2) {
+  const { r, g, b } = regionPaletteColor(base2, ordinal, total);
+  return [r, g, b];
+}
+function hoverChannels(channels) {
+  const [red, green, blue] = channels.map((channel) => channel * 257), maximum = Math.max(red, green, blue), minimum = Math.min(red, green, blue), chroma = maximum - minimum, f = Math.fround;
+  let hue = 65535, saturation = 0;
+  if (chroma) {
+    saturation = Math.round(f(f(chroma / maximum) * 65535));
+    let sector2 = maximum === red ? f((green - blue) / chroma) : maximum === green ? f(2 + f((blue - red) / chroma)) : f(4 + f((red - green) / chroma));
+    if (sector2 < 0) sector2 = f(sector2 + 6);
+    hue = Math.round(f(sector2 * 6e3));
+  }
+  const amplified = Math.floor(maximum * 135 / 100), value = Math.min(65535, amplified);
+  saturation = Math.max(0, saturation - Math.max(0, amplified - 65535));
+  if (!saturation) return [value, value, value].map((channel) => Math.round(channel / 257));
+  const position = hue === 36e3 ? 0 : f(hue / 6e3), sector = Math.floor(position), fraction = f(position - sector), s = f(saturation / 65535), v = f(value / 65535), low = f(v * f(1 - s)), middle = sector % 2 ? f(v * f(1 - f(s * fraction))) : f(v * f(1 - f(s * f(1 - fraction))));
+  const output = sector === 0 ? [v, middle, low] : sector === 1 ? [middle, v, low] : sector === 2 ? [low, v, middle] : sector === 3 ? [low, middle, v] : sector === 4 ? [middle, low, v] : [v, low, middle];
+  return output.map((channel) => Math.round(Math.round(f(channel * 65535)) / 257));
+}
+function prepareRegionColor(ordinal, total, base2 = REGION_PALETTE_BASE) {
+  const channels = regionChannels(ordinal, total, base2);
+  return Object.freeze({
+    normal: ordinal === 0 ? formatRegionHex(base2) : `rgb(${channels.join(", ")})`,
+    hover: `rgb(${hoverChannels(channels).join(", ")})`
+  });
+}
+
+// frontend/sugarprompt/editor/src/region-paint.ts
+var DEFAULT_REGION_PALETTE = formatRegionHex(REGION_PALETTE_BASE);
+var regionPalette = Facet.define({
+  /** Duplicate palette authority is an observable configuration invariant. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple region palette owners");
+    return values[0] ?? DEFAULT_REGION_PALETTE;
+  }
+});
+var regionRailMetrics = Object.freeze({
+  axis: -3,
+  width: 2,
+  hoverWidth: 3.5
+});
+var scopes = /* @__PURE__ */ new WeakMap();
+function preparedRegionPaint(scope, palette = DEFAULT_REGION_PALETTE) {
+  const cached = scopes.get(scope);
+  const previous = cached?.get(palette);
+  if (previous) return previous;
+  const base2 = parseRegionHex(palette);
+  if (!base2) throw new TypeError("Invalid region palette");
+  const total = scope.document.regions.separators.length;
+  const paints = Object.freeze(
+    scope.document.regions.separators.map(
+      (_, ordinal) => Object.freeze({
+        scopeId: scope.id,
+        ordinal,
+        ...prepareRegionColor(ordinal, total, base2)
+      })
+    )
+  );
+  scopes.set(scope, new Map([...cached ?? [], [palette, paints]]));
+  return paints;
+}
+
+// frontend/sugarprompt/editor/src/projection-exposure.ts
+var holdProjectionToken = StateEffect.define();
+var releaseProjectionToken = StateEffect.define();
+var retireRichProjection = StateEffect.define();
+function current3(held, state) {
+  const freshness = state.field(editorFreshness);
+  return held.freshness.source === freshness.source && held.freshness.context === freshness.context && state.facet(richRendering);
+}
+function currentAdmission(candidate, state) {
+  return current3(candidate, state) && candidate.prepared.sourceIdentity === state.field(editorFreshness).source && candidate.prepared.loraPresentation === state.field(loraPresentation) && candidate.prepared.loraMedia === state.field(loraMedia) && candidate.prepared.wildcardCatalog === state.facet(wildcardCatalog) && candidate.prepared.sceneErrors === state.field(sceneErrors) && (candidate.prepared.regionPalette === null || candidate.prepared.regionPalette === state.facet(regionPalette));
+}
+var heldProjection = StateField.define({
+  /** Mounted rendering begins without a pointer reservation. */
+  create() {
+    return null;
+  },
+  /** Validate current token admission and retire source/context, explicit selection replacement or native lifetime boundaries. */
+  update(held, transaction) {
+    if (held && (!current3(held, transaction.state) || transaction.selection && !transaction.isUserEvent("select.pointer")))
+      held = null;
+    for (const effect of transaction.effects) {
+      if (effect.is(retireRichProjection)) held = null;
+      else if (effect.is(releaseProjectionToken) && held?.session === effect.value) held = null;
+      else if (effect.is(holdProjectionToken) && currentAdmission(effect.value, transaction.state)) {
+        const candidate = effect.value;
+        candidate.prepared.tokens.between(
+          candidate.range.from,
+          candidate.range.to,
+          (from, to, token) => {
+            if (from === candidate.range.from && to === candidate.range.to)
+              held = {
+                session: candidate.session,
+                freshness: candidate.freshness,
+                range: candidate.range,
+                exposesSyntax: token.exposesSyntaxOnHold
+              };
+          }
+        );
+      }
+    }
+    return held;
+  }
+});
+function exposeSelectedSyntax(prepared4, state) {
+  const positions = state.selection.ranges.flatMap((range) => [range.anchor, range.head]);
+  const expanded = /* @__PURE__ */ new Set();
+  const bounds = /* @__PURE__ */ new Map();
+  if (prepared4.revealed)
+    prepared4.tokens.between(prepared4.revealed.from, prepared4.revealed.to, (from, to, token) => {
+      if (requireValue(prepared4.revealed, "projection-exposure").from <= from && to <= requireValue(prepared4.revealed, "projection-exposure").to) {
+        expanded.add(token);
+        bounds.set(token, { from, to });
+      }
+    });
+  const held = state.field(heldProjection, false);
+  if (held?.exposesSyntax)
+    prepared4.tokens.between(held.range.from, held.range.to, (from, to, token) => {
+      if (from === held.range.from && to === held.range.to) {
+        expanded.add(token);
+        bounds.set(token, { from, to });
+      }
+    });
+  for (const position of positions)
+    prepared4.all.between(position, position, (from, to, value) => {
+      const widget = value.spec.widget;
+      if (from < position && position < to && widget instanceof SourceWidget && widget.revealOnInteriorSelection)
+        expanded.add(widget.token);
+    });
+  if (expanded.size === prepared4.expanded.length && prepared4.expanded.every((token) => expanded.has(token)))
+    return prepared4;
+  for (const position of positions)
+    prepared4.tokens.between(position, position, (from, to, token) => {
+      if (expanded.has(token)) bounds.set(token, { from, to });
+    });
+  let decorations2 = prepared4.all, atomic2 = prepared4.allAtomic;
+  for (const [token, range] of bounds) {
+    decorations2 = decorations2.update({
+      filterFrom: range.from,
+      filterTo: range.to,
+      filter: (_from, _to, value) => !(value.spec.widget instanceof SourceWidget && value.spec.widget.token === token)
+    });
+    atomic2 = atomic2.update({
+      filterFrom: range.from,
+      filterTo: range.to,
+      filter: (_from, _to, value) => value.spec.widget.token !== token
+    });
+  }
+  return { ...prepared4, decorations: decorations2, atomic: atomic2, expanded: [...expanded] };
+}
+
+// frontend/sugarprompt/editor/src/weight-target.ts
+var weightLabelSelector = ".sp-emphasis-weight, .sp-lora-weight";
+var steppableLabelSelector = `${weightLabelSelector}, .sp-wildcard-tag[data-numeric='true']`;
+function weightEditingAllowed(state, kind) {
+  if (state.readOnly) return false;
+  const profile = state.facet(featureProfile);
+  return kind === void 0 ? featureEnabled(profile, "emphasis") || featureEnabled(profile, "lora_syntax") || featureEnabled(profile, "wildcard_syntax") : featureEnabled(
+    profile,
+    kind === "emphasis" ? "emphasis" : kind === "lora" ? "lora_syntax" : "wildcard_syntax"
+  );
+}
+
+// frontend/sugarprompt/editor/src/exact-weight-draft.ts
+var setExactWeightDraft = StateEffect.define();
+var exactWeightDraft = StateField.define({
+  /** Baselines contain no native numeric draft. */
+  create: () => null,
+  /** Only current editable rich subjects admit publication. */
+  update(current6, transaction) {
+    const valid2 = (value) => (value.phase === "editing" || value.phase === "awaiting-commit") && value.freshness === transaction.state.field(editorFreshness) && transaction.state.facet(richRendering) && weightEditingAllowed(transaction.state, value.kind);
+    if (current6 && !valid2(current6)) current6 = null;
+    for (const effect of transaction.effects)
+      if (effect.is(setExactWeightDraft) && (!effect.value || valid2(effect.value)))
+        current6 = effect.value;
+    return current6;
+  }
+});
+
+// frontend/sugarprompt/editor/src/lora-media-contracts.ts
+var pendingLoraMedia = Object.freeze({
+  status: "pending"
+});
+var unavailableLoraMedia = Object.freeze({
+  status: "unavailable"
+});
+
+// frontend/sugarprompt/editor/src/lora-widget.ts
+function label(text, maximum) {
+  const characters = Array.from(text.trim());
+  return characters.length <= maximum ? characters.join("") : characters.slice(0, maximum - 3).join("") + "...";
+}
+function basename(name2) {
+  return name2.replaceAll("\\", "/").split("/").at(-1) || name2;
+}
+function feedback(resource) {
+  switch (resource.resolution) {
+    case "found":
+      return "Installed";
+    case "missing":
+      return "Missing model";
+    case "ambiguous":
+      return resource.candidateCount === null ? "Ambiguous model name" : `Ambiguous model name (${resource.candidateCount} candidates)`;
+    case "pending-authority":
+      return "Waiting for catalog authority";
+    case "unavailable":
+      return "Catalog unavailable";
+  }
+}
+var LoraWidget = class extends SourceWidget {
+  resource;
+  weight;
+  title;
+  subtitle;
+  status;
+  titleLabel;
+  /** Compact version text retains secondary paint; the primary separator has its own literal span. */
+  subtitleLabel;
+  initial;
+  media;
+  preparedMedia;
+  adjustment;
+  draftKey;
+  /** Capture fully prepared display inputs; DOM construction performs no parsing, catalog traversal or media acquisition. */
+  constructor(token, resource, weight, adjustment = "none", media, draftKey = null) {
+    super(token);
+    this.resource = resource;
+    this.weight = weight;
+    this.adjustment = adjustment;
+    this.draftKey = draftKey;
+    this.title = resource.resolution === "found" ? resource.title || resource.model.basename : basename(resource.name);
+    this.subtitle = resource.resolution === "found" ? resource.subtitle?.trim() ?? "" : "";
+    this.status = feedback(resource);
+    this.titleLabel = label(this.title, 20);
+    this.subtitleLabel = this.subtitle ? label(this.subtitle, 15) : "";
+    this.initial = Array.from(this.title.trim())[0]?.toUpperCase() ?? "L";
+    this.preparedMedia = media ?? (resource.resolution === "found" && resource.thumbnail.status === "ready" ? pendingLoraMedia : unavailableLoraMedia);
+    this.media = this.preparedMedia.status;
+  }
+  /** Equivalent immutable descriptors retain actual native DOM across preparation and selection. */
+  eq(other) {
+    return this.sameContent(other) && this.adjustment === other.adjustment;
+  }
+  /** Native feedback changes only its two owned class tokens; equivalent content retains decoded media and numeric subtree identity. */
+  updateDOM(dom, _view, from) {
+    if (!this.sameContent(from) && !this.awaitsReplacementImage(dom, from)) return false;
+    dom.classList.toggle("sp-wheel-ready", this.adjustment === "wheel");
+    dom.classList.toggle("sp-adjustment-content", this.adjustment === "pointer");
+    return true;
+  }
+  /**
+   * A chip showing an image keeps it while the model's replacement image is not ready: still
+   * being prepared, or failed. The chip is rebuilt once the replacement is ready, or when the
+   * model no longer has an image.
+   */
+  awaitsReplacementImage(dom, from) {
+    return this.sameLabels(from) && this.preparedMedia.status !== "ready" && this.resource.resolution === "found" && this.resource.thumbnail.status === "ready" && dom.querySelector(".sp-lora-media") !== null;
+  }
+  /** One immutable comparison owns every constructor operand that can change the retained child graph or attributes. */
+  sameContent(other) {
+    return this.sameLabels(other) && this.media === other.media && this.preparedMedia === other.preparedMedia;
+  }
+  /** Everything a chip shows apart from its image. */
+  sameLabels(other) {
+    return this.resource.name === other.resource.name && this.resource.resolution === other.resource.resolution && this.title === other.title && this.subtitle === other.subtitle && this.status === other.status && this.weight === other.weight && this.draftKey === other.draftKey;
+  }
+  /** Create the shared bar through safe literal DOM APIs; CodeMirror owns pointer selection and lifecycle. */
+  toDOM(view) {
+    return this.createDOM(view, null);
+  }
+  /** Preserve the same canonical chrome while the readonly owner admits viewport raster pixels separately. */
+  toReadonlyDOM(view, media) {
+    return this.createDOM(view, media);
+  }
+  /** One native constructor owns both normal rendering and readonly deferred absolute media. */
+  createDOM(view, media) {
+    const chip = document.createElement("span");
+    chip.className = "sp-lora-chip" + (this.adjustment === "wheel" ? " sp-wheel-ready" : this.adjustment === "pointer" ? " sp-adjustment-content" : "");
+    chip.dataset.resolution = this.resource.resolution;
+    chip.dataset.media = this.media;
+    chip.setAttribute("role", this.draftKey ? "group" : "img");
+    chip.setAttribute(
+      "aria-label",
+      `LoRA ${this.resource.name}, ${this.title}${this.subtitle ? ", " + this.subtitle : ""}, ${this.status}, weight ${this.weight}`
+    );
+    chip.title = `${this.title}${this.subtitle ? " - " + this.subtitle : ""} \xB7 ${this.status}`;
+    const backing = document.createElement("span");
+    backing.className = "sp-lora-backing";
+    backing.setAttribute("aria-hidden", "true");
+    if (this.preparedMedia.status === "ready" && media) {
+      media.defer(backing, this.preparedMedia.raster);
+    } else if (this.preparedMedia.status === "ready") {
+      const raster = this.preparedMedia.raster;
+      const canvas = document.createElement("canvas");
+      canvas.className = "sp-lora-media";
+      canvas.width = raster.width;
+      canvas.height = raster.height;
+      canvas.setAttribute("aria-hidden", "true");
+      this.preparedMedia.raster.paint(canvas);
+      backing.append(canvas);
+    }
+    const initial = document.createElement("span");
+    initial.className = "sp-lora-initial";
+    initial.textContent = this.initial;
+    initial.setAttribute("aria-hidden", "true");
+    const title = document.createElement("span");
+    title.className = "sp-lora-title";
+    title.textContent = this.titleLabel;
+    const subtitle = document.createElement("span");
+    subtitle.className = "sp-lora-subtitle";
+    subtitle.textContent = this.subtitleLabel;
+    const weight = document.createElement("span");
+    weight.className = "sp-lora-weight";
+    if (this.draftKey) mountWeightInput(view, this.draftKey, weight, this.weight);
+    else weight.append(weightValue(this.weight));
+    chip.append(backing, initial, title);
+    if (this.subtitleLabel) {
+      const separator = document.createElement("span");
+      separator.className = "sp-lora-separator";
+      separator.textContent = " - ";
+      chip.append(separator);
+    }
+    chip.append(subtitle, weight);
+    return chip;
+  }
+  /** CodeMirror widget removal releases the input mount while preserving native parent ownership. */
+  destroy(dom) {
+    const cell = dom.querySelector(".sp-lora-weight");
+    if (cell) releaseWeightInput(cell);
+  }
+};
+
+// frontend/sugarprompt/editor/src/exact-weight-projection.ts
+function decorateWeightInput(decorations2, target, key3) {
+  const replacements = [];
+  decorations2.between(target.range.from, target.range.to, (from, to, value) => {
+    const widget = value.spec.widget;
+    let replacement = null;
+    if (target.kind === "emphasis" && from === target.range.to && widget instanceof EmphasisWidget && widget.part === "suffix" && widget.draftKey !== key3)
+      replacement = new EmphasisWidget(
+        widget.token,
+        widget.part,
+        widget.weight,
+        widget.synthetic,
+        key3,
+        widget.feedback
+      );
+    else if (target.kind === "lora" && from === target.range.from && to === target.range.to && widget instanceof LoraWidget && widget.draftKey !== key3)
+      replacement = new LoraWidget(
+        widget.token,
+        widget.resource,
+        widget.weight,
+        widget.adjustment,
+        widget.preparedMedia,
+        key3
+      );
+    if (replacement)
+      replacements.push(
+        (from === to ? Decoration.widget({ widget: replacement, side: 1 }) : Decoration.replace({ widget: replacement })).range(from, to)
+      );
+  });
+  if (!replacements.length) return decorations2;
+  return decorations2.update({
+    filterFrom: target.range.from,
+    filterTo: target.range.to,
+    filter: (from, to) => !replacements.some((value) => value.from === from && value.to === to),
+    add: replacements
+  });
+}
+function projectWeightInput(prepared4, state) {
+  const draft = state.field(exactWeightDraft, false) ?? null;
+  let decorations2 = prepared4.decorations;
+  if (prepared4.weightDraft && prepared4.weightDraft !== draft)
+    decorations2 = decorateWeightInput(decorations2, prepared4.weightDraft, null);
+  if (draft) decorations2 = decorateWeightInput(decorations2, draft, draft.key);
+  return decorations2 === prepared4.decorations && prepared4.weightDraft === draft ? prepared4 : { ...prepared4, decorations: decorations2, weightDraft: draft };
+}
+
+// frontend/sugarprompt/editor/src/wheel-feedback.ts
+var showWheelFeedback = StateEffect.define();
+var emptyFeedback = Object.freeze({
+  target: null
+});
+var wheelFeedback = StateField.define({
+  /** Newly mounted editors have no authorized hover. */
+  create() {
+    return emptyFeedback;
+  },
+  /** Consume only current prepared ranges; native selection is unaffected. */
+  update(value, transaction) {
+    if (transaction.startState.field(editorFreshness) !== transaction.state.field(editorFreshness) || transaction.startState.facet(richRendering) !== transaction.state.facet(richRendering))
+      value = emptyFeedback;
+    for (const effect of transaction.effects) {
+      if (!effect.is(showWheelFeedback)) continue;
+      const ready = effect.value;
+      value = ready && ready.freshness === transaction.state.field(editorFreshness) && transaction.state.facet(richRendering) && ready.range.from < ready.range.to ? {
+        target: ready
+      } : emptyFeedback;
+    }
+    return value;
+  }
+});
+
+// frontend/sugarprompt/editor/src/wildcard-widget.ts
+var WildcardWidget = class extends SourceWidget {
+  part;
+  group;
+  /** Prepared catalog status controls shell paint without resolving during DOM construction. */
+  resolution;
+  adjustment;
+  /** Capture prepared group, resolution and adjustment metadata without parsing or catalog work in DOM construction. */
+  constructor(token, part, group, resolution, adjustment = "none") {
+    super(token);
+    this.part = part;
+    this.group = group;
+    this.resolution = resolution;
+    this.adjustment = adjustment;
+  }
+  /** Equal literal chrome and prepared paint status retain real native DOM across semantic preparations. */
+  eq(other) {
+    return this.part === other.part && this.resolution === other.resolution && this.group.displayTag === other.group.displayTag && this.group.explicit === other.group.explicit && this.group.numeric === other.group.numeric && this.adjustment === other.adjustment;
+  }
+  /** Render the donor's compact braces and italic tag through literal DOM APIs. */
+  toDOM() {
+    const wrapper = document.createElement("span");
+    wrapper.className = `sp-wildcard-${this.part}`;
+    wrapper.dataset.resolution = this.resolution;
+    if (this.adjustment !== "none")
+      wrapper.classList.add(
+        this.adjustment === "wheel" ? "sp-wheel-ready" : "sp-adjustment-content"
+      );
+    const brace = document.createElement("span");
+    brace.className = "sp-wildcard-brace";
+    brace.textContent = this.part === "prefix" ? "{" : "}";
+    wrapper.append(brace);
+    if (this.part === "suffix" && this.group.displayTag !== null) {
+      const tag = document.createElement("span");
+      tag.className = "sp-wildcard-tag";
+      tag.textContent = this.group.displayTag;
+      tag.dataset.explicit = String(this.group.explicit);
+      tag.dataset.numeric = String(this.group.numeric);
+      tag.setAttribute("aria-label", `Wildcard group ${this.group.displayTag}`);
+      wrapper.append(tag);
+    }
+    return wrapper;
+  }
+};
+
+// frontend/sugarprompt/editor/src/weight-feedback-decoration.ts
+function sameWeightSubject(first, second) {
+  return first.kind === second.kind && first.range.from === second.range.from && first.range.to === second.range.to;
+}
+function decorateWeightFeedback(decorations2, subject, wheel, adjusting) {
+  const replacements = [];
+  const adjustment = adjusting ? "pointer" : wheel ? "wheel" : "none";
+  const emphasisFeedback = adjusting ? wheel ? 3 : 2 : wheel ? 1 : 0;
+  const { range, kind } = subject;
+  const observe = (from, to, value) => {
+    if (replacements.some(
+      (item) => item.before.from === from && item.before.to === to && item.before.value === value
+    ))
+      return;
+    const widget = value.spec.widget;
+    let replacement = null;
+    if (kind === "emphasis" && widget instanceof EmphasisWidget && (widget.part === "prefix" ? to === range.from : from === range.to) && widget.feedback !== emphasisFeedback)
+      replacement = new EmphasisWidget(
+        widget.token,
+        widget.part,
+        widget.weight,
+        widget.synthetic,
+        widget.draftKey,
+        emphasisFeedback
+      );
+    else if (kind === "lora" && widget instanceof LoraWidget && from === range.from && to === range.to && widget.adjustment !== adjustment)
+      replacement = new LoraWidget(
+        widget.token,
+        widget.resource,
+        widget.weight,
+        adjustment,
+        widget.preparedMedia,
+        widget.draftKey
+      );
+    else if (kind === "wildcard" && widget instanceof WildcardWidget && (widget.part === "prefix" ? from === range.from : to === range.to) && widget.adjustment !== adjustment)
+      replacement = new WildcardWidget(
+        widget.token,
+        widget.part,
+        widget.group,
+        widget.resolution,
+        adjustment
+      );
+    if (replacement) {
+      const after = (from === to ? Decoration.widget({ ...value.spec, widget: replacement }) : Decoration.replace({ ...value.spec, widget: replacement })).range(from, to);
+      replacements.push({ before: value.range(from, to), after });
+    }
+  };
+  decorations2.between(range.from, range.from, observe);
+  if (range.to !== range.from) decorations2.between(range.to, range.to, observe);
+  for (const { before, after } of replacements)
+    decorations2 = decorations2.update({
+      filterFrom: before.from,
+      filterTo: before.to,
+      filter: (from, to, value) => !(from === before.from && to === before.to && value === before.value),
+      add: [after]
+    });
+  return decorations2;
+}
+
+// frontend/sugarprompt/editor/src/weight-session.ts
+var installWeightSession = StateEffect.define();
+var retireWeightSession = StateEffect.define();
+function publishedSession(value, transaction) {
+  const range = Object.freeze({ ...value.range });
+  const ranges = [];
+  if (transaction.state.facet(richRendering) && value.neutral) {
+    const token = new SourceToken();
+    ranges.push(
+      Decoration.widget({
+        widget: new EmphasisWidget(token, "prefix", "", false, null, 2),
+        side: -1
+      }).range(range.from),
+      Decoration.widget({
+        widget: new EmphasisWidget(token, "suffix", "1.00", true, null, 2),
+        side: 1
+      }).range(range.to)
+    );
+  }
+  return Object.freeze({
+    owner: value.owner,
+    kind: value.kind,
+    token: value.owner === "wheel" ? value.token : null,
+    range,
+    boundary: value.boundary,
+    neutral: value.neutral,
+    decorations: Decoration.set(ranges, true)
+  });
+}
+var weightSession = StateField.define({
+  /** Baselines and remounts never inherit an adjustment target. */
+  create() {
+    return null;
+  },
+  /** Unrelated changes retire intent; a source-current command alone can replace it with its exact resulting range. */
+  update(current6, transaction) {
+    const before = transaction.startState.field(editorFreshness);
+    const after = transaction.state.field(editorFreshness);
+    if (before.context !== after.context || transaction.startState.facet(richRendering) !== transaction.state.facet(richRendering))
+      return null;
+    let next = changesExactSource(transaction) || transaction.selection ? null : current6;
+    for (const effect of transaction.effects) {
+      if (effect.is(retireWeightSession)) next = null;
+      if (effect.is(installWeightSession) && effect.value.freshness.source === before.source && effect.value.freshness.context === before.context && !transaction.state.readOnly)
+        next = publishedSession(effect.value, transaction);
+    }
+    return next;
+  },
+  provide: (field) => [
+    exactWeightDraft,
+    wheelFeedback,
+    EditorView.decorations.compute([field, exactWeightDraft, wheelFeedback], (state) => {
+      const session = state.field(field), draft = state.field(exactWeightDraft);
+      if (!session?.neutral) return session?.decorations ?? Decoration.none;
+      const wheel = state.field(wheelFeedback).target;
+      const chrome2 = decorateWeightFeedback(
+        session.decorations,
+        session,
+        !!wheel && sameWeightSubject(wheel, session),
+        true
+      );
+      return draft ? decorateWeightInput(chrome2, draft, draft.key) : chrome2;
+    })
+  ]
+});
+
+// frontend/sugarprompt/editor/src/projection-feedback.ts
+function projectWeightFeedback(prepared4, state) {
+  const wheel = state.field(wheelFeedback, false)?.target;
+  const session = state.field(weightSession, false);
+  const active = session && (session.kind === "emphasis" || session.owner === "pointer") ? { kind: session.kind, range: session.range } : null;
+  const ready = wheel ? { kind: wheel.kind, range: wheel.range } : null;
+  const accented = [];
+  if (active) accented.push(active);
+  if (ready && !accented.some((subject) => sameWeightSubject(subject, ready))) accented.push(ready);
+  let all = prepared4.all, decorations2 = prepared4.decorations;
+  for (const subject of [...prepared4.accented, ...accented]) {
+    const adjusting = !!active && sameWeightSubject(active, subject);
+    const readyNow = !!ready && sameWeightSubject(ready, subject);
+    const updated = decorateWeightFeedback(all, subject, readyNow, adjusting);
+    decorations2 = decorations2 === all ? updated : decorateWeightFeedback(decorations2, subject, readyNow, adjusting);
+    all = updated;
+  }
+  if (all === prepared4.all && decorations2 === prepared4.decorations && accented.length === prepared4.accented.length && accented.every(
+    (subject, index) => sameWeightSubject(subject, requireValue(prepared4.accented[index], "projection-feedback"))
+  ))
+    return prepared4;
+  return { ...prepared4, all, decorations: decorations2, accented };
+}
+
+// frontend/sugarprompt/editor/src/projection-diagnostics.ts
+function projectWildcardDiagnosticVisibility(prepared4, state) {
+  if (prepared4.sourceIdentity !== state.field(editorFreshness).source) return prepared4;
+  const caret = state.selection.main.head;
+  let muted = null;
+  prepared4.wildcardDiagnostics.between(caret, caret, (from, to, value) => {
+    if (diagnosticIsActive(from, to, caret, value.committedAtEnd)) muted = value;
+  });
+  let decorations2 = prepared4.decorations;
+  for (const value of /* @__PURE__ */ new Set([prepared4.mutedWildcard, muted])) {
+    if (!value) continue;
+    const active = String(value === muted);
+    let replacement = null;
+    decorations2.between(value.bodyFrom, value.bodyTo, (_from, _to, mark) => {
+      if (mark.spec.wildcardDiagnostic === value && mark.spec.attributes?.["data-diagnostic-active"] !== active)
+        replacement = Decoration.mark({
+          ...mark.spec,
+          attributes: {
+            ...mark.spec.attributes,
+            "data-diagnostic-active": active
+          }
+        });
+    });
+    if (replacement)
+      decorations2 = decorations2.update({
+        filterFrom: value.bodyFrom,
+        filterTo: value.bodyTo,
+        filter: (_from, _to, mark) => mark.spec.wildcardDiagnostic !== value,
+        add: [replacement.range(value.bodyFrom, value.bodyTo)]
+      });
+  }
+  return decorations2 === prepared4.decorations && muted === prepared4.mutedWildcard ? prepared4 : { ...prepared4, decorations: decorations2, mutedWildcard: muted };
+}
+
+// frontend/sugarprompt/editor/src/rich-projection.ts
+var installProjection = StateEffect.define();
+var installUnmeasuredProjection = StateEffect.define();
+function projectionCurrent(prepared4, state) {
+  return projectsRichSyntax(state) && prepared4.sourceIdentity === state.field(editorFreshness).source && prepared4.documentKind === state.facet(documentKind) && prepared4.emphasisEnabled === featureEnabled(state.facet(featureProfile), "emphasis") && prepared4.loraEnabled === featureEnabled(state.facet(featureProfile), "lora_syntax") && prepared4.wildcardEnabled === featureEnabled(state.facet(featureProfile), "wildcard_syntax") && prepared4.loraPresentation === state.field(loraPresentation) && prepared4.loraMedia === state.field(loraMedia) && prepared4.wildcardCatalog === state.facet(wildcardCatalog) && prepared4.sceneErrors === state.field(sceneErrors) && regionPaletteCurrent(prepared4, state);
+}
+function regionPaletteCurrent(prepared4, state) {
+  return prepared4.regionPalette === null || prepared4.regionPalette === state.facet(regionPalette);
+}
+var unmeasuredProjection = StateField.define({
+  /** Native creation discovers no source. */
+  create: () => null,
+  /** Source/configuration retirement releases output; measured publication transfers it to the paint owner. */
+  update(prepared4, transaction) {
+    let next = transaction.startState.readOnly === transaction.state.readOnly && transaction.startState.facet(featureProfile) === transaction.state.facet(featureProfile) && prepared4 && projectionCurrent(prepared4, transaction.state) ? prepared4 : null;
+    for (const effect of transaction.effects) {
+      if (effect.is(retireRichProjection)) return null;
+      if (effect.is(installUnmeasuredProjection) && projectionCurrent(effect.value, transaction.state))
+        next = effect.value;
+      if (effect.is(installProjection) && projectionCurrent(effect.value, transaction.state))
+        next = null;
+    }
+    return next;
+  }
+});
+function currentUnmeasuredProjection(state) {
+  const prepared4 = state.field(unmeasuredProjection, false);
+  return prepared4 && projectionCurrent(prepared4, state) ? prepared4 : null;
+}
+function currentCanonicalProjection(state) {
+  const painted = state.field(richProjection);
+  return currentUnmeasuredProjection(state) ?? (projectionCurrent(painted, state) ? painted : null);
+}
+function currentInputProjection(state) {
+  const painted = state.field(richProjection);
+  const prepared4 = currentCanonicalProjection(state);
+  if (!prepared4) return null;
+  return exposeSelectedSyntax(
+    prepared4.revealed === painted.revealed && prepared4.retainRevealOpening === painted.retainRevealOpening ? prepared4 : {
+      ...prepared4,
+      revealed: painted.revealed,
+      retainRevealOpening: painted.retainRevealOpening
+    },
+    state
+  );
+}
+function currentSourceDisplayProjection(state) {
+  const prepared4 = currentCanonicalProjection(state);
+  if (!prepared4) return null;
+  const painted = state.field(richProjection);
+  return exposeSelectedSyntax(
+    {
+      ...prepared4,
+      decorations: prepared4.all,
+      atomic: prepared4.allAtomic,
+      expanded: [],
+      revealed: painted.revealed,
+      retainRevealOpening: painted.retainRevealOpening,
+      weightDraft: null
+    },
+    state
+  );
+}
+var revealProjectionToken = StateEffect.define();
+var restoreRevealedRange = StateEffect.define({
+  /** Deleted source bounds can exceed the current document; map its surviving anchor through native history instead. */
+  map(value, changes) {
+    if (!value) return null;
+    const anchor = changes.mapPos(value.anchor, -1), delta = anchor - value.anchor;
+    return {
+      anchor,
+      range: { from: value.range.from + delta, to: value.range.to + delta },
+      retainOpening: value.retainOpening
+    };
+  }
+});
+function mappedReveal(revealed, transaction) {
+  if (!revealed || !changesExactSource(transaction)) return revealed;
+  if (!transaction.isUserEvent("input.type") && !transaction.isUserEvent("input.paste") && !transaction.isUserEvent("delete"))
+    return null;
+  const from = transaction.changes.mapPos(revealed.from, -1), to = transaction.changes.mapPos(revealed.to, 1);
+  return from < to ? { from, to } : null;
+}
+function projectsRichSyntax(state) {
+  return state.facet(richRendering);
+}
+function initialProjection(state) {
+  return emptyProjection(
+    projectsRichSyntax(state) ? null : state.field(editorFreshness).source,
+    featureEnabled(state.facet(featureProfile), "emphasis"),
+    featureEnabled(state.facet(featureProfile), "lora_syntax"),
+    featureEnabled(state.facet(featureProfile), "wildcard_syntax"),
+    state.field(loraPresentation),
+    state.field(loraMedia),
+    state.facet(wildcardCatalog),
+    state.field(sceneErrors),
+    state.facet(documentKind)
+  );
+}
+var richProjection = StateField.define({
+  /** Initialize the intrinsic field before construction installs its complete source projection. */
+  create: initialProjection,
+  /** Map existing native ranges immediately and reject stale semantic publications. */
+  update(prepared4, transaction) {
+    if (transaction.effects.some((effect) => effect.is(retireRichProjection)))
+      return initialProjection(transaction.state);
+    const identity = transaction.state.field(editorFreshness).source;
+    const emphasisEnabled = featureEnabled(transaction.state.facet(featureProfile), "emphasis");
+    const loraEnabled = featureEnabled(transaction.state.facet(featureProfile), "lora_syntax"), resources = transaction.state.field(loraPresentation), media = transaction.state.field(loraMedia);
+    const wildcardEnabled = featureEnabled(
+      transaction.state.facet(featureProfile),
+      "wildcard_syntax"
+    );
+    const catalog = transaction.state.facet(wildcardCatalog);
+    const errors = transaction.state.field(sceneErrors);
+    const kind = transaction.state.facet(documentKind);
+    if (!projectsRichSyntax(transaction.state)) {
+      if (prepared4.sourceIdentity === identity && prepared4.documentKind === kind && prepared4.emphasisEnabled === emphasisEnabled && prepared4.loraEnabled === loraEnabled && prepared4.wildcardEnabled === wildcardEnabled && prepared4.loraPresentation === resources && prepared4.loraMedia === media && prepared4.wildcardCatalog === catalog && prepared4.sceneErrors === errors && prepared4.all.size === 0)
+        return prepared4;
+      return emptyProjection(
+        identity,
+        emphasisEnabled,
+        loraEnabled,
+        wildcardEnabled,
+        resources,
+        media,
+        catalog,
+        errors,
+        kind
+      );
+    }
+    let next = prepared4;
+    let revealed = mappedReveal(prepared4.revealed, transaction);
+    let retainRevealOpening = prepared4.retainRevealOpening;
+    if (!projectsRichSyntax(transaction.startState) || prepared4.documentKind !== kind || prepared4.emphasisEnabled !== emphasisEnabled || prepared4.loraEnabled !== loraEnabled || prepared4.wildcardEnabled !== wildcardEnabled)
+      next = emptyProjection(
+        null,
+        emphasisEnabled,
+        loraEnabled,
+        wildcardEnabled,
+        resources,
+        media,
+        catalog,
+        errors,
+        kind
+      );
+    if (next !== prepared4) {
+      revealed = null;
+      retainRevealOpening = false;
+    }
+    if (next.wildcardCatalog !== catalog)
+      next = { ...next, sourceIdentity: null, wildcardCatalog: catalog };
+    if (next.sceneErrors !== errors) next = { ...next, sourceIdentity: null, sceneErrors: errors };
+    if (!regionPaletteCurrent(next, transaction.state)) next = { ...next, sourceIdentity: null };
+    if (next.loraPresentation !== resources || next.loraMedia !== media)
+      next = {
+        ...next,
+        sourceIdentity: next.sourceIdentity === identity && !next.hasLoras ? identity : null,
+        loraPresentation: resources,
+        loraMedia: media
+      };
+    if (changesExactSource(transaction)) {
+      const all = next.all.map(transaction.changes);
+      const atomic2 = next.allAtomic.map(transaction.changes);
+      next = {
+        ...next,
+        sourceIdentity: null,
+        emphasisEnabled,
+        all,
+        allAtomic: atomic2,
+        tokens: next.tokens.map(transaction.changes),
+        wildcardDiagnostics: next.wildcardDiagnostics.map(transaction.changes),
+        expanded: [],
+        decorations: all,
+        atomic: atomic2,
+        revealed,
+        // Interior emphasis bounds include inserted body text; atomic outer bounds follow replacement exclusion.
+        accented: next.accented.map((subject) => ({
+          kind: subject.kind,
+          range: {
+            from: transaction.changes.mapPos(
+              subject.range.from,
+              subject.kind === "emphasis" ? -1 : 1
+            ),
+            to: transaction.changes.mapPos(subject.range.to, subject.kind === "emphasis" ? 1 : -1)
+          }
+        }))
+      };
+    }
+    for (const effect of transaction.effects)
+      if (effect.is(installProjection) && projectionCurrent(effect.value, transaction.state)) {
+        if (effect.value.sourceIdentity !== next.sourceIdentity || effect.value.all !== next.all || effect.value.tokens !== next.tokens)
+          next = effect.value.revealed === revealed && effect.value.retainRevealOpening === retainRevealOpening ? effect.value : { ...effect.value, revealed, retainRevealOpening };
+      }
+    for (const effect of transaction.effects) {
+      if (effect.is(revealProjectionToken) && effect.value.sourceIdentity === identity && (next.sourceIdentity === identity || currentUnmeasuredProjection(transaction.state) !== null)) {
+        const range = effect.value.range;
+        (currentUnmeasuredProjection(transaction.state) ?? next).tokens.between(
+          range.from,
+          range.to,
+          (from, to) => {
+            if (from === range.from && to === range.to) {
+              revealed = range;
+              retainRevealOpening = transaction.isUserEvent("select.structural");
+            }
+          }
+        );
+      } else if (effect.is(restoreRevealedRange) && (transaction.isUserEvent("undo") || transaction.isUserEvent("redo")) && (emphasisEnabled || loraEnabled || wildcardEnabled)) {
+        revealed = effect.value?.range ?? null;
+        retainRevealOpening = effect.value?.retainOpening ?? false;
+      }
+    }
+    const held = transaction.state.field(heldProjection);
+    if (held?.exposesSyntax && transaction.isUserEvent("select.pointer") && transaction.state.selection.ranges.every(
+      (range) => held.range.from <= range.from && range.to <= held.range.to
+    )) {
+      revealed = held.range;
+      retainRevealOpening = false;
+    }
+    if (revealed && (!transaction.state.selection.ranges.some(
+      (range) => [range.anchor, range.head].some(
+        (position) => (requireValue(revealed, "rich-projection").from < position || retainRevealOpening && requireValue(revealed, "rich-projection").from === position) && position <= requireValue(revealed, "rich-projection").to
+      )
+    ) || revealed.from < 0 || revealed.from >= revealed.to || revealed.to > transaction.newDoc.length))
+      revealed = null;
+    if (!revealed) retainRevealOpening = false;
+    if (next.revealed !== revealed || next.retainRevealOpening !== retainRevealOpening)
+      next = { ...next, revealed, retainRevealOpening };
+    return projectWeightInput(
+      projectWeightFeedback(
+        projectWildcardDiagnosticVisibility(
+          exposeSelectedSyntax(next, transaction.state),
+          transaction.state
+        ),
+        transaction.state
+      ),
+      transaction.state
+    );
+  },
+  /** Every projection configuration includes its intrinsic held-token exposure state. */
+  provide: (field) => [
+    heldProjection,
+    EditorView.decorations.from(field, (value) => value.decorations),
+    EditorView.atomicRanges.of((view) => view.state.field(field).atomic)
+  ]
+});
+var richProjectionExtension = [
+  unmeasuredProjection,
+  richProjection,
+  EditorView.editorAttributes.compute([richProjection, editorFreshness], (state) => ({
+    "data-diagnostic-source": state.field(richProjection).sourceIdentity === state.field(editorFreshness).source ? "ready" : "pending"
+  })),
+  invertedEffects.of((transaction) => {
+    if (!changesExactSource(transaction)) return [];
+    const previous = transaction.startState.field(richProjection), current6 = transaction.state.field(richProjection), before = previous.revealed, after = current6.revealed;
+    return before === after && previous.retainRevealOpening === current6.retainRevealOpening ? [] : [
+      restoreRevealedRange.of(
+        before ? {
+          range: before,
+          anchor: transaction.changes.mapPos(before.from, -1),
+          retainOpening: previous.retainRevealOpening
+        } : null
+      )
+    ];
+  })
+];
+
+// frontend/sugarprompt/editor/src/search-matches.ts
+var SearchRange = class extends RangeValue {
+  index;
+  /** Capture the stable host ordering independently of native sorted range indexing. */
+  constructor(index) {
+    super();
+    this.index = index;
+  }
+};
+var installSearchMatches = StateEffect.define();
+var searchMatches = StateField.define({
+  create: () => null,
+  update(current6, transaction) {
+    const freshness = transaction.state.field(editorFreshness);
+    let next = current6 && freshnessRejection(freshness, current6.freshness) ? null : current6;
+    for (const effect of transaction.effects)
+      if (effect.is(installSearchMatches)) {
+        const value = effect.value;
+        next = value && freshnessRejection(freshness, value.freshness) ? null : value;
+      }
+    return next;
+  }
+});
+function prepareSearchMatches(state, input) {
+  const captured2 = captureSearchResults(input, () => true);
+  if (captured2.status !== "captured") throw new Error("Search capture unexpectedly retired");
+  const results = captured2.value;
+  const logical = state.doc.toString(), endings = state.field(lineEndings), matches = results.matches;
+  const positions = sourcePositionsToDocument(
+    logical,
+    endings,
+    matches.flatMap((match) => [match.from, match.to])
+  );
+  const ranges = matches.map(
+    (_match, index) => Object.freeze({
+      from: requireValue(positions[index * 2], "search-matches"),
+      to: requireValue(positions[index * 2 + 1], "search-matches")
+    })
+  );
+  return Object.freeze({
+    results,
+    freshness: state.field(editorFreshness),
+    ranges: Object.freeze(ranges),
+    indexed: RangeSet.of(
+      ranges.map((range, index) => new SearchRange(index).range(range.from, range.to)),
+      true
+    ),
+    byId: new Map(matches.map((match, index) => [match.matchId, index]))
+  });
+}
+function searchSnapshot(state, request) {
+  const results = state.field(searchMatches)?.results;
+  return Object.freeze({
+    request,
+    resultRevision: results?.resultRevision ?? null,
+    matchCount: results?.matches.length ?? 0,
+    activeMatchId: results?.activeIndex === null || results?.activeIndex === void 0 ? null : requireValue(results.matches[results.activeIndex], "search-matches").matchId
+  });
+}
+var MatchHighlights = class {
+  #ranges;
+  #measure;
+  constructor(view) {
+    this.#ranges = new SearchHighlightRanges(view.dom.ownerDocument.defaultView);
+    this.#measure = {
+      read: (measured) => matchRanges(measured),
+      write: ({ matches, current: current6 }) => this.#ranges.replace(matches, current6)
+    };
+    view.requestMeasure(this.#measure);
+  }
+  update(update) {
+    if (searchHighlightsNeedMeasure(update.startState, update.state))
+      update.view.requestMeasure(this.#measure);
+  }
+  destroy() {
+    this.#ranges.clear();
+  }
+};
+function searchHighlightsNeedMeasure(before, after) {
+  return before.field(searchMatches) !== null || after.field(searchMatches) !== null;
+}
+function matchRanges(view) {
+  const found = { matches: [], current: [] };
+  const prepared4 = view.state.field(searchMatches);
+  if (!prepared4) return found;
+  const atomic2 = view.state.field(richProjection, false)?.atomic;
+  prepared4.indexed.between(view.viewport.from, view.viewport.to, (from, to, value) => {
+    let atom = null;
+    atomic2?.between(from, to, (start, end) => {
+      if (start < to && end > from) atom = { from: start, to: end };
+    });
+    const range = atom ? atomRange(view, atom, view.state.sliceDoc(from, to)) : textRange2(view, from, to);
+    if (range)
+      (value.index === prepared4.results.activeIndex ? found.current : found.matches).push(range);
+  });
+  return found;
+}
+function textRange2(view, from, to) {
+  const start = view.domAtPos(from, 1);
+  const end = view.domAtPos(to, -1);
+  const range = view.dom.ownerDocument.createRange();
+  try {
+    range.setStart(start.node, start.offset);
+    range.setEnd(end.node, end.offset);
+  } catch {
+    return null;
+  }
+  return range.collapsed ? null : range;
+}
+function atomRange(view, atom, text) {
+  const at2 = view.domAtPos(atom.from, 1);
+  const widget = at2.node.childNodes[at2.offset];
+  if (!widget) return null;
+  const document2 = view.dom.ownerDocument;
+  const range = document2.createRange();
+  const needle = text.toLowerCase();
+  const walker = document2.createTreeWalker(widget, 4);
+  for (let node = walker.nextNode(); needle && node; node = walker.nextNode()) {
+    const index = (node.nodeValue ?? "").toLowerCase().indexOf(needle);
+    if (index < 0) continue;
+    range.setStart(node, index);
+    range.setEnd(node, index + needle.length);
+    return range;
+  }
+  range.selectNodeContents(widget);
+  return range.collapsed ? null : range;
+}
+var searchMatchExtension = [
+  searchMatches,
+  ViewPlugin.fromClass(MatchHighlights)
+];
+
+// frontend/sugarprompt/editor/src/native-search.ts
+var NativeSearch = class {
+  session;
+  freshness;
+  composition;
+  adapter = null;
+  generation = 0;
+  focusAbort;
+  disposed = false;
+  surface;
+  revision;
+  /** Host callbacks observe recomputation/visibility; the existing surface owns focus readiness. */
+  constructor(surface, revision, refresh, intent) {
+    this.surface = surface;
+    this.revision = revision;
+    this.freshness = this.currentFreshness();
+    this.composition = nativeCompositionStarted(surface.view);
+    this.session = new SearchSession(refresh, intent);
+  }
+  /** Read the existing native freshness owner without constructing source text. */
+  currentFreshness() {
+    return this.surface.view.state.field(editorFreshness);
+  }
+  /** Generation protects external callbacks and avoids accessing a disposed native surface. */
+  current(generation) {
+    return !this.disposed && generation === this.generation;
+  }
+  /** Each search intent cancels only its own pending canonical focus before reentrant cancellation can issue newer work. */
+  advance() {
+    const generation = ++this.generation, previous = this.focusAbort;
+    this.focusAbort = void 0;
+    previous?.abort();
+    return generation;
+  }
+  /** The canonical native owner controls readiness; search retains only its own cancellation signal until settlement. */
+  async focus(generation) {
+    if (!this.current(generation)) return false;
+    const controller = new AbortController();
+    this.focusAbort = controller;
+    try {
+      return await this.surface.focus("preserve-viewport", controller.signal);
+    } finally {
+      if (this.focusAbort === controller) this.focusAbort = void 0;
+    }
+  }
+  /** A prepared publication/navigation also requires exact current source/context and query/result identity. */
+  admits(generation, prepared4) {
+    return this.current(generation) && !nativeCompositionStarted(this.surface.view) && this.currentFreshness() === prepared4.freshness && this.session.accepts(prepared4.results.request);
+  }
+  /** Composition observation consumes the actual input facet through the existing publication boundary. */
+  observe() {
+    if (this.disposed) return;
+    const freshness = this.currentFreshness(), composition = nativeCompositionStarted(this.surface.view);
+    const changed = freshness !== this.freshness, ended = this.composition && !composition;
+    if (!changed && composition === this.composition) return;
+    this.freshness = freshness;
+    this.composition = composition;
+    const generation = this.advance();
+    if (!this.current(generation)) return;
+    this.session.cancel();
+    if (!this.current(generation)) return;
+    if (changed || ended) this.session.retire(this.revision());
+  }
+  /** Context replacement validates before retiring paint, then checks every synchronous cancellation/dispatch boundary. */
+  changeContext(context) {
+    const generation = this.advance();
+    const captured2 = captureSearchContext(context, () => this.current(generation));
+    if (captured2.status === "stale")
+      return { generation, accepted: false, request: this.session.current() };
+    this.surface.retireHandoff("preserve-input");
+    if (!this.current(generation))
+      return { generation, accepted: false, request: this.session.current() };
+    this.session.cancel();
+    if (!this.current(generation))
+      return { generation, accepted: false, request: this.session.current() };
+    this.surface.view.dispatch({
+      effects: installSearchMatches.of(null),
+      annotations: Transaction.addToHistory.of(false)
+    });
+    if (!this.current(generation))
+      return { generation, accepted: false, request: this.session.current() };
+    const revision = this.revision();
+    if (!this.current(generation))
+      return { generation, accepted: false, request: this.session.current() };
+    this.session.setContext(captured2.value, revision);
+    return {
+      generation,
+      accepted: this.current(generation),
+      request: this.session.current()
+    };
+  }
+  /** Newer query/field intent from synchronous host callbacks wins over the issuing caller. */
+  setContext(context) {
+    return this.changeContext(context).request;
+  }
+  /** Replace the host adapter only after cancellation callbacks have had the chance to supersede this intent. */
+  setAdapter(adapter) {
+    const generation = this.advance();
+    const captured2 = captureSearchRevealAdapter(adapter, () => this.current(generation));
+    if (captured2.status === "stale") return;
+    this.surface.retireHandoff("preserve-input");
+    if (!this.current(generation)) return;
+    this.session.cancel();
+    if (this.current(generation)) this.adapter = captured2.value;
+  }
+  /** Publish increasing current host results; reentrant cancellation cannot lower or clear newer output. */
+  publish(input) {
+    if (this.disposed) return { status: "stale" };
+    const generation = this.advance();
+    const captured2 = captureSearchResults(input, () => this.current(generation));
+    if (captured2.status === "stale") return { status: "stale" };
+    const results = captured2.value;
+    if (this.disposed || !this.session.accepts(results.request) || nativeCompositionStarted(this.surface.view))
+      return { status: "stale" };
+    const current6 = this.surface.view.state.field(searchMatches)?.results;
+    if (current6 && results.resultRevision <= current6.resultRevision) return { status: "stale" };
+    const prepared4 = prepareSearchMatches(this.surface.view.state, results);
+    this.surface.retireHandoff("preserve-input");
+    if (!this.admits(generation, prepared4)) return { status: "stale" };
+    this.session.cancel();
+    if (!this.admits(generation, prepared4)) return { status: "stale" };
+    const latest = this.surface.view.state.field(searchMatches)?.results;
+    if (latest && results.resultRevision <= latest.resultRevision) return { status: "stale" };
+    this.surface.view.dispatch({
+      effects: installSearchMatches.of(prepared4),
+      annotations: Transaction.addToHistory.of(false)
+    });
+    return {
+      status: this.admits(generation, prepared4) && this.surface.view.state.field(searchMatches) === prepared4 ? "applied" : "stale"
+    };
+  }
+  /** Navigation rechecks actual native composition and identity after host reveal, dispatch and measured focus. */
+  async navigate(input) {
+    if (this.disposed) return { status: "cancelled" };
+    if (nativeCompositionStarted(this.surface.view)) return { status: "unavailable" };
+    const generation = this.advance();
+    const captured2 = captureSearchNavigation(input, () => this.current(generation));
+    if (captured2.status === "stale") return { status: "stale" };
+    const intent = captured2.value;
+    const prepared4 = this.surface.view.state.field(searchMatches), index = prepared4?.byId.get(intent.matchId) ?? -1;
+    if (!prepared4 || index < 0 || !this.session.accepts(intent.request) || prepared4.results.request !== intent.request || prepared4.results.resultRevision !== intent.resultRevision)
+      return { status: "stale" };
+    this.surface.retireHandoff("preserve-input");
+    if (!this.admits(generation, prepared4) || this.surface.view.state.field(searchMatches) !== prepared4)
+      return { status: "stale" };
+    const reveal = await this.session.reveal(intent.request, intent.matchId, this.adapter);
+    if (reveal !== "ready") return { status: reveal };
+    if (!this.admits(generation, prepared4) || this.surface.view.state.field(searchMatches) !== prepared4)
+      return { status: "stale" };
+    const range = requireValue(prepared4.ranges[index], "native-search"), selected = {
+      ...prepared4,
+      results: { ...prepared4.results, activeIndex: index }
+    };
+    this.surface.retireHandoff("preserve-input");
+    if (!this.admits(generation, prepared4) || this.surface.view.state.field(searchMatches) !== prepared4)
+      return { status: "stale" };
+    this.surface.view.dispatch({
+      ...intent.select ? { selection: EditorSelection.range(range.from, range.to) } : {},
+      effects: [
+        installSearchMatches.of(selected),
+        ...intent.scroll ? [EditorView.scrollIntoView(EditorSelection.range(range.from, range.to))] : []
+      ],
+      annotations: Transaction.addToHistory.of(false)
+    });
+    if (!this.admits(generation, selected) || this.surface.view.state.field(searchMatches) !== selected)
+      return { status: "stale" };
+    if (!intent.focus) return { status: "applied" };
+    const focused = await this.focus(generation);
+    return {
+      status: !this.admits(generation, selected) || this.surface.view.state.field(searchMatches) !== selected ? "stale" : focused ? "applied" : "unavailable"
+    };
+  }
+  /** Clear follows the same query admission boundary and never focuses over newer or composing intent. */
+  async clear(focus) {
+    if (typeof focus !== "boolean") throw new TypeError("Invalid search clear focus intent");
+    const cleared = this.changeContext(null);
+    if (!cleared.accepted || cleared.request !== null) return { status: "stale" };
+    if (!focus) return { status: "applied" };
+    if (nativeCompositionStarted(this.surface.view)) return { status: "unavailable" };
+    const freshness = this.currentFreshness(), focused = await this.focus(cleared.generation);
+    return {
+      status: !this.current(cleared.generation) || nativeCompositionStarted(this.surface.view) || this.currentFreshness() !== freshness || this.session.current() !== null ? "stale" : focused ? "applied" : "unavailable"
+    };
+  }
+  /** Observe source-free current identity without retaining another result owner. */
+  snapshot() {
+    return searchSnapshot(this.surface.view.state, this.session.current());
+  }
+  /** Close native admission and focus readiness before external abort callbacks can attempt revival. */
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.adapter = null;
+    try {
+      this.advance();
+    } finally {
+      this.session.dispose();
+    }
+  }
+};
+
 // frontend/sugarprompt/editor/src/spelling-paint.ts
 var SpellingPaint = class extends RangeValue {
   startSide = 1;
@@ -21304,7 +23050,7 @@ var SpellingDiagnosticValue = class extends SpellingPaint {
   }
 };
 var issued2 = /* @__PURE__ */ new WeakSet();
-function current2(state, value) {
+function current4(state, value) {
   return state.field(editorFreshness) === value.freshness && state.facet(spellingSession) === value.session && value.session.revision === value.revision && featureEnabled(state.facet(featureProfile), "spellcheck") && (!value.snapshot || state.field(semanticStructures).native?.scopes === value.snapshot.prepared.scopes && value.session.current(
     value.snapshot,
     requireValue(value.snapshot.issues[0], "spelling-diagnostics")
@@ -21338,7 +23084,7 @@ function prepareNativeSpellingDiagnostics(state, session, snapshot, status = "re
     true
   );
   const previous = state.field(spellingDiagnostics, false);
-  const continuation = status === "pending" && prepared4 && previous && current2(state, previous) && previous.lexicon === prepared4.lexicon ? reconcileSpellingPaint(previous, state, prepared4) : null;
+  const continuation = status === "pending" && prepared4 && previous && current4(state, previous) && previous.lexicon === prepared4.lexicon ? reconcileSpellingPaint(previous, state, prepared4) : null;
   const value = Object.freeze({
     status,
     freshness: state.field(editorFreshness),
@@ -21383,9 +23129,9 @@ var spellingDiagnostics = StateField.define({
   update(value, transaction) {
     if (transaction.effects.some((effect) => effect.is(retireSpellingPaint)) || transaction.reconfigured && value?.snapshot === null)
       return null;
-    if (value && !current2(transaction.state, value)) value = continuePaint(value, transaction);
+    if (value && !current4(transaction.state, value)) value = continuePaint(value, transaction);
     for (const effect of transaction.effects)
-      if (effect.is(installSpellingDiagnostics) && issued2.has(effect.value) && current2(transaction.state, effect.value))
+      if (effect.is(installSpellingDiagnostics) && issued2.has(effect.value) && current4(transaction.state, effect.value))
         value = effect.value;
     return value ? spellingPaintVisibility(value, transaction.state) : null;
   },
@@ -21393,7 +23139,7 @@ var spellingDiagnostics = StateField.define({
 });
 function currentSpellingDiagnostic(state, value) {
   const actual = state.field(spellingDiagnostics);
-  if (!actual || !current2(state, actual) || value.session !== actual.session || value.snapshot !== actual.snapshot)
+  if (!actual || !current4(state, actual) || value.session !== actual.session || value.snapshot !== actual.snapshot)
     return false;
   let found = false;
   actual.findings.between(value.from, value.to, (_from, _to, item) => {
@@ -21892,44 +23638,6 @@ var loraMetadataActions = StateField.define({
   }
 });
 
-// frontend/sugarprompt/editor/src/lora-schedule.ts
-function captureLoraSchedulingHost(host) {
-  if (!host || typeof host !== "object" || Array.isArray(host) || Object.keys(host).sort().join() !== "catalogRevision,context")
-    throw new TypeError("Invalid scheduling host");
-  if (host.context !== null) assertPreparedLoraSchedulingContext(host.context);
-  if (host.catalogRevision !== null && (typeof host.catalogRevision !== "string" || !host.catalogRevision.trim() || host.catalogRevision.length > 256))
-    throw new TypeError("Invalid scheduling catalog revision");
-  return Object.freeze({
-    context: host.context,
-    catalogRevision: host.catalogRevision
-  });
-}
-var loraSchedulingHost = Facet.define({
-  /** An absent host remains explicitly unavailable. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple LoRA scheduling hosts");
-    return values[0] ?? Object.freeze({ context: null, catalogRevision: null });
-  }
-});
-var installLoraSchedule = StateEffect.define();
-function current3(state, value) {
-  return featureEnabled(state.facet(featureProfile), "lora_trigger_words") && value.freshness === state.field(editorFreshness) && value.host === state.facet(loraSchedulingHost) && value.resources === state.field(loraPresentation);
-}
-var nativeLoraSchedule = StateField.define({
-  /** Baselines await finite off-input preparation. */
-  create() {
-    return null;
-  },
-  /** Accept only publications that still match every native dependency. */
-  update(value, transaction) {
-    if (value && !current3(transaction.state, value)) value = null;
-    for (const effect of transaction.effects)
-      if (effect.is(installLoraSchedule) && current3(transaction.state, effect.value))
-        value = effect.value;
-    return value;
-  }
-});
-
 // frontend/sugarprompt/editor/src/lora-menu-targets.ts
 function loraModelTargetAt(state, position) {
   const projection = state.field(richProjection), presentation2 = state.field(loraPresentation);
@@ -22259,114 +23967,6 @@ async function importBooruLink(text, lookup, signal) {
   } finally {
     signal.removeEventListener("abort", cancel);
   }
-}
-
-// frontend/sugarprompt/editor/src/ingestion.ts
-function insideCrLf(text, position) {
-  return text[position - 1] === "\r" && text[position] === "\n";
-}
-function insideScalar(text, position) {
-  const before = text.charCodeAt(position - 1), after = text.charCodeAt(position);
-  return before >= 55296 && before <= 56319 && after >= 56320 && after <= 57343;
-}
-function minimalChangedSourceRange(before, after) {
-  let from = 0, beforeTo = before.length, afterTo = after.length;
-  while (from < beforeTo && from < afterTo && before[from] === after[from]) from++;
-  while (beforeTo > from && afterTo > from && before[beforeTo - 1] === after[afterTo - 1]) {
-    beforeTo--;
-    afterTo--;
-  }
-  if (insideCrLf(before, from) || insideCrLf(after, from) || insideScalar(before, from) || insideScalar(after, from))
-    from--;
-  if (insideCrLf(before, beforeTo) || insideCrLf(after, afterTo) || insideScalar(before, beforeTo) || insideScalar(after, afterTo)) {
-    beforeTo++;
-    afterTo++;
-  }
-  return { from, beforeTo, afterTo };
-}
-function minimalSourceReplacement(state, text) {
-  const original = readExactSource(state);
-  if (original === text) return void 0;
-  const changed = minimalChangedSourceRange(original, text);
-  return exactReplacement(
-    state,
-    changed.from,
-    changed.beforeTo,
-    text.slice(changed.from, changed.afterTo)
-  );
-}
-function prepareNativeIngestionState(state) {
-  return state.field(semanticStructures).native ? [] : [
-    state.update({
-      effects: installSemanticStructure.of({
-        purpose: "native",
-        prepared: prepareNativeStructure(state)
-      }),
-      annotations: Transaction.addToHistory.of(false)
-    })
-  ];
-}
-function enteredTextInsertion(state, from, to, text, lexicon, intoValue = false) {
-  const logical = state.doc.toString(), endings = state.field(lineEndings);
-  const start = sourceToDocument(logical, endings, from), end = sourceToDocument(logical, endings, to);
-  if (from > to) throw new RangeError("Reversed insertion range");
-  const canonical = state.facet(richRendering) || intoValue;
-  const transactions = canonical ? [...prepareNativeIngestionState(state)] : [];
-  const current6 = transactions.at(-1)?.state ?? state;
-  const native = current6.field(semanticStructures, false)?.native;
-  if (canonical && native) {
-    const context = {
-      values: native.nativeValues,
-      semantics: native.documentSemantics,
-      enabled: true,
-      composing: false
-    };
-    const admitted = nativeDocumentValueAt(current6, context, {
-      from: start,
-      to: end
-    });
-    if (admitted.status === "ready") {
-      const target = admitted.target, range = target.decodedRange;
-      const provenance = prepareDocumentValuePaste(target, range, text, lexicon);
-      const normal = provenance.normalization;
-      const changed = minimalChangedSourceRange(target.scope.mapping.text, normal.text);
-      const insertedEnd2 = range.from + text.length;
-      const mapped = requireValue(normal.boundaryPositions[insertedEnd2], "ingestion");
-      const caret2 = insideCrLf(normal.text, mapped) ? mapped + 1 : mapped;
-      const outcome = prepareDocumentValueEdit(current6, {
-        context,
-        target,
-        range: { from: changed.from, to: changed.beforeTo },
-        text: normal.text.slice(changed.from, changed.afterTo),
-        publication: { purpose: "paste", normalization: provenance },
-        selection: {
-          ranges: [{ kind: "decoded", anchor: caret2, head: caret2 }],
-          mainIndex: 0
-        }
-      });
-      if (outcome.status === "rejected") throw new Error("decoded-ingestion-command-refused");
-      transactions.push(...outcome.edit.transactions);
-      return Object.freeze({
-        startState: state,
-        transactions: Object.freeze(transactions),
-        edit: outcome.edit
-      });
-    }
-  }
-  const original = readExactSource(current6), proposed = original.slice(0, from) + text + original.slice(to);
-  const insertedEnd = from + text.length, caret = insideCrLf(proposed, insertedEnd) ? insertedEnd + 1 : insertedEnd;
-  const encoded = encodeSource(proposed);
-  const selection = {
-    anchor: sourceToDocument(encoded.logical, encoded.endings, caret)
-  };
-  const source = minimalSourceReplacement(current6, proposed);
-  if (source) delete source.userEvent;
-  transactions.push(current6.update({ ...source, selection, userEvent: "input.paste" }));
-  return Object.freeze({
-    startState: state,
-    transactions: Object.freeze(transactions),
-    edit: null
-  });
 }
 
 // frontend/sugarprompt/editor/src/scene-line-bands.ts
@@ -23750,26 +25350,6 @@ var contextMenu = StateField.define({
   }
 });
 
-// frontend/sugarprompt/editor/src/focus-handoff.ts
-var nativeFocusHandoff = Facet.define({
-  combine: (values) => {
-    if (values.length > 1) throw new Error("Multiple native focus owners");
-    return values[0] ?? null;
-  }
-});
-function captureFocusHandoff(view, purpose = "panel") {
-  return view.state.facet(nativeFocusHandoff)?.capture(purpose) ?? {
-    restore: () => Promise.resolve(false),
-    cancel: () => void 0
-  };
-}
-function currentFocusHandoff(view, handoff) {
-  return view.state.facet(nativeFocusHandoff)?.current(handoff) ?? true;
-}
-function refocusCapturedHandoff(view, handoff) {
-  return view.state.facet(nativeFocusHandoff)?.refocus(handoff) ?? Promise.resolve(false);
-}
-
 // frontend/sugarprompt/editor/src/document-value-continuation-recipes.ts
 function authentic(recipe) {
   const { edit, transaction, context } = recipe;
@@ -24188,7 +25768,7 @@ async function activateSavedSegment(view, menu, item, close, isActive, handoff) 
 }
 
 // frontend/sugarprompt/editor/src/context-menu-activation.ts
-function current4(owner, menu) {
+function current5(owner, menu) {
   return owner.active() && owner.currentInvocation() && !owner.view.composing && !owner.view.compositionStarted && currentContextMenu(owner.view.state, menu);
 }
 async function executeContextMenuAction(owner, menu, item) {
@@ -24197,7 +25777,7 @@ async function executeContextMenuAction(owner, menu, item) {
     const handoff = owner.handoff();
     try {
       owner.close(false);
-      if (current4(owner, menu) && currentFocusHandoff(view, handoff) && !view.state.readOnly && menu.utilities) {
+      if (current5(owner, menu) && currentFocusHandoff(view, handoff) && !view.state.readOnly && menu.utilities) {
         await menu.utilities.scheduleLora(handoff);
         return true;
       }
@@ -24224,20 +25804,20 @@ async function executeContextMenuAction(owner, menu, item) {
   if (item.kind === "source-edit") return activateSourceEdit(owner, menu, item);
   if (item.kind === "rich-rendering") {
     owner.close(true);
-    if (!current4(owner, menu)) return false;
+    if (!current5(owner, menu)) return false;
     owner.changeRichRendering(!item.checked);
     return true;
   }
   if (item.kind === "spelling-action") {
     const provider = view.plugin(spellingProvider);
     owner.close(true);
-    if (!provider || !current4(owner, menu)) return false;
+    if (!provider || !current5(owner, menu)) return false;
     await provider.operate(item.finding, item.action);
     return true;
   }
   if (item.kind === "ignore-duplicate") {
     owner.close(true);
-    if (!current4(owner, menu)) return false;
+    if (!current5(owner, menu)) return false;
     view.dispatch({
       effects: ignoreDuplicate.of(item.finding.ignoreKey),
       annotations: Transaction.addToHistory.of(false)
@@ -24245,7 +25825,7 @@ async function executeContextMenuAction(owner, menu, item) {
     return true;
   }
   owner.close(true);
-  if (!current4(owner, menu)) return false;
+  if (!current5(owner, menu)) return false;
   if (item.kind === "text") {
     await executeTextMenu(view, menu.text, item);
     return true;
@@ -24265,7 +25845,7 @@ async function activateSourceEdit(owner, menu, item) {
   let failure = null, delegated = false;
   try {
     const closing = owner.close(false), advanced = continuation && closing ? followNativeEditContinuation(continuation, closing) : null;
-    if (advanced?.status === "ready" && currentFocusHandoff(owner.view, handoff) && current4(owner, menu)) {
+    if (advanced?.status === "ready" && currentFocusHandoff(owner.view, handoff) && current5(owner, menu)) {
       const accepted = nativeEditContinuationTransaction(owner.view.state, advanced.value);
       if (accepted.status === "ready") {
         owner.view.dispatch(accepted.value);
@@ -26100,22 +27680,6 @@ var NativeHostUpdates = class {
   }
 };
 
-// frontend/sugarprompt/editor/src/model-completion-popup.ts
-var modelCompletionPopupHost = Facet.define({ combine: (values) => values.at(-1) ?? null });
-function validateModelCompletionPopupHost(value) {
-  if (value == null) return;
-  if (typeof captureRecord(value, ["mount"]).mount !== "function")
-    throw new TypeError("invalid-model-completion-popup-host");
-}
-function captureModelCompletionPopupHost(value) {
-  if (value === null) return null;
-  const mount = captureRecord(value, ["mount"]).mount;
-  if (typeof mount !== "function") throw new TypeError("invalid-model-completion-popup-host");
-  return Object.freeze({
-    mount: (events) => Reflect.apply(mount, value, [events])
-  });
-}
-
 // frontend/sugarprompt/editor/src/source-line-contracts.ts
 function validateSourceLineChrome(options) {
   if (!options || typeof options.enabled !== "boolean" || !Number.isFinite(options.contentLeftInset) || options.contentLeftInset < 0 || options.contentLeftInset > 1e5)
@@ -26209,29 +27773,6 @@ function validatePreparedConfiguration(input) {
     throw new TypeError("Invalid scene queue host");
   if (queue !== void 0 && queue !== null) validatePreparedSceneQueue(queue.capability);
 }
-
-// frontend/sugarprompt/editor/src/prompt-completion-model.ts
-var tagCompletionCatalog = Facet.define({
-  /** Reject multiple catalogs competing to rank the same native completion session. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple tag completion catalogs");
-    return values[0] ?? null;
-  }
-});
-var sceneTitleCatalog = Facet.define({
-  /** Competing title authorities cannot share one native suggestion session. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple scene title catalogs");
-    return values[0] ?? null;
-  }
-});
-var loraCompletionCatalog = Facet.define({
-  /** Catalog replacement is a context change; competing model catalog owners are rejected. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple LoRA completion catalogs");
-    return values[0] ?? null;
-  }
-});
 
 // frontend/sugarprompt/editor/src/region-row-marker.ts
 var RegionRowMarker = class _RegionRowMarker extends RectangleMarker {
@@ -26364,15 +27905,15 @@ function sameCanonicalRowPaint(a, b) {
 }
 
 // frontend/sugarprompt/editor/src/canonical-row-edges.ts
-var mounted2 = /* @__PURE__ */ new WeakMap();
+var mounted3 = /* @__PURE__ */ new WeakMap();
 var views = /* @__PURE__ */ new WeakMap();
 function releaseCanonicalRowEdges(root) {
-  const edges2 = mounted2.get(root);
+  const edges2 = mounted3.get(root);
   if (edges2) retireCanonicalRowEdges(root, edges2);
 }
 function retireCanonicalRowEdges(root, edges2) {
-  if (mounted2.get(root) === edges2) {
-    mounted2.delete(root);
+  if (mounted3.get(root) === edges2) {
+    mounted3.delete(root);
     const roots = views.get(edges2.view);
     roots?.delete(root);
     if (roots?.size === 0) views.delete(edges2.view);
@@ -26388,7 +27929,7 @@ function retireCanonicalRowEdges(root, edges2) {
   if (failures.length) throw new AggregateError(failures, "Canonical row edge retirement failed");
 }
 function mountCanonicalRowEdges(view, root, paint, current6) {
-  if (mounted2.has(root)) throw new Error("canonical-row-edge-duplicate");
+  if (mounted3.has(root)) throw new Error("canonical-row-edge-duplicate");
   const top2 = root.ownerDocument.createElement("span"), bottom = root.ownerDocument.createElement("span");
   top2.className = "sp-canonical-row-edge sp-canonical-row-top";
   bottom.className = "sp-canonical-row-edge sp-canonical-row-bottom";
@@ -26399,14 +27940,14 @@ function mountCanonicalRowEdges(view, root, paint, current6) {
   views.set(view, roots);
   roots.add(root);
   const edges2 = { view, top: top2, bottom, paint };
-  mounted2.set(root, edges2);
+  mounted3.set(root, edges2);
   const failures = [];
   let admitted = false;
   try {
     root.prepend(top2);
-    if (current6() && mounted2.get(root) === edges2) {
+    if (current6() && mounted3.get(root) === edges2) {
       root.append(bottom);
-      admitted = current6() && mounted2.get(root) === edges2;
+      admitted = current6() && mounted3.get(root) === edges2;
     }
   } catch (cause) {
     failures.push(cause);
@@ -26426,28 +27967,28 @@ function readCanonicalRowEdges(view, current6, plane = null) {
   if (!roots) return rows;
   for (const root of Array.from(roots)) {
     if (!current6()) return null;
-    const edges2 = mounted2.get(root);
+    const edges2 = mounted3.get(root);
     if (!edges2 || edges2.view !== view) continue;
     if (plane === "scene" && !edges2.paint.sceneFill || plane === "region" && !edges2.paint.region)
       continue;
     const contained = view.contentDOM.contains(root);
-    if (!current6() || mounted2.get(root) !== edges2) return null;
+    if (!current6() || mounted3.get(root) !== edges2) return null;
     if (!contained) continue;
     const top2 = edges2.top.getBoundingClientRect().top;
-    if (!current6() || mounted2.get(root) !== edges2) return null;
+    if (!current6() || mounted3.get(root) !== edges2) return null;
     const bottom = edges2.bottom.getBoundingClientRect().bottom;
-    if (!current6() || mounted2.get(root) !== edges2) return null;
+    if (!current6() || mounted3.get(root) !== edges2) return null;
     if (!Number.isFinite(top2) || !Number.isFinite(bottom) || bottom < top2)
       throw new Error("canonical-row-edge-geometry");
     let left = null;
     if (edges2.paint.region && plane !== "scene") {
       const line = root.closest(codeMirrorLineSelector);
-      if (!current6() || mounted2.get(root) !== edges2) return null;
+      if (!current6() || mounted3.get(root) !== edges2) return null;
       if (!line) throw new Error("canonical-row-native-line-unavailable");
       left = axes.get(line) ?? null;
       if (left === null) {
         left = line.getBoundingClientRect().left;
-        if (!current6() || mounted2.get(root) !== edges2) return null;
+        if (!current6() || mounted3.get(root) !== edges2) return null;
         if (!Number.isFinite(left)) throw new Error("canonical-row-native-axis");
         axes.set(line, left);
       }
@@ -33398,1526 +34939,6 @@ var exactWeightInteractions = [
   })
 ];
 
-// frontend/sugarprompt/editor/src/completion-session.ts
-var nextIdentity = 0;
-var installCompletion = StateEffect.define();
-var selectCompletion = StateEffect.define();
-var requestCompletionAcceptance = StateEffect.define();
-function current5(state, result2) {
-  const option = result2.options[0];
-  return !!option && !state.readOnly && state.selection.main.empty && option.freshness === state.field(editorFreshness) && option.caret === state.selection.main.head;
-}
-function completionIdentity(option) {
-  return option.kind === "tag" ? `tag:${option.label}` : option.kind === "trigger" ? `trigger:${option.backendValue}:${option.label}` : option.kind === "wildcard" ? `wildcard:${option.label}` : option.kind === "scene" ? `scene:${option.label}` : `lora:${option.item.model.backendValue}`;
-}
-function followInput(session, transaction) {
-  const state = transaction.state, freshness = state.field(editorFreshness);
-  if (state.readOnly || !state.selection.main.empty || freshness.context !== session.freshness.context || !transaction.docChanged || !transaction.isUserEvent("input.type") && !transaction.isUserEvent("delete") || transaction.isUserEvent("input.type.compose"))
-    return null;
-  let count = 0, inside = true;
-  transaction.changes.iterChangedRanges((from, to) => {
-    count++;
-    if (from < session.query.contentFrom || to > session.query.to) inside = false;
-  });
-  const caret = transaction.changes.mapPos(session.caret, 1), end = transaction.changes.mapPos(session.query.to, 1);
-  if (count !== 1 || !inside || state.selection.main.head !== caret || caret < session.query.contentFrom || caret > end)
-    return null;
-  return {
-    ...session,
-    phase: "refreshing",
-    freshness,
-    caret,
-    acceptance: null,
-    query: { ...session.query, to: end }
-  };
-}
-function publish(session, result2, transaction, selectedExplicitly) {
-  const state = transaction.state;
-  const compatible = session && session.query.kind === result2.query.kind && (session.query.scope === result2.query.scope || session.query.scope.container.location.kind === "prompt" && result2.query.scope.container.location.kind === "prompt") && session.query.from === result2.query.from && session.query.contentFrom === result2.query.contentFrom;
-  const previous = compatible && (selectedExplicitly || session.phase === "refreshing") ? session.result.options[session.selected] : null;
-  const selected = previous ? result2.options.findIndex(
-    (option) => completionIdentity(option) === completionIdentity(previous)
-  ) : -1;
-  const samePresentation = compatible && session.result.options.length === result2.options.length && result2.options.every((option, index) => {
-    const previous2 = requireValue(session.result.options[index], "completion-session");
-    return option.kind === previous2.kind && option.label === previous2.label && option.detail === previous2.detail && (option.kind !== "lora" || previous2.kind === "lora" && option.item === previous2.item);
-  });
-  return {
-    session: {
-      id: compatible ? session.id : `sp-completions-${++nextIdentity}`,
-      result: result2,
-      selected: Math.max(0, selected),
-      phase: "ready",
-      query: result2.query,
-      freshness: state.field(editorFreshness),
-      caret: state.selection.main.head,
-      acceptance: null,
-      presentation: samePresentation ? session.presentation : Symbol()
-    },
-    selectedExplicitly: !!compatible && selectedExplicitly && selected >= 0
-  };
-}
-var completionState = StateField.define({
-  /** Baselines begin without an active suggestion session. */
-  create() {
-    return { session: null, selectedExplicitly: false };
-  },
-  /** Apply only source-current publication and bounded, same-session selection intent. */
-  update(previous, transaction) {
-    let session = previous.session;
-    let selectedExplicitly = previous.selectedExplicitly;
-    if (session && (session.freshness !== transaction.state.field(editorFreshness) || session.caret !== transaction.state.selection.main.head || !transaction.state.selection.main.empty || transaction.state.readOnly))
-      session = followInput(session, transaction);
-    if (!session) selectedExplicitly = false;
-    for (const effect of transaction.effects) {
-      if (effect.is(installCompletion)) {
-        const result2 = effect.value;
-        if (!result2) {
-          session = null;
-          selectedExplicitly = false;
-        } else if (current5(transaction.state, result2)) {
-          const published = publish(session, result2, transaction, selectedExplicitly);
-          session = published.session;
-          selectedExplicitly = published.selectedExplicitly;
-        }
-      } else if (effect.is(selectCompletion) && session && effect.value.result === session.result) {
-        const index = effect.value.index;
-        if (Number.isSafeInteger(index) && index >= 0 && index < session.result.options.length) {
-          selectedExplicitly = true;
-          if (index !== session.selected || session.acceptance !== null)
-            session = { ...session, selected: index, acceptance: null };
-        }
-      } else if (effect.is(requestCompletionAcceptance) && session?.phase === "refreshing" && effect.value.result === session.result) {
-        const option = Number.isSafeInteger(effect.value.index) ? session.result.options[effect.value.index] : void 0;
-        if (option) {
-          selectedExplicitly = true;
-          session = {
-            ...session,
-            selected: effect.value.index,
-            acceptance: {
-              identity: completionIdentity(option),
-              activation: effect.value.activation
-            }
-          };
-        }
-      }
-    }
-    return session === previous.session && selectedExplicitly === previous.selectedExplicitly ? previous : { session, selectedExplicitly };
-  }
-});
-var completionSession = StateField.define({
-  /** Observe the initial authoritative session supplied by the same extension provision. */
-  create: (state) => state.field(completionState).session,
-  /** Observe the authoritative owner without reproducing publication or selection rules. */
-  update: (_previous, transaction) => transaction.state.field(completionState).session,
-  /** Include the one authority whenever a consumer mounts the visible session observation. */
-  provide: () => completionState
-});
-function selectedCompletion(state) {
-  const session = state.field(completionSession);
-  return session?.result.options[session.selected] ?? null;
-}
-
-// frontend/sugarprompt/editor/src/completion-splice.ts
-function prepareCompletionScope(state) {
-  const semantic = state.field(semanticStructures).native;
-  if (!semantic || state.readOnly || !state.selection.main.empty) return null;
-  const context = Object.freeze({
-    values: semantic.nativeValues,
-    semantics: semantic.documentSemantics,
-    enabled: true,
-    composing: false
-  }), caret = state.selection.main.head, admitted = nativeDocumentValueAt(state, context, {
-    from: caret,
-    to: caret
-  });
-  return admitted.status === "ready" ? Object.freeze({ context, target: admitted.target }) : null;
-}
-function completionPosition(scope, decoded) {
-  return requireValue(scope.target.entry.semanticMapping, "completion-splice").decodedToLogical[decoded] ?? null;
-}
-function prepareScopedCompletionEdit(state, scope, range, text, normalization = null) {
-  const provenance = normalization ? prepareDocumentValuePaste(scope.target, range, text, normalization.lexicon) : null;
-  const normal = provenance?.normalization;
-  const changed = normal ? minimalChangedSourceRange(scope.target.scope.mapping.text, normal.text) : null;
-  const caret = normal ? requireValue(normal.boundaryPositions[range.from + text.length], "completion-splice") : range.from + text.length;
-  const outcome = prepareDocumentValueEdit(state, {
-    context: scope.context,
-    target: scope.target,
-    range: changed ? { from: changed.from, to: changed.beforeTo } : range,
-    text: changed ? requireValue(normal, "completion-splice").text.slice(changed.from, changed.afterTo) : text,
-    selection: {
-      ranges: [
-        {
-          kind: "decoded",
-          anchor: caret,
-          head: caret
-        }
-      ],
-      mainIndex: 0
-    },
-    publication: {
-      purpose: "completion",
-      ...provenance ? { normalization: provenance } : {}
-    }
-  });
-  return outcome.status === "rejected" ? null : outcome.edit;
-}
-
-// frontend/sugarprompt/editor/src/lora-completion-options.ts
-function loraCompletionOptions(state, scope, query, caret, catalog) {
-  const source = scope.target.scope.mapping.text, rows = catalog.search(query.queryText), from = completionPosition(scope, query.replacementRange.from), contentFrom = completionPosition(scope, query.nameRange.from), to = completionPosition(scope, query.nameFieldRange.to);
-  if (!rows.length || from === null || contentFrom === null || to === null) return null;
-  const options = [];
-  for (const row of rows) {
-    const replacement = loraReplacement(source, query, row.scheduleName);
-    options.push(
-      Object.freeze({
-        label: row.display,
-        detail: row.scheduleName,
-        kind: "lora",
-        item: row.item,
-        freshness: state.field(editorFreshness),
-        caret,
-        // The rest of a name is previewed only where typing would continue it: at the name's end.
-        ghost: caret === to ? loraCompletionSuffix(query.queryText, row.display, row.scheduleName) : "",
-        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
-      })
-    );
-  }
-  return options.length ? Object.freeze({
-    surface: "models",
-    from,
-    to: caret,
-    query: Object.freeze({
-      scope: scope.target.scope,
-      kind: "lora",
-      from,
-      contentFrom,
-      to
-    }),
-    options: Object.freeze(options)
-  }) : null;
-}
-
-// frontend/sugarprompt/editor/src/wildcard-completion-options.ts
-function wildcardCompletionOptions(state, scope, query, caret, catalog) {
-  if (query.prefix.length > 4096) return null;
-  const result2 = catalog.search(query.prefix);
-  if (result2.status !== "ready") return null;
-  const source = scope.target.scope.mapping.text, from = completionPosition(scope, query.replacementRange.from), contentFrom = completionPosition(scope, query.contentRange.from), to = completionPosition(scope, query.contentFieldRange.to);
-  if (from === null || contentFrom === null || to === null) return null;
-  const options = [];
-  for (const row of result2.suggestions) {
-    const style = row.sourceLabel === "TXT wildcard" ? "simple" : "csv";
-    if (!isWildcardCompletionBody(row.tag, style)) continue;
-    const replacement = wildcardReplacement(source, query, row.tag, style);
-    options.push(
-      Object.freeze({
-        kind: "wildcard",
-        label: row.tag,
-        detail: row.sourceLabel,
-        freshness: state.field(editorFreshness),
-        caret,
-        ghost: wildcardGhostText(source, query, row.tag),
-        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
-      })
-    );
-  }
-  return options.length ? Object.freeze({
-    surface: "words",
-    from,
-    to: caret,
-    query: Object.freeze({
-      scope: scope.target.scope,
-      kind: "wildcard",
-      from,
-      contentFrom,
-      to
-    }),
-    options: Object.freeze(options)
-  }) : null;
-}
-
-// frontend/sugarprompt/editor/src/scene-completion-options.ts
-function sceneCompletionOptions(state, scope, query, caret, catalog) {
-  if (scope.context.values.scopes.values.kind !== "prompt" || !scope.target.scope.sceneQueries)
-    return null;
-  const source = scope.target.scope.mapping.text, titles = catalog.search(query.prefix), from = completionPosition(scope, query.replacementRange.from);
-  if (!titles.length || from === null) return null;
-  const options = [];
-  for (const title of titles) {
-    const replacement = sceneReplacement(source, query, title);
-    options.push(
-      Object.freeze({
-        kind: "scene",
-        label: title,
-        detail: "Scene",
-        freshness: state.field(editorFreshness),
-        caret,
-        ghost: completionSuffix(title, query.prefix),
-        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
-      })
-    );
-  }
-  return options.length ? Object.freeze({
-    surface: "words",
-    from,
-    to: caret,
-    query: Object.freeze({
-      scope: scope.target.scope,
-      kind: "scene",
-      from,
-      contentFrom: from,
-      to: caret
-    }),
-    options: Object.freeze(options)
-  }) : null;
-}
-
-// frontend/sugarprompt/editor/src/completion-options.ts
-function prepareCompletionOptions(state) {
-  const scope = prepareCompletionScope(state);
-  if (!scope) return null;
-  const caret = state.selection.main.head, source = scope.target.scope.mapping.text, decodedCaret = scope.target.decodedRange.from, routed = resolveCompletionQuery(
-    scope.target.scope,
-    state.facet(featureProfile),
-    decodedCaret,
-    false
-  );
-  if (!routed) return null;
-  if (routed.kind === "lora") {
-    const catalog2 = state.facet(loraCompletionCatalog);
-    return catalog2 && state.facet(modelCompletionPopupHost) ? loraCompletionOptions(state, scope, routed.query, caret, catalog2) : null;
-  }
-  if (routed.kind === "wildcard") {
-    const catalog2 = state.facet(wildcardCatalog);
-    return catalog2 ? wildcardCompletionOptions(state, scope, routed.query, caret, catalog2) : null;
-  }
-  if (routed.kind === "scene") {
-    const catalog2 = state.facet(sceneTitleCatalog);
-    return catalog2 ? sceneCompletionOptions(state, scope, routed.query, caret, catalog2) : null;
-  }
-  const catalog = state.facet(tagCompletionCatalog), exactCaret = requireValue(
-    scope.target.scope.mapping.decodedToSource[decodedCaret],
-    "completion-options"
-  ), schedule = state.field(nativeLoraSchedule, false)?.scopes.at(exactCaret)?.snapshot, triggers = schedule?.status === "ready" && featureEnabled(state.facet(featureProfile), "lora_trigger_words") ? schedule.triggers : null;
-  if (!catalog && !triggers) return null;
-  const result2 = findPromptTextCompletions(catalog, triggers, source, routed.query), from = completionPosition(scope, result2.query.replacementRange.from), to = completionPosition(scope, result2.query.activeTagEnd);
-  if (!result2.matches.length || from === null || to === null) return null;
-  const options = [];
-  for (const row of result2.matches) {
-    const word = row.kind === "tag" ? row.value.tag : row.value.word;
-    const prepareEdit = (current6, activation) => {
-      const prepared4 = prepareTagReplacement(source, result2.query, word, activation === "keyboard");
-      const replacement = prepared4.right && prepared4.right.match.consumesVisiblePrefix(result2.query.prefix) ? prepared4.right.replacement : prepared4.retainRight;
-      return prepareScopedCompletionEdit(
-        current6,
-        requireValue(scope, "completion-options"),
-        replacement.range,
-        replacement.text,
-        { lexicon: catalog?.lexicon }
-      );
-    };
-    options.push(
-      Object.freeze({
-        ...row.kind === "tag" ? { kind: "tag" } : { kind: "trigger", backendValue: row.value.backendValue },
-        label: word,
-        detail: row.kind === "trigger" ? row.value.display : row.value.sourceLabel ?? (row.value.popularity === null ? "" : row.value.popularity.toLocaleString("en-US")),
-        freshness: state.field(editorFreshness),
-        caret,
-        ghost: tagGhostText(source, result2.query, word),
-        prepareEdit
-      })
-    );
-  }
-  return options.length ? Object.freeze({
-    surface: "words",
-    from,
-    to: caret,
-    query: Object.freeze({
-      scope: scope.target.scope,
-      kind: "tag",
-      from,
-      contentFrom: from,
-      to
-    }),
-    options: Object.freeze(options)
-  }) : null;
-}
-
-// frontend/sugarprompt/editor/src/prompt-completion-acceptance.ts
-function completionOptionTransaction(state, result2, index, activation) {
-  const session = state.field(completionSession), option = Number.isSafeInteger(index) ? result2.options[index] : void 0;
-  if (!session || session.result !== result2 || session.phase !== "ready" || !option || session.freshness !== state.field(editorFreshness) || session.caret !== state.selection.main.head)
-    return null;
-  return completionAcceptanceTransaction(state, option, activation);
-}
-function acceptCompletionOption(view, result2, index, activation) {
-  if (!view.hasFocus || view.compositionStarted || view.composing) return false;
-  const transaction = completionOptionTransaction(view.state, result2, index, activation);
-  if (!transaction) return false;
-  const handoff = captureFocusHandoff(view);
-  if (view.state !== transaction.startState || !currentFocusHandoff(view, handoff) || !view.hasFocus || view.compositionStarted || view.composing) {
-    handoff.cancel();
-    return false;
-  }
-  view.dispatch(transaction);
-  void handoff.restore();
-  return true;
-}
-function completionAcceptanceTransaction(state, prepared4, activation) {
-  if (state.readOnly || state.field(editorFreshness) !== prepared4.freshness || !state.selection.main.empty || state.selection.main.head !== prepared4.caret)
-    return null;
-  const semantic = state.field(semanticStructures, false)?.native;
-  if (!semantic) return null;
-  const edit = prepared4.prepareEdit(state, activation);
-  const transaction = edit?.transactions[0];
-  if (!edit || edit.transactions.length !== 1 || transaction?.startState !== state) return null;
-  return currentDocumentValueEdit(
-    state,
-    {
-      values: semantic.nativeValues,
-      semantics: semantic.documentSemantics,
-      enabled: true,
-      composing: false
-    },
-    edit
-  ) === null ? transaction : null;
-}
-
-// frontend/sugarprompt/editor/src/completion-ghost.ts
-var CompletionGhost = class extends WidgetType {
-  text;
-  /** Capture immutable prepared display text for one selected option. */
-  constructor(text) {
-    super();
-    this.text = text;
-  }
-  /** Reuse the actual DOM widget while the selected completion produces the same suffix. */
-  eq(other) {
-    return this.text === other.text;
-  }
-  /** Safe text content preserves literal host metadata without HTML parsing. */
-  toDOM() {
-    const span = document.createElement("span");
-    span.className = "cm-tag-ghost";
-    span.setAttribute("aria-hidden", "true");
-    span.append(document.createTextNode(this.text));
-    return span;
-  }
-  /**
-   * Retext the mounted ghost in place: inserting or removing elements makes the page's
-   * document-wide :has() rules restyle the whole document in Chromium.
-   */
-  updateDOM(dom) {
-    const text = dom.firstChild;
-    if (!(text instanceof Text) || dom.childNodes.length !== 1) return false;
-    text.data = this.text;
-    return true;
-  }
-  /** Pointer events remain on native editable text. */
-  ignoreEvent() {
-    return true;
-  }
-};
-var GhostProjection = class {
-  decorations = Decoration.none;
-  view;
-  shown = false;
-  /** Initialize from already prepared native completion metadata. */
-  constructor(view) {
-    this.view = view;
-    this.refresh();
-  }
-  /** Source/context/selection/permission changes recompute a bounded projection from one selected row. */
-  update(_update) {
-    this.refresh();
-  }
-  /** Composition/focus observations suppress ghost rendering without inspecting or preparing source. */
-  refresh() {
-    const state = this.view.state, prepared4 = selectedCompletion(state), caret = state.selection.main.head;
-    const visible = state.selection.main.empty && !state.readOnly && this.view.hasFocus && !this.view.compositionStarted && !this.view.composing && featureEnabled(state.facet(featureProfile), "autocomplete_ghost_text");
-    const text = visible && prepared4?.ghost && prepared4.freshness === state.field(editorFreshness) && prepared4.caret === caret ? prepared4.ghost : (
-      // Typing inside the query keeps the shown ghost mounted but empty until refreshed rows arrive.
-      visible && this.shown && state.field(completionSession)?.phase === "refreshing" ? "" : null
-    );
-    this.shown = text !== null;
-    this.decorations = text === null ? Decoration.none : Decoration.set([
-      Decoration.widget({ widget: new CompletionGhost(text), side: 1 }).range(caret)
-    ]);
-  }
-};
-var completionGhostProjection = [
-  ViewPlugin.fromClass(GhostProjection, {
-    decorations: (value) => value.decorations
-  }),
-  EditorView.baseTheme({
-    ".cm-tag-ghost": {
-      color: "#758098",
-      opacity: "0.7",
-      pointerEvents: "none",
-      userSelect: "none"
-    },
-    ".cm-tooltip-autocomplete": { maxWidth: "min(32rem, 95vw)" }
-  })
-];
-
-// frontend/sugarprompt/editor/src/completion-option-dom.ts
-function createCompletionOption(option, id, index, count) {
-  const dom = document.createElement("div");
-  dom.id = `${id}-${index}`;
-  dom.dataset.index = String(index);
-  dom.setAttribute("role", "option");
-  dom.setAttribute("aria-posinset", String(index + 1));
-  dom.setAttribute("aria-setsize", String(count));
-  dom.setAttribute("aria-label", option.label + (option.detail ? `, ${option.detail}` : ""));
-  const label2 = document.createElement("span"), detail = document.createElement("span");
-  label2.className = "cm-completionLabel";
-  label2.textContent = option.label;
-  detail.className = "cm-completionDetail";
-  detail.textContent = option.detail;
-  dom.className = "sp-completion-row";
-  dom.append(label2, detail);
-  return { dom, label: label2, detail, option };
-}
-function relabelCompletionRow(node, option, id, index, count) {
-  node.dom.id = `${id}-${index}`;
-  node.dom.setAttribute("aria-setsize", String(count));
-  node.dom.setAttribute("aria-label", option.label + (option.detail ? `, ${option.detail}` : ""));
-  writeText(node.label, option.label);
-  writeText(node.detail, option.detail);
-  node.option = option;
-}
-function writeText(element, text) {
-  const only = element.firstChild;
-  if (only?.nodeType === Node.TEXT_NODE && only === element.lastChild) only.nodeValue = text;
-  else element.textContent = text;
-}
-
-// frontend/sugarprompt/editor/src/completion-theme.ts
-var completionTheme = EditorView.baseTheme({
-  ".cm-tooltip.cm-tooltip-autocomplete": {
-    overflow: "hidden",
-    boxSizing: "border-box",
-    border: "0",
-    padding: "0 1px",
-    boxShadow: "inset 0 0 0 1px light-dark(#00000011, #0000002d)",
-    borderRadius: "8px",
-    backgroundColor: "light-dark(#f8f8f8, #282828)",
-    color: "light-dark(black, white)"
-  },
-  ".sp-completion-viewport": {
-    overflowY: "auto",
-    overflowX: "hidden",
-    height: "100%",
-    maxHeight: "10em",
-    minWidth: "min(258px, calc(100vw - 10px))",
-    fontFamily: "inherit",
-    scrollbarWidth: "none"
-  },
-  ".sp-completion-scrollbar": {
-    display: "block",
-    position: "sticky",
-    top: "0",
-    height: "0",
-    width: "100%",
-    margin: "0",
-    padding: "0",
-    border: "0",
-    pointerEvents: "none",
-    zIndex: "3"
-  },
-  ".sp-completion-scroll-thumb": {
-    position: "absolute",
-    right: "1px",
-    width: "12px",
-    minHeight: "0",
-    pointerEvents: "auto",
-    touchAction: "none",
-    cursor: "default"
-  },
-  ".sp-completion-scroll-thumb::before": {
-    content: '""',
-    position: "absolute",
-    right: "3px",
-    top: "0",
-    width: "3px",
-    height: "100%",
-    borderRadius: "3px",
-    backgroundColor: "light-dark(#00000072, #ffffff8b)",
-    transition: "width 150ms ease 200ms",
-    pointerEvents: "none"
-  },
-  ".sp-completion-scroll-thumb:hover::before": { width: "6px" },
-  ".sp-completion-content": { position: "relative" },
-  ".cm-tooltip-autocomplete .sp-completion-viewport": {
-    maxHeight: "min(338px, var(--sp-completion-inner-height, 338px))"
-  },
-  ".cm-tooltip-autocomplete .sp-completion-content": {
-    paddingTop: "3px",
-    paddingBottom: "5px",
-    boxSizing: "border-box"
-  },
-  ".sp-completion-row": {
-    position: "relative",
-    display: "grid",
-    gridTemplateColumns: "minmax(0, 1fr) auto",
-    alignItems: "center",
-    columnGap: "8px",
-    height: "33px",
-    boxSizing: "border-box",
-    padding: "0 16px",
-    fontSize: "14px",
-    whiteSpace: "nowrap",
-    cursor: "pointer"
-  },
-  ".sp-completion-row .cm-completionDetail": {
-    maxWidth: "160px",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
-    textAlign: "right",
-    position: "relative",
-    zIndex: "1",
-    color: "inherit",
-    fontSize: "12px"
-  },
-  ".sp-completion-row::before": {
-    content: '""',
-    position: "absolute",
-    inset: "4px 6px 0",
-    borderRadius: "5px",
-    pointerEvents: "none"
-  },
-  ".sp-completion-row[aria-selected=true]::before": {
-    backgroundColor: "light-dark(#00000012, #ffffff14)"
-  },
-  ".sp-completion-row:not([aria-selected=true]):hover::before": {
-    backgroundColor: "light-dark(#00000017, #ffffff14)"
-  },
-  ".sp-completion-row .cm-completionLabel": {
-    position: "relative",
-    zIndex: "1",
-    overflow: "hidden",
-    textOverflow: "ellipsis"
-  },
-  // The host's picker gallery brings its whole surface: the wrapper adds no panel chrome and only
-  // bounds the surface to the space the caret line leaves.
-  ".cm-tooltip.sp-model-completions": {
-    display: "flex",
-    flexDirection: "column",
-    boxSizing: "border-box",
-    maxWidth: "calc(100vw - 8px)",
-    maxHeight: "var(--sp-completion-outer-height, none)",
-    padding: "0",
-    border: "0",
-    borderRadius: "0",
-    background: "none",
-    boxShadow: "none"
-  },
-  ".sp-model-completions > *": { minHeight: "0", maxHeight: "100%" }
-});
-
-// frontend/sugarprompt/editor/src/completion-scrollbar.ts
-function completionThumb(height, extent, top2) {
-  if (![height, extent, top2].every(Number.isFinite) || height <= 0 || extent <= height) return null;
-  const track = Math.max(0, height - 30);
-  const length = Math.min(track, Math.max(30, Math.floor(track * height / extent)));
-  const travel = track - length;
-  if (travel <= 0) return null;
-  return {
-    length,
-    travel,
-    top: 15 + Math.floor(Math.max(0, Math.min(extent - height, top2)) / (extent - height) * travel)
-  };
-}
-var CompletionScrollbar = class {
-  dom;
-  thumb;
-  viewport;
-  measure;
-  result = null;
-  presentation = null;
-  generation = 0;
-  drag = null;
-  geometry = null;
-  disposed = false;
-  /** Acquire only an inert zero-height carrier and one owned pointer target inside the native scroll ancestry. */
-  constructor(viewport, measure) {
-    this.viewport = viewport;
-    this.measure = measure;
-    this.dom = viewport.ownerDocument.createElement("div");
-    this.thumb = viewport.ownerDocument.createElement("div");
-    try {
-      this.dom.className = "sp-completion-scrollbar";
-      this.dom.setAttribute("aria-hidden", "true");
-      this.thumb.className = "sp-completion-scroll-thumb";
-      this.thumb.hidden = true;
-      this.dom.append(this.thumb);
-      this.thumb.addEventListener("pointerdown", this.started);
-      this.thumb.addEventListener("pointermove", this.moved);
-      this.thumb.addEventListener("pointerup", this.ended);
-      this.thumb.addEventListener("pointercancel", this.ended);
-      this.thumb.addEventListener("lostpointercapture", this.ended);
-    } catch (error) {
-      this.fail(error);
-    }
-  }
-  /** Candidate replacement retires the captured pointer before a new publication can consume its geometry. */
-  session(result2, presentation2) {
-    if (this.disposed) return;
-    if (this.result === result2 && this.presentation === presentation2) return;
-    this.result = result2;
-    this.presentation = presentation2;
-    this.invalidate();
-  }
-  /** Actual resize/placement invalidates geometry; ordinary native scroll does not retire its own drag. */
-  invalidate() {
-    if (this.disposed) return;
-    this.generation++;
-    this.geometry = null;
-    this.cancel();
-  }
-  /** Capture actual dimensions only inside the existing Tooltip CodeMirror READ phase. */
-  read() {
-    const result2 = this.result, presentation2 = this.presentation, generation = this.generation;
-    if (this.disposed || !result2 || !presentation2) return null;
-    const height = this.viewport.clientHeight, extent = this.viewport.scrollHeight, top2 = this.viewport.scrollTop, rect = this.viewport.getBoundingClientRect(), physical = rect.height;
-    if (this.disposed || this.result !== result2 || this.presentation !== presentation2 || this.generation !== generation)
-      return null;
-    if (![height, extent, top2, physical].every(Number.isFinite) || height <= 0 || extent < height || physical <= 0)
-      return null;
-    if (![rect.left, rect.top, rect.width].every(Number.isFinite) || rect.width <= 0) return null;
-    return {
-      result: result2,
-      presentation: presentation2,
-      generation,
-      height,
-      extent,
-      top: top2,
-      scale: physical / height,
-      left: rect.left,
-      physicalTop: rect.top,
-      width: rect.width
-    };
-  }
-  /** Project one current native measurement; a released pre-baseline pointer cannot be revived here. */
-  project(geometry) {
-    if (!geometry || !this.current(geometry)) return;
-    const previous = this.geometry;
-    if (previous && (previous.left !== geometry.left || previous.physicalTop !== geometry.physicalTop || previous.width !== geometry.width || previous.height !== geometry.height || previous.scale !== geometry.scale || previous.extent !== geometry.extent))
-      this.cancel();
-    if (!this.current(geometry)) return;
-    this.geometry = geometry;
-    const thumb = completionThumb(geometry.height, geometry.extent, geometry.top);
-    this.thumb.hidden = !thumb;
-    if (!this.current(geometry)) return;
-    if (!thumb) {
-      this.cancel();
-      return;
-    }
-    this.thumb.style.height = `${thumb.length}px`;
-    if (!this.current(geometry)) return;
-    this.thumb.style.top = `${thumb.top}px`;
-    if (!this.current(geometry)) return;
-    const drag = this.drag;
-    if (drag && !drag.baseline && drag.result === geometry.result && drag.presentation === geometry.presentation) {
-      drag.baseline = geometry;
-      if (drag.y !== drag.startY) this.scroll(drag);
-    }
-  }
-  /** Release every owned listener, pointer and carrier independently after retiring publication authority. */
-  destroy() {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.generation++;
-    this.result = null;
-    this.presentation = null;
-    this.geometry = null;
-    const causes = [];
-    for (const release2 of [
-      () => this.cancel(),
-      () => this.thumb.removeEventListener("pointerdown", this.started),
-      () => this.thumb.removeEventListener("pointermove", this.moved),
-      () => this.thumb.removeEventListener("pointerup", this.ended),
-      () => this.thumb.removeEventListener("pointercancel", this.ended),
-      () => this.thumb.removeEventListener("lostpointercapture", this.ended),
-      () => this.dom.remove()
-    ]) {
-      try {
-        release2();
-      } catch (error) {
-        causes.push(error);
-      }
-    }
-    if (causes.length === 1) throw causes[0];
-    if (causes.length > 1)
-      throw new AggregateError(causes, "Completion scrollbar retirement failed");
-  }
-  /** Pure publication checks precede and follow callback-capable native attachment observations. */
-  current(geometry) {
-    const matches = () => !this.disposed && this.result === geometry.result && this.presentation === geometry.presentation && this.generation === geometry.generation;
-    return matches() && this.viewport.isConnected && this.dom.parentElement === this.viewport && matches();
-  }
-  /** A primary press reserves one exact pointer; fresh native geometry is obtained by the existing measure queue. */
-  started = (event) => {
-    if (this.disposed || event.button !== 0 || this.drag || !this.result || !this.presentation || this.thumb.hidden)
-      return;
-    const drag = {
-      pointer: event.pointerId,
-      result: this.result,
-      presentation: this.presentation,
-      startY: event.clientY,
-      y: event.clientY,
-      baseline: null
-    };
-    this.drag = drag;
-    try {
-      event.preventDefault();
-      if (this.disposed || this.drag !== drag) return;
-      this.thumb.setPointerCapture(event.pointerId);
-      if (this.drag !== drag || this.disposed) {
-        if (!this.ownsPointer(drag.pointer) && this.thumb.hasPointerCapture(drag.pointer))
-          this.thumb.releasePointerCapture(drag.pointer);
-        return;
-      }
-      this.measure();
-    } catch (error) {
-      this.fail(error);
-    }
-  };
-  /** Coalesce input before baseline admission; current admitted deltas only assign the native scrollTop. */
-  moved = (event) => {
-    const drag = this.drag;
-    if (!drag || event.pointerId !== drag.pointer) return;
-    drag.y = event.clientY;
-    try {
-      this.scroll(drag);
-    } catch (error) {
-      this.fail(error);
-    }
-  };
-  /** Pointer completion is latched before release callbacks and before any pending native READ can settle. */
-  ended = (event) => {
-    if (this.drag?.pointer !== event.pointerId) return;
-    try {
-      this.cancel();
-    } catch (error) {
-      this.fail(error);
-    }
-  };
-  /** A retained scale/extent baseline never derives a competing scroll value or observes native layout in input. */
-  scroll(drag) {
-    const baseline = drag.baseline;
-    if (!baseline || this.drag !== drag || !this.current(baseline) || this.drag !== drag) return;
-    const maximum = baseline.extent - baseline.height, thumb = completionThumb(baseline.height, baseline.extent, baseline.top);
-    if (!thumb) return;
-    this.viewport.scrollTop = Math.max(
-      0,
-      Math.min(
-        maximum,
-        baseline.top + (drag.y - drag.startY) / baseline.scale * maximum / thumb.travel
-      )
-    );
-    if (this.drag === drag && this.current(baseline) && this.drag === drag) this.measure();
-  }
-  /** Observe the current pointer after native capture callbacks without reviving a retired record. */
-  ownsPointer(pointer) {
-    return this.drag?.pointer === pointer;
-  }
-  /** Clear the captured record before releasing native capture, preserving reentrant newer pointer ownership. */
-  cancel() {
-    const drag = this.drag;
-    this.drag = null;
-    if (!drag) return;
-    let captured2 = true;
-    const causes = [];
-    try {
-      captured2 = this.thumb.hasPointerCapture(drag.pointer);
-    } catch (error) {
-      causes.push(error);
-    }
-    if (captured2 && !this.ownsPointer(drag.pointer)) {
-      try {
-        this.thumb.releasePointerCapture(drag.pointer);
-      } catch (error) {
-        causes.push(error);
-      }
-    }
-    if (causes.length === 1) throw causes[0];
-    if (causes.length > 1) throw new AggregateError(causes, "Completion pointer retirement failed");
-  }
-  /** Native event/acquisition failures retire this finite adapter and preserve the raw primary before cleanup causes. */
-  fail(primary) {
-    try {
-      this.destroy();
-    } catch (cleanup) {
-      throw new AggregateError([primary, cleanup], "Completion scrollbar failed");
-    }
-    throw primary;
-  }
-};
-
-// frontend/sugarprompt/editor/src/completion-space.ts
-function completionHeight(space, caret, above, scale, border, lineHeight) {
-  const available = (above ? caret.top - space.top : space.bottom - caret.bottom) - 6;
-  if (![available, scale, border, lineHeight].every(Number.isFinite) || scale <= 0 || border < 0 || lineHeight <= 0)
-    return null;
-  const outer = Math.max(0, available / scale);
-  const inner = Math.max(0, outer - border);
-  return { outer, inner, visible: inner >= lineHeight };
-}
-function readCompletionHeight(view, dom, space, caret) {
-  if (!space) return null;
-  const coordinates = view.coordsAtPos(caret);
-  if (!coordinates) return null;
-  const style = requireValue(dom.ownerDocument.defaultView, "completion-space").getComputedStyle(
-    dom
-  );
-  const scale = dom.getBoundingClientRect().height / parseFloat(style.height);
-  return completionHeight(
-    space,
-    coordinates,
-    dom.classList.contains("cm-tooltip-above"),
-    scale,
-    parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth) + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom),
-    view.defaultLineHeight
-  );
-}
-function applyCompletionHeight(dom, height, current6) {
-  const outer = height ? `${height.outer}px` : "", inner = height ? `${height.inner}px` : "", visibility = height?.visible ? "" : "hidden";
-  if (dom.style.getPropertyValue("--sp-completion-outer-height") === outer && dom.style.getPropertyValue("--sp-completion-inner-height") === inner && dom.style.visibility === visibility)
-    return current6() ? "unchanged" : "retired";
-  if (!current6()) return "retired";
-  if (visibility) {
-    dom.style.visibility = visibility;
-    if (!current6()) return "retired";
-  }
-  dom.style.setProperty("--sp-completion-outer-height", outer);
-  if (!current6()) return "retired";
-  dom.style.setProperty("--sp-completion-inner-height", inner);
-  if (!current6()) return "retired";
-  dom.style.visibility = visibility;
-  return current6() ? "changed" : "retired";
-}
-
-// frontend/sugarprompt/editor/src/model-completion-tooltip.ts
-var mounted3 = /* @__PURE__ */ new WeakMap();
-function modelCompletionNeighbor(view, selected, key3) {
-  return mounted3.get(view)?.neighbor(selected, key3) ?? null;
-}
-var ModelCompletionTooltip = class {
-  dom = document.createElement("div");
-  /** Keep the completion gap from the caret line; CodeMirror chooses the side. */
-  offset = { x: 0, y: 6 };
-  /** The surface is bounded through its own height variable rather than native resizing. */
-  resize = false;
-  view;
-  popup;
-  space = null;
-  shown = null;
-  selected = -1;
-  queued = false;
-  disposed = false;
-  /** Mount the host's gallery once for this completion lifetime. */
-  constructor(view) {
-    this.view = view;
-    this.dom.className = "sp-model-completions";
-    const host = view.state.facet(modelCompletionPopupHost);
-    if (!host) throw new Error("Model completions require a host gallery");
-    this.popup = host.mount({ activate: (index) => this.activate(index) });
-    this.dom.append(this.popup.element);
-    this.dom.addEventListener("mousedown", this.pressed);
-    this.dom.addEventListener("focusin", this.focused);
-    mounted3.set(view, this.popup);
-    this.project();
-  }
-  /** Bound the surface once it is in the document. */
-  mount() {
-    this.measure();
-  }
-  /** Follow the session's ranked models and current candidate. */
-  update(update) {
-    if (this.disposed) return;
-    const before = update.startState.field(completionSession), after = update.state.field(completionSession);
-    if (before?.result !== after?.result || before?.selected !== after?.selected) {
-      this.project();
-      this.measure();
-    }
-  }
-  /** Retain the native available space; the caret geometry is read in a measurement phase. */
-  positioned(space) {
-    this.space = { ...space };
-    this.measure();
-  }
-  /** Release the gallery with the tooltip. */
-  destroy() {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.dom.removeEventListener("mousedown", this.pressed);
-    this.dom.removeEventListener("focusin", this.focused);
-    if (mounted3.get(this.view) === this.popup) mounted3.delete(this.view);
-    this.popup.dispose();
-  }
-  /** Pressing a candidate never takes the caret out of the prompt. */
-  pressed = (event) => {
-    if (event.button === 0) event.preventDefault();
-  };
-  /** Focus that reaches the gallery returns to the prompt, which keeps the one caret. */
-  focused = () => {
-    if (!this.disposed) void captureFocusHandoff(this.view).restore();
-  };
-  /** Hand the session's models to the gallery only when they or the current one changed. */
-  project() {
-    const session = this.view.state.field(completionSession);
-    if (!session || session.result.surface !== "models") return;
-    if (this.shown === session.result && this.selected === session.selected) return;
-    this.shown = session.result;
-    this.selected = session.selected;
-    this.popup.update(
-      session.result.options.map((option) => option.item),
-      session.selected
-    );
-  }
-  /** Accept the pointed candidate now, or as soon as a refreshing session is current again. */
-  activate(index) {
-    if (this.disposed) return;
-    const session = this.view.state.field(completionSession);
-    if (!session || session.result !== this.shown || !session.result.options[index]) return;
-    if (acceptCompletionOption(this.view, session.result, index, "pointer")) return;
-    if (session.phase === "refreshing")
-      this.view.dispatch({
-        effects: requestCompletionAcceptance.of({
-          result: session.result,
-          index,
-          activation: "pointer"
-        }),
-        annotations: Transaction.addToHistory.of(false)
-      });
-  }
-  /** Bound the surface to the space left on the side CodeMirror chose. */
-  measure() {
-    if (this.disposed || this.queued) return;
-    this.queued = true;
-    this.view.requestMeasure({
-      key: this,
-      read: () => {
-        const session = this.view.state.field(completionSession);
-        return session && this.space ? {
-          session,
-          height: readCompletionHeight(this.view, this.dom, this.space, session.caret)
-        } : null;
-      },
-      write: (measured) => {
-        this.queued = false;
-        if (this.disposed || !measured) return;
-        const current6 = () => !this.disposed && this.view.state.field(completionSession) === measured.session;
-        if (applyCompletionHeight(this.dom, measured.height, current6) === "changed") this.measure();
-      }
-    });
-  }
-};
-function createModelCompletionTooltip(view) {
-  return new ModelCompletionTooltip(view);
-}
-
-// frontend/sugarprompt/editor/src/completion-tooltip.ts
-var CompletionTooltip = class {
-  dom = document.createElement("div");
-  /** The adopted panel gap delegates both above/below placement to the supported native tooltip owner. */
-  offset = { x: 0, y: 6 };
-  /** This viewport reserves its own gap; native placement still owns the side and anchor. */
-  resize = false;
-  space = null;
-  viewport = document.createElement("div");
-  content = document.createElement("div");
-  nodes = /* @__PURE__ */ new Map();
-  view;
-  observer;
-  scrollbar;
-  result = null;
-  presentation = null;
-  disposed = false;
-  ensureSelected = true;
-  queued = false;
-  measurementRevision = 0;
-  /** Own tooltip nodes and listeners; never create another input or a competing selection owner. */
-  constructor(view) {
-    this.view = view;
-    this.dom.className = "cm-tooltip-autocomplete";
-    this.viewport.className = "sp-completion-viewport";
-    this.viewport.setAttribute("role", "listbox");
-    this.viewport.setAttribute("aria-label", "Completions");
-    this.viewport.tabIndex = 0;
-    this.content.className = "sp-completion-content";
-    this.scrollbar = new CompletionScrollbar(this.viewport, () => this.measure());
-    let observer = null;
-    try {
-      this.viewport.append(this.scrollbar.dom, this.content);
-      this.dom.append(this.viewport);
-      this.viewport.addEventListener("scroll", this.scrolled);
-      this.viewport.addEventListener("mousedown", this.pressed);
-      this.viewport.addEventListener("focus", this.focused);
-      this.observer = observer = new ResizeObserver(() => {
-        try {
-          this.scrollbar.invalidate();
-          this.measure();
-        } catch (error) {
-          this.fail(error);
-        }
-      });
-      this.project();
-    } catch (error) {
-      this.disposed = true;
-      const causes = [error];
-      for (const release2 of [
-        () => this.scrollbar.destroy(),
-        () => observer?.disconnect(),
-        () => this.viewport.removeEventListener("scroll", this.scrolled),
-        () => this.viewport.removeEventListener("mousedown", this.pressed),
-        () => this.viewport.removeEventListener("focus", this.focused),
-        () => this.dom.remove()
-      ]) {
-        try {
-          release2();
-        } catch (cleanup) {
-          causes.push(cleanup);
-        }
-      }
-      if (causes.length === 1) throw error;
-      throw new AggregateError(causes, "Completion tooltip acquisition failed");
-    }
-  }
-  /** Observe only this finite tooltip's actual local viewport. */
-  mount() {
-    try {
-      this.observer.observe(this.viewport);
-      this.measure();
-    } catch (error) {
-      this.fail(error);
-    }
-  }
-  /** Native candidate/selection state remains authoritative; raster publications only repaint retained visible nodes. */
-  update(update) {
-    if (this.disposed) return;
-    try {
-      const before = update.startState.field(completionSession), after = update.state.field(completionSession);
-      if (before?.result !== after?.result || before?.selected !== after?.selected) {
-        this.ensureSelected = true;
-        if (before?.selected !== after?.selected) this.scrollbar.invalidate();
-        this.project();
-        this.measure();
-      }
-    } catch (error) {
-      this.fail(error);
-    }
-  }
-  /** Retain only native available-space operands; actual caret and box geometry stay in READ. */
-  positioned(space) {
-    this.space = { ...space };
-    this.measure();
-  }
-  /** Teardown prevents queued geometry/media publication and releases every owned observation and node. */
-  destroy() {
-    if (this.disposed) return;
-    this.disposed = true;
-    this.measurementRevision++;
-    this.result = null;
-    this.nodes.clear();
-    const causes = [];
-    for (const release2 of [
-      () => this.scrollbar.destroy(),
-      () => this.observer.disconnect(),
-      () => this.viewport.removeEventListener("scroll", this.scrolled),
-      () => this.viewport.removeEventListener("mousedown", this.pressed),
-      () => this.viewport.removeEventListener("focus", this.focused)
-    ]) {
-      try {
-        release2();
-      } catch (error) {
-        causes.push(error);
-      }
-    }
-    if (causes.length === 1) throw causes[0];
-    if (causes.length > 1) throw new AggregateError(causes, "Completion tooltip retirement failed");
-  }
-  /** Independent list scrolling changes only the derived scrollbar. */
-  scrolled = () => {
-    this.measure();
-  };
-  /** Keyboard/assistive entry delegates immediately to the native textbox and its active descendant, preserving one caret owner. */
-  focused = () => {
-    if (!this.disposed) void captureFocusHandoff(this.view).restore();
-  };
-  /** Pointer acceptance uses the actual rendered candidate and native freshness, retaining editable focus. */
-  pressed = (event) => {
-    if (event.button !== 0 || !(event.target instanceof Element)) return;
-    const target = event.target.closest("[role=option]");
-    if (!target || !this.content.contains(target)) return;
-    const node = this.nodes.get(Number(target.dataset.index));
-    const session = this.view.state.field(completionSession);
-    event.preventDefault();
-    if (node?.dom === target && session?.result === this.result) {
-      const index = Number(target.dataset.index);
-      if (acceptCompletionOption(this.view, session.result, index, "pointer")) return;
-      if (session.phase === "refreshing")
-        this.view.dispatch({
-          effects: requestCompletionAcceptance.of({
-            result: session.result,
-            index,
-            activation: "pointer"
-          }),
-          annotations: Transaction.addToHistory.of(false)
-        });
-    }
-  };
-  /** Coalesce native measurement; preparation never walks candidates in the keyboard or paint stack. */
-  measure() {
-    if (this.disposed) return;
-    this.measurementRevision++;
-    if (this.queued) return;
-    this.queued = true;
-    try {
-      this.view.requestMeasure({
-        key: this,
-        read: () => {
-          try {
-            const session = this.view.state.field(completionSession);
-            const selected = session?.selected;
-            const node = selected === void 0 ? void 0 : this.nodes.get(selected)?.dom;
-            return {
-              revision: this.measurementRevision,
-              result: session?.result,
-              presentation: session?.presentation,
-              available: session && this.space ? readCompletionHeight(this.view, this.dom, this.space, session.caret) : void 0,
-              scrollbar: this.scrollbar.read(),
-              width: this.viewport.clientWidth,
-              height: this.viewport.clientHeight,
-              top: this.viewport.scrollTop,
-              optionTop: node?.offsetTop,
-              optionHeight: node?.offsetHeight
-            };
-          } catch (error) {
-            return this.fail(error);
-          }
-        },
-        write: (measurement) => {
-          try {
-            this.queued = false;
-            if (this.disposed) return;
-            const session = this.view.state.field(completionSession);
-            if (!session || session.result !== this.result) return;
-            if (session.result !== measurement.result || session.presentation !== measurement.presentation || this.measurementRevision !== measurement.revision) {
-              this.measure();
-              return;
-            }
-            const current6 = () => !this.disposed && this.measurementRevision === measurement.revision && this.view.state.field(completionSession) === session;
-            if (measurement.available !== void 0) {
-              const height = applyCompletionHeight(this.dom, measurement.available, current6);
-              if (height !== "unchanged") {
-                if (height === "changed") {
-                  this.scrollbar.invalidate();
-                  if (current6()) this.measure();
-                }
-                return;
-              }
-            }
-            let top2 = measurement.top;
-            const optionTop = measurement.optionTop, optionHeight = measurement.optionHeight;
-            if (this.ensureSelected && optionTop !== void 0 && optionHeight !== void 0) {
-              if (optionTop < top2) top2 = optionTop;
-              else if (optionTop + optionHeight > top2 + measurement.height)
-                top2 = optionTop + optionHeight - measurement.height;
-              this.viewport.scrollTop = Math.max(0, top2);
-              if (!current6()) return;
-              top2 = this.viewport.scrollTop;
-              if (!current6()) return;
-              this.ensureSelected = false;
-            }
-            if (!current6()) return;
-            this.scrollbar.project(measurement.scrollbar && { ...measurement.scrollbar, top: top2 });
-          } catch (error) {
-            this.fail(error);
-          }
-        }
-      });
-    } catch (error) {
-      this.fail(error);
-    }
-  }
-  /** Unexpected native callbacks retire all owned resources and preserve the primary raw cause. */
-  fail(primary) {
-    try {
-      this.destroy();
-    } catch (cleanup) {
-      throw new AggregateError([primary, cleanup], "Completion tooltip failed");
-    }
-    throw primary;
-  }
-  /** Relabel the plain rows in place for the session's current word candidates. */
-  project() {
-    if (this.disposed) return;
-    const session = this.view.state.field(completionSession);
-    if (!session || session.result.surface !== "words") return;
-    this.scrollbar.session(session.result, session.presentation);
-    if (this.disposed || this.view.state.field(completionSession) !== session) return;
-    const relabel = this.presentation !== session.presentation;
-    this.presentation = session.presentation;
-    this.result = session.result;
-    this.viewport.id = session.id;
-    const count = session.result.options.length;
-    for (const [index, node] of this.nodes)
-      if (index >= count) {
-        node.dom.remove();
-        this.nodes.delete(index);
-      }
-    for (const [index, option] of session.result.options.entries()) {
-      let node = this.nodes.get(index);
-      if (node && relabel) relabelCompletionRow(node, option, session.id, index, count);
-      if (!node) {
-        node = createCompletionOption(option, session.id, index, count);
-        this.nodes.set(index, node);
-        this.content.append(node.dom);
-      }
-      node.option = option;
-      node.dom.setAttribute("aria-selected", String(index === session.selected));
-    }
-  }
-};
-function createTooltip(view) {
-  return new CompletionTooltip(view);
-}
-var completionTooltips = [
-  // Words and models each have one surface; a session shows the one its result names.
-  showTooltip.compute([completionSession, "selection"], (state) => {
-    const session = state.field(completionSession);
-    return session ? {
-      pos: state.selection.main.head,
-      create: session.result.surface === "models" ? createModelCompletionTooltip : createTooltip
-    } : null;
-  }),
-  EditorView.contentAttributes.compute([completionSession], (state) => {
-    const session = state.field(completionSession);
-    return session ? {
-      "aria-autocomplete": "list",
-      "aria-controls": session.id,
-      "aria-activedescendant": `${session.id}-${session.selected}`,
-      "aria-busy": String(session.phase === "refreshing")
-    } : { "aria-autocomplete": "list" };
-  }),
-  completionTheme
-];
-
-// frontend/sugarprompt/editor/src/prompt-completion.ts
-var CompletionPreparation = class {
-  pending = null;
-  queued = false;
-  disposed = false;
-  view;
-  /** Mount inactive; baseline restoration never invents a user completion request. */
-  constructor(view) {
-    this.view = view;
-  }
-  /** Retire superseded work and refresh focused queries after native input or specialized catalog publication through the existing semantic owner. */
-  update(update) {
-    if (this.pending && (this.pending.freshness !== update.state.field(editorFreshness) || this.pending.caret !== update.state.selection.main.head || !update.state.selection.main.empty))
-      this.pending = null;
-    if (update.focusChanged && !this.view.hasFocus) this.blur();
-    if (update.docChanged && update.transactions.some(
-      (transaction) => (transaction.isUserEvent("input") || transaction.isUserEvent("delete")) && !transaction.isUserEvent("input.exact") && !transaction.isUserEvent("input.complete")
-    ))
-      this.pending = {
-        freshness: update.state.field(editorFreshness),
-        caret: update.state.selection.main.head
-      };
-    if ((update.state.facet(loraCompletionCatalog) !== update.startState.facet(loraCompletionCatalog) || update.state.facet(wildcardCatalog) !== update.startState.facet(wildcardCatalog) || update.state.facet(sceneTitleCatalog) !== update.startState.facet(sceneTitleCatalog)) && this.view.hasFocus && !update.state.readOnly && update.state.selection.main.empty)
-      this.pending = {
-        freshness: update.state.field(editorFreshness),
-        caret: update.state.selection.main.head
-      };
-    if (update.state.field(nativeLoraSchedule) !== update.startState.field(nativeLoraSchedule) && update.state.field(completionSession) && this.view.hasFocus)
-      this.pending = {
-        freshness: update.state.field(editorFreshness),
-        caret: update.state.selection.main.head
-      };
-    this.queue();
-  }
-  /** Native blur retires pending intent even when an intervening state update suppresses CM's deferred focus notification; refocus and teardown fence dismissal. */
-  blur() {
-    this.pending = null;
-    queueMicrotask(() => {
-      if (!this.disposed && !this.view.hasFocus) dismissCompletion(this.view);
-    });
-  }
-  /** Destroyed views cannot publish queued options or retain a preparation epoch. */
-  destroy() {
-    this.disposed = true;
-    this.pending = null;
-  }
-  /** Native preedit suppresses both current suggestions and retained preparation. */
-  compositionStart() {
-    this.pending = null;
-    dismissCompletion(this.view);
-  }
-  /** Follow the existing native key/composition settlement before observing cached semantics. */
-  resume() {
-    this.queue();
-  }
-  /** Explicit dismissal/navigation retires preparation even before a tooltip has been published. */
-  cancel() {
-    this.pending = null;
-  }
-  /** Semantic preparation and physical key release converge on one microtask, never parsing during input/paint. */
-  queue() {
-    if (this.disposed || this.queued || !this.pending) return;
-    this.queued = true;
-    this.view.requestMeasure({
-      key: this,
-      /** Native measurement flushes accepted DOM input before any asynchronous session publication. */
-      read: () => !this.disposed,
-      /** Candidate preparation follows native settlement outside measurement and paint. */
-      write: (live) => queueMicrotask(() => {
-        this.queued = false;
-        if (live && !this.disposed) this.prepare();
-      })
-    });
-  }
-  /** Resolve the already prepared source slot and reject reentrant source/context replacement before publication. */
-  prepare() {
-    const pending = this.pending, state = this.view.state;
-    if (!pending) return;
-    if (pending.freshness !== state.field(editorFreshness) || pending.caret !== state.selection.main.head || !state.selection.main.empty || state.readOnly || !this.view.hasFocus) {
-      this.pending = null;
-      return;
-    }
-    if (this.view.compositionStarted || this.view.composing || state.facet(nativeInputSettlement).hasHeldKey(this.view) || !state.field(semanticStructures).native)
-      return;
-    const result2 = prepareCompletionOptions(state);
-    const resourceStatus = state.field(loraPresentation).snapshot.status, host = state.facet(loraSchedulingHost);
-    if (!result2 && featureEnabled(state.facet(featureProfile), "lora_trigger_words") && host.context?.supported && host.context.catalogRevision === host.catalogRevision && (!state.field(nativeLoraSchedule) || resourceStatus === "idle" || resourceStatus === "loading"))
-      return;
-    const previous = state.field(completionSession);
-    const request = previous?.acceptance;
-    if (this.pending !== pending || this.view.state.field(editorFreshness) !== pending.freshness)
-      return;
-    this.pending = null;
-    this.view.dispatch({
-      effects: installCompletion.of(result2),
-      annotations: Transaction.addToHistory.of(false)
-    });
-    const current6 = this.view.state.field(completionSession);
-    const selected = selectedCompletion(this.view.state);
-    if (request && current6 && previous?.id === current6.id && selected && completionIdentity(selected) === request.identity)
-      acceptCompletionOption(this.view, current6.result, current6.selected, request.activation);
-  }
-};
-function dismissCompletion(view) {
-  view.plugin(completionPreparation)?.cancel();
-  if (!view.state.field(completionSession)) return false;
-  view.dispatch({
-    effects: installCompletion.of(null),
-    annotations: Transaction.addToHistory.of(false)
-  });
-  return true;
-}
-function acceptSelected(view) {
-  const session = view.state.field(completionSession);
-  if (!selectedCompletion(view.state) || !session) return false;
-  if (acceptCompletionOption(view, session.result, session.selected, "keyboard")) return true;
-  if (session.phase === "refreshing") {
-    view.dispatch({
-      effects: requestCompletionAcceptance.of({
-        result: session.result,
-        index: session.selected,
-        activation: "keyboard"
-      }),
-      annotations: Transaction.addToHistory.of(false)
-    });
-    return true;
-  }
-  return false;
-}
-function moveWordSelection(view, delta) {
-  const session = view.state.field(completionSession);
-  if (!session || session.result.surface !== "words") return false;
-  const count = session.result.options.length;
-  view.dispatch({
-    effects: selectCompletion.of({
-      result: session.result,
-      index: (session.selected + delta + count) % count
-    }),
-    annotations: Transaction.addToHistory.of(false)
-  });
-  return true;
-}
-function moveModelSelection(view, key3) {
-  const session = view.state.field(completionSession);
-  if (!session || session.result.surface !== "models") return false;
-  const index = modelCompletionNeighbor(view, session.selected, key3);
-  if (index !== null && index !== session.selected && session.result.options[index])
-    view.dispatch({
-      effects: selectCompletion.of({ result: session.result, index }),
-      annotations: Transaction.addToHistory.of(false)
-    });
-  return true;
-}
-function dismissAndNavigate(view) {
-  dismissCompletion(view);
-  return false;
-}
-var completionPreparation = ViewPlugin.fromClass(CompletionPreparation, {
-  eventObservers: {
-    /** Actual content focus loss cannot retain suggestions or a queued acceptance request. */
-    blur() {
-      this.blur();
-    },
-    /** Preedit stays wholly native and excludes semantic acceptance. */
-    compositionstart() {
-      this.compositionStart();
-    },
-    /** Committed input follows CodeMirror's native composition flush. */
-    compositionend() {
-      queueMicrotask(() => queueMicrotask(() => this.resume()));
-    },
-    /** Physical key release lets prepared source queries proceed. */
-    keyup() {
-      this.resume();
-    }
-  }
-});
-var promptCompletions = [
-  completionSession,
-  completionPreparation,
-  completionTooltips,
-  completionGhostProjection,
-  Prec.highest(
-    keymap.of([
-      {
-        key: "ArrowDown",
-        run: (view) => moveModelSelection(view, "ArrowDown") || moveWordSelection(view, 1) || dismissAndNavigate(view)
-      },
-      {
-        key: "ArrowUp",
-        run: (view) => moveModelSelection(view, "ArrowUp") || moveWordSelection(view, -1) || dismissAndNavigate(view)
-      },
-      {
-        key: "ArrowLeft",
-        run: (view) => moveModelSelection(view, "ArrowLeft") || dismissAndNavigate(view)
-      },
-      {
-        key: "ArrowRight",
-        run: (view) => moveModelSelection(view, "ArrowRight") || dismissAndNavigate(view)
-      },
-      { key: "Tab", run: acceptSelected },
-      { key: "Escape", run: dismissCompletion },
-      ...["Home", "End", "Enter"].map((key3) => ({
-        key: key3,
-        run: dismissAndNavigate
-      }))
-    ])
-  )
-];
-
 // frontend/sugarprompt/editor/src/lora-trigger-eligibility.ts
 function prepareLoraTriggerEligibility(state, values, schedules) {
   const entries = values.entries, length = state.doc.length;
@@ -35273,16 +35294,13 @@ var BrowserLoraRaster = class {
     this.entry = null;
   }
 };
-function decodeShared(key3, reference) {
+function decodeShared(key3, reference, source) {
   const running = decoding.get(key3);
   if (running) return running;
   const work = (async () => {
-    const image = new Image();
-    image.referrerPolicy = "no-referrer";
     try {
-      image.src = reference.url;
-      await image.decode();
-      if (image.naturalWidth !== reference.width || image.naturalHeight !== reference.height)
+      const image = await source(reference);
+      if (!image || image.naturalWidth !== reference.width || image.naturalHeight !== reference.height)
         return null;
       const size = rasterSize(image.naturalWidth, image.naturalHeight);
       const bitmap = await createImageBitmap(image, {
@@ -35297,8 +35315,6 @@ function decodeShared(key3, reference) {
     } catch (cause) {
       if (cause instanceof DOMException) return null;
       throw cause;
-    } finally {
-      image.removeAttribute("src");
     }
   })();
   decoding.set(key3, work);
@@ -35308,17 +35324,27 @@ function decodeShared(key3, reference) {
   );
   return work;
 }
-var decodeLoraMedia = async (reference, signal) => {
-  if (signal.aborted) return null;
-  const key3 = `${reference.url}|${String(reference.width)}x${String(reference.height)}`;
-  const kept = shared.get(key3);
-  if (kept) return retain2(kept);
-  const entry = await decodeShared(key3, reference);
-  return entry && !signal.aborted ? retain2(entry) : null;
-};
+function loraMediaDecoder(source) {
+  return async (reference, signal) => {
+    if (signal.aborted) return null;
+    const key3 = `${reference.url}|${String(reference.width)}x${String(reference.height)}`;
+    const kept = shared.get(key3);
+    if (kept) return retain2(kept);
+    const entry = await decodeShared(key3, reference, source);
+    return entry && !signal.aborted ? retain2(entry) : null;
+  };
+}
+var decodeLoraMedia = loraMediaDecoder(async (reference) => {
+  const image = new Image();
+  image.referrerPolicy = "no-referrer";
+  image.src = reference.url;
+  await image.decode();
+  return image;
+});
 
 // frontend/sugarprompt/editor/src/lora-media-preparation.ts
 var loraMediaErrors = Facet.define();
+var loraMediaSource = Facet.define();
 var LoraMediaPreparation = class {
   view;
   pool;
@@ -35329,8 +35355,9 @@ var LoraMediaPreparation = class {
   /** Bind finite decoding and unexpected-error publication to the mounted native view. */
   constructor(view) {
     this.view = view;
+    const source = view.state.facet(loraMediaSource)[0];
     this.pool = new LoraMediaPool(
-      decodeLoraMedia,
+      source ? loraMediaDecoder(source) : decodeLoraMedia,
       () => this.queue(),
       (cause) => {
         const reports = this.view.state.facet(loraMediaErrors);
@@ -46500,6 +46527,7 @@ function createNativeState(source, options) {
       semanticRefresh,
       loraSchedulePreparation,
       loraMediaPreparation,
+      ...options.loraMediaSource ? [loraMediaSource.of(options.loraMediaSource)] : [],
       ...options.onLoraMediaError ? [loraMediaErrors.of(options.onLoraMediaError)] : [],
       promptMouseSelection,
       drawnSelection,
@@ -47419,6 +47447,7 @@ function mountEditor(parent, options) {
       publish: () => publish2("current"),
       onLayout: options.onLayout,
       onSourceLines: options.onSourceLines,
+      ...options.loraMediaSource ? { loraMediaSource: options.loraMediaSource } : {},
       ...options.onLoraMediaError ? { onLoraMediaError: options.onLoraMediaError } : {},
       ...options.onSpellcheckError ? { onSpellcheckError: options.onSpellcheckError } : {},
       revision: () => revision,
@@ -47650,6 +47679,10 @@ function mountEditor(parent, options) {
       updateHost({ mode: "preserve", configuration: { loraPageHost: host } });
     },
     /** Publish one immutable host model catalog without changing source or native history. */
+    refreshLoraCompletions(requested = false) {
+      alive();
+      refreshModelCompletions(surface.view, requested);
+    },
     setLoraCompletionCatalog(catalog) {
       updateHost({
         mode: "preserve",
@@ -47761,6 +47794,9 @@ function mountEditor(parent, options) {
   };
 }
 
+// frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts
+import { promptLoraModel } from "../PromptLoraCatalog.js";
+
 // frontend/comfyui/ui/prompt_editor/PromptSearchSurface.ts
 var key2 = Symbol.for("sugarcubes.prompt-search-surface");
 function publishPromptSearch(surface) {
@@ -47852,7 +47888,8 @@ var SugarPromptEditor = class {
   #allocatedHeight = null;
   #menuPoint = null;
   #scheduling;
-  #completion = new PromptCompletionCatalog();
+  #promptControl;
+  #completion;
   #completionShown = null;
   #admission;
   #search = null;
@@ -47860,6 +47897,8 @@ var SugarPromptEditor = class {
   constructor(document2, options) {
     installSugarPromptStyles(document2);
     this.#options = options;
+    this.#promptControl = this.#supportsScheduling();
+    this.#completion = new PromptCompletionCatalog(options.loraCompatibility);
     this.#committedSource = options.source;
     this.element = document2.createElement("div");
     this.element.className = "sugarprompt-editor sc-cube-prompt-editor";
@@ -47901,7 +47940,8 @@ var SugarPromptEditor = class {
         root,
         options.report,
         options.loraMenu,
-        (open) => this.#admission.menuPresented(open)
+        (open) => this.#admission.menuPresented(open),
+        () => this.#completionFilter()
       ),
       tooltipTransport: (plane) => new SugarPromptTooltip(plane),
       label: options.label,
@@ -47929,6 +47969,7 @@ var SugarPromptEditor = class {
       onUpdate: (snapshot) => this.#observe(snapshot),
       onSearchRefresh: (request) => this.#search?.refresh(request),
       onLayout: (metrics) => this.#layout(metrics),
+      loraMediaSource: (reference) => decodeModelPixels(reference.url, reference),
       onLoraMediaError: options.report,
       onRegionHover: options.regionHover,
       regionAccent: options.regionAccent
@@ -47947,7 +47988,7 @@ var SugarPromptEditor = class {
     });
     this.#scheduling = new PromptLoraScheduling(
       this.#api,
-      options.promptControl,
+      () => this.#promptControl,
       options.loraUpstream
     );
     markComfyPromptInput(this.element);
@@ -47970,7 +48011,7 @@ var SugarPromptEditor = class {
       document2 ? promptDocumentPreferences(document2, preferences) : preferences,
       {
         mode: document2 ? "library" : "workflow",
-        loraScheduling: this.#options.promptControl,
+        loraScheduling: this.#promptControl,
         unavailableFeatures: [
           ...this.#options.booruPostLookup ? [] : ["danbooru_url_import"],
           ...this.#options.spellcheck ? [] : ["spellcheck"],
@@ -48005,7 +48046,18 @@ var SugarPromptEditor = class {
   }
   /** Adopt a new catalog once the person is not using this prompt; the newest one wins. */
   setLoraCatalog(adapter) {
-    if (!this.#disposed && this.#adapter !== adapter) this.#admission.offerCatalog(adapter);
+    if (this.#disposed) return;
+    const completion = this.#completion.follow(
+      adapter.completionCatalog ?? null,
+      (value) => promptLoraModel(adapter, value)
+    );
+    if (completion !== this.#completionShown) {
+      this.#completionShown = completion;
+      this.#api.setLoraCompletionCatalog(completion);
+    } else {
+      this.#api.refreshLoraCompletions();
+    }
+    if (this.#adapter !== adapter) this.#admission.offerCatalog(adapter);
   }
   /** Show the current catalog's changed LoRA images on this prompt's chips. */
   refreshLoraMedia() {
@@ -48016,11 +48068,6 @@ var SugarPromptEditor = class {
     if (this.#disposed || this.#adapter === adapter) return;
     this.#adapter = adapter;
     this.#reopenResources();
-    const completion = this.#completion.follow(adapter.completionCatalog ?? null);
-    if (completion !== this.#completionShown) {
-      this.#completionShown = completion;
-      this.#api.setLoraCompletionCatalog(completion);
-    }
     this.#publishScheduling();
   }
   /** Resolve this prompt's LoRA names again against the current catalog and its images. */
@@ -48040,7 +48087,30 @@ var SugarPromptEditor = class {
   }
   /** Republish the models loaded ahead of this prompt's encoder when they or the catalog changed. */
   #publishScheduling() {
-    if (!this.#disposed && this.#adapter) this.#scheduling.publish();
+    if (this.#disposed || !this.#adapter) return;
+    const supported = this.#supportsScheduling();
+    if (this.#promptControl !== supported) {
+      this.#promptControl = supported;
+      this.#api.setFeatureProfile(this.#profile(this.#options.preferences.current()));
+    }
+    this.#scheduling.publish();
+  }
+  #supportsScheduling() {
+    const support = this.#options.promptControl;
+    return typeof support === "function" ? support() : support;
+  }
+  #completionFilter() {
+    const context = this.#completion.compatibility();
+    if (!context || !this.#options.modelCompletions || this.#options.readOnly) return null;
+    return {
+      label: this.#completion.unfiltered ? `Show only ${context.label}` : "Show all LoRAs",
+      select: () => {
+        this.#completion.unfiltered = !this.#completion.unfiltered;
+        void this.#api.focus().then((focused) => {
+          if (focused && !this.#disposed) this.#api.refreshLoraCompletions(true);
+        }).catch(this.#options.report);
+      }
+    };
   }
   /** Insert the LoRA a person picks from the model picker, or hand the caret back unchanged. */
   async #scheduleLora(handoff) {

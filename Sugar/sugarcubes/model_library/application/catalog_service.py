@@ -22,6 +22,7 @@ from dataclasses import dataclass
 
 from .ports import ModelCatalogRepository, ModelRoots
 from ..domain.field_contracts import model_field_contracts
+from ..domain.provider_metadata import project_provider_metadata
 from ..domain.model_relationships import ModelRelationships
 from ..domain.card_image import CardImage
 from ..domain.models import ModelCatalogEntry
@@ -80,6 +81,15 @@ class ModelCatalogService:
         """Publish catalog entries with what each card draws and each model's relations."""
         images = self.card_images(entries) if self.card_images else {}
         reveal = self.reveal_on_hover()
+        training_labels: dict[str, str] = {}
+        for entry in entries:
+            digest = entry.architecture.training_hash if entry.architecture else ""
+            if not digest or digest in training_labels or digest == entry.sha256:
+                continue
+            training = project_provider_metadata(
+                self.repository.provider_records(digest)
+            ).metadata
+            training_labels[digest] = training.base_model if training else ""
         return [
             {
                 **entry.to_payload(),
@@ -92,6 +102,11 @@ class ModelCatalogService:
                     entry.architecture,
                     entry.evidence.kind,
                     entry.nsfw_override,
+                    (
+                        training_labels.get(entry.architecture.training_hash, "")
+                        if entry.architecture
+                        else ""
+                    ),
                 ),
             }
             for entry in entries

@@ -17,6 +17,7 @@
 import {
   queryModelCatalog,
   modelCompatibility,
+  orderCompatibleModels,
   resolveInstalledModel,
 } from '../../../frontend/comfyui/ui/model_library/ModelCompatibility.js';
 import { compatibleModel } from '../support/model_compatibility.js';
@@ -57,4 +58,25 @@ test('filters by directional decisions, keeps unknown distinct and favors full i
       text: 'full',
     }),
   ).toEqual([full]);
+});
+
+test('puts private SDXL-family-unknown models behind identified matches without hiding them', () => {
+  const unknownFamily = {
+    ...compatibleModel('private.safetensors', 'loras', 'SDXL', ''),
+    architecture: { base: 'SDXL', comfyClass: 'SDXL', source: 'lora_tensor_shapes' as const },
+  };
+  const exact = compatibleModel('second.safetensors', 'loras', 'SDXL', 'Illustrious', [
+    { family: 'Illustrious', support: 'full' },
+  ]);
+  const flux = compatibleModel('third.safetensors', 'loras', 'FLUX', 'Flux1');
+  const context = {
+    architecture: 'SDXL',
+    family: 'Illustrious',
+    addon: true,
+    label: 'Illustrious',
+  };
+  const choices = [unknownFamily, exact, flux];
+  expect(modelCompatibility(unknownFamily, context)).toBe('architecture');
+  expect(orderCompatibleModels(choices, context, (item) => item)).toEqual([exact, unknownFamily]);
+  expect(orderCompatibleModels(choices, null, (item) => item)).toBe(choices);
 });

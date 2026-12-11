@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import json
 import sqlite3
 
 from ..domain.models import ModelCatalogEntry, ModelEvidence, ModelMetadata
@@ -48,6 +49,11 @@ def catalog_entry(
     row: sqlite3.Row, provider: ProviderMetadataPresentation
 ) -> ModelCatalogEntry:
     """Project a validated stored location with optional hash-based enrichment."""
+    aliases: object = json.loads(catalog_text(row, "choice_aliases"))
+    if not isinstance(aliases, list) or any(
+        not isinstance(alias, str) for alias in aliases
+    ):
+        raise ValueError("Invalid model choice aliases.")
     evidence = ModelEvidence(
         kind=catalog_text(row, "kind"),
         value=catalog_text(row, "value"),
@@ -55,6 +61,8 @@ def catalog_entry(
         relative_path=catalog_text(row, "relative_path"),
         size_bytes=catalog_integer(row, "size_bytes"),
         modified_ns=catalog_integer(row, "modified_ns"),
+        file_key=catalog_text(row, "file_key"),
+        aliases=tuple(aliases),
     )
     fingerprint: object = row["sha256"]
     if fingerprint is not None and not isinstance(fingerprint, str):
@@ -106,6 +114,7 @@ def catalog_entry(
             thumbnails=decode_metadata(choice).thumbnails,
         )
         origin = "user"
+    source: object = row["architecture_source"]
     return ModelCatalogEntry(
         evidence=evidence,
         sha256=normalized_hash(fingerprint) if fingerprint is not None else None,
@@ -115,6 +124,19 @@ def catalog_entry(
             ModelArchitecture(
                 catalog_text(row, "architecture_base"),
                 catalog_text(row, "architecture_class"),
+                (
+                    "lora_tensor_shapes"
+                    if source == "lora_tensor_shapes"
+                    else (
+                        "lora_header_metadata"
+                        if source == "lora_header_metadata"
+                        else "comfy_tensor_shapes"
+                    )
+                ),
+                catalog_text(row, "architecture_family"),
+                catalog_text(row, "architecture_training_hash"),
+                catalog_text(row, "architecture_layout"),
+                catalog_text(row, "architecture_variant"),
             )
             if row["architecture_base"] is not None
             else None

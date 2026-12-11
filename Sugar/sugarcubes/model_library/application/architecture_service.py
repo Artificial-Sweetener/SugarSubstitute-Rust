@@ -35,6 +35,10 @@ class ModelArchitectureReader(Protocol):
     def signature(self) -> str:
         """Identify the detector implementation for cache invalidation."""
 
+    @property
+    def lora_signature(self) -> str:
+        """Identify the bounded adapter classifier without importing Comfy checkpoint detection."""
+
     def inspect(self, evidence: ModelEvidence) -> ModelArchitecture | None:
         """Classify only the exact approved file observation."""
 
@@ -73,21 +77,26 @@ class ModelArchitectureService:
         entries = tuple(
             entry
             for entry in self._repository.list_entries(kinds)
-            if entry.evidence.kind in ("checkpoints", "diffusion_models", "unet")
+            if entry.evidence.kind
+            in ("checkpoints", "diffusion_models", "unet", "loras")
         )
         if not entries:
-            return 0
-        try:
-            signature = self._reader.signature
-        except ImportError:
-            _LOGGER.warning(
-                "Comfy tensor detector is unavailable; architecture inspection will retry",
-                exc_info=True,
-            )
             return 0
         changed = 0
         for entry in entries:
             evidence = entry.evidence
+            try:
+                signature = (
+                    self._reader.lora_signature
+                    if evidence.kind == "loras"
+                    else self._reader.signature
+                )
+            except ImportError:
+                _LOGGER.warning(
+                    "Comfy tensor detector is unavailable; architecture inspection will retry",
+                    exc_info=True,
+                )
+                continue
             if self._cache.current(evidence, signature):
                 continue
             try:

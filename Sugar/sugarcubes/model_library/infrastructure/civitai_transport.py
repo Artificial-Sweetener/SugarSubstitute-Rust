@@ -26,6 +26,7 @@ from urllib.parse import urljoin, urlsplit
 
 import aiohttp
 
+from ..domain.thumbnail_safety import RejectedModelPreview
 from .bounded_http import read_bounded_response
 from .civitai_image_codec import valid_preview_redirect, valid_preview_url
 from .provider_credentials import civitai_authorization
@@ -102,7 +103,7 @@ class CivitaiTransport:
     async def read_preview(self, url: str) -> bytes:
         """Fetch bounded visual media through reviewed CDN redirects without API credentials."""
         if not valid_preview_url(url):
-            raise ValueError("The provider image URL is not approved.")
+            raise RejectedModelPreview("The provider image URL is not approved.")
         async with (
             self._gate,
             aiohttp.ClientSession(
@@ -117,12 +118,22 @@ class CivitaiTransport:
                         location = response.headers.get("Location", "")
                         next_url = urljoin(url, location)
                         if not location or not valid_preview_redirect(next_url):
-                            raise ValueError(
+                            raise RejectedModelPreview(
                                 "The provider image redirected outside reviewed origins."
                             )
                         url = next_url
                         continue
-                    if response.status != 200 or response.content_type not in (
+                    if response.status in (404, 410):
+                        raise RejectedModelPreview(
+                            "The provider removed the offered image."
+                        )
+                    if response.status != 200:
+                        self._record_cooldown(response)
+                        response.raise_for_status()
+                        raise ValueError(
+                            "The provider image returned an unexpected response."
+                        )
+                    if response.content_type not in (
                         "image/png",
                         "image/jpeg",
                         "image/webp",
@@ -130,12 +141,13 @@ class CivitaiTransport:
                         "video/mp4",
                         "video/webm",
                     ):
-                        self._record_cooldown(response)
-                        raise ValueError(
-                            "The provider image is unavailable or has an unsupported format."
+                        raise RejectedModelPreview(
+                            "The provider image has an unsupported format."
                         )
                     return await read_bounded_response(response, 20 * 1024 * 1024)
-            raise ValueError("The provider image exceeded its redirect limit.")
+            raise RejectedModelPreview(
+                "The provider image exceeded its redirect limit."
+            )
 
     def _check_cooldown(self) -> None:
         """Avoid retry storms shared across metadata, history, previews, and discovery."""

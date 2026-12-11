@@ -20,7 +20,6 @@ import {
   defaultPreferences,
   resolveFeatureProfile,
   validateFeatureContext,
-  schedulingFeatureContext,
   captureFeatureContext,
   sameFeatureContext,
   type FeatureContext,
@@ -32,7 +31,6 @@ test('all malformed scheduling flags reject through the same feature owner befor
       const context = { mode, loraScheduling } as unknown as FeatureContext;
       assert.throws(() => validateFeatureContext(context), TypeError);
       assert.throws(() => resolveFeatureProfile(defaultPreferences, context), TypeError);
-      assert.throws(() => schedulingFeatureContext(context, null, null), TypeError);
     }
 });
 
@@ -90,7 +88,6 @@ test('supplied context and field envelopes reject while unknown legacy metadata 
     mode: 'library' as const,
     field: { prompt_features: ['emphasis', 'unknown', 42] },
   });
-  assert.strictEqual(schedulingFeatureContext(library, null, null), library);
   const profile = resolveFeatureProfile(defaultPreferences, library);
   assert.deepEqual(profile.rendererSyntax, ['emphasis']);
 });
@@ -99,12 +96,10 @@ test('valid workflow scheduling flags retain canonical policy results and equiva
   for (const loraScheduling of [true, false]) {
     const context = { mode: 'workflow' as const, loraScheduling };
     validateFeatureContext(context);
-    const adapted = schedulingFeatureContext(context, null, null);
-    assert.equal(adapted.loraScheduling, false);
-    const profile = resolveFeatureProfile(defaultPreferences, adapted);
+    const profile = resolveFeatureProfile(defaultPreferences, context);
     assert.equal(
       profile.decisions.find((decision) => decision.feature === 'lora_picker')!.enabled,
-      false,
+      loraScheduling,
     );
   }
 });

@@ -21,7 +21,8 @@ import type {
 } from '../../../sugarprompt/editor/src/model-completion-popup.js';
 import type { LoraCatalogItem } from '../../../sugarprompt/services/src/index.js';
 import type { ModelCatalogItem } from '../model_library/ModelCatalog.js';
-import type { ModelGallerySurface } from '../model_library/ModelPickerHost.js';
+import type { ModelGallerySurface } from '../model_library/ModelPickerGalleries.js';
+import type { ModelCompatibilityContext } from '../model_library/ModelCompatibility.js';
 
 /** The model library capability that mounts its picker gallery for another owner's candidates. */
 export interface PromptModelGallery {
@@ -31,6 +32,7 @@ export interface PromptModelGallery {
     kind: string,
     label: string,
     anchor: { left: number; top: number; width: number; height: number },
+    compatibility?: () => ModelCompatibilityContext | null,
   ): Promise<ModelCatalogItem | null>;
   /** The rows about one model, the same ones every model picker surface shows. */
   modelMenu(item: ModelCatalogItem): readonly ContextMenuEntry[];

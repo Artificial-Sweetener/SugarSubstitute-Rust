@@ -166,7 +166,9 @@ test('calls the host refresh lifecycle without changing native selected values',
   await refreshComfyModelChoices(app);
   expect(app.refreshComboInNodes).toHaveBeenCalledTimes(1);
   expect(app.selected).toBe('installed.safetensors');
-  await expect(refreshComfyModelChoices({})).rejects.toThrow('model was downloaded');
+  await expect(refreshComfyModelChoices({})).rejects.toThrow(
+    'could not refresh the legal model choices',
+  );
 });
 
 test('keeps provider connection failures accurate and response labels literal', async () => {

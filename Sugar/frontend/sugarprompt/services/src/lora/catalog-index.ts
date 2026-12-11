@@ -120,8 +120,10 @@ export class LoraCatalogIndex {
   ): void {
     const model = item.model;
     apply(this.prompt, loraNameKey(model.promptName, true), item);
-    apply(this.backend, loraNameKey(model.backendValue), item);
-    apply(this.backendPrompt, loraNameKey(model.backendValue, true), item);
+    for (const value of [model.backendValue, ...(model.aliases ?? [])]) {
+      apply(this.backend, loraNameKey(value), item);
+      apply(this.backendPrompt, loraNameKey(value, true), item);
+    }
     apply(this.collisions, loraNameKey(model.basename), item);
     for (const alias of [
       model.promptName,
@@ -130,7 +132,7 @@ export class LoraCatalogIndex {
       model.basename,
     ])
       if (alias) apply(this.aliases, loraNameKey(alias), item);
-    for (const path of [model.promptName, model.backendValue])
+    for (const path of [model.promptName, model.backendValue, ...(model.aliases ?? [])])
       this.indexSuffixes(path, item, apply === add);
   }
   /** Keep donor lookup priority for definite matches; an explicit installed backend filename disambiguates a colliding canonical stem. */

@@ -31,7 +31,7 @@ import type { PropType } from 'vue';
 import { MODEL_BANNER_SIZE, chooseModelThumbnail } from '../ModelCatalog.js';
 import type { ModelCatalogItem } from '../ModelCatalog.js';
 import type { ModelPickerBinding } from '../ModelPickerBinding.js';
-import { queryModelCatalog, type ModelCompatibilityContext } from '../ModelCompatibility.js';
+import { orderCompatibleModels, type ModelCompatibilityContext } from '../ModelCompatibility.js';
 import { modelPickerPlacement } from '../ModelPickerPlacement.js';
 import { ModelPickerPopupContent } from './ModelPickerPopupContent.js';
 import type { ModelPickerActions, ModelPickerFeedback } from '../ModelPickerActions.js';
@@ -101,9 +101,11 @@ export const ModelPickerField = defineComponent({
     const compatibility = ref<ModelCompatibilityContext | null>(props.compatibility?.() ?? null);
     const unfiltered = ref(false);
     const compatible = computed(() =>
-      queryModelCatalog(props.items, {
-        compatibleWith: unfiltered.value ? null : compatibility.value,
-      }),
+      orderCompatibleModels(
+        props.items,
+        unfiltered.value ? null : compatibility.value,
+        (item) => item,
+      ),
     );
     const offersDiscovery = computed(() => !!props.discoveryAction && !compatible.value.length);
     const browsing = useModelBrowsing(() => compatible.value);
@@ -112,6 +114,12 @@ export const ModelPickerField = defineComponent({
       current.value = props.binding.readValue();
       compatibility.value = props.compatibility?.() ?? null;
     });
+    watch(
+      () => props.items,
+      () => {
+        compatibility.value = props.compatibility?.() ?? null;
+      },
+    );
     let frame: number | null = null;
 
     /** Follow graph transforms using viewport coordinates only while the popup is open. */
@@ -144,7 +152,7 @@ export const ModelPickerField = defineComponent({
     };
 
     watch(offersDiscovery, (offered) => {
-      if (offered) close();
+      if (offered && !query.value && !folder.value) close();
     });
 
     /** Commit exactly one permitted Comfy filename through its existing callback path. */

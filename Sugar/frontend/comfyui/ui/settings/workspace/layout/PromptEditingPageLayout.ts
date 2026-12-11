@@ -14,23 +14,27 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prompt Editing: the prompt editor's behaviour, features, lists, wildcards and Danbooru paste. */
+import type { FeatureId } from '../../../../../sugarprompt/services/src/index.js';
+import { featureDefinitions } from '../../../prompt_editor/PromptEditorPreferences.js';
 import type { FluentIconName } from '../../../core/FluentIcons.js';
 import { row, type SettingsPageLayout, type SettingsRowLayout } from '../SettingsLayoutRows.js';
 
-/** One feature switch's text and icon, keyed by its feature registry id. */
-const featureRow = (
-  section: 'features' | 'danbooru',
-  id: string,
-  title: string,
-  description: string,
-  icon: FluentIconName,
-): SettingsRowLayout =>
-  row(`prompt_editing.${section}.${id}`, title, description, icon, undefined, [
-    'prompt',
-    'editor',
-    'feature',
-    id,
-  ]);
+/** Bind the registered feature to its settings surface. */
+export function promptFeatureSetting(id: FeatureId): string {
+  const section = id === 'danbooru_url_import' ? 'danbooru' : 'features';
+  return `prompt_editing.${section}.${id}`;
+}
+
+/** Associate presentation copy and icon with a declared feature. */
+const featureRow = (id: FeatureId, description: string, icon: FluentIconName): SettingsRowLayout =>
+  row(
+    promptFeatureSetting(id),
+    featureDefinitions.find((feature) => feature.id === id)?.label ?? id,
+    description,
+    icon,
+    undefined,
+    ['prompt', 'editor', 'feature', id],
+  );
 
 /** The page's place in the navigation, its text, and its sections' rows. */
 export const promptEditingPage: SettingsPageLayout = {
@@ -59,79 +63,53 @@ export const promptEditingPage: SettingsPageLayout = {
       title: 'Editor features',
       rows: [
         featureRow(
-          'features',
           'emphasis',
-          'Emphasis weights',
           'Adjust weighted prompt text and show emphasis controls.',
           'text-effects-sparkle',
         ),
+        featureRow('wildcard_syntax', 'Highlight and resolve wildcard tokens.', 'braces-variable'),
         featureRow(
-          'features',
-          'wildcard_syntax',
-          'Wildcard syntax',
-          'Highlight and resolve wildcard tokens.',
-          'braces-variable',
-        ),
-        featureRow(
-          'features',
           'wildcard_autocomplete',
-          'Wildcard autocomplete',
           'Suggest wildcard completions while editing prompts.',
           'text-bullet-list-square-sparkle',
         ),
         featureRow(
-          'features',
           'autocomplete_ghost_text',
-          'Autocomplete ghost text',
           'Preview the selected autocomplete suffix inline while editing prompts.',
           'text-field',
         ),
         featureRow(
-          'features',
           'lora_syntax',
-          'LoRA syntax',
           'Parse and decorate Prompt Control LoRA schedule tokens in prompts.',
           'tag-multiple',
         ),
         featureRow(
-          'features',
           'lora_autocomplete',
-          'LoRA autocomplete',
           'Suggest LoRA names from the model catalog while editing prompts.',
           'tag-search',
         ),
         featureRow(
-          'features',
           'lora_picker',
-          'LoRA picker',
           'Insert Prompt Control LoRA schedule tokens from the prompt menu.',
           'panel-right-cursor',
         ),
         featureRow(
-          'features',
           'lora_trigger_words',
-          'LoRA trigger words',
           'Suggest trigger words for LoRAs that affect this prompt.',
           'text-asterisk',
         ),
         featureRow(
-          'features',
           'segment_reorder',
-          'Segment reorder',
           'Reorder prompt lines and comma-separated prompt segments.',
           'reorder',
         ),
         featureRow(
-          'features',
           'spellcheck',
-          'Spellcheck',
           'Underline prompt prose spelling issues and offer corrections.',
           'text-grammar-checkmark',
         ),
         featureRow(
-          'features',
           'duplicate_segment_diagnostics',
-          'Duplicate segment warnings',
           'Underline repeated prompt segments and offer cleanup actions.',
           'text-bullet-list-square-warning',
         ),
@@ -178,9 +156,7 @@ export const promptEditingPage: SettingsPageLayout = {
       title: 'Danbooru prompt integration',
       rows: [
         featureRow(
-          'danbooru',
           'danbooru_url_import',
-          'Danbooru URL import',
           'Paste supported Danbooru post or image URLs as prompt tags.',
           'link-edit',
         ),

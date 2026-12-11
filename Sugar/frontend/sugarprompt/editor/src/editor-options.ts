@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Public mount configuration delegates source/history and finite callbacks to one native lifetime. */
+import type { LoraMediaSource } from './lora-media-contracts.js';
 import type { SearchRequest, SearchHostIntent } from '../../services/src/search/contracts.js';
 import type { TagLexicon } from '../../core/src/index.js';
 import type { EditorSnapshot, EditorLayoutMetrics } from './contracts.js';
@@ -48,6 +49,7 @@ export interface EditorOptions extends Omit<HostConfiguration, 'tagLexicon'> {
   readonly onSourceLines?: (snapshot: SourceLineSnapshot) => void;
   readonly onNestedParentheses?: (nestingDepth: number) => void;
   /** Unexpected decoder failure stays with the finite host reporting boundary. */
+  readonly loraMediaSource?: LoraMediaSource;
   readonly onLoraMediaError?: (cause: unknown) => void;
   /** Current unexpected dictionary failures retain their original cause at the mounted host boundary. */
   readonly onSpellcheckError?: (cause: unknown) => void;

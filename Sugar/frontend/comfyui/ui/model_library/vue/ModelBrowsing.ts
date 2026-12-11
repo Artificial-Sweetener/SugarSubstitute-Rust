@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own one browsing session over a set of models: search text, folder, current tile and keys. */
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { ModelCatalogItem } from '../ModelCatalog.js';
 import { filterModelChoices } from '../ModelPickerChoices.js';
 import { modelChoiceCompletion } from '../ModelPickerCompletion.js';
@@ -37,6 +37,20 @@ export function useModelBrowsing(items: () => readonly ModelCatalogItem[]) {
   // The wall reports its measured width; until then it lays out at its own initial width.
   const wallWidth = ref(540);
   const visible = computed(() => filterModelChoices(items(), query.value, folder.value));
+  watch(items, (next, previous) => {
+    const before = filterModelChoices(previous, query.value, folder.value);
+    const selected = before[active.value]?.value;
+    if (
+      folder.value &&
+      !next.some(
+        (item) => item.folder === folder.value || item.folder.startsWith(folder.value + '/'),
+      )
+    )
+      folder.value = '';
+    const preserved = visible.value.findIndex((item) => item.value === selected);
+    active.value =
+      preserved < 0 ? Math.max(0, Math.min(active.value, visible.value.length - 1)) : preserved;
+  });
   const navigable = computed(() => filterModelChoices(items(), query.value, ''));
   const completion = computed(() =>
     modelChoiceCompletion(visible.value[active.value], query.value),

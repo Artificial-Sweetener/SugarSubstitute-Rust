@@ -27,9 +27,15 @@ export function decodeModelTraits(value) {
     const familySource = value.familySource;
     const nsfw = value.nsfw;
     if ((architectureSource !== 'comfy_tensor_shapes' &&
+        architectureSource !== 'lora_tensor_shapes' &&
+        architectureSource !== 'lora_header_metadata' &&
         architectureSource !== 'civitai_relationship' &&
         architectureSource !== 'unknown') ||
-        (familySource !== 'civitai' && familySource !== 'metadata' && familySource !== 'unknown') ||
+        (familySource !== 'civitai' &&
+            familySource !== 'metadata' &&
+            familySource !== 'lora_header_metadata' &&
+            familySource !== 'training_checkpoint_hash' &&
+            familySource !== 'unknown') ||
         (nsfw !== 'sfw' && nsfw !== 'nsfw' && nsfw !== 'unknown'))
         throw new Error('Invalid model trait provenance.');
     const level = value.providerNsfwLevel;

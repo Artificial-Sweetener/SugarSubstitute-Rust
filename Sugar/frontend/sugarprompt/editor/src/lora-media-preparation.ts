@@ -26,11 +26,14 @@ import { nativeInputSettlement } from './input-settlement.js';
 import { loraPresentation, type LoraPresentation } from './lora-presentation.js';
 import { loraMedia, installLoraMedia } from './lora-media-state.js';
 import { LoraMediaPool } from './lora-media-pool.js';
-import { decodeLoraMedia } from './lora-media-decoder.js';
-import type { LoraMediaReference } from './lora-media-contracts.js';
+import { decodeLoraMedia, loraMediaDecoder } from './lora-media-decoder.js';
+import type { LoraMediaReference, LoraMediaSource } from './lora-media-contracts.js';
 
 /** One host boundary observes unexpected current preparation errors without logging names, image URLs or causes. */
 export const loraMediaErrors = Facet.define<(cause: unknown) => void>();
+
+/** The mounted host can lend its retained image pixels for chip raster creation. */
+export const loraMediaSource = Facet.define<LoraMediaSource>();
 
 /** Metadata owns descriptors, this view owns decoding/raster lifetime, and the state field owns only current prepared rendering input. */
 class LoraMediaPreparation {
@@ -47,8 +50,9 @@ class LoraMediaPreparation {
   /** Bind finite decoding and unexpected-error publication to the mounted native view. */
   constructor(view: EditorView) {
     this.view = view;
+    const source = view.state.facet(loraMediaSource)[0];
     this.pool = new LoraMediaPool(
-      decodeLoraMedia,
+      source ? loraMediaDecoder(source) : decodeLoraMedia,
       () => this.queue(),
       (cause) => {
         const reports = this.view.state.facet(loraMediaErrors);

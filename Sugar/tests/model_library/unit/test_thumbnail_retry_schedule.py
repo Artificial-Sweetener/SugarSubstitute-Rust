@@ -19,10 +19,16 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+from dataclasses import replace
+from unittest.mock import patch
 
 from sugarcubes.model_library.application.automatic_enrichment import (
     THUMBNAIL_RETRY_DELAYS,
 )
+from sugarcubes.model_library.application.thumbnail_fill import (
+    ModelPreviewUnavailableError,
+)
+from sugarcubes.model_library.domain.models import PreviewCandidate, ThumbnailReference
 from sugarcubes.model_library.domain.card_image import PENDING, READY, RETRYING
 from sugarcubes.model_library.infrastructure.enrichment_attempts import (
     SqliteEnrichmentAttempts,
@@ -108,3 +114,49 @@ def test_later_failures_keep_the_longest_delay(tmp_path: Path) -> None:
             fixture.identity: (failures, fixture.clock[0] + delay)
         }
     assert len(fixture.provider.hashes) == 1
+
+
+def test_refused_preview_is_remembered_and_next_eligible_preview_is_prepared(
+    tmp_path: Path,
+) -> None:
+    """Persist fixed refusals while retaining the provider's model and later valid preview."""
+    version = fixture_provider_version(preview=False)
+    first = "https://image.civitai.com/oversized.png"
+    second = "https://image.civitai.com/fallback.png"
+    fixture = EnrichmentFreshnessFixture(
+        tmp_path,
+        replace(
+            version,
+            previews=(
+                PreviewCandidate(first, 0),
+                PreviewCandidate(second, 0),
+            ),
+        ),
+    )
+    prepare = fixture.previews.prepare
+
+    async def refuse_first(url: str) -> tuple[ThumbnailReference, ...]:
+        """Refuse the specific offered address while preparing every later eligible preview normally."""
+        if url == first:
+            fixture.previews.urls.append(url)
+            raise ModelPreviewUnavailableError(
+                "Refused", reason="pixel limit", expected=True, terminal=True
+            )
+        return await prepare(url)
+
+    async def prove() -> None:
+        """Exercise and reopen the durable terminal decision through real provider merge."""
+        with patch.object(fixture.previews, "prepare", refuse_first):
+            entry = fixture.repository.list_entries()[0]
+            assert (await fixture.automatic.refresh(entry.evidence.location_id))[
+                "status"
+            ] == "found"
+            updated = fixture.repository.list_entries()[0]
+            assert updated.metadata is not None
+            assert updated.metadata.previews[0].refusal == "pixel limit"
+            assert updated.metadata.previews[1].thumbnails
+            assert fixture.previews.urls == [first, second]
+            await fixture.automatic.refresh(entry.evidence.location_id, automatic=False)
+            assert fixture.previews.urls == [first, second]
+
+    asyncio.run(prove())

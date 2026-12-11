@@ -29,7 +29,7 @@ export interface ModelCatalogFollower {
   /** Read the catalog, from the server when `force` is set. */
   load(force: boolean): Promise<ModelCatalogSnapshot>;
   /** Apply the models a change names to the held catalog. */
-  apply(changes: ModelCatalogChanges): ModelCatalogSnapshot;
+  apply(changes: ModelCatalogChanges): Promise<ModelCatalogSnapshot>;
 }
 
 /**
@@ -84,6 +84,11 @@ export class ModelCatalogSubscription {
     for (const watcher of [...this.#watchers]) watcher.listener(snapshot);
   }
 
+  /** Report a host adapter failure to the live surfaces consuming the catalog. */
+  report(error: unknown): void {
+    for (const watcher of [...this.#watchers]) watcher.reportError(error);
+  }
+
   /** Follow revisions with bounded backoff; the owner publishes each catalog it takes. */
   async #run(signal: AbortSignal): Promise<void> {
     let failures = 0;
@@ -97,12 +102,12 @@ export class ModelCatalogSubscription {
         if (!response.ok)
           throw new Error(`Model catalog updates are unavailable (${String(response.status)}).`);
         const update = decodeModelCatalogUpdate(await response.json());
-        if (update.changes) this.#catalog.apply(update.changes);
+        if (update.changes) await this.#catalog.apply(update.changes);
         else if (update.revision !== held.revision) await this.#catalog.load(true);
         failures = 0;
       } catch (error: unknown) {
         if (signal.aborted) return;
-        if (failures === 0) for (const watcher of [...this.#watchers]) watcher.reportError(error);
+        if (failures === 0) this.report(error);
         failures += 1;
         try {
           await abortableModelDelay(

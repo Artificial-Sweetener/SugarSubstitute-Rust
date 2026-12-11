@@ -91,3 +91,16 @@ def test_primary_model_identity_survives_moving_the_configured_model_folder(
     )
     after = ComfyModelRoots(registry).list_files()[0]
     assert after.location_id == before.location_id
+
+
+def test_same_physical_model_retains_each_comfy_spelling(tmp_path: Path) -> None:
+    """A configured root and its recursive alias publish one model without losing legal choices."""
+    registry = TestFolderRegistry(tmp_path)
+    model = registry.primary / "fixture.safetensors"
+    model.parent.mkdir(parents=True)
+    model.write_bytes(b"fixture model bytes")
+    registry.values["nested\\fixture.safetensors"] = str(model)
+    registry.values["fixture.safetensors"] = str(model)
+    (entry,) = ComfyModelRoots(registry).list_files()
+    assert entry.value == "fixture.safetensors"
+    assert entry.aliases == ("nested\\fixture.safetensors",)

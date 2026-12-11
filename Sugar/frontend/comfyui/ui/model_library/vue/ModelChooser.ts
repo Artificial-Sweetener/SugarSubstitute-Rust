@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present the picker popup on its own, with its search box, for choosing one model at a point. */
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import { orderCompatibleModels, type ModelCompatibilityContext } from '../ModelCompatibility.js';
 import type { PropType } from 'vue';
 import type { ModelCatalogItem } from '../ModelCatalog.js';
 import { modelPickerPlacement } from '../ModelPickerPlacement.js';
@@ -36,6 +37,7 @@ export const ModelChooser = defineComponent({
     anchor: { type: Object as PropType<ModelPickerRectangle>, required: true },
     /** The owners behind a card's right-click menu. */
     context: { type: Object as PropType<ModelContextOptions>, required: true },
+    compatibility: { type: Object as PropType<ModelCompatibilityContext | null>, default: null },
     /** Where a version chosen from a card's menu goes; null where versions cannot be browsed. */
     session: { type: Object as PropType<ModelPickerSession | null>, default: null },
   },
@@ -44,7 +46,14 @@ export const ModelChooser = defineComponent({
     dismiss: () => true,
   },
   setup(props, { emit }) {
-    const browsing = useModelBrowsing(() => props.items);
+    const unfiltered = ref(false);
+    const browsing = useModelBrowsing(() =>
+      orderCompatibleModels(
+        props.items,
+        unfiltered.value ? null : props.compatibility,
+        (item) => item,
+      ),
+    );
     // Right-clicking a card offers the same model rows as every other model surface.
     const context = useModelContext(
       props.context,
@@ -152,6 +161,12 @@ export const ModelChooser = defineComponent({
             optionPrefix: popupId,
             onNavigate: (path: string) => {
               browsing.open(path);
+              input.value?.focus();
+            },
+            compatibilityLabel: props.compatibility?.label ?? '',
+            unfiltered: unfiltered.value,
+            onToggleFilter: () => {
+              unfiltered.value = !unfiltered.value;
               input.value?.focus();
             },
             onSelect: choose,

@@ -24,6 +24,8 @@ import type {
   PreferencePatch,
 } from '../../../sugarprompt/services/src/index.js';
 
+export { featureDefinitions } from '../../../sugarprompt/services/src/index.js';
+
 /** The one ComfyUI setting that holds the editor's whole preference snapshot. */
 export const PROMPT_EDITOR_PREFERENCES_SETTING = 'SugarCubes.PromptEditor.Preferences';
 

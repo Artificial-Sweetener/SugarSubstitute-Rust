@@ -27,7 +27,9 @@ from .architecture_tensors import ArchitectureInputs, TensorDescriptor, tensor_s
 _HEADER_LIMIT = 16 * 1024 * 1024
 
 
-def read_safetensors_architecture(path: Path, file_size: int) -> ArchitectureInputs:
+def read_safetensors_architecture(
+    path: Path, file_size: int, *, metadata_keys: frozenset[str] = frozenset({"config"})
+) -> ArchitectureInputs:
     """
     Read only the header and validate tensor offsets against the file observation.
 
@@ -60,9 +62,9 @@ def read_safetensors_architecture(path: Path, file_size: int) -> ArchitectureInp
                 for name, text in value.items()
             ):
                 raise DamagedModelFile("the header metadata is invalid")
-            # Comfy gates configuration overrides on recognized tensor structure.
-            if isinstance(value.get("config"), str):
-                metadata["config"] = value["config"]
+            metadata.update(
+                {name: value[name] for name in metadata_keys if name in value}
+            )
             continue
         if not isinstance(key, str) or not key or not isinstance(value, dict):
             raise DamagedModelFile("a tensor entry in the header is invalid")

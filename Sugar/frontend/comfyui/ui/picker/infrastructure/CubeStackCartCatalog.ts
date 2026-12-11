@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture immutable catalog generations while preserving staged payloads and row identities. */
+import { cubePickerSearchText } from '../CubePickerDescriptor.js';
 import type { ComfyCubeRuntime } from '../../cube/ComfyCubeRuntimeContract.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { ImportPayload } from '../../import/PlacementPayload.js';
@@ -107,16 +108,7 @@ export class CubeStackCartCatalog {
             : descriptor.outputs.length
               ? 'Middle cubes'
               : 'End cubes',
-        searchText: [
-          descriptor.displayName,
-          descriptor.cubeId,
-          descriptor.description,
-          descriptor.targetModel,
-          ...descriptor.supportedModels,
-          ...descriptor.searchTerms,
-        ]
-          .join(' ')
-          .toLocaleLowerCase(),
+        searchText: cubePickerSearchText(descriptor),
       };
       artifacts.push(artifact);
       library.push(row);

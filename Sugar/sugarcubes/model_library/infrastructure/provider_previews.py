@@ -20,10 +20,13 @@ from __future__ import annotations
 import sqlite3
 
 import aiohttp
+from PIL import UnidentifiedImageError
 
 from ..application.thumbnail_fill import ModelPreviewUnavailableError
 from ..application.blocking_model_work import complete_blocking_model_work
 from ..domain.models import ThumbnailReference
+from ..domain.thumbnail_safety import RejectedModelPreview
+from .bounded_http import ProviderResponseTooLarge
 from .civitai_client import CivitaiModelProvider
 from .thumbnail_preparer import ModelThumbnailPreparer
 from .openmodeldb_client import OpenModelDbProvider
@@ -83,6 +86,13 @@ class ModelProviderPreviewPreparer:
         )
         try:
             content = await provider.read_preview(url)
+        except (RejectedModelPreview, ProviderResponseTooLarge) as error:
+            raise ModelPreviewUnavailableError(
+                "The provider preview was refused.",
+                reason=str(error),
+                expected=True,
+                terminal=True,
+            ) from error
         except (aiohttp.ClientError, TimeoutError, ValueError) as error:
             raise ModelPreviewUnavailableError(
                 "The provider preview could not be downloaded.",
@@ -97,6 +107,20 @@ class ModelProviderPreviewPreparer:
             ) from error
         try:
             return await complete_blocking_model_work(images.prepare, content)
+        except UnidentifiedImageError as error:
+            raise ModelPreviewUnavailableError(
+                "The provider preview was refused.",
+                reason="the response could not be recognized as an image",
+                expected=True,
+                terminal=True,
+            ) from error
+        except RejectedModelPreview as error:
+            raise ModelPreviewUnavailableError(
+                "The provider preview was refused.",
+                reason=str(error),
+                expected=True,
+                terminal=True,
+            ) from error
         except (OSError, ValueError, sqlite3.Error) as error:
             raise ModelPreviewUnavailableError(
                 "The provider preview could not be prepared.",

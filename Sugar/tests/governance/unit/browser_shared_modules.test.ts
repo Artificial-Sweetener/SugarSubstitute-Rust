@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove shared-owner imports retain their deployment address after bundle chunk relocation. */
 import path from 'node:path';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import type { OutputFile } from 'esbuild';
 import {
@@ -84,4 +84,20 @@ test('rejects out-of-directory artifacts and unsupported source maps before publ
   expect(() =>
     publishBrowserBundle([artifact(path.join(root, 'entry.js.map'), '')], root, root, []),
   ).toThrow('without source maps');
+});
+
+test('the shipped prompt and picker bundles import the same model state owners', () => {
+  const webRoot = new URL('../../../web/comfyui/ui/', import.meta.url);
+  const prompt = readFileSync(
+    new URL('prompt_editor/runtime/SugarPromptRuntime.js', webRoot),
+    'utf8',
+  );
+  expect(prompt).toContain('from "../PromptLoraCatalog.js"');
+  expect(prompt).toContain('from "../../model_library/ModelImagePresentation.js"');
+
+  const pickerRoot = new URL('model_library/vue/', webRoot);
+  const pickerModules = readdirSync(pickerRoot)
+    .filter((name) => name.endsWith('.js'))
+    .map((name) => readFileSync(new URL(name, pickerRoot), 'utf8'));
+  expect(pickerModules.join('\n')).toContain('from "../ModelImagePresentation.js"');
 });

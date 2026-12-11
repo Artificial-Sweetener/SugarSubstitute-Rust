@@ -503,9 +503,15 @@ var empty = Object.freeze([]);
 var empty2 = Object.freeze([]);
 
 // frontend/sugarprompt/services/src/features/registry.ts
+var schedulingFeatures = /* @__PURE__ */ new Set([
+  "lora_autocomplete",
+  "lora_picker",
+  "lora_trigger_words"
+]);
 function definition(id, label, aliases, syntax = null, dependencies = [], legacyBase = false) {
   return Object.freeze({
     id,
+    ...schedulingFeatures.has(id) ? { requiresScheduling: true } : {},
     label,
     aliases: Object.freeze(aliases),
     syntax,
@@ -854,5 +860,6 @@ function comfyPreferenceAdapter(store) {
 export {
   PROMPT_EDITOR_PREFERENCES_SETTING,
   PromptEditorPreferences,
-  defaultPreferenceSource
+  defaultPreferenceSource,
+  featureDefinitions
 };

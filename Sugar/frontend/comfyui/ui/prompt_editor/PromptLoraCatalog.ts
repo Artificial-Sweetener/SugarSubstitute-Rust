@@ -14,13 +14,24 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt the shared model library into SugarPrompt's canonical LoRA and thumbnail catalog. */
-import { createLoraCatalogAdapter } from '../../../sugarprompt/services/src/index.js';
+import {
+  createLoraCatalogAdapter,
+  withoutLoraExtension,
+} from '../../../sugarprompt/services/src/index.js';
 import type {
   LoraCatalogItem,
   LoraResourceAdapter,
 } from '../../../sugarprompt/services/src/index.js';
 import type { ModelCatalogSnapshot, ModelCatalogItem } from '../model_library/ModelCatalog.js';
 import { MODEL_BANNER_SIZE, chooseModelThumbnail } from '../model_library/ModelCatalog.js';
+import {
+  modelMatchesSearch,
+  modelSearchFields,
+  modelSearchTerms,
+  orderModelsByTitle,
+} from '../model_library/ModelPickerChoices.js';
+
+export { withoutLoraExtension as promptLoraName };
 
 /**
  * The installed LoRAs each prepared catalog was made from, and the adapter that resolves them.
@@ -37,17 +48,14 @@ interface PreparedCatalog {
 }
 const prepared = new WeakMap<LoraResourceAdapter, PreparedCatalog>();
 
-/** The name a prompt writes for an installed LoRA: its path without the model file extension. */
-export function promptLoraName(backendValue: string): string {
-  return backendValue.replace(/\.(safetensors|ckpt|pt|pth|bin)$/i, '');
-}
-
 /** The editor's record of one installed LoRA in a prepared catalog, by its backend value. */
 export function promptLoraItem(
   catalog: LoraResourceAdapter,
   backendValue: string,
 ): LoraCatalogItem | null {
-  return prepared.get(catalog)?.items.get(backendValue) ?? null;
+  const held = prepared.get(catalog);
+  const model = held?.models.get(backendValue);
+  return held?.items.get(model?.value ?? backendValue) ?? null;
 }
 
 /** The installed model a prepared catalog made one LoRA from, by its backend value. */
@@ -80,7 +88,7 @@ export function preparePromptLoraCatalog(
   prioritize?: (items: readonly ModelCatalogItem[]) => void,
   previous?: LoraResourceAdapter,
 ): LoraResourceAdapter {
-  const loras = snapshot.items.filter((item) => item.kind === 'loras');
+  const loras = orderModelsByTitle(snapshot.items.filter((item) => item.kind === 'loras'));
   const authoritative = !snapshot.scanning;
   const replaced = previous ? prepared.get(previous) : undefined;
   if (
@@ -101,7 +109,7 @@ export function preparePromptLoraCatalog(
       if (!next || next === item) return;
       const held = replaced.items.get(next.value)?.thumbnail;
       const made = promptLoraDescription(next, baseUrl);
-      replaced.models.set(next.value, next);
+      for (const value of [next.value, ...(next.aliases ?? [])]) replaced.models.set(value, next);
       replaced.items.set(
         next.value,
         held && sameImage(held, made.thumbnail) ? { ...made, thumbnail: held } : made,
@@ -111,7 +119,11 @@ export function preparePromptLoraCatalog(
     replaced.media++;
     return previous;
   }
-  const models = new Map(loras.map((item) => [item.value, item]));
+  const models = new Map(
+    loras.flatMap((item) =>
+      [item.value, ...(item.aliases ?? [])].map((value) => [value, item] as const),
+    ),
+  );
   // An unchanged model is described by the same object as before, which is what lets the
   // adapter keep everything it derived from it.
   const items = loras.map((item) =>
@@ -125,24 +137,34 @@ export function preparePromptLoraCatalog(
     {
       searchMetadata: loras.map((item) => ({
         backendValue: item.value,
-        text: [
-          item.title,
-          item.version,
-          item.value,
-          item.relativePath,
-          item.folder,
-          item.baseModel,
-          ...item.trainedWords,
-          ...(item.tags ?? []),
-        ]
-          .filter(Boolean)
-          .join(' '),
+        text: modelSearchFields(item).join(' '),
       })),
     },
     replaced?.adapter,
   );
+  const completion = adapter.completionCatalog;
   const catalog: LoraResourceAdapter = {
     ...adapter,
+    ...(completion
+      ? {
+          completionCatalog: Object.freeze({
+            ...completion,
+            search(query: string) {
+              const terms = modelSearchTerms(query);
+              const first = terms[0] ?? '';
+              const candidates = completion.search(first);
+              if (!first) {
+                const byPath = new Map(candidates.map((row) => [row.item.model.backendValue, row]));
+                return loras.flatMap((item) => byPath.get(item.value) ?? []);
+              }
+              return candidates.filter((row) => {
+                const item = models.get(row.item.model.backendValue);
+                return item && modelMatchesSearch(item, query);
+              });
+            },
+          }),
+        }
+      : {}),
     /** Prioritize only names resolved by the native catalog; never acquire metadata from rendering. */
     async resolve(names, signal) {
       const resources = await adapter.resolve(names, signal);
@@ -183,7 +205,7 @@ export function preparePromptLoraCatalog(
 
 /** Describe one installed LoRA to the editor, preferring its authored banner artwork. */
 function promptLoraDescription(item: ModelCatalogItem, baseUrl: string): LoraCatalogItem {
-  const name = promptLoraName(item.value);
+  const name = withoutLoraExtension(item.value);
   const thumbnail =
     chooseModelThumbnail(item, 'banner', MODEL_BANNER_SIZE) ??
     chooseModelThumbnail(item, 'standard', MODEL_BANNER_SIZE);
@@ -192,6 +214,7 @@ function promptLoraDescription(item: ModelCatalogItem, baseUrl: string): LoraCat
     model: {
       promptName: name,
       backendValue: item.value,
+      ...(item.aliases?.length ? { aliases: item.aliases } : {}),
       basename: name.split(/[\\/]/).pop() ?? name,
     },
     title: item.title || item.value,
@@ -223,19 +246,14 @@ function sameImage(
 function sameWords(left: ModelCatalogItem, right: ModelCatalogItem | undefined): boolean {
   if (!right) return false;
   if (left === right) return true;
-  const same = (a: readonly string[] | undefined, b: readonly string[] | undefined): boolean =>
-    (a ?? []).length === (b ?? []).length && (a ?? []).every((word, index) => word === b?.[index]);
+  const before = modelSearchFields(left);
+  const after = modelSearchFields(right);
   return (
-    left.value === right.value &&
-    left.title === right.title &&
-    left.version === right.version &&
-    left.relativePath === right.relativePath &&
-    left.folder === right.folder &&
-    left.baseModel === right.baseModel &&
+    before.length === after.length &&
+    left.trainedWords.length === right.trainedWords.length &&
+    before.every((value, index) => value === after[index]) &&
     left.providerUrl === right.providerUrl &&
-    left.providerLinks[0]?.modelPageUrl === right.providerLinks[0]?.modelPageUrl &&
-    same(left.trainedWords, right.trainedWords) &&
-    same(left.tags, right.tags)
+    left.providerLinks[0]?.modelPageUrl === right.providerLinks[0]?.modelPageUrl
   );
 }
 

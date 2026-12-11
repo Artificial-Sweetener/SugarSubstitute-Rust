@@ -29,47 +29,74 @@
 export const DECODED_MODEL_IMAGES = 512;
 const decoded = new Map();
 const decoding = new Map();
+const failed = new Map();
+/** Relative card addresses and absolute editor addresses describe the same immutable pixels. */
+function imageAddress(url) {
+    return new URL(url, document.baseURI).href;
+}
 /** Whether an address has been decoded and is still kept. */
 export function modelImageDecoded(url) {
-    return decoded.has(url);
+    return decoded.has(imageAddress(url));
 }
 /** Forget every kept image; for tests and for a page that is being torn down. */
 export function forgetDecodedModelImages() {
     decoded.clear();
     decoding.clear();
+    failed.clear();
 }
 /**
  * Decode an image in the browser and keep it. Addresses are content hashes served as immutable,
  * so a kept image never goes stale; surfaces asking for the same address share one decode.
  */
-export const decodeModelImage = (url) => {
-    const kept = decoded.get(url);
+export function decodeModelPixels(url, record = url) {
+    const address = imageAddress(url);
+    const kept = decoded.get(address);
     if (kept) {
         // Most recently used last, so the oldest is the first to go.
-        decoded.delete(url);
-        decoded.set(url, kept);
-        return Promise.resolve(true);
+        decoded.delete(address);
+        decoded.set(address, kept);
+        return Promise.resolve(kept);
     }
-    const running = decoding.get(url);
-    if (running)
-        return running;
+    if (failed.get(address)?.has(record))
+        return Promise.resolve(null);
+    const running = decoding.get(address) ?? startModelDecode(url, address);
+    return running.then((pixels) => {
+        if (pixels)
+            return pixels;
+        const records = failed.get(address) ?? new Set();
+        records.add(record);
+        if (records.size > 8)
+            records.delete(records.values().next().value);
+        failed.set(address, records);
+        if (failed.size > DECODED_MODEL_IMAGES) {
+            const oldest = failed.keys().next().value;
+            if (oldest)
+                failed.delete(oldest);
+        }
+        return null;
+    });
+}
+function startModelDecode(url, address) {
     const image = new Image();
     image.decoding = 'async';
     image.referrerPolicy = 'no-referrer';
     image.src = url;
     const settled = image.decode().then(() => {
-        decoded.set(url, image);
+        failed.delete(address);
+        decoded.set(address, image);
         for (const oldest of decoded.keys()) {
             if (decoded.size <= DECODED_MODEL_IMAGES)
                 break;
             decoded.delete(oldest);
         }
-        return true;
-    }, () => false);
-    decoding.set(url, settled);
-    void settled.then(() => decoding.delete(url));
+        return image;
+    }, () => null);
+    decoding.set(address, settled);
+    void settled.then(() => decoding.delete(address));
     return settled;
-};
+}
+/** A presentation only needs to know whether it can paint the retained address. */
+export const decodeModelImage = async (url, record) => (await decodeModelPixels(url, record)) !== null;
 const NEVER = Symbol('never failed');
 /** One surface's image. `changed` is called whenever what it should draw changes. */
 export class ModelImagePresentation {
@@ -125,7 +152,7 @@ export class ModelImagePresentation {
         }
         this.#pending = true;
         this.changed();
-        void this.decode(url).then((shown) => {
+        void this.decode(url, record).then((shown) => {
             if (this.#disposed || attempt !== this.#attempt)
                 return;
             this.#pending = false;

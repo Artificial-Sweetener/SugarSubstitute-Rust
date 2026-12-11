@@ -16,7 +16,7 @@
 /** Adapt native Comfy dropdowns through their own reactive value and callback path. */
 import { mountedVueComponent, mountedVueProps, mountedVueModelWriter, mountedVuePostWatcher, mountedVueProxy, } from '../surface/ComfyMountedComponent.js';
 import { mountedCardNodeData } from '../surface/ComfyNodeCardProps.js';
-import { checkedComfyWidgetOptions, comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
+import { checkedComfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
 import { comfyProjectedWidget } from '../surface/ComfyProjectedWidget.js';
 import { allowedComfyChoices, comfyChoiceLabel, hasComfyChoiceValues, } from '../surface/ComfyChoiceOptions.js';
 import { comfySelectFrame, findComfySelectTrigger } from '../core/ComfyWidgetSelect.js';
@@ -70,7 +70,8 @@ function readField(vnode, root, classType, snapshot, projectedWidgets) {
         return null;
     if (!hasComfyChoiceValues(options))
         return null;
-    const readValues = () => allowedComfyChoices(checkedComfyWidgetOptions(widget));
+    const readOptions = () => checkedComfyWidgetOptions(comfyProjectedWidget(component));
+    const readValues = () => allowedComfyChoices(readOptions());
     const values = readValues();
     const projectedWidget = Array.isArray(projectedWidgets)
         ? projectedWidgets.find((value) => isRecord(value) && value.name === widget.name)
@@ -84,6 +85,7 @@ function readField(vnode, root, classType, snapshot, projectedWidgets) {
         return null;
     return {
         anchor,
+        identity: props,
         kind,
         get options() {
             return readValues();
@@ -91,7 +93,7 @@ function readField(vnode, root, classType, snapshot, projectedWidgets) {
         inputName: widget.name,
         ...(typeof widget.nodeLocatorId === 'string' ? { nodeLocator: widget.nodeLocatorId } : {}),
         label: typeof widget.label === 'string' ? widget.label : widget.name,
-        optionLabel: (value) => comfyChoiceLabel(checkedComfyWidgetOptions(widget), value),
+        optionLabel: (value) => comfyChoiceLabel(readOptions(), value),
         enhancementReady: () => trigger?.getAttribute('aria-expanded') !== 'true' &&
             !anchor.contains(anchor.ownerDocument.activeElement),
         readValue: () => (typeof props.modelValue === 'string' ? props.modelValue : ''),
@@ -103,6 +105,6 @@ function readField(vnode, root, classType, snapshot, projectedWidgets) {
             if (readValues().includes(value))
                 writeModel(value);
         },
-        subscribe: (listener) => subscribe(() => [props.modelValue, props.disabled, props.readonly, comfyWidgetOptions(widget)], listener, 'Comfy model field watcher returned an invalid disposer.'),
+        subscribe: (listener) => subscribe(() => [props.modelValue, props.disabled, props.readonly, ...readValues()], listener, 'Comfy model field watcher returned an invalid disposer.'),
     };
 }

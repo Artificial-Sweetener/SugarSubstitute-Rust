@@ -23,6 +23,7 @@ import os
 from pathlib import Path
 from time import monotonic
 
+from .file_observation import matches_file_observation
 from ..application.ports import ModelRoots
 from ..domain.models import ModelEvidence
 
@@ -105,10 +106,7 @@ class ModelFolderObservations:
                 stat = Path(path).stat() if path is not None else None
             except OSError:
                 stat = None
-            if stat is None or (stat.st_size, stat.st_mtime_ns) != (
-                entry.size_bytes,
-                entry.modified_ns,
-            ):
+            if stat is None or not matches_file_observation(entry, stat):
                 changed.add(entry.kind)
         return changed
 

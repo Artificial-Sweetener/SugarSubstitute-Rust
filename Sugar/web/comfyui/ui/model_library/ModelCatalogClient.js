@@ -1,5 +1,5 @@
 import { CivitaiCredentialClient } from './CivitaiCredentialClient.js';
-import { applyModelCatalogChanges, continueModelCatalog, decodeModelCatalog, } from './ModelCatalog.js';
+import { applyModelCatalogChanges, continueModelCatalog, decodeModelCatalog, sameModelFiles, } from './ModelCatalog.js';
 import { isRecord } from '../types/common.js';
 import { modelApiError } from './ModelApiTransport.js';
 import { ModelJobClient } from './ModelJobClient.js';
@@ -176,8 +176,10 @@ export class ModelCatalogClient {
         const result = await this.#jobs.observe(response, { queued: 'Waiting to download…', running: 'Downloading and verifying model…' }, progress, signal, transfer);
         if (result.status !== 'installed' || typeof result.fileName !== 'string')
             throw new Error('Invalid model download result.');
-        await this.#installed?.();
-        await this.load(true);
+        const before = this.#snapshot;
+        const after = await this.load(true);
+        if (!before || sameModelFiles(before, after))
+            await this.#installed?.();
         return result.fileName;
     }
     /** Follow every catalog this owner comes to hold, from the page's one change subscription. */
@@ -199,7 +201,7 @@ export class ModelCatalogClient {
         return this.#hold(continueModelCatalog(held, decodeModelCatalog(payload)));
     }
     /** Take the models a published change names without reading the rest of the catalog. */
-    #apply(changes) {
+    async #apply(changes) {
         const held = this.#snapshot;
         if (!held)
             throw new Error('A model catalog change arrived before its catalog.');
@@ -209,7 +211,20 @@ export class ModelCatalogClient {
      * Hold a catalog and tell every watching surface about it. Every catalog passes through here,
      * whoever asked for it, so no surface keeps showing the one before.
      */
-    #hold(snapshot) {
+    async #hold(snapshot) {
+        const previous = this.#snapshot;
+        if (previous && snapshot.revision < previous.revision)
+            return previous;
+        if (previous && !sameModelFiles(previous, snapshot)) {
+            try {
+                await this.#installed?.();
+            }
+            catch (error) {
+                this.#changes.report(error);
+            }
+            if (this.#snapshot && snapshot.revision < this.#snapshot.revision)
+                return this.#snapshot;
+        }
         this.#snapshot = snapshot;
         this.#changes.publish(snapshot);
         return snapshot;

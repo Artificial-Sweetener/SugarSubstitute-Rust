@@ -54,6 +54,7 @@ function decodeItem(value) {
         id: text(value.id),
         kind: text(value.kind),
         value: text(value.value),
+        ...(value.aliases === undefined ? {} : { aliases: decodeTags(value.aliases) }),
         rootId: text(value.rootId),
         relativePath: text(value.relativePath),
         folder: text(value.folder),
@@ -146,13 +147,27 @@ export function applyModelCatalogChanges(held, changes) {
 function decodeArchitecture(value) {
     if (value === undefined || value === null)
         return null;
-    if (!isRecord(value) || value.source !== 'comfy_tensor_shapes')
+    if (!isRecord(value))
+        throw new Error('Invalid model architecture evidence.');
+    const { source, layout, variant } = value;
+    if (source !== 'comfy_tensor_shapes' &&
+        source !== 'lora_tensor_shapes' &&
+        source !== 'lora_header_metadata')
         throw new Error('Invalid model architecture evidence.');
     const base = text(value.base);
     const comfyClass = text(value.comfyClass);
-    if (!base.trim() || !comfyClass.trim())
+    if (!base.trim() || (source === 'comfy_tensor_shapes' && !comfyClass.trim()))
         throw new Error('Invalid model architecture label.');
-    return { base, comfyClass, source: 'comfy_tensor_shapes' };
+    if ((layout !== undefined && typeof layout !== 'string') ||
+        (variant !== undefined && typeof variant !== 'string'))
+        throw new Error('Invalid LoRA version evidence.');
+    return {
+        base,
+        comfyClass,
+        source,
+        ...(layout ? { layout } : {}),
+        ...(variant ? { variant } : {}),
+    };
 }
 /** Preserve unknown history while rejecting malformed prepared version counts. */
 function decodeVersionCount(value) {
@@ -261,14 +276,16 @@ export function chooseModelThumbnail(item, role, size) {
 }
 /** Whether two snapshots list the same model files in the same state of discovery. */
 export function sameModelFiles(left, right) {
-    return (left.scanning === right.scanning &&
-        left.items.length === right.items.length &&
-        left.items.every((item, index) => {
-            const other = right.items[index];
-            return (item === other ||
-                (other !== undefined &&
-                    item.id === other.id &&
-                    item.kind === other.kind &&
-                    item.value === other.value));
-        }));
+    if (left.items === right.items)
+        return true;
+    if (left.items.length !== right.items.length)
+        return false;
+    const available = new Map(left.items.map((item) => [item.id, item]));
+    return right.items.every((item) => {
+        const before = available.get(item.id);
+        return (before?.kind === item.kind &&
+            before.value === item.value &&
+            (before.aliases?.length ?? 0) === (item.aliases?.length ?? 0) &&
+            (item.aliases ?? []).every((alias, index) => alias === before.aliases?.[index]));
+    });
 }

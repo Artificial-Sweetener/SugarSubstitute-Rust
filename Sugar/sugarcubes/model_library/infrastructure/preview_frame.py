@@ -21,6 +21,8 @@ from typing import BinaryIO, Literal
 import av
 from PIL import Image, ImageOps
 
+from ..domain.thumbnail_safety import RejectedModelPreview
+
 _PIXEL_LIMIT = 40_000_000
 
 
@@ -33,10 +35,15 @@ def first_preview_frame(content: bytes) -> Image.Image:
     )
     if video_format is not None:
         return _video_frame(content, video_format)
-    with Image.open(BytesIO(content)) as opened:
-        _validate_dimensions(opened.width, opened.height)
-        opened.seek(0)
-        return ImageOps.exif_transpose(opened).convert("RGB")
+    try:
+        with Image.open(BytesIO(content)) as opened:
+            _validate_dimensions(opened.width, opened.height)
+            opened.seek(0)
+            return ImageOps.exif_transpose(opened).convert("RGB")
+    except Image.DecompressionBombError as error:
+        raise RejectedModelPreview(
+            "Model preview exceeds the supported pixel limit."
+        ) from error
 
 
 def _video_frame(content: bytes, format: str) -> Image.Image:
@@ -44,14 +51,14 @@ def _video_frame(content: bytes, format: str) -> Image.Image:
     try:
         with av.open(BytesIO(content), mode="r", format=format) as container:
             if not container.streams.video:
-                raise ValueError("Model preview contains no video frames.")
+                raise RejectedModelPreview("Model preview contains no video frames.")
             stream = container.streams.video[0]
             _validate_dimensions(
                 stream.codec_context.width, stream.codec_context.height
             )
             frame = next(container.decode(stream), None)
             if frame is None:
-                raise ValueError("Model preview contains no video frames.")
+                raise RejectedModelPreview("Model preview contains no video frames.")
             _validate_dimensions(frame.width, frame.height)
             rgb = frame.reformat(format="rgb24")
             plane = rgb.planes[0]
@@ -73,7 +80,7 @@ def _video_frame(content: bytes, format: str) -> Image.Image:
 def _validate_dimensions(width: int, height: int) -> None:
     """Reject invalid or oversized visual frames before converting pixel buffers."""
     if width <= 0 or height <= 0 or width * height > _PIXEL_LIMIT:
-        raise ValueError("Model preview exceeds the supported pixel limit.")
+        raise RejectedModelPreview("Model preview exceeds the supported pixel limit.")
 
 
 def probe_video_dimensions(

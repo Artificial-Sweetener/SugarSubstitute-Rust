@@ -64,6 +64,11 @@ export class ModelCatalogSubscription {
         for (const watcher of [...this.#watchers])
             watcher.listener(snapshot);
     }
+    /** Report a host adapter failure to the live surfaces consuming the catalog. */
+    report(error) {
+        for (const watcher of [...this.#watchers])
+            watcher.reportError(error);
+    }
     /** Follow revisions with bounded backoff; the owner publishes each catalog it takes. */
     async #run(signal) {
         let failures = 0;
@@ -75,7 +80,7 @@ export class ModelCatalogSubscription {
                     throw new Error(`Model catalog updates are unavailable (${String(response.status)}).`);
                 const update = decodeModelCatalogUpdate(await response.json());
                 if (update.changes)
-                    this.#catalog.apply(update.changes);
+                    await this.#catalog.apply(update.changes);
                 else if (update.revision !== held.revision)
                     await this.#catalog.load(true);
                 failures = 0;
@@ -84,8 +89,7 @@ export class ModelCatalogSubscription {
                 if (signal.aborted)
                     return;
                 if (failures === 0)
-                    for (const watcher of [...this.#watchers])
-                        watcher.reportError(error);
+                    this.report(error);
                 failures += 1;
                 try {
                     await abortableModelDelay(Math.min(30_000, 1_000 * 2 ** Math.min(failures - 1, 5)), signal);

@@ -47,6 +47,8 @@ class ModelEvidence:
     relative_path: str
     size_bytes: int
     modified_ns: int
+    file_key: str = ""
+    aliases: tuple[str, ...] = ()
 
     @property
     def location_id(self) -> str:
@@ -90,6 +92,7 @@ class PreviewCandidate:
     url: str
     tier: int
     thumbnails: tuple[ThumbnailReference, ...] = ()
+    refusal: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +160,7 @@ class ModelCatalogEntry:
             "id": evidence.location_id,
             "kind": evidence.kind,
             "value": evidence.value,
+            **({"aliases": list(evidence.aliases)} if evidence.aliases else {}),
             "rootId": evidence.root_id,
             "relativePath": path,
             "folder": path.rsplit("/", 1)[0] if "/" in path else "",

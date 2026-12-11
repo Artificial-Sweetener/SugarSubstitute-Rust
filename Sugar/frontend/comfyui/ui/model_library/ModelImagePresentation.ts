@@ -30,55 +30,86 @@
 export const DECODED_MODEL_IMAGES = 512;
 
 /** Decode one image address; resolves whether it can be shown. */
-export type ModelImageDecoder = (url: string) => Promise<boolean>;
+export type ModelImageDecoder = (url: string, record?: unknown) => Promise<boolean>;
 
 const decoded = new Map<string, HTMLImageElement>();
-const decoding = new Map<string, Promise<boolean>>();
+const decoding = new Map<string, Promise<HTMLImageElement | null>>();
+const failed = new Map<string, Set<unknown>>();
+
+/** Relative card addresses and absolute editor addresses describe the same immutable pixels. */
+function imageAddress(url: string): string {
+  return new URL(url, document.baseURI).href;
+}
 
 /** Whether an address has been decoded and is still kept. */
 export function modelImageDecoded(url: string): boolean {
-  return decoded.has(url);
+  return decoded.has(imageAddress(url));
 }
 
 /** Forget every kept image; for tests and for a page that is being torn down. */
 export function forgetDecodedModelImages(): void {
   decoded.clear();
   decoding.clear();
+  failed.clear();
 }
 
 /**
  * Decode an image in the browser and keep it. Addresses are content hashes served as immutable,
  * so a kept image never goes stale; surfaces asking for the same address share one decode.
  */
-export const decodeModelImage: ModelImageDecoder = (url) => {
-  const kept = decoded.get(url);
+export function decodeModelPixels(
+  url: string,
+  record: unknown = url,
+): Promise<HTMLImageElement | null> {
+  const address = imageAddress(url);
+  const kept = decoded.get(address);
   if (kept) {
     // Most recently used last, so the oldest is the first to go.
-    decoded.delete(url);
-    decoded.set(url, kept);
-    return Promise.resolve(true);
+    decoded.delete(address);
+    decoded.set(address, kept);
+    return Promise.resolve(kept);
   }
-  const running = decoding.get(url);
-  if (running) return running;
+  if (failed.get(address)?.has(record)) return Promise.resolve(null);
+  const running = decoding.get(address) ?? startModelDecode(url, address);
+  return running.then((pixels) => {
+    if (pixels) return pixels;
+    const records = failed.get(address) ?? new Set<unknown>();
+    records.add(record);
+    if (records.size > 8) records.delete(records.values().next().value);
+    failed.set(address, records);
+    if (failed.size > DECODED_MODEL_IMAGES) {
+      const oldest = failed.keys().next().value;
+      if (oldest) failed.delete(oldest);
+    }
+    return null;
+  });
+}
+
+function startModelDecode(url: string, address: string): Promise<HTMLImageElement | null> {
   const image = new Image();
   image.decoding = 'async';
   image.referrerPolicy = 'no-referrer';
   image.src = url;
   const settled = image.decode().then(
     () => {
-      decoded.set(url, image);
+      failed.delete(address);
+      decoded.set(address, image);
       for (const oldest of decoded.keys()) {
         if (decoded.size <= DECODED_MODEL_IMAGES) break;
         decoded.delete(oldest);
       }
-      return true;
+      return image;
     },
-    () => false,
+    () => null,
   );
-  decoding.set(url, settled);
-  void settled.then(() => decoding.delete(url));
+  decoding.set(address, settled);
+  void settled.then(() => decoding.delete(address));
   return settled;
-};
+}
+
+/** A presentation only needs to know whether it can paint the retained address. */
+export const decodeModelImage: ModelImageDecoder = async (url, record) =>
+  (await decodeModelPixels(url, record)) !== null;
 
 const NEVER = Symbol('never failed');
 
@@ -136,7 +167,7 @@ export class ModelImagePresentation {
     }
     this.#pending = true;
     this.changed();
-    void this.decode(url).then((shown) => {
+    void this.decode(url, record).then((shown) => {
       if (this.#disposed || attempt !== this.#attempt) return;
       this.#pending = false;
       if (shown) this.#shown = url;

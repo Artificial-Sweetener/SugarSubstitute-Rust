@@ -122,12 +122,35 @@ class ModelRelationships:
         architecture: ModelArchitecture | None,
         kind: str,
         nsfw_override: bool | None = None,
+        training_base: str = "",
     ) -> dict[str, object]:
         """Publish reusable evidence and decisions while retaining unknown and conflicting facts."""
         family = self.resolve(metadata.base_model) if metadata else None
         inferred = family.architecture if family else ""
         detected = architecture.base if architecture else ""
         conflict = bool(detected and inferred and detected != inferred)
+        family_source = (
+            "civitai"
+            if family and metadata and metadata.provider == "civitai"
+            else "metadata" if family else "unknown"
+        )
+        if kind == "loras" and architecture:
+            # Provider lineage is only admissible when it can describe the detected tensors.
+            if conflict or (
+                detected == "SDXL" and family is not None and family.key == "SDXL"
+            ):
+                family, family_source = None, "unknown"
+            trained = self.resolve(training_base)
+            local = self.resolve(architecture.family)
+            if local and local.architecture == detected:
+                family, family_source = local, "lora_header_metadata"
+            elif (
+                family is None
+                and trained
+                and trained.architecture == detected
+                and trained.key != "SDXL"
+            ):
+                family, family_source = trained, "training_checkpoint_hash"
         model_type = (
             metadata.model_type
             if metadata and metadata.model_type
@@ -144,17 +167,13 @@ class ModelRelationships:
         return {
             "architecture": detected or inferred,
             "architectureSource": (
-                "comfy_tensor_shapes"
+                architecture.source
                 if architecture
                 else "civitai_relationship" if inferred else "unknown"
             ),
             "family": family.key if family else "",
             "familyName": family.name if family else "",
-            "familySource": (
-                "civitai"
-                if family and metadata and metadata.provider == "civitai"
-                else "metadata" if family else "unknown"
-            ),
+            "familySource": family_source,
             "modelType": model_type,
             "conflict": conflict,
             "relationshipRevision": self.revision,
@@ -168,7 +187,7 @@ class ModelRelationships:
                     self._targets.get(
                         (family.key, model_type), self._targets[(family.key, "")]
                     )
-                    if family and not conflict
+                    if family and (not conflict or kind == "loras")
                     else ()
                 )
             ],

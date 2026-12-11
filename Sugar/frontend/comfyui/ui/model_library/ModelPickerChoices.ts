@@ -24,10 +24,17 @@ export function modelPickerChoices(
   optionLabel?: (value: string) => string,
 ): readonly ModelCatalogItem[] {
   const available = new Map(
-    items.filter((item) => item.kind === kind).map((item) => [item.value, item]),
+    items
+      .filter((item) => item.kind === kind)
+      .flatMap((item) => [
+        [item.value, item] as const,
+        ...(item.aliases ?? []).map((alias) => [alias, { ...item, value: alias }] as const),
+      ]),
   );
-  return options.map(
-    (value) => available.get(value) ?? literalModelChoice(kind, value, optionLabel?.(value)),
+  return orderModelsByTitle(
+    options.map(
+      (value) => available.get(value) ?? literalModelChoice(kind, value, optionLabel?.(value)),
+    ),
   );
 }
 
@@ -60,22 +67,43 @@ function literalModelChoice(kind: string, value: string, label?: string): ModelC
   };
 }
 
-/** Filter within the active folder using all of Substitute's useful searchable labels. */
+/** The fields that identify an installed model in a search and invalidate its search entry. */
+export function modelSearchFields(item: ModelCatalogItem): readonly string[] {
+  return [
+    item.title,
+    item.version,
+    item.value,
+    ...(item.aliases ?? []),
+    item.relativePath,
+    item.folder,
+    item.baseModel,
+    item.traits?.familyName ?? '',
+    ...item.trainedWords,
+    ...(item.tags ?? []),
+  ];
+}
+
+/** Normalize the same literal search terms for every model selection surface. */
+export function modelSearchTerms(query: string): readonly string[] {
+  return query.trim().replaceAll('\\', '/').toLocaleLowerCase().split(/\s+/).filter(Boolean);
+}
+
+/** Match all terms against the same projection in every catalog surface. */
+export function modelMatchesSearch(item: ModelCatalogItem, query: string): boolean {
+  const text = modelSearchFields(item).join(' ').replaceAll('\\', '/').toLocaleLowerCase();
+  return modelSearchTerms(query).every((term) => text.includes(term));
+}
+
+/** Filter within the active folder using the catalog's searchable labels. */
 export function filterModelChoices(
   items: readonly ModelCatalogItem[],
   query: string,
   folder: string,
 ): readonly ModelCatalogItem[] {
-  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return items.filter(
     (item) =>
       (folder === '' || item.folder === folder || item.folder.startsWith(`${folder}/`)) &&
-      terms.every((term) =>
-        [item.title, item.version, item.value, item.baseModel, ...item.trainedWords]
-          .join(' ')
-          .toLocaleLowerCase()
-          .includes(term),
-      ),
+      modelMatchesSearch(item, query),
   );
 }
 

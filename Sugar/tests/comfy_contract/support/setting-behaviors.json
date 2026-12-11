@@ -47,7 +47,7 @@
   },
   "SugarCubes.Models.EnhancedPicker": {
     "behavior": "Release and remount a checkpoint picker without changing the saved model or duplicating the control.",
-    "owner": "frontend/comfyui/ui/model_library/ModelPickerHost.ts",
+    "owner": "frontend/comfyui/ui/model_library/ModelPickerPreference.ts",
     "contract": "model-picker-native-checkpoint"
   },
   "SugarCubes.OutputCanvas.Visible": {

@@ -23,7 +23,7 @@ import {
   type ComfyMountedVNode,
 } from '../surface/ComfyMountedComponent.js';
 import { mountedCardNodeData } from '../surface/ComfyNodeCardProps.js';
-import { checkedComfyWidgetOptions, comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
+import { checkedComfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
 import { comfyProjectedWidget } from '../surface/ComfyProjectedWidget.js';
 import {
   allowedComfyChoices,
@@ -47,6 +47,7 @@ import { readNativeWidgetMount } from '../surface/NativeWidgetMountBoundary.js';
 
 /** Keep native popup and focus ownership until Comfy releases its active field. */
 export interface ComfyModelFieldBinding extends ModelPickerBinding {
+  readonly identity: object;
   enhancementReady(): boolean;
 }
 
@@ -100,7 +101,9 @@ function readField(
   if (!anchor || anchor.closest(COMFY_NODE_CARD) !== root || typeof widget.name !== 'string')
     return null;
   if (!hasComfyChoiceValues(options)) return null;
-  const readValues = (): string[] => allowedComfyChoices(checkedComfyWidgetOptions(widget));
+  const readOptions = (): ReturnType<typeof checkedComfyWidgetOptions> =>
+    checkedComfyWidgetOptions(comfyProjectedWidget(component));
+  const readValues = (): string[] => allowedComfyChoices(readOptions());
   const values = readValues();
   const projectedWidget: unknown = Array.isArray(projectedWidgets)
     ? projectedWidgets.find((value: unknown) => isRecord(value) && value.name === widget.name)
@@ -120,6 +123,7 @@ function readField(
     return null;
   return {
     anchor,
+    identity: props,
     kind,
     get options() {
       return readValues();
@@ -127,7 +131,7 @@ function readField(
     inputName: widget.name,
     ...(typeof widget.nodeLocatorId === 'string' ? { nodeLocator: widget.nodeLocatorId } : {}),
     label: typeof widget.label === 'string' ? widget.label : widget.name,
-    optionLabel: (value) => comfyChoiceLabel(checkedComfyWidgetOptions(widget), value),
+    optionLabel: (value) => comfyChoiceLabel(readOptions(), value),
     enhancementReady: () =>
       trigger?.getAttribute('aria-expanded') !== 'true' &&
       !anchor.contains(anchor.ownerDocument.activeElement),
@@ -142,7 +146,7 @@ function readField(
     },
     subscribe: (listener) =>
       subscribe(
-        () => [props.modelValue, props.disabled, props.readonly, comfyWidgetOptions(widget)],
+        () => [props.modelValue, props.disabled, props.readonly, ...readValues()],
         listener,
         'Comfy model field watcher returned an invalid disposer.',
       ),

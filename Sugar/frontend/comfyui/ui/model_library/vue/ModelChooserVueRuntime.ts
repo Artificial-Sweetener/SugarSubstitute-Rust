@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Open the standalone picker popup in its own scoped Vue application. */
+import type { ModelCompatibilityContext } from '../ModelCompatibility.js';
 import type { ModelPickerSession } from '../ModelPickerSession.js';
 import { createApp, h, shallowRef } from 'vue';
 import type { LiveModels, ModelCatalogItem } from '../ModelCatalog.js';
@@ -29,6 +30,7 @@ export interface ModelChooserRequest {
   readonly label: string;
   /** The viewport point or rectangle the popup opens beside. */
   readonly anchor: ModelPickerRectangle;
+  readonly compatibility?: () => ModelCompatibilityContext | null;
   /** The owners behind a card's right-click menu, the same ones every model picker uses. */
   readonly context: ModelContextOptions;
   /** Where a version chosen from a card's menu goes; null where versions cannot be browsed. */
@@ -77,6 +79,7 @@ export function openModelChooser(
       h(ModelChooser, {
         ...request,
         items: items.value,
+        compatibility: request.compatibility?.() ?? null,
         onChoose: (item: ModelCatalogItem) => settle(item),
         onDismiss: () => settle(null),
       }),

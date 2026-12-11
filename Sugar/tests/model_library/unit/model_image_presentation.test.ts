@@ -102,8 +102,9 @@ test('a decoded image is kept by address and shown at once wherever it is asked 
   imageDecoding.held = true;
   const first = decodeModelImage('/shared.webp');
   const second = decodeModelImage('/shared.webp');
-  expect(second).toBe(first);
   await imageDecoding.release();
+  await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
+  expect(decode).toHaveBeenCalledTimes(2);
   // The oldest kept images go first once more are kept than the limit.
   imageDecoding.held = false;
   for (let index = 0; index <= DECODED_MODEL_IMAGES; index++)

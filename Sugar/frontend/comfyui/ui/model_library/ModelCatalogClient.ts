@@ -20,6 +20,7 @@ import {
   applyModelCatalogChanges,
   continueModelCatalog,
   decodeModelCatalog,
+  sameModelFiles,
 } from './ModelCatalog.js';
 import type { ModelCatalogChanges, ModelCatalogSnapshot } from './ModelCatalog.js';
 import type { ModelCatalogItem } from './ModelCatalog.js';
@@ -243,8 +244,9 @@ export class ModelCatalogClient implements ModelPickerActions {
     );
     if (result.status !== 'installed' || typeof result.fileName !== 'string')
       throw new Error('Invalid model download result.');
-    await this.#installed?.();
-    await this.load(true);
+    const before = this.#snapshot;
+    const after = await this.load(true);
+    if (!before || sameModelFiles(before, after)) await this.#installed?.();
     return result.fileName;
   }
 
@@ -274,7 +276,7 @@ export class ModelCatalogClient implements ModelPickerActions {
   }
 
   /** Take the models a published change names without reading the rest of the catalog. */
-  #apply(changes: ModelCatalogChanges): ModelCatalogSnapshot {
+  async #apply(changes: ModelCatalogChanges): Promise<ModelCatalogSnapshot> {
     const held = this.#snapshot;
     if (!held) throw new Error('A model catalog change arrived before its catalog.');
     return this.#hold(applyModelCatalogChanges(held, changes));
@@ -284,7 +286,17 @@ export class ModelCatalogClient implements ModelPickerActions {
    * Hold a catalog and tell every watching surface about it. Every catalog passes through here,
    * whoever asked for it, so no surface keeps showing the one before.
    */
-  #hold(snapshot: ModelCatalogSnapshot): ModelCatalogSnapshot {
+  async #hold(snapshot: ModelCatalogSnapshot): Promise<ModelCatalogSnapshot> {
+    const previous = this.#snapshot;
+    if (previous && snapshot.revision < previous.revision) return previous;
+    if (previous && !sameModelFiles(previous, snapshot)) {
+      try {
+        await this.#installed?.();
+      } catch (error: unknown) {
+        this.#changes.report(error);
+      }
+      if (this.#snapshot && snapshot.revision < this.#snapshot.revision) return this.#snapshot;
+    }
     this.#snapshot = snapshot;
     this.#changes.publish(snapshot);
     return snapshot;

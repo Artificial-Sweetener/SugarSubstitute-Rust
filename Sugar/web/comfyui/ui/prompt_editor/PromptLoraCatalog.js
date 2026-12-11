@@ -921,9 +921,15 @@ var empty = Object.freeze([]);
 var empty2 = Object.freeze([]);
 
 // frontend/sugarprompt/services/src/features/registry.ts
+var schedulingFeatures = /* @__PURE__ */ new Set([
+  "lora_autocomplete",
+  "lora_picker",
+  "lora_trigger_words"
+]);
 function definition(id, label, aliases, syntax = null, dependencies = [], legacyBase = false) {
   return Object.freeze({
     id,
+    ...schedulingFeatures.has(id) ? { requiresScheduling: true } : {},
     label,
     aliases: Object.freeze(aliases),
     syntax,
@@ -1018,12 +1024,18 @@ function thumbnail(value) {
   return prepared2;
 }
 function readLoraModelIdentity(value) {
-  const raw = loraRecord(value, ["promptName", "backendValue", "basename"]);
+  const keys = ["promptName", "backendValue", "basename"];
+  if (value && typeof value === "object" && Object.hasOwn(value, "aliases")) keys.push("aliases");
+  const raw = loraRecord(value, keys);
+  const aliases = raw.aliases;
+  if (keys.includes("aliases") && (!Array.isArray(aliases) || aliases.length > 256))
+    throw new TypeError("Invalid LoRA filename aliases");
   const basename2 = loraText(raw.basename, 4096);
   if (/[\\/]/u.test(basename2)) throw new TypeError("Invalid LoRA basename");
   return Object.freeze({
     promptName: loraText(raw.promptName, 4096),
     backendValue: loraText(raw.backendValue, 4096),
+    ...Array.isArray(aliases) ? { aliases: Object.freeze(aliases.map((alias) => loraText(alias, 4096))) } : {},
     basename: basename2
   });
 }
@@ -1051,7 +1063,7 @@ var loraItemKeys = Object.freeze([
 // frontend/sugarprompt/services/src/lora/names.ts
 function withoutLoraExtension(value) {
   const folded = caseFold(value);
-  for (const suffix of [".safetensors", ".ckpt", ".pt"])
+  for (const suffix of [".safetensors", ".sft", ".ckpt", ".pt", ".pt2", ".pth", ".bin", ".pkl"])
     if (folded.endsWith(suffix)) return value.slice(0, -suffix.length);
   return value;
 }
@@ -1166,8 +1178,10 @@ var LoraCatalogIndex = class _LoraCatalogIndex {
   place(item, apply) {
     const model = item.model;
     apply(this.prompt, loraNameKey(model.promptName, true), item);
-    apply(this.backend, loraNameKey(model.backendValue), item);
-    apply(this.backendPrompt, loraNameKey(model.backendValue, true), item);
+    for (const value of [model.backendValue, ...model.aliases ?? []]) {
+      apply(this.backend, loraNameKey(value), item);
+      apply(this.backendPrompt, loraNameKey(value, true), item);
+    }
     apply(this.collisions, loraNameKey(model.basename), item);
     for (const alias of [
       model.promptName,
@@ -1176,7 +1190,7 @@ var LoraCatalogIndex = class _LoraCatalogIndex {
       model.basename
     ])
       if (alias) apply(this.aliases, loraNameKey(alias), item);
-    for (const path of [model.promptName, model.backendValue])
+    for (const path of [model.promptName, model.backendValue, ...model.aliases ?? []])
       this.indexSuffixes(path, item, apply === add);
   }
   /** Keep donor lookup priority for definite matches; an explicit installed backend filename disambiguates a colliding canonical stem. */
@@ -1408,13 +1422,47 @@ function chooseModelThumbnail(item, role, size) {
   return candidates.find((image) => Math.max(image.width, image.height) >= size) ?? candidates.at(-1) ?? null;
 }
 
+// frontend/comfyui/ui/model_library/ModelPickerChoices.ts
+function modelSearchFields(item) {
+  return [
+    item.title,
+    item.version,
+    item.value,
+    ...item.aliases ?? [],
+    item.relativePath,
+    item.folder,
+    item.baseModel,
+    item.traits?.familyName ?? "",
+    ...item.trainedWords,
+    ...item.tags ?? []
+  ];
+}
+function modelSearchTerms(query) {
+  return query.trim().replaceAll("\\", "/").toLocaleLowerCase().split(/\s+/).filter(Boolean);
+}
+function modelMatchesSearch(item, query) {
+  const text = modelSearchFields(item).join(" ").replaceAll("\\", "/").toLocaleLowerCase();
+  return modelSearchTerms(query).every((term) => text.includes(term));
+}
+function compareNames(left, right) {
+  const folded = left.toLowerCase();
+  const other = right.toLowerCase();
+  if (folded !== other) return folded < other ? -1 : 1;
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+function orderModelsByTitle(items) {
+  return [...items].sort(
+    (left, right) => compareNames(left.title, right.title) || compareNames(left.value, right.value)
+  );
+}
+
 // frontend/comfyui/ui/prompt_editor/PromptLoraCatalog.ts
 var prepared = /* @__PURE__ */ new WeakMap();
-function promptLoraName(backendValue) {
-  return backendValue.replace(/\.(safetensors|ckpt|pt|pth|bin)$/i, "");
-}
 function promptLoraItem(catalog, backendValue) {
-  return prepared.get(catalog)?.items.get(backendValue) ?? null;
+  const held = prepared.get(catalog);
+  const model = held?.models.get(backendValue);
+  return held?.items.get(model?.value ?? backendValue) ?? null;
 }
 function promptLoraModel(catalog, backendValue) {
   return prepared.get(catalog)?.models.get(backendValue) ?? null;
@@ -1423,7 +1471,7 @@ function promptLoraMediaRevision(catalog) {
   return prepared.get(catalog)?.media ?? 0;
 }
 function preparePromptLoraCatalog(snapshot, baseUrl, prioritize, previous) {
-  const loras = snapshot.items.filter((item) => item.kind === "loras");
+  const loras = orderModelsByTitle(snapshot.items.filter((item) => item.kind === "loras"));
   const authoritative = !snapshot.scanning;
   const replaced = previous ? prepared.get(previous) : void 0;
   if (previous && replaced?.authoritative === authoritative && replaced.loras.length === loras.length && replaced.loras.every((item, index) => item === loras[index]))
@@ -1434,7 +1482,7 @@ function preparePromptLoraCatalog(snapshot, baseUrl, prioritize, previous) {
       if (!next || next === item) return;
       const held = replaced.items.get(next.value)?.thumbnail;
       const made = promptLoraDescription(next, baseUrl);
-      replaced.models.set(next.value, next);
+      for (const value of [next.value, ...next.aliases ?? []]) replaced.models.set(value, next);
       replaced.items.set(
         next.value,
         held && sameImage(held, made.thumbnail) ? { ...made, thumbnail: held } : made
@@ -1444,7 +1492,11 @@ function preparePromptLoraCatalog(snapshot, baseUrl, prioritize, previous) {
     replaced.media++;
     return previous;
   }
-  const models = new Map(loras.map((item) => [item.value, item]));
+  const models = new Map(
+    loras.flatMap(
+      (item) => [item.value, ...item.aliases ?? []].map((value) => [value, item])
+    )
+  );
   const items = loras.map(
     (item) => replaced?.models.get(item.value) === item ? replaced.items.get(item.value) ?? promptLoraDescription(item, baseUrl) : promptLoraDescription(item, baseUrl)
   );
@@ -1454,22 +1506,32 @@ function preparePromptLoraCatalog(snapshot, baseUrl, prioritize, previous) {
     {
       searchMetadata: loras.map((item) => ({
         backendValue: item.value,
-        text: [
-          item.title,
-          item.version,
-          item.value,
-          item.relativePath,
-          item.folder,
-          item.baseModel,
-          ...item.trainedWords,
-          ...item.tags ?? []
-        ].filter(Boolean).join(" ")
+        text: modelSearchFields(item).join(" ")
       }))
     },
     replaced?.adapter
   );
+  const completion = adapter.completionCatalog;
   const catalog = {
     ...adapter,
+    ...completion ? {
+      completionCatalog: Object.freeze({
+        ...completion,
+        search(query) {
+          const terms = modelSearchTerms(query);
+          const first = terms[0] ?? "";
+          const candidates = completion.search(first);
+          if (!first) {
+            const byPath = new Map(candidates.map((row) => [row.item.model.backendValue, row]));
+            return loras.flatMap((item) => byPath.get(item.value) ?? []);
+          }
+          return candidates.filter((row) => {
+            const item = models.get(row.item.model.backendValue);
+            return item && modelMatchesSearch(item, query);
+          });
+        }
+      })
+    } : {},
     /** Prioritize only names resolved by the native catalog; never acquire metadata from rendering. */
     async resolve(names, signal) {
       const resources = await adapter.resolve(names, signal);
@@ -1500,13 +1562,14 @@ function preparePromptLoraCatalog(snapshot, baseUrl, prioritize, previous) {
   return catalog;
 }
 function promptLoraDescription(item, baseUrl) {
-  const name = promptLoraName(item.value);
+  const name = withoutLoraExtension(item.value);
   const thumbnail2 = chooseModelThumbnail(item, "banner", MODEL_BANNER_SIZE) ?? chooseModelThumbnail(item, "standard", MODEL_BANNER_SIZE);
   const url = thumbnail2 ? safeHttpUrl(thumbnail2.url, baseUrl) : null;
   return {
     model: {
       promptName: name,
       backendValue: item.value,
+      ...item.aliases?.length ? { aliases: item.aliases } : {},
       basename: name.split(/[\\/]/).pop() ?? name
     },
     title: item.title || item.value,
@@ -1522,8 +1585,9 @@ function sameImage(left, right) {
 function sameWords(left, right) {
   if (!right) return false;
   if (left === right) return true;
-  const same = (a, b) => (a ?? []).length === (b ?? []).length && (a ?? []).every((word, index) => word === b?.[index]);
-  return left.value === right.value && left.title === right.title && left.version === right.version && left.relativePath === right.relativePath && left.folder === right.folder && left.baseModel === right.baseModel && left.providerUrl === right.providerUrl && left.providerLinks[0]?.modelPageUrl === right.providerLinks[0]?.modelPageUrl && same(left.trainedWords, right.trainedWords) && same(left.tags, right.tags);
+  const before = modelSearchFields(left);
+  const after = modelSearchFields(right);
+  return before.length === after.length && left.trainedWords.length === right.trainedWords.length && before.every((value, index) => value === after[index]) && left.providerUrl === right.providerUrl && left.providerLinks[0]?.modelPageUrl === right.providerLinks[0]?.modelPageUrl;
 }
 function safeHttpUrl(value, baseUrl) {
   if (!value) return null;
@@ -1542,5 +1606,5 @@ export {
   promptLoraItem,
   promptLoraMediaRevision,
   promptLoraModel,
-  promptLoraName
+  withoutLoraExtension as promptLoraName
 };

@@ -35,6 +35,9 @@ export type PreparedLoraMedia =
   | { readonly status: 'pending' }
   | { readonly status: 'unavailable' };
 
+/** Resolve shared source pixels for a media descriptor without transferring ownership. */
+export type LoraMediaSource = (reference: LoraMediaReference) => Promise<HTMLImageElement | null>;
+
 /** External browser decoding is cancellable; a null result is expected unavailable media, while unexpected errors retain their cause. */
 export type LoraMediaDecoder = (
   reference: LoraMediaReference,

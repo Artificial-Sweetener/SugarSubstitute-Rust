@@ -26,6 +26,7 @@ from threading import local
 from .library_sqlite import library_database
 
 from .catalog_row_projection import catalog_integer, catalog_text
+from .catalog_observations import migrate_catalog_observations
 from .provider_metadata_migration import migrate_provider_metadata
 
 # How many revisions back a consumer can be and still be told which models changed.
@@ -105,6 +106,7 @@ class ModelCatalogDatabase:
                 if statement.strip():
                     connection.execute(statement)
             migrate_provider_metadata(connection)
+            migrate_catalog_observations(connection)
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
@@ -172,7 +174,11 @@ class ModelCatalogDatabase:
             tuple(
                 catalog_text(row, "id")
                 for row in connection.execute(
-                    "SELECT id FROM model_files WHERE sha256=?", (sha256,)
+                    "SELECT id FROM model_files WHERE sha256=? UNION "
+                    "SELECT d.id FROM model_architecture_details d "
+                    "JOIN model_architectures a ON a.id=d.id AND a.signature=d.signature "
+                    "WHERE d.training_hash=?",
+                    (sha256, sha256),
                 )
             ),
         )

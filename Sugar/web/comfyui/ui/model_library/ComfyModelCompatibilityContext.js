@@ -30,7 +30,7 @@ import { resolveModelFamily } from './ModelRelationships.js';
 import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { readCubeModelRequirement } from '../cube/node/CubeNodeInstanceCatalog.js';
 import { isScopedModelKind } from './ModelPickerCompatibilityScope.js';
-import { locateModelGraph } from './ComfyModelGraph.js';
+import { findModelGraphNode, locateModelGraph } from './ComfyModelGraph.js';
 /** Restrict special filtering to masonry, including native cards projected on Cube faces. */
 export function comfyModelCompatibilityContext(app, binding, snapshot) {
     if (!isScopedModelKind(binding.kind))
@@ -40,19 +40,30 @@ export function comfyModelCompatibilityContext(app, binding, snapshot) {
     const located = locateModelGraph(app, binding);
     if (!located)
         return null;
-    const { scope, node } = located;
-    const addon = binding.kind === 'loras';
+    return modelCompatibilityContext(located.scope, [located.node], snapshot, binding.kind === 'loras');
+}
+/** Use the same Cube requirement and connected checkpoint for each prompt's actual encoders. */
+export function comfyPromptModelCompatibilityContext(app, prompt, encoders, snapshot) {
+    const scope = findModelGraphNode(app, prompt);
+    if (!scope)
+        return null;
+    return modelCompatibilityContext(scope, scope.nodes.filter((node) => encoders.includes(node)), snapshot, true);
+}
+function modelCompatibilityContext(scope, nodes, snapshot, addon) {
     const assigned = isCubeNode(scope.owner) ? readCubeModelRequirement(scope.owner) : null;
     if (assigned && !assigned.architecture && !assigned.family)
         return null;
     if (addon) {
-        const model = upstreamModel(scope, node, snapshot, new Set());
-        if (model) {
+        const upstream = nodes.map((node) => upstreamModel(scope, node, snapshot, new Set()));
+        const model = upstream[0];
+        if (model && upstream.every((item) => item?.id === model.id)) {
             const architecture = model.traits?.architecture || model.architecture?.base || '';
             const family = model.traits?.conflict
                 ? ''
                 : model.traits?.family ||
-                    resolveModelFamily(snapshot.relationships, architecture)?.key ||
+                    (architecture === 'SDXL'
+                        ? ''
+                        : resolveModelFamily(snapshot.relationships, architecture)?.key) ||
                     '';
             if (architecture || family)
                 return { architecture, family, addon, label: model.traits?.familyName || architecture };
@@ -94,7 +105,8 @@ function upstreamModel(scope, node, snapshot, seen) {
             if (kind !== 'checkpoints' && kind !== 'diffusion_models')
                 continue;
             const normalize = (value) => value.replaceAll('\\', '/').toLowerCase();
-            const matches = snapshot.items.filter((item) => item.kind === kind && normalize(item.value) === normalize(value));
+            const matches = snapshot.items.filter((item) => item.kind === kind &&
+                [item.value, ...(item.aliases ?? [])].some((option) => normalize(option) === normalize(value)));
             return matches.length === 1 ? (matches[0] ?? null) : null;
         }
     const inputs = hasComfyNodeInputs(node)
@@ -102,13 +114,16 @@ function upstreamModel(scope, node, snapshot, seen) {
             .filter(isRecord)
             .filter((input) => comfySocketType(input) === 'MODEL' ||
             comfySocketName(input) === 'model' ||
+            comfySocketType(input) === 'CLIP' ||
             node.type === 'Reroute')
         : [];
-    if (inputs.length !== 1 ||
-        !hasDefinedComfySocketLink(inputs[0]) ||
-        comfySocketLink(inputs[0]) === null)
+    const connected = inputs.filter((input) => hasDefinedComfySocketLink(input) && comfySocketLink(input) !== null);
+    const modelInputs = connected.filter((input) => comfySocketType(input) === 'MODEL' || comfySocketName(input) === 'model');
+    const primary = modelInputs.length ? modelInputs : connected;
+    const input = primary.length === 1 ? primary[0] : undefined;
+    if (!hasDefinedComfySocketLink(input))
         return null;
-    const id = comfySocketLink(inputs[0]);
+    const id = comfySocketLink(input);
     const links = preferredGraphLinks(scope.graph);
     const link = links instanceof Map
         ? links.get(id)

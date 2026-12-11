@@ -138,10 +138,36 @@ def merge_previews(
     stored: Sequence[PreviewCandidate], offered: Sequence[PreviewCandidate]
 ) -> tuple[PreviewCandidate, ...]:
     """Take the provider's current offer while keeping every image already fetched."""
-    fetched = {item.url: item for item in stored if item.thumbnails}
-    merged = [fetched.pop(item.url, item) for item in offered]
-    merged.extend(fetched.values())
+    remembered = {item.url: item for item in stored if item.thumbnails or item.refusal}
+    merged = []
+    for item in offered:
+        previous = remembered.pop(item.url, None)
+        merged.append(
+            replace(item, thumbnails=previous.thumbnails, refusal=previous.refusal)
+            if previous is not None
+            else item
+        )
+    merged.extend(item for item in remembered.values() if item.thumbnails)
     return tuple(merged)
+
+
+def with_refused_preview(
+    records: Sequence[ProviderMetadataRecord], url: str, reason: str
+) -> tuple[ProviderMetadataRecord, ...]:
+    """Keep a terminal refusal with that provider's exact preview offer."""
+    return tuple(
+        replace(
+            record,
+            metadata=replace(
+                record.metadata,
+                previews=tuple(
+                    replace(item, refusal=reason) if item.url == url else item
+                    for item in record.metadata.previews
+                ),
+            ),
+        )
+        for record in records
+    )
 
 
 def with_fetched_preview(

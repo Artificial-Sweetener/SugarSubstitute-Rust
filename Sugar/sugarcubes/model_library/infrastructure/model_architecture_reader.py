@@ -19,10 +19,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .file_observation import matches_file_observation
 from ..application.ports import ModelRoots
 from ..domain.architecture import ModelArchitecture
 from ..domain.models import ModelEvidence
 from .architecture_tensors import ShapeArchitectureDetector
+from .lora_architecture import (
+    classify_lora,
+    LORA_CLASSIFIER_SIGNATURE,
+    LORA_HEADER_METADATA,
+)
 from .safetensors_architecture import read_safetensors_architecture
 from .torch_architecture_inputs import read_torch_architecture
 
@@ -40,6 +46,11 @@ class ApprovedModelArchitecture:
         """Share the host fingerprint with the independent cache owner."""
         return self._detector.signature
 
+    @property
+    def lora_signature(self) -> str:
+        """Fingerprint the LoRA classifier independently of host checkpoint detection."""
+        return LORA_CLASSIFIER_SIGNATURE
+
     def inspect(self, evidence: ModelEvidence) -> ModelArchitecture | None:
         """Read virtual tensor evidence only from an unchanged approved model."""
         resolved = self._roots.resolve_file(evidence.kind, evidence.value)
@@ -49,19 +60,27 @@ class ApprovedModelArchitecture:
             )
         path = Path(resolved)
         before = path.stat()
-        if (before.st_size, before.st_mtime_ns) != (
-            evidence.size_bytes,
-            evidence.modified_ns,
-        ):
+        if not matches_file_observation(evidence, before):
             raise ValueError("The model changed before architecture inspection.")
         extension = path.suffix.casefold()
+        lora = evidence.kind == "loras"
         if extension in (".safetensors", ".sft"):
-            inputs = read_safetensors_architecture(path, before.st_size)
+            inputs = (
+                read_safetensors_architecture(
+                    path, before.st_size, metadata_keys=LORA_HEADER_METADATA
+                )
+                if lora
+                else read_safetensors_architecture(path, before.st_size)
+            )
         elif extension in (".ckpt", ".pt", ".pt2", ".bin", ".pth", ".pkl"):
             inputs = read_torch_architecture(path)
         else:
             raise ValueError("Unsupported model container for architecture inspection.")
-        architecture = self._detector.detect(inputs.tensors, inputs.metadata)
+        architecture = (
+            classify_lora(inputs)
+            if lora
+            else self._detector.detect(inputs.tensors, inputs.metadata)
+        )
         after = path.stat()
         if (after.st_size, after.st_mtime_ns, after.st_ino) != (
             before.st_size,

@@ -22,6 +22,7 @@ import {
   wildcardFile,
   wildcardIdentifier,
 } from '../../../frontend/comfyui/ui/wildcards/domain/WildcardSource.js';
+import { parseWildcardCsv } from '../../../frontend/sugarprompt/core/src/document/csv.js';
 
 test('a wildcard is a TXT or CSV file inside the folder, named by its lowercased path', () => {
   expect(wildcardFile('Colors.txt', 's')).toEqual({
@@ -98,4 +99,20 @@ test('a CSV wildcard names its columns from the first record and offers every la
   expect(csvWildcard('')).toEqual({ columns: [], rows: [] });
   // Only the header is decoded when the columns alone are wanted.
   expect(csvRecords('a,b\n1,2\n3,4\n', 1)).toEqual([['a', 'b']]);
+});
+
+test('managed wildcard records and document editing share recovery, diagnostics, and BOM handling', () => {
+  const valid = '\uFEFF"Name",Color\r\n"Two, names","say ""hi"""';
+  const malformed = '\uFEFFName,Color\r\na"b,"unclosed';
+  expect(csvRecords(valid)).toEqual([
+    ['Name', 'Color'],
+    ['Two, names', 'say "hi"'],
+  ]);
+  expect(csvRecords(malformed)).toEqual([
+    ['Name', 'Color'],
+    ['a"b', 'unclosed'],
+  ]);
+  expect(parseWildcardCsv(valid).valid).toBe(true);
+  expect(parseWildcardCsv(malformed).valid).toBe(false);
+  expect(parseWildcardCsv(valid).records[0]?.[0]?.range.from).toBe(1);
 });

@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+import json
 from pathlib import Path
 
 from ..domain.models import (
@@ -30,21 +31,27 @@ from ..domain.models import (
 from .metadata_codec import decode_metadata, encode_metadata, normalized_hash
 from .catalog_row_projection import catalog_entry, catalog_integer, catalog_text
 from .catalog_database import ModelCatalogDatabase
+from .catalog_observations import OBSERVED_MODEL_FILES
 from ..domain.provider_metadata import (
     ProviderMetadataPresentation,
     ProviderMetadataRecord,
 )
 from .provider_metadata_store import SqliteModelProviderMetadata
 
-_CATALOG_JOIN = """SELECT f.*, u.payload AS user_metadata, l.payload AS local_metadata,
+_CATALOG_JOIN = f"""SELECT f.*, u.payload AS user_metadata, l.payload AS local_metadata,
     t.payload AS chosen_thumbnail, a.base AS architecture_base,
-    a.comfy_class AS architecture_class, c.nsfw AS nsfw_override
-    FROM model_files f
+    a.comfy_class AS architecture_class, d.source AS architecture_source,
+    COALESCE(d.family, '') AS architecture_family,
+    COALESCE(d.training_hash, '') AS architecture_training_hash,
+    COALESCE(d.layout, '') AS architecture_layout,
+    COALESCE(d.variant, '') AS architecture_variant, c.nsfw AS nsfw_override
+    FROM ({OBSERVED_MODEL_FILES}) f
     LEFT JOIN model_metadata u ON u.sha256=f.sha256 AND u.owner='user'
     LEFT JOIN local_metadata l ON l.id=f.id
     LEFT JOIN thumbnail_choices t ON t.id=f.id
     LEFT JOIN model_architectures a ON a.id=f.id AND a.size_bytes=f.size_bytes
         AND a.modified_ns=f.modified_ns
+    LEFT JOIN model_architecture_details d ON d.id=a.id AND d.signature=a.signature
     LEFT JOIN model_content_overrides c ON c.sha256=f.sha256"""
 
 
@@ -70,9 +77,10 @@ class SqliteModelCatalogRepository:
                 "Scanned model evidence does not match the requested kinds."
             )
         with self.database.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             existing = {
                 catalog_text(row, "id"): row
-                for row in connection.execute("SELECT * FROM model_files")
+                for row in connection.execute(OBSERVED_MODEL_FILES)
                 if kinds is None or catalog_text(row, "kind") in kinds
             }
             changed = False
@@ -102,24 +110,45 @@ class SqliteModelCatalogRepository:
                     "size_bytes",
                     "modified_ns",
                 )
-                if old is not None and tuple(old[name] for name in names) == fields:
+                aliases = json.dumps(evidence.aliases, ensure_ascii=False)
+                if (
+                    old is not None
+                    and tuple(old[name] for name in names) == fields
+                    and old["file_key"] == evidence.file_key
+                    and old["choice_aliases"] == aliases
+                ):
                     continue
-                fingerprint: object = None
-                if old is not None and (
+                same_content = old is not None and (
                     catalog_integer(old, "size_bytes") == evidence.size_bytes
                     and catalog_integer(old, "modified_ns") == evidence.modified_ns
-                ):
-                    fingerprint = old["sha256"]
+                    and (not old["file_key"] or old["file_key"] == evidence.file_key)
+                )
+                fingerprint: object = (
+                    old["sha256"] if old is not None and same_content else None
+                )
                 connection.execute(
                     "INSERT OR REPLACE INTO model_files VALUES (?,?,?,?,?,?,?,?)",
                     (identity, *fields, fingerprint),
                 )
-                touched.append(identity)
-                connection.execute("DELETE FROM local_metadata WHERE id=?", (identity,))
                 connection.execute(
-                    "DELETE FROM model_architectures WHERE id=?", (identity,)
+                    "INSERT OR REPLACE INTO model_file_observations VALUES (?,?,?,?,?)",
+                    (
+                        identity,
+                        evidence.size_bytes,
+                        evidence.modified_ns,
+                        evidence.file_key,
+                        aliases,
+                    ),
                 )
-                if fingerprint is None:
+                touched.append(identity)
+                if not same_content:
+                    connection.execute(
+                        "DELETE FROM local_metadata WHERE id=?", (identity,)
+                    )
+                    connection.execute(
+                        "DELETE FROM model_architectures WHERE id=?", (identity,)
+                    )
+                if not same_content and fingerprint is None:
                     connection.execute(
                         "DELETE FROM thumbnail_choices WHERE id=?", (identity,)
                     )
@@ -213,14 +242,16 @@ class SqliteModelCatalogRepository:
         payload = encode_metadata(metadata)
         decode_metadata(payload)
         with self.database.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
-                "SELECT size_bytes,modified_ns FROM model_files WHERE id=?",
+                OBSERVED_MODEL_FILES + " WHERE f.id=?",
                 (evidence.location_id,),
             ).fetchone()
             if (
                 row is None
                 or row["size_bytes"] != evidence.size_bytes
                 or row["modified_ns"] != evidence.modified_ns
+                or row["file_key"] != evidence.file_key
             ):
                 return False
             connection.execute(
@@ -291,14 +322,16 @@ class SqliteModelCatalogRepository:
         payload = encode_metadata(ModelMetadata(title="", thumbnails=thumbnails))
         decode_metadata(payload)
         with self.database.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
-                "SELECT size_bytes,modified_ns FROM model_files WHERE id=?",
+                OBSERVED_MODEL_FILES + " WHERE f.id=?",
                 (evidence.location_id,),
             ).fetchone()
             if (
                 row is None
                 or row["size_bytes"] != evidence.size_bytes
                 or row["modified_ns"] != evidence.modified_ns
+                or row["file_key"] != evidence.file_key
             ):
                 return False
             connection.execute(
@@ -314,20 +347,24 @@ class SqliteModelCatalogRepository:
         with self.database.connect() as connection:
             cursor = connection.execute(
                 """UPDATE model_files SET sha256=? WHERE id=? AND size_bytes=?
-                AND modified_ns=? AND (sha256 IS NULL OR sha256<>?)""",
+                AND modified_ns=? AND (sha256 IS NULL OR sha256<>?)
+                AND COALESCE((SELECT o.file_key FROM model_file_observations o
+                    WHERE o.id=model_files.id AND o.size_bytes=model_files.size_bytes
+                    AND o.modified_ns=model_files.modified_ns), '')=?""",
                 (
                     fingerprint,
                     evidence.location_id,
                     evidence.size_bytes,
                     evidence.modified_ns,
                     fingerprint,
+                    evidence.file_key,
                 ),
             )
             if cursor.rowcount:
                 self.database.advance_revision(connection, (evidence.location_id,))
                 return True
             row = connection.execute(
-                "SELECT sha256,size_bytes,modified_ns FROM model_files WHERE id=?",
+                OBSERVED_MODEL_FILES + " WHERE f.id=?",
                 (evidence.location_id,),
             ).fetchone()
             return bool(
@@ -335,6 +372,7 @@ class SqliteModelCatalogRepository:
                 and row["sha256"] == fingerprint
                 and row["size_bytes"] == evidence.size_bytes
                 and row["modified_ns"] == evidence.modified_ns
+                and row["file_key"] == evidence.file_key
             )
 
     def save_user_metadata(

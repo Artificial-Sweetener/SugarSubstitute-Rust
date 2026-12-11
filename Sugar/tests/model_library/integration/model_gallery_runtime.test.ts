@@ -45,7 +45,7 @@ test('shows the given models with one current tile and reports the tile a person
   const tiles = [...element.querySelectorAll<HTMLElement>('.sc-model-tile')];
   expect(tiles.map((tile) => tile.dataset.modelValue)).toEqual(items.map((item) => item.value));
   expect(element.querySelector('.sc-model-active')?.getAttribute('data-model-value')).toBe(
-    'lora-3.safetensors',
+    items[3]?.value,
   );
   // Nothing is the field's committed choice: the caller owns selection.
   expect(element.querySelector('.sc-model-current')).toBeNull();
@@ -61,7 +61,7 @@ test('shows the given models with one current tile and reports the tile a person
   await nextTick();
   expect(element.querySelectorAll('.sc-model-tile')).toHaveLength(2);
   expect(element.querySelector('.sc-model-active')?.getAttribute('data-model-value')).toBe(
-    'lora-1.safetensors',
+    items[1]?.value,
   );
 
   gallery.dispose();

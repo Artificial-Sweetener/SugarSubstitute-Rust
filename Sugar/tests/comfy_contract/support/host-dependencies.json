@@ -237,17 +237,6 @@
     "product CSS custom property --sc-console-height",
     "product CSS custom property --sc-console-inset"
   ],
-  "frontend/comfyui/ui/controls/ModelAutocompleteControl.ts": [
-    "native CSS consumer --border-color",
-    "native CSS consumer --comfy-menu-bg",
-    "native CSS consumer --fg-color",
-    "native CSS consumer --p-border-radius-md",
-    "native CSS consumer --p-border-radius-sm",
-    "native CSS consumer --p-content-background",
-    "native CSS consumer --p-content-hover-background",
-    "native CSS consumer --p-text-color",
-    "native CSS consumer --shadow-lg"
-  ],
   "frontend/comfyui/ui/core/ComfyAdapter.ts": [
     "host member this.windowRef?.comfyAPI?.vueApp"
   ],
@@ -2532,6 +2521,7 @@
     "host member canvas.app",
     "host member canvas.logger",
     "host member canvas.tagLists",
+    "host member canvas?.app",
     "host member canvas?.booruPostLookup",
     "host member canvas?.models",
     "host member canvas?.preferences",

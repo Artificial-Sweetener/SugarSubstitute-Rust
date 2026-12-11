@@ -29,6 +29,7 @@ export type LoraThumbnail =
 export interface LoraModelIdentity {
   readonly promptName: string;
   readonly backendValue: string;
+  readonly aliases?: readonly string[];
   readonly basename: string;
 }
 

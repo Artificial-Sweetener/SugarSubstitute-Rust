@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount one native CodeMirror authoring surface with exact-source and finite resource ownership. */
+import { refreshModelCompletions } from './prompt-completion.js';
 import { requireValue } from '../../core/src/required.js';
 import { NativeSearch } from './native-search.js';
 import { nativeMenuOwner } from './context-menu-extension.js';
@@ -144,6 +145,7 @@ export function mountEditor(parent: HTMLElement, options: EditorOptions): Prompt
       publish: () => publish('current'),
       onLayout: options.onLayout,
       onSourceLines: options.onSourceLines,
+      ...(options.loraMediaSource ? { loraMediaSource: options.loraMediaSource } : {}),
       ...(options.onLoraMediaError ? { onLoraMediaError: options.onLoraMediaError } : {}),
       ...(options.onSpellcheckError ? { onSpellcheckError: options.onSpellcheckError } : {}),
       revision: () => revision,
@@ -402,6 +404,10 @@ export function mountEditor(parent: HTMLElement, options: EditorOptions): Prompt
       updateHost({ mode: 'preserve', configuration: { loraPageHost: host } });
     },
     /** Publish one immutable host model catalog without changing source or native history. */
+    refreshLoraCompletions(requested = false) {
+      alive();
+      refreshModelCompletions(surface.view, requested);
+    },
     setLoraCompletionCatalog(catalog) {
       updateHost({
         mode: 'preserve',

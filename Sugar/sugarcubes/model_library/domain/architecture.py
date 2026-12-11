@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,13 +27,22 @@ class ModelArchitecture:
 
     base: str
     comfy_class: str
+    source: Literal[
+        "comfy_tensor_shapes", "lora_tensor_shapes", "lora_header_metadata"
+    ] = "comfy_tensor_shapes"
+    family: str = ""
+    training_hash: str = ""
+    layout: str = ""
+    variant: str = ""
 
     def to_payload(self) -> dict[str, str]:
         """Identify tensor detection provenance for every metadata consumer."""
         return {
             "base": self.base,
             "comfyClass": self.comfy_class,
-            "source": "comfy_tensor_shapes",
+            "source": self.source,
+            **({"layout": self.layout} if self.layout else {}),
+            **({"variant": self.variant} if self.variant else {}),
         }
 
 

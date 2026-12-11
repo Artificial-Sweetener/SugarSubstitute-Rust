@@ -18,10 +18,20 @@ import { isRecord } from '../types/common.js';
 
 export interface ModelTraits {
   readonly architecture: string;
-  readonly architectureSource: 'comfy_tensor_shapes' | 'civitai_relationship' | 'unknown';
+  readonly architectureSource:
+    | 'comfy_tensor_shapes'
+    | 'lora_tensor_shapes'
+    | 'lora_header_metadata'
+    | 'civitai_relationship'
+    | 'unknown';
   readonly family: string;
   readonly familyName: string;
-  readonly familySource: 'civitai' | 'metadata' | 'unknown';
+  readonly familySource:
+    | 'civitai'
+    | 'metadata'
+    | 'lora_header_metadata'
+    | 'training_checkpoint_hash'
+    | 'unknown';
   readonly modelType: string;
   readonly conflict: boolean;
   readonly relationshipRevision: string;
@@ -49,9 +59,15 @@ export function decodeModelTraits(value: unknown): ModelTraits | null {
   const nsfw = value.nsfw;
   if (
     (architectureSource !== 'comfy_tensor_shapes' &&
+      architectureSource !== 'lora_tensor_shapes' &&
+      architectureSource !== 'lora_header_metadata' &&
       architectureSource !== 'civitai_relationship' &&
       architectureSource !== 'unknown') ||
-    (familySource !== 'civitai' && familySource !== 'metadata' && familySource !== 'unknown') ||
+    (familySource !== 'civitai' &&
+      familySource !== 'metadata' &&
+      familySource !== 'lora_header_metadata' &&
+      familySource !== 'training_checkpoint_hash' &&
+      familySource !== 'unknown') ||
     (nsfw !== 'sfw' && nsfw !== 'nsfw' && nsfw !== 'unknown')
   )
     throw new Error('Invalid model trait provenance.');

@@ -101,7 +101,7 @@ export const ModelPickerWall = defineComponent({
           const items = visibleModelRows(rows.value, scrollTop.value, height.value).flatMap((row) =>
             row.tiles.flatMap((tile) => props.items[tile.index] ?? []),
           );
-          const key = items.map((item) => item.id).join(' ');
+          const key = items.map((item) => item.value).join(' ');
           if (key === reported) return;
           reported = key;
           shown(items);
@@ -113,7 +113,7 @@ export const ModelPickerWall = defineComponent({
     // active. A republished catalog that leaves that model active leaves the scroll where the
     // person put it.
     watch(
-      () => props.items[props.active]?.id,
+      () => props.items[props.active]?.value,
       () => {
         void nextTick(() => {
           const element = viewport.value;
@@ -156,7 +156,7 @@ export const ModelPickerWall = defineComponent({
               if (!item) return null;
               // A blurred image sharpens only under the pointer, and only when the library
               // sent its sharp files; moving through the wall with the keyboard reveals nothing.
-              const revealed = hovered.value === item.id && !!item.image?.reveal.length;
+              const revealed = hovered.value === item.value && !!item.image?.reveal.length;
               const image = chooseModelThumbnail(
                 revealed ? { ...item, thumbnails: item.image?.reveal ?? [] } : item,
                 'standard',
@@ -166,7 +166,7 @@ export const ModelPickerWall = defineComponent({
               return h(
                 'div',
                 {
-                  key: item.id,
+                  key: item.value,
                   id: `${props.optionPrefix}-option-${String(tile.index)}`,
                   role: 'option',
                   tabindex: -1,
@@ -188,11 +188,11 @@ export const ModelPickerWall = defineComponent({
                     height: `${String(tile.height)}px`,
                   },
                   onPointerenter: () => {
-                    hovered.value = item.id;
+                    hovered.value = item.value;
                     emit('highlight', tile.index);
                   },
                   onPointerleave: () => {
-                    if (hovered.value === item.id) hovered.value = null;
+                    if (hovered.value === item.value) hovered.value = null;
                   },
                   onClick: () => emit('activate', item.value),
                   onContextmenu: (event: MouseEvent) => {

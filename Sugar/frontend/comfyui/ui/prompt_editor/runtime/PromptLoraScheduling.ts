@@ -34,16 +34,18 @@ export class PromptLoraScheduling {
   /** Bind the editor, whether its prompt loads written LoRAs, and the host's upstream lookup. */
   constructor(
     private readonly api: Pick<PromptEditorApi, 'setLoraSchedulingHost'>,
-    private readonly supported: boolean,
+    private readonly supported: boolean | (() => boolean),
     private readonly upstream: () => readonly LoraCatalogItem[],
   ) {}
 
   /** Publish when the upstream models, or what the library knows of them, changed. */
   publish(): void {
     const upstream = this.upstream();
-    const key = JSON.stringify(
+    const supported = typeof this.supported === 'function' ? this.supported() : this.supported;
+    const key = JSON.stringify([
+      supported,
       upstream.map((item) => [item.model.backendValue, item.title, item.triggerWords]),
-    );
+    ]);
     if (key === this.#key) return;
     this.#key = key;
     this.api.setLoraSchedulingHost({
@@ -51,7 +53,7 @@ export class PromptLoraScheduling {
         revision: `${PROMPT_LIBRARY_REVISION}#${String(++this.#revision)}`,
         catalogRevision: PROMPT_LIBRARY_REVISION,
         mode: 'workflow',
-        supported: this.supported,
+        supported,
         upstream,
         fields: [],
       }),

@@ -255,12 +255,15 @@ async function main(): Promise<void> {
     legalComments: 'inline',
   });
   await bundleVueSurface('model_library/vue', [
+    'model_library/ModelImagePresentation.js',
     'model_library/ModelVersionDialog.js',
     'model_library/ModelDetectorDialog.js',
     'menus/ContextMenu.js',
     'menus/FloatingSurface.js',
   ]);
   await bundleVueSurface('prompt_editor/runtime', [
+    'model_library/ModelImagePresentation.js',
+    'prompt_editor/PromptLoraCatalog.js',
     'menus/ContextMenu.js',
     'menus/FloatingSurface.js',
     'surface/appearance/ThemeService.js',

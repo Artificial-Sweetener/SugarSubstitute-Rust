@@ -19,6 +19,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 from pathlib import Path
+import json
+import os
+import sqlite3
+import struct
 import pytest
 
 from sugarcubes.model_library.application.architecture_service import (
@@ -32,12 +36,109 @@ from sugarcubes.model_library.infrastructure.architecture_store import (
 from sugarcubes.model_library.infrastructure.catalog_store import (
     SqliteModelCatalogRepository,
 )
+from sugarcubes.model_library.infrastructure.model_architecture_reader import (
+    ApprovedModelArchitecture,
+)
+from sugarcubes.model_library.infrastructure.comfy_architecture_detector import (
+    ComfyArchitectureDetector,
+)
+from sugarcubes.model_library.infrastructure.relationship_catalog import (
+    model_relationships,
+)
+from tests.model_library.support.model_roots import FixtureFileRoots
+
+
+@pytest.mark.parametrize("interim_schema", (False, True))
+def test_catalog_can_be_written_after_rollback(
+    tmp_path: Path, interim_schema: bool
+) -> None:
+    """Preserve observations while allowing the pre-change positional statements."""
+    repo = SqliteModelCatalogRepository(tmp_path)
+    evidence = ModelEvidence(
+        "loras",
+        "private.safetensors",
+        "root",
+        "private.safetensors",
+        120,
+        200,
+        "drive:file",
+        ("linked/private.safetensors",),
+    )
+    architecture = ModelArchitecture(
+        "Anima", "Anima", "lora_tensor_shapes", "Anima", "a" * 64, "kohya", "2.9B"
+    )
+    repo.reconcile((evidence,), None)
+    store = SqliteModelArchitectures(repo.database)
+    assert store.save(evidence, "new-signature", architecture)
+    database = repo.asset_root.parent / "catalog.sqlite3"
+    with sqlite3.connect(database) as legacy:
+        if interim_schema:
+            legacy.execute(
+                "ALTER TABLE model_files ADD COLUMN file_key TEXT NOT NULL DEFAULT ''"
+            )
+            legacy.execute(
+                "ALTER TABLE model_files ADD COLUMN choice_aliases TEXT NOT NULL DEFAULT '[]'"
+            )
+            legacy.execute(
+                "UPDATE model_files SET file_key=?,choice_aliases=?",
+                (evidence.file_key, json.dumps(evidence.aliases)),
+            )
+            for name in ("source", "family", "training_hash", "layout", "variant"):
+                legacy.execute(
+                    f"ALTER TABLE model_architectures ADD COLUMN {name} TEXT NOT NULL DEFAULT ''"
+                )
+                legacy.execute(
+                    f"UPDATE model_architectures SET {name}=?",
+                    (getattr(architecture, name),),
+                )
+            legacy.execute(
+                "CREATE INDEX model_training_hash ON model_architectures(training_hash)"
+            )
+            legacy.execute("DELETE FROM model_file_observations")
+            legacy.execute("DELETE FROM model_architecture_details")
+
+    reopened = SqliteModelCatalogRepository(tmp_path)
+    saved = reopened.find_entry(evidence.location_id)
+    assert saved is not None
+    assert saved.evidence == evidence
+    assert saved.architecture == architecture
+
+    with sqlite3.connect(database) as legacy:
+        identity = evidence.location_id
+        legacy.execute(
+            "INSERT OR REPLACE INTO model_files VALUES (?,?,?,?,?,?,?,?)",
+            (
+                identity,
+                evidence.kind,
+                evidence.value,
+                evidence.root_id,
+                evidence.relative_path,
+                130,
+                210,
+                None,
+            ),
+        )
+        legacy.execute(
+            "INSERT OR REPLACE INTO model_architectures VALUES (?,?,?,?,?,?)",
+            (identity, 130, 210, "old-signature", "SDXL", "SDXL"),
+        )
+        assert legacy.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+
+    changed = reopened.find_entry(evidence.location_id)
+    assert changed is not None
+    assert changed.evidence.file_key == ""
+    assert changed.evidence.aliases == ()
+    assert changed.architecture == ModelArchitecture("SDXL", "SDXL")
+    assert not SqliteModelArchitectures(reopened.database).save(
+        evidence, "obsolete", architecture
+    )
 
 
 class ObservedArchitectureReader:
     """Observe file inspections separately from indexed metadata reads."""
 
     signature = "comfy-test-v1"
+    lora_signature = "lora-header-test-v1"
 
     def __init__(self) -> None:
         """Start with no weight inspections."""
@@ -50,7 +151,7 @@ class ObservedArchitectureReader:
         return self.result
 
 
-@pytest.mark.parametrize("kind", ["checkpoints", "diffusion_models", "unet"])
+@pytest.mark.parametrize("kind", ["checkpoints", "diffusion_models", "unet", "loras"])
 @pytest.mark.parametrize(
     "extension", ["safetensors", "sft", "ckpt", "pt", "pt2", "bin", "pth", "pkl"]
 )
@@ -87,7 +188,7 @@ def test_components_and_optional_custom_nodes_are_not_core_model_inspections(
             ModelEvidence(
                 kind, "model.safetensors", "root", "model.safetensors", 100, 1
             )
-            for kind in ("loras", "clip", "vae", "unet_gguf")
+            for kind in ("clip", "vae", "unet_gguf")
         ),
         None,
     )
@@ -167,3 +268,88 @@ def test_changed_file_and_detector_invalidate_known_and_unknown_results(
     assert reader.calls == 3
     repository.reconcile((), None)
     assert not store.save(changed, reader.signature, reader.result)
+
+
+def test_private_lora_uses_tensors_and_reclassifies_same_stamp_replacement(
+    tmp_path: Path,
+) -> None:
+    """Read only approved headers and never carry stale lineage across physical replacement."""
+    roots = FixtureFileRoots(tmp_path)
+    path = tmp_path / "card.safetensors"
+    replacement = tmp_path / "stage.partial"
+
+    def write_header(
+        target: Path, key: str, shape: list[int], metadata: dict[str, str]
+    ) -> None:
+        header = (
+            json.dumps(
+                {
+                    "__metadata__": metadata,
+                    key: {"dtype": "F16", "shape": shape, "data_offsets": [0, 0]},
+                }
+            )
+            .encode()
+            .ljust(512)
+        )
+        target.write_bytes(struct.pack("<Q", len(header)) + header)
+
+    write_header(
+        path,
+        "transformer.single_transformer_blocks.0.proj.lora_A.weight",
+        [16, 3072],
+        {"ss_base_model_version": "sd_1.5"},
+    )
+    repository = SqliteModelCatalogRepository(tmp_path)
+    reader = ApprovedModelArchitecture(roots, ComfyArchitectureDetector())
+    store = SqliteModelArchitectures(repository.database)
+    service = ModelArchitectureService(repository, store, reader)
+    previous = roots.list_files()[0]
+    repository.reconcile((previous,), None)
+    assert service.refresh(None) == 1
+    assert service.refresh(None) == 0
+    entry = repository.list_entries()[0]
+    assert entry.metadata is None and entry.architecture is not None
+    assert (entry.architecture.base, entry.architecture.source) == (
+        "FLUX",
+        "lora_tensor_shapes",
+    )
+
+    training_hash = "a" * 64
+    write_header(
+        replacement,
+        "lora_unet_down_blocks_2_attention_attn2_to_k.lora_down.weight",
+        [4, 2048],
+        {
+            "ss_base_model_version": "sdxl_base_v1-0",
+            "ss_new_sd_model_hash": training_hash,
+        },
+    )
+    os.utime(replacement, ns=(previous.modified_ns, previous.modified_ns))
+    replacement.replace(path)
+    updated = roots.list_files()[0]
+    assert (
+        updated.size_bytes == previous.size_bytes
+        and updated.modified_ns == previous.modified_ns
+    )
+    assert updated.file_key != previous.file_key
+    repository.reconcile((updated,), None)
+    assert not store.save(previous, reader.lora_signature, entry.architecture)
+    assert service.refresh(None) == 1
+    current = repository.list_entries()[0].architecture
+    assert (
+        current is not None
+        and current.base == "SDXL"
+        and current.training_hash == training_hash
+    )
+    relationships = model_relationships()
+    assert relationships.traits(None, current, "loras")["family"] == ""
+    assert (
+        relationships.traits(None, current, "loras", training_base="Illustrious")[
+            "familySource"
+        ]
+        == "training_checkpoint_hash"
+    )
+    mislabeled = relationships.traits(
+        ModelMetadata("Wrong label", base_model="Flux.1 D"), current, "loras"
+    )
+    assert mislabeled["architecture"] == "SDXL" and mislabeled["family"] == ""

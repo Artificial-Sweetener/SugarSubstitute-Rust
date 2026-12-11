@@ -16,10 +16,10 @@
 /** Model comparison spellings are derived from literal host identities, never written back to source. */
 import { caseFold } from '../../../core/src/index.js';
 
-/** Strip only the donor's supported installed-model extensions; unknown suffixes remain identity. */
+/** Strip only the supported installed-model extensions; unknown suffixes remain identity. */
 export function withoutLoraExtension(value: string): string {
   const folded = caseFold(value);
-  for (const suffix of ['.safetensors', '.ckpt', '.pt'])
+  for (const suffix of ['.safetensors', '.sft', '.ckpt', '.pt', '.pt2', '.pth', '.bin', '.pkl'])
     if (folded.endsWith(suffix)) return value.slice(0, -suffix.length);
   return value;
 }

@@ -52,7 +52,6 @@ export type { CompletionQueryIndexes, RoutedCompletionQuery } from './completion
 export type { SceneTitleCatalogInput, SceneTitleCatalog } from './completion/scene-catalog.js';
 export { findTagCompletions, findPromptTextCompletions } from './completion/result.js';
 export { prepareLoraSchedulingContext } from './lora/scheduled-context.js';
-export { schedulingFeatureContext } from './lora/scheduling-profile.js';
 export { EffectiveLoraSession } from './lora/scheduled-session.js';
 export type {
   LoraSchedulingContextInput,
@@ -107,7 +106,6 @@ export type { PreparedSceneLoraScopes } from './lora/scene-scopes.js';
 export { SceneLoraSession } from './lora/scene-schedules.js';
 export type { SceneLoraSchedule, PreparedSceneLoraSchedules } from './lora/scene-schedules.js';
 export { isCatalogStableLoraResource } from './lora/resource-validity.js';
-export { LoraPickerSession } from './lora/picker.js';
 export { LoraPageSession, prepareLoraPage } from './lora/model-page.js';
 export { prepareLoraMetadata, validatePreparedLoraMetadata } from './lora/metadata-capability.js';
 export { prepareWildcardDiagnostic } from './wildcards/diagnostics.js';
@@ -129,7 +127,7 @@ export type {
   LoraPageResult,
   LoraPageOutcome,
 } from './lora/model-page.js';
-export type { LoraPickerAdapter, LoraPickerResult, LoraPickerOutcome } from './lora/picker.js';
+export { withoutLoraExtension } from './lora/names.js';
 export { createLoraCatalogAdapter } from './lora/catalog-adapter.js';
 export { sameLoraResources } from './lora/resource-equality.js';
 export type {
@@ -190,25 +188,6 @@ export type {
 } from './search/contracts.js';
 
 export { prepareWildcardGeneration } from './wildcards/generation.js';
-export {
-  ManagedWildcardLibrary,
-  ManagedWildcardCommittedError,
-} from './managed-wildcards/library.js';
-export type {
-  ManagedWildcardFile,
-  ManagedWildcardSnapshot,
-  ManagedWildcardStorageFailure,
-  ManagedWildcardListResult,
-  ManagedWildcardReadResult,
-  ManagedWildcardChangeResult,
-  ManagedWildcardStorage,
-  ManagedWildcardFolderAdapter,
-  ManagedWildcardFailure,
-  ManagedWildcardRefreshOutcome,
-  ManagedWildcardReadOutcome,
-  ManagedWildcardChangeOutcome,
-  ManagedWildcardFolderOutcome,
-} from './managed-wildcards/contracts.js';
 export type {
   WildcardCandidateSource,
   WildcardGenerationInput,
@@ -220,22 +199,6 @@ export type {
   WildcardGenerationPreparation,
 } from './wildcards/generation-contracts.js';
 
-export { AutocompleteListSession } from './autocomplete-lists/session.js';
-export type {
-  AutocompleteList,
-  AutocompleteListSnapshot,
-  AutocompleteListCommand,
-  AutocompleteListHostResult,
-  AutocompleteListStorage,
-  PreparedAutocompleteLists,
-  AutocompleteListOutcome,
-  AutocompleteListSettlement,
-  AutocompleteListOptions,
-} from './autocomplete-lists/contracts.js';
-
-export { AutocompleteListCommittedError } from './autocomplete-lists/committed.js';
-
-export type { AutocompleteListCommitReceipt } from './autocomplete-lists/committed.js';
 export type {
   SavedSegment,
   SavedSegmentScope,

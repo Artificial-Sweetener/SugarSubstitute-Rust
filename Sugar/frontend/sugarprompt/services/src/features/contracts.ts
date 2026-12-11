@@ -30,6 +30,7 @@ export type FeatureId =
 
 /** Ordered registry entry used by settings and profile resolution. */
 export interface FeatureDefinition {
+  readonly requiresScheduling?: boolean;
   readonly id: FeatureId;
   readonly label: string;
   readonly aliases: readonly string[];

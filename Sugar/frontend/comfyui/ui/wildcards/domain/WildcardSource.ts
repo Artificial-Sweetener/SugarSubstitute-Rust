@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read wildcard files the way SugarSubstitute's Python application read them. */
 import { strip, unicodeLowerCase } from '../../../../sugarprompt/core/src/index.js';
+import { parseWildcardCsv } from '../../../../sugarprompt/core/src/document/csv.js';
 
 /** One TXT or CSV file of the user's wildcard folder. */
 export interface WildcardFile {
@@ -74,60 +75,14 @@ export function textCandidates(source: string): string[] {
     .filter((line) => line !== '');
 }
 
-/**
- * Split CSV text into records exactly as Python's `csv.reader` does with its default dialect.
- *
- * A quote opens a quoted field only at the start of a field; inside one a doubled quote is a
- * quote and a line break is data. A quote anywhere else is an ordinary character, and text after
- * a closing quote joins the field. A blank line is a record with no fields. Reading stops once
- * `limit` records are complete.
- */
+/** Project decoded cells into managed wildcard records, including empty-line candidates. */
 export function csvRecords(source: string, limit = Number.POSITIVE_INFINITY): string[][] {
-  const records: string[][] = [];
-  let record: string[] = [];
-  let field = '';
-  let state: 'record' | 'field' | 'plain' | 'quoted' | 'closing' = 'record';
-  const endField = (): void => {
-    record.push(field);
-    field = '';
-  };
-  const endRecord = (): void => {
-    records.push(record);
-    record = [];
-    state = 'record';
-  };
-  for (let index = 0; index < source.length; index++) {
-    const character = source.charAt(index);
-    const lineBreak = character === '\n' || character === '\r';
-    if (state === 'quoted') {
-      if (character === '"') state = 'closing';
-      else field += character;
-      continue;
-    }
-    if (lineBreak) {
-      if (state !== 'record') endField();
-      endRecord();
-      if (records.length >= limit) return records;
-      if (character === '\r' && source.charAt(index + 1) === '\n') index++;
-      continue;
-    }
-    if (character === ',') {
-      endField();
-      state = 'field';
-    } else if (character === '"' && (state === 'record' || state === 'field')) state = 'quoted';
-    else if (character === '"' && state === 'closing') {
-      field += '"';
-      state = 'quoted';
-    } else {
-      field += character;
-      state = 'plain';
-    }
-  }
-  if (state !== 'record') {
-    endField();
-    endRecord();
-  }
-  return records;
+  if (!source || source === '\uFEFF') return [];
+  return parseWildcardCsv(source, limit).records.map((record) =>
+    record.length === 1 && record[0]?.range.from === record[0]?.range.to
+      ? []
+      : record.map((cell) => cell.value),
+  );
 }
 
 /** A CSV wildcard's column names as shown, and one candidate per record after the header. */

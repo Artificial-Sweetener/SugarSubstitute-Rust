@@ -36,9 +36,9 @@ export class ComfyUserFileTransport<Reply> {
     );
   }
 
-  /** Read the raw bytes or text through the same native user-file address. */
+  /** Read current bytes even when a browser would reuse its heuristic cache for the same path. */
   protected readFile(name: string): Promise<Reply> {
-    return this.request(comfyUserFilePath(this.folder, name));
+    return this.request(comfyUserFilePath(this.folder, name), { cache: 'no-store' });
   }
 
   /** Delete one file from this user's folder. */

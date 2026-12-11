@@ -28,7 +28,12 @@ import {
   promptLoraModel,
   promptLoraName,
 } from './PromptLoraCatalog.js';
-import { feedsPromptControl, promptUpstreamLoras } from './PromptControlSupport.js';
+import { comfyPromptModelCompatibilityContext } from '../model_library/ComfyModelCompatibilityContext.js';
+import {
+  feedsPromptControl,
+  promptControlEncoders,
+  promptUpstreamLoras,
+} from './PromptControlSupport.js';
 import type { PromptMenuPoint } from './runtime/SugarPromptRuntime.js';
 import { promptModelCompletions } from './PromptModelCompletions.js';
 import type { PromptModelGallery } from './PromptModelCompletions.js';
@@ -118,7 +123,8 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
   #release: (() => void) | null = null;
   #regions: PromptRegionLinks | null = null;
   #releaseRegions: (() => void) | null = null;
-  #catalogSnapshot: object | null = null;
+  #catalogSnapshot: ModelCatalogSnapshot | null = null;
+  #app: unknown;
   #loraCatalog: LoraResourceAdapter | null = null;
   /** Open surfaces drawing catalog models, told whenever the catalog they read changes. */
   readonly #catalogWatchers = new Set<() => void>();
@@ -162,6 +168,7 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
     this.#release ??= registerPromptEditorSurfaceOwner(this.#document, this);
     const scenes = canvas?.prompts?.scenes;
     this.#sceneQueue ??= scenes ? (scene) => scenes.queueScene(scene) : null;
+    this.#app = canvas?.app ?? this.#app;
     const models = canvas?.models;
     this.#models ??= models ?? null;
     this.#modelCompletions ??= models
@@ -406,7 +413,9 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
       },
       regionAccent: this.#regions?.accent.current() ?? null,
       sceneQueue: this.#sceneQueue,
-      promptControl: feedsPromptControl(session.node),
+      promptControl: () => feedsPromptControl(session.node),
+      loraCompatibility: () => this.#loraCompatibility(session.node),
+      pickLora: this.#models ? (anchor) => this.#pickLora(anchor, session.node) : null,
       loraUpstream: () => promptUpstreamLoras(session.node, this.#loraCatalog),
       regionHover: (ordinal) => {
         try {
@@ -446,6 +455,7 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
       regionAccent: null,
       sceneQueue: null,
       promptControl: false,
+      pickLora: null,
       loraUpstream: () => [],
       regionHover: () => undefined,
     });
@@ -462,7 +472,6 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
     | 'appearance'
     | 'wildcardCatalog'
     | 'modelCompletions'
-    | 'pickLora'
     | 'loraMenu'
     | 'preferences'
     | 'spellcheck'
@@ -475,7 +484,6 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
       appearance: this.appearance,
       wildcardCatalog: this.#wildcards?.catalog ?? null,
       modelCompletions: this.#modelCompletions,
-      pickLora: this.#models ? (anchor) => this.#pickLora(anchor) : null,
       loraMenu: (backendValue) => {
         const item = this.#loraCatalog ? promptLoraModel(this.#loraCatalog, backendValue) : null;
         return item && this.#models ? this.#models.modelMenu(item) : [];
@@ -488,9 +496,23 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
   }
 
   /** Open the model picker over the installed LoRAs and name the chosen one as a prompt writes it. */
-  async #pickLora(anchor: PromptMenuPoint): Promise<string | null> {
-    const item = await this.#models?.chooseModel('loras', 'Search LoRA', anchor);
+  async #pickLora(anchor: PromptMenuPoint, node: ComfyNode): Promise<string | null> {
+    const item = await this.#models?.chooseModel('loras', 'Search LoRA', anchor, () =>
+      this.#loraCompatibility(node),
+    );
     return item ? promptLoraName(item.value) : null;
+  }
+
+  /** Follow the prompt's own Cube and encoder paths as the visible catalog changes. */
+  #loraCompatibility(node: ComfyNode) {
+    return this.#catalogSnapshot
+      ? comfyPromptModelCompatibilityContext(
+          this.#app,
+          node,
+          promptControlEncoders(node),
+          this.#catalogSnapshot,
+        )
+      : null;
   }
 
   /** Load optional model metadata independently of initial component construction. */
