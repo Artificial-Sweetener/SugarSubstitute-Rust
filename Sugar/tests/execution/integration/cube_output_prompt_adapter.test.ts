@@ -69,6 +69,12 @@ describe('CubeOutputPromptAdapter', () => {
     expect(
       requirePrompt(adapter.apply({ output: {} })).output[buildCubeOutputExecutionId(cube.id, 0)],
     ).toMatchObject({ inputs: { save_outputs: false } });
+    cube.properties.sugarcubes_publish_outputs = false;
+    const connected = {
+      output: { downstream: { inputs: { image: ['cube-instance:decode', 0] } } },
+    };
+    expect(adapter.apply(connected)).toBe(connected);
+    cube.properties.sugarcubes_publish_outputs = true;
     for (const mode of [2, 4]) {
       cube.mode = mode;
       const original = { output: {} };

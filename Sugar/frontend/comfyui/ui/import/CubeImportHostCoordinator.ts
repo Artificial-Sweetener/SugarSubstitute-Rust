@@ -45,7 +45,7 @@ import { LegacyWorkflowImportService } from '../workflow/LegacyWorkflowImportSer
 import { recordExactIntegers } from '../workflow/ExactIntegerRelations.js';
 import {
   carryScriptComposition,
-  markUnsavedOutputs,
+  applyScriptOutputChoices,
   type ImportedScriptRelations,
 } from '../workflow/ImportedScriptState.js';
 
@@ -177,9 +177,9 @@ export class CubeImportHostCoordinator {
       adoptNodeLinks: (instanceIds, links) => this.#relations().adoptNodeLinks(instanceIds, links),
       adoptRelations: (instanceIds, script) =>
         this.#relations().adoptScriptRelations(instanceIds, script),
-      carry: (workflow, unsavedOutputs) => {
+      carry: (workflow, unsavedOutputs, unpublishedOutputs) => {
         carryScriptComposition(graph, workflow);
-        markUnsavedOutputs(graph, unsavedOutputs);
+        applyScriptOutputChoices(graph, unsavedOutputs, unpublishedOutputs);
       },
     }).materialize(response, source, origin);
   }

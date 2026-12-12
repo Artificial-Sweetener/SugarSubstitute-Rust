@@ -34,7 +34,10 @@ import type { UnknownRecord } from '../types/common.js';
 import type { ModelOutputThumbnailChoice, ModelOutputThumbnails } from './ModelOutputThumbnails.js';
 import type { WorkflowOutputSet } from '../execution/domain/WorkflowOutput.js';
 import { readComfyOutputImage } from './ComfyOutputImageDownload.js';
-import { buildCubeOutputExecutionId } from '../cube/execution/CubeOutputExecutionIdentity.js';
+import {
+  buildCubeOutputExecutionId,
+  publishesCubeOutputs,
+} from '../cube/execution/CubeOutputExecutionIdentity.js';
 
 interface OutputOrigin {
   readonly node: UnknownRecord;
@@ -136,7 +139,9 @@ export class ComfyOutputThumbnailSource implements ModelOutputThumbnails {
         if (hasNativeNodeSubgraph(node))
           pending.push({ graph: nativeNodeSubgraph(node), path, title: sourceLabel, ancestors });
         const boundaryOutputs =
-          hasNativeNodeSubgraph(node) && hasNativeSubgraphOutputs(node)
+          publishesCubeOutputs(node.properties) &&
+          hasNativeNodeSubgraph(node) &&
+          hasNativeSubgraphOutputs(node)
             ? comfySubgraphOutputs(nativeNodeSubgraph(node))
             : [];
         const candidates = boundaryOutputs.map((boundary: unknown, slot: number) => ({

@@ -147,6 +147,7 @@ class CompiledScriptState:
     fixed_seed_fields: tuple[CompiledFieldEndpoint, ...] = ()
     fixed_seed_overrides: tuple[str, ...] = ()
     unsaved_output_instance_ids: tuple[str, ...] = ()
+    unpublished_output_instance_ids: tuple[str, ...] = ()
     authored_fields: tuple[CompiledFieldEndpoint, ...] = ()
     declared_connections: tuple[CompiledCubeConnection, ...] = ()
 

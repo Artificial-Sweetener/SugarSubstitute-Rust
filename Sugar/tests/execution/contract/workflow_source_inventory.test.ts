@@ -83,6 +83,8 @@ test('projects cube sink identities with the existing identity owner and authore
       metadata,
     )[0]?.label,
   ).toBe('Mask');
+  Object.assign(workflow.nodes[0]!.properties, { sugarcubes_publish_outputs: false });
+  expect(decodeComfyWorkflowSources(workflow).map((s) => s.executionPath)).toEqual(['5']);
 });
 
 test('rejects malformed collection values and terminates cyclic definition references', () => {

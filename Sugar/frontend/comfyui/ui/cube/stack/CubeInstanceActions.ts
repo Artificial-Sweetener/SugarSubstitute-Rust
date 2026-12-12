@@ -118,17 +118,30 @@ export class CubeInstanceActions {
 
   /** Persist the workflow-local output policy consumed by the execution sink owner. */
   toggleOutputPersistence(instanceId: string): void {
+    this.#toggleOutput(instanceId, 'sugarcubes_save_outputs');
+  }
+
+  /** Change optional history publication without changing persistence or graph connections. */
+  toggleOutputPublication(instanceId: string): void {
+    this.#toggleOutput(instanceId, 'sugarcubes_publish_outputs');
+  }
+
+  /** Keep each instance flag and its prior absence within one undo step. */
+  #toggleOutput(
+    instanceId: string,
+    key: 'sugarcubes_save_outputs' | 'sugarcubes_publish_outputs',
+  ): void {
     const node = this.require(instanceId);
-    const prior = establishedComfyNodeProperties(node).sugarcubes_save_outputs;
+    const properties = establishedComfyNodeProperties(node);
+    const prior = properties[key];
     this.#change(
       node,
       () => {
-        establishedComfyNodeProperties(node).sugarcubes_save_outputs = prior === false;
+        properties[key] = prior === false;
       },
       () => {
-        if (prior === undefined)
-          delete establishedComfyNodeProperties(node).sugarcubes_save_outputs;
-        else establishedComfyNodeProperties(node).sugarcubes_save_outputs = prior;
+        if (prior === undefined) Reflect.deleteProperty(properties, key);
+        else properties[key] = prior;
       },
     );
   }

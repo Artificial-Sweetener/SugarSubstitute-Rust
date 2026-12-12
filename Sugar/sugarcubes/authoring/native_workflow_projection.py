@@ -49,6 +49,7 @@ def project_native_workflow_plan(
     node_pack_properties = current_workflow_node_pack().node_properties()
     definitions: list[dict[str, object]] = []
     unsaved = frozenset(plan.script_state.unsaved_output_instance_ids)
+    unpublished = frozenset(plan.script_state.unpublished_output_instance_ids)
     instances: dict[str, tuple[int, list[str], list[str]]] = {}
     left = 0.0
     for index, instance in enumerate(plan.instances, start=1):
@@ -82,6 +83,11 @@ def project_native_workflow_plan(
                         "instance_id": instance.instance_id,
                         "instance_alias": instance.alias,
                     },
+                    **(
+                        {"sugarcubes_publish_outputs": False}
+                        if instance.instance_id in unpublished
+                        else {}
+                    ),
                     **(
                         {"sugarcubes_save_outputs": False}
                         if instance.instance_id in unsaved

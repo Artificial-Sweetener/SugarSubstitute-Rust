@@ -77,6 +77,9 @@ def serialize_sugarscript_result(
         payload["workflow_metadata"] = (
             {
                 "extra": native_workflow_extra(result.plan),
+                "unpublished_output_instance_ids": list(
+                    result.plan.script_state.unpublished_output_instance_ids
+                ),
                 "unsaved_output_instance_ids": list(
                     result.plan.script_state.unsaved_output_instance_ids
                 ),

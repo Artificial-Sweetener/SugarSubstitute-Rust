@@ -21,7 +21,7 @@ import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { requireCubeIdentity } from '../node/ComfyCubeNodeFactory.js';
-import { buildCubeOutputExecutionId } from './CubeOutputExecutionIdentity.js';
+import { buildCubeOutputExecutionId, publishesCubeOutputs } from './CubeOutputExecutionIdentity.js';
 /** Own runtime-only projection of native output boundaries into prompt sinks. */
 export class CubeOutputPromptAdapter {
     #getCubes;
@@ -38,6 +38,8 @@ export class CubeOutputPromptAdapter {
         const additions = new Map();
         for (const cube of this.#getCubes()) {
             if (comfyNodeId(cube) == null || skipsComfyNodeExecution(cube))
+                continue;
+            if (!publishesCubeOutputs(establishedComfyNodeProperties(cube)))
                 continue;
             const identity = readExecutionIdentity(cube);
             for (let slot = 0; slot < comfySubgraphOutputs(nativeNodeSubgraph(cube)).length; slot += 1) {

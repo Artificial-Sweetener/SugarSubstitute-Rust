@@ -108,6 +108,10 @@ def project_workflow_script(analysis: CubeGraphAnalysis) -> SubstituteScript:
                     isinstance(properties, Mapping)
                     and properties.get(_SAVE_OUTPUTS_KEY) is False
                 ),
+                publish_outputs=not (
+                    isinstance(properties, Mapping)
+                    and properties.get("sugarcubes_publish_outputs") is False
+                ),
             )
         )
     alias_of = {instance.instance_id: instance.instance_alias for instance in ordered}

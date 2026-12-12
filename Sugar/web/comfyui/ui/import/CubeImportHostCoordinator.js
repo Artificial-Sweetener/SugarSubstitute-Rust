@@ -26,7 +26,7 @@ import { NativeWorkflowMaterializer } from '../workflow/NativeWorkflowMaterializ
 import { LegacyWorkflowAuthoringApi } from '../workflow/LegacyWorkflowAuthoringApi.js';
 import { LegacyWorkflowImportService } from '../workflow/LegacyWorkflowImportService.js';
 import { recordExactIntegers } from '../workflow/ExactIntegerRelations.js';
-import { carryScriptComposition, markUnsavedOutputs, } from '../workflow/ImportedScriptState.js';
+import { carryScriptComposition, applyScriptOutputChoices, } from '../workflow/ImportedScriptState.js';
 /** Own native workflow import entrypoints and their file adapters. */
 export class CubeImportHostCoordinator {
     #ui;
@@ -111,9 +111,9 @@ export class CubeImportHostCoordinator {
             recordExact: (fields) => recordExactIntegers(graph, fields),
             adoptNodeLinks: (instanceIds, links) => this.#relations().adoptNodeLinks(instanceIds, links),
             adoptRelations: (instanceIds, script) => this.#relations().adoptScriptRelations(instanceIds, script),
-            carry: (workflow, unsavedOutputs) => {
+            carry: (workflow, unsavedOutputs, unpublishedOutputs) => {
                 carryScriptComposition(graph, workflow);
-                markUnsavedOutputs(graph, unsavedOutputs);
+                applyScriptOutputChoices(graph, unsavedOutputs, unpublishedOutputs);
             },
         }).materialize(response, source, origin);
     }

@@ -43,13 +43,12 @@ export class SugarScriptAuthoringApi {
         const authoring = readSugarScriptAuthoringResponse(result.data);
         if (authoring.plan && (!isRecord(metadata) || !isRecord(metadata.extra)))
             throw new TypeError('SugarScript plan has no workflow metadata.');
-        const unsaved = isRecord(metadata) ? metadata.unsaved_output_instance_ids : null;
+        const ids = (value) => Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
         return {
             ...authoring,
             workflowMetadata: isRecord(metadata) ? { extra: metadata.extra } : null,
-            unsavedOutputs: Array.isArray(unsaved)
-                ? unsaved.filter((id) => typeof id === 'string')
-                : [],
+            unsavedOutputs: ids(isRecord(metadata) ? metadata.unsaved_output_instance_ids : null),
+            unpublishedOutputs: ids(isRecord(metadata) ? metadata.unpublished_output_instance_ids : null),
             exactIntegers: readExactIntegerFields('exact_integers' in result.data ? result.data.exact_integers : undefined),
         };
     }

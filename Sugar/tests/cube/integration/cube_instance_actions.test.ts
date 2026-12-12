@@ -56,7 +56,11 @@ test('toggles bypass independently of internal node modes and restores muted sta
 test('persists output saving independently of bypass and shared Cube definition', () => {
   const f = fixture();
   f.actions.toggleOutputPersistence('source');
+  f.actions.toggleOutputPublication('source');
+  expect(f.source.properties.sugarcubes_publish_outputs).toBe(false);
   expect(f.source.properties.sugarcubes_save_outputs).toBe(false);
+  f.actions.toggleOutputPublication('source');
+  expect(f.source.properties.sugarcubes_publish_outputs).toBe(true);
   expect(f.source.mode).toBe(0);
   f.actions.toggleOutputPersistence('source');
   expect(f.source.properties.sugarcubes_save_outputs).toBe(true);

@@ -92,7 +92,12 @@ class CubeOutputInstrumenter:
         identities: list[CubeOutputIdentity] = []
         for instance_id in topology.topological_order:
             instance = topology.instances[instance_id]
-            if instance.execution_mode in INACTIVE_MODES:
+            properties = instance.payload.get("properties")
+            if instance.execution_mode in INACTIVE_MODES or (
+                isinstance(properties, Mapping)
+                and properties.get("sugarcubes_publish_outputs") is False
+            ):
+                # Removing only the sink lets Comfy demand decodes still used by graph links.
                 continue
             embedded = definitions[instance.definition_id]
             output_names = _document_output_names(

@@ -51,7 +51,7 @@ export class SugarScriptImportService {
         const result = this.#materializer.materializeSugarScript(response.plan, source, origin);
         const workflow = response.workflowMetadata;
         if (workflow) {
-            this.#state.carry(workflow, response.unsavedOutputs);
+            this.#state.carry(workflow, response.unsavedOutputs, response.unpublishedOutputs);
             this.#state.adoptNodeLinks(result.instanceIds, readImportedNodeLinks(workflow) ?? []);
             this.#state.adoptRelations(result.instanceIds, readImportedScriptRelations(workflow));
         }

@@ -237,6 +237,7 @@ def test_state_no_value_expresses_is_carried_through() -> None:
     source = _script(
         _CUBES,
         '# cube_output_persistence {"alias":"Right","saved":false}',
+        '# cube_output_publication {"alias":"Left","published":false}',
         f"set *.*.seed = {_WHOLE_SEED}",
         '# global_override_value {"key":"sampler_name","mode":"global","value":"euler"}',
         '# global_override_selection {"key":"steps","selected":true}',

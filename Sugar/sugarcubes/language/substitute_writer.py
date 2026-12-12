@@ -101,6 +101,7 @@ class ScriptCube:
     nodes: tuple[ScriptNode, ...] = ()
     bypassed: bool = False
     save_outputs: bool = True
+    publish_outputs: bool = True
 
 
 @dataclass(frozen=True)
@@ -158,6 +159,12 @@ def write_substitute_script(script: SubstituteScript) -> str:
             + _compact({"alias": cube.alias, "saved": False})
             for cube in script.cubes
             if not cube.save_outputs
+        ],
+        [
+            "# cube_output_publication "
+            + _compact({"alias": cube.alias, "published": False})
+            for cube in script.cubes
+            if not cube.publish_outputs
         ],
         [
             f"set *.*.{encode_segment(override.label)} = {encode_literal(override.value)}"

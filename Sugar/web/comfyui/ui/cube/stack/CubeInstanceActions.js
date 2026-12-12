@@ -84,15 +84,24 @@ export class CubeInstanceActions {
     }
     /** Persist the workflow-local output policy consumed by the execution sink owner. */
     toggleOutputPersistence(instanceId) {
+        this.#toggleOutput(instanceId, 'sugarcubes_save_outputs');
+    }
+    /** Change optional history publication without changing persistence or graph connections. */
+    toggleOutputPublication(instanceId) {
+        this.#toggleOutput(instanceId, 'sugarcubes_publish_outputs');
+    }
+    /** Keep each instance flag and its prior absence within one undo step. */
+    #toggleOutput(instanceId, key) {
         const node = this.require(instanceId);
-        const prior = establishedComfyNodeProperties(node).sugarcubes_save_outputs;
+        const properties = establishedComfyNodeProperties(node);
+        const prior = properties[key];
         this.#change(node, () => {
-            establishedComfyNodeProperties(node).sugarcubes_save_outputs = prior === false;
+            properties[key] = prior === false;
         }, () => {
             if (prior === undefined)
-                delete establishedComfyNodeProperties(node).sugarcubes_save_outputs;
+                Reflect.deleteProperty(properties, key);
             else
-                establishedComfyNodeProperties(node).sugarcubes_save_outputs = prior;
+                properties[key] = prior;
         });
     }
     /** Clone native instance values with independent identity and add it at the end of the stack. */

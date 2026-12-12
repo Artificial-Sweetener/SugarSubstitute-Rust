@@ -35,6 +35,7 @@ test('matches Substitute action order, includes eligible capture, and adds order
   f.open();
   expect(labels()).toEqual([
     "Don't save outputs",
+    "Don't publish outputs",
     'Rename',
     'Duplicate',
     'Capture Cube',
@@ -49,11 +50,13 @@ test('matches Substitute action order, includes eligible capture, and adds order
   );
   f.node.mode = 4;
   f.node.properties.sugarcubes_save_outputs = false;
+  f.node.properties.sugarcubes_publish_outputs = false;
   f.setCapture(false);
   f.appearance.update('fluent', true);
   f.open();
   expect(labels()).toEqual([
     'Save outputs',
+    'Publish outputs',
     'Rename',
     'Duplicate',
     'Remove bypass',
@@ -67,28 +70,34 @@ test('matches Substitute action order, includes eligible capture, and adds order
   );
 });
 
-test.each(['Duplicate', 'Bypass', "Don't save outputs", 'Remove', 'Capture Cube'])(
-  'dispatches %s to its authoritative owner without opening the cart',
-  async (label) => {
-    const f = fixture();
-    f.open();
-    select(label);
-    await settle();
-    const call =
-      label === 'Duplicate'
-        ? f.actions.duplicate
-        : label === 'Bypass'
-          ? f.actions.toggleBypass
-          : label === "Don't save outputs"
-            ? f.actions.toggleOutputPersistence
+test.each([
+  'Duplicate',
+  'Bypass',
+  "Don't save outputs",
+  "Don't publish outputs",
+  'Remove',
+  'Capture Cube',
+])('dispatches %s to its authoritative owner without opening the cart', async (label) => {
+  const f = fixture();
+  f.open();
+  select(label);
+  await settle();
+  const call =
+    label === 'Duplicate'
+      ? f.actions.duplicate
+      : label === 'Bypass'
+        ? f.actions.toggleBypass
+        : label === "Don't save outputs"
+          ? f.actions.toggleOutputPersistence
+          : label === "Don't publish outputs"
+            ? f.actions.toggleOutputPublication
             : label === 'Remove'
               ? f.actions.remove
               : f.capture;
-    expect(call).toHaveBeenCalledWith('instance');
-    expect(f.cart).not.toHaveBeenCalled();
-    expect(document.querySelector('[data-sc-cube-stack-menu]')).toBeNull();
-  },
-);
+  expect(call).toHaveBeenCalledWith('instance');
+  expect(f.cart).not.toHaveBeenCalled();
+  expect(document.querySelector('[data-sc-cube-stack-menu]')).toBeNull();
+});
 
 test('renames through SugarCubes input and rejects a workflow replacement while awaiting input', async () => {
   const f = fixture();
@@ -197,6 +206,7 @@ function fixture() {
     duplicate: jest.fn(() => node),
     remove: jest.fn<(id: string) => void>(),
     toggleBypass: jest.fn<(id: string) => void>(),
+    toggleOutputPublication: jest.fn<(id: string) => void>(),
     toggleOutputPersistence: jest.fn<(id: string) => void>(),
   };
   const chain = {

@@ -17,7 +17,7 @@
 import { expect, test } from '@jest/globals';
 import {
   carryScriptComposition,
-  markUnsavedOutputs,
+  applyScriptOutputChoices,
   readImportedScriptRelations,
 } from '../../../frontend/comfyui/ui/workflow/ImportedScriptState.js';
 
@@ -109,7 +109,9 @@ test('Cubes a script says are not saved are marked so on the workflow', () => {
   const second = {
     properties: { sugarcubes_cube: { instance_id: 'second' } } as Record<string, unknown>,
   };
-  markUnsavedOutputs({ _nodes: [first, second] }, ['second']);
+  applyScriptOutputChoices({ _nodes: [first, second] }, ['second'], ['first']);
+  expect(first.properties.sugarcubes_publish_outputs).toBe(false);
+  expect(second.properties.sugarcubes_publish_outputs).toBeUndefined();
   expect(first.properties.sugarcubes_save_outputs).toBeUndefined();
   expect(second.properties.sugarcubes_save_outputs).toBe(false);
 });
@@ -133,9 +135,9 @@ test('script output flags consult public nodes only when the native collection i
         return [{ properties }];
       },
     };
-    markUnsavedOutputs(graph, []);
+    applyScriptOutputChoices(graph, [], []);
     expect(reads).toBe(0);
-    markUnsavedOutputs(graph, ['second']);
+    applyScriptOutputChoices(graph, ['second'], []);
     expect(reads).toBe(usesPublic ? 1 : 0);
     expect(properties.sugarcubes_save_outputs).toBe(!usesPublic);
   }

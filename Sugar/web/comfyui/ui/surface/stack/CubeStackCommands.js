@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose rail intent from the existing cart, canonical reorder and transient menu owners. */
+import { publishesCubeOutputs } from '../../cube/execution/CubeOutputExecutionIdentity.js';
 import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
 import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -83,6 +84,12 @@ export function createCubeStackCommands(options) {
                             ? 'Save outputs'
                             : "Don't save outputs",
                         select: () => run(() => current().toggleOutputPersistence(id)),
+                    },
+                    {
+                        label: publishesCubeOutputs(establishedComfyNodeProperties(node))
+                            ? "Don't publish outputs"
+                            : 'Publish outputs',
+                        select: () => run(() => current().toggleOutputPublication(id)),
                     },
                     {
                         label: 'Rename',

@@ -33,6 +33,7 @@ _JSON_EXTENSIONS = (
     "seed_control",
     "global_override_seed_control",
     "cube_output_persistence",
+    "cube_output_publication",
     "lora_sha256",
 )
 _SHA256_PATTERN = re.compile(r"^sha256\s+([A-Fa-f0-9]{64})\s*$")

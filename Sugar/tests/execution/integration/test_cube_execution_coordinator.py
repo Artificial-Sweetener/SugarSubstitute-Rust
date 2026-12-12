@@ -519,3 +519,31 @@ def test_the_backend_matches_proximity_only_for_a_client_that_sends_no_links() -
 
     coordinator.prepare(CubeExecutionRequest(workflow=workflow))
     assert matcher.calls == 1
+
+
+def test_publication_omits_only_the_intermediate_sink_with_unchanged_downstream_inputs() -> (
+    None
+):
+    """Leave the graph dependency on the first image intact for demand-driven execution."""
+    workflow = cube_workflow(
+        {
+            "first": image_passthrough_document("First"),
+            "last": image_passthrough_document("Last"),
+        },
+        links=[[1, 1, 0, 2, 0, "IMAGE"]],
+    )
+    coordinator = CubeExecutionCoordinator()
+    baseline = coordinator.prepare(CubeExecutionRequest(workflow=workflow))
+    nodes = cast(list[dict[str, object]], workflow["nodes"])
+    cast(dict[str, object], nodes[0]["properties"])[
+        "sugarcubes_publish_outputs"
+    ] = False
+    suppressed = coordinator.prepare(CubeExecutionRequest(workflow=workflow))
+    expected = dict(baseline.prompt)
+    del expected["__sugarcubes_cube_output__:1:0"]
+    assert suppressed.prompt == expected
+    assert suppressed.prompt["last:image"]["inputs"] == {"image": ["first:image", 0]}
+    assert [source.instance_id for source in suppressed.report.output_identities] == [
+        "last"
+    ]
+    assert suppressed.report.topology_edges == baseline.report.topology_edges

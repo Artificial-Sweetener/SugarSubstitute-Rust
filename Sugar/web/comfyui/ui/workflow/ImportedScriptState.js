@@ -70,17 +70,21 @@ export function readImportedScriptRelations(workflow) {
         ownValues,
     };
 }
-/** Mark the named Cube instances of a workflow as not saving their outputs. */
-export function markUnsavedOutputs(root, instanceIds) {
-    if (!instanceIds.length)
+/** Apply independent disk and publication choices to the compiled instance identities. */
+export function applyScriptOutputChoices(root, unsaved, unpublished) {
+    if (!unsaved.length && !unpublished.length)
         return;
-    const wanted = new Set(instanceIds);
+    const muted = new Set(unsaved), suppressed = new Set(unpublished);
     const held = preferredGraphNodes(root);
     for (const node of Array.isArray(held) ? held : []) {
         const properties = isRecord(node) && isRecord(node.properties) ? node.properties : null;
         const cube = properties && isRecord(properties.sugarcubes_cube) ? properties.sugarcubes_cube : null;
-        if (properties && typeof cube?.instance_id === 'string' && wanted.has(cube.instance_id))
+        if (!properties || typeof cube?.instance_id !== 'string')
+            continue;
+        if (muted.has(cube.instance_id))
             properties.sugarcubes_save_outputs = false;
+        if (suppressed.has(cube.instance_id))
+            properties.sugarcubes_publish_outputs = false;
     }
 }
 /**

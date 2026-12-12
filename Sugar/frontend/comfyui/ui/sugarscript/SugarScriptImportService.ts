@@ -55,7 +55,11 @@ export interface SugarScriptWorkflowState {
   /** Give the script's Cubes its overrides, own values and fixed seeds. */
   adoptRelations(instanceIds: readonly string[], script: ImportedScriptRelations): void;
   /** Keep on the workflow what only the script's writer reads. */
-  carry(workflow: Record<string, unknown>, unsavedOutputs: readonly string[]): void;
+  carry(
+    workflow: Record<string, unknown>,
+    unsavedOutputs: readonly string[],
+    unpublishedOutputs: readonly string[],
+  ): void;
 }
 
 /** Keep compilation optional and make the resulting native graph self-contained. */
@@ -85,7 +89,7 @@ export class SugarScriptImportService {
     const result = this.#materializer.materializeSugarScript(response.plan, source, origin);
     const workflow = response.workflowMetadata;
     if (workflow) {
-      this.#state.carry(workflow, response.unsavedOutputs);
+      this.#state.carry(workflow, response.unsavedOutputs, response.unpublishedOutputs);
       this.#state.adoptNodeLinks(result.instanceIds, readImportedNodeLinks(workflow) ?? []);
       this.#state.adoptRelations(result.instanceIds, readImportedScriptRelations(workflow));
     }

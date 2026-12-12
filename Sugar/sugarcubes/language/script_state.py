@@ -112,6 +112,7 @@ def compile_script_state(
     fixed_fields: list[CompiledFieldEndpoint] = []
     fixed_overrides: list[str] = []
     unsaved: list[str] = []
+    unpublished: list[str] = []
     for comment in document.comments:
         payload = comment.extension_payload
         if not isinstance(payload, Mapping):
@@ -138,10 +139,17 @@ def compile_script_state(
             endpoint = _seed_field(comment, instances)
             if endpoint is not None:
                 fixed_fields.append(endpoint)
-        elif name == "cube_output_persistence" and payload.get("saved") is False:
+        elif name in ("cube_output_persistence", "cube_output_publication"):
             alias = payload.get("alias")
             if isinstance(alias, str) and alias.casefold() in instances:
-                unsaved.append(instances[alias.casefold()].instance_id)
+                identity = instances[alias.casefold()].instance_id
+                if name == "cube_output_persistence" and payload.get("saved") is False:
+                    unsaved.append(identity)
+                if (
+                    name == "cube_output_publication"
+                    and payload.get("published") is False
+                ):
+                    unpublished.append(identity)
     return CompiledScriptState(
         tuple(overrides),
         tuple(partial),
@@ -150,6 +158,7 @@ def compile_script_state(
         tuple(fixed_fields),
         tuple(fixed_overrides),
         tuple(unsaved),
+        tuple(unpublished),
         tuple(authored),
     )
 

@@ -18,7 +18,7 @@ import { serializedExecutionPaths } from '../../graph/WorkflowExecutionPaths.js'
 import { isRecord } from '../../types/common.js';
 import { outputSourceId } from '../domain/ExecutionIdentity.js';
 import { resolveCubeModelTitle } from '../../cube/CubeModelTitlePresentation.js';
-import { buildCubeOutputExecutionId } from '../../cube/execution/CubeOutputExecutionIdentity.js';
+import { buildCubeOutputExecutionId, publishesCubeOutputs, } from '../../cube/execution/CubeOutputExecutionIdentity.js';
 import { readWorkflowSourceSavingPreferences } from '../../output_saving/ComfyWorkflowSavingPreferences.js';
 import { outputPortLabel, resolveSourceSavingPreference, workflowSourceLabel, } from '../../output_saving/domain/SourceSavingPreferences.js';
 /** Inventory serialized topology once at a load/submission boundary, never during media or pointer events. */
@@ -51,7 +51,7 @@ export function decodeComfyWorkflowSources(workflow) {
             : resolveSourceSavingPreference(preferences.get(path), properties?.sugarcubes_save_outputs, properties?.sugarcubes_output_label);
         const label = workflowSourceLabel(preference, node.title, nested?.name, node.type);
         append(path, label, breadcrumb);
-        if (nested && cube && Array.isArray(nested.outputs)) {
+        if (nested && cube && publishesCubeOutputs(properties) && Array.isArray(nested.outputs)) {
             const outputs = nested.outputs;
             const metadata = record(properties.sugarcubes_cube) ? properties.sugarcubes_cube : null;
             outputs.forEach((output, slot) => {

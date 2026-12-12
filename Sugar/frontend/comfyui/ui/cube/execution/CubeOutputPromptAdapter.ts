@@ -28,7 +28,7 @@ import type { UnknownRecord } from '../../types/common.js';
 import type { CubeNode } from '../node/ComfyCubeNodeFactory.js';
 import { requireCubeIdentity } from '../node/ComfyCubeNodeFactory.js';
 import type { NativeSubgraphBoundaryResolver } from '../graph/NativeSubgraphBoundaryResolver.js';
-import { buildCubeOutputExecutionId } from './CubeOutputExecutionIdentity.js';
+import { buildCubeOutputExecutionId, publishesCubeOutputs } from './CubeOutputExecutionIdentity.js';
 
 export interface CubeOutputPromptAdapterOptions {
   getCubes(): readonly CubeNode[];
@@ -59,6 +59,7 @@ export class CubeOutputPromptAdapter {
     const additions = new Map<string, UnknownRecord>();
     for (const cube of this.#getCubes()) {
       if (comfyNodeId(cube) == null || skipsComfyNodeExecution(cube)) continue;
+      if (!publishesCubeOutputs(establishedComfyNodeProperties(cube))) continue;
       const identity = readExecutionIdentity(cube);
       for (let slot = 0; slot < comfySubgraphOutputs(nativeNodeSubgraph(cube)).length; slot += 1) {
         const source = this.#boundaryResolver.resolveOutput(cube, slot);

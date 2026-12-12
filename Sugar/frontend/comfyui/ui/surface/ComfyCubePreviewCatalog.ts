@@ -20,10 +20,14 @@ import { isComfyFileViewPath } from '../core/ComfyFileView.js';
 
 import { comfyLinkTargetId, comfyLinkOriginSlot } from '../graph/ComfyLinkEndpoints.js';
 import { liveExecutionPaths } from '../graph/WorkflowExecutionPaths.js';
+import { comfyNodeProperties } from '../graph/ComfyNodeProperties.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
-import { buildCubeOutputExecutionId } from '../cube/execution/CubeOutputExecutionIdentity.js';
+import {
+  buildCubeOutputExecutionId,
+  publishesCubeOutputs,
+} from '../cube/execution/CubeOutputExecutionIdentity.js';
 import { buildLinkIndex } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyGraph, ComfyNode } from '../types/graph.js';
@@ -67,6 +71,7 @@ export class ComfyCubePreviewCatalog implements CubePreviewCatalog {
 
   /** Collect media belonging to the Cube's output boundaries. */
   snapshot(cube: CubeNode): CubePreviewSnapshot {
+    if (!publishesCubeOutputs(comfyNodeProperties(cube))) return { outputs: [] };
     const locatedNodes = locateInternalNodes(cube);
     const locatorByNode = new Map(locatedNodes.map(({ node, locator }) => [node, locator]));
     const outputs: CubeOutputPreview[] = comfySubgraphOutputs(nativeNodeSubgraph(cube)).map(

@@ -77,6 +77,9 @@ describe('ComfyCubePreviewCatalog', () => {
         },
       ],
     });
+
+    cube.properties.sugarcubes_publish_outputs = false;
+    expect(catalog.snapshot(cube)).toEqual({ outputs: [] });
   });
 
   test('does not route transient internal upload previews into the Cube output rail', () => {
