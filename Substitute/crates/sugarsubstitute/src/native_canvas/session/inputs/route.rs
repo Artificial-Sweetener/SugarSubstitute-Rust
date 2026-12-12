@@ -188,6 +188,8 @@ impl Session {
             self.fence_document_work()?;
             return Ok(true);
         }
+        let now = self.navigation_time();
+        reconcile::settle_tools(&mut self.document, now)?;
         let Some(intent) = self.supersede_pending_source()? else {
             return Ok(true);
         };
@@ -202,7 +204,7 @@ impl Session {
                 None => self.empty_output(intent)?,
             },
         };
-        self.show_document(incoming, intent)?;
+        self.activate_parked(Some(incoming), intent, retention::Activation::Route)?;
         if let Pending::Input { target, .. } = pending {
             self.document.tools.set_target(target);
         }
@@ -210,36 +212,12 @@ impl Session {
         Ok(false)
     }
 
-    /// Make `incoming` the current document as selection `intent`, keeping the screen's
-    /// display custody and stowing the outgoing document.
-    fn show_document(
-        &mut self,
-        incoming: Box<document::DocumentState>,
-        intent: u64,
-    ) -> Result<(), Box<dyn Error>> {
-        let now = self.navigation_time();
-        let extent = self.document.tools.navigation().viewport().surface();
-        let mut outgoing = std::mem::replace(&mut self.document, incoming);
-        self.document.adopt_display(&mut outgoing);
-        let settled = reconcile::settle_tools(&mut outgoing, now);
-        self.stow_document(outgoing);
-        settled?;
-        let document = &mut *self.document;
-        document.rebind(intent);
-        document.tools.set_refresh_rate(self.display_refresh)?;
-        document.tools.resize(extent, document.scene.as_ref().map(|scene| &scene.document), now)?;
-        document.tools.advance(now)?;
-        if self.pacing.period() != self.document.tools.navigation().frame_period() {
-            self.pacing.set_frame_period(self.document.tools.navigation().frame_period(), now)?;
-        }
-        self.expose_pending = true;
-        self.title = self.labels.viewing(self.document.tools.navigation().viewport().zoom());
-        Ok(())
-    }
-
     /// Keep a document leaving the screen: input documents return to their surfaces and an
     /// output waits in the dedicated slot, displacing an earlier one into retention.
-    pub(super) fn stow_document(&mut self, document: Box<document::DocumentState>) {
+    pub(in crate::native_canvas::session) fn stow_document(
+        &mut self,
+        document: Box<document::DocumentState>,
+    ) {
         if document.input.is_some() {
             self.inputs.stow(document);
         } else if let Some(previous) = self.inputs.parked_output.replace(document) {

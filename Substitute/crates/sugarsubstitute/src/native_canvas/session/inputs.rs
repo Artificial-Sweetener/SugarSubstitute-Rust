@@ -102,8 +102,6 @@ pub(super) struct Retiring {
     scenes: Vec<Scene>,
     sources: Vec<reconcile::Replaced>,
     products: Vec<build::Product>,
-    surfaces: Vec<Arc<CpuSurface>>,
-    gpu_surfaces: Vec<GpuSurface>,
 }
 
 impl Retiring {
@@ -112,8 +110,6 @@ impl Retiring {
             && self.scenes.is_empty()
             && self.sources.is_empty()
             && self.products.is_empty()
-            && self.surfaces.is_empty()
-            && self.gpu_surfaces.is_empty()
     }
 }
 
@@ -315,10 +311,8 @@ impl Session {
         if self.document.input == Some(identity) {
             return Some(&self.document);
         }
-        match self.inputs.by_identity(identity)?.document.as_deref() {
-            Some(document) => Some(document),
-            None => self.retained_input(identity),
-        }
+        self.inputs.by_identity(identity)?;
+        self.parked_documents().map(|(_, doc)| doc).find(|doc| doc.input == Some(identity))
     }
 
     /// Mutable access to the input document with `identity`, wherever the session holds it, and

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove queue-time capture of a provisioned mask layer beside a file-based image. */
+import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
+import { InputRasterTransforms } from '../../../frontend/comfyui/ui/input_canvas/application/InputRasterTransformCache.js';
 import { jest } from '@jest/globals';
 import { CanvasSourceCapture } from '../../../frontend/comfyui/ui/input_canvas/application/CanvasSourceCapture.js';
 import { InputSourcePreparation } from '../../../frontend/comfyui/ui/input_canvas/application/InputSourcePreparation.js';
@@ -97,7 +99,7 @@ function fixture(documents: (id: string) => CanvasDocument | null = () => inputD
     new ComfyMaskInputPreparation(
       { load: unused },
       { stage },
-      new MaskInputPreparation({
+      new MaskInputPreparation(new InputRasterTransforms(new MemoryBudgetRegistry()), {
         prepare: async (source, settings) => editMaskInput(source, settings),
       }),
       () => new Map(),

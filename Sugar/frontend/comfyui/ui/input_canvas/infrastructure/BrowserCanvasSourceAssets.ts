@@ -19,14 +19,22 @@ import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import type { CanvasPixelRaster } from '../../core/embedded/CanvasRuntime.js';
 import { isRecord } from '../../types/common.js';
 import { encodeSourcePng } from '../../core/embedded/CanvasPngEncoding.js';
-import { InputRasterTransformCache } from '../application/InputRasterTransformCache.js';
+import {
+  InputRasterTransformCache,
+  type InputRasterTransforms,
+} from '../application/InputRasterTransformCache.js';
 
 /** Own one upload policy shared by source controls, migration and queue-time canvas capture. */
 export class BrowserCanvasSourceAssets {
   readonly #verified = new Set<string>();
-  readonly #staged = new InputRasterTransformCache<string>();
+  readonly #staged: InputRasterTransformCache<string>;
   /** Inject same-origin transport without giving application code browser networking APIs. */
-  constructor(private readonly fetch: (input: string, init: RequestInit) => Promise<Response>) {}
+  constructor(
+    pool: InputRasterTransforms,
+    private readonly fetch: (input: string, init: RequestInit) => Promise<Response>,
+  ) {
+    this.#staged = new InputRasterTransformCache(pool);
+  }
 
   /** Reuse an immutable upload when source pixels survive capture or generation boundaries unchanged. */
   stage(pixels: CanvasPixelRaster): Promise<string> {
@@ -35,7 +43,7 @@ export class BrowserCanvasSourceAssets {
       '',
       async () =>
         await this.#upload(await encodeSourcePng(pixels), `source-${crypto.randomUUID()}.png`),
-      (file) => file.length * 2,
+      (file) => [file],
     );
   }
 

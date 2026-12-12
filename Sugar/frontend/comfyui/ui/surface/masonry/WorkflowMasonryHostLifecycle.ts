@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
+import { type MasonryRetention } from './RetainedMasonryViews.js';
 import { nullableComfyApplicationGraph } from '../../core/ComfyApplicationGraph.js';
 import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import { bindComfySubgraphOpener } from '../ComfySubgraphNavigation.js';
@@ -57,6 +58,7 @@ import type {
 } from '../../workflow/domain/WorkflowView.js';
 
 export interface WorkflowMasonryHostLifecycleOptions {
+  retention?: MasonryRetention;
   presentation: WorkflowViewSource & WorkflowScrollSource;
   stack: Omit<
     CubeStackHostOptions,
@@ -111,6 +113,7 @@ export class WorkflowMasonryHostLifecycle {
       reportError: options.reportError,
     });
     this.#controller = new WorkflowMasonryController({
+      ...(options.retention ? { retention: options.retention } : {}),
       document: options.document,
       getContainer: options.getContainer,
       bindScroll: () => options.presentation.bindScroll(),
@@ -240,7 +243,7 @@ export class WorkflowMasonryHostLifecycle {
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
-    this.#controller.leaveImmediately();
+    this.#controller.dispose();
     this.#toolbar.dispose();
     this.#properties.dispose();
     this.#search.dispose();
@@ -301,7 +304,7 @@ export class WorkflowMasonryHostLifecycle {
       nested ? 'Masonry is available in the top-level workflow' : undefined,
     );
     if (!this.#properties.update(this.#controller.presenting)) {
-      this.#controller.leaveImmediately();
+      this.#controller.dispose();
       return;
     }
     if (active) this.#observeGraphs();

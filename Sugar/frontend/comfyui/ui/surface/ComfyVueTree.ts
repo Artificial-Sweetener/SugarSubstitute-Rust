@@ -213,3 +213,25 @@ function enqueueVueChildren(vnode: ComfyMountedVNode, pending: unknown[]): void 
   const suspense = isRecord(vnode.suspense) ? vnode.suspense : null;
   if (suspense) pending.push(suspense.activeBranch, suspense.pendingBranch);
 }
+
+/** Suspend only the effects of a detached card, never the surrounding graph or app. */
+export function pauseCardEffects(root: unknown): () => void {
+  const scopes = new Map<object, () => void>();
+  for (const vnode of mountedVueNodes(root)) {
+    const scope = mountedVueComponent(vnode, null)?.scope;
+    if (
+      !isRecord(scope) ||
+      scopes.has(scope) ||
+      typeof scope.pause !== 'function' ||
+      typeof scope.resume !== 'function'
+    )
+      continue;
+    const resume = scope.resume;
+    scope.pause();
+    scopes.set(scope, () => resume.call(scope));
+  }
+  return () => {
+    for (const resume of scopes.values()) resume();
+    scopes.clear();
+  };
+}

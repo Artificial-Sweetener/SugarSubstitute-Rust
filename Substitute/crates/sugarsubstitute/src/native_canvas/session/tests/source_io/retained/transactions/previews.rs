@@ -261,3 +261,34 @@ fn close_observes_unpublished_and_accepted_preview_custody_without_a_final()
     let _directory = accepted.finish()?;
     Ok(())
 }
+
+#[test]
+fn pressure_counts_a_covered_final_once_and_rebuilds_it_after_withdrawal()
+-> Result<(), Box<dyn Error>> {
+    let mut fixture = Fixture::start(true)?;
+    let red = fixture.colored_frame([255, 0, 0])?;
+    fixture.session.did_present_cpu(red)?;
+    let identity = fixture.session.document.shown_key();
+    let token = fixture.preview([0, 0, 255])?;
+    let target = fixture.offered_preview(token)?;
+    fixture.session.did_present_cpu(target)?;
+    let bytes = fixture.session.retained_bytes();
+    assert!(bytes > 0);
+    assert_eq!(fixture.session.parked_documents().count(), 1);
+    let parked = fixture.session.preview.covered_mut().ok_or("Final absent")?;
+    parked.navigation_front.clone_from(&parked.fallback_front);
+    assert_eq!(fixture.session.retained_bytes(), bytes);
+    fixture.session.shed_parked(0, true);
+    assert_eq!(fixture.session.retained_bytes(), bytes);
+    fixture.session.set_retained_limit(0);
+    assert_eq!(fixture.session.retained_bytes(), 0);
+    fixture.session.set_retained_limit(0);
+    assert_eq!(fixture.session.retained_bytes(), 0);
+    fixture.withdraw_preview_and_wait()?;
+    assert_eq!(fixture.session.document.shown_key(), identity);
+    let (frame, _, _) = fixture.pending_frame()?;
+    fixture.session.did_present_cpu(frame)?;
+    assert!(fixture.session.selected_cpu_frame().is_some());
+    let _directory = fixture.finish()?;
+    Ok(())
+}

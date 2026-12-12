@@ -63,7 +63,15 @@ fn cancelled_candidate_restores_exact_pixels_camera_and_source_without_reusing_i
     fixture.session.did_present_cpu(red)?;
     let pixels = fixture.session.frame().ok_or("Red projection absent")?.pixels.as_ptr();
     let camera = fixture.session.document.tools.navigation().viewport();
+    let before = fixture.session.document.retained_bytes();
     let token = fixture.stage_document()?;
+    // Preparation drains the active detail job before transferring the final.
+    let charge = fixture.session.rollback_document().ok_or("Missing predecessor")?.retained_bytes();
+    assert!(charge >= before && before > 0);
+    assert_eq!(fixture.session.parked_documents().count(), 1);
+    assert_eq!(fixture.session.retained_bytes(), charge);
+    fixture.session.set_retained_limit(0);
+    assert_eq!(fixture.session.retained_bytes(), charge, "Rollback stays pinned");
     let blue = fixture.colored_frame([0, 0, 255])?;
     let candidate_intent = fixture.session.selection;
     assert!(fixture.session.promote_document(token, blue).is_err());

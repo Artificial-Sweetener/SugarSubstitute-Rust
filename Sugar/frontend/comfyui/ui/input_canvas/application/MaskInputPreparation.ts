@@ -18,7 +18,10 @@ import type { CanvasPixelRaster } from '../../../../../integrations/contracts/Ca
 import type { MaskEditSettings } from '../domain/MaskEditSettings.js';
 import { cropInputRaster, type EditedMaskInput } from '../domain/MaskInputEditing.js';
 import type { MaskEditingPort } from './MaskEditingPort.js';
-import { InputRasterTransformCache } from './InputRasterTransformCache.js';
+import {
+  InputRasterTransformCache,
+  type InputRasterTransforms,
+} from './InputRasterTransformCache.js';
 import { readMaskEditSettings } from '../domain/MaskEditSettings.js';
 
 /** Carry the coordinated source image and its immutable return geometry together. */
@@ -29,9 +32,14 @@ export interface PreparedMaskPair {
 
 /** Keep image and mask geometry coordinated without involving a particular canvas adapter. */
 export class MaskInputPreparation {
-  readonly #cache = new InputRasterTransformCache<PreparedMaskPair>();
+  readonly #cache: InputRasterTransformCache<PreparedMaskPair>;
   /** Share the processing owner already used by mounted mask previews. */
-  constructor(private readonly editing: MaskEditingPort) {}
+  constructor(
+    pool: InputRasterTransforms,
+    private readonly editing: MaskEditingPort,
+  ) {
+    this.#cache = new InputRasterTransformCache(pool);
+  }
 
   /** Freeze coverage before cropping the associated image in the same source frame. */
   async prepare(
@@ -54,7 +62,7 @@ export class MaskInputPreparation {
         const edited = await this.editing.prepare(mask, accepted, 'submission');
         return Object.freeze({ image: cropInputRaster(image, edited.bounds), mask: edited });
       },
-      (value) => (value.image.data.length + value.mask.mask.data.length) * 2,
+      (value) => [value.image.data, value.mask.mask.data],
     );
   }
 }

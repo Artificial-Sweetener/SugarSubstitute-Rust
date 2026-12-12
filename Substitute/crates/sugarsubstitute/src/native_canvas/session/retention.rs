@@ -18,6 +18,9 @@
 
 use super::*;
 use std::collections::VecDeque;
+mod activation;
+mod custody;
+pub(super) use activation::Activation;
 
 /// Opaque host identity of one retainable output selection.
 ///
@@ -47,12 +50,16 @@ pub(super) struct Retiring {
     documents: Vec<Box<document::DocumentState>>,
     surfaces: Vec<Arc<CpuSurface>>,
     gpu_surfaces: Vec<GpuSurface>,
+    buffers: Vec<ProjectionBuffer>,
 }
 
 impl Retiring {
     /// Whether nothing awaits disposal.
     fn is_empty(&self) -> bool {
-        self.documents.is_empty() && self.surfaces.is_empty() && self.gpu_surfaces.is_empty()
+        self.documents.is_empty()
+            && self.surfaces.is_empty()
+            && self.gpu_surfaces.is_empty()
+            && self.buffers.is_empty()
     }
 }
 
@@ -72,12 +79,8 @@ pub(super) struct RetainedDocuments {
 }
 
 impl RetainedDocuments {
-    /// Borrow retained document geometry for camera admission before withdrawing its custody.
-    pub(super) fn document(&self, key: &RetentionKey) -> Option<&document::DocumentState> {
-        self.entries.iter().find(|entry| entry.key == *key).map(|entry| &*entry.document)
-    }
-
     /// Whether a document for `key` is parked.
+    #[cfg(test)]
     pub(super) fn contains(&self, key: &RetentionKey) -> bool {
         self.entries.iter().any(|entry| entry.key == *key)
     }
@@ -252,28 +255,6 @@ impl document::DocumentState {
         }) && self.fallback_presented.as_ref().is_some_and(current)
     }
 
-    /// The part of [`Self::retained_bytes`] held in video memory.
-    pub(super) fn retained_gpu_bytes(&self) -> u64 {
-        [&self.gpu_front, &self.fallback_gpu_front, &self.navigation_gpu_front]
-            .into_iter()
-            .flatten()
-            .map(|surface| surface.extent().pixels().saturating_mul(4))
-            .fold(0, u64::saturating_add)
-    }
-
-    /// Backing bytes charged to the retained-document ledger.
-    pub(super) fn retained_bytes(&self) -> u64 {
-        let cpu = [&self.front, &self.fallback_front, &self.navigation_front]
-            .into_iter()
-            .flatten()
-            .map(|surface| surface.extent().pixels());
-        let gpu = [&self.gpu_front, &self.fallback_gpu_front, &self.navigation_gpu_front]
-            .into_iter()
-            .flatten()
-            .map(|surface| surface.extent().pixels());
-        cpu.chain(gpu).fold(0, |total: u64, pixels| total.saturating_add(pixels.saturating_mul(4)))
-    }
-
     /// Release the full-quality detail backing, keeping the whole-document fallback and the
     /// source it is re-rendered from. Returns whether a detail backing was released.
     fn demote(&mut self, retiring: &mut Retiring) -> bool {
@@ -362,13 +343,7 @@ impl Session {
         }
         let current = self.document.retention.as_ref() == Some(key)
             && self.document.scene.as_ref().is_some_and(|scene| scene.source.is_some());
-        let parked = self.input_shown()
-            && self
-                .inputs
-                .parked_output
-                .as_ref()
-                .is_some_and(|document| document.retention.as_ref() == Some(key));
-        if !current && !parked && !self.preview_covers(key) && !self.retained.contains(key) {
+        if !current && self.parked_source(key).is_none() {
             return Ok(false);
         }
         let Some(intent) = self.supersede_pending_source()? else {
@@ -390,7 +365,7 @@ impl Session {
     pub(crate) fn set_retained_limit(&mut self, limit: u64) {
         self.retained.limit = Some(limit);
         self.retained.shed(self.retained.allowance(self.config.retained_document_bytes));
-        self.shed_input_backings(limit);
+        self.shed_parked(limit, false);
     }
 
     /// The parked CPU detail backing for `key`, observed without retaining it.
@@ -404,12 +379,6 @@ impl Session {
             .iter()
             .find(|entry| entry.key == *key)
             .and_then(|entry| entry.document.front.as_ref().map(Arc::downgrade))
-    }
-
-    /// Backing bytes parked documents currently hold, as charged to the memory budget:
-    /// retained outputs, parked input documents and the output parked behind an input.
-    pub(crate) fn retained_bytes(&self) -> u64 {
-        self.retained.bytes().saturating_add(self.inputs.bytes())
     }
 
     /// Retire every retained document, as when the outputs' backend changes. A pending
@@ -580,30 +549,17 @@ impl Session {
             self.park_retained_output(&key, intent)?;
             return Ok(false);
         }
-        let now = self.navigation_time();
-        let extent = self.document.tools.navigation().viewport().surface();
-        if self.document.retention.as_ref() != Some(&key) {
-            let Some(incoming) = self.retained.take(&key) else {
+        let incoming = if self.document.retention.as_ref() == Some(&key) {
+            None
+        } else {
+            let Some(document) = self.retained.take(&key) else {
                 self.fail(WorkError::invalid("The retained canvas document is unavailable"));
                 return Ok(false);
             };
-            let mut outgoing = std::mem::replace(&mut self.document, incoming);
-            self.document.adopt_display(&mut outgoing);
-            self.park(outgoing);
-        }
-        let document = &mut *self.document;
-        document.rebind(intent);
-        document.tools.set_refresh_rate(self.display_refresh)?;
-        let scene = document.scene.as_ref().map(|scene| &scene.document);
-        document.tools.resize(extent, scene, now)?;
-        document.tools.advance(now)?;
-        selection_camera::return_to_selection_camera(&mut document.tools, scene, frame, now)?;
+            Some(document)
+        };
+        self.activate_parked(incoming, intent, Activation::Selection(frame))?;
         self.selection_framed(intent);
-        if self.pacing.period() != self.document.tools.navigation().frame_period() {
-            self.pacing.set_frame_period(self.document.tools.navigation().frame_period(), now)?;
-        }
-        self.expose_pending = true;
-        self.title = self.labels.viewing(self.document.tools.navigation().viewport().zoom());
         Ok(false)
     }
 

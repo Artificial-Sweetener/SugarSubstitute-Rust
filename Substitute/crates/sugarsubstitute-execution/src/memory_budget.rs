@@ -18,12 +18,9 @@ use sugarsubstitute_contracts::execution::Moment;
 
 const MIB: u64 = 1024 * 1024;
 const GIB: u64 = 1024 * MIB;
-/// Default share of physical memory the whole application may occupy.
-pub const DEFAULT_SHARE_PERCENT: u8 = 25;
-/// Smallest and largest user-selectable shares of physical memory.
-pub const SHARE_PERCENT_RANGE: std::ops::RangeInclusive<u8> = 10..=75;
-/// Smallest user-selectable fixed ceiling.
-pub const MINIMUM_FIXED_BYTES: u64 = GIB;
+pub use sugarsubstitute_contracts::memory::{
+    DEFAULT_SHARE_PERCENT, MINIMUM_FIXED_BYTES, SHARE_PERCENT_RANGE,
+};
 /// Retained work kept outside Critical pressure: the visible document and its predecessor.
 pub const FLOOR_BYTES: u64 = 256 * MIB;
 /// Largest share of the cache allowance granted to the embedded frontend's own caches.
@@ -264,3 +261,21 @@ fn percent_of(bytes: u64, percent: u8) -> u64 {
 #[cfg(test)]
 #[path = "memory_budget_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+mod published_policy {
+    use super::*;
+    use sugarsubstitute_contracts::memory::DEFAULT_FIXED_BYTES;
+
+    /// The first decision and the settings row agree before a page connects.
+    #[test]
+    fn initial_and_clamped_limits_on_small_and_large_machines() {
+        for ram in [4 * GIB, 64 * GIB] {
+            let max = MemoryPreference::largest_ceiling(ram);
+            assert_eq!(MemoryPreference::default().ceiling(ram), ram / 4);
+            assert_eq!(MemoryPreference::Fixed(DEFAULT_FIXED_BYTES).ceiling(ram), max.min(8 * GIB));
+            assert_eq!(MemoryPreference::Fixed(u64::MAX).ceiling(ram), max);
+            assert_eq!(MemoryPreference::Fixed(max).ceiling(ram), max);
+        }
+    }
+}

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove immutable raster transformation reuse, invalidation, bounded retention and failure recovery. */
+import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
+import { InputRasterTransforms } from '../../../frontend/comfyui/ui/input_canvas/application/InputRasterTransformCache.js';
 import { jest } from '@jest/globals';
 import { InputRasterTransformCache } from '../../../frontend/comfyui/ui/input_canvas/application/InputRasterTransformCache.js';
 import { encodeCanvasRaster } from '../../../integrations/shared/CanvasRasterEncoding.js';
@@ -24,36 +26,43 @@ function raster(value = 64) {
 }
 
 test('shares pending and completed pixels across captures and keys every parameter and raster dimension', async () => {
-  const cache = new InputRasterTransformCache<object>(),
+  const cache = new InputRasterTransformCache<object>(
+      new InputRasterTransforms(new MemoryBudgetRegistry()),
+    ),
     value = {},
     load = jest.fn(async () => value);
-  const first = cache.read([raster()], 'red:crop1', load, () => 0);
-  expect(cache.read([raster()], 'red:crop1', load, () => 0)).toBe(first);
+  const first = cache.read([raster()], 'red:crop1', load, () => []);
+  expect(cache.read([raster()], 'red:crop1', load, () => [])).toBe(first);
   expect(await first).toBe(value);
-  expect(await cache.read([raster()], 'red:crop1', load, () => 0)).toBe(value);
+  expect(await cache.read([raster()], 'red:crop1', load, () => [])).toBe(value);
   expect(load).toHaveBeenCalledTimes(1);
-  await cache.read([raster(65)], 'red:crop1', load, () => 0);
-  await cache.read([raster()], 'alpha:crop1', load, () => 0);
-  await cache.read([{ ...raster(), width: 1, height: 4 }], 'red:crop1', load, () => 0);
+  await cache.read([raster(65)], 'red:crop1', load, () => []);
+  await cache.read([raster()], 'alpha:crop1', load, () => []);
+  await cache.read([{ ...raster(), width: 1, height: 4 }], 'red:crop1', load, () => []);
   expect(load).toHaveBeenCalledTimes(4);
 });
 
 test('evicts by bytes and recency while allowing oversized work without retaining it', async () => {
-  const cache = new InputRasterTransformCache<number>(40),
+  const cache = new InputRasterTransformCache<number>(
+      new InputRasterTransforms(new MemoryBudgetRegistry(296)),
+    ),
     load = jest.fn(async () => 1);
-  await cache.read([raster(1)], '', load, () => 0);
-  await cache.read([raster(2)], '', load, () => 0);
-  await cache.read([raster(1)], '', load, () => 0);
-  await cache.read([raster(3)], '', load, () => 0);
-  await cache.read([raster(2)], '', load, () => 0);
+  await cache.read([raster(1)], '', load, () => []);
+  await cache.read([raster(2)], '', load, () => []);
+  await cache.read([raster(1)], '', load, () => []);
+  await cache.read([raster(3)], '', load, () => []);
+  await cache.read([raster(2)], '', load, () => []);
   expect(load).toHaveBeenCalledTimes(4);
-  await cache.read([raster(4)], '', load, () => 41);
-  await cache.read([raster(4)], '', load, () => 41);
+  await cache.read([raster(4)], '', load, () => ['x'.repeat(161)]);
+  await cache.read([raster(4)], '', load, () => ['x'.repeat(161)]);
   expect(load).toHaveBeenCalledTimes(6);
 });
 
 test('rejects excess pending work, does not retain failures, and fences results after clearing', async () => {
-  const cache = new InputRasterTransformCache<number>(64, 1);
+  const cache = new InputRasterTransformCache<number>(
+    new InputRasterTransforms(new MemoryBudgetRegistry(192)),
+    1,
+  );
   let finish: (value: number) => void = () => {};
   const first = cache.read(
     [raster()],
@@ -62,14 +71,14 @@ test('rejects excess pending work, does not retain failures, and fences results 
       new Promise((resolve) => {
         finish = resolve;
       }),
-    () => 0,
+    () => [],
   );
   await expect(
     cache.read(
       [raster(65)],
       '',
       async () => 2,
-      () => 0,
+      () => [],
     ),
   ).rejects.toThrow('Too many');
   cache.clear();
@@ -78,7 +87,43 @@ test('rejects excess pending work, does not retain failures, and fences results 
   const fail = jest.fn(async () => {
     throw new Error('decode failed');
   });
-  await expect(cache.read([raster()], '', fail, () => 0)).rejects.toThrow('decode failed');
-  await expect(cache.read([raster()], '', fail, () => 0)).rejects.toThrow('decode failed');
+  await expect(cache.read([raster()], '', fail, () => [])).rejects.toThrow('decode failed');
+  await expect(cache.read([raster()], '', fail, () => [])).rejects.toThrow('decode failed');
   expect(fail).toHaveBeenCalledTimes(2);
+});
+
+test('counts shared input and result payloads once and releases completed work before pending pins', async () => {
+  const memory = new MemoryBudgetRegistry();
+  const pool = new InputRasterTransforms(memory);
+  const upload = new InputRasterTransformCache<string>(pool);
+  const mask = new InputRasterTransformCache<string>(pool);
+  const source = raster();
+  const data = raster(4).data;
+  await upload.read(
+    [source],
+    '',
+    async () => data,
+    (value) => [value],
+  );
+  await mask.read(
+    [source],
+    '',
+    async () => data,
+    (value) => [value],
+  );
+  expect(memory.usage().usedBytes).toBe((source.data.length + data.length) * 2 + 256);
+  upload.clear();
+  expect(memory.usage().usedBytes).toBe((source.data.length + data.length) * 2 + 128);
+  const pending = upload.read(
+    [source],
+    '',
+    async () => data,
+    (value) => [value],
+  );
+  memory.setAllowance(0);
+  expect(memory.usage().usedBytes).toBe(source.data.length * 2 + 128);
+  await pending;
+  expect(memory.usage().usedBytes).toBe(0);
+  pool.dispose();
+  expect(memory.usage().consumers).toEqual([]);
 });

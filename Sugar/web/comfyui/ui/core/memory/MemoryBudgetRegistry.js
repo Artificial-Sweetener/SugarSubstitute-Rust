@@ -21,13 +21,8 @@ const MEMORY_TIERS = [1, 2, 3];
  * Enforce one byte allowance across every registered cache.
  *
  * Eviction always takes the lowest tier first and, within a tier, the least recently used entry
- * across all caches. `setAllowance` applies a one-time reduction for the pressure level, and the
- * level's steady ceiling then holds for later growth:
- *
- * - normal: retain up to the allowance.
- * - elevated: evict to 85% of the allowance and stay there.
- * - high: evict to half of current use (never above the allowance), then hold half the allowance.
- * - critical: keep only pinned entries.
+ * across all caches. Each host supplies a final byte allowance including any pressure reduction.
+ * The standalone browser starts with DEFAULT_MEMORY_ALLOWANCE_BYTES.
  *
  * A host adapter drives {@link setAllowance} and reports {@link usage}; listeners registered with
  * {@link subscribe} learn of usage changes without polling.
@@ -36,7 +31,6 @@ export class MemoryBudgetRegistry {
     #consumers = new Map();
     #listeners = new Set();
     #allowance;
-    #level = 'normal';
     #clock = 0;
     #enforcing = false;
     #notifyQueued = false;
@@ -62,17 +56,15 @@ export class MemoryBudgetRegistry {
             this.#queueNotification();
         };
     }
-    /** Apply a host allowance and pressure level, evicting immediately to the level's target. */
-    setAllowance(allowanceBytes, level) {
+    /** Enforce the effective host grant immediately and on every subsequent growth. */
+    setAllowance(allowanceBytes) {
         this.#allowance = requireBytes(allowanceBytes);
-        this.#level = level;
-        const target = level === 'high' ? Math.min(this.#used() * 0.5, this.#allowance) : this.#ceiling();
-        this.#evictTo(target);
+        this.#evictTo(this.#allowance);
         this.#queueNotification();
     }
     /** Enforce the current ceiling after a consumer retained new bytes. */
     reconcile() {
-        this.#evictTo(this.#ceiling());
+        this.#evictTo(this.#allowance);
         this.#queueNotification();
     }
     /** Report retained bytes by consumer. */
@@ -92,19 +84,6 @@ export class MemoryBudgetRegistry {
         return () => {
             this.#listeners.delete(listener);
         };
-    }
-    /** Resolve the steady ceiling the current level holds after its one-time reduction. */
-    #ceiling() {
-        switch (this.#level) {
-            case 'normal':
-                return this.#allowance;
-            case 'elevated':
-                return this.#allowance * 0.85;
-            case 'high':
-                return this.#allowance * 0.5;
-            case 'critical':
-                return 0;
-        }
     }
     /** Evict lowest tier first, least recently used across consumers, until within `target`. */
     #evictTo(target) {

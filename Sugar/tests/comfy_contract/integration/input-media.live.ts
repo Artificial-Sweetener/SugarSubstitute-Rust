@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise native annotated input paths and the codecs behind image and mask editing. */
+import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
+import { InputRasterTransforms } from '../../../frontend/comfyui/ui/input_canvas/application/InputRasterTransformCache.js';
 import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { test, expect } from '../support/LiveComfy.js';
 import type { APIRequestContext } from '@playwright/test';
@@ -276,7 +278,10 @@ test('staged image bytes remain immutable when a project mask is overwritten', a
       }: typeof import('../../../frontend/comfyui/ui/projects/infrastructure/ComfyProjects.js') =
         await import(maskModule);
       const send = (path: string, init?: RequestInit) => api.fetchApi(path, init);
-      const assets = new BrowserCanvasSourceAssets(send);
+      const assets = new BrowserCanvasSourceAssets(
+        new InputRasterTransforms(new MemoryBudgetRegistry()),
+        send,
+      );
       const masks = new ComfyProjectMaskInputs(send);
       const filename = 'compat + ' + crypto.randomUUID() + '.png';
       const file = (bytes: number[]) =>

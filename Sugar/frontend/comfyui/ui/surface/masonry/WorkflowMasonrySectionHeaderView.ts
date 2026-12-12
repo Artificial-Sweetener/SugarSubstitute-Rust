@@ -32,7 +32,7 @@ import {
 
 export interface WorkflowMasonrySectionHeaderViewOptions {
   document: Document;
-  cardState: CubeFaceCardStateService;
+  cardState: Pick<CubeFaceCardStateService, 'list' | 'setEnabled' | 'setRevealed'>;
   openCube(node: CubeNode): void;
 }
 

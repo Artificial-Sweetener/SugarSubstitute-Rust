@@ -40,6 +40,8 @@ export interface HostGraphConfigurationOwners {
 
 /** Release and rebind graph owners for each graph Comfy configures or presents. */
 export class HostGraphConfigurationSequence {
+  #adopting: { graph: unknown; done: Promise<void> } | null = null;
+
   constructor(private readonly owners: HostGraphConfigurationOwners) {}
 
   /** Release the previous graph's owners before Comfy configures the next one. */
@@ -74,8 +76,18 @@ export class HostGraphConfigurationSequence {
    * as configuration would, and does nothing when it is already bound to that graph.
    */
   async adoptPresented(app: Pick<SugarCubesHostApp, 'graph'> | null): Promise<void> {
-    if (!app || !this.owners.boundElsewhere(app.graph)) return;
+    if (!app) return;
+    const graph = app.graph;
+    const pending = this.#adopting;
+    if (pending && pending.graph === graph) return pending.done;
+    if (!this.owners.boundElsewhere(graph)) return;
     this.begin();
-    await this.finish([], app);
+    const adoption = { graph, done: this.finish([], app) };
+    this.#adopting = adoption;
+    try {
+      await adoption.done;
+    } finally {
+      if (this.#adopting === adoption) this.#adopting = null;
+    }
   }
 }

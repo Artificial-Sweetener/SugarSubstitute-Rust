@@ -96,6 +96,11 @@ export class NativeNodeCardHost {
         for (const mount of this.#mounts)
             mount.refresh();
     }
+    /** Suspend the native controls while their workflow is detached. */
+    setParked(parked) {
+        for (const mount of this.#mounts)
+            mount.setParked?.(parked);
+    }
     /** Unmount this view's cards and remove the cells it created, keeping caller-owned cells. */
     dispose() {
         for (const control of this.#activation.values())

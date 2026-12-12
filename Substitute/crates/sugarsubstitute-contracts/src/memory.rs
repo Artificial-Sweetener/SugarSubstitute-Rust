@@ -11,6 +11,9 @@ use crate::panel::{PanelError, PanelSession};
 use std::{error::Error, fmt};
 
 mod wire;
+pub use wire::{
+    DEFAULT_FIXED_BYTES, DEFAULT_SHARE_PERCENT, MINIMUM_FIXED_BYTES, SHARE_PERCENT_RANGE,
+};
 
 /// Maximum encoded memory message admitted before JSON decoding, in UTF-8 bytes.
 pub const MAX_MEMORY_MESSAGE_BYTES: usize = 4096;

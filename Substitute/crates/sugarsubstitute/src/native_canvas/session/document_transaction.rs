@@ -265,19 +265,11 @@ impl Session {
             && self.retirement.is_none()
     }
 
-    /// The input document `identity` while presentation custody holds it away from its surface:
-    /// as the document a preparation retains for rollback, or behind a shown preview.
-    pub(super) fn retained_input(
-        &self,
-        identity: inputs::InputDocumentId,
-    ) -> Option<&document::DocumentState> {
-        let preparation =
-            self.document_transaction.as_ref().map(|transaction| &transaction.previous);
-        preparation
-            .into_iter()
-            .chain(self.preview.parked.as_ref())
-            .map(|retained| &*retained.document)
-            .find(|document| document.input == Some(identity))
+    pub(super) fn rollback_document(&self) -> Option<&document::DocumentState> {
+        self.document_transaction.as_ref().map(|transaction| &*transaction.previous.document)
+    }
+    pub(super) fn covered_final(&self) -> Option<&document::DocumentState> {
+        self.preview.parked.as_ref().map(|held| &*held.document)
     }
 
     /// Transfer any retained predecessor with the closing document to the existing worker.
@@ -286,7 +278,7 @@ impl Session {
     }
 }
 
-/// Mutable [`Session::retained_input`] over the fields that hold it, so a caller can borrow the
+/// Mutable access to predecessor inputs over the fields that hold it, so a caller can borrow the
 /// session's other fields, such as the input documents' records, alongside it.
 pub(super) fn retained_input_mut<'a>(
     transaction: Option<&'a mut Transaction>,

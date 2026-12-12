@@ -157,8 +157,7 @@ fn captured_selection_handoff(
         assert!(
             fixture
                 .session
-                .retained
-                .document(&key("a"))
+                .parked_source(&key("a"))
                 .is_some_and(|document| document.tools.captured())
         );
     }

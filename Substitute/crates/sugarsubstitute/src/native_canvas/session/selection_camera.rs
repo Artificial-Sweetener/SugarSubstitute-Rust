@@ -20,11 +20,7 @@ impl Session {
         let document = if self.document.retention.as_ref() == Some(key) {
             Some(&*self.document)
         } else {
-            self.inputs
-                .parked_output
-                .as_deref()
-                .filter(|document| document.retention.as_ref() == Some(key))
-                .or_else(|| self.retained.document(key))
+            self.parked_source(key)
         }
         .ok_or("The retained source for the selected camera is unavailable")?;
         let mut navigation = *document.tools.navigation();

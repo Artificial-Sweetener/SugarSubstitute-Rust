@@ -35,6 +35,7 @@ struct Sent {
     level: PressureLevel,
     page_bytes: u64,
     ceiling_bytes: u64,
+    total_bytes: u64,
     preference: MemoryPreference,
 }
 
@@ -117,6 +118,7 @@ impl PageLink {
             level: decision.level,
             page_bytes: decision.page_bytes,
             ceiling_bytes: decision.ceiling_bytes,
+            total_bytes,
             preference,
         };
         if self.sent != Some(sent) {
@@ -129,7 +131,9 @@ impl PageLink {
                 total_bytes,
                 preference: match preference {
                     MemoryPreference::Share(percent) => MemoryPreferenceChoice::Share { percent },
-                    MemoryPreference::Fixed(bytes) => MemoryPreferenceChoice::Fixed { bytes },
+                    MemoryPreference::Fixed(_) => {
+                        MemoryPreferenceChoice::Fixed { bytes: decision.ceiling_bytes }
+                    }
                 },
             };
             let claim = lease.claim(MemoryCommand::STORAGE_BYTES)?;

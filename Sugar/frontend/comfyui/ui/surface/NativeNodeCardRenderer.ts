@@ -21,11 +21,14 @@ import type { ComfyNode } from '../types/graph.js';
 export const NATIVE_NODE_CARD_DISPOSE_EVENT = 'sugarcubes-native-node-card-dispose';
 
 export interface NativeNodeCardMount {
+  setParked?(parked: boolean): void;
   refresh(): void;
   unmount(): void;
 }
 
 export interface NativeNodeCardMountOptions {
+  /** A retained workflow owns this mount across graph renderer disposal. */
+  workflowOwned?: boolean;
   allowCollapse?: boolean;
   allowRename?: boolean;
   headerAccessory?: HTMLElement;

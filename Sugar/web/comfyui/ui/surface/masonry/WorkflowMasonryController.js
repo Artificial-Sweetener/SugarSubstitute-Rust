@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the reversible workflow presentation state machine and renderer fallback. */
+import { RetainedMasonryViews } from './RetainedMasonryViews.js';
 import { comfyNodeType } from '../../graph/ComfyNodeType.js';
 import { NativeRendererAcquisition } from '../NativeRendererAcquisition.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
@@ -34,6 +35,7 @@ export class WorkflowMasonryController {
     #settled;
     #acquisition;
     #reveal = null;
+    #views;
     #view = null;
     #container = null;
     /** The masonry surface left in place while one workflow's view is replaced by the next. */
@@ -53,6 +55,7 @@ export class WorkflowMasonryController {
     /** Bind host capabilities without importing host globals or owning graph mutations. */
     constructor(options) {
         this.#options = options;
+        this.#views = options.retention ? new RetainedMasonryViews(options.retention) : null;
         this.#graphVisibility = new WorkflowMasonryGraphVisibility(options.getContainer);
         this.#acquisition = new NativeRendererAcquisition(options.document);
         this.#settled = new SurfacePresentationBoundary(options.document);
@@ -96,7 +99,7 @@ export class WorkflowMasonryController {
         // leave, but the area never drops to the bare graph container between the two workflows.
         if (reason === 'configure' && suspended && this.#container && this.#retainGraphSuppression())
             this.#coverSwitch(this.#container);
-        this.#releaseView(this.#retainGraphSuppression());
+        this.#releaseView(this.#retainGraphSuppression(), reason === 'configure' && suspended);
         if (this.#retainGraphSuppression())
             this.#graphVisibility.setHidden(true);
         this.#options.onStateChange();
@@ -167,33 +170,46 @@ export class WorkflowMasonryController {
                 this.#renderer = renderer;
                 this.#topology = topologySignature(sections);
                 this.#nodes = cardNodes(sections);
-                this.#view = new WorkflowMasonryView({
-                    document: this.#options.document,
-                    sections,
-                    cardState: this.#options.getCardState(),
-                    getSources: () => workflowMasonryGraphCards(container, this.#view?.sections ?? sections),
-                    openCube: (cube) => this.#options.openCube(cube),
-                    onCardsChanged: () => {
-                        if (this.#view && this.#desired)
-                            this.#options.onSurfaceReady?.(this.#view, animate);
-                    },
-                });
+                const returning = this.#views?.take(this.#topology, this.#nodes);
+                this.#view =
+                    returning ??
+                        new WorkflowMasonryView({
+                            document: this.#options.document,
+                            sections,
+                            cardState: {
+                                list: (target) => this.#options.getCardState().list(target),
+                                setEnabled: (target, id, enabled) => this.#options.getCardState().setEnabled(target, id, enabled),
+                                setRevealed: (target, id, revealed) => this.#options.getCardState().setRevealed(target, id, revealed),
+                            },
+                            getSources: () => workflowMasonryGraphCards(container, this.#view?.sections ?? sections),
+                            openCube: (cube) => this.#options.openCube(cube),
+                            onCardsChanged: () => {
+                                if (this.#view && this.#desired)
+                                    this.#options.onSurfaceReady?.(this.#view, animate);
+                            },
+                        });
                 this.#container = container;
                 this.#scroll = new MasonryScrollKeeper(this.#view.element, this.#options.bindScroll(), this.#options.reportError);
                 this.#reveal ??= new WorkflowMasonryGraphReveal();
                 this.#reveal.reconcile(container, sections);
                 markWorkflowSwitch('masonry-show');
-                const sources = this.#view.prepareSources();
+                const sources = returning ? null : this.#view.prepareSources();
                 container.append(this.#view.backdrop, this.#view.element, this.#view.tail);
                 this.#uncoverSwitch();
                 markMasonryMounted(container);
                 // Appearance owners mark the surface while it is empty; marked after the cards arrive,
                 // every card is restyled again.
-                prepareNativePresentation(this.#view.element);
+                if (!returning)
+                    prepareNativePresentation(this.#view.element);
                 this.#options.onSurfaceMounting?.(this.#view, animate);
                 // The cards are still inside the layers; `inert` would restyle them all before they leave.
                 this.#graphVisibility.holdInput();
-                this.#mounting = this.#view.mountCards(renderer, sources);
+                if (sources)
+                    this.#mounting = this.#view.mountCards(renderer, sources);
+                else {
+                    this.#view.resume();
+                    this.#mounting = Promise.resolve();
+                }
             }
             await this.#mounting;
             markWorkflowSwitch('masonry-cards-mounted');
@@ -208,11 +224,15 @@ export class WorkflowMasonryController {
             if (this.#view) {
                 this.#options.onSurfaceReady?.(this.#view, animate);
                 await this.#animate(true, animate);
-                if (generation === this.#generation)
+                if (generation === this.#generation) {
                     this.#scroll?.settle();
+                    this.#view?.restoreFocus();
+                }
             }
             if (generation === this.#generation && this.#desired) {
                 this.#graphVisibility.setHidden(true);
+                if (this.#view)
+                    this.#views?.mounted(this.#view, this.#topology, this.#nodes);
                 markWorkflowSwitch('masonry-ready');
             }
         }
@@ -239,9 +259,16 @@ export class WorkflowMasonryController {
         this.#releaseView();
         this.#options.onStateChange();
     }
+    /** Retire the active projection and every detached sibling with the host. */
+    dispose() {
+        this.leaveImmediately();
+        this.#views?.dispose();
+    }
     /** Explain the unsupported renderer once, only when it interrupts active masonry. */
     rendererChanged() {
         const unsupported = !this.#options.isNodes2();
+        if (unsupported)
+            this.#views?.clear();
         if (unsupported && (this.#desired || this.#view)) {
             this.leaveImmediately();
             try {
@@ -281,8 +308,10 @@ export class WorkflowMasonryController {
         try {
             this.#mounting = this.#view.refresh(sections, this.#renderer);
             await this.#mounting;
-            if (generation === this.#generation && this.#desired && this.#view)
+            if (generation === this.#generation && this.#desired && this.#view) {
                 this.#options.onSurfaceReady?.(this.#view, false);
+                this.#views?.mounted(this.#view, this.#topology, this.#nodes);
+            }
         }
         catch (error) {
             if (generation !== this.#generation)
@@ -337,7 +366,7 @@ export class WorkflowMasonryController {
         this.#switchCover = null;
     }
     /** Remove presentation resources while preserving canonical graph and edit state. */
-    #releaseView(retainGraphSuppression = false) {
+    #releaseView(retainGraphSuppression = false, retain = false) {
         this.#acquisition.cancel();
         if (!retainGraphSuppression) {
             this.#uncoverSwitch();
@@ -352,18 +381,21 @@ export class WorkflowMasonryController {
         finally {
             this.#reveal?.dispose();
             this.#reveal = null;
-            this.#disposePresentation();
+            this.#disposePresentation(retain);
             this.#container = null;
         }
     }
     /** Return borrowed controls before recapturing settled native noodle endpoints. */
-    #disposePresentation() {
+    #disposePresentation(retain = false) {
         this.#scroll?.dispose();
         this.#scroll = null;
         // Rail reservation is part of the animation's coordinate space until card travel completes.
         if (this.#view)
             this.#options.onSurfaceLeaving?.();
-        this.#view?.dispose();
+        if (this.#view && !this.#views?.release(this.#view, retain))
+            this.#view.dispose();
+        this.#nodes = [];
+        this.#topology = '';
         this.#view = null;
         this.#mounting = null;
         this.#renderer = null;

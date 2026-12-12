@@ -96,3 +96,26 @@ test('adopts a retained root graph Comfy presents again, and leaves the bound on
   await sequence.adoptPresented({ graph: retained } as never);
   expect(calls).toEqual([]);
 });
+
+test('overlapping presentations of a retained workflow await the same input binding', async () => {
+  const { owners, calls } = recordingOwners({ value: {} });
+  let settle = () => {};
+  const done = new Promise<void>((resolve) => {
+    settle = resolve;
+  });
+  owners.canvasInputs.afterConfigureGraph = () => done;
+  const sequence = new HostGraphConfigurationSequence(owners);
+  const app = { graph: {} } as never;
+  const first = sequence.adoptPresented(app);
+  let ready = false;
+  const second = sequence.adoptPresented(app).then(() => {
+    ready = true;
+  });
+  await Promise.resolve();
+  expect(ready).toBe(false);
+  expect(calls.filter((call) => call === 'masonry.before')).toHaveLength(1);
+  settle();
+  await Promise.all([first, second]);
+  expect(ready).toBe(true);
+  expect(calls.filter((call) => call === 'masonry.after')).toHaveLength(1);
+});

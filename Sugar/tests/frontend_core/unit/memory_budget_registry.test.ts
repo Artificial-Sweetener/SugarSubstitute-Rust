@@ -92,35 +92,21 @@ test('never evicts pinned entries, even when they alone exceed the allowance', (
   put(visible.store, 'hidden', 1, 1);
   expect(visible.released).toEqual(['hidden']);
   expect(visible.store.has('shown')).toBe(true);
-  registry.setAllowance(4 * MIB, 'critical');
+  registry.setAllowance(0);
   expect(visible.store.has('shown')).toBe(true);
   visible.pinned.delete('shown');
   registry.reconcile();
   expect(visible.store.size).toBe(0);
 });
 
-test('applies each pressure level target and holds its steady ceiling', () => {
-  const registry = new MemoryBudgetRegistry(100 * MIB);
+test('uses each host byte grant exactly once on reductions and recovery', () => {
+  const registry = new MemoryBudgetRegistry(100);
   const images = cache(registry, 'images');
-  for (let index = 0; index < 10; index++) put(images.store, `image-${String(index)}`, 2, 10);
-  expect(registry.usage().usedBytes).toBe(100 * MIB);
-
-  registry.setAllowance(100 * MIB, 'elevated');
-  expect(registry.usage().usedBytes).toBe(80 * MIB);
-  put(images.store, 'grow', 2, 10);
-  expect(registry.usage().usedBytes).toBeLessThanOrEqual(85 * MIB);
-
-  registry.setAllowance(200 * MIB, 'high');
-  expect(registry.usage().usedBytes).toBe(40 * MIB);
-  for (let index = 0; index < 10; index++) put(images.store, `again-${String(index)}`, 2, 10);
-  expect(registry.usage().usedBytes).toBe(100 * MIB);
-
-  registry.setAllowance(200 * MIB, 'normal');
-  for (let index = 0; index < 20; index++) put(images.store, `normal-${String(index)}`, 2, 10);
-  expect(registry.usage().usedBytes).toBe(200 * MIB);
-
-  registry.setAllowance(200 * MIB, 'critical');
-  expect(registry.usage().usedBytes).toBe(0);
+  for (const grant of [100, 85, 50, 0, 50, 100]) {
+    registry.setAllowance(grant);
+    for (let i = 0; i < 100; i++) images.store.set(String(i), String(i), { tier: 2, bytes: 1 });
+    expect(registry.usage().usedBytes).toBe(grant);
+  }
 });
 
 test('publishes one coalesced usage report per change burst', async () => {
@@ -153,5 +139,5 @@ test('applies local entry and byte bounds independently of the allowance', () =>
   store.set('d', 'd', { tier: 3, bytes: 2 * MIB });
   expect(released).toEqual(['a', 'b']);
   expect(store.bytes()).toBe(3 * MIB);
-  expect(() => registry.setAllowance(-1, 'normal')).toThrow(RangeError);
+  expect(() => registry.setAllowance(-1)).toThrow(RangeError);
 });

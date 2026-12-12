@@ -18,19 +18,20 @@ import { comfyInputImageUpload } from '../../core/ComfyInputImageUpload.js';
 import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import { isRecord } from '../../types/common.js';
 import { encodeSourcePng } from '../../core/embedded/CanvasPngEncoding.js';
-import { InputRasterTransformCache } from '../application/InputRasterTransformCache.js';
+import { InputRasterTransformCache, } from '../application/InputRasterTransformCache.js';
 /** Own one upload policy shared by source controls, migration and queue-time canvas capture. */
 export class BrowserCanvasSourceAssets {
     fetch;
     #verified = new Set();
-    #staged = new InputRasterTransformCache();
+    #staged;
     /** Inject same-origin transport without giving application code browser networking APIs. */
-    constructor(fetch) {
+    constructor(pool, fetch) {
         this.fetch = fetch;
+        this.#staged = new InputRasterTransformCache(pool);
     }
     /** Reuse an immutable upload when source pixels survive capture or generation boundaries unchanged. */
     stage(pixels) {
-        return this.#staged.read([pixels], '', async () => await this.#upload(await encodeSourcePng(pixels), `source-${crypto.randomUUID()}.png`), (file) => file.length * 2);
+        return this.#staged.read([pixels], '', async () => await this.#upload(await encodeSourcePng(pixels), `source-${crypto.randomUUID()}.png`), (file) => [file]);
     }
     /** Upload the user's selected file without decoding or changing its original channel data. */
     async file(file) {

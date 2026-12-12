@@ -85,6 +85,11 @@ export class ComfyWorkflowWorkspace {
     });
     this.masonry = new WorkflowMasonryHostLifecycle({
       ...masonry,
+      retention: {
+        memory: options.memory,
+        sessions: options.execution.sessions,
+        graph: () => masonry.app?.graph,
+      },
       presentation: this.#presentation,
       getContainer: () => this.canvas.content,
     });

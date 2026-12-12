@@ -15,34 +15,112 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reuse immutable raster work across captures while bounding retained source and result memory. */
 import type { CanvasPixelRaster } from '../../../../../integrations/contracts/CanvasProtocol.generated.js';
-import { MAX_CANVAS_RASTER_BYTES } from '../../core/embedded/CanvasRuntime.js';
+import { MemoryBudgetRegistry, type MemoryTier } from '../../core/memory/MemoryBudgetRegistry.js';
 
-interface Entry<T> {
-  readonly sources: readonly CanvasPixelRaster[];
+interface Retained {
+  readonly payloads: Set<string>;
   readonly parameters: string;
+  readonly remove: () => void;
+  touched: number;
+  pinned: boolean;
+}
+interface Entry<T> extends Retained {
+  readonly sources: readonly CanvasPixelRaster[];
   readonly promise: Promise<T>;
-  bytes: number;
 }
 
-/** Identify transformations by actual pixels and parameters rather than transient capture objects. */
-export class InputRasterTransformCache<T> {
-  readonly #ready: Entry<T>[] = [];
-  readonly #pending = new Set<Entry<T>>();
+/** Account once for identical encoded pixels shared by a mask, its prepared pair and its upload. */
+export class InputRasterTransforms {
+  readonly id = 'input.transforms';
+  readonly #entries = new Set<Retained>();
+  readonly #references = new Map<string, number>();
+  readonly #release: () => void;
+  // Include the retained promise and entry metadata even for shared, empty payloads.
   #bytes = 0;
-  #epoch = 0;
+  constructor(private readonly registry: MemoryBudgetRegistry) {
+    this.#release = registry.register(this);
+  }
+  /** Include pending source pins in usage reports. */
+  bytes(): number {
+    return this.#bytes;
+  }
+  /** Charge new payloads and update an existing entry when its worker returns. */
+  retain(entry: Retained, values: readonly string[]): void {
+    if (!this.#entries.has(entry)) {
+      this.#entries.add(entry);
+      this.#bytes += 128 + entry.parameters.length * 2;
+    }
+    for (const data of values) {
+      if (entry.payloads.has(data)) continue;
+      entry.payloads.add(data);
+      const count = this.#references.get(data) ?? 0;
+      if (count === 0) this.#bytes += data.length * 2;
+      this.#references.set(data, count + 1);
+    }
+    this.touch(entry);
+    this.registry.reconcile();
+  }
+  /** Order reuse against other page resources. */
+  touch(entry: Retained): void {
+    entry.touched = this.registry.stamp();
+  }
+  /** Forget one transformation, keeping shared payloads while another entry needs them. */
+  forget(entry: Retained): void {
+    if (!this.#entries.delete(entry)) return;
+    entry.remove();
+    this.#bytes -= 128 + entry.parameters.length * 2;
+    for (const data of entry.payloads) {
+      const count = this.#references.get(data);
+      if (count === 1) {
+        this.#references.delete(data);
+        this.#bytes -= data.length * 2;
+      } else if (count) this.#references.set(data, count - 1);
+    }
+  }
+  #oldest(): Retained | null {
+    let oldest: Retained | null = null;
+    for (const entry of this.#entries)
+      if (!entry.pinned && (!oldest || entry.touched < oldest.touched)) oldest = entry;
+    return oldest;
+  }
+  /** Completed transformations can be reconstructed from their captured inputs. */
+  oldestEvictable(tier: MemoryTier): number | null {
+    return tier === 1 ? (this.#oldest()?.touched ?? null) : null;
+  }
+  /** Release actual unique bytes even if the first victim held only shared pixels. */
+  evict(target: number, tier: MemoryTier): number {
+    const before = this.#bytes;
+    while (tier === 1 && before - this.#bytes < target) {
+      const entry = this.#oldest();
+      if (!entry) break;
+      this.forget(entry);
+    }
+    return before - this.#bytes;
+  }
+  /** Notify the page after explicit cleanup outside pressure enforcement. */
+  reconcile(): void {
+    this.registry.reconcile();
+  }
+  /** Fence pending completions by removing each entry from its originating store. */
+  dispose(): void {
+    for (const entry of this.#entries) this.forget(entry);
+    this.#release();
+  }
+}
 
-  /** Keep cache limits injectable for deterministic eviction and admission proofs. */
+/** Identify transformations by actual pixels and parameters across captures. */
+export class InputRasterTransformCache<T> {
+  readonly #entries = new Set<Entry<T>>();
   constructor(
-    private readonly budget = MAX_CANVAS_RASTER_BYTES,
-    private readonly limit = 16,
+    private readonly pool: InputRasterTransforms,
+    private readonly pendingLimit = 16,
   ) {}
-
   /** Share pending work and reuse completed work only when every input pixel and parameter matches. */
   read(
     sources: readonly CanvasPixelRaster[],
     parameters: string,
     create: () => Promise<T>,
-    resultBytes: (value: T) => number,
+    payloads: (value: T) => readonly string[],
   ): Promise<T> {
     const matches = (entry: Entry<T>): boolean =>
       entry.parameters === parameters &&
@@ -57,18 +135,16 @@ export class InputRasterTransformCache<T> {
           source.data === candidate.data
         );
       });
-    const readyIndex = this.#ready.findIndex(matches);
-    if (readyIndex >= 0) {
-      const ready = this.#ready.splice(readyIndex, 1)[0];
-      if (ready) {
-        this.#ready.push(ready);
-        return ready.promise;
+    let pending = 0;
+    for (const entry of this.#entries) {
+      if (matches(entry)) {
+        this.pool.touch(entry);
+        return entry.promise;
       }
+      if (entry.pinned) pending++;
     }
-    for (const pending of this.#pending) if (matches(pending)) return pending.promise;
-    if (this.#pending.size >= this.limit)
+    if (pending >= this.pendingLimit)
       return Promise.reject(new Error('Too many pending raster transformations.'));
-    const epoch = this.#epoch;
     let work: Promise<T>;
     try {
       work = create();
@@ -82,31 +158,35 @@ export class InputRasterTransformCache<T> {
     const entry: Entry<T> = {
       sources: sources.map((source) => Object.freeze({ ...source })),
       parameters,
-      bytes: sources.reduce((sum, source) => sum + source.data.length * 2, 0),
+      touched: 0,
+      pinned: true,
+      payloads: new Set(),
+      remove: () => this.#entries.delete(entry),
       promise: work
         .then((value) => {
-          entry.bytes += resultBytes(value);
-          if (epoch === this.#epoch && entry.bytes <= this.budget) {
-            this.#ready.push(entry);
-            this.#bytes += entry.bytes;
-            while (this.#ready.length > this.limit || this.#bytes > this.budget) {
-              const oldest = this.#ready.shift();
-              if (oldest) this.#bytes -= oldest.bytes;
-            }
+          if (this.#entries.has(entry)) {
+            entry.pinned = false;
+            this.pool.retain(entry, payloads(value));
           }
           return value;
         })
-        .finally(() => this.#pending.delete(entry)),
+        .catch((error: unknown) => {
+          this.pool.forget(entry);
+          this.pool.reconcile();
+          throw error;
+        }),
     };
-    this.#pending.add(entry);
+    this.#entries.add(entry);
+    this.pool.retain(
+      entry,
+      entry.sources.map((source) => source.data),
+    );
     return entry.promise;
   }
 
-  /** Retire retained pixels and fence late completions when their owning session ends. */
+  /** Unpin work and fence its completion when the owning session ends. */
   clear(): void {
-    this.#epoch++;
-    this.#ready.length = 0;
-    this.#bytes = 0;
-    this.#pending.clear();
+    for (const entry of this.#entries) this.pool.forget(entry);
+    this.pool.reconcile();
   }
 }

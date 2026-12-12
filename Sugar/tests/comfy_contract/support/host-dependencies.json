@@ -3218,11 +3218,13 @@
     "typed host member ComfyWidget.isVisible"
   ],
   "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts": [
+    "host member masonry.app?.graph",
     "host member this.canvas.content",
     "host member this.canvas.dispose",
     "host member this.canvas.reserveBottom",
     "host member this.canvas.sessionSnapshots",
-    "host member this.canvas.setup"
+    "host member this.canvas.setup",
+    "typed host member ComfyApplication.graph"
   ],
   "frontend/comfyui/ui/surface/CubeAddIcon.ts": [
     "native CSS consumer --comfy-menu-bg"
@@ -5177,6 +5179,9 @@
     "DOM lookup \"[data-widgets-grid-node-id]\"",
     "DOM probe [data-widgets-grid-node-id]"
   ],
+  "frontend/comfyui/ui/surface/masonry/RetainedMasonryViews.ts": [
+    "host member graph._version"
+  ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts": [
     "DOM lookup '[data-cube-node-id]'",
     "DOM lookup `${COMFY_GRAPH_CANVAS}, .ph-no-capture, .isolate`",
@@ -5252,6 +5257,10 @@
     "host member graph.viewport"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts": [
+    "DOM lookup '[data-masonry-card]'",
+    "DOM lookup 'input,textarea,select,button,[contenteditable=true]'",
+    "DOM probe [data-masonry-card]",
+    "DOM probe input,textarea,select,button,[contenteditable=true]",
     "product CSS custom property --sc-masonry-section-height",
     "product CSS custom property --sc-masonry-stack-gap",
     "product CSS custom property --sugarcubes-masonry-column-width",

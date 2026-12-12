@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Supply a capable peer and real mask-source owners behind deterministic native and file boundaries. */
+import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
+import { InputRasterTransforms } from '../../../frontend/comfyui/ui/input_canvas/application/InputRasterTransformCache.js';
 import { jest } from '@jest/globals';
 import type { CanvasSourceHost } from '../../../integrations/contracts/CanvasSources.js';
 import type {
@@ -178,7 +180,10 @@ export function sourceMaskFixture(observesChanges = true) {
       new ComfyMaskInputPreparation(
         files,
         assets,
-        new MaskInputPreparation(maskEditing),
+        new MaskInputPreparation(
+          new InputRasterTransforms(new MemoryBudgetRegistry()),
+          maskEditing,
+        ),
         () => new Map(editingPairs),
       ),
       { prepare: projectInputs },

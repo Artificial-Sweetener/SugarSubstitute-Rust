@@ -188,6 +188,6 @@ test('shares one budgeted cache between previews and exclusive full-resolution d
     'input-canvas-previews',
   ]);
   expect(memory.usage().usedBytes).toBeGreaterThan(0);
-  memory.setAllowance(memory.usage().usedBytes, 'critical');
+  memory.setAllowance(0);
   expect(memory.usage().usedBytes).toBe(0);
 });

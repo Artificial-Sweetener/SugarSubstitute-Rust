@@ -20,6 +20,16 @@ export type WorkflowMasonryRebind = (source: HTMLElement | null) => boolean;
 export class WorkflowMasonryRemountQueue {
   readonly #pending = new Map<string, WorkflowMasonryRebind>();
   #disposed = false;
+  #suspended = false;
+  /** Queue invalidations while another workflow owns the source inventory. */
+  suspend(): void {
+    this.#suspended = true;
+  }
+  /** Resolve only replaced native sources after this workflow returns. */
+  resume(): void {
+    this.#suspended = false;
+    this.#flush();
+  }
 
   /** Resolve current sources only after their owners finish replacing native controls. */
   constructor(
@@ -43,7 +53,7 @@ export class WorkflowMasonryRemountQueue {
 
   /** Share one ephemeral inventory without retaining replaced native DOM between batches. */
   readonly #flush = (): void => {
-    if (this.#disposed || this.#pending.size === 0) return;
+    if (this.#disposed || this.#suspended || this.#pending.size === 0) return;
     const batch = [...this.#pending];
     this.#pending.clear();
     const sources = this.getSources();

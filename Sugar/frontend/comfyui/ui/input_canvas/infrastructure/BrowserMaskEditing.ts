@@ -18,7 +18,10 @@ import type { MaskEditingPort } from '../application/MaskEditingPort.js';
 import type { MaskEditSettings } from '../domain/MaskEditSettings.js';
 import type { EditedMaskInput } from '../domain/MaskInputEditing.js';
 import { decodeCanvasRaster, type CanvasPixelRaster } from '../../core/embedded/CanvasRuntime.js';
-import { InputRasterTransformCache } from '../application/InputRasterTransformCache.js';
+import {
+  InputRasterTransformCache,
+  type InputRasterTransforms,
+} from '../application/InputRasterTransformCache.js';
 import { readMaskEditSettings } from '../domain/MaskEditSettings.js';
 import { readMaskEditingResult } from './MaskEditingTransport.js';
 import { isRecord } from '../../types/common.js';
@@ -43,7 +46,7 @@ interface Job {
 
 /** Own one worker and one byte-bounded cache for both preview and submission callers. */
 export class BrowserMaskEditing implements MaskEditingPort {
-  readonly #cache = new InputRasterTransformCache<EditedMaskInput>();
+  readonly #cache: InputRasterTransformCache<EditedMaskInput>;
   readonly #pending = new Map<number, Job>();
   readonly #queue: Job[] = [];
   #nextJob = 0;
@@ -52,9 +55,12 @@ export class BrowserMaskEditing implements MaskEditingPort {
   #disposed = false;
   /** Create a dedicated worker lazily so canvases without mask editing allocate none. */
   constructor(
+    pool: InputRasterTransforms,
     private readonly createWorker: () => MaskEditingWorkerPort = () =>
       new Worker(new URL('./MaskEditingWorker.js', import.meta.url), { type: 'module' }),
-  ) {}
+  ) {
+    this.#cache = new InputRasterTransformCache(pool);
+  }
 
   /** Share identical work while each preview owner coalesces its own obsolete intentions. */
   prepare(
@@ -70,7 +76,7 @@ export class BrowserMaskEditing implements MaskEditingPort {
       [source],
       JSON.stringify(accepted),
       () => this.#schedule(source, accepted, purpose),
-      (value) => value.mask.data.length * 2,
+      (value) => [value.mask.data],
     );
   }
 

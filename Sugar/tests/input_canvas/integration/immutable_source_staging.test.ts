@@ -15,6 +15,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove unchanged generation inputs reuse their encoded immutable Comfy upload. */
+import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
+import { InputRasterTransforms } from '../../../frontend/comfyui/ui/input_canvas/application/InputRasterTransformCache.js';
 import { comfyInputImageUpload } from '../../../frontend/comfyui/ui/core/ComfyInputImageUpload.js';
 import { jest } from '@jest/globals';
 import { BrowserCanvasSourceAssets } from '../../../frontend/comfyui/ui/input_canvas/infrastructure/BrowserCanvasSourceAssets.js';
@@ -24,7 +26,9 @@ test('shares encoded uploads across equivalent captures and retries a failed tra
   const transport = jest.fn(async (_input: string, _init: RequestInit) =>
     Response.json({ name: 'prepared.png', subfolder: 'sugarcubes/sources', type: 'input' }),
   );
-  const assets = new BrowserCanvasSourceAssets(transport),
+  const memory = new MemoryBudgetRegistry();
+  const pool = new InputRasterTransforms(memory);
+  const assets = new BrowserCanvasSourceAssets(pool, transport),
     image = encodeCanvasRaster(2, 2, 'rgba8', new Uint8Array(16).fill(128));
   const first = assets.stage(image);
   expect(assets.stage({ ...image })).toBe(first);
@@ -37,6 +41,11 @@ test('shares encoded uploads across equivalent captures and retries a failed tra
   await expect(assets.stage(changed)).rejects.toThrow('upload failed');
   await assets.stage(changed);
   expect(transport).toHaveBeenCalledTimes(3);
+  expect(memory.usage().usedBytes).toBeGreaterThan(0);
+  memory.setAllowance(0);
+  expect(memory.usage().usedBytes).toBe(0);
+  pool.dispose();
+  expect(memory.usage().consumers).toEqual([]);
 });
 
 test('keeps the native source and project mask multipart policies distinct', () => {

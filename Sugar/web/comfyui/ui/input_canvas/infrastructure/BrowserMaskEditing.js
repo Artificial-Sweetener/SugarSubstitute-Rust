@@ -1,12 +1,12 @@
 import { decodeCanvasRaster } from '../../core/embedded/CanvasRuntime.js';
-import { InputRasterTransformCache } from '../application/InputRasterTransformCache.js';
+import { InputRasterTransformCache, } from '../application/InputRasterTransformCache.js';
 import { readMaskEditSettings } from '../domain/MaskEditSettings.js';
 import { readMaskEditingResult } from './MaskEditingTransport.js';
 import { isRecord } from '../../types/common.js';
 /** Own one worker and one byte-bounded cache for both preview and submission callers. */
 export class BrowserMaskEditing {
     createWorker;
-    #cache = new InputRasterTransformCache();
+    #cache;
     #pending = new Map();
     #queue = [];
     #nextJob = 0;
@@ -14,8 +14,9 @@ export class BrowserMaskEditing {
     #worker = null;
     #disposed = false;
     /** Create a dedicated worker lazily so canvases without mask editing allocate none. */
-    constructor(createWorker = () => new Worker(new URL('./MaskEditingWorker.js', import.meta.url), { type: 'module' })) {
+    constructor(pool, createWorker = () => new Worker(new URL('./MaskEditingWorker.js', import.meta.url), { type: 'module' })) {
         this.createWorker = createWorker;
+        this.#cache = new InputRasterTransformCache(pool);
     }
     /** Share identical work while each preview owner coalesces its own obsolete intentions. */
     prepare(source, settings, purpose) {
@@ -24,7 +25,7 @@ export class BrowserMaskEditing {
         const accepted = readMaskEditSettings(settings);
         if (source.format !== 'coverage8')
             return Promise.reject(new Error('Mask preparation requires coverage.'));
-        return this.#cache.read([source], JSON.stringify(accepted), () => this.#schedule(source, accepted, purpose), (value) => value.mask.data.length * 2);
+        return this.#cache.read([source], JSON.stringify(accepted), () => this.#schedule(source, accepted, purpose), (value) => [value.mask.data]);
     }
     /** Admit one deduplicated operation to the worker scheduling boundary. */
     #schedule(source, settings, purpose) {

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify reversible native presentation, edits, cancellation, and renderer fallback. */
+import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
+import { WorkflowSessionStore } from '../../../frontend/comfyui/ui/execution/application/WorkflowSessionStore.js';
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
 import { WorkflowMasonryController } from '../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.js';
 import type { WorkflowMasonryControllerOptions } from '../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.js';
@@ -863,6 +865,7 @@ describe('workflow masonry controller', () => {
     expect(wheelAtHost).not.toHaveBeenCalled();
     expect(wheel.defaultPrevented).toBe(false);
     expect(setup.mount).toHaveBeenCalledWith(expect.any(HTMLElement), setup.node, {
+      workflowOwned: true,
       allowCollapse: true,
       allowRename: false,
       presentationGeometry: true,
@@ -993,7 +996,11 @@ function fixture(
   createLinkMotion?: WorkflowMasonryControllerOptions['createLinkMotion'],
   surfaceLifecycle: Pick<
     WorkflowMasonryControllerOptions,
-    'onSurfaceMounting' | 'onSurfaceReady' | 'onSurfaceLeaving' | 'onSurfaceTransition'
+    | 'retention'
+    | 'onSurfaceMounting'
+    | 'onSurfaceReady'
+    | 'onSurfaceLeaving'
+    | 'onSurfaceTransition'
   > = {},
 ) {
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
@@ -1348,4 +1355,57 @@ test('drops existing vector effects immediately when reduced motion is enabled d
     if (media) Object.defineProperty(window, 'matchMedia', media);
     else Reflect.deleteProperty(window, 'matchMedia');
   }
+});
+
+test('keeps live controls only for the same open revision and releases inactive views under pressure', async () => {
+  const memory = new MemoryBudgetRegistry();
+  const sessions = new WorkflowSessionStore();
+  const a = { sessionId: 'workflow:a', path: 'a', title: 'A' } as const;
+  const b = { sessionId: 'workflow:b', path: 'b', title: 'B' } as const;
+  sessions.synchronize([a, b], a.sessionId);
+  const graph = { _version: 1 };
+  const { controller, mount, unmount, node, container, reportError } = fixture(undefined, {
+    retention: { memory, sessions, graph: () => graph },
+  });
+  await controller.restore(true);
+  const input = container.querySelector('input')!;
+  input.focus();
+  const charge = memory.usage().usedBytes;
+  expect(charge).toBeGreaterThan(0);
+  const change = async (destination: typeof a | typeof b) => {
+    await controller.setSuspended('configure', true);
+    sessions.synchronize([a, b], destination.sessionId);
+    await controller.setSuspended('configure', false);
+  };
+  await change(b);
+  expect(memory.usage().usedBytes).toBeGreaterThan(charge);
+  expect(input.isConnected).toBe(false);
+  await change(a);
+  expect(container.querySelector('input')).toBe(input);
+  expect(document.activeElement).toBe(input);
+  input.value = 'retained';
+  input.dispatchEvent(new Event('input'));
+  expect(node.widgets?.[0]?.value).toBe('retained');
+  expect(mount).toHaveBeenCalledTimes(2);
+  expect(unmount).not.toHaveBeenCalled();
+  await change(b);
+  const replaced = document.createElement('input');
+  input.replaceWith(replaced);
+  await change(a);
+  expect(document.activeElement).toBe(replaced);
+  sessions.synchronize([a], a.sessionId);
+  expect(unmount).toHaveBeenCalledTimes(1);
+  await controller.setSuspended('configure', true);
+  graph._version++;
+  await controller.setSuspended('configure', false);
+  expect(container.querySelector('input')).not.toBe(input);
+  expect(unmount).toHaveBeenCalledTimes(2);
+  memory.setAllowance(0);
+  expect(memory.usage().usedBytes).toBeGreaterThan(0);
+  await controller.setSuspended('configure', true);
+  expect(memory.usage().usedBytes).toBe(0);
+  expect(unmount).toHaveBeenCalledTimes(3);
+  controller.dispose();
+  expect(memory.usage().consumers).toEqual([]);
+  expect(reportError).not.toHaveBeenCalled();
 });

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove the page joins a desktop host's memory budget and stores its limit in Comfy settings. */
+import { settingsCatalogFor } from '../../../frontend/comfyui/ui/settings/workspace/SettingsCatalog.js';
 import { readFileSync } from 'node:fs';
 import { expect, jest, test } from '@jest/globals';
 import { isMemoryClientMessage } from '../../../integrations/shared/MemoryValidation.generated.js';
@@ -253,3 +254,83 @@ test('every page report satisfies the generated memory schema, even from unbound
   });
   expect(isMemoryClientMessage(preferenceMessage(session, settings.read()))).toBe(true);
 });
+
+test('host pressure grants set the exact target through high, critical and recovery', () => {
+  const registry = new MemoryBudgetRegistry(100);
+  const host = transport();
+  const images = new BudgetedMemoryCache<string, string>({ id: 'images', registry });
+  const link = new MemoryHostLink(
+    host.link,
+    registry,
+    fixedPreferences({ mode: 'share', percent: 25 }).source,
+    jest.fn(),
+  );
+  link.start();
+  let generation = 0;
+  for (const [level, bytes] of [
+    ['normal', 100],
+    ['elevated', 85],
+    ['high', 50],
+    ['critical', 0],
+    ['normal', 100],
+  ] as const) {
+    host.deliver(allowance(++generation, bytes, level));
+    for (let i = 0; i < 100; i++) images.set(String(i), 'x', { bytes: 1, tier: 2 });
+    expect(registry.usage().usedBytes).toBe(bytes);
+  }
+  images.dispose();
+  link.dispose();
+});
+
+test.each([4, 64])(
+  'publishes the effective ceiling and preserves saved settings on a %i GiB host',
+  (ram) => {
+    const gib = 1024 * MIB;
+    const values = new Map<string, unknown>();
+    const app = {
+      extensionManager: {
+        setting: {
+          settings: {},
+          get: (id: string) => values.get(id),
+          set: (id: string, value: unknown) => values.set(id, value),
+        },
+      },
+      ui: {
+        settings: {
+          addSetting: () => undefined,
+          getSettingValue: (id: string) => values.get(id),
+          setSettingValue: (id: string, value: unknown) => values.set(id, value),
+        },
+      },
+    };
+    const settings = new MemoryBudgetSettings(app);
+    const host = transport();
+    const link = new MemoryHostLink(host.link, new MemoryBudgetRegistry(), settings, jest.fn());
+    link.start();
+    expect(host.sent[0]).toMatchObject({ preference: { mode: 'share', percent: 25 } });
+    const catalog = settingsCatalogFor(app);
+    const share = catalog.row('generation.memory.share')?.controls?.[0];
+    expect(share).toMatchObject({ min: 10, max: 75 });
+    const ceiling = ram * gib * 0.75;
+    values.set('SugarCubes.Memory.Mode', 'Fixed size');
+    host.deliver({
+      ...allowance(1, 1024),
+      totalBytes: ram * gib,
+      preference: { mode: 'fixed', bytes: Math.min(ceiling, 8 * gib) },
+      ceilingBytes: Math.min(ceiling, 8 * gib),
+    });
+    const control = catalog.row('generation.memory.fixed')?.controls?.[0];
+    if (control?.kind !== 'number') throw new Error('Fixed size editor unavailable');
+    expect(control.max).toBe(ram * 0.75);
+    expect(control.value.read()).toBe(Math.min(8, ram * 0.75));
+    expect(settings.read()).toEqual({ mode: 'fixed', bytes: Math.min(8 * gib, ceiling) });
+    values.set('SugarCubes.Memory.FixedGiB', 500);
+    expect(settings.read()).toEqual({ mode: 'fixed', bytes: ceiling });
+    expect(control.value.read()).toBe(ceiling / gib);
+    values.set('SugarCubes.Memory.FixedGiB', 2);
+    expect(settings.read()).toEqual({ mode: 'fixed', bytes: 2 * gib });
+    expect(control.value.read()).toBe(2);
+    link.dispose();
+    settings.dispose();
+  },
+);

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bundle the portable memory budget contract for browser consumers. */
 export { isMemoryAllowanceMessage } from '../../../../../integrations/shared/MemoryValidation.generated.js';
+export { MEMORY_POLICY } from '../../../../../integrations/contracts/MemoryProtocol.generated.js';
 export type {
   MemoryAllowanceMessage,
   MemoryClientMessage,

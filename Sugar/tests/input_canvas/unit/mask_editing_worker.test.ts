@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove bounded worker scheduling, shared results, immutable submissions and explicit failures. */
+import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
+import { InputRasterTransforms } from '../../../frontend/comfyui/ui/input_canvas/application/InputRasterTransformCache.js';
 import { jest } from '@jest/globals';
 import {
   BrowserMaskEditing,
@@ -66,9 +68,11 @@ function source() {
 }
 
 test('shares pending and completed work without creating a worker until editing is requested', async () => {
+  const memory = new MemoryBudgetRegistry();
+  const pool = new InputRasterTransforms(memory);
   const worker = new WorkerBoundary(),
     create = jest.fn(() => worker),
-    engine = new BrowserMaskEditing(create);
+    engine = new BrowserMaskEditing(pool, create);
   expect(create).not.toHaveBeenCalled();
   const mask = source(),
     first = engine.prepare(mask, DEFAULT_MASK_EDITS, 'preview');
@@ -81,13 +85,21 @@ test('shares pending and completed work without creating a worker until editing 
   expect(await engine.prepare({ ...mask }, DEFAULT_MASK_EDITS, 'submission')).toBe(await first);
   expect(worker.posted).toHaveLength(0);
   expect(create).toHaveBeenCalledTimes(1);
+  expect(memory.usage().usedBytes).toBeGreaterThan(0);
+  memory.setAllowance(0);
+  expect(memory.usage().usedBytes).toBe(0);
+  pool.dispose();
+  expect(memory.usage().consumers).toEqual([]);
   engine.dispose();
   expect(worker.terminate).toHaveBeenCalledTimes(1);
 });
 
 test('prioritizes submitted inputs while retaining independent queued previews of the same source', async () => {
   const worker = new WorkerBoundary(),
-    engine = new BrowserMaskEditing(() => worker),
+    engine = new BrowserMaskEditing(
+      new InputRasterTransforms(new MemoryBudgetRegistry()),
+      () => worker,
+    ),
     mask = source();
   const first = engine.prepare(mask, { ...DEFAULT_MASK_EDITS, feather: 1 }, 'preview');
   const preview = engine.prepare(mask, { ...DEFAULT_MASK_EDITS, feather: 2 }, 'preview');
@@ -106,7 +118,10 @@ test('prioritizes submitted inputs while retaining independent queued previews o
 
 test('rejects invalid response placement and permits the next independent request to proceed', async () => {
   const worker = new WorkerBoundary(),
-    engine = new BrowserMaskEditing(() => worker),
+    engine = new BrowserMaskEditing(
+      new InputRasterTransforms(new MemoryBudgetRegistry()),
+      () => worker,
+    ),
     mask = source();
   const failed = engine.prepare(mask, DEFAULT_MASK_EDITS, 'preview');
   const assertion = expect(failed).rejects.toThrow('placement');
@@ -122,7 +137,10 @@ test('rejects invalid response placement and permits the next independent reques
 
 test('worker failures reject active and queued callers instead of leaving previews or submissions pending', async () => {
   const worker = new WorkerBoundary(),
-    engine = new BrowserMaskEditing(() => worker),
+    engine = new BrowserMaskEditing(
+      new InputRasterTransforms(new MemoryBudgetRegistry()),
+      () => worker,
+    ),
     mask = source();
   const first = engine.prepare(mask, DEFAULT_MASK_EDITS, 'preview');
   const second = engine.prepare(mask, { ...DEFAULT_MASK_EDITS, feather: 1 }, 'submission');

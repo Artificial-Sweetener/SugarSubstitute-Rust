@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove prepared submission pixels survive unchanged captures without reapplying edits or cropping. */
+import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
+import { InputRasterTransforms } from '../../../frontend/comfyui/ui/input_canvas/application/InputRasterTransformCache.js';
 import { jest } from '@jest/globals';
 import { MaskInputPreparation } from '../../../frontend/comfyui/ui/input_canvas/application/MaskInputPreparation.js';
 import type { MaskEditingPort } from '../../../frontend/comfyui/ui/input_canvas/application/MaskEditingPort.js';
@@ -40,7 +42,9 @@ test('reuses a frozen pair but recomputes for changed image content, mask covera
   const prepare = jest.fn<MaskEditingPort['prepare']>(async (source, settings) =>
     editMaskInput(source, settings),
   );
-  const owner = new MaskInputPreparation({ prepare }),
+  const memory = new MemoryBudgetRegistry();
+  const pool = new InputRasterTransforms(memory);
+  const owner = new MaskInputPreparation(pool, { prepare }),
     settings = { ...DEFAULT_MASK_EDITS, crop_factor: 1 };
   const [first, concurrent] = await Promise.all([
     owner.prepare(image, mask, settings),
@@ -67,4 +71,9 @@ test('reuses a frozen pair but recomputes for changed image content, mask covera
   await expect(owner.prepare(image, { ...mask, width: 2, height: 4 }, settings)).rejects.toThrow(
     'common input frame',
   );
+  expect(memory.usage().usedBytes).toBeGreaterThan(0);
+  memory.setAllowance(0);
+  expect(memory.usage().usedBytes).toBe(0);
+  pool.dispose();
+  expect(memory.usage().consumers).toEqual([]);
 });

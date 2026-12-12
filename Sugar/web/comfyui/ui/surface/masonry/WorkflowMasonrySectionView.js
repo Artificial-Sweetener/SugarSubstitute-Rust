@@ -116,6 +116,11 @@ export class WorkflowMasonrySectionView {
         }
         return pending;
     }
+    /** Suspend the native controls while their workflow is detached. */
+    setParked(parked) {
+        for (const record of this.#cards.values())
+            record.mount.setParked(parked);
+    }
     /** Release all native leases and section chrome when its workflow membership ends. */
     dispose() {
         for (const record of this.#cards.values()) {

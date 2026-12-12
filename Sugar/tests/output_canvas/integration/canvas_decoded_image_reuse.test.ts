@@ -104,7 +104,7 @@ test('releases parked images under memory pressure while displayed images stay w
   const hidden = await attachment.start(input('hidden')).completion;
   const shown = await attachment.start(input('shown')).completion;
   hidden.release();
-  memory.setAllowance(64 * 1024 * 1024, 'critical');
+  memory.setAllowance(0);
   expect(loader.destroyed).toEqual(['hidden']);
   expect(shown.handle).toBeInstanceOf(HTMLImageElement);
   expect(memory.usage().consumers).toContainEqual({

@@ -28,6 +28,7 @@ import { ComfyInputBindings } from './ComfyInputBindings.js';
 import { BrowserInputPreviews } from './BrowserInputPreviews.js';
 import { BrowserInputRasters } from './BrowserInputRasters.js';
 import { BrowserMaskEditing } from './BrowserMaskEditing.js';
+import { InputRasterTransforms } from '../application/InputRasterTransformCache.js';
 import { MaskInputPreparation } from '../application/MaskInputPreparation.js';
 import { ComfyMaskInputPreparation } from './ComfyMaskInputPreparation.js';
 import { PreparedInputPromptClient } from './PreparedInputPromptClient.js';
@@ -78,12 +79,13 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
 } {
   const { document, host, legacyHost, report } = options;
   const loaders = new ComfyInputLoaders();
-  const assets = new BrowserCanvasSourceAssets((input, init) => fetch(input, init));
+  const pool = new InputRasterTransforms(options.memory);
+  const assets = new BrowserCanvasSourceAssets(pool, (input, init) => fetch(input, init));
   const capture = new CanvasSourceCapture(host, (canvasId, documentId) =>
     surfaces.provisioning.document(canvasId, documentId),
   );
   const rasters = new BrowserInputRasters(document, (input, init) => fetch(input, init));
-  const maskEditing = new BrowserMaskEditing();
+  const maskEditing = new BrowserMaskEditing(pool);
   const previews = new CanvasSourcePreviews(capture, host, report, {
     loaded: () => surfaces.workflow(),
     holds: (canvasId, workflow) => {
@@ -160,6 +162,7 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
       associations.dispose();
       bindings.clear();
       maskEditing.dispose();
+      pool.dispose();
     },
     { once: true },
   );
@@ -173,8 +176,11 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
       const context = await capture.context(source.canvasId);
       return context.document ? { canvasId: source.canvasId, document: context.document } : null;
     }),
-    new ComfyMaskInputPreparation(rasters, assets, new MaskInputPreparation(maskEditing), () =>
-      associations.preparationPairs(),
+    new ComfyMaskInputPreparation(
+      rasters,
+      assets,
+      new MaskInputPreparation(pool, maskEditing),
+      () => associations.preparationPairs(),
     ),
     new PreparedInputPromptClient((input, init) => fetch(input, init)),
   );

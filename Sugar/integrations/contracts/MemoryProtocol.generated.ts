@@ -57,3 +57,12 @@ export type MemoryAllowanceMessage = {
 export type MemoryClientMessage = MemoryUsageMessage | MemoryPreferenceMessage;
 /** Describe every version-one memory budget message. */
 export type MemoryMessage = MemoryUsageMessage | MemoryPreferenceMessage | MemoryAllowanceMessage;
+
+/** Application startup defaults and editable bounds. */
+export const MEMORY_POLICY = {
+  defaultShare: 25,
+  defaultFixedGiB: 8,
+  minFixedGiB: 1,
+  minShare: 10,
+  maxShare: 75,
+} as const;

@@ -149,3 +149,12 @@ pub(super) fn valid_panel_session(value: &str) -> bool {
     (16..=80).contains(&value.len())
         && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 }
+
+/// Startup share of physical memory for the application.
+pub const DEFAULT_SHARE_PERCENT: u8 = 25;
+/// Default fixed memory ceiling in bytes.
+pub const DEFAULT_FIXED_BYTES: u64 = 8_589_934_592;
+/// Minimum fixed memory ceiling, subject to the machine's available range.
+pub const MINIMUM_FIXED_BYTES: u64 = 1_073_741_824;
+/// Memory shares accepted by the host protocol.
+pub const SHARE_PERCENT_RANGE: std::ops::RangeInclusive<u8> = 10..=75;

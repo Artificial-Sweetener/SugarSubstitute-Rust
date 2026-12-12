@@ -60,6 +60,8 @@ export class WorkflowMasonryView {
     #sections;
     #generation = 0;
     #disposed = false;
+    #parked = false;
+    #focus = null;
     #mounting = true;
     #transitioning = false;
     #pendingLayout = false;
@@ -86,6 +88,7 @@ export class WorkflowMasonryView {
         // Comfy's ancestor capture handler checks this before forwarding wheel input to the graph.
         this.element.setAttribute(COMFY_WHEEL_ATTRIBUTE, 'true');
         this.element.tabIndex = 0;
+        this.element.addEventListener('focusin', this.#rememberFocus);
         this.element.addEventListener('wheel', this.#onWheel, { passive: false });
         this.element.addEventListener(DISCLOSURE_LAYOUT_EVENT, this.#onDisclosureLayout);
         options.document.addEventListener('pointerdown', this.#onInteraction, true);
@@ -207,7 +210,7 @@ export class WorkflowMasonryView {
     }
     /** Pack visible cards into section runs using one shared column width. */
     layout() {
-        if (this.#disposed)
+        if (this.#disposed || this.#parked)
             return;
         if (this.#transitioning) {
             this.#pendingLayout = true;
@@ -428,9 +431,53 @@ export class WorkflowMasonryView {
     }
     /** Enable subsequent responsive and disclosure motion after the restored view receives user intent. */
     #onInteraction = () => {
-        if (!this.#transitioning && !this.element.hasAttribute('data-sc-masonry-preparing'))
+        if (!this.#parked &&
+            !this.#transitioning &&
+            !this.element.hasAttribute('data-sc-masonry-preparing'))
             this.#motion.settle();
     };
+    #rememberFocus = (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement))
+            return;
+        const card = target.closest('[data-masonry-card]');
+        const index = card
+            ? Array.from(card.querySelectorAll('input,textarea,select,button,[contenteditable=true]')).indexOf(target)
+            : -1;
+        this.#focus = { target, card, index };
+    };
+    /** Keep the actual native controls while the canvas shows a different document. */
+    park() {
+        this.#parked = true;
+        for (const section of this.#views.values())
+            section.setParked(true);
+        this.#remounts.suspend();
+        const parent = this.element.parentElement;
+        this.element.remove();
+        this.backdrop.remove();
+        this.tail.remove();
+        if (parent)
+            markMasonryMounted(parent);
+    }
+    /** Reattach to the new graph surface before laying out controls or restoring focus. */
+    resume() {
+        this.#parked = false;
+        this.#remounts.resume();
+        for (const section of this.#views.values())
+            section.setParked(false);
+        this.layout();
+    }
+    /** Comfy can replace a widget inside its surviving Vue card while switching roots. */
+    restoreFocus() {
+        const focus = this.#focus;
+        if (!focus)
+            return;
+        const target = this.element.contains(focus.target)
+            ? focus.target
+            : focus.card?.querySelectorAll('input,textarea,select,button,[contenteditable=true]')[focus.index];
+        if (target && this.element.contains(target) && target.tagName === focus.target.tagName)
+            target.focus({ preventScroll: true });
+    }
     /** Release observers and native mounts before restoring singleton custom widgets. */
     dispose() {
         if (this.#disposed)
@@ -440,6 +487,7 @@ export class WorkflowMasonryView {
         this.#options.document.removeEventListener('keydown', this.#onInteraction, true);
         this.#stopPacking();
         this.element.removeEventListener(DISCLOSURE_LAYOUT_EVENT, this.#onDisclosureLayout);
+        this.element.removeEventListener('focusin', this.#rememberFocus);
         this.element.removeEventListener('wheel', this.#onWheel);
         this.#generation += 1;
         this.#remounts.dispose();

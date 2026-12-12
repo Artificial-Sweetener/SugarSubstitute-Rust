@@ -51,7 +51,8 @@ export class MemoryHostLink {
             if (!allowance || allowance.generation <= this.#generation)
                 return;
             this.#generation = allowance.generation;
-            this.registry.setAllowance(allowance.allowanceBytes, allowance.level);
+            this.preferences.configure?.(allowance);
+            this.registry.setAllowance(allowance.allowanceBytes);
         }), this.registry.subscribe((usage) => this.#send(usageMessage(session, usage))), this.preferences.subscribe((preference) => this.#send(preferenceMessage(session, preference))));
         this.#send(preferenceMessage(session, this.preferences.read()));
         this.#send(usageMessage(session, this.registry.usage()));

@@ -42,7 +42,7 @@ export interface WorkflowMasonryPendingMount {
 
 export interface WorkflowMasonrySectionViewOptions {
   content: HTMLElement;
-  cardState: CubeFaceCardStateService;
+  cardState: Pick<CubeFaceCardStateService, 'list' | 'setEnabled' | 'setRevealed'>;
   motion: SurfaceMotion;
   openCube(node: CubeNode): void;
   requestRemount(id: string, rebind: WorkflowMasonryRebind): void;
@@ -152,6 +152,11 @@ export class WorkflowMasonrySectionView {
       }
     }
     return pending;
+  }
+
+  /** Suspend the native controls while their workflow is detached. */
+  setParked(parked: boolean): void {
+    for (const record of this.#cards.values()) record.mount.setParked(parked);
   }
 
   /** Release all native leases and section chrome when its workflow membership ends. */

@@ -18,7 +18,8 @@ import { ComfySettingMethods, comfySettingsRecord } from '../core/ComfyUiSetting
 import { ComfySettingStore } from './workspace/ComfySettingStore.js';
 import { settingsCatalogFor } from './workspace/SettingsCatalog.js';
 import { fixed } from './workspace/SettingsModel.js';
-import type { MemoryPreference } from '../core/memory/MemoryHostProtocol.js';
+import { MEMORY_POLICY as policy } from '../core/embedded/MemoryRuntime.js';
+import type { MemoryPreference, MemoryAllowance } from '../core/memory/MemoryHostProtocol.js';
 import type { MemoryPreferenceSource } from '../core/memory/MemoryHostLink.js';
 
 const MODE_ID = 'SugarCubes.Memory.Mode';
@@ -26,8 +27,7 @@ const SHARE_ID = 'SugarCubes.Memory.SharePercent';
 const FIXED_ID = 'SugarCubes.Memory.FixedGiB';
 const SHARE_MODE = 'Share of system memory';
 const FIXED_MODE = 'Fixed size';
-const DEFAULT_SHARE = 25;
-const DEFAULT_FIXED_GIB = 8;
+
 const GIB = 1024 * 1024 * 1024;
 
 /** Register the memory settings once and report the preference they select. */
@@ -38,8 +38,10 @@ export class MemoryBudgetSettings implements MemoryPreferenceSource {
   readonly #changed = new Map<string, unknown>();
   readonly #stops: (() => void)[] = [];
 
+  #maxFixedBytes = 1024 * GIB;
+
   /** Register the three settings rows in Comfy's settings dialog. */
-  constructor(app: unknown) {
+  constructor(private readonly app: unknown) {
     const settings = comfySettingsRecord(app, null);
     const methods = settings ? new ComfySettingMethods(settings) : null;
     if (!methods || !methods.register)
@@ -67,9 +69,29 @@ export class MemoryBudgetSettings implements MemoryPreferenceSource {
       id: SHARE_ID,
       name: 'Share of system memory (%)',
       type: 'hidden',
-      defaultValue: DEFAULT_SHARE,
+      defaultValue: policy.defaultShare,
     });
-    add({ id: FIXED_ID, name: 'Fixed size (GB)', type: 'hidden', defaultValue: DEFAULT_FIXED_GIB });
+    add({
+      id: FIXED_ID,
+      name: 'Fixed size (GB)',
+      type: 'hidden',
+      defaultValue: policy.defaultFixedGiB,
+    });
+    this.#present();
+  }
+
+  /** Refresh machine-dependent bounds without changing a preference saved on another machine. */
+  configure(allowance: MemoryAllowance): void {
+    if (!allowance.totalBytes) return;
+    const max = Math.floor((allowance.totalBytes * policy.maxShare) / 100);
+    if (!max || max === this.#maxFixedBytes) return;
+    this.#maxFixedBytes = max;
+    this.dispose();
+    this.#present();
+  }
+
+  #present(): void {
+    const app = this.app;
     const store = new ComfySettingStore(app);
     const catalog = settingsCatalogFor(app);
     const mode = store.value(MODE_ID, (value) => (value === FIXED_MODE ? FIXED_MODE : SHARE_MODE));
@@ -94,11 +116,9 @@ export class MemoryBudgetSettings implements MemoryPreferenceSource {
         controls: [
           {
             kind: 'slider',
-            value: store.value(SHARE_ID, (value) =>
-              typeof value === 'number' ? value : DEFAULT_SHARE,
-            ),
-            min: 10,
-            max: 75,
+            value: store.value(SHARE_ID, (value) => this.#share(value)),
+            min: policy.minShare,
+            max: policy.maxShare,
             step: 5,
           },
         ],
@@ -108,11 +128,9 @@ export class MemoryBudgetSettings implements MemoryPreferenceSource {
         controls: [
           {
             kind: 'number',
-            value: store.value(FIXED_ID, (value) =>
-              typeof value === 'number' ? value : DEFAULT_FIXED_GIB,
-            ),
-            min: 1,
-            max: 1024,
+            value: store.value(FIXED_ID, (value) => this.#fixedBytes(value) / GIB),
+            min: Math.min(policy.minFixedGiB, this.#maxFixedBytes / GIB),
+            max: this.#maxFixedBytes / GIB,
             step: 1,
           },
         ],
@@ -129,13 +147,25 @@ export class MemoryBudgetSettings implements MemoryPreferenceSource {
   /** The preference the stored settings select, with out-of-range values clamped. */
   read(): MemoryPreference {
     if (this.#value(MODE_ID) === FIXED_MODE) {
-      const gib = Number(this.#value(FIXED_ID) ?? DEFAULT_FIXED_GIB);
-      const clamped = Number.isFinite(gib) ? Math.min(1024, Math.max(1, Math.round(gib))) : 8;
-      return { mode: 'fixed', bytes: clamped * GIB };
+      return { mode: 'fixed', bytes: this.#fixedBytes(this.#value(FIXED_ID)) };
     }
-    const share = Number(this.#value(SHARE_ID) ?? DEFAULT_SHARE);
-    const percent = Number.isFinite(share) ? Math.min(75, Math.max(10, Math.round(share))) : 25;
-    return { mode: 'share', percent };
+    return { mode: 'share', percent: this.#share(this.#value(SHARE_ID)) };
+  }
+
+  #share(value: unknown): number {
+    const share = Number(value ?? policy.defaultShare);
+    return Number.isFinite(share)
+      ? Math.min(policy.maxShare, Math.max(policy.minShare, Math.round(share)))
+      : policy.defaultShare;
+  }
+
+  #fixedBytes(value: unknown): number {
+    const gib = Number(value ?? policy.defaultFixedGiB);
+    const requested = Number.isFinite(gib) ? gib : policy.defaultFixedGiB;
+    return Math.min(
+      this.#maxFixedBytes,
+      Math.max(policy.minFixedGiB * GIB, Math.round(requested * GIB)),
+    );
   }
 
   /** Observe preference changes until the returned release is called. */

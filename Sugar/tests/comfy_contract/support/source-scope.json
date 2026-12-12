@@ -1467,6 +1467,7 @@
   "frontend/comfyui/ui/surface/masonry/MasonrySupplementBoundary.ts",
   "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
   "frontend/comfyui/ui/surface/masonry/NativeLinkPathRecording.ts",
+  "frontend/comfyui/ui/surface/masonry/RetainedMasonryViews.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryCardMount.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",

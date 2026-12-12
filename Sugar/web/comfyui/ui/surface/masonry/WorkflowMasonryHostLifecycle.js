@@ -1,19 +1,3 @@
-//    SugarCubes - composable workflow units for ComfyUI
-//    Copyright (C) 2026  Artificial Sweetener and contributors
-//
-//    This program is free software: you can redistribute it and/or modify
-//    it under the terms of the GNU Affero General Public License as published by
-//    the Free Software Foundation, either version 3 of the License, or
-//    (at your option) any later version.
-//
-//    This program is distributed in the hope that it will be useful,
-//    but WITHOUT ANY WARRANTY; without even the implied warranty of
-//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//    GNU Affero General Public License for more details.
-//
-//    You should have received a copy of the GNU Affero General Public License
-//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
 import { nullableComfyApplicationGraph } from '../../core/ComfyApplicationGraph.js';
 import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import { bindComfySubgraphOpener } from '../ComfySubgraphNavigation.js';
@@ -68,6 +52,7 @@ export class WorkflowMasonryHostLifecycle {
             reportError: options.reportError,
         });
         this.#controller = new WorkflowMasonryController({
+            ...(options.retention ? { retention: options.retention } : {}),
             document: options.document,
             getContainer: options.getContainer,
             bindScroll: () => options.presentation.bindScroll(),
@@ -187,7 +172,7 @@ export class WorkflowMasonryHostLifecycle {
         if (this.#disposed)
             return;
         this.#disposed = true;
-        this.#controller.leaveImmediately();
+        this.#controller.dispose();
         this.#toolbar.dispose();
         this.#properties.dispose();
         this.#search.dispose();
@@ -242,7 +227,7 @@ export class WorkflowMasonryHostLifecycle {
         const nested = isInsideComfyEditor(this.#options.app);
         this.#toolbar.update(active, this.#isNodes2() && !this.#appMode && !nested, nested ? 'Masonry is available in the top-level workflow' : undefined);
         if (!this.#properties.update(this.#controller.presenting)) {
-            this.#controller.leaveImmediately();
+            this.#controller.dispose();
             return;
         }
         if (active)

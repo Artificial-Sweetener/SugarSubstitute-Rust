@@ -33,6 +33,8 @@ export interface MemoryLinkTransport {
 
 /** The stored memory preference and its changes. */
 export interface MemoryPreferenceSource {
+  /** Apply the host's physical ceiling to the editor when a desktop is present. */
+  configure?(allowance: NonNullable<ReturnType<typeof readAllowance>>): void;
   read(): MemoryPreference;
   subscribe(listener: (preference: MemoryPreference) => void): () => void;
 }
@@ -73,7 +75,8 @@ export class MemoryHostLink {
         const allowance = readAllowance(value, session);
         if (!allowance || allowance.generation <= this.#generation) return;
         this.#generation = allowance.generation;
-        this.registry.setAllowance(allowance.allowanceBytes, allowance.level);
+        this.preferences.configure?.(allowance);
+        this.registry.setAllowance(allowance.allowanceBytes);
       }),
       this.registry.subscribe((usage) => this.#send(usageMessage(session, usage))),
       this.preferences.subscribe((preference) =>
