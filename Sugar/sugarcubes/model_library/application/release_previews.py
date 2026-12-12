@@ -22,7 +22,7 @@ import logging
 
 from .release_service import ModelReleaseService
 from .thumbnail_fill import ModelPreviewPreparer
-from .blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 from .metadata_activity import ModelMetadataActivity
 from ..domain.models import ThumbnailReference
 
@@ -69,7 +69,7 @@ class ModelReleasePreviews:
         async with self._activity.work():
             stored = self._prepared.get(url)
             if stored is not None:
-                if await complete_blocking_model_work(self._previews.available, stored):
+                if await complete_blocking_work(self._previews.available, stored):
                     return stored
                 self._prepared.pop(url, None)
             images = await self._previews.prepare(url)

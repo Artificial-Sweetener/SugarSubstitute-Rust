@@ -21,7 +21,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-from .blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 from .ports import ModelCatalogRepository
 from ..domain.models import ThumbnailReference
 from ..domain.models import ModelCatalogEntry
@@ -110,21 +110,19 @@ class ModelThumbnailFill:
         prepared_blur = False
         # Each pass retires lost assets, completes a provider offer, or prepares blur.
         while True:
-            entry = await complete_blocking_model_work(
-                self.repository.find_entry, model_id
-            )
+            entry = await complete_blocking_work(self.repository.find_entry, model_id)
             if entry is None or entry.sha256 is None:
                 return changed
-            if await complete_blocking_model_work(self.lost, entry):
+            if await complete_blocking_work(self.lost, entry):
                 if recovered_lost:
                     return changed
                 recovered_lost = True
                 # Files deleted from disk are forgotten, so the stored offer is owed again.
-                await complete_blocking_model_work(
+                await complete_blocking_work(
                     self.repository.save_provider_metadata,
                     entry.sha256,
                     without_lost_images(
-                        await complete_blocking_model_work(
+                        await complete_blocking_work(
                             self.repository.provider_records, entry.sha256
                         ),
                         self.previews.available,
@@ -136,7 +134,7 @@ class ModelThumbnailFill:
             owed = present_thumbnail(entry, self.policy())
             if owed.wanted is None and not owed.unblurred:
                 return changed
-            records = await complete_blocking_model_work(
+            records = await complete_blocking_work(
                 self.repository.provider_records, entry.sha256
             )
             if owed.wanted is not None:
@@ -159,7 +157,7 @@ class ModelThumbnailFill:
                 records = with_blurred_variants(
                     records, owed.unblurred, await self.previews.blur(owed.unblurred)
                 )
-            await complete_blocking_model_work(
+            await complete_blocking_work(
                 self.repository.save_provider_metadata,
                 entry.sha256,
                 records,

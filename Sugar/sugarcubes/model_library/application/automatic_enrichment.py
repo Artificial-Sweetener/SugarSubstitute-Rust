@@ -27,7 +27,7 @@ from typing import Protocol
 from .enrichment_service import ModelEnrichmentService
 from .enrichment_freshness import ModelEnrichmentFreshness
 from .legacy_card_repair import LegacyCardRepair
-from .blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 from .ports import ModelCatalogRepository
 from .thumbnail_fill import ModelPreviewUnavailableError
 from ..domain.card_image import CardImage, card_image
@@ -216,16 +216,14 @@ class AutomaticModelEnrichment:
         self, model_id: str, *, automatic: bool, retry_provider: str | None
     ) -> dict[str, object]:
         """Keep catalog, freshness and retry publication inside one maintenance lease."""
-        entry = await complete_blocking_model_work(
-            self._repository.find_entry, model_id
-        )
+        entry = await complete_blocking_work(self._repository.find_entry, model_id)
         if entry is None:
             raise ValueError("The requested model was not found in the catalog.")
         cached: dict[str, object] = {"modelId": model_id, "status": "cached"}
         if not self._enabled(entry.evidence.kind):
             await self._fill(model_id)
             return {"modelId": model_id, "status": "disabled"}
-        if retry_provider is not None and not await complete_blocking_model_work(
+        if retry_provider is not None and not await complete_blocking_work(
             self.can_retry_miss, entry, retry_provider
         ):
             return cached
@@ -235,12 +233,10 @@ class AutomaticModelEnrichment:
             else self._freshness.providers(entry.evidence.kind)
         )
         scope = ",".join(providers)
-        if automatic and not await complete_blocking_model_work(
-            self.needs_refresh, entry
-        ):
+        if automatic and not await complete_blocking_work(self.needs_refresh, entry):
             await self._fill(model_id)
             return cached
-        if automatic and not await complete_blocking_model_work(
+        if automatic and not await complete_blocking_work(
             self._attempts.reserve,
             entry.evidence,
             self._clock(),
@@ -251,16 +247,16 @@ class AutomaticModelEnrichment:
         sha256 = entry.sha256
         try:
             sha256 = await self._enrichment.fingerprints.refresh(entry)
-            current = await complete_blocking_model_work(
+            current = await complete_blocking_work(
                 self._repository.find_entry, model_id
             )
             if current is None or current.evidence != entry.evidence:
                 raise ValueError("The model changed before provider enrichment.")
-            retry_at = await complete_blocking_model_work(
+            retry_at = await complete_blocking_work(
                 self._attempts.content_retry_at, sha256, policy=scope
             )
             if automatic and retry_at > self._clock():
-                await complete_blocking_model_work(
+                await complete_blocking_work(
                     self._attempts.finish,
                     entry.evidence,
                     None,
@@ -274,10 +270,8 @@ class AutomaticModelEnrichment:
             result = await self._enrichment.refresh(
                 identified, replace_labels=not automatic, retry_provider=retry_provider
             )
-            previous = await complete_blocking_model_work(
-                self._freshness.read, identified
-            )
-            await complete_blocking_model_work(
+            previous = await complete_blocking_work(self._freshness.read, identified)
+            await complete_blocking_work(
                 self._freshness.record,
                 entry.evidence,
                 ModelEnrichmentRecord(
@@ -297,10 +291,8 @@ class AutomaticModelEnrichment:
             if result.warning is not None:
                 await self._thumbnail_failed(model_id)
             elif result.metadata is not None:
-                await complete_blocking_model_work(
-                    self._attempts.thumbnail_fetched, model_id
-                )
-            await complete_blocking_model_work(
+                await complete_blocking_work(self._attempts.thumbnail_fetched, model_id)
+            await complete_blocking_work(
                 self._attempts.finish,
                 entry.evidence,
                 sha256,
@@ -311,7 +303,7 @@ class AutomaticModelEnrichment:
             )
             return result.to_payload()
         except asyncio.CancelledError:
-            await complete_blocking_model_work(
+            await complete_blocking_work(
                 self._attempts.finish,
                 entry.evidence,
                 None,
@@ -323,7 +315,7 @@ class AutomaticModelEnrichment:
             raise
         except (OSError, RuntimeError, ValueError):
             # The job boundary retains the original failure and stack; persistence only throttles retries.
-            await complete_blocking_model_work(
+            await complete_blocking_work(
                 self._attempts.finish,
                 entry.evidence,
                 sha256,
@@ -336,7 +328,7 @@ class AutomaticModelEnrichment:
 
     async def _fill(self, model_id: str) -> None:
         """Fetch an identified model's owed image when its retry is due; never ask a provider what it is."""
-        failures = await complete_blocking_model_work(self._attempts.thumbnail_failures)
+        failures = await complete_blocking_work(self._attempts.thumbnail_failures)
         if failures.get(model_id, (0, 0.0))[1] > self._clock():
             return
         try:
@@ -366,19 +358,15 @@ class AutomaticModelEnrichment:
             await self._thumbnail_failed(model_id)
             return
         if changed or model_id in failures:
-            await complete_blocking_model_work(
-                self._attempts.thumbnail_fetched, model_id
-            )
+            await complete_blocking_work(self._attempts.thumbnail_fetched, model_id)
 
     async def _repaired(self, model_id: str) -> bool:
         """Give a card learned before offers were stored its offer, once; report any repair."""
         if self._repair is None:
             return False
-        entry = await complete_blocking_model_work(
-            self._repository.find_entry, model_id
-        )
+        entry = await complete_blocking_work(self._repository.find_entry, model_id)
         if entry is None or not self._repair.owed(
-            entry, await complete_blocking_model_work(self._repair.marks.repaired)
+            entry, await complete_blocking_work(self._repair.marks.repaired)
         ):
             return False
         await self._repair.repair(entry)
@@ -386,9 +374,9 @@ class AutomaticModelEnrichment:
 
     async def _thumbnail_failed(self, model_id: str) -> None:
         """Schedule the next try further out each time a model's thumbnail fails again."""
-        failures = await complete_blocking_model_work(self._attempts.thumbnail_failures)
+        failures = await complete_blocking_work(self._attempts.thumbnail_failures)
         count = failures.get(model_id, (0, 0.0))[0]
         delay = THUMBNAIL_RETRY_DELAYS[min(count, len(THUMBNAIL_RETRY_DELAYS) - 1)]
-        await complete_blocking_model_work(
+        await complete_blocking_work(
             self._attempts.thumbnail_failed, model_id, count + 1, self._clock() + delay
         )

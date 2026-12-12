@@ -22,7 +22,7 @@ from collections.abc import Awaitable, Callable, Sequence
 import time
 
 from .catalog_store import SqliteModelCatalogRepository
-from ..application.blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 
 
 class ModelCatalogUpdates:
@@ -55,9 +55,7 @@ class ModelCatalogUpdates:
 
     async def invalidate(self, changed: Sequence[str] | None = None) -> None:
         """Announce a change no catalog row holds, for the named models or for all of them."""
-        await complete_blocking_model_work(
-            self._repository.database.invalidate, changed
-        )
+        await complete_blocking_work(self._repository.database.invalidate, changed)
 
     async def wait(self, after_revision: int) -> int:
         """Return a newer revision, or the same one after fifteen quiet seconds."""

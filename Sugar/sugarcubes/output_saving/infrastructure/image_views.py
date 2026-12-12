@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import asyncio
+from ...runtime.worker_completion import complete_blocking_work
 from io import BytesIO
 from pathlib import Path
 
@@ -39,14 +40,9 @@ class ManagedImageViews:
         if preview is None and channel not in {"rgb", "a"}:
             return web.FileResponse(path)
         async with self._conversions:
-            task = asyncio.create_task(
-                asyncio.to_thread(_encode_view, path, preview, channel)
+            data, mime_type = await complete_blocking_work(
+                _encode_view, path, preview, channel
             )
-            try:
-                data, mime_type = await asyncio.shield(task)
-            except asyncio.CancelledError:
-                await task
-                raise
         return web.Response(body=data, content_type=mime_type)
 
 

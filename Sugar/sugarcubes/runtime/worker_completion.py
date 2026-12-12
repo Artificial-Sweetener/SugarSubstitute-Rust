@@ -13,7 +13,7 @@
 #
 #    You should have received a copy of the GNU Affero General Public License
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""Drain blocking model publication when a caller cancels its asynchronous request."""
+"""Keep physical resources leased until blocking work finishes, even across repeated cancellation."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ _RESULT = TypeVar("_RESULT")
 _LOGGER = logging.getLogger(__name__)
 
 
-async def complete_blocking_model_work(
+async def complete_blocking_work(
     operation: Callable[_PARAMETERS, _RESULT],
     *args: _PARAMETERS.args,
     **kwargs: _PARAMETERS.kwargs,
@@ -38,9 +38,22 @@ async def complete_blocking_model_work(
     task, observe its outcome and return cancellation only after the work ends.
     """
     task = asyncio.create_task(asyncio.to_thread(operation, *args, **kwargs))
+    return await complete_worker(task)
+
+
+async def complete_worker(
+    task: asyncio.Task[_RESULT],
+    *,
+    signal: Callable[[], None] | None = None,
+    expected: tuple[type[Exception], ...] = (),
+) -> _RESULT:
+    """Give the worker a cooperative stop signal and observe it before returning cancellation."""
+
     try:
         return await asyncio.shield(task)
     except asyncio.CancelledError:
+        if signal is not None:
+            signal()
         while not task.done():
             try:
                 await asyncio.wait((task,))
@@ -48,9 +61,9 @@ async def complete_blocking_model_work(
                 continue
         if not task.cancelled():
             error = task.exception()
-            if error is not None:
+            if error is not None and not isinstance(error, expected):
                 _LOGGER.error(
-                    "Blocking model work failed while its caller was cancelled",
+                    "Blocking work failed while its caller was cancelled",
                     exc_info=(type(error), error, error.__traceback__),
                 )
         raise

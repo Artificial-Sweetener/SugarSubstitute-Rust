@@ -24,7 +24,7 @@ from typing import Protocol
 
 from .ports import ModelCatalogRepository
 from .fingerprint_service import ModelFingerprintService
-from .blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 from .metadata_activity import ModelMetadataActivity
 from .thumbnail_fill import ModelPreviewUnavailableError, ModelThumbnailFill
 from ..domain.models import ModelCatalogEntry
@@ -105,13 +105,11 @@ class ModelEnrichmentService:
             lambda: self.fingerprints.weights_hash(entry),
             ask_again=replace_labels,
         )
-        stored = await complete_blocking_model_work(
-            self.repository.provider_records, sha256
-        )
+        stored = await complete_blocking_work(self.repository.provider_records, sha256)
         if not versions:
             # A provider that stops answering for a file says nothing about what was learned.
             return ModelEnrichmentResult(model_id, None, kept=bool(stored))
-        await complete_blocking_model_work(
+        await complete_blocking_work(
             self.repository.save_provider_metadata,
             sha256,
             merge_provider_records(stored, versions, replace_labels=replace_labels),
@@ -133,7 +131,7 @@ class ModelEnrichmentService:
                 exc_info=None if error.expected else error,
             )
         presentation = project_provider_metadata(
-            await complete_blocking_model_work(self.repository.provider_records, sha256)
+            await complete_blocking_work(self.repository.provider_records, sha256)
         )
         return ModelEnrichmentResult(
             model_id,

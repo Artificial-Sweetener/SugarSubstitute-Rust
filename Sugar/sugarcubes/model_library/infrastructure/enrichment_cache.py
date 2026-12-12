@@ -25,7 +25,7 @@ import logging
 from pathlib import Path
 import sqlite3
 
-from .library_sqlite import library_database
+from .library_sqlite import ENRICHMENT, library_database
 from threading import RLock
 
 from ..domain.enrichment_freshness import ModelEnrichmentRecord
@@ -66,17 +66,13 @@ class SqliteModelEnrichmentCache:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
-            version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1):
-                raise ValueError(
-                    "Unsupported enrichment cache schema; original data was preserved."
-                )
+            ENRICHMENT.require(connection)
             connection.execute("""CREATE TABLE IF NOT EXISTS enrichment_records (
                 id TEXT PRIMARY KEY, signature TEXT NOT NULL, sha256 TEXT NOT NULL,
                 policy TEXT NOT NULL, metadata TEXT, local_preview INTEGER NOT NULL,
                 provider_scope TEXT NOT NULL DEFAULT ''
             )""")
-            connection.execute("PRAGMA user_version=1")
+            ENRICHMENT.stamp(connection)
             columns = {
                 row[1]
                 for row in connection.execute("PRAGMA table_info(enrichment_records)")
@@ -232,7 +228,9 @@ class SqliteModelEnrichmentCache:
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
         """Commit bounded cache transactions, drop held rows and release every SQLite handle."""
-        with library_database(self._path, timeout=5).transaction() as connection:
+        with library_database(
+            self._path, timeout=5, schema=ENRICHMENT
+        ).transaction() as connection:
             before = connection.total_changes
             try:
                 yield connection

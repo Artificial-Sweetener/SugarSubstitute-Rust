@@ -35,13 +35,48 @@ import logging
 import os
 from pathlib import Path
 import sqlite3
+from dataclasses import dataclass
 from threading import Lock, RLock
 
 _LOGGER = logging.getLogger(__name__)
 _REGISTRY_LOCK = Lock()
-# The schema versions the library's stores accept; any other is a newer library's database.
-_KNOWN_VERSIONS = (0, 1)
 _DATABASES: dict[str, LibraryDatabase] = {}
+
+
+@dataclass(frozen=True)
+class LibrarySchema:
+    """Couple one format's read admission, journal setup and migration stamp."""
+
+    name: str
+    current: int
+    previous: tuple[int, ...] = (0,)
+
+    def accepts(self, connection: sqlite3.Connection) -> bool:
+        """Admit empty, explicitly migratable and current files only."""
+
+        row = connection.execute("PRAGMA user_version").fetchone()
+        return row is not None and row[0] in (*self.previous, self.current)
+
+    def require(self, connection: sqlite3.Connection) -> None:
+        """Check again inside the store's schema transaction, including on a shared connection."""
+
+        if not self.accepts(connection):
+            raise ValueError(
+                f"Unsupported {self.name} schema; original data was preserved."
+            )
+
+    def stamp(self, connection: sqlite3.Connection) -> None:
+        """Record the version installed by this format's initializer."""
+
+        connection.execute(f"PRAGMA user_version={self.current}")
+
+
+CATALOG = LibrarySchema("model catalog", 1)
+ENRICHMENT = LibrarySchema("enrichment cache", 1)
+THUMBNAILS = LibrarySchema("thumbnail source", 1)
+
+
+UNVERSIONED = LibrarySchema("unversioned model library", 0, ())
 
 
 class LibraryDatabase:
@@ -53,10 +88,17 @@ class LibraryDatabase:
     """
 
     def __init__(
-        self, path: Path, *, timeout: float, rows: bool, foreign_keys: bool
+        self,
+        path: Path,
+        *,
+        timeout: float,
+        rows: bool,
+        foreign_keys: bool,
+        schema: LibrarySchema,
     ) -> None:
         """Open the database with a write-ahead log where its drive supports one."""
         self.path = path
+        self.schema = schema
         self._lock = RLock()
         self._depth = 0
         self._connection: sqlite3.Connection | None = sqlite3.connect(
@@ -73,7 +115,7 @@ class LibraryDatabase:
             if foreign_keys:
                 connection.execute("PRAGMA foreign_keys=ON")
         except BaseException:
-            self.close()
+            connection.close()
             raise
 
     def _journal(self, connection: sqlite3.Connection) -> None:
@@ -83,10 +125,7 @@ class LibraryDatabase:
         database written by a newer version of the library is left exactly as it is: its
         store refuses it, and refusing must not change a byte of it.
         """
-        version = connection.execute("PRAGMA user_version").fetchone()
-        connection.rollback()
-        if version is None or version[0] not in _KNOWN_VERSIONS:
-            return
+        self.schema.require(connection)
         try:
             mode = connection.execute("PRAGMA journal_mode=WAL").fetchone()
         except sqlite3.OperationalError as error:
@@ -136,7 +175,12 @@ class LibraryDatabase:
 
 
 def library_database(
-    path: Path, *, timeout: float, rows: bool = False, foreign_keys: bool = False
+    path: Path,
+    *,
+    timeout: float,
+    rows: bool = False,
+    foreign_keys: bool = False,
+    schema: LibrarySchema = UNVERSIONED,
 ) -> LibraryDatabase:
     """Return the one held connection for a database file, opening it on first use.
 
@@ -148,9 +192,15 @@ def library_database(
         database = _DATABASES.get(key)
         if database is None:
             database = LibraryDatabase(
-                path, timeout=timeout, rows=rows, foreign_keys=foreign_keys
+                path,
+                timeout=timeout,
+                rows=rows,
+                foreign_keys=foreign_keys,
+                schema=schema,
             )
             _DATABASES[key] = database
+        elif database.schema != schema:
+            raise ValueError("Conflicting model library database formats.")
         return database
 
 

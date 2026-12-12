@@ -102,8 +102,12 @@ def test_cancellation_keeps_single_codec_lease_until_worker_finishes() -> None:
             )
         )
         await asyncio.to_thread(wait_for_event, codec.started)
-        first.cancel()
-        await asyncio.sleep(0)
+        for _ in range(3):
+            first.cancel()
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+        if first.done() or not semaphore.locked():
+            codec.release.set()
         assert semaphore.locked()
         assert not first.done()
         second = asyncio.create_task(

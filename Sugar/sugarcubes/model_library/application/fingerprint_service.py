@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from .ports import ModelCatalogRepository
-from .blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 from ..domain.models import ModelCatalogEntry, ModelEvidence
 
 
@@ -45,7 +45,7 @@ class ModelFingerprintService:
     async def refresh(self, entry: ModelCatalogEntry) -> str:
         """Reuse verified content identity and reject stale evidence before publishing it."""
         sha256 = entry.sha256 or await self.reader.fingerprint(entry.evidence)
-        if not await complete_blocking_model_work(
+        if not await complete_blocking_work(
             self.repository.save_fingerprint, entry.evidence, sha256
         ):
             raise ValueError(

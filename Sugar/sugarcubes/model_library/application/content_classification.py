@@ -22,7 +22,7 @@ from typing import Protocol
 
 from .fingerprint_service import ModelFingerprintService
 from .ports import ModelCatalogRepository
-from .blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 
 
 class ModelContentOverrides(Protocol):
@@ -42,8 +42,8 @@ class ModelContentClassification:
 
     async def configure(self, model_id: str, nsfw: bool | None) -> None:
         """Verify stable bytes before publishing a classification shared by duplicate locations."""
-        entry = await complete_blocking_model_work(self.repository.find_entry, model_id)
+        entry = await complete_blocking_work(self.repository.find_entry, model_id)
         if entry is None:
             raise ValueError("The requested model was not found.")
         digest = await self.fingerprints.refresh(entry)
-        await complete_blocking_model_work(self.overrides.save, digest, nsfw)
+        await complete_blocking_work(self.overrides.save, digest, nsfw)

@@ -23,7 +23,7 @@ import aiohttp
 from PIL import UnidentifiedImageError
 
 from ..application.thumbnail_fill import ModelPreviewUnavailableError
-from ..application.blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 from ..domain.models import ThumbnailReference
 from ..domain.thumbnail_safety import RejectedModelPreview
 from .bounded_http import ProviderResponseTooLarge
@@ -62,9 +62,7 @@ class ModelProviderPreviewPreparer:
             ModelPreviewUnavailableError: A prepared file is missing or could not be read.
         """
         try:
-            return await complete_blocking_model_work(
-                self._civitai_images.blur, thumbnails
-            )
+            return await complete_blocking_work(self._civitai_images.blur, thumbnails)
         except (OSError, ValueError, sqlite3.Error) as error:
             raise ModelPreviewUnavailableError(
                 "The blurred thumbnail could not be prepared.",
@@ -106,7 +104,7 @@ class ModelProviderPreviewPreparer:
                 expected=False,
             ) from error
         try:
-            return await complete_blocking_model_work(images.prepare, content)
+            return await complete_blocking_work(images.prepare, content)
         except UnidentifiedImageError as error:
             raise ModelPreviewUnavailableError(
                 "The provider preview was refused.",

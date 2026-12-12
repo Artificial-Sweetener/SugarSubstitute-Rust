@@ -21,10 +21,11 @@ import asyncio
 from threading import Event
 import pytest
 
-from sugarcubes.model_library.application.blocking_model_work import (
-    complete_blocking_model_work,
+from sugarcubes.runtime.worker_completion import (
+    complete_blocking_work,
+    complete_worker,
 )
-from tests.support.no_progress import wait_for_event
+from tests.support.no_progress import wait_for_event, await_outcome
 
 
 def test_blocking_failure_after_cancellation_remains_observable(
@@ -41,11 +42,12 @@ def test_blocking_failure_after_cancellation_remains_observable(
 
     async def exercise() -> None:
         """Retain the actual worker task until its exception is observed."""
-        task = asyncio.create_task(complete_blocking_model_work(operation))
+        task = asyncio.create_task(complete_blocking_work(operation))
         try:
             await asyncio.to_thread(wait_for_event, started)
-            task.cancel()
-            await asyncio.sleep(0)
+            for _ in range(3):
+                task.cancel()
+                await asyncio.sleep(0)
             assert not task.done()
         finally:
             release.set()
@@ -57,3 +59,49 @@ def test_blocking_failure_after_cancellation_remains_observable(
     assert caplog.records[0].exc_info is not None
     assert isinstance(caplog.records[0].exc_info[1], ValueError)
     assert str(caplog.records[0].exc_info[1]) == "fixture physical publication failed"
+
+
+def test_repeated_cancellation_signals_once_and_drains_expected_stop(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A cooperative stop holds the lease until cleanup finishes without reporting an expected exit."""
+
+    async def exercise() -> None:
+        """Interleave a second cancellation with the worker's stop path."""
+        signals: list[bool] = []
+        started = asyncio.Event()
+        stopping = asyncio.Event()
+        release = asyncio.Event()
+
+        def stop() -> None:
+            """Notify the worker that it may finish."""
+            signals.append(True)
+            stopping.set()
+
+        async def work() -> None:
+            """Hold the last physical resource until the proof allows release."""
+            started.set()
+            await stopping.wait()
+            await release.wait()
+            raise InterruptedError
+
+        worker = asyncio.create_task(work())
+        operation = asyncio.create_task(
+            complete_worker(worker, signal=stop, expected=(InterruptedError,))
+        )
+        await started.wait()
+        await asyncio.sleep(0)
+        try:
+            operation.cancel()
+            await stopping.wait()
+            operation.cancel()
+            await asyncio.sleep(0)
+            assert not operation.done() and not worker.done()
+        finally:
+            release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await operation
+        assert worker.done() and signals == [True]
+
+    asyncio.run(await_outcome(exercise()))
+    assert not caplog.records

@@ -21,7 +21,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-from .blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 from .ports import ModelCatalogRepository
 from ..domain.models import ModelCatalogEntry, PreviewCandidate
 from ..domain.provider_metadata import with_offered_previews
@@ -69,12 +69,12 @@ class LegacyCardRepair:
         if entry.sha256 is None or entry.metadata is None:
             return
         previews = await self.offered(entry.metadata.provider_version_id)
-        records = await complete_blocking_model_work(
+        records = await complete_blocking_work(
             self.repository.provider_records, entry.sha256
         )
-        await complete_blocking_model_work(
+        await complete_blocking_work(
             self.repository.save_provider_metadata,
             entry.sha256,
             with_offered_previews(records, _PROVIDER, previews),
         )
-        await complete_blocking_model_work(self.marks.mark_repaired, entry.sha256)
+        await complete_blocking_work(self.marks.mark_repaired, entry.sha256)

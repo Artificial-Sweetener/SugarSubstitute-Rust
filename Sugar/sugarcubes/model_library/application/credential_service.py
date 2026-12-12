@@ -22,7 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
-from .blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 from ..domain.credentials import validated_civitai_key
 
 
@@ -117,7 +117,7 @@ class CivitaiCredentialService:
                 if before != self._source():
                     self._changed()
 
-            await complete_blocking_model_work(commit)
+            await complete_blocking_work(commit)
 
     async def test(self, api_key: str | None = None) -> CredentialTestResult:
         """Match Substitute's candidate-or-stored-key test without saving or exposing plaintext."""

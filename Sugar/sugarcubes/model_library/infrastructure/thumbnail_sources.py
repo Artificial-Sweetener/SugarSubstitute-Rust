@@ -24,7 +24,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from .library_sqlite import library_database
+from .library_sqlite import THUMBNAILS, library_database
 
 from ..domain.models import ThumbnailReference
 from ..domain.thumbnail_sources import (
@@ -49,11 +49,7 @@ class SqliteThumbnailSources:
         self._size = size
         self._remove = remove
         with self._connect() as connection:
-            version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1):
-                raise ValueError(
-                    "Unsupported thumbnail source schema; original data was preserved."
-                )
+            THUMBNAILS.require(connection)
             connection.executescript("""
                 CREATE TABLE IF NOT EXISTS thumbnail_sources (
                     origin TEXT NOT NULL, source_id TEXT NOT NULL,
@@ -66,8 +62,8 @@ class SqliteThumbnailSources:
                     FOREIGN KEY(origin,source_id) REFERENCES thumbnail_sources(origin,source_id) ON DELETE CASCADE
                 );
                 CREATE INDEX IF NOT EXISTS thumbnail_source_asset ON thumbnail_source_variants(asset_id);
-                PRAGMA user_version=1;
             """)
+            THUMBNAILS.stamp(connection)
 
     def prepare(
         self,
@@ -207,7 +203,7 @@ class SqliteThumbnailSources:
     def _connect(self) -> Iterator[sqlite3.Connection]:
         """Release bounded SQLite leases on success, decode failure or cache collection errors."""
         with library_database(
-            self._path, timeout=10, foreign_keys=True
+            self._path, timeout=10, foreign_keys=True, schema=THUMBNAILS
         ).transaction() as connection:
             yield connection
 

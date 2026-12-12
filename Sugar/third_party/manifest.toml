@@ -896,7 +896,7 @@ adapted_paths = ["frontend/comfyui/ui/model_library/ModelProviderSettings.ts", "
 [[component.implementation]]
 source_path = "substitute/application/model_metadata/metadata_enrichment.py"
 source_sha256 = "5d222762e9a3d420f28d06bf101ba8db9562fee6a22c8fc123e7a18849cc2076"
-adapted_paths = ["sugarcubes/model_library/application/enrichment_service.py", "sugarcubes/model_library/application/automatic_enrichment.py", "sugarcubes/model_library/application/blocking_model_work.py", "sugarcubes/model_library/application/metadata_activity.py", "sugarcubes/model_library/application/coordinated_previews.py", "sugarcubes/model_library/infrastructure/catalog_store.py"]
+adapted_paths = ["sugarcubes/model_library/application/enrichment_service.py", "sugarcubes/model_library/application/automatic_enrichment.py", "sugarcubes/runtime/worker_completion.py", "sugarcubes/model_library/application/metadata_activity.py", "sugarcubes/model_library/application/coordinated_previews.py", "sugarcubes/model_library/infrastructure/catalog_store.py"]
 
 [[component.implementation]]
 source_path = "substitute/domain/civitai/preferences.py"

@@ -73,10 +73,14 @@ def test_two_active_two_queued_overload_and_observed_shutdown() -> None:
         marker = loop.create_future()
         loop.call_soon(marker.set_result, None)
         await marker
-        assert not closing.done()
-        assert not active[0].done()
-        assert len(budgets) == 2
-        release.set()
+        active[0].cancel()
+        await asyncio.sleep(0)
+        try:
+            assert not closing.done()
+            assert not active[0].done()
+            assert len(budgets) == 2
+        finally:
+            release.set()
         outcomes = await asyncio.gather(*active, *queued, return_exceptions=True)
         await closing
         assert isinstance(outcomes[0], asyncio.CancelledError)

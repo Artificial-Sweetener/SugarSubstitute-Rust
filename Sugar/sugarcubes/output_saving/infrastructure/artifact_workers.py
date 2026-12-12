@@ -16,6 +16,7 @@
 """Admit two active artifact workers and two queued requests with observed cancellation and shutdown."""
 
 import asyncio
+from ...runtime.worker_completion import complete_worker
 from collections.abc import Callable
 
 from ..domain.artifact import ArtifactReceipt, ArtifactUnavailable
@@ -58,11 +59,11 @@ class ArtifactWorkers:
                 worker = asyncio.create_task(asyncio.to_thread(operation, budget))
                 self._active[worker] = budget
                 try:
-                    return await asyncio.shield(worker)
-                except asyncio.CancelledError:
-                    budget.cancelled.set()
-                    await _observe(worker)
-                    raise
+                    return await complete_worker(
+                        worker,
+                        signal=budget.cancelled.set,
+                        expected=(ArtifactUnavailable,),
+                    )
                 finally:
                     self._active.pop(worker, None)
         finally:
@@ -76,20 +77,3 @@ class ArtifactWorkers:
         for budget in self._active.values():
             budget.cancelled.set()
         await self._idle.wait()
-
-
-async def _observe(worker: asyncio.Task[ArtifactReceipt]) -> None:
-    """Keep a cancelled request's resources owned even when cancellation is repeated during retirement."""
-    while not worker.done():
-        try:
-            await asyncio.shield(worker)
-        except asyncio.CancelledError:
-            continue
-        except ArtifactUnavailable:
-            return
-    if not worker.cancelled():
-        # Retrieve even an unavailable outcome so its exception never becomes an unobserved task.
-        try:
-            worker.result()
-        except ArtifactUnavailable:
-            return

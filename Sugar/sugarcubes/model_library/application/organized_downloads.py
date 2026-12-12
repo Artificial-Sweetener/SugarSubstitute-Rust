@@ -25,7 +25,7 @@ from ..domain.download_paths import download_relative_path
 from ..domain.model_relationships import ModelRelationships
 from ..domain.provider_models import ProviderModelVersion
 from ..domain.provider_releases import ModelArtifactOffer
-from .blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 
 
 class DownloadPathPreferences(Protocol):
@@ -80,7 +80,7 @@ class OrganizedModelDownloads:
         progress: Callable[[int, int], None] | None = None,
     ) -> str:
         """Resolve optional folder tokens while preserving the filename-only default."""
-        pattern = await complete_blocking_model_work(self.preferences.read)
+        pattern = await complete_blocking_work(self.preferences.read)
         if pattern.strip() in ("", "{file_name}"):
             return await self.installer.install(offer, progress)
         version = await self.provider.requested_version(offer.sha256)
@@ -89,7 +89,7 @@ class OrganizedModelDownloads:
             metadata,
             None,
             offer.kind,
-            await complete_blocking_model_work(self.nsfw_override, offer.sha256),
+            await complete_blocking_work(self.nsfw_override, offer.sha256),
         )
         tokens = {
             "fileName": offer.file_name,

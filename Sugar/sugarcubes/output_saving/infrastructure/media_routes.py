@@ -16,6 +16,7 @@
 """Expose bounded on-demand image transfers and guarded local desktop file actions."""
 
 import asyncio
+from ...runtime.worker_completion import complete_blocking_work
 import logging
 import subprocess
 from urllib.parse import quote
@@ -176,12 +177,7 @@ async def _run(
 ) -> ImageTransferPayload:
     """Keep the codec slot until canceled worker threads finish, preventing overlapping decode allocations."""
     async with semaphore:
-        worker = asyncio.create_task(asyncio.to_thread(encode))
-        try:
-            return await asyncio.shield(worker)
-        except asyncio.CancelledError:
-            await asyncio.shield(worker)
-            raise
+        return await complete_blocking_work(encode)
 
 
 def _photoshop_request(

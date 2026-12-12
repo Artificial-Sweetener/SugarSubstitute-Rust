@@ -23,7 +23,7 @@ from pathlib import Path
 import sqlite3
 from threading import local
 
-from .library_sqlite import library_database
+from .library_sqlite import CATALOG, library_database
 
 from .catalog_row_projection import catalog_integer, catalog_text
 from .catalog_observations import migrate_catalog_observations
@@ -53,11 +53,7 @@ class ModelCatalogDatabase:
         self._path = self.asset_root.parent / "catalog.sqlite3"
         with self.connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
-            version = connection.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1):
-                raise ValueError(
-                    "Unsupported model catalog schema; original data was preserved."
-                )
+            CATALOG.require(connection)
             schema = """
                 CREATE TABLE IF NOT EXISTS catalog_state (
                     id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL
@@ -100,13 +96,13 @@ class ModelCatalogDatabase:
                 CREATE TABLE IF NOT EXISTS model_download_preferences (
                     id INTEGER PRIMARY KEY CHECK(id=1), pattern TEXT NOT NULL
                 );
-                PRAGMA user_version=1;
             """
             for statement in schema.split(";"):
                 if statement.strip():
                     connection.execute(statement)
             migrate_provider_metadata(connection)
             migrate_catalog_observations(connection)
+            CATALOG.stamp(connection)
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
@@ -114,7 +110,7 @@ class ModelCatalogDatabase:
 
         An operation that advanced the revision is announced once, after its commit.
         """
-        database = library_database(self._path, timeout=30, rows=True)
+        database = library_database(self._path, timeout=30, rows=True, schema=CATALOG)
         outermost = not getattr(self._operation, "open", False)
         self._operation.open = True
         try:

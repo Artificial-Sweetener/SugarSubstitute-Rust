@@ -21,7 +21,7 @@ from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
-from .blocking_model_work import complete_blocking_model_work
+from ...runtime.worker_completion import complete_blocking_work
 from .metadata_activity import ModelMetadataActivity
 from ..domain.provider_cache import ProviderCacheAction, ProviderCacheSummary
 
@@ -87,7 +87,7 @@ class ModelProviderCacheService:
 
     async def summary(self) -> ProviderCacheSummary:
         """Read committed usage directly through the stores while ingestion continues."""
-        return await complete_blocking_model_work(self._storage.summary)
+        return await complete_blocking_work(self._storage.summary)
 
     async def execute(
         self, action: ProviderCacheAction, commit: Callable[[], None]
@@ -97,12 +97,12 @@ class ModelProviderCacheService:
             async with self._activity.maintenance():
                 commit()
                 if action == "clear_thumbnails":
-                    await complete_blocking_model_work(self._storage.clear_thumbnails)
+                    await complete_blocking_work(self._storage.clear_thumbnails)
                 elif action == "clear_metadata":
-                    await complete_blocking_model_work(self._storage.clear_metadata)
+                    await complete_blocking_work(self._storage.clear_metadata)
                     self._invalidate_missing()
                 elif action == "refresh":
-                    await complete_blocking_model_work(self._storage.clear_retries)
+                    await complete_blocking_work(self._storage.clear_retries)
                     self._invalidate_missing()
                 else:
                     self._invalidate_missing()

@@ -594,10 +594,28 @@ def test_adapted_model_catalog_and_suggestions_have_pinned_source_provenance() -
         paths: object = implementation["adapted_paths"]
         assert isinstance(paths, list) and paths
         for path in paths:
-            assert isinstance(path, str) and path.startswith(
-                ("sugarcubes/model_library/", "frontend/comfyui/ui/model_library/")
-            )
+            assert isinstance(path, str)
+            if path == "sugarcubes/runtime/worker_completion.py":
+                assert (
+                    implementation["source_path"]
+                    == "substitute/application/model_metadata/metadata_enrichment.py"
+                )
+                assert (
+                    implementation["source_sha256"]
+                    == "5d222762e9a3d420f28d06bf101ba8db9562fee6a22c8fc123e7a18849cc2076"
+                )
+            else:
+                assert path.startswith(
+                    ("sugarcubes/model_library/", "frontend/comfyui/ui/model_library/")
+                )
             assert (ROOT / path).is_file()
+    assert (
+        sum(
+            "sugarcubes/runtime/worker_completion.py" in record["adapted_paths"]
+            for record in implementations
+        )
+        == 1
+    )
     assert "SugarSubstitute Model Catalog and Suggestions" in (
         ROOT / "third_party/NOTICE.md"
     ).read_text("utf-8")

@@ -18,11 +18,11 @@
 from __future__ import annotations
 
 import asyncio
+from ...runtime.worker_completion import complete_blocking_work
 from collections.abc import Callable
 import ipaddress
 import logging
 import socket
-from typing import TypeVar
 from urllib.parse import urljoin, urlsplit
 
 import aiohttp
@@ -40,7 +40,6 @@ from ..domain.artifact_transport import (
 from .provider_credentials import civitai_authorization
 
 _LOGGER = logging.getLogger(__name__)
-_T = TypeVar("_T")
 
 
 class PublicModelDownloadResolver(aiohttp.abc.AbstractResolver):
@@ -107,19 +106,19 @@ class ModelArtifactDownloads:
         )
         async with self._gate:
             try:
-                existing = await _disk(file.reuse)
+                existing = await complete_blocking_work(file.reuse)
                 if existing is not None:
                     return existing
                 await self._authorization.require(offer)
-                await _disk(file.begin)
+                await complete_blocking_work(file.begin)
                 await self._transfer(offer, file, progress)
-                return await _disk(file.publish)
+                return await complete_blocking_work(file.publish)
             except asyncio.CancelledError:
                 if file.committed_name is not None:
                     return file.committed_name
                 raise
             finally:
-                await _disk(file.abort)
+                await complete_blocking_work(file.abort)
 
     async def _transfer(
         self,
@@ -178,7 +177,7 @@ class ModelArtifactDownloads:
                                 "The model response size does not match provider metadata."
                             )
                         async for block in response.content.iter_chunked(1024 * 1024):
-                            await _disk(lambda: file.append(block))
+                            await complete_blocking_work(lambda: file.append(block))
                             if progress is not None:
                                 progress(file.bytes_written, offer.size_bytes)
                         return
@@ -194,13 +193,3 @@ class ModelArtifactDownloads:
             ) from None
         finally:
             await resolver.close()
-
-
-async def _disk(operation: Callable[[], _T]) -> _T:
-    """Drain an in-flight disk operation before cancellation can close or remove its temporary file."""
-    task = asyncio.create_task(asyncio.to_thread(operation))
-    try:
-        return await asyncio.shield(task)
-    except asyncio.CancelledError:
-        await task
-        raise

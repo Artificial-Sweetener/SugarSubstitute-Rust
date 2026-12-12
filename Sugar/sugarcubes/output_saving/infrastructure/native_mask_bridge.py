@@ -20,6 +20,7 @@ from __future__ import annotations
 import os
 
 import asyncio
+from ...runtime.worker_completion import complete_blocking_work
 from collections.abc import Awaitable, Callable
 import json
 import logging
@@ -80,7 +81,7 @@ class NativeManagedMaskBridge:
                 / f"{uuid.uuid4()}{source.suffix}"
             )
             try:
-                await _settled_thread(self._stage, source, staged)
+                await complete_blocking_work(self._stage, source, staged)
                 adapted = fields.copy()
                 adapted["original_ref"] = json.dumps(
                     {
@@ -95,7 +96,7 @@ class NativeManagedMaskBridge:
                 return await handler(request)
             finally:
                 request._post = fields
-                await _settled_thread(self._remove, staged)
+                await complete_blocking_work(self._remove, staged)
 
     def _stage(self, source: Path, destination: Path) -> None:
         """Copy bytes without decoding, preserving canonical PNG workflow metadata for the native editor."""
@@ -119,15 +120,3 @@ class NativeManagedMaskBridge:
             _LOGGER.exception(
                 "Native mask upload completed but its temporary managed original could not be removed."
             )
-
-
-async def _settled_thread(
-    function: Callable[..., object], *args: object, **kwargs: object
-) -> None:
-    """Wait for an owned filesystem operation before cleanup or releasing its bounded concurrency slot."""
-    task = asyncio.create_task(asyncio.to_thread(function, *args, **kwargs))
-    try:
-        await asyncio.shield(task)
-    except asyncio.CancelledError:
-        await task
-        raise
