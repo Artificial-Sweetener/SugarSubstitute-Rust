@@ -33,6 +33,9 @@ impl CacheLease {
             return Ok(self);
         }
         let cache = self._cache.clone();
+        // Downgrading a published generation shares the same writer rendezvous as admission.
+        let _admission =
+            cache.scope.admission.lock().map_err(|_| io::Error::other("Cache admission failed"))?;
         protection::with(context, |protection| {
             let _writer = cache.writer(protection, context)?;
             let CacheLease { directory, _data, record, writable: _, _exclusion, _cache, _memory } =

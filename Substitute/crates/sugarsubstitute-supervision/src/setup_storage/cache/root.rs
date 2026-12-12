@@ -78,6 +78,7 @@ pub(super) fn open(
         drop(writer);
         Ok(RuntimeCache {
             scope: std::sync::Arc::new(Scope {
+                admission: std::sync::Mutex::new(()),
                 anchor: parent,
                 root,
                 _owner: owner,

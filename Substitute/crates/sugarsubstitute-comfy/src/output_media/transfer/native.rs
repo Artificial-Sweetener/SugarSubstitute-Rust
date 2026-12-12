@@ -3,12 +3,9 @@
 //! Stream bounded original encoded media from the exact connected Comfy peer into retained cache custody.
 
 use super::*;
-use crate::output_media::encoded_copy::copy_media;
+use crate::output_media::{OutputIdentity, cached_original, encoded_copy::copy_media};
 use std::io;
-use sugarsubstitute_supervision::{
-    backend_listener::ConnectedLoopback,
-    cache::{Namespace, storage_key},
-};
+use sugarsubstitute_supervision::{backend_listener::ConnectedLoopback, cache::Namespace};
 
 pub(super) fn fetch(
     state: &mut State,
@@ -16,7 +13,33 @@ pub(super) fn fetch(
     cache: RuntimeCache,
     now: u64,
     context: &JobContext,
+    resident: Option<&sugarsubstitute_contracts::execution::MemoryLease>,
 ) -> Result<CacheReader<'static>, OutputTransferError> {
+    let identity = if let Some(expected) = transfer.expected {
+        if let Some(hit) =
+            cached_original(transfer.target.format(), expected, &cache, now, context)?
+        {
+            return Ok(hit);
+        }
+        OutputIdentity::verified(expected)
+    } else if let Some(live) = &transfer.live {
+        if let Some(expected) = live.expected()
+            && expected.bytes() <= transfer.maximum
+            && let Some(hit) = crate::output_media::retained::read_original(
+                &live.key,
+                transfer.target.format(),
+                expected,
+                &cache,
+                now,
+                context,
+            )?
+        {
+            return Ok(hit);
+        }
+        live.key.clone()
+    } else {
+        OutputIdentity::live(transfer.origin, transfer.peer, &transfer.target, "")
+    };
     state.claim = Some(
         context
             .memory()
@@ -66,22 +89,16 @@ pub(super) fn fetch(
     if transfer.expected.is_some_and(|expected| expected.bytes() != length) {
         return Err(OutputTransferError::invalid("output_identity_length"));
     }
-    let identity = format!(
-        "comfy-output-v1:{}:{}:{}:{}",
-        port,
-        transfer.peer.process_id,
-        transfer.peer.creation_time_100ns,
-        transfer.target.as_str()
-    );
-    let key = storage_key(identity.as_bytes());
     let mut entry = cache
-        .fresh(Namespace::ComfyOutputs, &key, length, now, context)
+        .fresh(Namespace::ComfyOutputs, identity.key(), length, now, context)
         .map_err(|cause| OutputTransferError::new("output_cache_admission", cause))?;
+    let mut observed = None;
     entry
         .write_with(format.entry_name(), length, context, |output| {
-            copy_media(format, length, transfer.expected, output, |buffer| {
+            observed = Some(copy_media(format, length, transfer.expected, output, |buffer| {
                 state.http.read(buffer, context).map_err(io::Error::other)
-            })
+            })?);
+            Ok(())
         })
         .map_err(|cause| OutputTransferError::new("output_body", cause))?;
     let after = connection(state, port, context)?;
@@ -93,6 +110,9 @@ pub(super) fn fetch(
     let reader = entry
         .into_file_reader(format.entry_name(), context)
         .map_err(|cause| OutputTransferError::new("output_pin", cause))?;
+    if let (Some(live), Some(observed), Some(resident)) = (&transfer.live, observed, resident) {
+        live.record(observed, resident);
+    }
     tracing::info!(
         operation = "comfy_output_acquired",
         peer_process_id = transfer.peer.process_id.get(),

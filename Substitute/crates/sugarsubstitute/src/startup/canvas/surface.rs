@@ -169,6 +169,7 @@ pub(super) type FixtureAcquisition = Box<
 /// One native attachment and bounded replies for the current panel.
 pub(super) struct NativeSurface {
     backend: Option<crate::startup::CanvasBackend>,
+    pub(super) live_originals: sugarsubstitute_comfy::output_media::LiveOriginals,
     pub(in crate::startup::canvas) session_source: Option<super::session_source::SessionSource>,
     /// Where originals of ComfyUI temporary files are retained for this session's documents.
     pub(in crate::startup::canvas) retained_bases:
@@ -212,6 +213,7 @@ impl NativeSurface {
         Self {
             backend: None,
             session_source: None,
+            live_originals: Default::default(),
             retained_bases: None,
             #[cfg(test)]
             fixture_output: None,
@@ -283,6 +285,7 @@ impl NativeSurface {
             .as_ref()
             .is_some_and(|binding| binding.backend.is_some() && binding.backend != backend);
         self.backend = backend;
+        self.live_originals = Default::default();
         // A held candidate whose grant ended can never prepare; answer it where the grant ends.
         if self.deferred.as_ref().is_some_and(|held| !self.available(held.identity)) {
             self.answer_deferred(CanvasSurfaceReplyStatus::Unavailable)?;
@@ -418,7 +421,14 @@ impl NativeSurface {
             return self.reply(identity, &request, status, claim);
         }
         lifecycle::admitted(&request);
-        self.apply_operation(identity, request, allocation, claim, operation, session)
+        if self.session_source.is_none()
+            && let Some(backend) = self.backend.filter(|grant| grant.identity == identity)
+        {
+            self.session_source = super::session_source::SessionSource::live(backend, &request);
+        }
+        let result = self.apply_operation(identity, request, allocation, claim, operation, session);
+        self.session_source = None;
+        result
     }
 
     fn offer_comfy(
@@ -429,31 +439,23 @@ impl NativeSurface {
         session: &mut Session,
     ) -> Result<bool, Box<dyn Error>> {
         if let Some(source) = self.session_source.take() {
-            return Self::offer_acquired(source.single()?, session);
+            return Self::offer_acquired(source.single(&self.live_originals)?, session);
         }
         let backend = self
             .backend
             .filter(|backend| backend.identity == identity)
             .ok_or("Canvas backend grant disappeared")?;
-        let owner = super::comfy_source::ComfySource::new(backend, target, compared)?;
-        Self::offer_acquired(Arc::new(owner), session)
+        let source = super::session_source::SessionSource::files(backend, target, compared);
+        Self::offer_acquired(source.single(&self.live_originals)?, session)
     }
 
     fn offer_comfy_overview(
         &mut self,
-        identity: MainIdentity,
         selection: crate::native_canvas::session::OverviewSelection<ComfyViewTarget>,
         session: &mut Session,
     ) -> Result<bool, Box<dyn Error>> {
-        if let Some(source) = self.session_source.take() {
-            return Self::offer_acquired(source.overview(selection)?, session);
-        }
-        let backend = self
-            .backend
-            .filter(|backend| backend.identity == identity)
-            .ok_or("Canvas backend grant disappeared")?;
-        let owner = super::comfy_source::ComfySource::overview(backend, selection)?;
-        Self::offer_acquired(Arc::new(owner), session)
+        let source = self.session_source.take().ok_or("Canvas backend grant disappeared")?;
+        Self::offer_acquired(source.overview(selection, &self.live_originals)?, session)
     }
 
     /// Offer an inert host acquisition adapter as the session's next source selection.
@@ -559,6 +561,8 @@ impl NativeSurface {
             self.fence_previews(session)?;
         }
         self.closed = true;
+        self.live_originals = Default::default();
+        self.session_source = None;
         self.binding = None;
         self.retained = None;
         if let Some(pending) = self.pending.take() {

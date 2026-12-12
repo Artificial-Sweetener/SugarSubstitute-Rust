@@ -13,7 +13,7 @@ pub(super) fn copy_media(
     expected: Option<OutputArtifactIdentity>,
     output: &mut dyn Write,
     mut read: impl FnMut(&mut [u8]) -> io::Result<usize>,
-) -> io::Result<()> {
+) -> io::Result<OutputArtifactIdentity> {
     let mut digest = Sha256::new();
     let mut scratch = [0u8; 32 * 1024];
     let mut signature = [0u8; 16];
@@ -60,5 +60,5 @@ pub(super) fn copy_media(
             "Comfy output differs from its recorded identity",
         ));
     }
-    Ok(())
+    Ok(OutputArtifactIdentity::observed(actual, total))
 }

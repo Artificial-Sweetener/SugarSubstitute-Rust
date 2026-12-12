@@ -6,6 +6,9 @@ use crate::native_canvas::session::{
     OverviewOriginals, OverviewSelection, SelectedOriginals, acquisition::SourceAcquirer,
 };
 use original::Original;
+use sugarsubstitute_comfy::output_media::{LiveOriginals, OutputIdentity};
+use sugarsubstitute_contracts::canvas_surface::{CanvasSurfaceOperation, CanvasSurfaceRequest};
+
 use std::{
     io,
     path::PathBuf,
@@ -19,7 +22,6 @@ use sugarsubstitute_contracts::{
     desktop_session::wire::SessionAsset,
     execution::{JobContext, MemoryClaim, MemoryLease},
 };
-use sugarsubstitute_image_io::ImageSource;
 use sugarsubstitute_supervision::cache::RuntimeCache;
 
 /// Exact root-verified originals in the same order as one current native request. The root
@@ -32,6 +34,7 @@ pub(in crate::startup) enum OriginalSpec {
         asset: SessionAsset,
     },
     Backend {
+        occurrence: String,
         backend: super::super::CanvasBackend,
         target: ComfyViewTarget,
         expected: Option<OutputArtifactIdentity>,
@@ -40,75 +43,84 @@ pub(in crate::startup) enum OriginalSpec {
 /// Inert request-scoped adapter data. It grants no path selection from canvas messages.
 pub(in crate::startup) struct SessionSource {
     originals: Vec<OriginalSpec>,
-    memory: Arc<MemoryClaim>,
+    memory: Option<Arc<MemoryClaim>>,
 }
 impl SessionSource {
     pub(in crate::startup) fn new(originals: Vec<OriginalSpec>, memory: MemoryClaim) -> Self {
-        Self { originals, memory: Arc::new(memory) }
+        Self { originals, memory: Some(Arc::new(memory)) }
     }
     /// Keep a bounded selection's correlation charged after its request is answered.
-    pub(super) fn correlation_memory(&self) -> Arc<MemoryClaim> {
+    pub(super) fn correlation_memory(&self) -> Option<Arc<MemoryClaim>> {
         self.memory.clone()
     }
     /// An explicit refusal also fences retained pixels before any acquisition is attempted.
     pub(super) fn unavailable(&self) -> bool {
         self.originals.iter().any(|original| matches!(original, OriginalSpec::Unavailable))
     }
-    /// Only wholly live sources may reuse the existing backend descriptor retention key.
-    pub(super) fn live_retention(&self) -> bool {
-        self.originals
-            .iter()
-            .all(|original| matches!(original, OriginalSpec::Backend { expected: None, .. }))
+    /// Bind an unarchived selection to output occurrences on this grant.
+    pub(super) fn live(
+        backend: super::super::CanvasBackend,
+        request: &CanvasSurfaceRequest,
+    ) -> Option<Self> {
+        let originals = outputs(request)
+            .map(|(id, file)| {
+                Some(OriginalSpec::Backend {
+                    backend,
+                    target: ComfyViewTarget::new(file).ok()?,
+                    occurrence: id.to_owned(),
+                    expected: None,
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        (!originals.is_empty()).then_some(Self { originals, memory: None })
+    }
+    /// Input descriptors without output IDs must fetch current bytes on a miss.
+    pub(super) fn files(
+        backend: super::super::CanvasBackend,
+        target: ComfyViewTarget,
+        compared: Option<ComfyViewTarget>,
+    ) -> Self {
+        let originals = std::iter::once(target)
+            .chain(compared)
+            .map(|target| OriginalSpec::Backend {
+                backend,
+                target,
+                occurrence: String::new(),
+                expected: None,
+            })
+            .collect();
+        Self { originals, memory: None }
+    }
+    pub(super) fn live_key(&self) -> Option<crate::native_canvas::session::RetentionKey> {
+        let [original] = self.originals.as_slice() else { return None };
+        original
+            .live_identity()
+            .map(|identity| crate::native_canvas::session::RetentionKey::new(identity.key()))
     }
     /// Expected original hashes already admitted by the root's current receipt classifier.
     pub(super) fn original_hashes(&self) -> Option<Vec<[u8; 32]>> {
-        self.originals
-            .iter()
-            .map(|original| match original {
-                OriginalSpec::Retained { asset, .. } => {
-                    OutputArtifactIdentity::new(&asset.digest, asset.bytes)
-                        .ok()
-                        .map(|identity| *identity.digest())
-                }
-                OriginalSpec::Backend { expected: Some(expected), .. } => Some(*expected.digest()),
-                OriginalSpec::Backend { expected: None, .. } | OriginalSpec::Unavailable => None,
-            })
-            .collect()
+        self.originals.iter().map(|spec| Some(*spec.artifact()?.digest())).collect()
     }
     pub(super) fn retention_key(&self) -> Option<crate::native_canvas::session::RetentionKey> {
         if self.originals.is_empty() || self.originals.len() > 2 {
             return None;
         }
-        let mut key = format!("session-originals/{}", self.originals.len());
-        for original in &self.originals {
-            let (digest, bytes) = match original {
-                OriginalSpec::Retained { asset, .. } => (asset.digest.clone(), asset.bytes),
-                OriginalSpec::Backend { expected: Some(expected), .. } => (
-                    expected.digest().iter().map(|byte| format!("{byte:02x}")).collect(),
-                    expected.bytes(),
-                ),
-                OriginalSpec::Backend { expected: None, .. } | OriginalSpec::Unavailable => {
-                    return None;
-                }
-            };
-            key.push_str(&format!("/{digest}/{bytes}"));
+        let mut key = String::new();
+        for spec in &self.originals {
+            key.push_str(OutputIdentity::verified(spec.artifact()?).key());
         }
         Some(crate::native_canvas::session::RetentionKey::new(&key))
     }
-    pub(super) fn single(self) -> io::Result<Arc<dyn SourceAcquirer>> {
+    pub(super) fn single(self, live: &LiveOriginals) -> io::Result<Arc<dyn SourceAcquirer>> {
         if self.originals.is_empty() || self.originals.len() > 2 {
             return Err(io::ErrorKind::InvalidData.into());
         }
-        Ok(Arc::new(Acquisition {
-            originals: self.originals.into_iter().map(Original::new).collect::<io::Result<_>>()?,
-            overview: None,
-            cancelled: AtomicBool::new(false),
-            _memory: self.memory,
-        }))
+        self.acquire(None, live)
     }
     pub(super) fn overview(
         self,
         selection: OverviewSelection<ComfyViewTarget>,
+        live: &LiveOriginals,
     ) -> io::Result<Arc<dyn SourceAcquirer>> {
         if self.originals.len() != selection.cells.len() + 1 {
             return Err(io::ErrorKind::InvalidData.into());
@@ -118,12 +130,64 @@ impl SessionSource {
             primary: selection.primary.1,
             cells: selection.cells.into_iter().map(|(_, rect)| rect).collect(),
         };
+        self.acquire(Some(geometry), live)
+    }
+    fn acquire(
+        self,
+        overview: Option<Geometry>,
+        live: &LiveOriginals,
+    ) -> io::Result<Arc<dyn SourceAcquirer>> {
+        let mut unique = std::collections::BTreeMap::new();
+        let mut originals = Vec::new();
+        let mut order = Vec::new();
+        for spec in self.originals {
+            let index = spec
+                .reuse_key()
+                .map_or(originals.len(), |key| *unique.entry(key).or_insert(originals.len()));
+            order.push(index);
+            if index == originals.len() {
+                originals.push(Original::new(spec, live)?);
+            }
+        }
         Ok(Arc::new(Acquisition {
-            originals: self.originals.into_iter().map(Original::new).collect::<io::Result<_>>()?,
-            overview: Some(geometry),
+            originals,
+            order,
+            overview,
             cancelled: AtomicBool::new(false),
             _memory: self.memory,
         }))
+    }
+}
+impl OriginalSpec {
+    fn artifact(&self) -> Option<OutputArtifactIdentity> {
+        match self {
+            Self::Retained { asset, .. } => {
+                OutputArtifactIdentity::new(&asset.digest, asset.bytes).ok()
+            }
+            Self::Backend { expected, .. } => *expected,
+            Self::Unavailable => None,
+        }
+    }
+    fn live_identity(&self) -> Option<OutputIdentity> {
+        let Self::Backend { backend, target, occurrence, expected: None } = self else {
+            return None;
+        };
+        (!occurrence.is_empty())
+            .then(|| OutputIdentity::live(backend.origin, backend.peer, target, occurrence))
+    }
+    fn reuse_key(&self) -> Option<(String, &'static str)> {
+        let format = match self {
+            Self::Retained { asset, .. } => {
+                sugarsubstitute_comfy::output_media::ComfyOutputFormat::from_filename(&format!(
+                    "original.{}",
+                    asset.extension
+                ))?
+            }
+            Self::Backend { target, .. } => target.format(),
+            Self::Unavailable => return None,
+        };
+        let key = self.artifact().map(OutputIdentity::verified).or_else(|| self.live_identity())?;
+        Some((key.key().to_owned(), format.content_type()))
     }
 }
 struct Geometry {
@@ -133,24 +197,45 @@ struct Geometry {
 }
 struct Acquisition {
     originals: Vec<Original>,
+    order: Vec<usize>,
     overview: Option<Geometry>,
     cancelled: AtomicBool,
-    _memory: Arc<MemoryClaim>,
+    _memory: Option<Arc<MemoryClaim>>,
 }
-impl Acquisition {
-    fn controls(&self, context: &JobContext) -> io::Result<()> {
-        if self.cancelled.load(Ordering::Acquire) || context.cancellation_requested() {
+/// Issue at most one worker-width wave at a time. Return in request order even if workers finish out of order.
+pub(super) fn acquire_cells<T: Send>(
+    count: usize,
+    cancelled: &AtomicBool,
+    context: &JobContext,
+    fetch: impl Fn(usize) -> io::Result<T> + Sync,
+) -> io::Result<Vec<T>> {
+    let controls = || -> io::Result<()> {
+        if cancelled.load(Ordering::Acquire) || context.cancellation_requested() {
             return Err(io::ErrorKind::Interrupted.into());
         }
         if context.deadline().is_none_or(|until| context.now() >= until) {
             return Err(io::ErrorKind::TimedOut.into());
         }
         Ok(())
+    };
+    controls()?;
+    let mut slots: Vec<_> = (0..count).map(|_| None).collect();
+    for (wave, slots) in slots.chunks_mut(CELL_WIDTH).enumerate() {
+        context.try_for_each_chunk_mut(slots, 1, |offset, slot| {
+            controls()?;
+            slot[0] = Some(fetch(wave * CELL_WIDTH + offset)?);
+            controls()
+        })?;
     }
+    controls()?;
+    slots.into_iter().map(|slot| slot.ok_or_else(|| io::ErrorKind::InvalidData.into())).collect()
 }
+// Admit one transfer workspace per concurrent cell. Never dispatch the next wave after cancellation.
+const CELL_WIDTH: usize = 3;
 impl SourceAcquirer for Acquisition {
     fn reservation_bytes(&self) -> u64 {
         sugarsubstitute_comfy::output_media::OUTPUT_TRANSFER_BYTES
+            * self.originals.len().min(CELL_WIDTH) as u64
     }
     fn acquire(
         &self,
@@ -158,15 +243,16 @@ impl SourceAcquirer for Acquisition {
         resident: &MemoryLease,
         context: &JobContext,
     ) -> io::Result<SelectedOriginals> {
-        self.controls(context)?;
-        let fetch = |index: usize| -> io::Result<ImageSource> {
-            self.controls(context)?;
-            self.originals
-                .get(index)
-                .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidData))?
-                .fetch(cache.clone(), resident, context)
-        };
-        let primary = fetch(0)?;
+        let slots = acquire_cells(self.originals.len(), &self.cancelled, context, |index| {
+            self.originals[index].fetch(cache.clone(), resident, context)
+        })?;
+        let mut sources = self
+            .order
+            .iter()
+            .map(|index| slots.get(*index).cloned().ok_or(io::ErrorKind::InvalidData))
+            .collect::<Result<Vec<_>, _>>()?
+            .into_iter();
+        let primary = sources.next().ok_or(io::ErrorKind::InvalidData)?;
         match &self.overview {
             Some(geometry) => Ok(SelectedOriginals {
                 primary,
@@ -174,19 +260,10 @@ impl SourceAcquirer for Acquisition {
                 overview: Some(OverviewOriginals {
                     extent: geometry.extent,
                     primary_cell: geometry.primary,
-                    cells: geometry
-                        .cells
-                        .iter()
-                        .enumerate()
-                        .map(|(index, rect)| Ok((fetch(index + 1)?, *rect)))
-                        .collect::<io::Result<_>>()?,
+                    cells: sources.zip(geometry.cells.iter().copied()).collect(),
                 }),
             }),
-            None => Ok(SelectedOriginals {
-                primary,
-                compared: (self.originals.len() == 2).then(|| fetch(1)).transpose()?,
-                overview: None,
-            }),
+            None => Ok(SelectedOriginals { primary, compared: sources.next(), overview: None }),
         }
     }
     fn cancel(&self) {
@@ -203,4 +280,22 @@ impl SourceAcquirer for Acquisition {
     fn settled(&self) -> bool {
         self.originals.iter().all(Original::settled)
     }
+}
+
+pub(in crate::startup) fn outputs(
+    request: &CanvasSurfaceRequest,
+) -> impl Iterator<Item = (&str, &sugarsubstitute_contracts::canvas_surface::CanvasFileReference)> {
+    let (primary, compared, overview) = match request.operation() {
+        CanvasSurfaceOperation::Select { item_id, file, comparison, .. } => (
+            Some((item_id.as_str(), file)),
+            comparison.as_ref().map(|compared| (compared.item_id.as_str(), &compared.file)),
+            None,
+        ),
+        CanvasSurfaceOperation::Overview(cells) => (None, None, Some(cells.as_slice())),
+        _ => (None, None, None),
+    };
+    primary
+        .into_iter()
+        .chain(compared)
+        .chain(overview.into_iter().flatten().map(|cell| (cell.item_id.as_str(), &cell.file)))
 }

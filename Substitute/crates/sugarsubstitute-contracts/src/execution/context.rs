@@ -179,7 +179,7 @@ impl JobContext {
 
     /// Run `work` on every contiguous `chunk_len`-element chunk of `data` with its chunk index.
     ///
-    /// CPU jobs spread groups of chunks over the execution owner's bounded helper threads and
+    /// CPU and ordinary infrastructure jobs spread groups of chunks over the execution owner's bounded helper threads and
     /// return only after every chunk finished; other contexts run chunks in order on the caller.
     /// Work observes this context's cancellation and deadline itself. A zero `chunk_len` is
     /// treated as one.

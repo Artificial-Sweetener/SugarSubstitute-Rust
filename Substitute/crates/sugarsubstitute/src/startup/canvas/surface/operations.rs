@@ -165,7 +165,7 @@ impl NativeSurface {
             }
             CanvasSurfaceOperation::Select { file, comparison, inspection, .. } => {
                 let correlation =
-                    self.session_source.as_ref().map(|source| source.correlation_memory());
+                    self.session_source.as_ref().and_then(|source| source.correlation_memory());
                 let compared = comparison.as_ref().map(|comparison| &comparison.file);
                 let drag_name = compared.is_none().then(|| output_leaf(&file));
                 let intent = OfferIntent::Select { same_originals: self.same_originals(&request) };
@@ -344,22 +344,14 @@ impl NativeSurface {
         target: &ComfyViewTarget,
     ) -> Option<RetentionKey> {
         if let Some(source) = &self.session_source {
-            let key = source.retention_key();
-            if key.is_some() || !source.live_retention() {
-                return key;
-            }
+            return source.retention_key().or_else(|| source.live_key());
         }
         #[cfg(test)]
         if self.fixture_output.is_some() {
             return Some(RetentionKey::new(&format!("fixture/{}", target.as_str())));
         }
-        let origin = self.backend.filter(|backend| backend.identity == identity)?.origin;
-        Some(RetentionKey::new(&format!(
-            "{:?}:{}/{}",
-            origin.host(),
-            origin.port(),
-            target.as_str()
-        )))
+        let _ = (identity, target);
+        None
     }
 
     /// Acquire the next selection of the fixture file `filename` through `source`, so a test

@@ -3,28 +3,10 @@
 //! Resolve native final sources from exact adopted output/runtime bindings before canvas dispatch.
 use super::*;
 use crate::startup::canvas::session_source::{OriginalSpec, SessionSource};
-use sugarsubstitute_contracts::canvas_surface::{
-    CanvasSurfaceMessage, CanvasSurfaceOperation, CanvasSurfaceRequest,
-};
+use sugarsubstitute_contracts::canvas_surface::{CanvasSurfaceMessage, CanvasSurfaceRequest};
 use sugarsubstitute_desktop::SurfaceObservation;
 
-fn outputs(
-    request: &CanvasSurfaceRequest,
-) -> impl Iterator<Item = (&str, &sugarsubstitute_contracts::canvas_surface::CanvasFileReference)> {
-    let (primary, compared, overview) = match request.operation() {
-        CanvasSurfaceOperation::Select { item_id, file, comparison, .. } => (
-            Some((item_id.as_str(), file)),
-            comparison.as_ref().map(|compared| (compared.item_id.as_str(), &compared.file)),
-            None,
-        ),
-        CanvasSurfaceOperation::Overview(cells) => (None, None, Some(cells.as_slice())),
-        _ => (None, None, None),
-    };
-    primary
-        .into_iter()
-        .chain(compared)
-        .chain(overview.into_iter().flatten().map(|cell| (cell.item_id.as_str(), &cell.file)))
-}
+use crate::startup::canvas::session_source::outputs;
 impl WorkspaceWork {
     pub(super) fn hold_surface(
         &mut self,
@@ -121,6 +103,7 @@ impl WorkspaceWork {
                 }
                 NativeOriginalResolution::Verified { digest, bytes, .. } => {
                     originals.push(OriginalSpec::Backend {
+                        occurrence: output.to_owned(),
                         backend: backend
                             .ok_or("Current backend unavailable for mixed selection")?,
                         target,
@@ -132,6 +115,7 @@ impl WorkspaceWork {
                     })
                 }
                 NativeOriginalResolution::Live => originals.push(OriginalSpec::Backend {
+                    occurrence: output.to_owned(),
                     backend: backend
                         .ok_or("Current backend unavailable for mixed live selection")?,
                     target,

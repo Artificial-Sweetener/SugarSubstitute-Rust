@@ -48,7 +48,7 @@ recovery = "Resume the actual length under shared entry custody; restart ignored
 id = "setup-browser-profile"
 owner = "sugarsubstitute-supervision"
 sources = ["crates/sugarsubstitute-supervision/src/setup_storage/cache/policy.rs", "crates/sugarsubstitute-supervision/src/setup_storage/cache.rs"]
-source_sha256 = "sha256:310b223c3a03a3b78079541a30f40556edb22cba4f52255b0d0ad1c2fed6fd6e"
+source_sha256 = "sha256:213b8a24a1ed9fc0e05ccd7fa860592679d9b93b3219082c86098943bd3d7ebf"
 namespace = "setup-webview-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -174,7 +174,7 @@ sources = [
     "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs",
     "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests/readers.rs",
 ]
-source_sha256 = "sha256:368238240fbc88ef239d60ccdd07b121f53940f7892b03af4e34d83aed1a1c34"
+source_sha256 = "sha256:c079d8d75c4e0980bd44e48e10929075bc91515fd9261e4c817721cba6c7f0e4"
 namespace = "runtime-cache-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -212,13 +212,13 @@ recovery = "Corrupt metadata is an observable miss and a fresh independent gener
 [[caches]]
 id = "comfy-output-originals"
 owner = "sugarsubstitute-comfy"
-sources = ["crates/sugarsubstitute-comfy/src/output_media.rs", "crates/sugarsubstitute-comfy/src/output_media/format.rs", "crates/sugarsubstitute-comfy/src/output_media/identity.rs", "crates/sugarsubstitute-comfy/src/output_media/encoded_copy.rs", "crates/sugarsubstitute-comfy/src/output_media/retained.rs", "crates/sugarsubstitute-comfy/src/output_media/transfer.rs", "crates/sugarsubstitute-comfy/src/output_media/transfer/native.rs", "crates/sugarsubstitute-comfy/src/readiness_transport/headers.rs"]
-source_sha256 = "sha256:3e1ddaa17b50feab236543e9a1014d9ed1757c52bc4d03f484f6565262957e88"
+sources = ["crates/sugarsubstitute-comfy/src/output_media.rs", "crates/sugarsubstitute-comfy/src/output_media/format.rs", "crates/sugarsubstitute-comfy/src/output_media/identity.rs", "crates/sugarsubstitute-comfy/src/output_media/encoded_copy.rs", "crates/sugarsubstitute-comfy/src/output_media/retained.rs", "crates/sugarsubstitute-comfy/src/output_media/transfer.rs", "crates/sugarsubstitute-comfy/src/output_media/transfer/native.rs", "crates/sugarsubstitute-comfy/src/output_media/transfer/live.rs", "crates/sugarsubstitute-comfy/src/readiness_transport/headers.rs"]
+source_sha256 = "sha256:170beb81fa289d449ee9a19c8ec1a0745023e3c80db880843c7c825ef8c21856"
 namespace = "comfy-outputs-v1"
 storage_schema = 1
 compatibility_epoch = 1
-compatibility_inputs = ["source_kind", "backend_process_identity_and_view_target_when_network", "retained_digest_length_and_format_when_session", "supported_encoded_media_original", "expected_original_digest_and_length_when_restoring"]
-freshness = "Each acquisition downloads a fresh bounded original from the independently qualified current Comfy peer. Native canvas imports retain PNG/JPEG admission; verified artifact retention also accepts PNG/APNG, WebP, GIF, MP4 and WebM and checks recorded encoded length and SHA-256 before cache publication. Already owned session originals stream into independent fresh cache custody under a session-retained-v1 key with the same exact format, length and SHA-256 validation; this grants no backend or path authority. The entry name follows the encoded container. Reselecting a native output retained for the same backend reuses its document. Presentation owners validate media, and the session owner publishes durable originals independently of this disposable copy."
+compatibility_inputs = ["trust_domain", "live_origin_peer_birth_and_target", "verified_digest_and_length", "encoded_media_format"]
+freshness = "The verified-output-v2 identity binds SHA-256 and exact length across workspace assets, canvas selections and authenticated HTTP transfers. The requested format selects the file and signature. Workers verify bytes on every hit. Misses stream from the authorized retained reader or the current peer with process identity checked on both sides of the transfer. Live targets use process birth, origin, path and output occurrence. Only an in-memory observation from an authenticated response on this grant permits a live hit. Native admission is PNG/JPEG. Durable workspace assets have independent custody."
 retention = "The shared runtime cache admits up to 32 GiB of encoded Comfy output copies, with seven-day idle retention. A retained reader pins its generation during canvas import and reconstruction."
 recovery = "Interrupted or rejected downloads remain unpublished. A fresh generation preserves earlier pinned entries; shared maintenance removes only owned disposable entries and preserves unknown content."
 

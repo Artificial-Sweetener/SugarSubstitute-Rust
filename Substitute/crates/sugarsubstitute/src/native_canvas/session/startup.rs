@@ -55,8 +55,8 @@ impl Session {
         let extra = acquirer.as_ref().map_or(0, |owner| owner.reservation_bytes());
         #[cfg(not(feature = "native-composition"))]
         let extra = 0;
-        let reservation =
-            work::IMPORT_BYTES.checked_add(extra).ok_or("Source reservation overflow")?;
+        // Transfer scratch is retired before import starts. Reserve the higher peak.
+        let reservation = work::IMPORT_BYTES.max(extra);
         let spec = self.storage_spec(
             Operation::Infrastructure,
             JobClass::InfrastructureOrdinary,

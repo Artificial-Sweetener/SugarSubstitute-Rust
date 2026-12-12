@@ -25,8 +25,6 @@ use sugarsubstitute_image_ops::Extent;
 #[cfg(feature = "native-composition")]
 mod close_save;
 #[cfg(feature = "native-composition")]
-mod comfy_source;
-#[cfg(feature = "native-composition")]
 pub(in crate::startup) mod session_source;
 mod start;
 #[cfg(feature = "native-composition")]
@@ -267,14 +265,21 @@ impl EmbeddedCanvas {
     pub(super) fn limit_retained(&mut self, bytes: u64) {
         self.retained_limit = Some(bytes);
         if let Some(session) = &mut self.session {
-            session.set_retained_limit(bytes);
+            if self.surface.live_originals.bytes().saturating_add(session.retained_bytes()) > bytes
+            {
+                self.surface.live_originals = Default::default();
+            }
+            session.set_retained_limit(bytes.saturating_sub(self.surface.live_originals.bytes()));
         }
     }
 
     /// Bytes retained output documents hold, as charged to the memory budget.
     #[cfg(feature = "native-composition")]
     pub(super) fn retained_bytes(&self) -> u64 {
-        self.session.as_ref().map_or(0, Session::retained_bytes)
+        self.session
+            .as_ref()
+            .map_or(0, Session::retained_bytes)
+            .saturating_add(self.surface.live_originals.bytes())
     }
 
     /// Advance the canvas after the application's single completion drain.

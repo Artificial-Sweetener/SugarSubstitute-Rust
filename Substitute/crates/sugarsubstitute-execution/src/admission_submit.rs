@@ -360,7 +360,7 @@ impl Core {
 #[path = "admission_construction_tests.rs"]
 mod construction_tests;
 
-/// Lend fork-join helper capacity only to CPU-class jobs.
+/// Lend bounded helpers to CPU work and ordinary storage transfers. Lifecycle jobs stay isolated.
 fn resources(
     class: sugarsubstitute_contracts::execution::JobClass,
     memory: MemoryLease,
@@ -369,7 +369,10 @@ fn resources(
 ) -> sugarsubstitute_contracts::execution::AdmittedJobResources {
     use sugarsubstitute_contracts::execution::{AdmittedJobResources, JobClass};
     let resources = AdmittedJobResources::new(memory, symbol_release);
-    if matches!(class, JobClass::CpuInteractive | JobClass::CpuDecode) {
+    if matches!(
+        class,
+        JobClass::CpuInteractive | JobClass::CpuDecode | JobClass::InfrastructureOrdinary
+    ) {
         resources.with_fork_join(helpers.clone())
     } else {
         resources

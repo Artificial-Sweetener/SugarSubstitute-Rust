@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
 
-//! Bound scoped helper threads through which one CPU job spreads its borrowed work.
+//! Bound scoped helper threads through which one admitted job spreads its borrowed work.
 
 use std::{
     panic::{AssertUnwindSafe, catch_unwind, resume_unwind},
@@ -16,7 +16,7 @@ use sugarsubstitute_contracts::execution::{ForkJoin, ForkJoinItem};
 /// Widest fork-join; display-sized work stops scaling with memory bandwidth beyond this.
 const MAXIMUM_WIDTH: usize = 8;
 
-/// Owner-wide helper budget shared by every CPU job's fork-join calls.
+/// Owner-wide helper budget shared by every admitted job's fork-join calls.
 ///
 /// Helpers are scoped to one call, so each joins before `join` returns and none outlives
 /// the job step. Calls that find the budget spent run their remaining items on the caller.

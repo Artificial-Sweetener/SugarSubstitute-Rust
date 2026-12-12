@@ -173,6 +173,7 @@ impl Servers {
         );
         let (worker_client, worker_scope, outputs) = (client.clone(), scope.clone(), script()?);
         let mut setup = client.submit_blocking(&scope, ordinary(1, &client)?, move |context| {
+            verify_waves(&context)?;
             let qualify = vec![scripted(
                 "/qualify".into(),
                 response("application/octet-stream", 1, b"q"),
@@ -290,6 +291,8 @@ fn missing_truncated_mislabeled_and_corrupt_outputs_fail_exactly_and_the_next_se
         host.expect(9, "applied")?;
         host.quiesce()?;
         assert_eq!(host.shown(), Some(Shade::Blue));
+        // No more /view exchanges remain. Exercise live, retained and mixed acquisitions.
+        reuse(host, backend)?;
         idle(host)
     });
     let served = servers.finish();
@@ -300,4 +303,77 @@ fn missing_truncated_mislabeled_and_corrupt_outputs_fail_exactly_and_the_next_se
             Err(format!("{canvas}; the loopback servers then reported: {served}").into())
         }
     }
+}
+
+/// The server grants one successful transfer per live output across all of these routes.
+fn reuse(host: &mut Host, backend: crate::startup::CanvasBackend) -> Result<(), Box<dyn Error>> {
+    use super::super::session_originals::{original, source_memory};
+    use crate::startup::canvas::session_source::{OriginalSpec, SessionSource};
+    use sugarsubstitute_comfy::output_media::ComfyViewTarget;
+    use sugarsubstitute_contracts::canvas_surface::CanvasFileReference;
+    let memory = source_memory(&host.fixture);
+    let mut id = 10;
+    for names in [["red.png", "blue.png"], ["wide.png", "tall.png"], ["red.png", "tall.png"]] {
+        for route in ["surface.overview", "surface.select", "surface.select", "surface.overview"] {
+            let count = if id % 4 == 3 { 1 } else { 2 };
+            let mut originals = Vec::new();
+            let mut items = Vec::new();
+            for name in &names[..count] {
+                let item = select(name);
+                let file = CanvasFileReference::decode(&serde_json::to_vec(&item["file"])?)?;
+                if *name == "red.png" || *name == "blue.png" {
+                    originals.push(OriginalSpec::Backend {
+                        backend,
+                        target: ComfyViewTarget::new(&file)?,
+                        expected: None,
+                        occurrence: format!("result:{name}"),
+                    });
+                } else {
+                    originals.push(original(&host.fixture, name)?);
+                }
+                items.push(item);
+            }
+            let fields = if route == "surface.overview" {
+                for (index, item) in items.iter_mut().enumerate() {
+                    item["rect"] = json!({"x":index*40,"y":0,"width":40,"height":40});
+                }
+                json!({"cells":items})
+            } else {
+                let mut first = items.remove(0);
+                if let Some(partner) = items.pop() {
+                    first["comparison"] = partner;
+                }
+                first
+            };
+            host.fixture.canvas.set_session_source(Some(SessionSource::new(
+                originals,
+                memory.claim(4 * 1024 * 1024)?,
+            )));
+            host.send(1, id, route, fields)?;
+            host.expect(id, "applied")?;
+            host.quiesce()?;
+            id += 1;
+        }
+    }
+    Ok(())
+}
+
+/// Cancel inside a transfer and prove no following wave starts or returns a partial selection.
+fn verify_waves(context: &JobContext) -> io::Result<()> {
+    use crate::startup::canvas::session_source::acquire_cells;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    let cancelled = AtomicBool::new(false);
+    let completed = acquire_cells(32, &cancelled, context, Ok)?;
+    assert_eq!(completed, (0..32).collect::<Vec<_>>());
+    let started = AtomicUsize::new(0);
+    let interrupted = acquire_cells(32, &cancelled, context, |index| {
+        started.fetch_add(1, Ordering::Relaxed);
+        if index == 3 {
+            cancelled.store(true, Ordering::Release);
+        }
+        Ok(index)
+    });
+    assert!(interrupted.is_err_and(|error| error.kind() == io::ErrorKind::Interrupted));
+    assert!((4..=6).contains(&started.load(Ordering::Relaxed)));
+    Ok(())
 }

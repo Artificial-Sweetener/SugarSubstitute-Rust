@@ -98,6 +98,9 @@ impl RuntimeCache {
         {
             return Err(invalid("Cache key or byte reservation is invalid"));
         }
+        // Parallel cells share this scope. Serialize quota and writer-lock admission only.
+        let admission =
+            self.scope.admission.lock().map_err(|_| io::Error::other("Cache admission failed"))?;
         let result = protection::with(context, |protection| {
             let _writer = self.writer(protection, context)?;
             let existing = if fresh { None } else { self.latest(namespace, key, true, context)? };
@@ -131,6 +134,7 @@ impl RuntimeCache {
             Ok((directory, data, exclusion, record))
         })
         .map_err(record::public_error)?;
+        drop(admission);
         let (directory, data, exclusion, record) = result;
         Ok(CacheLease {
             directory,

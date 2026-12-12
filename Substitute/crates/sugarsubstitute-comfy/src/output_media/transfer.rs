@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Retain the exact HTTP and listener custody for one admitted Comfy output transfer.
 
+mod live;
 mod native;
+pub use live::LiveOriginals;
 #[cfg(test)]
 mod tests;
 
@@ -36,6 +38,7 @@ pub struct ComfyOutputTransfer {
     maximum: u64,
     expected: Option<OutputArtifactIdentity>,
     state: Mutex<State>,
+    live: Option<live::Occurrence>,
 }
 
 struct State {
@@ -87,6 +90,7 @@ impl ComfyOutputTransfer {
             peer,
             maximum,
             expected: None,
+            live: None,
             state: Mutex::new(State {
                 http: Transport::default(),
                 listener: AttachedListenerLease::new(),
@@ -137,6 +141,28 @@ impl ComfyOutputTransfer {
         now: u64,
         context: &JobContext,
     ) -> Result<CacheReader<'static>, OutputTransferError> {
+        self.fetch_inner(cache, now, context, None)
+    }
+
+    /// Read a native selection with charged, grant-local evidence for live occurrences.
+    /// # Errors
+    /// Has the same admission and retirement contract as [Self::fetch].
+    pub fn fetch_selection(
+        &self,
+        cache: RuntimeCache,
+        now: u64,
+        resident: &sugarsubstitute_contracts::execution::MemoryLease,
+        context: &JobContext,
+    ) -> Result<CacheReader<'static>, OutputTransferError> {
+        self.fetch_inner(cache, now, context, Some(resident))
+    }
+    fn fetch_inner(
+        &self,
+        cache: RuntimeCache,
+        now: u64,
+        context: &JobContext,
+        resident: Option<&sugarsubstitute_contracts::execution::MemoryLease>,
+    ) -> Result<CacheReader<'static>, OutputTransferError> {
         if context.spec().class != JobClass::InfrastructureOrdinary
             || context.spec().operation != Operation::Infrastructure
             || context.cancellation_requested()
@@ -151,7 +177,7 @@ impl ComfyOutputTransfer {
         }
         state.started = true;
         state.owner = Some(context.owner_id());
-        let result = native::fetch(&mut state, self, cache, now, context);
+        let result = native::fetch(&mut state, self, cache, now, context, resident);
         let cleanup = state.retire(context);
         match (result, cleanup) {
             (Ok(reader), Ok(())) => Ok(reader),

@@ -29,17 +29,19 @@ pub(super) fn qualify(
         context,
     )
     .map_err(io::Error::other)?;
-    assert_eq!(input.position(), original.len() as u64);
+    assert_eq!(input.position(), 0, "the verified peer already published this exact PNG");
     let mut bytes = Vec::new();
     retained.read_to_end(&mut bytes)?;
     assert_eq!(bytes, original);
     let mut changed = original.to_vec();
     let last = changed.last_mut().ok_or_else(|| io::Error::other("Empty original fixture"))?;
     *last ^= 1;
+    let wrong = OutputArtifactIdentity::new(&"1".repeat(64), original.len() as u64)
+        .map_err(io::Error::other)?;
     let error = retain_original(
         &mut Cursor::new(changed),
         ComfyOutputFormat::Png,
-        expected,
+        wrong,
         cache.clone(),
         utc_seconds()?,
         context,
@@ -51,5 +53,33 @@ pub(super) fn qualify(
     let mut preceding = Vec::new();
     retained.read_to_end(&mut preceding)?;
     assert_eq!(preceding, original);
+    // A damaged latest generation must not be published. Recover once from authoritative bytes.
+    let key = crate::output_media::OutputIdentity::verified(expected);
+    let mut damaged = cache.clone().fresh(
+        sugarsubstitute_supervision::cache::Namespace::ComfyOutputs,
+        key.key(),
+        expected.bytes(),
+        utc_seconds()?,
+        context,
+    )?;
+    let mut corrupt = original.to_vec();
+    corrupt[20] ^= 1;
+    damaged.write(ComfyOutputFormat::Png.entry_name(), &corrupt, context)?;
+    damaged.publish(context)?;
+    drop(damaged);
+    let mut authoritative = Cursor::new(original);
+    let mut recovered = retain_original(
+        &mut authoritative,
+        ComfyOutputFormat::Png,
+        expected,
+        cache.clone(),
+        utc_seconds()?,
+        context,
+    )
+    .map_err(io::Error::other)?;
+    assert_eq!(authoritative.position(), expected.bytes());
+    let mut restored = Vec::new();
+    recovered.read_to_end(&mut restored)?;
+    assert_eq!(restored, original);
     Ok(())
 }

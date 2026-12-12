@@ -9,7 +9,7 @@ use viewport::fixture::Fixture;
 const SOURCE_METADATA_BYTES: u64 = 4 * 1024 * 1024;
 
 /// Model WorkspaceWork's independent 24 MiB delivery lease, separate from native IPC credit.
-fn source_memory(fixture: &Fixture) -> MemoryLease {
+pub(super) fn source_memory(fixture: &Fixture) -> MemoryLease {
     let memory = MemoryLease::new(24 * 1024 * 1024, Box::new(Release));
     assert!(!memory.same_reservation(&fixture.memory));
     assert_eq!(fixture.memory.bytes(), 128 * 1024);
@@ -31,7 +31,7 @@ fn retained(fixture: &Fixture, memory: &MemoryLease) -> Result<SessionSource, Bo
 }
 
 /// Qualify each member of a comparison independently, including any deliberately bad receipt.
-fn original(fixture: &Fixture, name: &str) -> Result<OriginalSpec, Box<dyn Error>> {
+pub(super) fn original(fixture: &Fixture, name: &str) -> Result<OriginalSpec, Box<dyn Error>> {
     let path = fixture.output(name);
     let bytes = std::fs::read(&path)?;
     let digest: String = Sha256::digest(&bytes).iter().map(|byte| format!("{byte:02x}")).collect();

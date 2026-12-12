@@ -13,6 +13,11 @@ pub struct OutputArtifactIdentity {
 }
 
 impl OutputArtifactIdentity {
+    #[cfg(windows)]
+    pub(super) fn observed(digest: [u8; 32], bytes: u64) -> Self {
+        Self { digest, bytes }
+    }
+
     /// Adopt a canonical lowercase SHA-256 hex digest and its exact positive encoded length.
     /// The source transfer's narrower format and byte limits remain authoritative.
     /// # Errors
@@ -55,3 +60,42 @@ impl fmt::Display for OutputArtifactIdentityError {
     }
 }
 impl Error for OutputArtifactIdentityError {}
+
+/// Namespace immutable original bytes separately from live, peer-bound output occurrences.
+/// Keys are inert lookup hints. Only the grant owner can authorize a transfer.
+#[cfg(windows)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OutputIdentity(String);
+
+#[cfg(windows)]
+impl OutputIdentity {
+    /// One source across receipt-qualified HTTP, retained assets and native document lookup.
+    pub fn verified(artifact: OutputArtifactIdentity) -> Self {
+        Self(sugarsubstitute_supervision::cache::storage_key(
+            &[b"verified-output-v2".as_slice(), artifact.digest(), &artifact.bytes().to_le_bytes()]
+                .concat(),
+        ))
+    }
+    /// Scope mutable paths to their actual serving process and selected output occurrence.
+    pub fn live(
+        origin: sugarsubstitute_contracts::configuration::LoopbackOrigin,
+        peer: sugarsubstitute_supervision::lifecycle_protocol::BackendPeer,
+        target: &super::ComfyViewTarget,
+        occurrence: &str,
+    ) -> Self {
+        let identity = format!(
+            "live-output-v2:{:?}:{}:{}:{}:{}:{occurrence}:{}",
+            origin.host(),
+            origin.port(),
+            peer.process_id,
+            peer.creation_time_100ns,
+            occurrence.len(),
+            target.as_str()
+        );
+        Self(sugarsubstitute_supervision::cache::storage_key(identity.as_bytes()))
+    }
+    /// Borrow the storage-safe component including its trust domain.
+    pub fn key(&self) -> &str {
+        &self.0
+    }
+}

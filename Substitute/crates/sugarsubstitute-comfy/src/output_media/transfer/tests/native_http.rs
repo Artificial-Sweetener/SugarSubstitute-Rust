@@ -288,6 +288,17 @@ fn exercise(context: JobContext, fixture: Fixture) -> Exercise {
             ComfyOutputTransfer::verified(raw.origin, raw.target, raw.peer, raw.maximum, expected)
                 .map_err(io::Error::other)?;
         assert_eq!(fetched(&verified, &cache, &context)?, PNG);
+        // There is only one response on the peer. An accepted second read must use the cache.
+        let warm = bound(valid_port, "image.png", peer)?;
+        let returned = ComfyOutputTransfer::verified(
+            warm.origin,
+            warm.target,
+            warm.peer,
+            warm.maximum,
+            expected,
+        )
+        .map_err(io::Error::other)?;
+        assert_eq!(fetched(&returned, &cache, &context)?, PNG);
         let raw = bound(digest_port, "image.png", peer)?;
         let mismatch = OutputArtifactIdentity::new(&"0".repeat(64), PNG.len() as u64)
             .map_err(io::Error::other)?;
@@ -322,7 +333,19 @@ fn exercise(context: JobContext, fixture: Fixture) -> Exercise {
         };
         let changed = bound(rejected_port, "image.png", changed)?;
         rejected_at(&changed, &cache, &context, "output_peer_changed")?;
-        assert_eq!(fetched(&bound(jpeg_port, "image.jpg", peer)?, &cache, &context)?, JPEG);
+        let index = LiveOriginals::default();
+        for _ in 0..4 {
+            let transfer = bound(jpeg_port, "image.jpg", peer)?.for_output("occurrence", &index);
+            let mut bytes = Vec::new();
+            transfer
+                .fetch_selection(cache.clone(), utc_seconds()?, context.memory(), &context)
+                .map_err(io::Error::other)?
+                .read_to_end(&mut bytes)?;
+            assert_eq!(bytes, JPEG);
+            assert!(transfer.settled());
+        }
+        let new = bound(jpeg_port, "image.jpg", peer)?.for_output("next", &index);
+        assert!(new.live.as_ref().and_then(live::Occurrence::expected).is_none());
         let mislabeled = bound(mislabeled_port, "image.jpg", peer)?;
         rejected_at(&mislabeled, &cache, &context, "output_headers")?;
 

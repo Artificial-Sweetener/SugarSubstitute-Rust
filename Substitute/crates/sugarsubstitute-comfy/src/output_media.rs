@@ -7,6 +7,8 @@ mod format;
 mod identity;
 pub use animation::{OutputAnimationError, probe_output_animation};
 pub use format::ComfyOutputFormat;
+#[cfg(windows)]
+pub use identity::OutputIdentity;
 pub use identity::{OutputArtifactIdentity, OutputArtifactIdentityError};
 
 use std::{error::Error, fmt};
@@ -19,9 +21,11 @@ mod retained;
 #[cfg(windows)]
 mod transfer;
 #[cfg(windows)]
-pub use retained::{RETAINED_ORIGINAL_BYTES, retain_original};
+pub use retained::{RETAINED_ORIGINAL_BYTES, cached_original, retain_original};
 #[cfg(windows)]
-pub use transfer::{ComfyOutputTransfer, OUTPUT_TRANSFER_BYTES, OutputTransferError};
+pub use transfer::{
+    ComfyOutputTransfer, LiveOriginals, OUTPUT_TRANSFER_BYTES, OutputTransferError,
+};
 
 /// Maximum origin-form request target accepted by the owned networking adapter, in UTF-8 bytes.
 const MAX_TARGET_BYTES: usize = 8192;

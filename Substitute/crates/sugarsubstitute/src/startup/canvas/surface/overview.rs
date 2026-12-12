@@ -97,7 +97,7 @@ impl NativeSurface {
             }
             return self.await_selection(identity, request, claim, true, session);
         }
-        if !self.offer_comfy_overview(identity, selection, session)? {
+        if !self.offer_comfy_overview(selection, session)? {
             return self.reply(identity, &request, CanvasSurfaceReplyStatus::Unavailable, claim);
         }
         self.await_selection(identity, request, claim, true, session)

@@ -4,8 +4,9 @@
 use super::*;
 use std::{io::Seek, sync::Mutex};
 use sugarsubstitute_comfy::output_media::{
-    ComfyOutputFormat, ComfyOutputTransfer, retain_original,
+    ComfyOutputFormat, ComfyOutputTransfer, cached_original, retain_original,
 };
+use sugarsubstitute_image_io::ImageSource;
 use sugarsubstitute_supervision::{RetainedArtifactReader, cache::utc_seconds};
 
 pub(super) enum Original {
@@ -19,10 +20,10 @@ pub(super) enum Original {
     },
 }
 impl Original {
-    pub(super) fn new(spec: OriginalSpec) -> io::Result<Self> {
+    pub(super) fn new(spec: OriginalSpec, live: &LiveOriginals) -> io::Result<Self> {
         match spec {
             OriginalSpec::Unavailable => Ok(Self::Unavailable),
-            OriginalSpec::Backend { backend, target, expected } => Ok(Self::Backend(
+            OriginalSpec::Backend { backend, target, expected, occurrence } => Ok(Self::Backend(
                 match expected {
                     Some(expected) => ComfyOutputTransfer::verified(
                         backend.origin,
@@ -38,7 +39,8 @@ impl Original {
                         sugarsubstitute_image_io::MAX_ENCODED_SOURCE_BYTES,
                     ),
                 }
-                .map_err(io::Error::other)?,
+                .map_err(io::Error::other)?
+                .for_output(&occurrence, live),
             )),
             OriginalSpec::Retained { path, asset } => {
                 let format =
@@ -72,10 +74,17 @@ impl Original {
                     "Recorded original is unavailable for this native binding",
                 ));
             }
-            Self::Backend(transfer) => {
-                transfer.fetch(cache, utc_seconds()?, context).map_err(io::Error::other)?
-            }
+            Self::Backend(transfer) => transfer
+                .fetch_selection(cache, utc_seconds()?, resident, context)
+                .map_err(io::Error::other)?,
             Self::Retained { path, expected, format, reader } => {
+                if let Some(hit) =
+                    cached_original(*format, *expected, &cache, utc_seconds()?, context)
+                        .map_err(io::Error::other)?
+                {
+                    return ImageSource::encoded(&mut Some(hit), resident)
+                        .map_err(io::Error::other);
+                }
                 let mut reader = reader.try_lock().map_err(|_| {
                     io::Error::new(
                         io::ErrorKind::WouldBlock,

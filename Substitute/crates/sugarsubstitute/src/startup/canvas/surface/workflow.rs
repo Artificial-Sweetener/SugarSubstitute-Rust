@@ -440,9 +440,10 @@ impl NativeSurface {
             .backend
             .filter(|backend| backend.identity == identity)
             .ok_or_else(|| failure(CanvasFailureStatus::Unavailable, "No canvas backend"))?;
-        let owner = super::super::comfy_source::ComfySource::new(backend, target, None)
+        let owner = super::super::session_source::SessionSource::files(backend, target, None)
+            .single(&self.live_originals)
             .map_err(|_| failure(CanvasFailureStatus::Error, "An input file is unreachable"))?;
-        let acquirer = self.retain_temporary(file, &reference, Arc::new(owner));
+        let acquirer = self.retain_temporary(file, &reference, owner);
         Ok(ComfyFile { reference, acquirer })
     }
 
