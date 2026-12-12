@@ -27,7 +27,10 @@ import type {
   SavingSourceTarget,
 } from './SourceSavingEditorPort.js';
 import type { SavingNodeCapability } from './OutputSavingCapabilitiesClient.js';
-import { encodeSourceSavingPreferences } from './domain/SourceSavingPreferences.js';
+import {
+  encodeSourceSavingPreferences,
+  resolveSourceSavingPreference,
+} from './domain/SourceSavingPreferences.js';
 import { readWorkflowSourceSavingPreferences } from './ComfyWorkflowSavingPreferences.js';
 
 export interface NativeSavingSource {
@@ -66,20 +69,17 @@ export class ComfySourceSavingDocument implements SourceSavingEditorPort {
       const type = String(source.node.type),
         capability = this.options.capabilities().get(type);
       const properties = isRecord(source.node.properties) ? source.node.properties : {};
-      const legacyLabel =
-        typeof properties.sugarcubes_output_label === 'string'
-          ? properties.sugarcubes_output_label.trim() || null
-          : null;
       return Object.freeze({
         path: source.path,
         title: source.label,
         classType: type,
         supported: capability?.managed === true,
         kind: capability?.kind ?? null,
-        preference: preferences.get(source.path) ?? {
-          enabled: properties.sugarcubes_save_outputs !== false,
-          label: legacyLabel,
-        },
+        preference: resolveSourceSavingPreference(
+          preferences.get(source.path),
+          properties.sugarcubes_save_outputs,
+          properties.sugarcubes_output_label,
+        ),
       });
     });
     const current = () => {

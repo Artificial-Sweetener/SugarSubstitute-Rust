@@ -1,0 +1,169 @@
+{
+  "workflow": {
+    "nodes": [
+      {
+        "id": "a",
+        "type": "detail"
+      },
+      {
+        "id": "b",
+        "type": "detail",
+        "title": "Other instance"
+      },
+      {
+        "id": 5,
+        "type": "cube",
+        "title": "Anima/Composed",
+        "properties": {
+          "sugarcubes_kind": "cube",
+          "sugarcubes_cube": {
+            "target_model": "anima"
+          }
+        }
+      }
+    ],
+    "definitions": {
+      "subgraphs": [
+        {
+          "id": "detail",
+          "name": " Detail graph ",
+          "nodes": [
+            {
+              "id": 1,
+              "type": "SaveImage",
+              "properties": {
+                "sugarcubes_save_outputs": false,
+                "sugarcubes_output_label": ""
+              },
+              "title": "Ignored node title"
+            },
+            {
+              "id": 2,
+              "type": "SaveImage",
+              "properties": {
+                "sugarcubes_save_outputs": true,
+                "sugarcubes_output_label": " Legacy "
+              },
+              "title": " Named saver "
+            },
+            {
+              "id": 3,
+              "type": "SaveImage",
+              "properties": {
+                "sugarcubes_save_outputs": false,
+                "sugarcubes_output_label": ""
+              }
+            },
+            {
+              "id": 4,
+              "type": "SaveImage",
+              "properties": {
+                "sugarcubes_save_outputs": true,
+                "sugarcubes_output_label": ""
+              }
+            },
+            {
+              "id": 5,
+              "type": "SaveImage",
+              "properties": {
+                "sugarcubes_save_outputs": false,
+                "sugarcubes_output_label": " Legacy "
+              }
+            },
+            {
+              "id": 6,
+              "type": "SaveImage",
+              "properties": {
+                "sugarcubes_save_outputs": true,
+                "sugarcubes_output_label": ""
+              }
+            }
+          ]
+        },
+        {
+          "id": "cube",
+          "name": "Example cube",
+          "outputs": [
+            {
+              "name": " Finished "
+            },
+            {}
+          ],
+          "nodes": []
+        }
+      ]
+    },
+    "extra": {
+      "sugarcubes_output_saving": {
+        "source_preferences": {
+          "schema_version": 1,
+          "sources": {
+            "a:1": {
+              "enabled": true,
+              "label": " <explicit> "
+            },
+            "a:2": {
+              "enabled": false,
+              "label": null
+            },
+            "a:3": {
+              "enabled": false,
+              "label": "Muted"
+            },
+            "a:4": {
+              "enabled": true,
+              "label": ""
+            }
+          }
+        }
+      }
+    }
+  },
+  "ordinary": [
+    {
+      "path": "a:1",
+      "label": "<explicit>",
+      "enabled": true
+    },
+    {
+      "path": "a:2",
+      "label": "Named saver",
+      "enabled": false
+    },
+    {
+      "path": "a:3",
+      "label": "Muted",
+      "enabled": false
+    },
+    {
+      "path": "a:4",
+      "label": "SaveImage",
+      "enabled": true
+    },
+    {
+      "path": "a:5",
+      "label": "Legacy",
+      "enabled": false
+    },
+    {
+      "path": "a:6",
+      "label": "SaveImage",
+      "enabled": true
+    },
+    {
+      "path": "b:1",
+      "label": "Ignored node title",
+      "enabled": false
+    }
+  ],
+  "cube": [
+    {
+      "path": "__sugarcubes_cube_output__:5:0",
+      "label": "Composed · Finished"
+    },
+    {
+      "path": "__sugarcubes_cube_output__:5:1",
+      "label": "Composed · Output 2"
+    }
+  ]
+}

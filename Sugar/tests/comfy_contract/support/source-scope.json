@@ -2812,6 +2812,7 @@
   "sugarcubes/output_saving/infrastructure/ticket_journal.py",
   "sugarcubes/output_saving/infrastructure/transfer_references.py",
   "sugarcubes/output_saving/infrastructure/windows_file_handles.py",
+  "sugarcubes/output_saving/infrastructure/workflow_source_labels.py",
   "sugarcubes/output_saving/integration.py",
   "sugarcubes/package_identity.py",
   "sugarcubes/payloads.py",

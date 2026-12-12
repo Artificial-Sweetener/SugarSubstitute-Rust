@@ -42,6 +42,22 @@ def is_instrumented_cube_output(node_id: str) -> bool:
     return node_id.startswith(f"{_EXECUTION_PREFIX}:")
 
 
+def instrumented_cube_output_position(node_id: str) -> tuple[str, int] | None:
+    """Read the authored path and port index carried by a generated output identity."""
+    if not is_instrumented_cube_output(node_id):
+        return None
+    path, separator, slot = node_id[len(_EXECUTION_PREFIX) + 1 :].rpartition(":")
+    if (
+        not separator
+        or not path
+        or len(slot) > 16
+        or not slot.isascii()
+        or not slot.isdigit()
+    ):
+        return None
+    return path, int(slot)
+
+
 @dataclass(frozen=True)
 class InstrumentedPrompt:
     """Carry a prompt, complete ownership, and stable output identities."""

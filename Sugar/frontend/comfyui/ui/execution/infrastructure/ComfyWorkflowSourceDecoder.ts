@@ -22,6 +22,11 @@ import type { CubeOutputFacts, WorkflowOutputSource } from '../domain/WorkflowOu
 import { resolveCubeModelTitle } from '../../cube/CubeModelTitlePresentation.js';
 import { buildCubeOutputExecutionId } from '../../cube/execution/CubeOutputExecutionIdentity.js';
 import { readWorkflowSourceSavingPreferences } from '../../output_saving/ComfyWorkflowSavingPreferences.js';
+import {
+  outputPortLabel,
+  resolveSourceSavingPreference,
+  workflowSourceLabel,
+} from '../../output_saving/domain/SourceSavingPreferences.js';
 
 /** Inventory serialized topology once at a load/submission boundary, never during media or pointer events. */
 export function decodeComfyWorkflowSources(workflow: unknown): readonly WorkflowOutputSource[] {
@@ -70,27 +75,22 @@ export function decodeComfyWorkflowSources(workflow: unknown): readonly Workflow
       const path = segments.join(':');
       const definition = typeof node.type === 'string' ? definitions.get(node.type) : undefined;
       const nested = record(node.subgraph) ? node.subgraph : definition;
-      const cube = record(node.properties) && node.properties.sugarcubes_kind === 'cube';
-      const preference = preferences.get(path);
-      const label =
-        (!cube
-          ? preference
-            ? preference.label
-            : record(node.properties)
-              ? text(node.properties.sugarcubes_output_label)
-              : ''
-          : null) ||
-        text(node.title) ||
-        text(nested?.name) ||
-        text(node.type) ||
-        'Output';
-      append(path, label, breadcrumb);
       const properties = record(node.properties) ? node.properties : null;
-      if (nested && properties?.sugarcubes_kind === 'cube' && Array.isArray(nested.outputs)) {
+      const cube = properties?.sugarcubes_kind === 'cube';
+      const preference = cube
+        ? undefined
+        : resolveSourceSavingPreference(
+            preferences.get(path),
+            properties?.sugarcubes_save_outputs,
+            properties?.sugarcubes_output_label,
+          );
+      const label = workflowSourceLabel(preference, node.title, nested?.name, node.type);
+      append(path, label, breadcrumb);
+      if (nested && cube && Array.isArray(nested.outputs)) {
         const outputs = nested.outputs;
         const metadata = record(properties.sugarcubes_cube) ? properties.sugarcubes_cube : null;
         outputs.forEach((output: unknown, slot: number) => {
-          const name = (record(output) ? text(output.name) : '') || `Output ${slot + 1}`;
+          const name = outputPortLabel(record(output) ? output.name : null, slot);
           append(buildCubeOutputExecutionId(path, slot), name, [...breadcrumb, label], {
             title: label,
             name: resolveCubeModelTitle({ targetModel: metadata?.target_model, title: label })
@@ -117,11 +117,6 @@ function order(node: UnknownRecord, fallback: number): number {
   return typeof node.order === 'number' && Number.isSafeInteger(node.order) && node.order >= 0
     ? node.order
     : fallback;
-}
-
-/** Normalize literal display text without admitting unbounded host strings. */
-function text(value: unknown): string {
-  return typeof value === 'string' ? value.trim().slice(0, 4096) : '';
 }
 
 /** Accept one local serialized node ID without confusing it with a complete instance path. */

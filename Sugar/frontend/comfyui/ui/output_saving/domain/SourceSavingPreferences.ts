@@ -21,6 +21,41 @@ export interface SourceSavingPreference {
   readonly label: string | null;
 }
 
+/** Apply explicit workflow choices ahead of a legacy node's defaults. */
+export function resolveSourceSavingPreference(
+  stored: SourceSavingPreference | undefined,
+  nodeEnabled: unknown,
+  nodeLabel: unknown,
+): SourceSavingPreference {
+  return stored ?? { enabled: nodeEnabled !== false, label: outputSourceText(nodeLabel) || null };
+}
+
+/** Produce the same authored caption from live, serialized and saving source facts. */
+export function workflowSourceLabel(
+  preference: SourceSavingPreference | undefined,
+  title: unknown,
+  subgraphName: unknown,
+  nodeType: unknown,
+): string {
+  return (
+    preference?.label ||
+    outputSourceText(title) ||
+    outputSourceText(subgraphName) ||
+    outputSourceText(nodeType) ||
+    'Output'
+  );
+}
+
+/** Preserve output-port identity even when a saved name is blank. */
+export function outputPortLabel(name: unknown, slot: number): string {
+  return outputSourceText(name) || `Output ${slot + 1}`;
+}
+
+/** Normalize bounded, literal source text. */
+function outputSourceText(value: unknown): string {
+  return typeof value === 'string' ? value.trim().slice(0, 4096) : '';
+}
+
 /** Validate the versioned persisted contract before it influences saving or display labels. */
 export function decodeSourceSavingPreferences(
   value: unknown,

@@ -17,7 +17,7 @@
 import { COMFY_GRAPH_EXTRA, comfyGraphExtra, setComfyGraphExtra, } from '../graph/ComfyGraphExtra.js';
 import { createComfyCubeHistoryAdapter } from '../cube/ComfyCubeHistoryAdapter.js';
 import { isRecord } from '../types/common.js';
-import { encodeSourceSavingPreferences } from './domain/SourceSavingPreferences.js';
+import { encodeSourceSavingPreferences, resolveSourceSavingPreference, } from './domain/SourceSavingPreferences.js';
 import { readWorkflowSourceSavingPreferences } from './ComfyWorkflowSavingPreferences.js';
 /** Preserve graph layout and widget values while storing preferences by stable execution path. */
 export class ComfySourceSavingDocument {
@@ -38,19 +38,13 @@ export class ComfySourceSavingDocument {
         const targets = sources.map((source) => {
             const type = String(source.node.type), capability = this.options.capabilities().get(type);
             const properties = isRecord(source.node.properties) ? source.node.properties : {};
-            const legacyLabel = typeof properties.sugarcubes_output_label === 'string'
-                ? properties.sugarcubes_output_label.trim() || null
-                : null;
             return Object.freeze({
                 path: source.path,
                 title: source.label,
                 classType: type,
                 supported: capability?.managed === true,
                 kind: capability?.kind ?? null,
-                preference: preferences.get(source.path) ?? {
-                    enabled: properties.sugarcubes_save_outputs !== false,
-                    label: legacyLabel,
-                },
+                preference: resolveSourceSavingPreference(preferences.get(source.path), properties.sugarcubes_save_outputs, properties.sugarcubes_output_label),
             });
         });
         const current = () => {

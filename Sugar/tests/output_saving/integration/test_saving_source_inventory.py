@@ -16,6 +16,8 @@
 """Prove source classification reuses graph order and never promotes arbitrary custom savers."""
 
 from copy import deepcopy
+import json
+from pathlib import Path
 
 from sugarcubes.execution.coordinator import CubeExecutionCoordinator
 from sugarcubes.execution.models import (
@@ -27,6 +29,9 @@ from sugarcubes.output_saving.domain.run_plan import SourceKind
 from sugarcubes.output_saving.domain.saver_contract import ImageSaverContract
 from sugarcubes.output_saving.infrastructure.source_inventory import (
     ComfySavingSourceInventory,
+)
+from sugarcubes.output_saving.infrastructure.workflow_source_labels import (
+    WorkflowSourceLabels,
 )
 from sugarcubes.workflow_analysis import CubeStackView
 from tests.execution.support.execution_fixtures import cube_workflow, provider_document
@@ -231,3 +236,33 @@ def test_authored_internal_output_marker_delegates_durable_writes_to_public_cube
     )
     assert source.kind is SourceKind.INTERNAL
     assert inventory.contracts[source.node_id].image_input == "value"
+
+
+def test_managed_result_labels_match_the_live_and_reopened_canvas_vectors() -> None:
+    """Use the shared authored source and enabled-state cases across both runtimes."""
+    fixture = Path(__file__).parents[1] / "support" / "source_projection_vectors.json"
+    vectors = json.loads(fixture.read_text(encoding="utf-8"))
+    workflow = vectors["workflow"]
+    prompt: ApiPrompt = {
+        entry["path"]: {
+            "class_type": "SaveImage",
+            "inputs": {},
+            "_meta": {"title": "Queued"},
+        }
+        for entry in vectors["ordinary"]
+    }
+    inventory = ComfySavingSourceInventory(
+        qualified_class=lambda name: ImageSaverContract(
+            name, "images", SourceKind.SAVE
+        ),
+        image_output_class=lambda _: False,
+    ).collect(prompt, workflow=workflow)
+    assert [
+        {"path": source.node_id, "enabled": source.enabled, "label": source.label}
+        for source in inventory.sources
+    ] == vectors["ordinary"]
+    labels = WorkflowSourceLabels(workflow)
+    for slot, output in enumerate(vectors["cube"]):
+        assert (
+            labels.cube("5", slot, "Literal filename alias", 2, None) == output["label"]
+        )
