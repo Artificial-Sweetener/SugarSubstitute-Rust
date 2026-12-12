@@ -805,6 +805,7 @@ describe('CubeSurfaceView', () => {
       previewActions,
       onStateChange: jest.fn(),
     });
+    document.body.append(view.element);
     view.renderPreview({ outputs: [{ id: 'image', label: 'image', items: [item] }] });
     const figure = view.element.querySelector<HTMLElement>('[data-cube-preview-item="proof"]');
     const download = view.element.querySelector<HTMLButtonElement>('[data-cube-preview-download]');

@@ -21,6 +21,9 @@ import type { ContextMenuItem } from './context-menu-contracts.js';
 
 /** Host presentation owns keyboard controls, focus, exclusivity and dismissal. */
 export interface PromptMenuPresentation {
+  bind?(
+    open: (event: MouseEvent, root: HTMLElement, keyboard?: KeyboardEvent) => boolean,
+  ): () => void;
   show(
     menu: ContextMenu,
     activate: (item: ContextMenuItem) => Promise<boolean>,
@@ -34,6 +37,8 @@ export interface PromptMenuPresentation {
 export type PromptMenuFactory = (root: HTMLElement) => PromptMenuPresentation;
 
 interface MenuCommands {
+  context(event: MouseEvent, root?: HTMLElement): boolean;
+  key(event: KeyboardEvent): boolean;
   activate(menu: ContextMenu, item: ContextMenuItem): Promise<boolean>;
   close(restoreFocus: boolean): unknown;
 }
@@ -45,6 +50,10 @@ export function promptMenuPresentation(
 ): Extension {
   return ViewPlugin.define((view) => {
     const presentation = create(view.dom);
+    const release = presentation.bind?.((event, root, key) => {
+      const owner = controller(view);
+      return !!owner && (key ? owner.key(key) : owner.context(event, root));
+    });
     let disposed = false;
     let published: ContextMenu | null = null;
     let pending = false;
@@ -79,6 +88,7 @@ export function promptMenuPresentation(
       /** Retire queued work before releasing host presentation. */
       destroy(): void {
         disposed = true;
+        release?.();
         presentation.dispose();
       },
     };

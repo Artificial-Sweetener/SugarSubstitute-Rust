@@ -55,15 +55,22 @@ export function promptModelCompletions(
       // Gallery position -> candidate position, for the candidates currently shown.
       let candidates: readonly number[] = [];
       // What the editor last asked to show, so a changed catalog can be drawn again.
-      let asked: { readonly models: readonly LoraCatalogItem[]; readonly selected: number } | null =
-        null;
+      let asked: {
+        readonly models: readonly LoraCatalogItem[];
+        readonly selected: number;
+        readonly activeId: string | undefined;
+      } | null = null;
       const surface = gallery.mountGallery({
         activate: (index) => {
           const candidate = candidates[index];
           if (candidate !== undefined) events.activate(candidate);
         },
       });
-      const show = (models: readonly LoraCatalogItem[], selected: number): void => {
+      const show = (
+        models: readonly LoraCatalogItem[],
+        selected: number,
+        activeId?: string,
+      ): void => {
         const items: ModelCatalogItem[] = [];
         const shown: number[] = [];
         for (const [index, candidate] of models.entries()) {
@@ -73,17 +80,18 @@ export function promptModelCompletions(
           shown.push(index);
         }
         candidates = shown;
-        surface.update(items, Math.max(0, shown.indexOf(selected)));
+        const active = shown.indexOf(selected);
+        surface.update(items, Math.max(0, active), active < 0 ? undefined : activeId);
       };
       // The popup follows the catalog while it is open: an image that arrives shows on its card.
       const unwatch = watch(() => {
-        if (asked) show(asked.models, asked.selected);
+        if (asked) show(asked.models, asked.selected, asked.activeId);
       });
       return {
         element: surface.element,
-        update(models, selected) {
-          asked = { models, selected };
-          show(models, selected);
+        update(models, selected, activeId) {
+          asked = { models, selected, activeId };
+          show(models, selected, activeId);
         },
         neighbor(selected, key) {
           const active = candidates.indexOf(selected);

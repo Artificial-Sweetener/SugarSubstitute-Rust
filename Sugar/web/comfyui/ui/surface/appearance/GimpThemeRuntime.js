@@ -6908,6 +6908,7 @@ var GimpFrameComponent = defineComponent({
 });
 
 // frontend/comfyui/ui/surface/appearance/GimpSpinScale.ts
+import { menuBinding } from "../../menus/MenuDispatcher.js";
 var GimpSpinScaleComponent = defineComponent({
   name: "GimpSpinScale",
   inheritAttrs: false,
@@ -6990,7 +6991,7 @@ var GimpSpinScaleComponent = defineComponent({
           onLostpointercapture: () => {
             relative = null;
           },
-          onContextmenu: (event) => event.preventDefault()
+          ...menuBinding((event) => event.preventDefault())
         })
       ]
     );

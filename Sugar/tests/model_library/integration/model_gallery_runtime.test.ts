@@ -67,3 +67,35 @@ test('shows the given models with one current tile and reports the tile a person
   gallery.dispose();
   expect(element.querySelector('.sc-model-tile')).toBeNull();
 });
+
+test('keyboard model actions follow the current tile while the prompt keeps focus', async () => {
+  const element = document.createElement('div');
+  element.id = 'completion-fixture';
+  const input = document.createElement('div');
+  input.tabIndex = 0;
+  input.setAttribute('aria-controls', element.id);
+  input.setAttribute('aria-activedescendant', 'candidate-2');
+  document.body.append(input, element);
+  const items = modelPickerChoices([], 'loras', ['a.safetensors', 'b.safetensors']);
+  const chosen: string[] = [];
+  const gallery = mountModelGallery(element, {
+    activate: () => undefined,
+    context: (item) => chosen.push(item.value),
+  });
+  const invoke = () =>
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, cancelable: true, bubbles: true }),
+    );
+  input.focus();
+  gallery.update(items, 1, 'candidate-2');
+  await nextTick();
+  expect(invoke()).toBe(false);
+  expect(document.activeElement).toBe(input);
+  expect(chosen).toEqual(['b.safetensors']);
+  gallery.update(items, 0, 'candidate-2');
+  await nextTick();
+  expect(invoke()).toBe(false);
+  expect(chosen).toEqual(['b.safetensors', 'a.safetensors']);
+  gallery.dispose();
+  expect(invoke()).toBe(true);
+});

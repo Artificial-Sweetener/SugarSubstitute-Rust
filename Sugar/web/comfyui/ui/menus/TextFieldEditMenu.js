@@ -1,131 +1,169 @@
-//    SugarCubes - composable workflow units for ComfyUI
-//    Copyright (C) 2026  Artificial Sweetener and contributors
-//
-//    This program is free software: you can redistribute it and/or modify
-//    it under the terms of the GNU Affero General Public License as published by
-//    the Free Software Foundation, either version 3 of the License, or
-//    (at your option) any later version.
-//
-//    This program is distributed in the hope that it will be useful,
-//    but WITHOUT ANY WARRANTY; without even the implied warranty of
-//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//    GNU Affero General Public License for more details.
-//
-//    You should have received a copy of the GNU Affero General Public License
-//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Give ordinary text fields SugarCubes' edit menu, in the browser's own editing engine. */
-import { ContextMenu } from './ContextMenu.js';
-import { SystemClipboard } from '../core/SystemClipboard.js';
-import { HOST_CAPABILITIES } from '../core/embedded/PanelRuntime.js';
-const TEXT_INPUT_TYPES = new Set(['text', 'search', 'url', 'tel', 'email', 'password', 'number']);
-/** Surfaces SugarCubes draws itself; their fields take its menu even in a plain browser. */
-const SUGARCUBES_SURFACES = '[data-sc-style-theme-root], [data-sc-floating-surface], .sugarcubes-modal-overlay, .sc-substitute-frame, .sugarcubes-workflow-masonry, .sc-cube-stack-host, .sugarcubes-settings-row, [id^="SugarCubes."]';
-/** Marks a control that answers its own field's right-click; its fields keep that menu. */
-export const FIELD_MENU_OWNER = 'data-sc-field-menu';
-/** The plain text field an event landed in, by element type alone. */
-export function plainTextField(target) {
-    if (!(target instanceof Element))
-        return null;
-    const field = target.closest('textarea, input');
-    if (field instanceof HTMLTextAreaElement)
-        return field;
-    if (field instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(field.type))
-        return field;
-    return null;
+// frontend/comfyui/ui/menus/TextFieldEditMenu.ts
+import { routeMenus, ownedMenuSurfaces } from "./MenuDispatcher.js";
+
+// frontend/sugarprompt/services/src/clipboard/text-commands.ts
+function textCommands(state) {
+  const items = [];
+  const { selected, editable, clipboard } = state;
+  const locked = state.prompt ? "This prompt is read-only." : "This field is read-only.";
+  function row(action, label, shortcut, enabled, reason) {
+    items.push(
+      enabled && !state.composing ? { kind: "text", action, label, shortcut } : {
+        kind: "disabled",
+        label,
+        shortcut,
+        title: state.composing ? "Finish composing text first." : reason
+      }
+    );
+  }
+  row("undo", "Undo", "Control+Z", editable && state.undo, !editable ? locked : "Nothing to undo.");
+  row("redo", "Redo", "Control+Y", editable && state.redo, !editable ? locked : "Nothing to redo.");
+  items.push({ kind: "separator" });
+  const canCopy = selected && !state.private && clipboard.writable;
+  const copyReason = !selected ? state.prompt ? "Select source text first." : "Select text first." : state.private ? "Password text stays private." : "Clipboard writing is unavailable.";
+  row("cut", "Cut", "Control+X", editable && canCopy, editable ? copyReason : locked);
+  row("copy", "Copy", "Control+C", canCopy, copyReason);
+  row(
+    "paste",
+    "Paste",
+    "Control+V",
+    editable && clipboard.readable,
+    !editable ? locked : "Clipboard reading is unavailable."
+  );
+  row(
+    "select-all",
+    "Select all",
+    "Control+A",
+    state.hasText,
+    state.prompt ? "This prompt is empty." : "This field is empty."
+  );
+  return Object.freeze(items);
 }
-/**
- * Undo, Redo, Cut, Copy, Paste and Select all for one plain field. Every command runs through the
- * field's own selection and undo history, so Ctrl+Z undoes a menu Paste and the page sees the
- * same input events as when someone types.
- */
-export function textFieldEditEntries(field, clipboard, report) {
-    const editable = !field.readOnly && !field.disabled;
-    const selected = field.selectionStart !== null &&
-        field.selectionEnd !== null &&
-        field.selectionStart !== field.selectionEnd;
-    // Password fields never give their text away.
-    const readable = !(field instanceof HTMLInputElement && field.type === 'password');
-    const command = (name) => () => {
-        field.focus();
-        field.ownerDocument.execCommand(name);
+
+// frontend/comfyui/ui/menus/TextFieldEditMenu.ts
+import { ContextMenu } from "./ContextMenu.js";
+import { SystemClipboard } from "../core/SystemClipboard.js";
+import { HOST_CAPABILITIES } from "../core/embedded/PanelRuntime.js";
+var TEXT_INPUT_TYPES = /* @__PURE__ */ new Set(["text", "search", "url", "tel", "email", "password", "number"]);
+var FIELD_MENU_OWNER = "data-sc-field-menu";
+function plainTextField(target) {
+  if (!(target instanceof Element)) return null;
+  const field = target.closest("textarea, input");
+  if (field instanceof HTMLTextAreaElement) return field;
+  if (field instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(field.type)) return field;
+  return null;
+}
+function textFieldEditEntries(field, clipboard, report) {
+  const document = field.ownerDocument;
+  const { selectionStart: start, selectionEnd: end, selectionDirection: direction, value } = field;
+  const type = field.type;
+  const selection = start !== null && end !== null && start !== end;
+  const editable = !field.readOnly && !field.disabled;
+  const history = (action) => !document.queryCommandEnabled || document.activeElement !== field || document.queryCommandEnabled(action);
+  const items = textCommands({
+    prompt: false,
+    selected: selection,
+    editable,
+    composing: composing.has(field),
+    hasText: !!value,
+    private: type === "password",
+    undo: history("undo"),
+    redo: history("redo"),
+    clipboard: clipboard.textCapabilities()
+  });
+  const current = () => field.isConnected && !field.disabled && !composing.has(field) && field.value === value && field.type === type && field.readOnly === !editable && field.selectionStart === start && field.selectionEnd === end && field.selectionDirection === direction;
+  const run = async (action) => {
+    if (!current()) return;
+    field.focus({ preventScroll: true });
+    if (!current() || document.activeElement !== field) return;
+    if (action === "select-all") {
+      field.select();
+      return;
+    }
+    if (action === "cut" || action === "copy") {
+      if (start === null || end === null || type === "password") return;
+      await clipboard.writeText(value.slice(start, end));
+      if (action === "copy") return;
+    }
+    const text = action === "paste" ? await clipboard.readText() : void 0;
+    if (!current() || document.activeElement !== field || field.readOnly) return;
+    const command = action === "paste" ? "insertText" : action === "cut" ? "delete" : action;
+    if (!document.execCommand(command, false, text))
+      throw new Error("The browser declined the text command.");
+  };
+  return items.map((item) => {
+    if (item.kind === "separator") return { label: "", separator: true };
+    const { label, shortcut } = item;
+    if (item.kind === "disabled") return { label, shortcut, disabled: true, reason: item.title };
+    return {
+      label,
+      shortcut,
+      select: () => {
+        void run(item.action).catch(report);
+      }
     };
-    return [
-        { label: 'Undo', disabled: !editable, select: command('undo') },
-        { label: 'Redo', disabled: !editable, select: command('redo') },
-        { label: '', separator: true },
-        { label: 'Cut', disabled: !editable || !selected || !readable, select: command('cut') },
-        { label: 'Copy', disabled: !selected || !readable, select: command('copy') },
-        {
-            label: 'Paste',
-            disabled: !editable,
-            select: () => {
-                void clipboard
-                    .readText()
-                    .then((text) => {
-                    field.focus();
-                    field.ownerDocument.execCommand('insertText', false, text);
-                })
-                    .catch(report);
-            },
-        },
-        { label: 'Select all', disabled: !field.value, select: command('selectAll') },
-    ];
+  });
 }
-/**
- * Own the right-click menu of plain text fields. In a host that declares
- * `editing.text-menus`, every text field takes it, the host application's own included; anywhere
- * else only fields on SugarCubes' own surfaces do, and the browser keeps every other field.
- * Controls marked with {@link FIELD_MENU_OWNER} keep their own menu.
- *
- * The menu answers while the right-click is captured at the root element: after the document's
- * capturing listeners (the Dimensions menu answers there first) and before any node or control
- * on the way to the field, since ComfyUI's Nodes 2.0 cards and embedded controls stop the event
- * before it could bubble back.
- */
-export class TextFieldEditMenu {
-    document;
-    host;
-    report;
-    #menu;
-    #clipboard;
-    #active = false;
-    /** Bind one document, the host's declaration and the failure boundary. */
-    constructor(document, host, report) {
-        this.document = document;
-        this.host = host;
-        this.report = report;
-        this.#menu = new ContextMenu(document);
-        this.#clipboard = new SystemClipboard(document);
-    }
-    /** Start answering right-clicks on text fields. */
-    setup() {
-        if (this.#active)
-            return;
-        this.#active = true;
-        this.document.documentElement.addEventListener('contextmenu', this.#open, true);
-    }
-    /** Stop answering and close an open menu. */
-    dispose() {
-        this.#active = false;
-        this.document.documentElement.removeEventListener('contextmenu', this.#open, true);
-        this.#menu.close();
-    }
-    #open = (event) => {
-        if (event.defaultPrevented)
-            return;
-        const field = plainTextField(event.target);
-        if (!field || field.closest(`[${FIELD_MENU_OWNER}]`))
-            return;
-        const everywhere = this.host.read()?.declares(HOST_CAPABILITIES.textMenus) === true;
-        if (!everywhere && !field.closest(SUGARCUBES_SURFACES))
-            return;
-        event.preventDefault();
-        event.stopPropagation();
-        this.#menu.open({
-            label: 'Text actions',
-            entries: textFieldEditEntries(field, this.#clipboard, this.report),
-            anchor: { kind: 'pointer', x: event.clientX, y: event.clientY },
-            trigger: field,
-        });
-    };
-}
+var composing = /* @__PURE__ */ new WeakSet();
+var TextFieldEditMenu = class {
+  /** Bind one document, the host's declaration and the failure boundary. */
+  constructor(document, host, report) {
+    this.document = document;
+    this.host = host;
+    this.report = report;
+    this.#menu = new ContextMenu(document);
+    this.#clipboard = new SystemClipboard(document);
+  }
+  #menu;
+  #clipboard;
+  #active = false;
+  #releaseMenu;
+  #releaseBackground;
+  /** Start answering right-clicks on text fields. */
+  setup() {
+    if (this.#active) return;
+    this.#active = true;
+    this.document.addEventListener("compositionstart", this.#composition, true);
+    this.document.addEventListener("compositionend", this.#composition, true);
+    this.#releaseMenu = routeMenus(this.document, "field", this.#open);
+    this.#releaseBackground = routeMenus(this.document, "background", (event, element) => {
+      if (element.closest(ownedMenuSurfaces)) event.preventDefault();
+    });
+  }
+  /** Stop answering and close an open menu. */
+  dispose() {
+    this.#active = false;
+    this.document.removeEventListener("compositionstart", this.#composition, true);
+    this.document.removeEventListener("compositionend", this.#composition, true);
+    this.#releaseMenu?.();
+    this.#releaseBackground?.();
+    this.#menu.close();
+  }
+  #composition = (event) => {
+    const field = plainTextField(event.target);
+    if (!field) return;
+    if (event.type === "compositionstart") composing.add(field);
+    else composing.delete(field);
+  };
+  #open = (event) => {
+    if (event.defaultPrevented) return;
+    const field = plainTextField(event.target);
+    if (!field || field.closest(`[${FIELD_MENU_OWNER}]`)) return;
+    const everywhere = this.host.read()?.declares(HOST_CAPABILITIES.textMenus) === true;
+    if (!everywhere && !field.closest(ownedMenuSurfaces)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.#menu.open({
+      label: "Text actions",
+      entries: textFieldEditEntries(field, this.#clipboard, this.report),
+      anchor: { kind: "pointer", x: event.clientX, y: event.clientY },
+      trigger: field
+    });
+  };
+};
+export {
+  FIELD_MENU_OWNER,
+  TextFieldEditMenu,
+  plainTextField,
+  textFieldEditEntries
+};

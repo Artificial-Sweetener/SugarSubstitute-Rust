@@ -8,6 +8,15 @@ var PromptCatalogAdmission = class {
   #catalog = null;
   #media = false;
   #admitted = false;
+  #updates = /* @__PURE__ */ new Map();
+  /** Only the newest revision of each source can enter after the active gesture settles. */
+  offerUpdate(source, apply) {
+    if (this.#busy(false)) this.#updates.set(source, apply);
+    else {
+      this.#updates.delete(source);
+      apply();
+    }
+  }
   /** Watch the prompt's own focus and pointer; the menu's owner reports the menu. */
   constructor(element, target) {
     this.#element = element;
@@ -25,7 +34,7 @@ var PromptCatalogAdmission = class {
   }
   /** Apply a catalog now, or keep the newest one until the prompt is free. */
   offerCatalog(adapter) {
-    if (!this.#admitted || !this.#busy(true)) this.#applyCatalog(adapter);
+    if (!this.#busy(this.#admitted)) this.#applyCatalog(adapter);
     else this.#catalog = adapter;
   }
   /** Refresh chip images now, or once the menu is closed and the pointer released. */
@@ -35,6 +44,7 @@ var PromptCatalogAdmission = class {
   }
   /** Stop watching; nothing held is applied to a disposed editor. */
   dispose() {
+    this.#updates.clear();
     this.#element.removeEventListener("pointerdown", this.#pressed, true);
     this.#element.removeEventListener("focusout", this.#released);
     this.#window?.removeEventListener("pointerup", this.#released, true);
@@ -54,7 +64,13 @@ var PromptCatalogAdmission = class {
     queueMicrotask(() => this.#settle());
   }
   #settle() {
-    if (this.#catalog && !this.#busy(true)) this.#applyCatalog(this.#catalog);
+    if (!this.#busy(false)) {
+      for (const [source, apply] of this.#updates) {
+        this.#updates.delete(source);
+        apply();
+      }
+    }
+    if (this.#catalog && !this.#busy(this.#admitted)) this.#applyCatalog(this.#catalog);
     else if (this.#media && !this.#busy(false)) {
       this.#media = false;
       this.#target.media();

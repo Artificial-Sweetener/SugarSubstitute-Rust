@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Offer the generation queue's own row menu on the rows of Comfy's job list. */
+import { routeMenus } from '../../menus/MenuDispatcher.js';
 import { COMFY_PROMPT_QUEUE, comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
 import { mountedComfyStore } from '../../core/ComfyPiniaStores.js';
 import { queryVueMount } from '../../core/ComfyVueMount.js';
@@ -37,14 +38,17 @@ export class GenerationQueueRowMenu {
     constructor(options) {
         this.options = options;
         this.#menu = new ContextMenu(options.document);
-        options.document.addEventListener('contextmenu', this.#open, true);
+        this.#releaseMenu?.();
+        this.#releaseMenu = routeMenus(options.document, 'card', this.#open);
     }
     /** Stop offering the menu. */
     dispose() {
         this.#disposed = true;
-        this.options.document.removeEventListener('contextmenu', this.#open, true);
+        this.#releaseMenu?.();
+        this.#releaseMenu = undefined;
     }
     /** Open the menu for the row under the pointer. */
+    #releaseMenu;
     #open = (event) => {
         if (this.#disposed || !(event.target instanceof Element))
             return;

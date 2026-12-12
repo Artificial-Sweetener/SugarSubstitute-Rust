@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own every SugarCubes menu's themed rows, nested interaction and floating presentation. */
+import { menuRowPresentation, presentCommandHints } from './MenuRowPresentation.js';
 import { ensureContextMenuStyles } from './ContextMenuStyles.js';
 import { createContextMenuField, type ContextMenuInput } from './ContextMenuField.js';
 import { FloatingSurface, sameFloatingAnchor } from './FloatingSurface.js';
@@ -26,6 +27,8 @@ import { identifyMenuSurface } from './MenuSurface.js';
 export interface ContextMenuEntry {
   readonly label: string;
   readonly disabled?: boolean;
+  readonly reason?: string;
+  readonly shortcut?: string;
   readonly checked?: boolean;
   readonly selection?: 'single' | 'multiple';
   readonly separator?: boolean;
@@ -69,23 +72,6 @@ interface MenuLevel {
 /** The entry one row acts for, replaceable without rebuilding the row. */
 interface EntryBinding {
   entry: ContextMenuEntry;
-}
-
-/**
- * How one entry's row is built. Two entry lists built alike keep their rows: each row's label,
- * disabled state and check are updated in place and only the actions behind them change. An
- * entry with an inline field always rebuilds.
- */
-function presentation(entry: ContextMenuEntry): string {
-  return JSON.stringify([
-    entry.separator ?? false,
-    entry.section ? entry.label : false,
-    entry.input ? true : false,
-    entry.checked === undefined ? 'item' : (entry.selection ?? 'single'),
-    entry.children ? true : false,
-    entry.icon ? true : false,
-    entry.attributes ?? null,
-  ]);
 }
 
 /** The first row a keyboard or pointer user can act on. */
@@ -247,7 +233,7 @@ export class ContextMenu {
       trigger,
       refresh,
       updates,
-      presented: entries.map(presentation),
+      presented: entries.map(menuRowPresentation),
       bindings,
     };
     this.#levels.push(level);
@@ -309,7 +295,7 @@ export class ContextMenu {
     level.surface.element.replaceChildren();
     level.updates.length = 0;
     level.bindings.length = 0;
-    level.presented.splice(0, level.presented.length, ...entries.map(presentation));
+    level.presented.splice(0, level.presented.length, ...entries.map(menuRowPresentation));
     level.rows.splice(
       0,
       level.rows.length,
@@ -328,7 +314,7 @@ export class ContextMenu {
 
   /** Rebind one level's rows to entries that build them unchanged; report whether they did. */
   #keepRows(level: MenuLevel, entries: readonly ContextMenuEntry[]): boolean {
-    const presented = entries.map(presentation);
+    const presented = entries.map(menuRowPresentation);
     if (
       presented.length !== level.presented.length ||
       presented.some((value, index) => value !== level.presented[index]) ||
@@ -426,6 +412,7 @@ export class ContextMenu {
       label.textContent = entry.label;
       label.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
       row.append(label);
+      presentCommandHints(row, entry);
       const children = (): readonly ContextMenuEntry[] => binding.entry.children ?? [];
       if (entry.children) {
         row.setAttribute('aria-haspopup', 'menu');
@@ -439,6 +426,7 @@ export class ContextMenu {
       }
       /** Activate feature policy once while suppressing the component's independent submenu lifecycle. */
       const activate = (): void => {
+        if (!row.isConnected) return;
         entry = binding.entry;
         if (entry.disabled) return;
         if (entry.children) {

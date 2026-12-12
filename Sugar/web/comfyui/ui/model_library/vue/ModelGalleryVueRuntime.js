@@ -1,10 +1,10 @@
 import {
   ModelPickerWall
-} from "./chunk-42KSAZNC.js";
+} from "./chunk-HATODTL4.js";
 import {
   shownModels
 } from "./chunk-HP45EZMK.js";
-import "./chunk-P7J5YKTZ.js";
+import "./chunk-24KN4YT3.js";
 import "./chunk-P6VGNXE5.js";
 import {
   modelWallNeighbor
@@ -27,6 +27,7 @@ var mountIdentity = 0;
 function mountModelGallery(element, events, shown = null) {
   const items = shallowRef([]);
   const active = shallowRef(0);
+  const activeId = shallowRef("");
   let width = 540;
   const identity = `sc-model-gallery-${String(++mountIdentity)}`;
   const app = createApp({
@@ -34,6 +35,7 @@ function mountModelGallery(element, events, shown = null) {
       items: items.value,
       selected: "",
       active: active.value,
+      activeId: activeId.value,
       optionPrefix: identity,
       onActivate: (value) => {
         const index = items.value.findIndex((item) => item.value === value);
@@ -49,7 +51,8 @@ function mountModelGallery(element, events, shown = null) {
   if (shown) app.provide(shownModels, shown);
   app.mount(element);
   return {
-    update: (next, current) => {
+    update: (next, current, id) => {
+      activeId.value = id ?? "";
       items.value = next;
       active.value = current;
     },

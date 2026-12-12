@@ -65,3 +65,27 @@ test('a menu opened away from a LoRA asks for no model rows', () => {
   expect(loraMenu).not.toHaveBeenCalled();
   menu.dispose();
 });
+
+test('a refreshed menu retains its row and invokes only the current leaf, reporting refusal', async () => {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const report = jest.fn();
+  const old = jest.fn(async () => true);
+  const current = jest.fn(async () => false);
+  const menu = new SugarPromptMenu(root, report, () => []);
+  menu.show(promptMenu(false), old, () => undefined);
+  const row = document.querySelector<HTMLElement>('[data-sc-prompt-menu] [role="menuitem"]')!;
+  expect(row.getAttribute('aria-keyshortcuts')).toBe('Control+C');
+  const next = promptMenu(false);
+  menu.show(next, current, () => undefined);
+  expect(row.isConnected).toBe(true);
+  row.click();
+  await Promise.resolve();
+  await Promise.resolve();
+  row.click();
+  expect(current).toHaveBeenCalledTimes(1);
+  expect(current).toHaveBeenCalledWith(next.items[0]);
+  expect(old).not.toHaveBeenCalled();
+  expect(report).toHaveBeenCalledWith(expect.any(Error));
+  menu.dispose();
+});

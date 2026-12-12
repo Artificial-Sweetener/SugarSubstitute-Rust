@@ -1,7 +1,7 @@
 import {
   PROMPT_LIBRARY_REVISION,
   PromptCompletionCatalog
-} from "./chunk-RAWSXCCO.js";
+} from "./chunk-DUQQUZIO.js";
 export {
   PROMPT_LIBRARY_REVISION,
   PromptCompletionCatalog

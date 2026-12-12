@@ -14,6 +14,7 @@ import {
 } from "./chunk-ZMBAFDHL.js";
 
 // frontend/comfyui/ui/canvas_editing/presentation/CanvasToolRail.ts
+import { menuBinding } from "./menus/MenuDispatcher.js";
 import { ContextMenu } from "./menus/ContextMenu.js";
 var CanvasToolRail = defineComponent({
   name: "CanvasToolRail",
@@ -70,15 +71,9 @@ var CanvasToolRail = defineComponent({
             "aria-haspopup": slot.grouped ? "menu" : void 0,
             disabled: !slot.current.available,
             onClick: () => props.selectSlot(slot.id),
-            onContextmenu: (event) => {
-              if (slot.grouped && event.currentTarget instanceof HTMLElement)
-                openFlyout(slot, event.currentTarget, event);
-            },
-            onKeydown: (event) => {
-              const opens = event.key === "ContextMenu" || event.shiftKey && event.key === "F10";
-              if (slot.grouped && opens && event.currentTarget instanceof HTMLElement)
-                openFlyout(slot, event.currentTarget, event);
-            }
+            ...menuBinding((event, element) => {
+              if (slot.grouped) openFlyout(slot, element, event);
+            })
           },
           [canvasEditIcon(CANVAS_TOOL_ICONS[slot.current.id])]
         )

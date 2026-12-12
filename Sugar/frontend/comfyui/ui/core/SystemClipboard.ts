@@ -20,6 +20,15 @@ export class SystemClipboard {
   /** Bind the document whose browser holds the clipboard. */
   constructor(private readonly document: Document) {}
 
+  /** Check API availability without reading text or prompting for access. */
+  textCapabilities(): { readable: boolean; writable: boolean } {
+    const clipboard = this.document.defaultView?.navigator.clipboard;
+    return {
+      readable: typeof clipboard?.readText === 'function',
+      writable: typeof clipboard?.writeText === 'function',
+    };
+  }
+
   /** Copy plain text. */
   async writeText(text: string): Promise<void> {
     await this.#clipboard().writeText(text);

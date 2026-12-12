@@ -143,15 +143,15 @@ export class NativeContextMenu {
   }
 
   /** Native pointer admission delegates original focus before invocation callbacks and preserves directional selection. */
-  context(event: MouseEvent): boolean {
-    const target = localMenuPointerTarget(this.view, event);
+  context(event: MouseEvent, surface?: HTMLElement): boolean {
+    const target = localMenuPointerTarget(this.view, event, surface);
     if (target)
       return openLocalPointerMenu(this.view, target, event, (current, point, handoff) =>
         this.request(current, point, handoff),
       );
     // The prompt's own text never shows the browser's menu, even while the editor's cannot open
     // (during composition): that menu has none of the prompt's actions.
-    if (!ownsMenuGesture(this.view, event)) return false;
+    if (!ownsMenuGesture(this.view, event, surface)) return false;
     event.preventDefault();
     return true;
   }

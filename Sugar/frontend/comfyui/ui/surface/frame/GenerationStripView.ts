@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present Substitute's numeric tray and icon segments independently of host generation policy. */
+import { menuSurface } from '../../menus/MenuDispatcher.js';
 import type { GenerationMode, GenerationStripState } from './ComfyGenerationAdapter.js';
 import { ContextMenu, type ContextMenuEntry } from '../../menus/ContextMenu.js';
 
@@ -105,7 +106,7 @@ export class GenerationStripView {
     );
     this.#modes = new ContextMenu(document);
     // Right-clicking Generate chooses what it does, as in the original Substitute.
-    this.#generate.addEventListener('contextmenu', (event) => {
+    menuSurface(this.#generate, (event) => {
       event.preventDefault();
       event.stopPropagation();
       this.#modes.open({
@@ -116,6 +117,8 @@ export class GenerationStripView {
       });
     });
     this.#skip = this.#segment('skip', 'Skip generation', 'next.svg', () => actions.skip());
+    for (const button of [this.#cancel, this.#skip])
+      menuSurface(button, (event) => event.preventDefault());
     cluster.append(this.#cancel, this.#generate, this.#skip);
     this.queueSlot = document.createElement('span');
     this.queueSlot.className = 'sc-generation-queue-slot';

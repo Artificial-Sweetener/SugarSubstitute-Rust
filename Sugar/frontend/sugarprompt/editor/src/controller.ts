@@ -129,6 +129,8 @@ export function mountEditor(parent: HTMLElement, options: EditorOptions): Prompt
           mode: 'preserve',
           configuration: { richRendering: enabled },
         });
+        if (outcome.status === 'rejected')
+          throw new Error('The editor could not change rich prompt rendering.');
         if (outcome.status === 'applied' && !disposed) options.onRichRenderingChange?.(enabled);
       },
       label: options.label,

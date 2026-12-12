@@ -18,25 +18,10 @@ import { type EditorSelection, type EditorState } from '@codemirror/state';
 import { redoDepth, undoDepth } from '@codemirror/commands';
 import type { EditorView } from '@codemirror/view';
 import { editorFreshness, type EditorFreshness } from './freshness.js';
-import { nativeClipboard, runEditCommand, type ClipboardAction } from './native-clipboard.js';
+import { nativeClipboard, runEditCommand } from './native-clipboard.js';
 
-/** Every native editing action runs through the prompt's one edit-command owner. */
-export type TextMenuAction = ClipboardAction | 'undo' | 'redo' | 'select-all';
-
-/** Each enabled leaf belongs to exactly one prepared native text-menu target. */
-export type TextMenuItem =
-  | {
-      readonly kind: 'text';
-      readonly action: TextMenuAction;
-      readonly label: string;
-      readonly shortcut: string;
-    }
-  | {
-      readonly kind: 'disabled';
-      readonly label: string;
-      readonly title: string;
-    }
-  | { readonly kind: 'separator' };
+import { textCommands, type TextMenuItem } from '../../services/src/clipboard/text-commands.js';
+export type { TextMenuItem } from '../../services/src/clipboard/text-commands.js';
 
 /** Source and directional native selection capture command authority; history is consumed through supported commands. */
 export interface PreparedTextMenu {
@@ -51,69 +36,21 @@ export function prepareTextMenu(
   state: EditorState,
   clipboard: { readonly readable: boolean; readonly writable: boolean },
 ): PreparedTextMenu {
-  const items: TextMenuItem[] = [];
-  const selected = !state.selection.main.empty;
-  const editable = !state.readOnly;
-  /** Keep disabled explanations literal and avoid authorizing a disabled command leaf. */
-  function row(
-    action: TextMenuAction,
-    label: string,
-    shortcut: string,
-    enabled: boolean,
-    reason: string,
-  ): void {
-    items.push(
-      enabled
-        ? { kind: 'text', action, label, shortcut }
-        : { kind: 'disabled', label, title: reason },
-    );
-  }
-  // Undo and Redo are always listed, as in every text field's edit menu.
-  row(
-    'undo',
-    'Undo',
-    'Control+Z',
-    editable && undoDepth(state) > 0,
-    !editable ? 'This prompt is read-only.' : 'Nothing to undo.',
-  );
-  row(
-    'redo',
-    'Redo',
-    'Control+Y',
-    editable && redoDepth(state) > 0,
-    !editable ? 'This prompt is read-only.' : 'Nothing to redo.',
-  );
-  items.push({ kind: 'separator' });
-  row(
-    'cut',
-    'Cut',
-    'Control+X',
-    editable && selected && clipboard.writable,
-    !editable
-      ? 'This prompt is read-only.'
-      : !selected
-        ? 'Select source text first.'
-        : 'Clipboard writing is unavailable.',
-  );
-  row(
-    'copy',
-    'Copy',
-    'Control+C',
-    selected && clipboard.writable,
-    !selected ? 'Select source text first.' : 'Clipboard writing is unavailable.',
-  );
-  row(
-    'paste',
-    'Paste',
-    'Control+V',
-    editable && clipboard.readable,
-    !editable ? 'This prompt is read-only.' : 'Clipboard reading is unavailable.',
-  );
-  row('select-all', 'Select all', 'Control+A', !!state.doc.length, 'This prompt is empty.');
+  const items = textCommands({
+    prompt: true,
+    selected: !state.selection.main.empty,
+    editable: !state.readOnly,
+    private: false,
+    composing: false,
+    hasText: state.doc.length > 0,
+    clipboard,
+    undo: undoDepth(state) > 0,
+    redo: redoDepth(state) > 0,
+  });
   return {
     freshness: state.field(editorFreshness),
     selection: state.selection,
-    items: Object.freeze(items),
+    items,
     leaves: new Set(
       items.filter((item): item is Extract<TextMenuItem, { kind: 'text' }> => item.kind === 'text'),
     ),

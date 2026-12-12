@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present SugarPrompt's prepared actions through the shared SugarCubes context menu owner. */
+import { menuSurface } from '../../menus/MenuDispatcher.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
 import type { ContextMenuEntry } from '../../menus/ContextMenu.js';
 import type { ContextMenu as PromptMenu } from '../../../../sugarprompt/editor/src/context-menu-state.js';
@@ -26,6 +27,7 @@ export class SugarPromptMenu implements PromptMenuPresentation {
   readonly #root: HTMLElement;
   readonly #report: (cause: unknown) => void;
   #publication: object | null = null;
+  #running = 0;
 
   /**
    * Bind focus return and observable command failures to one editor lifetime. `loraMenu` gives
@@ -38,10 +40,26 @@ export class SugarPromptMenu implements PromptMenuPresentation {
     private readonly loraMenu: (backendValue: string) => readonly ContextMenuEntry[],
     private readonly presented: (open: boolean) => void = () => undefined,
     private readonly loraFilter: () => ContextMenuEntry | null = () => null,
+    private readonly surface: HTMLElement = root,
+    private readonly anchor: (x: number, y: number) => void = () => undefined,
   ) {
     this.#root = root;
     this.#report = report;
     this.#menu = new ContextMenu(root.ownerDocument);
+  }
+
+  /** Include the editor padding and gutter without capturing child text controls. */
+  bind(
+    open: (event: MouseEvent, root: HTMLElement, keyboard?: KeyboardEvent) => boolean,
+  ): () => void {
+    return menuSurface(this.surface, (event, root, key) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest('input,textarea,button,.cm-tooltip')
+      )
+        return;
+      if (open(event, root, key)) event.preventDefault();
+    });
   }
 
   /** Map literal domain entries without changing source or reconstructing commands. */
@@ -50,7 +68,7 @@ export class SugarPromptMenu implements PromptMenuPresentation {
     activate: (item: ContextMenuItem) => Promise<boolean>,
     dismiss: () => void,
   ): void {
-    this.hide();
+    this.anchor(menu.anchor.left, menu.anchor.bottom);
     const publication = {};
     this.#publication = publication;
     const entries = (items: readonly ContextMenuItem[]): ContextMenuEntry[] =>
@@ -58,14 +76,37 @@ export class SugarPromptMenu implements PromptMenuPresentation {
         if (item.kind === 'separator') return { label: '', separator: true };
         if (item.kind === 'submenu') return { label: item.label, children: entries(item.children) };
         if (item.kind === 'heading') return { label: item.label, section: true };
-        if (item.kind === 'disabled') return { label: item.label, disabled: true };
+        if (item.kind === 'disabled')
+          return {
+            label: item.label,
+            disabled: true,
+            ...('title' in item ? { reason: item.title } : {}),
+            ...('shortcut' in item && typeof item.shortcut === 'string'
+              ? { shortcut: item.shortcut }
+              : {}),
+          };
         return {
           label: item.label,
+          ...(item.kind === 'text' ? { shortcut: item.shortcut } : {}),
           ...(item.kind === 'rich-rendering'
             ? { checked: item.checked, selection: 'multiple' as const }
             : {}),
           select: () => {
-            void activate(item).catch(this.#report);
+            this.#running++;
+            void activate(item)
+              .then((accepted) => {
+                if (!accepted)
+                  this.#report(
+                    new Error(
+                      'The prompt action is no longer available. Reopen the menu and try again.',
+                    ),
+                  );
+              })
+              .catch(this.#report)
+              .finally(() => {
+                this.#running--;
+                if (!this.#running && !this.#menu.isOpen()) this.presented(false);
+              });
           },
         };
       });
@@ -84,9 +125,10 @@ export class SugarPromptMenu implements PromptMenuPresentation {
       returnFocusOnSelect: false,
       attributes: { 'data-sc-prompt-menu': '' },
       closed: () => {
-        if (this.#publication === publication) this.presented(false);
         queueMicrotask(() => {
-          if (this.#publication === publication) dismiss();
+          if (this.#publication !== publication) return;
+          if (!this.#running) this.presented(false);
+          dismiss();
         });
       },
     });
@@ -95,7 +137,7 @@ export class SugarPromptMenu implements PromptMenuPresentation {
 
   /** Clear presentation without retiring a replacement native invocation. */
   hide(): void {
-    if (this.#publication) this.presented(false);
+    if (this.#publication && !this.#running) this.presented(false);
     this.#publication = null;
     this.#menu.close();
   }

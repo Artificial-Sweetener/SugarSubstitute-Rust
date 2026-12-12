@@ -1,6 +1,6 @@
 import {
   CanvasEditContextMenu
-} from "../../chunk-I74YAAHW.js";
+} from "../../chunk-7DZ2TJWS.js";
 import "../../chunk-OJDBLLHY.js";
 export {
   CanvasEditContextMenu

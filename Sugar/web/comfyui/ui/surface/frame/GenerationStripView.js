@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Present Substitute's numeric tray and icon segments independently of host generation policy. */
+import { menuSurface } from '../../menus/MenuDispatcher.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
 const GENERATE_GLYPH = 'play.svg';
 const CONTINUOUS_GLYPH = 'infinity.svg';
@@ -72,7 +89,7 @@ export class GenerationStripView {
         this.#generate = this.#segment('generate', 'Generate', GENERATE_GLYPH, () => actions.generate());
         this.#modes = new ContextMenu(document);
         // Right-clicking Generate chooses what it does, as in the original Substitute.
-        this.#generate.addEventListener('contextmenu', (event) => {
+        menuSurface(this.#generate, (event) => {
             event.preventDefault();
             event.stopPropagation();
             this.#modes.open({
@@ -83,6 +100,8 @@ export class GenerationStripView {
             });
         });
         this.#skip = this.#segment('skip', 'Skip generation', 'next.svg', () => actions.skip());
+        for (const button of [this.#cancel, this.#skip])
+            menuSurface(button, (event) => event.preventDefault());
         cluster.append(this.#cancel, this.#generate, this.#skip);
         this.queueSlot = document.createElement('span');
         this.queueSlot.className = 'sc-generation-queue-slot';

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Add out-of-flow native preview actions without replacing Comfy's controls, images, or popup identity. */
+import { menuSurface } from '../../menus/MenuDispatcher.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import type { CanvasRevealTarget } from '../domain/CanvasReveal.js';
 
@@ -40,7 +41,8 @@ export class ComfyImageRevealDom {
     this.#resize =
       typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.#schedule()) : null;
     this.#resize?.observe(root);
-    root.addEventListener('contextmenu', this.#context, true);
+    this.#releaseMenu?.();
+    this.#releaseMenu = menuSurface(root, this.#context);
     this.refresh();
   }
 
@@ -73,7 +75,8 @@ export class ComfyImageRevealDom {
 
   /** Release scoped geometry and actions without modifying native preview layout. */
   dispose(): void {
-    this.root.removeEventListener('contextmenu', this.#context, true);
+    this.#releaseMenu?.();
+    this.#releaseMenu = undefined;
     this.#resize?.disconnect();
     if (this.#frame !== null)
       this.root.ownerDocument.defaultView?.cancelAnimationFrame(this.#frame);
@@ -82,6 +85,7 @@ export class ComfyImageRevealDom {
   }
 
   /** Capture exact gallery media before Comfy constructs its normal node context menu. */
+  #releaseMenu: (() => void) | undefined;
   readonly #context = (event: MouseEvent): void => {
     const element = event.target instanceof Element ? event.target : null;
     const image =

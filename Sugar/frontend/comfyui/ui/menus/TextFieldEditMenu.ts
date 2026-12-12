@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Give ordinary text fields SugarCubes' edit menu, in the browser's own editing engine. */
+import { routeMenus, ownedMenuSurfaces } from './MenuDispatcher.js';
+import {
+  textCommands,
+  type TextMenuAction,
+} from '../../../sugarprompt/services/src/clipboard/text-commands.js';
 import { ContextMenu, type ContextMenuEntry } from './ContextMenu.js';
 import { SystemClipboard } from '../core/SystemClipboard.js';
 import type { HostDescriptionSource } from '../core/embedded/HostDescriptionState.js';
@@ -23,10 +28,6 @@ import { HOST_CAPABILITIES } from '../core/embedded/PanelRuntime.js';
 export type PlainTextField = HTMLInputElement | HTMLTextAreaElement;
 
 const TEXT_INPUT_TYPES = new Set(['text', 'search', 'url', 'tel', 'email', 'password', 'number']);
-
-/** Surfaces SugarCubes draws itself; their fields take its menu even in a plain browser. */
-const SUGARCUBES_SURFACES =
-  '[data-sc-style-theme-root], [data-sc-floating-surface], .sugarcubes-modal-overlay, .sc-substitute-frame, .sugarcubes-workflow-masonry, .sc-cube-stack-host, .sugarcubes-settings-row, [id^="SugarCubes."]';
 
 /** Marks a control that answers its own field's right-click; its fields keep that menu. */
 export const FIELD_MENU_OWNER = 'data-sc-field-menu';
@@ -50,55 +51,84 @@ export function textFieldEditEntries(
   clipboard: SystemClipboard,
   report: (error: unknown) => void,
 ): ContextMenuEntry[] {
+  const document = field.ownerDocument;
+  const { selectionStart: start, selectionEnd: end, selectionDirection: direction, value } = field;
+  const type = field.type;
+  const selection = start !== null && end !== null && start !== end;
   const editable = !field.readOnly && !field.disabled;
-  const selected =
-    field.selectionStart !== null &&
-    field.selectionEnd !== null &&
-    field.selectionStart !== field.selectionEnd;
-  // Password fields never give their text away.
-  const readable = !(field instanceof HTMLInputElement && field.type === 'password');
-  const command = (name: string) => (): void => {
-    field.focus();
-    field.ownerDocument.execCommand(name);
+  const history = (action: string): boolean =>
+    !document.queryCommandEnabled ||
+    document.activeElement !== field ||
+    document.queryCommandEnabled(action);
+  const items = textCommands({
+    prompt: false,
+    selected: selection,
+    editable,
+    composing: composing.has(field),
+    hasText: !!value,
+    private: type === 'password',
+    undo: history('undo'),
+    redo: history('redo'),
+    clipboard: clipboard.textCapabilities(),
+  });
+  const current = (): boolean =>
+    field.isConnected &&
+    !field.disabled &&
+    !composing.has(field) &&
+    field.value === value &&
+    field.type === type &&
+    field.readOnly === !editable &&
+    field.selectionStart === start &&
+    field.selectionEnd === end &&
+    field.selectionDirection === direction;
+  const run = async (action: TextMenuAction): Promise<void> => {
+    if (!current()) return;
+    field.focus({ preventScroll: true });
+    if (!current() || document.activeElement !== field) return;
+    if (action === 'select-all') {
+      field.select();
+      return;
+    }
+    if (action === 'cut' || action === 'copy') {
+      if (start === null || end === null || type === 'password') return;
+      await clipboard.writeText(value.slice(start, end));
+      if (action === 'copy') return;
+    }
+    const text = action === 'paste' ? await clipboard.readText() : undefined;
+    if (!current() || document.activeElement !== field || field.readOnly) return;
+    // Browser editing commands preserve native history and dispatch the field's input event.
+    const command = action === 'paste' ? 'insertText' : action === 'cut' ? 'delete' : action;
+    if (!document.execCommand(command, false, text))
+      throw new Error('The browser declined the text command.');
   };
-  return [
-    { label: 'Undo', disabled: !editable, select: command('undo') },
-    { label: 'Redo', disabled: !editable, select: command('redo') },
-    { label: '', separator: true },
-    { label: 'Cut', disabled: !editable || !selected || !readable, select: command('cut') },
-    { label: 'Copy', disabled: !selected || !readable, select: command('copy') },
-    {
-      label: 'Paste',
-      disabled: !editable,
+  return items.map((item) => {
+    if (item.kind === 'separator') return { label: '', separator: true };
+    const { label, shortcut } = item;
+    if (item.kind === 'disabled') return { label, shortcut, disabled: true, reason: item.title };
+    return {
+      label,
+      shortcut,
       select: () => {
-        void clipboard
-          .readText()
-          .then((text) => {
-            field.focus();
-            field.ownerDocument.execCommand('insertText', false, text);
-          })
-          .catch(report);
+        void run(item.action).catch(report);
       },
-    },
-    { label: 'Select all', disabled: !field.value, select: command('selectAll') },
-  ];
+    };
+  });
 }
+
+const composing = new WeakSet<PlainTextField>();
 
 /**
  * Own the right-click menu of plain text fields. In a host that declares
  * `editing.text-menus`, every text field takes it, the host application's own included; anywhere
  * else only fields on SugarCubes' own surfaces do, and the browser keeps every other field.
  * Controls marked with {@link FIELD_MENU_OWNER} keep their own menu.
- *
- * The menu answers while the right-click is captured at the root element: after the document's
- * capturing listeners (the Dimensions menu answers there first) and before any node or control
- * on the way to the field, since ComfyUI's Nodes 2.0 cards and embedded controls stop the event
- * before it could bubble back.
  */
 export class TextFieldEditMenu {
   readonly #menu: ContextMenu;
   readonly #clipboard: SystemClipboard;
   #active = false;
+  #releaseMenu?: () => void;
+  #releaseBackground?: () => void;
 
   /** Bind one document, the host's declaration and the failure boundary. */
   constructor(
@@ -114,22 +144,37 @@ export class TextFieldEditMenu {
   setup(): void {
     if (this.#active) return;
     this.#active = true;
-    this.document.documentElement.addEventListener('contextmenu', this.#open, true);
+    this.document.addEventListener('compositionstart', this.#composition, true);
+    this.document.addEventListener('compositionend', this.#composition, true);
+    this.#releaseMenu = routeMenus(this.document, 'field', this.#open);
+    this.#releaseBackground = routeMenus(this.document, 'background', (event, element) => {
+      if (element.closest(ownedMenuSurfaces)) event.preventDefault();
+    });
   }
 
   /** Stop answering and close an open menu. */
   dispose(): void {
     this.#active = false;
-    this.document.documentElement.removeEventListener('contextmenu', this.#open, true);
+    this.document.removeEventListener('compositionstart', this.#composition, true);
+    this.document.removeEventListener('compositionend', this.#composition, true);
+    this.#releaseMenu?.();
+    this.#releaseBackground?.();
     this.#menu.close();
   }
+
+  readonly #composition = (event: CompositionEvent): void => {
+    const field = plainTextField(event.target);
+    if (!field) return;
+    if (event.type === 'compositionstart') composing.add(field);
+    else composing.delete(field);
+  };
 
   readonly #open = (event: MouseEvent): void => {
     if (event.defaultPrevented) return;
     const field = plainTextField(event.target);
     if (!field || field.closest(`[${FIELD_MENU_OWNER}]`)) return;
     const everywhere = this.host.read()?.declares(HOST_CAPABILITIES.textMenus) === true;
-    if (!everywhere && !field.closest(SUGARCUBES_SURFACES)) return;
+    if (!everywhere && !field.closest(ownedMenuSurfaces)) return;
     event.preventDefault();
     event.stopPropagation();
     this.#menu.open({

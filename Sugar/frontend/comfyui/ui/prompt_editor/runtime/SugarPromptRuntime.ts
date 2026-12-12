@@ -35,7 +35,6 @@ import {
 import { loraScheduleText, parseScenes } from '../../../../sugarprompt/core/src/index.js';
 import type {
   LoraCatalogItem,
-  LoraCompletionCatalog,
   LoraResourceAdapter,
   LoraResourceSnapshot,
   WildcardCatalog,
@@ -45,8 +44,8 @@ import type {
 } from '../../../../sugarprompt/services/src/index.js';
 import { spellcheckSessionFor } from './PromptSpellcheckSessions.js';
 import type { PromptEditorPreferenceSource } from '../PromptEditorPreferences.js';
-import { SugarPromptMenu } from './SugarPromptMenu.js';
 import { promptLoraModel } from '../PromptLoraCatalog.js';
+import { SugarPromptMenu } from './SugarPromptMenu.js';
 import type { ModelCompatibilityContext } from '../../model_library/ModelCompatibility.js';
 import { PromptCompletionCatalog } from './PromptCompletionCatalog.js';
 import { PromptLoraScheduling } from './PromptLoraScheduling.js';
@@ -169,7 +168,6 @@ export class SugarPromptEditor {
   readonly #scheduling: PromptLoraScheduling;
   #promptControl: boolean;
   readonly #completion: PromptCompletionCatalog;
-  #completionShown: LoraCompletionCatalog | null = null;
   readonly #admission: PromptCatalogAdmission;
   #search: PromptSearchPainter | null = null;
 
@@ -202,14 +200,6 @@ export class SugarPromptEditor {
       catalog: (adapter) => this.#replaceLoraCatalog(adapter),
       media: () => this.#reopenResources(),
     });
-    // A picked LoRA's popup opens where the prompt's menu was asked for.
-    this.element.addEventListener(
-      'contextmenu',
-      (event) => {
-        this.#menuPoint = { left: event.clientX, top: event.clientY, width: 1, height: 1 };
-      },
-      true,
-    );
     // Models loaded ahead of the encoder may change while the prompt is not being edited.
     this.element.addEventListener('focusin', () => this.#publishScheduling());
     for (const type of ['keydown', 'keyup', 'pointerdown', 'contextmenu', 'wheel']) {
@@ -226,6 +216,10 @@ export class SugarPromptEditor {
           options.loraMenu,
           (open) => this.#admission.menuPresented(open),
           () => this.#completionFilter(),
+          this.element,
+          (left, top) => {
+            this.#menuPoint = { left, top, width: 1, height: 1 };
+          },
         ),
       tooltipTransport: (plane) => new SugarPromptTooltip(plane),
       label: options.label,
@@ -265,14 +259,18 @@ export class SugarPromptEditor {
     this.#regionAccent = options.regionAccent;
     this.#stopTagLists = options.tagLists.subscribe(() => {
       if (this.#disposed) return;
-      const catalog = promptTagCatalog(options.tagLists.current());
-      this.#api.setTagCompletionCatalog(catalog);
-      this.#api.setTagLexicon(catalog.lexicon);
+      this.#admission.offerUpdate('tags', () => {
+        const catalog = promptTagCatalog(options.tagLists.current());
+        this.#api.setTagCompletionCatalog(catalog);
+        this.#api.setTagLexicon(catalog.lexicon);
+      });
     });
     this.#stopPreferences = options.preferences.subscribe((changed) => {
       if (this.#disposed) return;
-      this.#api.setFeatureProfile(this.#profile(changed));
-      this.#api.setWheelMode(changed.wheelMode);
+      this.#admission.offerUpdate('preferences', () => {
+        this.#api.setFeatureProfile(this.#profile(changed));
+        this.#api.setWheelMode(changed.wheelMode);
+      });
     });
     this.#scheduling = new PromptLoraScheduling(
       this.#api,
@@ -342,16 +340,12 @@ export class SugarPromptEditor {
   /** Adopt a new catalog once the person is not using this prompt; the newest one wins. */
   setLoraCatalog(adapter: LoraResourceAdapter): void {
     if (this.#disposed) return;
-    const completion = this.#completion.follow(adapter.completionCatalog ?? null, (value) =>
-      promptLoraModel(adapter, value),
-    );
-    if (completion !== this.#completionShown) {
-      this.#completionShown = completion;
-      this.#api.setLoraCompletionCatalog(completion);
-    } else {
-      this.#api.refreshLoraCompletions();
-    }
-    if (this.#adapter !== adapter) this.#admission.offerCatalog(adapter);
+    this.#admission.offerUpdate('completions', () => {
+      this.#completion.present(this.#api, adapter.completionCatalog ?? null, (value) =>
+        promptLoraModel(adapter, value),
+      );
+      this.#admission.offerCatalog(adapter);
+    });
   }
 
   /** Show the current catalog's changed LoRA images on this prompt's chips. */
@@ -428,7 +422,10 @@ export class SugarPromptEditor {
 
   /** Follow the wildcard folder: decorate and complete the wildcards it holds now. */
   setWildcardCatalog(catalog: WildcardCatalog | null): void {
-    if (!this.#disposed) this.#api.setWildcardCatalog(catalog);
+    if (!this.#disposed)
+      this.#admission.offerUpdate('wildcards', () => {
+        this.#api.setWildcardCatalog(catalog);
+      });
   }
 
   /** Recolour separators from a new theme accent, retrying after unfinished composition. */

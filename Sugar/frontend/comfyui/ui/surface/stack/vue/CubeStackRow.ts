@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render the desktop stack's compact or two-line row using safe literal text and stable controls. */
+import { menuBinding } from '../../../menus/MenuDispatcher.js';
 import { defineComponent, h, type PropType } from 'vue';
 import type { CubeStackRowModel } from '../CubeStackView.js';
 import { CubeStackIcon } from './CubeStackIcon.js';
@@ -56,23 +57,13 @@ export const CubeStackRow = defineComponent({
                 : undefined,
               'aria-current': props.row.selected ? 'true' : undefined,
               'aria-disabled': props.pending || undefined,
-              onKeydown: (event: KeyboardEvent) => {
-                if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return;
-                event.preventDefault();
-                const target = event.currentTarget;
-                if (props.pending || !(target instanceof HTMLElement)) return;
-                const bounds = target.getBoundingClientRect();
-                props.contextMenu(
-                  new MouseEvent('contextmenu', { clientX: bounds.left, clientY: bounds.bottom }),
-                );
-              },
               onClick: () => {
                 if (!props.pending) props.activate();
               },
-              onContextmenu: (event: MouseEvent) => {
+              ...menuBinding((event: MouseEvent) => {
                 event.preventDefault();
                 if (!props.pending) props.contextMenu(event);
-              },
+              }),
             },
             [
               h(CubeStackIcon, { icon: props.row.icon, targetModel: props.row.targetModel }),

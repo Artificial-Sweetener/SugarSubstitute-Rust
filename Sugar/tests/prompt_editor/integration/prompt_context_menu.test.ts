@@ -88,3 +88,40 @@ describe.each(['nodes-1', 'nodes-2'] as const)('%s', (renderer) => {
     await page.close();
   });
 });
+
+test.each(['nodes-1', 'nodes-2'] as const)(
+  '%s margin and keyboard offer the same text commands',
+  async (renderer) => {
+    const page = await mountPrompt(fixture, renderer, 'source');
+    try {
+      const prompt = page.locator('.sc-cube-prompt-editor').first();
+      const menu = page.locator('[data-sc-prompt-menu]');
+      const handled = await prompt.evaluate((root) => {
+        const box = root.getBoundingClientRect();
+        return !root.dispatchEvent(
+          new MouseEvent('contextmenu', {
+            clientX: box.left + 1,
+            clientY: box.top + 1,
+            button: 2,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+      expect(handled).toBe(true);
+      await menu.waitFor();
+      const labels = () => menu.locator('[aria-keyshortcuts]').allTextContents();
+      expect(await labels()).toEqual(['Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select all']);
+      await page.keyboard.press('Escape');
+      await page.locator('.cm-content').first().focus();
+      await page.keyboard.press('Shift+F10');
+      await menu.waitFor();
+      expect(await labels()).toEqual(['Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select all']);
+      expect(await menu.locator('[aria-keyshortcuts="Control+C"]').getAttribute('title')).toBe(
+        'Select source text first.',
+      );
+    } finally {
+      await page.close();
+    }
+  },
+);

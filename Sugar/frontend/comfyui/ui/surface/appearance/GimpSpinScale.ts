@@ -16,6 +16,7 @@
 /** Adapt GimpSpinScale's entry progress and relative gestures to the existing native numeric binding. */
 // Behavior adapted from GIMP libgimpwidgets/gimpspinscale.c, Copyright 2010 Michael Natterer,
 // 2012 Øyvind Kolås, GPL-3.0-or-later. See third_party/manifest.toml.
+import { menuBinding } from '../../menus/MenuDispatcher.js';
 import { computed, defineComponent, h, useHost } from 'vue';
 import { publishGimpInput } from './GimpInputEvents.js';
 
@@ -129,7 +130,7 @@ export const GimpSpinScaleComponent = defineComponent({
             onLostpointercapture: () => {
               relative = null;
             },
-            onContextmenu: (event: Event) => event.preventDefault(),
+            ...menuBinding((event: Event) => event.preventDefault()),
           }),
         ],
       );

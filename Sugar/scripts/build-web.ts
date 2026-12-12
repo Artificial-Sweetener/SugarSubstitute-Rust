@@ -116,6 +116,7 @@ async function bundleVueSurface(
 ): Promise<void> {
   const sharedOwners = [
     ...sharedModules,
+    'menus/MenuDispatcher.js',
     'surface/appearance/ThemeService.js',
     'surface/appearance/ControlFactory.js',
     'surface/appearance/VisualStyleBoundary.js',
@@ -205,7 +206,11 @@ async function main(): Promise<void> {
     platform: 'browser',
     target: 'es2022',
     legalComments: 'inline',
-    external: ['../../core/ControlPlacement.js', './NativeTabGroup.js'],
+    external: [
+      '../../core/ControlPlacement.js',
+      './NativeTabGroup.js',
+      '../../menus/MenuDispatcher.js',
+    ],
     define: {
       __VUE_OPTIONS_API__: 'false',
       __VUE_PROD_DEVTOOLS__: 'false',
@@ -359,6 +364,18 @@ async function main(): Promise<void> {
     platform: 'browser',
     target: 'es2022',
     legalComments: 'inline',
+  });
+  // Plain fields consume the same command policy as the privately bundled prompt editor.
+  await build({
+    ...browserDependencyResolution,
+    entryPoints: [path.join(repositoryRoot, 'frontend/comfyui/ui/menus/TextFieldEditMenu.ts')],
+    outfile: path.join(generatedRoot, 'comfyui/ui/menus/TextFieldEditMenu.js'),
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    target: 'es2022',
+    legalComments: 'inline',
+    external: ['./ContextMenu.js', './MenuDispatcher.js', '../core/*'],
   });
   rmSync(path.join(generatedRoot, 'sugarprompt'), { force: true, recursive: true });
   // The canvas editing chrome mounts beside the output overlay, so both share one Vue runtime.

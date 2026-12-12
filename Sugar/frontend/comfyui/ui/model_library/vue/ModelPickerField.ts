@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the editable banner field and its attached, host-independent model popup. */
+import { menuBinding } from '../../menus/MenuDispatcher.js';
 import type { ModelContextOptions } from '../ModelMenu.js';
 import {
   computed,
@@ -281,9 +282,9 @@ export const ModelPickerField = defineComponent({
           onPointerdown: (event: Event) => event.stopPropagation(),
           onMousedown: (event: Event) => event.stopPropagation(),
           onWheel: (event: Event) => event.stopPropagation(),
-          onContextmenu: (event: MouseEvent) => {
+          ...menuBinding((event: MouseEvent) => {
             if (item) context.show(item, event);
-          },
+          }),
         },
         [
           transfer.value ? h(ModelTransferView, { transfer: transfer.value }) : null,

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own editor menu entry-point lifetimes while delegating values, policies and persistence. */
+import { routeMenus } from '../../menus/MenuDispatcher.js';
 import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { plainTextField, textFieldEditEntries } from '../../menus/TextFieldEditMenu.js';
 import { SystemClipboard } from '../../core/SystemClipboard.js';
@@ -84,7 +85,8 @@ export class EditorContextMenuHost {
       },
       { content: true, exclude: '[data-sc-floating-surface],.sugarcubes-modal-overlay' },
     );
-    this.#options.document.addEventListener('contextmenu', this.#context, true);
+    this.#releaseMenu?.();
+    this.#releaseMenu = routeMenus(this.#options.document, 'card', this.#context);
     this.refresh();
   }
   /** Follow renderer switches without retaining detached or unavailable native controls. */
@@ -100,7 +102,8 @@ export class EditorContextMenuHost {
   dispose(): void {
     this.#active = false;
     this.#presence?.disconnect();
-    this.#options.document.removeEventListener('contextmenu', this.#context, true);
+    this.#releaseMenu?.();
+    this.#releaseMenu = undefined;
     this.#menu.close();
     this.#dialog.close();
     this.#cards.clear();
@@ -173,6 +176,7 @@ export class EditorContextMenuHost {
     );
   }
   /** Route exact numeric pair fields while retaining model and prompt-specific menu ownership. */
+  #releaseMenu: (() => void) | undefined;
   readonly #context = (event: MouseEvent): void => {
     if (!(event.target instanceof Element) || this.#options.enabled?.() === false) return;
     const root = event.target.closest<HTMLElement>(COMFY_NODE_CARD);

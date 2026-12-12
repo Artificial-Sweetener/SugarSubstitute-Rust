@@ -59,7 +59,7 @@ export class ModelPickerGalleries {
         this.appearance.track(element);
         return {
             element,
-            update: (items, active) => gallery.update(items, active),
+            update: (items, active, activeId) => gallery.update(items, active, activeId),
             neighbor: (active, key) => gallery.neighbor(active, key),
             dispose: () => {
                 gallery.dispose();

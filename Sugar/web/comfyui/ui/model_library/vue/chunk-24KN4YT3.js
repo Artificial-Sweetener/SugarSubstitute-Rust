@@ -4,6 +4,7 @@ import {
 } from "./chunk-OJTDXCRK.js";
 
 // frontend/comfyui/ui/model_library/vue/ModelUpdateButton.ts
+import { menuBinding } from "../../menus/MenuDispatcher.js";
 var updateIcon = new URL("../../../../icons/model/update.svg", import.meta.url).href;
 var ModelUpdateButton = defineComponent({
   name: "SugarCubesModelUpdateButton",
@@ -21,11 +22,11 @@ var ModelUpdateButton = defineComponent({
           event.stopPropagation();
           emit("open");
         },
-        onContextmenu: (event) => {
+        ...menuBinding((event) => {
           event.preventDefault();
           event.stopPropagation();
           emit("context", event);
-        }
+        })
       },
       h("span", {
         "aria-hidden": true,

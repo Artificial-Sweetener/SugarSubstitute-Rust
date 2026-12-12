@@ -43,11 +43,13 @@ function installed(value: string): ModelCatalogItem {
 function fixture(known: readonly string[]) {
   const updates: { values: string[]; active: number }[] = [];
   const activated: number[] = [];
+  const activeIds: (string | undefined)[] = [];
   let choose: (index: number) => void = () => undefined;
   const watchers = new Set<() => void>();
   const surface = {
     element: document.createElement('div'),
-    update: (items: readonly ModelCatalogItem[], active: number) => {
+    update: (items: readonly ModelCatalogItem[], active: number, activeId?: string) => {
+      activeIds.push(activeId);
       updates.push({ values: items.map((item) => item.value), active });
     },
     neighbor: jest.fn((active: number) => active + 1),
@@ -71,6 +73,7 @@ function fixture(known: readonly string[]) {
     surface,
     updates,
     activated,
+    activeIds,
     choose: (index: number) => choose(index),
     /** Tell the popup the catalog changed, as the prompt editor host does. */
     catalogChanged: () => {
@@ -97,7 +100,9 @@ test('ranked candidates are drawn as their installed models with the same curren
 
 test('a candidate the library no longer holds is left out and positions still agree', () => {
   const f = fixture(['a.safetensors', 'c.safetensors']);
-  f.popup.update(['a.safetensors', 'gone.safetensors', 'c.safetensors'].map(candidate), 2);
+  const models = ['a.safetensors', 'gone.safetensors', 'c.safetensors'].map(candidate);
+  f.popup.update(models, 2, 'selected');
+  expect(f.activeIds).toEqual(['selected']);
   expect(f.updates).toEqual([{ values: ['a.safetensors', 'c.safetensors'], active: 1 }]);
   // The gallery's second tile is the editor's third candidate.
   f.choose(1);
@@ -107,6 +112,9 @@ test('a candidate the library no longer holds is left out and positions still ag
   expect(f.popup.neighbor(1, 'ArrowRight')).toBe(1);
   // A neighbour past the shown models keeps the current candidate.
   expect(f.popup.neighbor(2, 'ArrowRight')).toBe(2);
+  f.popup.update(models, 1, 'retired');
+  f.catalogChanged();
+  expect(f.activeIds).toEqual(['selected', undefined, undefined]);
 });
 
 test('an open popup draws its candidates again when the catalog changes, until it is disposed', () => {

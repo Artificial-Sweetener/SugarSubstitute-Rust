@@ -47,6 +47,13 @@ var PromptCompletionCatalog = class {
   #held = null;
   #model = () => null;
   unfiltered = false;
+  /** Change editor configuration only when the catalog's authority changes. */
+  present(editor, catalog, model) {
+    const previous = this.#held;
+    const completion = this.follow(catalog, model);
+    if (previous === completion) editor.refreshLoraCompletions();
+    else editor.setLoraCompletionCatalog(completion);
+  }
   /** Search `next` from now on; the returned catalog is the same object unless authority changed. */
   follow(next, model) {
     if (model) this.#model = model;

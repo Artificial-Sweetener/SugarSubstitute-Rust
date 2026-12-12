@@ -1913,6 +1913,10 @@
   "frontend/comfyui/ui/menus/ContextMenuField.ts": [
     "product CSS custom property --sc-border-subtle"
   ],
+  "frontend/comfyui/ui/menus/MenuDispatcher.ts": [
+    "DOM lookup active",
+    "DOM lookup controls"
+  ],
   "frontend/comfyui/ui/menus/MenuTokens.ts": [
     "CSS custom property --colorNeutralBackground1",
     "CSS custom property --colorNeutralBackground1Hover",
@@ -1950,11 +1954,9 @@
     "product CSS custom property --sc-text-disabled"
   ],
   "frontend/comfyui/ui/menus/TextFieldEditMenu.ts": [
-    "DOM lookup \"[data-sc-style-theme-root], [data-sc-floating-surface], .sugarcubes-modal-overlay, .sc-substitute-frame, .sugarcubes-workflow-masonry, .sc-cube-stack-host, .sugarcubes-settings-row, [id^=\\\"SugarCubes.\\\"]\"",
     "DOM lookup 'textarea, input'",
-    "DOM probe [data-sc-style-theme-root], [data-sc-floating-surface], .sugarcubes-modal-overlay, .sc-substitute-frame, .sugarcubes-workflow-masonry, .sc-cube-stack-host, .sugarcubes-settings-row, [id^=\"SugarCubes.\"]",
-    "DOM probe textarea, input",
-    "DOM selector declaration [data-sc-style-theme-root], [data-sc-floating-surface], .sugarcubes-modal-overlay, .sc-substitute-frame, .sugarcubes-workflow-masonry, .sc-cube-stack-host, .sugarcubes-settings-row, [id^=\"SugarCubes.\"]"
+    "DOM lookup ownedMenuSurfaces",
+    "DOM probe textarea, input"
   ],
   "frontend/comfyui/ui/model_library/CivitaiCredentialClient.ts": [
     "extension request path GET /sugarcubes/v1/models/credentials/civitai",
@@ -2564,7 +2566,9 @@
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptMenu.ts": [
     "DOM lookup '.cm-content'",
-    "DOM probe .cm-content"
+    "DOM lookup 'input,textarea,button,.cm-tooltip'",
+    "DOM probe .cm-content",
+    "DOM probe input,textarea,button,.cm-tooltip"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts": [
     "DOM lookup '.cm-content'",
@@ -5425,7 +5429,9 @@
   ],
   "frontend/sugarprompt/editor/src/context-menu-local-presentation.ts": [
     "DOM lookup 'input,textarea'",
+    "DOM lookup 'input,textarea,button,.cm-tooltip'",
     "DOM probe input,textarea",
+    "DOM probe input,textarea,button,.cm-tooltip",
     "prompt editor widget lookup .sp-lora-chip"
   ],
   "frontend/sugarprompt/editor/src/drawn-selection.ts": [

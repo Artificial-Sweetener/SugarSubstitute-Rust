@@ -3,13 +3,15 @@ import {
 } from "./chunk-OJDBLLHY.js";
 
 // frontend/comfyui/ui/canvas_editing/presentation/CanvasEditContextMenu.ts
+import { menuSurface } from "./menus/MenuDispatcher.js";
 import { ContextMenu } from "./menus/ContextMenu.js";
 var CanvasEditContextMenu = class {
   constructor(region, target) {
     this.region = region;
     this.target = target;
     this.#menu = new ContextMenu(region.ownerDocument);
-    region.addEventListener("contextmenu", this.#open);
+    this.#releaseMenu?.();
+    this.#releaseMenu = menuSurface(region, this.#open);
   }
   #menu;
   /** Close any open menu whose state may no longer apply. */
@@ -17,9 +19,11 @@ var CanvasEditContextMenu = class {
     this.#menu.close();
   }
   dispose() {
-    this.region.removeEventListener("contextmenu", this.#open);
+    this.#releaseMenu?.();
+    this.#releaseMenu = void 0;
     this.#menu.close();
   }
+  #releaseMenu;
   #open = (event) => {
     const target = this.target();
     const snapshot = target?.read();

@@ -1,4 +1,5 @@
 // frontend/comfyui/ui/prompt_editor/runtime/SugarPromptMenu.ts
+import { menuSurface } from "../../menus/MenuDispatcher.js";
 import { ContextMenu } from "../../menus/ContextMenu.js";
 var SugarPromptMenu = class {
   /**
@@ -6,10 +7,12 @@ var SugarPromptMenu = class {
    * the rows about the LoRA whose banner the menu opened on, the same ones every model surface
    * shows. `presented` hears each time the menu opens and closes.
    */
-  constructor(root, report, loraMenu, presented = () => void 0, loraFilter = () => null) {
+  constructor(root, report, loraMenu, presented = () => void 0, loraFilter = () => null, surface = root, anchor = () => void 0) {
     this.loraMenu = loraMenu;
     this.presented = presented;
     this.loraFilter = loraFilter;
+    this.surface = surface;
+    this.anchor = anchor;
     this.#root = root;
     this.#report = report;
     this.#menu = new ContextMenu(root.ownerDocument);
@@ -18,21 +21,48 @@ var SugarPromptMenu = class {
   #root;
   #report;
   #publication = null;
+  #running = 0;
+  /** Include the editor padding and gutter without capturing child text controls. */
+  bind(open) {
+    return menuSurface(this.surface, (event, root, key) => {
+      if (event.target instanceof Element && event.target.closest("input,textarea,button,.cm-tooltip"))
+        return;
+      if (open(event, root, key)) event.preventDefault();
+    });
+  }
   /** Map literal domain entries without changing source or reconstructing commands. */
   show(menu, activate, dismiss) {
-    this.hide();
+    this.anchor(menu.anchor.left, menu.anchor.bottom);
     const publication = {};
     this.#publication = publication;
     const entries = (items) => items.map((item) => {
       if (item.kind === "separator") return { label: "", separator: true };
       if (item.kind === "submenu") return { label: item.label, children: entries(item.children) };
       if (item.kind === "heading") return { label: item.label, section: true };
-      if (item.kind === "disabled") return { label: item.label, disabled: true };
+      if (item.kind === "disabled")
+        return {
+          label: item.label,
+          disabled: true,
+          ..."title" in item ? { reason: item.title } : {},
+          ..."shortcut" in item && typeof item.shortcut === "string" ? { shortcut: item.shortcut } : {}
+        };
       return {
         label: item.label,
+        ...item.kind === "text" ? { shortcut: item.shortcut } : {},
         ...item.kind === "rich-rendering" ? { checked: item.checked, selection: "multiple" } : {},
         select: () => {
-          void activate(item).catch(this.#report);
+          this.#running++;
+          void activate(item).then((accepted) => {
+            if (!accepted)
+              this.#report(
+                new Error(
+                  "The prompt action is no longer available. Reopen the menu and try again."
+                )
+              );
+          }).catch(this.#report).finally(() => {
+            this.#running--;
+            if (!this.#running && !this.#menu.isOpen()) this.presented(false);
+          });
         }
       };
     });
@@ -48,9 +78,10 @@ var SugarPromptMenu = class {
       returnFocusOnSelect: false,
       attributes: { "data-sc-prompt-menu": "" },
       closed: () => {
-        if (this.#publication === publication) this.presented(false);
         queueMicrotask(() => {
-          if (this.#publication === publication) dismiss();
+          if (this.#publication !== publication) return;
+          if (!this.#running) this.presented(false);
+          dismiss();
         });
       }
     });
@@ -58,7 +89,7 @@ var SugarPromptMenu = class {
   }
   /** Clear presentation without retiring a replacement native invocation. */
   hide() {
-    if (this.#publication) this.presented(false);
+    if (this.#publication && !this.#running) this.presented(false);
     this.#publication = null;
     this.#menu.close();
   }

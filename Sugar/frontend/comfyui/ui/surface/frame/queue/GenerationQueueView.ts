@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Draw the generation queue: its title, its rows and the few controls around them. */
+import { menuSurface } from '../../../menus/MenuDispatcher.js';
 import type { QueueItem, QueueRow } from './GenerationQueueRows.js';
 
 /** Where the queue is shown: opened from its button, or pinned beside the canvas. */
@@ -96,7 +97,8 @@ export class GenerationQueueView {
     this.#rows.setAttribute('role', 'list');
     this.#rows.addEventListener('click', this.#onClick);
     this.#rows.addEventListener('dblclick', this.#onOpen);
-    this.#rows.addEventListener('contextmenu', this.#onMenu);
+    this.#releaseMenu?.();
+    this.#releaseMenu = menuSurface(this.#rows, this.#onMenu);
     this.element.append(this.#empty, this.#rows);
     this.update({ items: [], pending: 0, summary: '', narrowed: false, details: new Map() });
   }
@@ -181,7 +183,8 @@ export class GenerationQueueView {
   dispose(): void {
     this.#rows.removeEventListener('click', this.#onClick);
     this.#rows.removeEventListener('dblclick', this.#onOpen);
-    this.#rows.removeEventListener('contextmenu', this.#onMenu);
+    this.#releaseMenu?.();
+    this.#releaseMenu = undefined;
     this.element.remove();
   }
 
@@ -249,6 +252,7 @@ export class GenerationQueueView {
     if (!event.target.closest('.sc-generation-queue-row-action')) this.actions.open(row);
   };
 
+  #releaseMenu: (() => void) | undefined;
   readonly #onMenu = (event: MouseEvent): void => {
     const row = this.#row(event);
     if (!row) return;

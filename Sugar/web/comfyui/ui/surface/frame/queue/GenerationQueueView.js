@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Draw the generation queue: its title, its rows and the few controls around them. */
+import { menuSurface } from '../../../menus/MenuDispatcher.js';
 /**
  * The generation queue's presentation, laid out as SugarSubstitute's queue always has been: a
  * title, then rows of thumbnail, title, status line and one button. It owns no data and performs
@@ -46,7 +63,8 @@ export class GenerationQueueView {
         this.#rows.setAttribute('role', 'list');
         this.#rows.addEventListener('click', this.#onClick);
         this.#rows.addEventListener('dblclick', this.#onOpen);
-        this.#rows.addEventListener('contextmenu', this.#onMenu);
+        this.#releaseMenu?.();
+        this.#releaseMenu = menuSurface(this.#rows, this.#onMenu);
         this.element.append(this.#empty, this.#rows);
         this.update({ items: [], pending: 0, summary: '', narrowed: false, details: new Map() });
     }
@@ -126,7 +144,8 @@ export class GenerationQueueView {
     dispose() {
         this.#rows.removeEventListener('click', this.#onClick);
         this.#rows.removeEventListener('dblclick', this.#onOpen);
-        this.#rows.removeEventListener('contextmenu', this.#onMenu);
+        this.#releaseMenu?.();
+        this.#releaseMenu = undefined;
         this.element.remove();
     }
     #mount(jobId) {
@@ -190,6 +209,7 @@ export class GenerationQueueView {
         if (!event.target.closest('.sc-generation-queue-row-action'))
             this.actions.open(row);
     };
+    #releaseMenu;
     #onMenu = (event) => {
         const row = this.#row(event);
         if (!row)

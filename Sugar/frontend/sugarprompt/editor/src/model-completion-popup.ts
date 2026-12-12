@@ -26,7 +26,7 @@ export interface ModelCompletionPopup {
   /** The host's whole popup surface; the editor only anchors and bounds it. */
   readonly element: HTMLElement;
   /** Show these models in ranked order with one current candidate. */
-  update(models: readonly LoraCatalogItem[], selected: number): void;
+  update(models: readonly LoraCatalogItem[], selected: number, activeId?: string): void;
   /** The candidate one arrow key away from `selected`, following the gallery's own visual rows. */
   neighbor(selected: number, key: ModelCompletionArrow): number;
   /** Release the surface and everything it mounted. */

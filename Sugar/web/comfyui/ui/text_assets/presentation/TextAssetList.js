@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** The editor's file list: files under "Group (count)" headings, one selected. */
+import { menuSurface } from '../../menus/MenuDispatcher.js';
 /** Draw `assets` into `list`, grouped in the order their groups first appear. */
 export function renderTextAssetList(list, assets, selected, emptyText, events) {
     const document = list.ownerDocument;
@@ -39,7 +56,7 @@ export function renderTextAssetList(list, assets, selected, emptyText, events) {
             subtitle.textContent = asset.subtitle;
             row.append(label, subtitle);
             row.addEventListener('click', () => events.select(asset));
-            row.addEventListener('contextmenu', (event) => {
+            menuSurface(row, (event) => {
                 event.preventDefault();
                 events.select(asset);
                 events.menu(asset, event.clientX, event.clientY);

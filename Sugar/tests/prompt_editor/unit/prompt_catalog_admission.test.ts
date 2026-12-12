@@ -97,3 +97,20 @@ test('nothing held is applied after the editor is disposed', async () => {
   await settle();
   expect(applied).toEqual(['first']);
 });
+
+test('the first catalog and the newest updates wait for the active menu', async () => {
+  const { applied, admission, settle } = mount();
+  admission.menuPresented(true);
+  admission.offerCatalog(catalog('first'));
+  admission.offerUpdate('tags', () => applied.push('old tags'));
+  admission.offerUpdate('completions', () => applied.push('old completions'));
+  admission.offerUpdate('completions', () => applied.push('completions'));
+  admission.offerUpdate('preferences', () => applied.push('preferences'));
+  admission.offerUpdate('tags', () => applied.push('tags'));
+  admission.offerUpdate('wildcards', () => applied.push('wildcards'));
+  expect(applied).toEqual([]);
+  admission.menuPresented(false);
+  await settle();
+  expect(applied).toEqual(['tags', 'completions', 'preferences', 'wildcards', 'first']);
+  admission.dispose();
+});

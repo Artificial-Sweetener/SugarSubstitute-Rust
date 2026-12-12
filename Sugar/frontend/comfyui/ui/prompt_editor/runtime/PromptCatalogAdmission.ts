@@ -43,6 +43,19 @@ export class PromptCatalogAdmission {
   #catalog: LoraResourceAdapter | null = null;
   #media = false;
   #admitted = false;
+  readonly #updates = new Map<'tags' | 'preferences' | 'wildcards' | 'completions', () => void>();
+
+  /** Only the newest revision of each source can enter after the active gesture settles. */
+  offerUpdate(
+    source: 'tags' | 'preferences' | 'wildcards' | 'completions',
+    apply: () => void,
+  ): void {
+    if (this.#busy(false)) this.#updates.set(source, apply);
+    else {
+      this.#updates.delete(source);
+      apply();
+    }
+  }
 
   /** Watch the prompt's own focus and pointer; the menu's owner reports the menu. */
   constructor(element: HTMLElement, target: PromptCatalogTarget) {
@@ -63,8 +76,7 @@ export class PromptCatalogAdmission {
 
   /** Apply a catalog now, or keep the newest one until the prompt is free. */
   offerCatalog(adapter: LoraResourceAdapter): void {
-    // The first catalog replaces nothing a person could be using.
-    if (!this.#admitted || !this.#busy(true)) this.#applyCatalog(adapter);
+    if (!this.#busy(this.#admitted)) this.#applyCatalog(adapter);
     else this.#catalog = adapter;
   }
 
@@ -76,6 +88,7 @@ export class PromptCatalogAdmission {
 
   /** Stop watching; nothing held is applied to a disposed editor. */
   dispose(): void {
+    this.#updates.clear();
     this.#element.removeEventListener('pointerdown', this.#pressed, true);
     this.#element.removeEventListener('focusout', this.#released);
     this.#window?.removeEventListener('pointerup', this.#released, true);
@@ -99,7 +112,13 @@ export class PromptCatalogAdmission {
   }
 
   #settle(): void {
-    if (this.#catalog && !this.#busy(true)) this.#applyCatalog(this.#catalog);
+    if (!this.#busy(false)) {
+      for (const [source, apply] of this.#updates) {
+        this.#updates.delete(source);
+        apply();
+      }
+    }
+    if (this.#catalog && !this.#busy(this.#admitted)) this.#applyCatalog(this.#catalog);
     else if (this.#media && !this.#busy(false)) {
       this.#media = false;
       this.#target.media();

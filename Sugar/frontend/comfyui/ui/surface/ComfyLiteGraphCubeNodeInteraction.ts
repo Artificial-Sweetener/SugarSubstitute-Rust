@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route only custom Nodes 1.0 face interactions around native node ownership. */
 
+import { routeMenus } from '../menus/MenuDispatcher.js';
 import type { ComfyTransformHost } from '../types/graph.js';
 import {
   comfyCanvasTransform,
@@ -158,7 +159,8 @@ export class ComfyLiteGraphCubeNodeInteraction {
       this.#handlePointerCancel,
       true,
     );
-    this.#eventRoot.addEventListener('contextmenu', this.#handleContextMenu, true);
+    this.#releaseMenu?.();
+    this.#releaseMenu = routeMenus(this.#eventRoot, 'card', this.#handleContextMenu);
     comfyDrawingElement(options.canvas).addEventListener('dblclick', this.#handleDoubleClick, true);
   }
 
@@ -180,7 +182,8 @@ export class ComfyLiteGraphCubeNodeInteraction {
       this.#handlePointerCancel,
       true,
     );
-    this.#eventRoot.removeEventListener('contextmenu', this.#handleContextMenu, true);
+    this.#releaseMenu?.();
+    this.#releaseMenu = undefined;
     comfyDrawingElement(this.#canvas).removeEventListener(
       'dblclick',
       this.#handleDoubleClick,
@@ -340,6 +343,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
   };
 
   /** Open Comfy's media actions when a Cube output preview owns the click. */
+  #releaseMenu: (() => void) | undefined;
   readonly #handleContextMenu = (event: MouseEvent): void => {
     if (event.target !== comfyDrawingElement(this.#canvas)) return;
     if (!this.#previewActions) return;

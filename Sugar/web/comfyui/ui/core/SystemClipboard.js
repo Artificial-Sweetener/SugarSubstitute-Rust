@@ -21,6 +21,14 @@ export class SystemClipboard {
     constructor(document) {
         this.document = document;
     }
+    /** Check API availability without reading text or prompting for access. */
+    textCapabilities() {
+        const clipboard = this.document.defaultView?.navigator.clipboard;
+        return {
+            readable: typeof clipboard?.readText === 'function',
+            writable: typeof clipboard?.writeText === 'function',
+        };
+    }
     /** Copy plain text. */
     async writeText(text) {
         await this.#clipboard().writeText(text);

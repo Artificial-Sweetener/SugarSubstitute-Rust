@@ -39,15 +39,20 @@ export function browserClipboard(owner: Window & typeof globalThis): ClipboardGa
   const clipboard = owner.navigator.clipboard;
   const privateType = `web ${exactClipboardMime}`;
   const readable = !!clipboard && typeof clipboard.read === 'function';
-  const writable =
+  const exact =
     !!clipboard &&
     typeof clipboard.write === 'function' &&
     typeof owner.ClipboardItem === 'function' &&
     typeof owner.ClipboardItem.supports === 'function' &&
     owner.ClipboardItem.supports(privateType);
+  const writable = exact || typeof clipboard?.writeText === 'function';
   /** Already accepted system writes finish in intent order even when publication is retired; failures remain owned by their original caller. */
   async function write(text: string): Promise<ClipboardWriteResult> {
     try {
+      if (!exact) {
+        await clipboard.writeText(text);
+        return { status: 'written' };
+      }
       await clipboard.write([
         new owner.ClipboardItem({
           'text/plain': new owner.Blob([text], { type: 'text/plain' }),
@@ -100,7 +105,7 @@ export function browserClipboard(owner: Window & typeof globalThis): ClipboardGa
         return nativeTransfer ? nativeResult(nativeTransfer) : { status };
       }
     },
-    /** Literal plain text and private exact source share one native atomic clipboard item. */
+    /** Include the private source alongside plain text when the host supports custom formats. */
     write(text, signal) {
       if (!writable || signal.aborted) return Promise.resolve({ status: 'unavailable' });
       return requireValue(writer, 'browser-clipboard').submit(text);

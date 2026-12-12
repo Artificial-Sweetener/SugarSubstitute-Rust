@@ -79,3 +79,20 @@ test('two resolutions are the same when they show the same models, words and pic
     false,
   );
 });
+
+test('only a change in completion authority replaces the active catalog', () => {
+  const owner = new PromptCompletionCatalog();
+  const changes: (boolean | null | 'refresh')[] = [];
+  const editor = {
+    setLoraCompletionCatalog: (catalog: LoraCompletionCatalog | null) => {
+      changes.push(catalog?.authoritative ?? null);
+    },
+    refreshLoraCompletions: () => {
+      changes.push('refresh');
+    },
+  };
+  for (const authoritative of [false, false, true, true])
+    owner.present(editor, library(authoritative, []), () => null);
+  owner.present(editor, null, () => null);
+  expect(changes).toEqual([false, 'refresh', true, 'refresh', null]);
+});

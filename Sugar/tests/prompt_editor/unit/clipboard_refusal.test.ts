@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove a refused menu clipboard command is said aloud, and nothing else is. */
+import { browserClipboard } from '../../../frontend/sugarprompt/editor/src/browser-clipboard.js';
 import { expect, test } from '@jest/globals';
 import { clipboardRefusalObserver } from '../../../frontend/comfyui/ui/prompt_editor/runtime/ClipboardRefusal.js';
 
@@ -33,4 +34,24 @@ test('a denied or unavailable clipboard is reported to the person once per comma
   const cause = new Error('unexpected');
   observer.error(cause);
   expect(failures).toEqual([cause]);
+});
+
+test('a plain-text browser can copy the selected prompt without custom MIME support', async () => {
+  const written: string[] = [];
+  const clipboard = browserClipboard({
+    navigator: {
+      clipboard: {
+        writeText: async (value: string) => {
+          written.push(value);
+        },
+      },
+    },
+  } as unknown as Window & typeof globalThis);
+  expect(clipboard.writable).toBe(true);
+  expect(clipboard.readable).toBe(false);
+  expect(written).toEqual([]);
+  expect(await clipboard.write('雪, (café:1.2)', new AbortController().signal)).toEqual({
+    status: 'written',
+  });
+  expect(written).toEqual(['雪, (café:1.2)']);
 });

@@ -3,7 +3,7 @@ import {
 } from "./chunk-TD3AIGEF.js";
 import {
   SugarPromptMenu
-} from "./chunk-RVHHJ2O5.js";
+} from "./chunk-ZSFUUOLN.js";
 import {
   installSugarPromptStyles
 } from "./chunk-ZFQKAMDS.js";
@@ -22,7 +22,7 @@ import {
 } from "./chunk-74D7X3OT.js";
 import {
   PromptCatalogAdmission
-} from "./chunk-E5NG5543.js";
+} from "./chunk-CLYJCOPU.js";
 import {
   PromptLineGutter,
   promptDocumentKind,
@@ -30,10 +30,10 @@ import {
 } from "./chunk-FSMV2EXX.js";
 import {
   PromptLoraScheduling
-} from "./chunk-E4W3ENKT.js";
+} from "./chunk-WXSENNC7.js";
 import {
   PromptCompletionCatalog
-} from "./chunk-RAWSXCCO.js";
+} from "./chunk-DUQQUZIO.js";
 import {
   ClipboardSession,
   ConditioningTopology,
@@ -20577,9 +20577,11 @@ var ModelCompletionTooltip = class {
     if (this.shown === session.result && this.selected === session.selected) return;
     this.shown = session.result;
     this.selected = session.selected;
+    this.dom.id = session.id;
     this.popup.update(
       session.result.options.map((option) => option.item),
-      session.selected
+      session.selected,
+      `${session.id}-${session.selected}`
     );
   }
   /** Accept the pointed candidate now, or as soon as a refreshing session is current again. */
@@ -24839,9 +24841,14 @@ function browserClipboard(owner) {
   const clipboard = owner.navigator.clipboard;
   const privateType = `web ${exactClipboardMime}`;
   const readable = !!clipboard && typeof clipboard.read === "function";
-  const writable = !!clipboard && typeof clipboard.write === "function" && typeof owner.ClipboardItem === "function" && typeof owner.ClipboardItem.supports === "function" && owner.ClipboardItem.supports(privateType);
+  const exact = !!clipboard && typeof clipboard.write === "function" && typeof owner.ClipboardItem === "function" && typeof owner.ClipboardItem.supports === "function" && owner.ClipboardItem.supports(privateType);
+  const writable = exact || typeof clipboard?.writeText === "function";
   async function write(text) {
     try {
+      if (!exact) {
+        await clipboard.writeText(text);
+        return { status: "written" };
+      }
       await clipboard.write([
         new owner.ClipboardItem({
           "text/plain": new owner.Blob([text], { type: "text/plain" }),
@@ -24893,7 +24900,7 @@ function browserClipboard(owner) {
         return nativeTransfer ? nativeResult(nativeTransfer) : { status };
       }
     },
-    /** Literal plain text and private exact source share one native atomic clipboard item. */
+    /** Include the private source alongside plain text when the host supports custom formats. */
     write(text, signal) {
       if (!writable || signal.aborted) return Promise.resolve({ status: "unavailable" });
       return requireValue(writer, "browser-clipboard").submit(text);
@@ -25141,57 +25148,62 @@ function clipboardCommands(lexicon, observer) {
   return [clipboardConfiguration.of({ lexicon, observer }), nativeClipboard];
 }
 
-// frontend/sugarprompt/editor/src/text-menu.ts
-function prepareTextMenu(state, clipboard) {
+// frontend/sugarprompt/services/src/clipboard/text-commands.ts
+function textCommands(state) {
   const items = [];
-  const selected = !state.selection.main.empty;
-  const editable2 = !state.readOnly;
+  const { selected, editable: editable2, clipboard } = state;
+  const locked = state.prompt ? "This prompt is read-only." : "This field is read-only.";
   function row(action, label2, shortcut, enabled2, reason) {
     items.push(
-      enabled2 ? { kind: "text", action, label: label2, shortcut } : { kind: "disabled", label: label2, title: reason }
+      enabled2 && !state.composing ? { kind: "text", action, label: label2, shortcut } : {
+        kind: "disabled",
+        label: label2,
+        shortcut,
+        title: state.composing ? "Finish composing text first." : reason
+      }
     );
   }
-  row(
-    "undo",
-    "Undo",
-    "Control+Z",
-    editable2 && undoDepth(state) > 0,
-    !editable2 ? "This prompt is read-only." : "Nothing to undo."
-  );
-  row(
-    "redo",
-    "Redo",
-    "Control+Y",
-    editable2 && redoDepth(state) > 0,
-    !editable2 ? "This prompt is read-only." : "Nothing to redo."
-  );
+  row("undo", "Undo", "Control+Z", editable2 && state.undo, !editable2 ? locked : "Nothing to undo.");
+  row("redo", "Redo", "Control+Y", editable2 && state.redo, !editable2 ? locked : "Nothing to redo.");
   items.push({ kind: "separator" });
-  row(
-    "cut",
-    "Cut",
-    "Control+X",
-    editable2 && selected && clipboard.writable,
-    !editable2 ? "This prompt is read-only." : !selected ? "Select source text first." : "Clipboard writing is unavailable."
-  );
-  row(
-    "copy",
-    "Copy",
-    "Control+C",
-    selected && clipboard.writable,
-    !selected ? "Select source text first." : "Clipboard writing is unavailable."
-  );
+  const canCopy = selected && !state.private && clipboard.writable;
+  const copyReason = !selected ? state.prompt ? "Select source text first." : "Select text first." : state.private ? "Password text stays private." : "Clipboard writing is unavailable.";
+  row("cut", "Cut", "Control+X", editable2 && canCopy, editable2 ? copyReason : locked);
+  row("copy", "Copy", "Control+C", canCopy, copyReason);
   row(
     "paste",
     "Paste",
     "Control+V",
     editable2 && clipboard.readable,
-    !editable2 ? "This prompt is read-only." : "Clipboard reading is unavailable."
+    !editable2 ? locked : "Clipboard reading is unavailable."
   );
-  row("select-all", "Select all", "Control+A", !!state.doc.length, "This prompt is empty.");
+  row(
+    "select-all",
+    "Select all",
+    "Control+A",
+    state.hasText,
+    state.prompt ? "This prompt is empty." : "This field is empty."
+  );
+  return Object.freeze(items);
+}
+
+// frontend/sugarprompt/editor/src/text-menu.ts
+function prepareTextMenu(state, clipboard) {
+  const items = textCommands({
+    prompt: true,
+    selected: !state.selection.main.empty,
+    editable: !state.readOnly,
+    private: false,
+    composing: false,
+    hasText: state.doc.length > 0,
+    clipboard,
+    undo: undoDepth(state) > 0,
+    redo: redoDepth(state) > 0
+  });
   return {
     freshness: state.field(editorFreshness),
     selection: state.selection,
-    items: Object.freeze(items),
+    items,
     leaves: new Set(
       items.filter((item) => item.kind === "text")
     )
@@ -26067,11 +26079,12 @@ function localMenuContainsEventTarget(event) {
     (target) => target instanceof Element && !!target.closest("[data-sc-prompt-menu],.sc-context-menu")
   );
 }
-function ownsMenuGesture(view, event) {
-  return event.target instanceof Element && !event.target.closest("input,textarea") && view.contentDOM.contains(event.target);
+function ownsMenuGesture(view, event, surface = view.contentDOM) {
+  return event.target instanceof Element && !event.target.closest("input,textarea,button,.cm-tooltip") && surface.contains(event.target);
 }
-function localMenuPointerTarget(view, event) {
-  if (view.composing || view.compositionStarted || !ownsMenuGesture(view, event)) return null;
+function localMenuPointerTarget(view, event, surface) {
+  if (view.composing || view.compositionStarted || !ownsMenuGesture(view, event, surface))
+    return null;
   const chip = event.target instanceof Element ? event.target.closest(".sp-lora-chip") : null;
   const position = chip ? view.posAtDOM(chip, 0) : view.posAtCoords({ x: event.clientX, y: event.clientY }, false);
   return contextMenuTargetAt(view.state, position, chip !== null);
@@ -26510,8 +26523,8 @@ var NativeContextMenu = class {
       this.queueClose();
   }
   /** Native pointer admission delegates original focus before invocation callbacks and preserves directional selection. */
-  context(event) {
-    const target = localMenuPointerTarget(this.view, event);
+  context(event, surface) {
+    const target = localMenuPointerTarget(this.view, event, surface);
     if (target)
       return openLocalPointerMenu(
         this.view,
@@ -26519,7 +26532,7 @@ var NativeContextMenu = class {
         event,
         (current6, point, handoff) => this.request(current6, point, handoff)
       );
-    if (!ownsMenuGesture(this.view, event)) return false;
+    if (!ownsMenuGesture(this.view, event, surface)) return false;
     event.preventDefault();
     return true;
   }
@@ -26803,6 +26816,10 @@ var NativeContextMenu = class {
 function promptMenuPresentation(controller, create) {
   return ViewPlugin.define((view) => {
     const presentation2 = create(view.dom);
+    const release2 = presentation2.bind?.((event, root, key3) => {
+      const owner = controller(view);
+      return !!owner && (key3 ? owner.key(key3) : owner.context(event, root));
+    });
     let disposed = false;
     let published = null;
     let pending = false;
@@ -26836,6 +26853,7 @@ function promptMenuPresentation(controller, create) {
       /** Retire queued work before releasing host presentation. */
       destroy() {
         disposed = true;
+        release2?.();
         presentation2.dispose();
       }
     };
@@ -47431,6 +47449,8 @@ function mountEditor(parent, options) {
           mode: "preserve",
           configuration: { richRendering: enabled2 }
         });
+        if (outcome.status === "rejected")
+          throw new Error("The editor could not change rich prompt rendering.");
         if (outcome.status === "applied" && !disposed) options.onRichRenderingChange?.(enabled2);
       },
       label: options.label,
@@ -47890,7 +47910,6 @@ var SugarPromptEditor = class {
   #scheduling;
   #promptControl;
   #completion;
-  #completionShown = null;
   #admission;
   #search = null;
   /** Mount all existing editing, rich projection, weight and Alt-reorder behavior through its public API. */
@@ -47921,13 +47940,6 @@ var SugarPromptEditor = class {
       catalog: (adapter) => this.#replaceLoraCatalog(adapter),
       media: () => this.#reopenResources()
     });
-    this.element.addEventListener(
-      "contextmenu",
-      (event) => {
-        this.#menuPoint = { left: event.clientX, top: event.clientY, width: 1, height: 1 };
-      },
-      true
-    );
     this.element.addEventListener("focusin", () => this.#publishScheduling());
     for (const type of ["keydown", "keyup", "pointerdown", "contextmenu", "wheel"]) {
       this.element.addEventListener(type, (event) => event.stopPropagation());
@@ -47941,7 +47953,11 @@ var SugarPromptEditor = class {
         options.report,
         options.loraMenu,
         (open) => this.#admission.menuPresented(open),
-        () => this.#completionFilter()
+        () => this.#completionFilter(),
+        this.element,
+        (left, top2) => {
+          this.#menuPoint = { left, top: top2, width: 1, height: 1 };
+        }
       ),
       tooltipTransport: (plane) => new SugarPromptTooltip(plane),
       label: options.label,
@@ -47977,14 +47993,18 @@ var SugarPromptEditor = class {
     this.#regionAccent = options.regionAccent;
     this.#stopTagLists = options.tagLists.subscribe(() => {
       if (this.#disposed) return;
-      const catalog = promptTagCatalog(options.tagLists.current());
-      this.#api.setTagCompletionCatalog(catalog);
-      this.#api.setTagLexicon(catalog.lexicon);
+      this.#admission.offerUpdate("tags", () => {
+        const catalog = promptTagCatalog(options.tagLists.current());
+        this.#api.setTagCompletionCatalog(catalog);
+        this.#api.setTagLexicon(catalog.lexicon);
+      });
     });
     this.#stopPreferences = options.preferences.subscribe((changed) => {
       if (this.#disposed) return;
-      this.#api.setFeatureProfile(this.#profile(changed));
-      this.#api.setWheelMode(changed.wheelMode);
+      this.#admission.offerUpdate("preferences", () => {
+        this.#api.setFeatureProfile(this.#profile(changed));
+        this.#api.setWheelMode(changed.wheelMode);
+      });
     });
     this.#scheduling = new PromptLoraScheduling(
       this.#api,
@@ -48047,17 +48067,14 @@ var SugarPromptEditor = class {
   /** Adopt a new catalog once the person is not using this prompt; the newest one wins. */
   setLoraCatalog(adapter) {
     if (this.#disposed) return;
-    const completion = this.#completion.follow(
-      adapter.completionCatalog ?? null,
-      (value) => promptLoraModel(adapter, value)
-    );
-    if (completion !== this.#completionShown) {
-      this.#completionShown = completion;
-      this.#api.setLoraCompletionCatalog(completion);
-    } else {
-      this.#api.refreshLoraCompletions();
-    }
-    if (this.#adapter !== adapter) this.#admission.offerCatalog(adapter);
+    this.#admission.offerUpdate("completions", () => {
+      this.#completion.present(
+        this.#api,
+        adapter.completionCatalog ?? null,
+        (value) => promptLoraModel(adapter, value)
+      );
+      this.#admission.offerCatalog(adapter);
+    });
   }
   /** Show the current catalog's changed LoRA images on this prompt's chips. */
   refreshLoraMedia() {
@@ -48122,7 +48139,10 @@ var SugarPromptEditor = class {
   }
   /** Follow the wildcard folder: decorate and complete the wildcards it holds now. */
   setWildcardCatalog(catalog) {
-    if (!this.#disposed) this.#api.setWildcardCatalog(catalog);
+    if (!this.#disposed)
+      this.#admission.offerUpdate("wildcards", () => {
+        this.#api.setWildcardCatalog(catalog);
+      });
   }
   /** Recolour separators from a new theme accent, retrying after unfinished composition. */
   setRegionAccent(accent) {

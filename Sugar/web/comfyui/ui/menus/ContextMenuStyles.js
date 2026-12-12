@@ -24,6 +24,11 @@ export function ensureContextMenuStyles(document) {
         return;
     const style = document.createElement('style');
     style.id = STYLE_ID;
-    style.textContent = contextMenuCss;
+    style.textContent =
+        contextMenuCss +
+            `
+    .sc-context-menu [data-sc-shortcut] { margin-inline-start:auto; padding-inline-start:20px; opacity:.75; }
+    .sc-context-menu [data-sc-shortcut]::after { content:attr(data-sc-shortcut); }
+  `;
     document.head.append(style);
 }

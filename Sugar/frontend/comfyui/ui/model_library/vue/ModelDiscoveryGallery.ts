@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present Substitute's exclusive portrait choices and their distinct provider-source menus. */
 
+import { menuBinding } from '../../menus/MenuDispatcher.js';
 import { defineComponent, h, shallowRef } from 'vue';
 import type { PropType } from 'vue';
 import type { ModelDiscoveryViewState, ModelDiscoveryViewActions } from '../ModelDiscoveryView.js';
@@ -124,7 +125,7 @@ export const ModelDiscoveryGallery = defineComponent({
                     {
                       class: 'sc-model-discovery-card',
                       key: item.identity,
-                      onContextmenu: (event: MouseEvent) => showMenu(item, event),
+                      ...menuBinding((event: MouseEvent) => showMenu(item, event)),
                     },
                     [
                       h(ModelDiscoveryPortrait, {

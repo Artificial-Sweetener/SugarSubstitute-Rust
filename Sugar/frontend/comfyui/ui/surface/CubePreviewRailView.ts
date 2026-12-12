@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render Cube output previews in one rail. */
 
+import { menuSurface } from '../menus/MenuDispatcher.js';
 import type { CubePreviewItem, CubePreviewSnapshot } from './CubePreviewModel.js';
 import type { CubePreviewActions } from './CubePreviewActions.js';
 import {
@@ -145,7 +146,7 @@ function buildPreviewFigure(
   image.loading = 'eager';
   figure.append(image);
   if (actions) {
-    figure.addEventListener('contextmenu', (event) => actions.openContextMenu(item, event));
+    menuSurface(figure, (event) => actions.openContextMenu(item, event));
     const download = documentRef.createElement('button');
     download.type = 'button';
     download.className = 'sugarcubes-cube-face__preview-download';

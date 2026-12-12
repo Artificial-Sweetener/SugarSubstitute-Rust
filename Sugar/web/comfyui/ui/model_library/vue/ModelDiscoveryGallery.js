@@ -1,6 +1,6 @@
 import {
   ModelDiscoveryGallery
-} from "./chunk-Z75Y5DH7.js";
+} from "./chunk-EFDRLYD4.js";
 import "./chunk-VHI72ZTE.js";
 import "./chunk-5ZKOGK6A.js";
 import "./chunk-VEPA3DI6.js";

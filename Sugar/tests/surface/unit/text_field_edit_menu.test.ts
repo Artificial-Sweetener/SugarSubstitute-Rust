@@ -16,9 +16,12 @@
 /** Prove plain text fields take SugarCubes' edit menu exactly where the host lets them. */
 import { afterEach, expect, jest, test } from '@jest/globals';
 import {
+  textFieldEditEntries,
   FIELD_MENU_OWNER,
   TextFieldEditMenu,
 } from '../../../frontend/comfyui/ui/menus/TextFieldEditMenu.js';
+import { SystemClipboard } from '../../../frontend/comfyui/ui/core/SystemClipboard.js';
+import { menuSurface } from '../../../frontend/comfyui/ui/menus/MenuDispatcher.js';
 import type { HostDescriptionSource } from '../../../frontend/comfyui/ui/core/embedded/HostDescriptionState.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -67,6 +70,11 @@ test('without it only fields on SugarCubes surfaces take the menu; the browser k
   expect(rightClick(comfy).defaultPrevented).toBe(false);
   const surface = document.createElement('div');
   surface.setAttribute('data-sc-style-theme-root', '');
+  const hostInput = document.createElement('input');
+  surface.append(hostInput);
+  document.body.append(surface);
+  expect(rightClick(hostInput).defaultPrevented).toBe(false);
+  surface.className = 'sugarcubes-cube-face';
   const own = document.createElement('input');
   surface.append(own);
   document.body.append(surface);
@@ -142,4 +150,81 @@ test('rows follow the field: read-only takes no edits, nothing selected copies n
     .map((row) => row.textContent?.trim());
   expect(disabled).toEqual(['Undo', 'Redo', 'Cut', 'Copy', 'Paste']);
   menu.dispose();
+});
+
+test('nested surfaces claim one pointer or keyboard gesture and release to their parent', () => {
+  const parent = document.createElement('div');
+  const button = document.createElement('button');
+  parent.append(button);
+  document.body.append(parent);
+  const outer = jest.fn((e: MouseEvent) => e.preventDefault());
+  const inner = jest.fn((e: MouseEvent) => e.preventDefault());
+  menuSurface(parent, outer);
+  const release = menuSurface(button, inner);
+  expect(rightClick(button).defaultPrevented).toBe(true);
+  expect(
+    button.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true, cancelable: true }),
+    ),
+  ).toBe(false);
+  expect(inner).toHaveBeenCalledTimes(2);
+  expect(outer).not.toHaveBeenCalled();
+  release();
+  rightClick(button);
+  expect(outer).toHaveBeenCalledTimes(1);
+});
+
+test('plain commands retain private text, direction, composition and the original paste target', async () => {
+  const menu = new TextFieldEditMenu(document, host(true), jest.fn());
+  menu.setup();
+  const field = document.createElement('input');
+  document.body.append(field);
+  field.value = 'café and tea';
+  field.focus();
+  const clipboard = new SystemClipboard(document);
+  jest.spyOn(clipboard, 'textCapabilities').mockReturnValue({ readable: true, writable: true });
+  const write = jest.spyOn(clipboard, 'writeText').mockResolvedValue();
+  let resolve: (value: string) => void = () => undefined;
+  jest.spyOn(clipboard, 'readText').mockImplementation(
+    () =>
+      new Promise((done) => {
+        resolve = done;
+      }),
+  );
+  const failure = jest.fn();
+  const action = (name: string) =>
+    textFieldEditEntries(field, clipboard, failure).find((row) => row.label === name)!;
+  try {
+    field.type = 'password';
+    field.select();
+    expect(action('Copy').disabled).toBe(true);
+    expect(action('Cut').disabled).toBe(true);
+    field.type = 'text';
+    field.setSelectionRange(0, 4, 'backward');
+    action('Copy').select?.();
+    expect(write).toHaveBeenCalledWith('café');
+    const cut = action('Cut');
+    field.setSelectionRange(0, 4, 'forward');
+    cut.select?.();
+    expect(write).toHaveBeenCalledTimes(1);
+    action('Paste').select?.();
+    field.setSelectionRange(5, 8);
+    resolve('new');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(field.value).toBe('café and tea');
+    expect(failure).not.toHaveBeenCalled();
+    field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    expect(action('Paste').disabled).toBe(true);
+    field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+    write.mockRejectedValueOnce(new Error('Denied'));
+    action('Cut').select?.();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(failure).toHaveBeenCalledWith(expect.any(Error));
+    expect(field.value).toBe('café and tea');
+  } finally {
+    menu.dispose();
+  }
 });

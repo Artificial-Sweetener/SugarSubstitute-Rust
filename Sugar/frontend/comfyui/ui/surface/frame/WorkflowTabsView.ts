@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present stable Microsoft Fluent workflow tabs while Comfy retains workflow actions. */
+import { menuSurface } from '../../menus/MenuDispatcher.js';
 import {
   createWorkflowTab,
   createWorkflowTablist,
@@ -82,7 +83,8 @@ export class WorkflowTabsView {
     this.element.setAttribute('aria-label', 'Workflows');
     this.viewport.addEventListener('scroll', this.#scrolled);
     this.viewport.addEventListener('wheel', this.#wheel, { passive: false });
-    this.viewport.addEventListener('contextmenu', this.offerReopen);
+    this.#releaseMenu?.();
+    this.#releaseMenu = menuSurface(this.viewport, this.offerReopen);
     for (const type of ['pointerup', 'mouseup']) document.addEventListener(type, this.#released);
   }
 
@@ -227,7 +229,8 @@ export class WorkflowTabsView {
     this.#menu.close();
     this.viewport.removeEventListener('scroll', this.#scrolled);
     this.viewport.removeEventListener('wheel', this.#wheel);
-    this.viewport.removeEventListener('contextmenu', this.offerReopen);
+    this.#releaseMenu?.();
+    this.#releaseMenu = undefined;
     for (const type of ['pointerup', 'mouseup'])
       this.document.removeEventListener(type, this.#released);
     this.element.remove();
@@ -247,6 +250,7 @@ export class WorkflowTabsView {
    * Offer reopening alone at a context press on empty tab-bar space; tabs open their own menu.
    * The frame calls this for the empty part of its bar beside the strip.
    */
+  #releaseMenu: (() => void) | undefined;
   readonly offerReopen = (event: MouseEvent): void => {
     event.preventDefault();
     event.stopPropagation();
@@ -322,7 +326,7 @@ export class WorkflowTabsView {
         this.#middlePress = null;
         if (pressed === id) this.#run(() => this.actions.close(id));
       });
-    element.addEventListener('contextmenu', (event) => {
+    menuSurface(element, (event) => {
       event.preventDefault();
       event.stopPropagation();
       void this.#openMenu(id, element, event);

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind an isolated overlay root to one revisioned surface port. */
 
+import { menuSurface } from '../../../menus/MenuDispatcher.js';
 import { createApp, h, shallowRef } from 'vue';
 import { canvasMediaLabel } from '../CanvasMediaLabel.js';
 import { ContextMenu } from '../../../menus/ContextMenu.js';
@@ -111,12 +112,12 @@ export function mountCanvasOverlay(
       entries,
     });
   }
-  interactionSurface.addEventListener('contextmenu', openMenu);
+  const releaseMenu = menuSurface(interactionSurface, openMenu);
   interactionSurface.addEventListener('keydown', openMenu);
   /** Retire transient controls before their view or document is replaced. */
   function closeInteraction(): void {
     menu.close();
-    interactionSurface.removeEventListener('contextmenu', openMenu);
+    releaseMenu();
     interactionSurface.removeEventListener('keydown', openMenu);
   }
   const unsubscribe = port.subscribe((snapshot) => {

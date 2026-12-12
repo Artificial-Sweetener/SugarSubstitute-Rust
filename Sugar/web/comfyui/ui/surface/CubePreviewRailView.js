@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Render Cube output previews in one rail. */
+import { menuSurface } from '../menus/MenuDispatcher.js';
 import { CUBE_PREVIEW_ITEM_GAP, resolveCubeOutputSections, resolveCubePreviewItemGrid, } from './CubePreviewSections.js';
 /** Own safe preview media DOM for one Cube face. */
 export class CubePreviewRailView {
@@ -124,7 +125,7 @@ function buildPreviewFigure(documentRef, item, actions) {
     image.loading = 'eager';
     figure.append(image);
     if (actions) {
-        figure.addEventListener('contextmenu', (event) => actions.openContextMenu(item, event));
+        menuSurface(figure, (event) => actions.openContextMenu(item, event));
         const download = documentRef.createElement('button');
         download.type = 'button';
         download.className = 'sugarcubes-cube-face__preview-download';

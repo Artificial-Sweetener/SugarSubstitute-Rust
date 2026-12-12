@@ -7,6 +7,7 @@ import {
 } from "./chunk-ZMBAFDHL.js";
 
 // frontend/comfyui/ui/surface/stack/vue/CubeStackRow.ts
+import { menuBinding } from "./menus/MenuDispatcher.js";
 var CubeStackRow = defineComponent({
   name: "SugarCubesStackRow",
   inheritAttrs: false,
@@ -41,23 +42,13 @@ var CubeStackRow = defineComponent({
             "aria-description": props.row.targetModel ? `Model: ${props.row.targetModel}` : void 0,
             "aria-current": props.row.selected ? "true" : void 0,
             "aria-disabled": props.pending || void 0,
-            onKeydown: (event) => {
-              if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) return;
-              event.preventDefault();
-              const target = event.currentTarget;
-              if (props.pending || !(target instanceof HTMLElement)) return;
-              const bounds = target.getBoundingClientRect();
-              props.contextMenu(
-                new MouseEvent("contextmenu", { clientX: bounds.left, clientY: bounds.bottom })
-              );
-            },
             onClick: () => {
               if (!props.pending) props.activate();
             },
-            onContextmenu: (event) => {
+            ...menuBinding((event) => {
               event.preventDefault();
               if (!props.pending) props.contextMenu(event);
-            }
+            })
           },
           [
             h(CubeStackIcon, { icon: props.row.icon, targetModel: props.row.targetModel }),

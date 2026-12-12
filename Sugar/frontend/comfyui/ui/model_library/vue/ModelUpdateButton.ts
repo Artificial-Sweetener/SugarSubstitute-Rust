@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present the reference update affordance without turning it into a model-selection gesture. */
+import { menuBinding } from '../../menus/MenuDispatcher.js';
 import { defineComponent, h } from 'vue';
 
 const updateIcon = new URL('../../../../icons/model/update.svg', import.meta.url).href;
@@ -36,11 +37,11 @@ export const ModelUpdateButton = defineComponent({
             event.stopPropagation();
             emit('open');
           },
-          onContextmenu: (event: MouseEvent) => {
+          ...menuBinding((event: MouseEvent) => {
             event.preventDefault();
             event.stopPropagation();
             emit('context', event);
-          },
+          }),
         },
         h('span', {
           'aria-hidden': true,

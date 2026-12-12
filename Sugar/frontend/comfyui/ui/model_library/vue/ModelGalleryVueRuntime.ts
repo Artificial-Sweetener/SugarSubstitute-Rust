@@ -31,7 +31,7 @@ export interface ModelGalleryEvents {
 
 export interface MountedModelGallery {
   /** Show these models in order with one current model. */
-  update(items: readonly ModelCatalogItem[], active: number): void;
+  update(items: readonly ModelCatalogItem[], active: number, activeId?: string): void;
   /** The model one arrow key away from `active` on the wall as it is laid out now. */
   neighbor(active: number, key: ModelGalleryArrow): number;
   dispose(): void;
@@ -47,6 +47,7 @@ export function mountModelGallery(
 ): MountedModelGallery {
   const items = shallowRef<readonly ModelCatalogItem[]>([]);
   const active = shallowRef(0);
+  const activeId = shallowRef('');
   // The wall reports its measured width; until then it lays out at its own initial width.
   let width = 540;
   const identity = `sc-model-gallery-${String(++mountIdentity)}`;
@@ -56,6 +57,7 @@ export function mountModelGallery(
         items: items.value,
         selected: '',
         active: active.value,
+        activeId: activeId.value,
         optionPrefix: identity,
         onActivate: (value: string) => {
           const index = items.value.findIndex((item) => item.value === value);
@@ -71,7 +73,8 @@ export function mountModelGallery(
   if (shown) app.provide(shownModels, shown);
   app.mount(element);
   return {
-    update: (next, current) => {
+    update: (next, current, id) => {
+      activeId.value = id ?? '';
       items.value = next;
       active.value = current;
     },

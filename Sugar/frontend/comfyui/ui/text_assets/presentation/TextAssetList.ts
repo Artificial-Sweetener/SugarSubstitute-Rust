@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** The editor's file list: files under "Group (count)" headings, one selected. */
+import { menuSurface } from '../../menus/MenuDispatcher.js';
 import type { TextAsset } from '../domain/TextAsset.js';
 
 /** What the list tells its editor. */
@@ -67,7 +68,7 @@ export function renderTextAssetList(
       subtitle.textContent = asset.subtitle;
       row.append(label, subtitle);
       row.addEventListener('click', () => events.select(asset));
-      row.addEventListener('contextmenu', (event) => {
+      menuSurface(row, (event) => {
         event.preventDefault();
         events.select(asset);
         events.menu(asset, event.clientX, event.clientY);

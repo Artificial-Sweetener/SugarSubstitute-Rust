@@ -34,7 +34,7 @@ export interface ModelGallerySurface {
   /** The picker popup surface holding the wall; the caller places it. */
   readonly element: HTMLElement;
   /** Show these models in order with one current model. */
-  update(items: readonly ModelCatalogItem[], active: number): void;
+  update(items: readonly ModelCatalogItem[], active: number, activeId?: string): void;
   /** The model one arrow key away from `active` on the wall as it is laid out now. */
   neighbor(active: number, key: ModelGalleryArrow): number;
   dispose(): void;
@@ -80,7 +80,7 @@ export class ModelPickerGalleries {
     this.appearance.track(element);
     return {
       element,
-      update: (items, active) => gallery.update(items, active),
+      update: (items, active, activeId) => gallery.update(items, active, activeId),
       neighbor: (active, key) => gallery.neighbor(active, key),
       dispose: () => {
         gallery.dispose();

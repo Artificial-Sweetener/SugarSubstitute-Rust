@@ -4,7 +4,7 @@ import {
 import {
   CanvasEditOverlay,
   canvasEditSurface
-} from "../../chunk-6GXWLCAP.js";
+} from "../../chunk-LDEK5KRM.js";
 import {
   ensureCanvasEditStyles
 } from "../../chunk-RNYHIM2Y.js";
@@ -13,9 +13,9 @@ import "../../chunk-EPLTHLBY.js";
 import "../../chunk-V45VCN34.js";
 import {
   CanvasEditContextMenu
-} from "../../chunk-I74YAAHW.js";
-import "../../chunk-MY6X76UR.js";
-import "../../chunk-D5ETU77I.js";
+} from "../../chunk-7DZ2TJWS.js";
+import "../../chunk-ZK37I7BB.js";
+import "../../chunk-PKNPSULZ.js";
 import "../../chunk-3XU3S5BU.js";
 import {
   CANVAS_OPTION_SLIDERS

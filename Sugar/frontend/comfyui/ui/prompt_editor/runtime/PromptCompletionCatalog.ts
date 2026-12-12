@@ -25,6 +25,7 @@ import {
   type ModelCompatibilityContext,
 } from '../../model_library/ModelCompatibility.js';
 import type { ModelCatalogItem } from '../../model_library/ModelCatalog.js';
+import type { PromptEditorApi } from '../../../../sugarprompt/editor/src/contracts.js';
 import type { LoraCompletionCatalog } from '../../../../sugarprompt/services/src/index.js';
 
 /** The revision an editor sees for the library, whichever catalog currently answers for it. */
@@ -38,6 +39,18 @@ export class PromptCompletionCatalog {
   unfiltered = false;
 
   constructor(readonly compatibility: () => ModelCompatibilityContext | null = () => null) {}
+
+  /** Change editor configuration only when the catalog's authority changes. */
+  present(
+    editor: Pick<PromptEditorApi, 'setLoraCompletionCatalog' | 'refreshLoraCompletions'>,
+    catalog: LoraCompletionCatalog | null,
+    model: (backendValue: string) => ModelCatalogItem | null,
+  ): void {
+    const previous = this.#held;
+    const completion = this.follow(catalog, model);
+    if (previous === completion) editor.refreshLoraCompletions();
+    else editor.setLoraCompletionCatalog(completion);
+  }
 
   /** Search `next` from now on; the returned catalog is the same object unless authority changed. */
   follow(

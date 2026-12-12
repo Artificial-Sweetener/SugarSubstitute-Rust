@@ -29,6 +29,9 @@ import {
   shallowRef
 } from "../../../chunk-ZMBAFDHL.js";
 
+// frontend/comfyui/ui/output_canvas/presentation/vue/CanvasOverlayRuntime.ts
+import { menuSurface } from "../../../menus/MenuDispatcher.js";
+
 // frontend/comfyui/ui/output_canvas/presentation/CanvasMediaLabel.ts
 function canvasMediaLabel(kind) {
   switch (kind) {
@@ -107,11 +110,11 @@ function mountCanvasOverlay(element, port, reportFailure, interactionSurface = e
       entries
     });
   }
-  interactionSurface.addEventListener("contextmenu", openMenu);
+  const releaseMenu = menuSurface(interactionSurface, openMenu);
   interactionSurface.addEventListener("keydown", openMenu);
   function closeInteraction() {
     menu.close();
-    interactionSurface.removeEventListener("contextmenu", openMenu);
+    releaseMenu();
     interactionSurface.removeEventListener("keydown", openMenu);
   }
   const unsubscribe = port.subscribe((snapshot) => {

@@ -1,7 +1,7 @@
 import {
   CanvasEditDock
-} from "../../chunk-MY6X76UR.js";
-import "../../chunk-D5ETU77I.js";
+} from "../../chunk-ZK37I7BB.js";
+import "../../chunk-PKNPSULZ.js";
 import "../../chunk-3XU3S5BU.js";
 import "../../chunk-S7BMWHGE.js";
 import "../../chunk-3HDL7XRD.js";

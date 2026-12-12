@@ -1,6 +1,6 @@
 import {
   CanvasToolRail
-} from "./chunk-D5ETU77I.js";
+} from "./chunk-PKNPSULZ.js";
 import {
   CanvasBrushOptions
 } from "./chunk-3XU3S5BU.js";

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present the vertical tool rail, with grouped tools chosen from flyouts. */
+import { menuBinding } from '../../menus/MenuDispatcher.js';
 import { defineComponent, h, onBeforeUnmount, type PropType } from 'vue';
 import type { CanvasToolId } from '../../../../../integrations/contracts/CanvasProtocol.generated.js';
 import { ContextMenu, type ContextMenuEntry } from '../../menus/ContextMenu.js';
@@ -88,16 +89,9 @@ export const CanvasToolRail = defineComponent({
               'aria-haspopup': slot.grouped ? 'menu' : undefined,
               disabled: !slot.current.available,
               onClick: () => props.selectSlot(slot.id),
-              onContextmenu: (event: MouseEvent) => {
-                if (slot.grouped && event.currentTarget instanceof HTMLElement)
-                  openFlyout(slot, event.currentTarget, event);
-              },
-              onKeydown: (event: KeyboardEvent) => {
-                const opens =
-                  event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
-                if (slot.grouped && opens && event.currentTarget instanceof HTMLElement)
-                  openFlyout(slot, event.currentTarget, event);
-              },
+              ...menuBinding((event, element) => {
+                if (slot.grouped) openFlyout(slot, element, event);
+              }),
             },
             [canvasEditIcon(CANVAS_TOOL_ICONS[slot.current.id])],
           ),

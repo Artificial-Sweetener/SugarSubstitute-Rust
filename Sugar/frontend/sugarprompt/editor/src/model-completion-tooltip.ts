@@ -121,9 +121,11 @@ class ModelCompletionTooltip implements TooltipView {
     if (this.shown === session.result && this.selected === session.selected) return;
     this.shown = session.result;
     this.selected = session.selected;
+    this.dom.id = session.id;
     this.popup.update(
       session.result.options.map((option) => option.item),
       session.selected,
+      `${session.id}-${session.selected}`,
     );
   }
 

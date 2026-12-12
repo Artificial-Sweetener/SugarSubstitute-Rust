@@ -73,11 +73,15 @@ export function localMenuContainsEventTarget(event: Event): boolean {
  *
  * Embedded inputs (a weight field, a region name) keep the browser's text menu.
  */
-export function ownsMenuGesture(view: EditorView, event: MouseEvent): boolean {
+export function ownsMenuGesture(
+  view: EditorView,
+  event: MouseEvent,
+  surface: HTMLElement = view.contentDOM,
+): boolean {
   return (
     event.target instanceof Element &&
-    !event.target.closest('input,textarea') &&
-    view.contentDOM.contains(event.target)
+    !event.target.closest('input,textarea,button,.cm-tooltip') &&
+    surface.contains(event.target)
   );
 }
 
@@ -89,8 +93,13 @@ export function ownsMenuGesture(view: EditorView, event: MouseEvent): boolean {
  * then reach the browser's own menu. The gesture already landed inside the content, so the nearest
  * position is the line it landed on.
  */
-export function localMenuPointerTarget(view: EditorView, event: MouseEvent): MenuTarget | null {
-  if (view.composing || view.compositionStarted || !ownsMenuGesture(view, event)) return null;
+export function localMenuPointerTarget(
+  view: EditorView,
+  event: MouseEvent,
+  surface?: HTMLElement,
+): MenuTarget | null {
+  if (view.composing || view.compositionStarted || !ownsMenuGesture(view, event, surface))
+    return null;
   const chip =
     event.target instanceof Element ? event.target.closest<HTMLElement>('.sp-lora-chip') : null;
   const position = chip

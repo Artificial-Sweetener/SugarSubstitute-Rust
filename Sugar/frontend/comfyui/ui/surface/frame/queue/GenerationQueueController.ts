@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present ComfyUI's queue as the generation queue: a fly-out from its button, or a pinned panel. */
+import { routeMenus } from '../../../menus/MenuDispatcher.js';
 import { graphFromComfyApplicationRecord } from '../../../core/ComfyApplicationGraph.js';
 import type { WorkflowProgressStore } from '../../../execution/application/WorkflowProgressStore.js';
 import type { HostSurfaceObserver } from '../../../core/HostSurfaceObserver.js';
@@ -162,7 +163,8 @@ export class GenerationQueueController {
         }),
     );
     document.addEventListener('click', this.#onButton, true);
-    document.addEventListener('contextmenu', this.#onButtonMenu, true);
+    this.#releaseMenu?.();
+    this.#releaseMenu = routeMenus(document, 'card', this.#onButtonMenu);
     this.#dock = observeGenerationQueueDock(document, () => this.#mountPanel());
     this.#stop = this.#source.subscribe(() => this.#render());
     this.#mountPanel();
@@ -190,7 +192,8 @@ export class GenerationQueueController {
     this.#stop();
     this.#dock.disconnect();
     this.options.document.removeEventListener('click', this.#onButton, true);
-    this.options.document.removeEventListener('contextmenu', this.#onButtonMenu, true);
+    this.#releaseMenu?.();
+    this.#releaseMenu = undefined;
     for (const reorder of this.#reorders) reorder.dispose();
     this.#dialogs.dispose();
     this.#flyout.hide();
@@ -210,6 +213,7 @@ export class GenerationQueueController {
   };
 
   /** A right click offers the pinned panel and clearing, in place of ComfyUI's one-item menu. */
+  #releaseMenu: (() => void) | undefined;
   readonly #onButtonMenu = (event: MouseEvent): void => {
     const button = this.#buttonOf(event);
     if (!button) return;

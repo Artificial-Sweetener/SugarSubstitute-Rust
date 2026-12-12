@@ -23,6 +23,7 @@ import {
 } from "./chunk-OJTDXCRK.js";
 
 // frontend/comfyui/ui/model_library/vue/ModelDiscoveryGallery.ts
+import { menuBinding } from "../../menus/MenuDispatcher.js";
 var ModelDiscoveryGallery = defineComponent({
   name: "SugarCubesModelDiscoveryGallery",
   props: {
@@ -104,7 +105,7 @@ var ModelDiscoveryGallery = defineComponent({
                 {
                   class: "sc-model-discovery-card",
                   key: item.identity,
-                  onContextmenu: (event) => showMenu(item, event)
+                  ...menuBinding((event) => showMenu(item, event))
                 },
                 [
                   h(ModelDiscoveryPortrait, {

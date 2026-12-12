@@ -13,13 +13,13 @@ import {
 } from "./chunk-BISKQGAQ.js";
 import {
   ModelPickerPopupContent
-} from "./chunk-C4I5PAWL.js";
+} from "./chunk-53KVZK4G.js";
 import {
   useModelContext
 } from "./chunk-2WMWUCGK.js";
 import {
   ModelUpdateButton
-} from "./chunk-P7J5YKTZ.js";
+} from "./chunk-24KN4YT3.js";
 import {
   useModelBrowsing
 } from "./chunk-PB634YG5.js";
@@ -42,6 +42,9 @@ import {
   useId,
   watch
 } from "./chunk-OJTDXCRK.js";
+
+// frontend/comfyui/ui/model_library/vue/ModelPickerField.ts
+import { menuBinding } from "../../menus/MenuDispatcher.js";
 
 // frontend/comfyui/ui/model_library/ModelPickerSession.ts
 import { ModelVersionDialog } from "../ModelVersionDialog.js";
@@ -238,6 +241,7 @@ function routeComboClick(documentRef, event) {
 }
 
 // frontend/comfyui/ui/menus/TextFieldEditMenu.ts
+import { routeMenus, ownedMenuSurfaces } from "../../menus/MenuDispatcher.js";
 import { ContextMenu } from "../../menus/ContextMenu.js";
 
 // integrations/contracts/HostDescription.ts
@@ -535,9 +539,9 @@ var ModelPickerField = defineComponent({
           onPointerdown: (event) => event.stopPropagation(),
           onMousedown: (event) => event.stopPropagation(),
           onWheel: (event) => event.stopPropagation(),
-          onContextmenu: (event) => {
+          ...menuBinding((event) => {
             if (item) context.show(item, event);
-          }
+          })
         },
         [
           transfer.value ? h(ModelTransferView, { transfer: transfer.value }) : null,

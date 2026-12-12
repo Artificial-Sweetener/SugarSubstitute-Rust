@@ -19,7 +19,7 @@ export function promptModelCompletions(gallery, model, watch) {
                         events.activate(candidate);
                 },
             });
-            const show = (models, selected) => {
+            const show = (models, selected, activeId) => {
                 const items = [];
                 const shown = [];
                 for (const [index, candidate] of models.entries()) {
@@ -30,18 +30,19 @@ export function promptModelCompletions(gallery, model, watch) {
                     shown.push(index);
                 }
                 candidates = shown;
-                surface.update(items, Math.max(0, shown.indexOf(selected)));
+                const active = shown.indexOf(selected);
+                surface.update(items, Math.max(0, active), active < 0 ? undefined : activeId);
             };
             // The popup follows the catalog while it is open: an image that arrives shows on its card.
             const unwatch = watch(() => {
                 if (asked)
-                    show(asked.models, asked.selected);
+                    show(asked.models, asked.selected, asked.activeId);
             });
             return {
                 element: surface.element,
-                update(models, selected) {
-                    asked = { models, selected };
-                    show(models, selected);
+                update(models, selected, activeId) {
+                    asked = { models, selected, activeId };
+                    show(models, selected, activeId);
                 },
                 neighbor(selected, key) {
                     const active = candidates.indexOf(selected);

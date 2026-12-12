@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present a virtualized Substitute-style model image wall using Vue. */
+import { menuBinding } from '../../menus/MenuDispatcher.js';
 import {
   inject,
   computed,
@@ -46,6 +47,7 @@ export const ModelPickerWall = defineComponent({
     selected: { type: String, required: true },
     active: { type: Number, required: true },
     optionPrefix: { type: String, required: true },
+    activeId: { type: String, default: '' },
     updateOffers: { type: Array as PropType<readonly ModelUpdateOffer[]>, default: () => [] },
     profile: {
       type: Object as PropType<ModelWallProfile>,
@@ -167,7 +169,10 @@ export const ModelPickerWall = defineComponent({
                 'div',
                 {
                   key: item.value,
-                  id: `${props.optionPrefix}-option-${String(tile.index)}`,
+                  id:
+                    props.activeId && tile.index === props.active
+                      ? props.activeId
+                      : `${props.optionPrefix}-option-${String(tile.index)}`,
                   role: 'option',
                   tabindex: -1,
                   class: [
@@ -195,11 +200,11 @@ export const ModelPickerWall = defineComponent({
                     if (hovered.value === item.value) hovered.value = null;
                   },
                   onClick: () => emit('activate', item.value),
-                  onContextmenu: (event: MouseEvent) => {
+                  ...menuBinding((event: MouseEvent) => {
                     event.preventDefault();
                     event.stopPropagation();
                     emit('context', item, event);
-                  },
+                  }),
                 },
                 [
                   image

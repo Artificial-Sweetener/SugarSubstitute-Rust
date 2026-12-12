@@ -3,7 +3,7 @@ import {
 } from "./chunk-HP45EZMK.js";
 import {
   ModelUpdateButton
-} from "./chunk-P7J5YKTZ.js";
+} from "./chunk-24KN4YT3.js";
 import {
   ModelGalleryTitle
 } from "./chunk-P6VGNXE5.js";
@@ -34,6 +34,7 @@ import {
 } from "./chunk-OJTDXCRK.js";
 
 // frontend/comfyui/ui/model_library/vue/ModelPickerWall.ts
+import { menuBinding } from "../../menus/MenuDispatcher.js";
 var ModelPickerWall = defineComponent({
   name: "SugarCubesModelPickerWall",
   props: {
@@ -41,6 +42,7 @@ var ModelPickerWall = defineComponent({
     selected: { type: String, required: true },
     active: { type: Number, required: true },
     optionPrefix: { type: String, required: true },
+    activeId: { type: String, default: "" },
     updateOffers: { type: Array, default: () => [] },
     profile: {
       type: Object,
@@ -154,7 +156,7 @@ var ModelPickerWall = defineComponent({
               "div",
               {
                 key: item.value,
-                id: `${props.optionPrefix}-option-${String(tile.index)}`,
+                id: props.activeId && tile.index === props.active ? props.activeId : `${props.optionPrefix}-option-${String(tile.index)}`,
                 role: "option",
                 tabindex: -1,
                 class: [
@@ -182,11 +184,11 @@ var ModelPickerWall = defineComponent({
                   if (hovered.value === item.value) hovered.value = null;
                 },
                 onClick: () => emit("activate", item.value),
-                onContextmenu: (event) => {
+                ...menuBinding((event) => {
                   event.preventDefault();
                   event.stopPropagation();
                   emit("context", item, event);
-                }
+                })
               },
               [
                 image ? h(ModelCatalogImage, { image, fallback: true }) : h(ModelBlankCard, { state: state === "ready" ? "none" : state }),

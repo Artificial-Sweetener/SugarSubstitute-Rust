@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Offer canvas commands on the secondary button, which the native canvas leaves to the page. */
+import { menuSurface } from '../../menus/MenuDispatcher.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
 import type { CanvasEditSnapshot } from '../application/CanvasEditController.js';
 import { CANVAS_EDIT_TEXT } from './CanvasEditText.js';
@@ -38,7 +39,8 @@ export class CanvasEditContextMenu {
     private readonly target: () => CanvasEditMenuTarget | null,
   ) {
     this.#menu = new ContextMenu(region.ownerDocument);
-    region.addEventListener('contextmenu', this.#open);
+    this.#releaseMenu?.();
+    this.#releaseMenu = menuSurface(region, this.#open);
   }
 
   /** Close any open menu whose state may no longer apply. */
@@ -47,10 +49,12 @@ export class CanvasEditContextMenu {
   }
 
   dispose(): void {
-    this.region.removeEventListener('contextmenu', this.#open);
+    this.#releaseMenu?.();
+    this.#releaseMenu = undefined;
     this.#menu.close();
   }
 
+  #releaseMenu: (() => void) | undefined;
   readonly #open = (event: MouseEvent): void => {
     const target = this.target();
     const snapshot = target?.read();

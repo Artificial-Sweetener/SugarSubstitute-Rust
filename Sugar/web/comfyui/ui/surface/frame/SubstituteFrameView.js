@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the source-matched frame controls independently of host mounts and workflow stores. */
+import { menuSurface } from '../../menus/MenuDispatcher.js';
 import { toggleConsoleCommand } from '../../console/ComfyConsoleBinding.js';
 import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
 import { createFluentIcon } from '../../core/FluentIcons.js';
@@ -66,7 +67,7 @@ export class SubstituteFrameView {
         this.#tabs = new WorkflowTabsView(document, actions.workflows, viewport);
         this.#ghost = new WorkflowTabGhost(document, viewport, this.element, () => this.#tabs.tabElements, () => this.#tabs.widths);
         // Empty space on the bar beside the tabs is tab-bar space too.
-        this.element.addEventListener('contextmenu', (event) => {
+        menuSurface(this.element, (event) => {
             if (event.target === this.element)
                 this.#tabs.offerReopen(event);
         });
@@ -169,7 +170,7 @@ export class SubstituteFrameView {
             if (actions.stack.available)
                 void actions.stack.activate().catch(actions.report);
         });
-        this.#stackButton.addEventListener('contextmenu', (event) => {
+        menuSurface(this.#stackButton, (event) => {
             event.preventDefault();
             this.#menu.open({
                 label: 'Cube stack',

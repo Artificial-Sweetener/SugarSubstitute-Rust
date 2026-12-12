@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route only custom Nodes 1.0 face interactions around native node ownership. */
+import { routeMenus } from '../menus/MenuDispatcher.js';
 import { comfyCanvasTransform, comfyCanvasZoom, optionalComfyCanvasOffset, } from '../core/ComfyCanvasTransform.js';
 import { redrawComfyCanvas } from '../graph/ComfyGraphRedraw.js';
 import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
@@ -60,7 +61,8 @@ export class ComfyLiteGraphCubeNodeInteraction {
         comfyDrawingElement(options.canvas).addEventListener('pointermove', this.#handlePointerMove, true);
         comfyDrawingElement(options.canvas).addEventListener('pointerup', this.#handlePointerUp, true);
         comfyDrawingElement(options.canvas).addEventListener('pointercancel', this.#handlePointerCancel, true);
-        this.#eventRoot.addEventListener('contextmenu', this.#handleContextMenu, true);
+        this.#releaseMenu?.();
+        this.#releaseMenu = routeMenus(this.#eventRoot, 'card', this.#handleContextMenu);
         comfyDrawingElement(options.canvas).addEventListener('dblclick', this.#handleDoubleClick, true);
     }
     /** Release capture listeners and close any pending resize history transaction. */
@@ -73,7 +75,8 @@ export class ComfyLiteGraphCubeNodeInteraction {
         comfyDrawingElement(this.#canvas).removeEventListener('pointermove', this.#handlePointerMove, true);
         comfyDrawingElement(this.#canvas).removeEventListener('pointerup', this.#handlePointerUp, true);
         comfyDrawingElement(this.#canvas).removeEventListener('pointercancel', this.#handlePointerCancel, true);
-        this.#eventRoot.removeEventListener('contextmenu', this.#handleContextMenu, true);
+        this.#releaseMenu?.();
+        this.#releaseMenu = undefined;
         comfyDrawingElement(this.#canvas).removeEventListener('dblclick', this.#handleDoubleClick, true);
     }
     /** Consume only Cube-owned actions, embedded widgets, and eight-way resizing. */
@@ -218,6 +221,7 @@ export class ComfyLiteGraphCubeNodeInteraction {
         this.#finish(event, true);
     };
     /** Open Comfy's media actions when a Cube output preview owns the click. */
+    #releaseMenu;
     #handleContextMenu = (event) => {
         if (event.target !== comfyDrawingElement(this.#canvas))
             return;
