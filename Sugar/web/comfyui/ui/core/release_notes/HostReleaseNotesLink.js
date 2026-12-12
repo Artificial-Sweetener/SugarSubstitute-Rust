@@ -20,6 +20,7 @@
  * admitted through the generated guard before it is read. The host also asks the page to show
  * what's new when the user asks it to, which listeners of {@link onOpen} receive.
  */
+import { NativePanelAnnouncements, nativePanelCapacityRefused, } from '../embedded/NativePanelCapacity.js';
 import { isReleaseNotesHostMessage, } from '../embedded/ReleaseNotesRuntime.js';
 import { unavailableNotes, } from './ReleaseNotesSource.js';
 /** Protocol identifier shared with desktop hosts. */
@@ -44,6 +45,10 @@ export class HostReleaseNotesLink {
     #requests = 0;
     #stop = null;
     #disposed = false;
+    #announcements = new NativePanelAnnouncements((message) => this.transport.send(message), (error) => {
+        this.report(error);
+        this.dispose();
+    });
     constructor(transport, report) {
         this.transport = transport;
         this.report = report;
@@ -79,6 +84,7 @@ export class HostReleaseNotesLink {
     }
     /** Stop following the host; reads still waiting for an answer settle as unavailable. */
     dispose() {
+        this.#announcements.dispose();
         this.#disposed = true;
         this.#stop?.();
         this.#stop = null;
@@ -135,11 +141,17 @@ export class HostReleaseNotesLink {
     #send(message) {
         if (this.#disposed)
             return false;
+        if (message.type === 'watch') {
+            this.#announcements.publish('watch', message);
+            return true;
+        }
         try {
             this.transport.send(message);
             return true;
         }
         catch (error) {
+            if (nativePanelCapacityRefused(error))
+                return false;
             this.report(error);
             this.dispose();
             return false;

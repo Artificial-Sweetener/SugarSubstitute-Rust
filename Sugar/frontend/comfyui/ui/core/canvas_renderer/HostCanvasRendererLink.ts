@@ -22,6 +22,7 @@
  * host message is admitted through the generated guard before it is read. Which device draws is
  * the host's decision: the page only states a preference.
  */
+import { NativePanelAnnouncements } from '../embedded/NativePanelCapacity.js';
 import {
   isCanvasRendererStateMessage,
   type CanvasRendererClientMessage,
@@ -70,6 +71,14 @@ export class HostCanvasRendererLink {
   /** What waits for the host to have heard the preference; null once it has, or cannot. */
   #waiting: (() => void)[] | null = [];
 
+  readonly #announcements = new NativePanelAnnouncements<CanvasRendererClientMessage>(
+    (message) => this.transport.send(message),
+    (error) => {
+      this.report(error);
+      this.dispose();
+    },
+  );
+
   constructor(
     private readonly transport: CanvasRendererLinkTransport,
     private readonly preferences: CanvasRendererPreferences,
@@ -111,6 +120,7 @@ export class HostCanvasRendererLink {
 
   /** Stop listening and withdraw what the choice's owner shows for this host. */
   dispose(): void {
+    this.#announcements.dispose();
     if (this.#disposed) return;
     this.#disposed = true;
     this.#release();
@@ -150,11 +160,6 @@ export class HostCanvasRendererLink {
   /** Send one message; a transport failure retires the link and is reported once. */
   #send(message: CanvasRendererClientMessage): void {
     if (this.#disposed) return;
-    try {
-      this.transport.send(message);
-    } catch (error: unknown) {
-      this.report(error);
-      this.dispose();
-    }
+    this.#announcements.publish(message.type, message);
   }
 }

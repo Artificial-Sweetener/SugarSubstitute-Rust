@@ -20,6 +20,7 @@
  * describes; version 1 (`updates.schema.json`) does not, so its snapshots name none. Every host
  * message is admitted through its version's generated guard before it is read.
  */
+import { NativePanelAnnouncements, nativePanelCapacityRefused, } from '../embedded/NativePanelCapacity.js';
 import { isNamedUpdatesHostMessage, isUpdatesHostMessage, } from '../embedded/UpdatesRuntime.js';
 /** Protocol identifier shared with desktop hosts. */
 export const UPDATES_PROTOCOL = 'sugarcubes.updates';
@@ -55,6 +56,10 @@ export class UpdatesHostLink {
     #requests = 0;
     #stop = null;
     #disposed = false;
+    #announcements = new NativePanelAnnouncements((message) => this.transport.send(message), (error) => {
+        this.report(error);
+        this.dispose();
+    });
     constructor(transport, report, version) {
         this.transport = transport;
         this.report = report;
@@ -87,6 +92,7 @@ export class UpdatesHostLink {
     }
     /** Stop watching; requests still waiting for an answer settle as unavailable. */
     dispose() {
+        this.#announcements.dispose();
         this.#disposed = true;
         this.#stop?.();
         this.#stop = null;
@@ -111,8 +117,9 @@ export class UpdatesHostLink {
         const request = `${kind}-${String(++this.#requests)}`;
         return new Promise((resolve) => {
             this.#pending.set(request, resolve);
-            if (!this.#send(message(request)))
-                this.#settle(request, { accepted: false, reason: 'unavailable' });
+            const outcome = this.#send(message(request));
+            if (outcome !== 'sent')
+                this.#settle(request, { accepted: false, reason: outcome });
         });
     }
     #receive(value) {
@@ -144,15 +151,21 @@ export class UpdatesHostLink {
     /** Send one message; a transport failure retires the link and is reported once. */
     #send(message) {
         if (this.#disposed)
-            return false;
+            return 'unavailable';
+        if (message.type === 'watch') {
+            this.#announcements.publish('watch', message);
+            return 'sent';
+        }
         try {
             this.transport.send(message);
-            return true;
+            return 'sent';
         }
         catch (error) {
+            if (nativePanelCapacityRefused(error))
+                return 'busy';
             this.report(error);
             this.dispose();
-            return false;
+            return 'unavailable';
         }
     }
 }

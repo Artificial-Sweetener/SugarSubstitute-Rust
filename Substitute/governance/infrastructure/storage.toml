@@ -4459,7 +4459,7 @@ rationale = "An owned temporary cache scope qualifies actual PNG/JPEG and author
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/host_conformance.mjs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:5b89e9df53e1da7ef00efde92288d88e287ac410e0eb7b8208650440a8ed314b"
+source_sha256 = "sha256:e414024c7b78576591a2b3ae994b0a400a379085badf1714b8647b8bf291e53c"
 capabilities = ["node:fs", "readFileSync", "writeFileSync"]
 disposition = "fixture"
 rationale = "Read the bridge scripts, the host's recorded conformance answers and the saved SugarCubes profile, and write that profile only when asked to record it."
@@ -4467,7 +4467,7 @@ rationale = "Read the bridge scripts, the host's recorded conformance answers an
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/panel_bridge.mjs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:422c507ae83164230cc8773889a4b3a8f9c68ba5d44417a1b3b14960c80931ef"
+source_sha256 = "sha256:0f1afaf7c7529f8201f371e9583658ed4852b54a040c57c4e34b832dd6c545e4"
 capabilities = ["node:fs", "readFileSync"]
 disposition = "fixture"
 rationale = "Read the injected transport and protocol-policy bootstrap sources for executable envelope and custody regression tests."
@@ -5224,3 +5224,11 @@ source_sha256 = "sha256:c68ae9d2cab77171b8e98ae0043e2f0ad4bc3e57019a7fc4266d720f
 capabilities = ["std::fs::canonicalize", "std::fs::read_link", "std::fs::remove_dir", "std::fs::remove_file", "std::fs::symlink_metadata"]
 disposition = "implementation"
 rationale = "Durable filesystem owner: Recognise a junction or symbolic link, find the folder it leads to, and remove the link as a name without touching the content it leads to. Native access and its adversarial qualification remain within this owner."
+
+[[records]]
+path = "crates/sugarsubstitute-desktop/tests/panel_policy_fixture.mjs"
+owner = "sugarsubstitute-desktop"
+source_sha256 = "sha256:93d943d54f99ae72b4928c4936de9f5d6c1edcac0537a4e4ca4f0b217e11c3b9"
+capabilities = ["node:fs", "readFileSync"]
+disposition = "fixture"
+rationale = "Read the reviewed schema-generated allowlist and production bootstrap expression for isolated bridge qualification."

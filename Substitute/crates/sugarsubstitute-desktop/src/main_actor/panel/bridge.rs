@@ -12,21 +12,27 @@ use sugarsubstitute_contracts::execution::{MemoryClaim, MemoryLease};
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2;
 
 const PROTOCOL_SCRIPT: &str = include_str!("bridge_protocol.js");
+const PROTOCOL_ADMISSION: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../Sugar/integrations/contracts/BridgeAdmission.generated.json"
+));
 const BULK_SCRIPT: &str = include_str!("bridge_bulk.js");
 const TRANSPORT_SCRIPT: &str = include_str!("bridge.js");
 const SCRIPT_COUNT: usize = 3;
 
 /// Compose the document-start scripts for one browser lifetime.
 ///
-/// The protocol script installs the transport policy. The bulk script is a function expression
+/// The protocol script consumes schema-generated message admission. The bulk script is a function expression
 /// invoked with the endpoint's absolute reserved path, which it appends to the document's own
 /// `location.origin`. Both install before the transport, which requires the policy and the bulk
 /// channel helper. What the host serves reaches the page in its host description.
 fn scripts(endpoint: &crate::main_bulk::Endpoint) -> Result<[String; SCRIPT_COUNT], DesktopError> {
     let path = serde_json::to_string(endpoint.path())
         .map_err(|cause| DesktopError::new("compose_panel_bridge", cause))?;
+    let admission = serde_json::from_str::<serde_json::Value>(PROTOCOL_ADMISSION)
+        .map_err(|cause| DesktopError::new("compose_panel_bridge", cause))?;
     Ok([
-        PROTOCOL_SCRIPT.to_owned(),
+        format!("{}({admission});\n", PROTOCOL_SCRIPT.trim_end()),
         format!("{}({path});\n", BULK_SCRIPT.trim_end()),
         TRANSPORT_SCRIPT.to_owned(),
     ])

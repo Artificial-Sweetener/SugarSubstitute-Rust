@@ -23,6 +23,10 @@
  * it was shown.
  */
 import {
+  NativePanelAnnouncements,
+  nativePanelCapacityRefused,
+} from '../embedded/NativePanelCapacity.js';
+import {
   isBackendStateMessage,
   type BackendClientMessage,
   type BackendStatus,
@@ -55,6 +59,14 @@ export class HostBackendLink {
   #revision = -1;
   #disposed = false;
 
+  readonly #announcements = new NativePanelAnnouncements<BackendClientMessage>(
+    (message) => this.transport.send(message),
+    (error) => {
+      this.report(error);
+      this.dispose();
+    },
+  );
+
   constructor(
     private readonly transport: BackendLinkTransport,
     private readonly watcher: BackendWatcher,
@@ -70,6 +82,7 @@ export class HostBackendLink {
 
   /** Stop listening. */
   dispose(): void {
+    this.#announcements.dispose();
     this.#disposed = true;
     this.#stop?.();
     this.#stop = null;
@@ -97,9 +110,14 @@ export class HostBackendLink {
   /** Send one message; a transport failure retires the link and is reported once. */
   #send(message: BackendClientMessage): void {
     if (this.#disposed) return;
+    if (message.type === 'watch') {
+      this.#announcements.publish('watch', message);
+      return;
+    }
     try {
       this.transport.send(message);
     } catch (error: unknown) {
+      if (nativePanelCapacityRefused(error)) return;
       this.report(error);
       this.dispose();
     }

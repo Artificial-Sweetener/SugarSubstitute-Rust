@@ -22,6 +22,7 @@
  * host message is admitted through the generated guard before it is read. Which device draws is
  * the host's decision: the page only states a preference.
  */
+import { NativePanelAnnouncements } from '../embedded/NativePanelCapacity.js';
 import { isCanvasRendererStateMessage, } from '../embedded/CanvasRendererRuntime.js';
 /** Protocol identifier shared with desktop hosts. */
 export const CANVAS_RENDERER_PROTOCOL = 'sugarcubes.canvas-renderer';
@@ -38,6 +39,10 @@ export class HostCanvasRendererLink {
     #disposed = false;
     /** What waits for the host to have heard the preference; null once it has, or cannot. */
     #waiting = [];
+    #announcements = new NativePanelAnnouncements((message) => this.transport.send(message), (error) => {
+        this.report(error);
+        this.dispose();
+    });
     constructor(transport, preferences, report) {
         this.transport = transport;
         this.preferences = preferences;
@@ -79,6 +84,7 @@ export class HostCanvasRendererLink {
     }
     /** Stop listening and withdraw what the choice's owner shows for this host. */
     dispose() {
+        this.#announcements.dispose();
         if (this.#disposed)
             return;
         this.#disposed = true;
@@ -120,12 +126,6 @@ export class HostCanvasRendererLink {
     #send(message) {
         if (this.#disposed)
             return;
-        try {
-            this.transport.send(message);
-        }
-        catch (error) {
-            this.report(error);
-            this.dispose();
-        }
+        this.#announcements.publish(message.type, message);
     }
 }

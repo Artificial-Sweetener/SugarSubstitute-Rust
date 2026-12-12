@@ -1,0 +1,81 @@
+{
+  "sugarcubes.host": { "1": { "notification": ["description"] } },
+  "sugarcubes.memory": {
+    "1": { "control": ["usage", "preference"], "notification": ["allowance"] }
+  },
+  "sugarcubes.updates": {
+    "1": {
+      "control": ["watch", "check", "restart"],
+      "notification": ["state", "accepted", "rejected"]
+    },
+    "2": {
+      "control": ["watch", "check", "restart"],
+      "notification": ["state", "accepted", "rejected"]
+    }
+  },
+  "sugarcubes.release-notes": {
+    "1": { "control": ["watch", "load"], "notification": ["state", "open", "notes", "failed"] }
+  },
+  "sugarcubes.session-notice": {
+    "1": { "control": ["watch", "shown"], "notification": ["not-saved", "none"] },
+    "2": { "control": ["watch", "shown"], "notification": ["not-saved", "line", "none"] }
+  },
+  "sugarcubes.file-drag": { "1": { "notification": ["entered", "left"] } },
+  "sugarcubes.backend": { "1": { "control": ["watch", "retry"], "notification": ["state"] } },
+  "sugarcubes.update-report": { "1": { "control": ["watch", "open"], "notification": ["state"] } },
+  "sugarcubes.file-choice": {
+    "1": { "control": ["open", "save"], "notification": ["chosen", "dismissed", "failed"] }
+  },
+  "sugarcubes.canvas-renderer": {
+    "1": { "control": ["watch", "preference"], "notification": ["state"] }
+  },
+  "sugarcubes.panel": {
+    "3": {
+      "control": ["ready", "applied", "pong", "rejected"],
+      "notification": ["configure", "ping"]
+    }
+  },
+  "sugarcubes.canvas": {
+    "3": {
+      "ordinary": [
+        "surface.capabilities.request",
+        "surface.prepare",
+        "surface.geometry",
+        "surface.select",
+        "surface.overview",
+        "surface.commit",
+        "surface.release",
+        "context.request",
+        "source.request",
+        "geometry.request",
+        "edit.request",
+        "workflow.request",
+        "surface.preview.begin",
+        "surface.preview.chunk",
+        "surface.preview.end",
+        "surface.preview.withdraw",
+        "surface.presentation.request",
+        "surface.viewport.request"
+      ],
+      "reply": [
+        "surface.capabilities.reply",
+        "surface.reply",
+        "context.reply",
+        "error.reply",
+        "source.reply",
+        "geometry.reply",
+        "edit.reply",
+        "workflow.reply",
+        "surface.presentation.reply",
+        "surface.viewport.reply"
+      ],
+      "cancel": ["cancel"],
+      "notification": [
+        "source.changed",
+        "edit.changed",
+        "surface.presentation.changed",
+        "surface.camera.changed"
+      ]
+    }
+  }
+}

@@ -161,3 +161,31 @@ test('a transport that cannot send retires the link and fails the question', asy
   ).rejects.toThrow('unavailable');
   expect(reported).toHaveLength(1);
 });
+
+test('a refused dialog does not retire the host or replay the action after capacity returns', async () => {
+  const host = channel();
+  let full = true;
+  const link = new HostFileChoiceLink(
+    {
+      ...host.transport,
+      send(value) {
+        if (full) throw new Error('refused', { cause: { code: 'panel.transport.capacity' } });
+        host.transport.send(value);
+      },
+    },
+    (error) => {
+      throw error;
+    },
+  );
+  const dialog = new HostFileChoice();
+  link.start();
+  dialog.attach(link);
+  await expect(dialog.open('C:\\projects', '', 'sugar')).rejects.toThrow('busy');
+  expect(dialog.available).toBe(true);
+  full = false;
+  const later = dialog.open('C:\\projects', '', 'sugar');
+  expect(host.sent).toEqual([expect.objectContaining({ request: 'open-2' })]);
+  host.host({ ...envelope, type: 'dismissed', request: 'open-2' });
+  await expect(later).resolves.toBeNull();
+  link.dispose();
+});

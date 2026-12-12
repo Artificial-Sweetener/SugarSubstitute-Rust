@@ -24,6 +24,10 @@
  * was shown.
  */
 import {
+  NativePanelAnnouncements,
+  nativePanelCapacityRefused,
+} from '../embedded/NativePanelCapacity.js';
+import {
   isUpdateReportStateMessage,
   type UpdateReportClientMessage,
 } from '../embedded/UpdateReportRuntime.js';
@@ -78,6 +82,14 @@ export class HostUpdateReportLink {
   #revision = -1;
   #disposed = false;
 
+  readonly #announcements = new NativePanelAnnouncements<UpdateReportClientMessage>(
+    (message) => this.transport.send(message),
+    (error) => {
+      this.report(error);
+      this.dispose();
+    },
+  );
+
   constructor(
     private readonly transport: UpdateReportLinkTransport,
     private readonly watcher: UpdateReportWatcher,
@@ -93,6 +105,7 @@ export class HostUpdateReportLink {
 
   /** Stop listening; a host that can no longer be asked has no report to offer. */
   dispose(): void {
+    this.#announcements.dispose();
     if (this.#disposed) return;
     this.#disposed = true;
     this.#stop?.();
@@ -129,9 +142,14 @@ export class HostUpdateReportLink {
   /** Send one message; a transport failure retires the link and is reported once. */
   #send(message: UpdateReportClientMessage): void {
     if (this.#disposed) return;
+    if (message.type === 'watch') {
+      this.#announcements.publish('watch', message);
+      return;
+    }
     try {
       this.transport.send(message);
     } catch (error: unknown) {
+      if (nativePanelCapacityRefused(error)) return;
       this.report(error);
       this.dispose();
     }

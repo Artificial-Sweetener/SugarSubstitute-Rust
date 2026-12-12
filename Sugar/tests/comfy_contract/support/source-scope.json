@@ -159,6 +159,7 @@
   "frontend/comfyui/ui/core/embedded/HostAccent.ts",
   "frontend/comfyui/ui/core/embedded/HostDescriptionState.ts",
   "frontend/comfyui/ui/core/embedded/MemoryRuntime.ts",
+  "frontend/comfyui/ui/core/embedded/NativePanelCapacity.ts",
   "frontend/comfyui/ui/core/embedded/NativePanelSendQueue.ts",
   "frontend/comfyui/ui/core/embedded/NativePanelTransport.ts",
   "frontend/comfyui/ui/core/embedded/PanelRuntime.ts",

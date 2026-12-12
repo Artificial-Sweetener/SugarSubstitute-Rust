@@ -672,13 +672,13 @@ rationale = "Hidden native picker lifecycle fixtures preserve original paths and
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge.js"
-source_sha256 = "sha256:74117abb0b97e32b92eb036bb97122881c0ed570dada2740b9255cfa6759e7fb"
+source_sha256 = "sha256:ad092234cea5f001950442e7bbbf0d25e3cdd0ea1803833a4bcede3fe9d62a97"
 kind = "native"
 rationale = "The bounded WebView transport defines technical JavaScript properties and error diagnostics; it does not construct product-facing text or select a locale."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge_protocol.js"
-source_sha256 = "sha256:b323bd7ea40a4968e3c5959269f6bf434647a4a005feb5cb7f2b227dcc86157d"
+source_sha256 = "sha256:8c4fb8b8189e44f3e6eecabb6e60b32af5514111c454a79ab8bdbbd39747b87f"
 kind = "native"
 rationale = "The native bootstrap policy validates session query identities and routes technical canvas protocol reply, cancellation and notification shapes; its message fields are empty protocol data."
 
@@ -690,7 +690,7 @@ rationale = "The bulk channel transport helper moves exact JSON bytes through ho
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/panel_bridge.mjs"
-source_sha256 = "sha256:422c507ae83164230cc8773889a4b3a8f9c68ba5d44417a1b3b14960c80931ef"
+source_sha256 = "sha256:0f1afaf7c7529f8201f371e9583658ed4852b54a040c57c4e34b832dd6c545e4"
 kind = "fixture"
 rationale = "The isolated JavaScript VM fixture supplies promptId and sourceId attribution fields to exercise the actual bounded native transport; these technical protocol identities are fixture data and never become product labels or a prompt editor route."
 

@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Join the page's cache registry to a desktop host's application memory budget. */
+import { NativePanelAnnouncements } from '../embedded/NativePanelCapacity.js';
 import { preferenceMessage, readAllowance, usageMessage, } from './MemoryHostProtocol.js';
 /**
  * Report cache usage and the stored preference to the host, and apply the host's allowance.
@@ -13,6 +30,11 @@ export class MemoryHostLink {
     #stops = [];
     #generation = 0;
     #enabled = true;
+    #announcements = new NativePanelAnnouncements((message) => this.transport.send(message), (error) => {
+        this.#enabled = false;
+        this.report(error);
+        this.dispose();
+    });
     constructor(transport, registry, preferences, report) {
         this.transport = transport;
         this.registry = registry;
@@ -21,7 +43,7 @@ export class MemoryHostLink {
     }
     /** Listen for allowances before announcing the preference and current usage. */
     start() {
-        if (this.#stops.length > 0)
+        if (!this.#enabled || this.#stops.length > 0)
             return;
         const session = this.transport.session;
         this.#stops.push(this.transport.subscribe((value) => {
@@ -36,19 +58,12 @@ export class MemoryHostLink {
     }
     /** Stop reporting; the registry keeps the last allowance it received. */
     dispose() {
+        this.#announcements.dispose();
         for (const stop of this.#stops.splice(0))
             stop();
     }
     #send(message) {
-        if (!this.#enabled)
-            return;
-        try {
-            this.transport.send(message);
-        }
-        catch (error) {
-            this.#enabled = false;
-            this.dispose();
-            this.report(error);
-        }
+        if (this.#stops.length > 0)
+            this.#announcements.publish(message.type, message);
     }
 }

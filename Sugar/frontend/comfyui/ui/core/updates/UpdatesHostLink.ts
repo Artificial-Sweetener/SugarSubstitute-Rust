@@ -21,6 +21,10 @@
  * message is admitted through its version's generated guard before it is read.
  */
 import {
+  NativePanelAnnouncements,
+  nativePanelCapacityRefused,
+} from '../embedded/NativePanelCapacity.js';
+import {
   isNamedUpdatesHostMessage,
   isUpdatesHostMessage,
   type NamedUpdatesClientMessage,
@@ -74,6 +78,16 @@ export class UpdatesHostLink implements UpdateSource {
   #stop: (() => void) | null = null;
   #disposed = false;
 
+  readonly #announcements = new NativePanelAnnouncements<
+    UpdatesClientMessage | NamedUpdatesClientMessage
+  >(
+    (message) => this.transport.send(message),
+    (error) => {
+      this.report(error);
+      this.dispose();
+    },
+  );
+
   constructor(
     private readonly transport: UpdatesLinkTransport,
     private readonly report: (error: unknown) => void,
@@ -111,6 +125,7 @@ export class UpdatesHostLink implements UpdateSource {
 
   /** Stop watching; requests still waiting for an answer settle as unavailable. */
   dispose(): void {
+    this.#announcements.dispose();
     this.#disposed = true;
     this.#stop?.();
     this.#stop = null;
@@ -140,8 +155,8 @@ export class UpdatesHostLink implements UpdateSource {
     const request = `${kind}-${String(++this.#requests)}`;
     return new Promise((resolve) => {
       this.#pending.set(request, resolve);
-      if (!this.#send(message(request)))
-        this.#settle(request, { accepted: false, reason: 'unavailable' });
+      const outcome = this.#send(message(request));
+      if (outcome !== 'sent') this.#settle(request, { accepted: false, reason: outcome });
     });
   }
 
@@ -170,15 +185,22 @@ export class UpdatesHostLink implements UpdateSource {
   }
 
   /** Send one message; a transport failure retires the link and is reported once. */
-  #send(message: UpdatesClientMessage | NamedUpdatesClientMessage): boolean {
-    if (this.#disposed) return false;
+  #send(
+    message: UpdatesClientMessage | NamedUpdatesClientMessage,
+  ): 'sent' | 'busy' | 'unavailable' {
+    if (this.#disposed) return 'unavailable';
+    if (message.type === 'watch') {
+      this.#announcements.publish('watch', message);
+      return 'sent';
+    }
     try {
       this.transport.send(message);
-      return true;
+      return 'sent';
     } catch (error: unknown) {
+      if (nativePanelCapacityRefused(error)) return 'busy';
       this.report(error);
       this.dispose();
-      return false;
+      return 'unavailable';
     }
   }
 }

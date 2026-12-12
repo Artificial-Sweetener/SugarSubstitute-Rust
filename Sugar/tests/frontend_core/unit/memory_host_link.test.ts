@@ -115,6 +115,43 @@ test('announces the preference and usage, then applies only newer host allowance
   expect(host.sent).toHaveLength(count);
 });
 
+test('a full control lane keeps the memory link and publishes only its latest preference', () => {
+  jest.useFakeTimers();
+  const registry = new MemoryBudgetRegistry();
+  const host = transport();
+  const preferences = fixedPreferences({ mode: 'share', percent: 25 });
+  const report = jest.fn();
+  let full = true;
+  const link = new MemoryHostLink(
+    {
+      ...host.link,
+      send(message) {
+        if (full) throw new Error('refused', { cause: { code: 'panel.transport.capacity' } });
+        host.link.send(message);
+      },
+    },
+    registry,
+    preferences.source,
+    report,
+  );
+  try {
+    link.start();
+    preferences.change({ mode: 'share', percent: 50 });
+    preferences.change({ mode: 'share', percent: 75 });
+    expect(host.sent).toEqual([]);
+    full = false;
+    jest.advanceTimersByTime(25);
+    expect(host.sent.map((message) => message.type)).toEqual(['preference', 'usage']);
+    expect(host.sent[0]).toMatchObject({ preference: { mode: 'share', percent: 75 } });
+    preferences.change({ mode: 'share', percent: 50 });
+    expect(host.sent[2]).toMatchObject({ preference: { mode: 'share', percent: 50 } });
+    expect(report).not.toHaveBeenCalled();
+  } finally {
+    link.dispose();
+    jest.useRealTimers();
+  }
+});
+
 test('a host that rejects the protocol stops the link after one report', () => {
   const registry = new MemoryBudgetRegistry();
   const report = jest.fn();

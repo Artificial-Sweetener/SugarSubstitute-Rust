@@ -23,6 +23,7 @@
  * it is read. Showing the report is the host's decision: the page only asks, naming the state it
  * was shown.
  */
+import { NativePanelAnnouncements, nativePanelCapacityRefused, } from '../embedded/NativePanelCapacity.js';
 import { isUpdateReportStateMessage, } from '../embedded/UpdateReportRuntime.js';
 /** Protocol identifier shared with desktop hosts. */
 export const UPDATE_REPORT_PROTOCOL = 'sugarcubes.update-report';
@@ -60,6 +61,10 @@ export class HostUpdateReportLink {
     #stop = null;
     #revision = -1;
     #disposed = false;
+    #announcements = new NativePanelAnnouncements((message) => this.transport.send(message), (error) => {
+        this.report(error);
+        this.dispose();
+    });
     constructor(transport, watcher, report) {
         this.transport = transport;
         this.watcher = watcher;
@@ -74,6 +79,7 @@ export class HostUpdateReportLink {
     }
     /** Stop listening; a host that can no longer be asked has no report to offer. */
     dispose() {
+        this.#announcements.dispose();
         if (this.#disposed)
             return;
         this.#disposed = true;
@@ -109,10 +115,16 @@ export class HostUpdateReportLink {
     #send(message) {
         if (this.#disposed)
             return;
+        if (message.type === 'watch') {
+            this.#announcements.publish('watch', message);
+            return;
+        }
         try {
             this.transport.send(message);
         }
         catch (error) {
+            if (nativePanelCapacityRefused(error))
+                return;
             this.report(error);
             this.dispose();
         }
