@@ -19,6 +19,22 @@ const SELECTION_MISSING: &str = "The selected image was not found in its output 
 const COMMIT_UNPLACED: &str = "The canvas cannot be shown before its geometry is placed.";
 
 impl NativeSurface {
+    /// Mark temporary admission pressure without changing the version-three reply shape.
+    pub(super) fn reply_busy(
+        &mut self,
+        identity: MainIdentity,
+        request: &CanvasSurfaceRequest,
+        claim: MemoryClaim,
+    ) -> Result<(), Box<dyn Error>> {
+        self.reply_with(
+            identity,
+            request,
+            CanvasSurfaceReplyStatus::Unavailable,
+            "The native canvas is busy.",
+            claim,
+        )
+    }
+
     /// Apply an already-qualified operation through its authoritative session owner.
     pub(super) fn apply_operation(
         &mut self,
@@ -190,12 +206,7 @@ impl NativeSurface {
                         )? {
                             Some(true) => {}
                             Some(false) => {
-                                return self.reply(
-                                    identity,
-                                    &request,
-                                    CanvasSurfaceReplyStatus::Unavailable,
-                                    claim,
-                                );
+                                return self.reply_busy(identity, &request, claim);
                             }
                             None => {
                                 return self.reply_error(

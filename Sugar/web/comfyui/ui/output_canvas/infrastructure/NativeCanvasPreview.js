@@ -1,21 +1,4 @@
-//    SugarCubes - composable workflow units for ComfyUI
-//    Copyright (C) 2026  Artificial Sweetener and contributors
-//
-//    This program is free software: you can redistribute it and/or modify
-//    it under the terms of the GNU Affero General Public License as published by
-//    the Free Software Foundation, either version 3 of the License, or
-//    (at your option) any later version.
-//
-//    This program is distributed in the hope that it will be useful,
-//    but WITHOUT ANY WARRANTY; without even the implied warranty of
-//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//    GNU Affero General Public License for more details.
-//
-//    You should have received a copy of the GNU Affero General Public License
-//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Retain encoded preview custody and observed pixels without another native mutation scheduler. */
-import { previewOrderGeneration } from './NativeCanvasPreviewOrder.js';
-import { CANVAS_PREVIEW_CHUNK_BYTES, CANVAS_PREVIEW_LEASE_MILLISECONDS, MAX_CANVAS_IMAGE_BYTES, encodeCanvasBytes, } from '../../core/embedded/CanvasRuntime.js';
+import { CANVAS_PREVIEW_CHUNK_BYTES, MAX_CANVAS_IMAGE_BYTES, encodeCanvasBytes, } from '../../core/embedded/CanvasRuntime.js';
 import { canvasPreviewLane } from '../application/CanvasDisplayPlan.js';
 /** Describe the absence of local preview custody, matching the shape of active diagnostics. */
 export const IDLE_NATIVE_CANVAS_PREVIEW_DIAGNOSTICS = Object.freeze({
@@ -177,13 +160,10 @@ export class NativeCanvasPreview {
     selecting() {
         this.#selecting = true;
         if (this.#active) {
-            this.#active.stop?.();
-            this.#active.stop = null;
             this.#active.blob = null;
             this.#active.data = null;
             this.#active.phase = 'awaiting';
         }
-        this.#pending = null;
         this.#epoch++;
     }
     /** Reopen admission after any selection outcome while preserving observed lease correlation. */
@@ -233,7 +213,6 @@ export class NativeCanvasPreview {
                 sending: false,
                 withdrawing: false,
                 submitted: false,
-                stop: null,
             };
         }
         const frame = this.#active;
@@ -256,12 +235,6 @@ export class NativeCanvasPreview {
                 if (operation.type !== 'surface.preview.begin')
                     return;
                 frame.leaseRevision = revision;
-                frame.stop = this.options.context.clock.later(CANVAS_PREVIEW_LEASE_MILLISECONDS, () => {
-                    if (this.#active === frame) {
-                        this.#withdraw();
-                        this.options.changed();
-                    }
-                });
             },
             settled: (result) => this.#settled(frame, operation, result),
             failed: (error) => {
@@ -277,7 +250,7 @@ export class NativeCanvasPreview {
             previewDrops: this.#drops,
             previewsAccepted: this.#accepted,
             estimatedBytes: (this.#active?.blob?.size ?? 0) + (this.#pending?.blob.size ?? 0),
-            activeDeadlines: Number(!!this.#active?.stop),
+            activeDeadlines: 0,
         };
     }
     /** Fence callbacks and release local byte references before the binding releases native custody. */
@@ -324,11 +297,11 @@ export class NativeCanvasPreview {
     #operation(frame) {
         const token = frame.preview.token;
         if (frame.phase === 'begin' && frame.blob) {
-            const { promptId, sourceId, runOrder, sequence } = frame.preview;
+            const { generation, promptId, sourceId, runOrder, sequence } = frame.preview;
             return {
                 type: 'surface.preview.begin',
                 preview: {
-                    generation: previewOrderGeneration(frame.preview),
+                    generation,
                     promptId,
                     sourceId,
                     runOrder,
@@ -403,7 +376,6 @@ export class NativeCanvasPreview {
                 sending: false,
                 withdrawing: true,
                 submitted: false,
-                stop: null,
             };
         }
         const frame = this.#active;
@@ -411,8 +383,6 @@ export class NativeCanvasPreview {
             return;
         if (frame.withdrawing && frame.phase === 'awaiting')
             return;
-        frame.stop?.();
-        frame.stop = null;
         frame.blob = null;
         frame.data = null;
         frame.withdrawing = true;
@@ -424,10 +394,9 @@ export class NativeCanvasPreview {
                 this.options.cancelOperation();
         }
     }
-    /** Release encoded custody and its initial deadline exactly once. */
+    /** Release encoded custody after the host's terminal observation or local cancellation. */
     #clearActive() {
         if (this.#active) {
-            this.#active.stop?.();
             this.#active.blob = null;
             this.#active.data = null;
         }

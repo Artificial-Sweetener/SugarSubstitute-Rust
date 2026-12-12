@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose a qualified browser image surface beneath reusable, renderer-independent Vue controls. */
 import { CanvasCameraController } from '../application/CanvasCameraController.mjs';
-import { CanvasImageBudget } from '../application/CanvasImageBudget.mjs';
+import { CanvasImageBudget } from '../application/CanvasImageBudget.js';
 import { CanvasImageDecodeScheduler } from '../application/CanvasImageDecodeScheduler.mjs';
 import { CanvasImageResources } from '../application/CanvasImageResources.mjs';
 import { CanvasStatusPublisher } from '../application/CanvasStatusPublisher.js';

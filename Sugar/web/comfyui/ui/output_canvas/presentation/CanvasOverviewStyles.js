@@ -22,7 +22,7 @@ export function ensureCanvasOverviewStyles(document) {
     const style = document.createElement('style');
     style.id = 'sugarcubes-output-overview-styles';
     style.textContent = `
-    .sc-output-overview { position:absolute; inset:0; min-height:0; overflow:auto; overscroll-behavior:contain;
+    .sc-output-overview { position:absolute; inset:0; min-height:0; overflow:auto; overflow-x:hidden; overscroll-behavior:contain;
       color:var(${comfyStyleProperty.foregroundColor},#ddd); }
     .sc-output-overview[hidden] { display:none; }
     .sc-output-overview-track { position:relative; min-height:100%; }

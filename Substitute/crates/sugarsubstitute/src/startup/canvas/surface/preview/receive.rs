@@ -62,7 +62,8 @@ impl NativeSurface {
                     || self.preview.withdrawing
                 {
                     CanvasSurfaceReplyStatus::Unavailable
-                } else if !self.preview.order.admits(request.address(), begin.identity()) {
+                } else if !self.preview.order.admits(identity, request.address(), begin.identity())
+                {
                     // A late frame of an earlier run, or an older frame of this one, never shows.
                     CanvasSurfaceReplyStatus::Stale
                 } else if let Some(memory) = session.preview_resident() {
@@ -90,7 +91,11 @@ impl NativeSurface {
                                         ended: false,
                                         aborted: false,
                                     });
-                                    self.preview.order.record(request.address(), begin.identity());
+                                    self.preview.order.record(
+                                        identity,
+                                        request.address(),
+                                        begin.identity(),
+                                    );
                                     CanvasSurfaceReplyStatus::Applied
                                 }
                                 Err(cause) => {

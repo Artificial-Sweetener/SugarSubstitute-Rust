@@ -16,6 +16,7 @@
 /** Keep per-binding revision and cancellation custody at the presentation adapter boundary. */
 import { CanvasCancellation } from '../../core/embedded/CanvasRuntime.js';
 import type { CanvasAttachmentAddress } from '../domain/CanvasIdentity.js';
+import type { NativeCanvasDesired } from './NativeCanvasDesired.js';
 import type { CanvasSurfaceGeometry } from '../domain/CanvasViewPort.js';
 import type {
   CanvasSurfaceCommand,
@@ -39,6 +40,7 @@ export interface NativeCanvasBinding {
   selection: string | null;
   selectionRevision: number | null;
   viewportKey: string | null;
+  viewportRecovery: { desired: NativeCanvasDesired; presentation: object } | null;
   /** The divider acknowledged for the currently selected comparison pair. */
   wipe: string | null;
   active: {
@@ -61,6 +63,7 @@ export function createNativeCanvasBinding(host: CanvasSurfaceHost): NativeCanvas
     selection: null,
     selectionRevision: null,
     viewportKey: null,
+    viewportRecovery: null,
     wipe: null,
     active: null,
   };
@@ -106,7 +109,7 @@ export async function sendNativeCanvasOperation(
 }
 
 /** Observe release through the same revision stream while retaining unexpected failure causes. */
-export async function releaseNativeCanvasBinding(
+async function releaseNativeCanvasBinding(
   binding: NativeCanvasBinding,
   address: CanvasAttachmentAddress,
 ): Promise<void> {
@@ -122,5 +125,28 @@ export async function releaseNativeCanvasBinding(
     throw error instanceof Error
       ? error
       : new Error('Native canvas release failed.', { cause: error });
+  }
+}
+
+/** Keep release acknowledgement across binding replacements, including failed retirements. */
+export class NativeCanvasRetirement {
+  pending: Promise<void> | null = null;
+
+  release(
+    binding: NativeCanvasBinding | null,
+    address: CanvasAttachmentAddress,
+    resume: () => void,
+    report: (error: Error) => void,
+  ): Promise<void> {
+    binding?.active?.cancellation.cancel();
+    if (!binding?.attempted) return this.pending ?? Promise.resolve();
+    const release = releaseNativeCanvasBinding(binding, address);
+    const retirement = this.pending ? Promise.all([this.pending, release]).then(() => {}) : release;
+    this.pending = retirement;
+    void retirement.then(() => {
+      if (this.pending === retirement) this.pending = null;
+      resume();
+    }, report);
+    return retirement;
   }
 }

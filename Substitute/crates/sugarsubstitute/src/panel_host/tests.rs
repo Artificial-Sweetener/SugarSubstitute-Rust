@@ -83,7 +83,7 @@ fn the_description_names_no_host_styles_and_encodes_as_the_shared_schema_require
                 { "name": "sugarcubes.file-drag", "version": 1 },
                 { "name": "sugarcubes.canvas-renderer", "version": 1 },
             ],
-            "capabilities": [{ "name": "presentation.system-accent" }, { "name": "output.host-surface" }, { "name": "canvas.backdrop-regions" }, { "name": "updates.product-name" }, { "name": "session-notice.lines" }, { "name": "editing.text-menus" }, { "name": "session.checkpoint-scroll" }],
+            "capabilities": [{ "name": "presentation.system-accent" }, { "name": "output.host-surface" }, { "name": "canvas.backdrop-regions" }, { "name": "canvas.packed-overview" }, { "name": "updates.product-name" }, { "name": "session-notice.lines" }, { "name": "editing.text-menus" }, { "name": "session.checkpoint-scroll" }],
         })
     );
     Ok(())

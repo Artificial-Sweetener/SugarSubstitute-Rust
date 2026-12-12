@@ -67,6 +67,9 @@ export class EmbeddedCanvasConnection {
             return;
         const client = new CanvasClient(transport.session, {
             send: (message) => transport.send(message),
+            ...(served.packedOverview
+                ? { sendPackedOverview: (message) => transport.send(message) }
+                : {}),
             later: (ms, callback) => {
                 const timer = window.setTimeout(callback, ms);
                 return () => window.clearTimeout(timer);

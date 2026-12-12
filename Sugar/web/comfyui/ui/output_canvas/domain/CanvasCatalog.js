@@ -14,4 +14,5 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Describe a lightweight workflow inspection catalog without allocating image resources. */
-export {};
+/** The largest overview drawn as one complete viewport-sized grid. */
+export const CANVAS_OVERVIEW_VISIBLE_LIMIT = 32;

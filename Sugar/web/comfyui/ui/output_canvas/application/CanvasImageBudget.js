@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own shared estimated-byte and provisional unknown-size admission accounting. */
-import { canvasImageBytes } from '../domain/CanvasImageResource.mjs';
+import { canvasImageBytes } from '../domain/CanvasImageResource.js';
 /** Bound default owned RGBA estimates, including outgoing and incoming visible images. */
 export const CANVAS_IMAGE_BYTE_LIMIT = 128 * 1024 * 1024;
 /** Account every displayed and incoming image through one reservation authority. */

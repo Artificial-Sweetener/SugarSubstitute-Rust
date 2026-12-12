@@ -1,4 +1,4 @@
-import { CANVAS_IMAGE_BYTE_LIMIT } from './CanvasImageBudget.mjs';
+import { CANVAS_IMAGE_BYTE_LIMIT } from './CanvasImageBudget.js';
 /** Own temporary navigation staging without caching pixels or changing selection policy. */
 export class CanvasImagePreparation {
     resources;

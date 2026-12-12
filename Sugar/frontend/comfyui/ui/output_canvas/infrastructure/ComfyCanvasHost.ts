@@ -256,6 +256,7 @@ export class ComfyCanvasHost {
         if (nativePresenter())
           return new NativeCanvasAttachment(element, {
             ...shared,
+            memory: options.memory,
             acceptsPreparation,
             nativeSurface: () => execution.canvases.surfaceHost('embedded-document'),
             surfacePending: () => presenter.current() === 'pending',

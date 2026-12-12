@@ -48,7 +48,12 @@ import type {
   CanvasSurfaceCameraChange,
   CanvasSurfacePresentationChange,
 } from '../contracts/CanvasSurface.js';
-import { canvasSurfaceOverviewMessageFits } from './CanvasSurfaceOverview.js';
+import {
+  LEGACY_CANVAS_OVERVIEW_CELLS,
+  canvasSurfaceOverviewMessageFits,
+  isPackedCanvasOverviewRequest,
+  type PackedCanvasOverviewRequest,
+} from './CanvasSurfaceOverview.js';
 import {
   CanvasSurfaceDiscoveryFailure,
   snapshotCanvasSurfaceCapabilities,
@@ -72,6 +77,7 @@ import {
 /** Supply transport and deadlines from their owning runtime. */
 export interface CanvasClientPort {
   send(message: CanvasMessage): void;
+  sendPackedOverview?(message: PackedCanvasOverviewRequest): void;
   later(milliseconds: number, callback: () => void): () => void;
   report(error: unknown): void;
   /**
@@ -135,6 +141,7 @@ export class CanvasClient implements CanvasLayerHost {
     private readonly port: CanvasClientPort,
   ) {
     this.#surfaces = new CanvasSurfaceConnection({
+      packedOverview: !!port.sendPackedOverview,
       read: () =>
         this.#request(
           { type: 'surface.capabilities.request', schema: NEWEST_CANVAS_SURFACE_SCHEMA },
@@ -470,6 +477,18 @@ export class CanvasClient implements CanvasLayerHost {
           session: this.session,
           requestId,
         } as const;
+        if (
+          request.type === 'surface.overview' &&
+          request.cells.length > LEGACY_CANVAS_OVERVIEW_CELLS &&
+          this.port.sendPackedOverview
+        ) {
+          const message = { ...envelope, ...request, version: 4 } as const;
+          if (!isPackedCanvasOverviewRequest(message) || !canvasSurfaceOverviewMessageFits(message))
+            throw new Error('Packed canvas overview exceeds the native transport bounds.');
+          transportOwned = true;
+          this.port.sendPackedOverview(message);
+          return;
+        }
         const message = { ...envelope, ...request };
         // Commands assembled by consumers are refused locally rather than by a host timeout.
         if (

@@ -26,7 +26,7 @@ function settles(status) {
 }
 /** Track the frontier run, the job executing now and the jobs still waiting for one workflow. */
 export class WorkflowRunTimeline {
-    #waiting = new Set();
+    #waiting = new Map();
     #executing = null;
     #frontier = 0;
     /** How the frontier run ended, or null while it has not. */
@@ -43,6 +43,17 @@ export class WorkflowRunTimeline {
             return 'queued';
         return this.#settled ?? 'idle';
     }
+    /** Project pending positions for one shown scene group from the same jobs as the timeline. */
+    pendingScenes(run) {
+        const pending = new Set();
+        for (const scene of this.#waiting.values())
+            if (scene?.run === run)
+                pending.add(scene.key);
+        const executing = this.#executing?.scene;
+        if (executing?.run === run)
+            pending.add(executing.key);
+        return pending;
+    }
     /**
      * Place a run's reported status on the timeline.
      *
@@ -52,23 +63,26 @@ export class WorkflowRunTimeline {
      */
     follow(run) {
         const id = run.promptId;
+        const scene = run.scene ? { run: run.scene.run.id, key: run.scene.key } : null;
         if (run.status === 'queued') {
-            if (this.#waiting.has(id) || this.#executing === id)
+            if (this.#waiting.has(id) || this.#executing?.prompt === id)
                 return 'ignored';
-            this.#waiting.add(id);
+            this.#waiting.set(id, scene);
             return 'status';
         }
         const waited = this.#waiting.delete(id);
         if (waited && settles(run.status))
             return 'status';
         if (run.order < this.#frontier || (run.order === this.#frontier && this.#settled)) {
-            if (this.#executing !== id)
+            if (this.#executing?.prompt !== id)
                 return waited ? 'status' : 'ignored';
             this.#executing = null;
             return 'status';
         }
-        this.#executing =
-            run.status === 'running' ? id : this.#executing === id ? null : this.#executing;
+        if (run.status === 'running')
+            this.#executing = { prompt: id, scene };
+        else if (this.#executing?.prompt === id)
+            this.#executing = null;
         this.#frontier = run.order;
         this.#settled = settles(run.status) ? run.status : null;
         return 'frontier';
@@ -83,7 +97,8 @@ export class WorkflowRunTimeline {
     }
     /** Record an admitted preview as proof that its run is the one executing. */
     previewed(id, order) {
-        this.#executing = id;
+        if (this.#executing?.prompt !== id)
+            this.#executing = { prompt: id, scene: null };
         if (order > this.#frontier) {
             this.#frontier = order;
             this.#settled = null;

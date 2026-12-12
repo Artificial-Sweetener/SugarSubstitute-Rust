@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own one visible lane's queued payload, pending lease and releasable displayed frame. */
-import { canvasImageBytes } from '../domain/CanvasImageResource.mjs';
+import { canvasImageBytes } from '../domain/CanvasImageResource.js';
 /** Keep exact cancellation and release transitions separate from multi-slot scheduling. */
 export class CanvasImageSlot {
     budget;

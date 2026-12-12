@@ -23,6 +23,7 @@ import type { WorkflowScene } from './WorkflowScene.js';
 /** One scene of the current scene run with the latest output of each source it produced. */
 export interface WorkflowSceneResult extends WorkflowScene {
   readonly outputs: readonly WorkflowOutputSet[];
+  readonly pending: boolean;
 }
 
 /** The scene run whose prompts produced the workflow's current results. */

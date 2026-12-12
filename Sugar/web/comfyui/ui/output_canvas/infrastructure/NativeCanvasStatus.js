@@ -18,6 +18,30 @@
 export const NATIVE_CANVAS_RESULT_FAILURE = 'The image could not be loaded.';
 /** The error text for a presentation the host or page failed unexpectedly. */
 export const NATIVE_CANVAS_PRESENTATION_FAILURE = 'Native canvas presentation failed.';
+/** Hold one bounded retry after the native surface refuses a still-current request as busy. */
+export class NativeCanvasBusyRetry {
+    #cancel = null;
+    #attempts = 0;
+    get pending() {
+        return this.#cancel !== null;
+    }
+    schedule(result, clock, resume) {
+        if (result.status !== 'unavailable' ||
+            result.message !== 'The native canvas is busy.' ||
+            this.#attempts >= 4)
+            return false;
+        this.#cancel = clock.later(25 * 2 ** this.#attempts++, () => {
+            this.#cancel = null;
+            resume();
+        });
+        return true;
+    }
+    reset() {
+        this.#cancel?.();
+        this.#cancel = null;
+        this.#attempts = 0;
+    }
+}
 /**
  * Report what a newly desired presentation shows until the host presents it: shown content
  * loads on an available host, waits silently for first surface discovery, and is otherwise

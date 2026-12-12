@@ -43,7 +43,7 @@ afterEach(async () => {
 });
 
 /** Compose real presentation state with only the native host, clock and encoded reads controlled. */
-function fixture(supported = true, inputShown?: () => boolean) {
+function fixture(supported = true, inputShown?: () => boolean, manualSelection = false) {
   const host = nativePreviewHost(supported);
   const catalog = canvasCatalogFixture();
   const clock = new WorkflowTestClock();
@@ -61,6 +61,7 @@ function fixture(supported = true, inputShown?: () => boolean) {
     address,
     clock,
     host: () => host.host,
+    manualSelection: () => manualSelection,
     accepts: () => accepts,
     acceptsPreparation: () => false,
     prepared: () => {},
@@ -206,7 +207,7 @@ async function transfer(
   return begin(f, preview.token);
 }
 
-test('each workflow tab reports its previews in an ordering domain of its own', async () => {
+test('the page preserves the workflow generation even when another workflow has the same value', async () => {
   const f = fixture();
   await commit(f);
   /** Offer `preview`, read the generation its begin reports, and let the host refuse it. */
@@ -221,17 +222,17 @@ test('each workflow tab reports its previews in an ordering domain of its own', 
     await settle();
     return call.preview.generation;
   };
-  const tab = await reported(f.preview(5));
-  // Each tab counts its runs from one, so the host must never order one tab's frames after
-  // another's; frames of the same tab stay in one domain.
+  const tab = { ...f.preview(5), generation: 7 };
   const other: WorkflowPreview = {
     ...f.preview(1),
     sessionId: 'workflow:another-tab',
     promptId: 'prompt:another',
     token: 'preview:another',
+    generation: 7,
   };
-  expect(await reported(other)).not.toBe(tab);
-  expect(await reported(f.preview(6))).toBe(tab);
+  expect(await reported(tab)).toBe(7);
+  expect(await reported(other)).toBe(7);
+  expect(await reported(f.preview(6))).toBe(f.preview().generation);
 });
 
 test('a cancelled final replacement cannot make an unshown camera block the next live preview', async () => {
@@ -423,29 +424,40 @@ test('a preview its owner no longer hands out never comes back after a final rep
   expect(f.errors).toEqual([]);
 });
 
-test('a frame that arrives while a final selection settles shows as soon as it settles', async () => {
-  const f = fixture();
-  await commit(f);
-  // A new run starts while the previous final is being selected: its first frame must wait for
-  // that selection, not be refused until a later frame comes.
-  f.presentation.update(previewGeometry, f.second, f.preview());
-  const select = f.calls.length - 1;
-  expect(f.calls[select]).toMatchObject({ type: 'surface.select', itemId: f.second.id });
-  f.presentation.receive(f.preview(), new NativePreviewBlob());
-  await settle();
-  expect(f.calls.some((call) => call.type === 'surface.preview.begin')).toBe(false);
-  f.respond(select, 'applied', finalViewport);
-  await settle();
-  // The selected final's camera settles first; the waiting frame follows without a newer one.
-  for (const [index, pending] of f.pending.entries())
-    if (!pending.settled && f.calls[index]?.type === 'surface.viewport.request')
-      f.respond(index, 'applied', finalViewport);
-  await settle();
-  expect(f.calls.at(-1)).toMatchObject({
-    type: 'surface.preview.begin',
-    preview: { token: 'preview:1' },
-  });
-});
+test.each([false, true])(
+  'a first frame waiting behind selection survives geometry pending=%s',
+  async (resize) => {
+    const f = fixture();
+    await commit(f);
+    // A new run starts while the previous final is being selected: its first frame must wait for
+    // that selection, not be refused until a later frame comes.
+    const geometry = resize ? { ...previewGeometry, focused: true } : previewGeometry;
+    f.presentation.update(geometry, f.second, f.preview());
+    if (resize) {
+      const placement = f.calls.length - 1;
+      expect(f.calls[placement]?.type).toBe('surface.geometry');
+      f.presentation.receive(f.preview(), new NativePreviewBlob());
+      f.respond(placement);
+      await settle();
+    }
+    const select = f.calls.length - 1;
+    expect(f.calls[select]).toMatchObject({ type: 'surface.select', itemId: f.second.id });
+    if (!resize) f.presentation.receive(f.preview(), new NativePreviewBlob());
+    await settle();
+    expect(f.calls.some((call) => call.type === 'surface.preview.begin')).toBe(false);
+    f.respond(select, 'applied', finalViewport);
+    await settle();
+    // The selected final's camera settles first; the waiting frame follows without a newer one.
+    for (const [index, pending] of f.pending.entries())
+      if (!pending.settled && f.calls[index]?.type === 'surface.viewport.request')
+        f.respond(index, 'applied', finalViewport);
+    await settle();
+    expect(f.calls.at(-1)).toMatchObject({
+      type: 'surface.preview.begin',
+      preview: { token: 'preview:1' },
+    });
+  },
+);
 
 test("picking a final while a preview covers it shows that final, and a stopped run's preview comes back from its owner with its tab", async () => {
   const f = fixture();
@@ -596,7 +608,7 @@ test.each(['failed', 'cancelled'] as const)(
   },
 );
 
-test('the original transfer deadline retains recovery correlation through accepted-then-withdrawn pixels', async () => {
+test('a native frame accepted after the page clock advances still recovers presentation', async () => {
   const f = fixture();
   await commit(f);
   const lease = await transfer(f);
@@ -615,20 +627,7 @@ test('the original transfer deadline retains recovery correlation through accept
   await settle();
   expect(f.visible.at(-1)).toBe(true);
   expect(f.previews.at(-1)).toBe(true);
-  expect(f.calls[9]).toMatchObject({ type: 'surface.preview.withdraw' });
-  f.respond(9);
-  await settle();
-  const selection = f.calls.find((call) => call.type === 'surface.select')!;
-  observe(
-    f,
-    lease,
-    { type: 'final', selectionRevision: selection.revision, viewport: finalViewport },
-    'cancelled',
-    2,
-  );
-  await settle();
-  expect(f.visible.at(-1)).toBe(true);
-  expect(f.previews.at(-1)).toBe(false);
+  expect(f.calls).toHaveLength(9);
   expect(f.presentation.diagnostics().activeDeadlines).toBe(0);
 });
 
@@ -860,14 +859,15 @@ test('keeps a displayed live preview shown and ready while its allocation resize
   expect(f.errors).toEqual([]);
 });
 
-test('does not renew the begin deadline and withdraws without waiting for a late Blob read', async () => {
+test('a delayed begin uses the host lease and host expiry discards a late Blob read', async () => {
   const f = fixture();
   await commit(f);
   const blob = new NativePreviewBlob(8195);
   f.presentation.receive(f.preview(), blob);
+  f.clock.advance(29_000);
   f.respond(5);
   await settle();
-  f.clock.advance(29_000);
+  f.clock.advance(1_000);
   blob.release();
   await settle();
   f.respond(6);
@@ -875,14 +875,85 @@ test('does not renew the begin deadline and withdraws without waiting for a late
   expect(blob.reads).toHaveLength(2);
   f.clock.advance(1000);
   await settle();
-  expect(f.calls[7]?.type).toBe('surface.preview.withdraw');
-  expect(f.presentation.diagnostics()).toMatchObject({ estimatedBytes: 0, activeDeadlines: 0 });
-  f.respond(7);
+  expect(f.calls).toHaveLength(7);
+  const selection = f.calls.find((call) => call.type === 'surface.select')!;
+  observe(
+    f,
+    begin(f, 'preview:1'),
+    {
+      type: 'final',
+      selectionRevision: selection.revision,
+      viewport: finalViewport,
+    },
+    'failed',
+  );
   await settle();
+  expect(f.presentation.diagnostics()).toMatchObject({ estimatedBytes: 0, activeDeadlines: 0 });
   blob.release(1);
   await settle();
   expect(f.calls.filter((call) => call.type === 'surface.preview.chunk')).toHaveLength(1);
   expect(f.previews).not.toContain(true);
+});
+
+test('begin sends the original workflow generation and run order', async () => {
+  const f = fixture();
+  await commit(f);
+  const preview = { ...f.preview(), generation: 7, runOrder: 14 };
+  f.presentation.update(previewGeometry, f.item, preview);
+  f.presentation.receive(preview, new NativePreviewBlob());
+  await settle();
+  expect(begin(f, preview.token).preview).toMatchObject({
+    generation: 7,
+    runOrder: 14,
+    promptId: preview.promptId,
+    sourceId: preview.sourceId,
+    sequence: preview.sequence,
+  });
+});
+
+test('a manual selection hides the prior image and retries only the current native busy request', async () => {
+  const f = fixture(true, undefined, true);
+  await commit(f);
+  f.presentation.update(previewGeometry, f.second);
+  expect(f.visible.at(-1)).toBe(false);
+  expect(f.calls[5]).toMatchObject({ type: 'surface.select' });
+  f.respond(5, 'unavailable', undefined, 'The native canvas is busy.');
+  await settle();
+  expect(f.statuses.at(-1)?.state).toBe('loading');
+  f.clock.advance(25);
+  await settle();
+  expect(f.calls[6]).toMatchObject({ type: 'surface.select', file: f.second.file });
+  f.respond(6, 'unavailable', undefined, 'The native canvas is busy.');
+  await settle();
+  f.presentation.update(previewGeometry, f.item);
+  await settle();
+  expect(f.calls[7]).toMatchObject({ type: 'surface.select' });
+  f.respond(7);
+  await settle();
+  if (f.calls[8]?.type === 'surface.viewport.request') {
+    f.respond(8, 'applied', finalViewport);
+    await settle();
+  }
+  f.clock.advance(1000);
+  await settle();
+  expect(f.calls.slice(5).filter((call) => call.type === 'surface.select')).toHaveLength(3);
+  expect(f.visible.at(-1)).toBe(true);
+});
+
+test('terminal image failure leaves a manual selection hidden and schedules no retry', async () => {
+  const f = fixture(true, undefined, true);
+  await commit(f);
+  f.presentation.update(previewGeometry, f.second);
+  f.respond(5, 'error', undefined, 'The image could not be decoded.');
+  await settle();
+  f.clock.advance(1000);
+  await settle();
+  expect(f.calls).toHaveLength(6);
+  expect(f.visible.at(-1)).toBe(false);
+  expect(f.statuses.at(-1)).toEqual({
+    state: 'error',
+    message: 'The image could not be loaded.',
+  });
 });
 
 test('rejects stale identities and late callbacks after actual surface retirement', async () => {

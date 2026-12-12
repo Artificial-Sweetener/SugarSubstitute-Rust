@@ -287,7 +287,7 @@ describe('canvas image lifetime', () => {
 
   test('bounds overview interest and releases offscreen cells without warming hidden workflow images', async () => {
     const f = canvasImageFixture();
-    const inputs = Array.from({ length: 8 }, (_, index) => ({
+    const inputs = Array.from({ length: 32 }, (_, index) => ({
       slot: `thumb:${index}`,
       input: {
         ...canvasImageInput(String(index)),
@@ -297,11 +297,11 @@ describe('canvas image lifetime', () => {
     }));
     f.resources.update(inputs);
     expect(f.decodes.pending).toBe(2);
-    for (let index = 0; index < 8; index++) {
+    for (let index = 0; index < inputs.length; index++) {
       f.port.ready(index, { width: 256, height: 256 });
       await settleCanvasImages();
     }
-    expect(f.resources.diagnostics().displayed).toBe(8);
+    expect(f.resources.diagnostics().displayed).toBe(inputs.length);
     expect(() =>
       f.resources.update([...inputs, { slot: 'extra', input: inputs[0]!.input }]),
     ).toThrow('bounds');

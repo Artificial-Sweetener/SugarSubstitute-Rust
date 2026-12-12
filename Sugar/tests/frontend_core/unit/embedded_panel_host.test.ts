@@ -207,7 +207,8 @@ test('retries readiness, acknowledges applied presentation, reports connectivity
           value.protocol === 'sugarcubes.backend' ||
           value.protocol === 'sugarcubes.update-report' ||
           value.protocol === 'sugarcubes.file-choice' ||
-          value.protocol === 'sugarcubes.canvas-renderer'
+          value.protocol === 'sugarcubes.canvas-renderer' ||
+          (value.protocol === 'sugarcubes.canvas' && value.version === 4)
         )
           throw new Error(
             'Unexpected mask, memory, update, release notes, session notice, backend, update report, file choice or canvas renderer operation during presentation negotiation.',
@@ -347,7 +348,8 @@ test('publishes canvas readiness only after delayed surface discovery completes'
       {
         session,
         send: (message) => {
-          if (message.protocol !== 'sugarcubes.canvas') throw new Error('Unexpected protocol.');
+          if (message.protocol !== 'sugarcubes.canvas' || message.version !== 3)
+            throw new Error('Expected a v3 canvas message.');
           sent.push(message);
           if (message.type === 'context.request')
             for (const receive of listeners)
@@ -664,7 +666,8 @@ test('waits for a slow host to describe its surface instead of failing discovery
       {
         session,
         send: (message) => {
-          if (message.protocol !== 'sugarcubes.canvas') throw new Error('Unexpected protocol.');
+          if (message.protocol !== 'sugarcubes.canvas' || message.version !== 3)
+            throw new Error('Expected a v3 canvas message.');
           sent.push(message);
           if (message.type === 'context.request')
             for (const receive of listeners)

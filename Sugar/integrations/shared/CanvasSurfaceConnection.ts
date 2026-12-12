@@ -32,6 +32,7 @@ import { canvasSurfacePresentation } from './CanvasSurfacePresentation.js';
 
 /** Borrow the session's correlated requests and event streams without owning another transport. */
 export interface CanvasSurfaceConnectionPort {
+  readonly packedOverview?: boolean;
   read(): Promise<CanvasMessage>;
   execute(
     command: CanvasSurfaceCommand,
@@ -97,6 +98,7 @@ export class CanvasSurfaceConnection {
     });
     const candidate: SurfaceGrant = { canvas: identity, presentation, surface: null, valid: true };
     const surface = await discoverCanvasSurface({
+      packedOverview: this.port.packedOverview ?? false,
       read: () => this.port.read(),
       current: owns,
       owns: (host) => this.#active === candidate && candidate.surface === host,

@@ -54,6 +54,7 @@ function sceneResult(empty: readonly string[] = []): WorkflowResultSession {
       running: 'dusk',
       scenes: scenes.map((scene, index) => ({
         ...scene,
+        pending: empty.includes(scene.key),
         outputs: empty.includes(scene.key) ? [] : outputs(scene.key, index + 1),
       })),
     },
@@ -83,10 +84,11 @@ test('every scene together shows one representative image per scene', () => {
   expect(catalog.entries.map((entry) => [entry.scene, entry.items[0]?.file.filename])).toEqual([
     ['morning', 'morning.png'],
     ['night', 'night.png'],
+    ['dusk', undefined],
   ]);
   const window = canvasOverviewWindow(catalog, 800, 600, 0);
-  expect(window.cells.map((cell) => cell.label)).toEqual(['Morning', 'Night']);
-  expect(new Set(window.cells.map((cell) => cell.key)).size).toBe(2);
+  expect(window.cells.map((cell) => cell.label)).toEqual(['Morning', 'Night', 'Dusk']);
+  expect(new Set(window.cells.map((cell) => cell.key)).size).toBe(3);
   expect(canvasOverviewSceneCommand(window.cells[1]!)).toEqual({
     type: 'select-scene',
     scene: 'night',

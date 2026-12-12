@@ -14,7 +14,6 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Retain encoded preview custody and observed pixels without another native mutation scheduler. */
-import { previewOrderGeneration } from './NativeCanvasPreviewOrder.js';
 import type {
   CanvasSurfaceHost,
   CanvasSurfacePresentationChange,
@@ -24,7 +23,6 @@ import type {
 import type { CanvasChangeSubscription } from '../../../../../integrations/contracts/CanvasChangeObservation.js';
 import {
   CANVAS_PREVIEW_CHUNK_BYTES,
-  CANVAS_PREVIEW_LEASE_MILLISECONDS,
   MAX_CANVAS_IMAGE_BYTES,
   encodeCanvasBytes,
 } from '../../core/embedded/CanvasRuntime.js';
@@ -48,7 +46,6 @@ interface Frame {
   sending: boolean;
   withdrawing: boolean;
   submitted: boolean;
-  stop: (() => void) | null;
 }
 
 /** Describe the absence of local preview custody, matching the shape of active diagnostics. */
@@ -246,13 +243,10 @@ export class NativeCanvasPreview {
   selecting(): void {
     this.#selecting = true;
     if (this.#active) {
-      this.#active.stop?.();
-      this.#active.stop = null;
       this.#active.blob = null;
       this.#active.data = null;
       this.#active.phase = 'awaiting';
     }
-    this.#pending = null;
     this.#epoch++;
   }
 
@@ -301,7 +295,6 @@ export class NativeCanvasPreview {
         sending: false,
         withdrawing: false,
         submitted: false,
-        stop: null,
       };
     }
     const frame = this.#active;
@@ -324,12 +317,6 @@ export class NativeCanvasPreview {
       started: (revision) => {
         if (operation.type !== 'surface.preview.begin') return;
         frame.leaseRevision = revision;
-        frame.stop = this.options.context.clock.later(CANVAS_PREVIEW_LEASE_MILLISECONDS, () => {
-          if (this.#active === frame) {
-            this.#withdraw();
-            this.options.changed();
-          }
-        });
       },
       settled: (result) => this.#settled(frame, operation, result),
       failed: (error) => {
@@ -346,7 +333,7 @@ export class NativeCanvasPreview {
       previewDrops: this.#drops,
       previewsAccepted: this.#accepted,
       estimatedBytes: (this.#active?.blob?.size ?? 0) + (this.#pending?.blob.size ?? 0),
-      activeDeadlines: Number(!!this.#active?.stop),
+      activeDeadlines: 0,
     };
   }
 
@@ -394,11 +381,11 @@ export class NativeCanvasPreview {
   #operation(frame: Frame): PreviewOperation | null {
     const token = frame.preview.token;
     if (frame.phase === 'begin' && frame.blob) {
-      const { promptId, sourceId, runOrder, sequence } = frame.preview;
+      const { generation, promptId, sourceId, runOrder, sequence } = frame.preview;
       return {
         type: 'surface.preview.begin',
         preview: {
-          generation: previewOrderGeneration(frame.preview),
+          generation,
           promptId,
           sourceId,
           runOrder,
@@ -467,14 +454,11 @@ export class NativeCanvasPreview {
         sending: false,
         withdrawing: true,
         submitted: false,
-        stop: null,
       };
     }
     const frame = this.#active;
     if (!frame) return;
     if (frame.withdrawing && frame.phase === 'awaiting') return;
-    frame.stop?.();
-    frame.stop = null;
     frame.blob = null;
     frame.data = null;
     frame.withdrawing = true;
@@ -485,10 +469,9 @@ export class NativeCanvasPreview {
     }
   }
 
-  /** Release encoded custody and its initial deadline exactly once. */
+  /** Release encoded custody after the host's terminal observation or local cancellation. */
   #clearActive(): void {
     if (this.#active) {
-      this.#active.stop?.();
       this.#active.blob = null;
       this.#active.data = null;
     }

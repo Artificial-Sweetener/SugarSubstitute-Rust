@@ -57,6 +57,42 @@ fn an_overview_fits_every_cell_inside_its_rect_and_locks_the_camera() -> Result<
 }
 
 #[test]
+fn the_native_overview_presents_26_portraits_with_the_supplied_gutters()
+-> Result<(), Box<dyn Error>> {
+    use viewport::fixture::image;
+
+    let mut fixture = Fixture::empty()?;
+    fixture.geometry(3, 96, 70)?;
+    fixture.take(3, "applied")?;
+    let mut cells = Vec::with_capacity(26);
+    let mut samples = Vec::with_capacity(26);
+    for index in 0_u32..26 {
+        let name = format!("scene-{index}.png");
+        let red = u8::try_from(index * 7 + 16)?;
+        let color = 0xff00_0000 | u32::from(red) << 16 | 0x0000_4080;
+        let scale = 1 + index % 2;
+        image(&fixture.output(&name), 24 * scale, 32 * scale, [red, 64, 128])?;
+        let column = index % 7;
+        let row = index / 7;
+        let x = column * 14 + u32::from(row == 3) * 14;
+        let y = row * 18;
+        cells.push(cell(&name, [f64::from(x), f64::from(y), 12.0, 16.0]));
+        samples.push((x, y, color));
+    }
+    fixture.send(4, "surface.overview", json!({"version":4,"cells":cells}))?;
+    fixture.wait_reply(4, "applied")?;
+    fixture.commit(5)?;
+    fixture.settle_pixels(|pixels, width| {
+        width == 96
+            && samples.iter().all(|(x, y, color)| {
+                let at = |x: u32, y: u32| pixels.get((y * width + x) as usize);
+                at(x + 6, y + 8) == Some(color) && at(x + 12, y + 8) != Some(color)
+            })
+    })?;
+    fixture.finish()
+}
+
+#[test]
 fn selecting_one_result_leaves_the_overview_and_restores_navigation() -> Result<(), Box<dyn Error>>
 {
     let mut fixture = Fixture::empty()?;

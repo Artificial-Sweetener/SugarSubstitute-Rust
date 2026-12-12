@@ -14,8 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Remember one explicitly approved image/pair estimate per open browser view. */
-import { canvasImageBytes } from '../domain/CanvasImageResource.mjs';
-import { CANVAS_IMAGE_BYTE_LIMIT } from './CanvasImageBudget.mjs';
+import { canvasImageBytes } from '../domain/CanvasImageResource.js';
+import { CANVAS_IMAGE_BYTE_LIMIT } from './CanvasImageBudget.js';
 /** Keep approval scoped to the exact current result identities, with no global large-image setting. */
 export class CanvasImageAllowances {
     #views = new Map();

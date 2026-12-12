@@ -678,7 +678,7 @@ rationale = "The bounded WebView transport defines technical JavaScript properti
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge_protocol.js"
-source_sha256 = "sha256:b323bd7ea40a4968e3c5959269f6bf434647a4a005feb5cb7f2b227dcc86157d"
+source_sha256 = "sha256:615ca5020086fd8d3ac9e5d80f3b89ba32c430274d096aa9b87742b8ea43ea29"
 kind = "native"
 rationale = "The native bootstrap policy validates session query identities and routes technical canvas protocol reply, cancellation and notification shapes; its message fields are empty protocol data."
 
@@ -690,7 +690,7 @@ rationale = "The bulk channel transport helper moves exact JSON bytes through ho
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/panel_bridge.mjs"
-source_sha256 = "sha256:422c507ae83164230cc8773889a4b3a8f9c68ba5d44417a1b3b14960c80931ef"
+source_sha256 = "sha256:0fa6a9f4c29513fbaea0f5e53c19ded92bf23a43168969f390cb661369824bf9"
 kind = "fixture"
 rationale = "The isolated JavaScript VM fixture supplies promptId and sourceId attribution fields to exercise the actual bounded native transport; these technical protocol identities are fixture data and never become product labels or a prompt editor route."
 

@@ -44,12 +44,14 @@ export class WorkflowSceneOutputs {
             : null;
     }
     /** Publish authored scene order while preserving reference identity for unchanged subscriptions. */
-    snapshot(previous) {
+    snapshot(previous, timeline) {
         const scenes = this.#scenes;
         if (!scenes)
             return null;
+        const pending = timeline.pendingScenes(scenes.run.id);
         const next = scenes.run.scenes.map((scene) => Object.freeze({
             ...scene,
+            pending: pending.has(scene.key),
             outputs: Object.freeze([...(scenes.outputs.get(scene.key)?.values() ?? [])].sort((a, b) => a.source.order - b.source.order)),
         }));
         if (previous?.id === scenes.run.id &&
@@ -59,6 +61,7 @@ export class WorkflowSceneOutputs {
                 const current = next[index];
                 return (!!current &&
                     scene.key === current.key &&
+                    scene.pending === current.pending &&
                     scene.outputs.length === current.outputs.length &&
                     scene.outputs.every((output, at) => output === current.outputs[at]));
             }))

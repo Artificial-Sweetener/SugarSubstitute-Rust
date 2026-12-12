@@ -24,9 +24,8 @@ export function canvasOutputCatalog(result, inventory, inspection = null) {
  * Project one scene of the current scene run, or every scene when `scene` is null.
  *
  * A chosen scene shows its own latest outputs and, while it is the running scene, the live
- * preview. Every scene together shows one representative per scene that has something to show:
- * its first source's first image, or the running scene's live preview. Results without several
- * scenes project as they do without scenes.
+ * preview. Every scene retains one position for its representative image, live preview or pending
+ * result. Results without several scenes project as they do without scenes.
  */
 export function canvasSceneCatalog(result, inventory, inspection, scene) {
     const run = result.scenes;
@@ -57,14 +56,17 @@ export function canvasSceneCatalog(result, inventory, inspection, scene) {
         }))
             .find((candidate) => candidate.item !== null);
         const preview = run.running === entry.key && !representative ? result.preview : null;
-        const source = representative?.source ?? ordered.find((candidate) => candidate.id === preview?.sourceId);
-        if (!source || (!representative?.item && !preview))
+        const source = representative?.source ??
+            ordered.find((candidate) => candidate.id === preview?.sourceId) ??
+            ordered[0];
+        if (!source)
             continue;
         entries.push(Object.freeze({
             source,
             items: Object.freeze(representative?.item ? [representative.item] : []),
             preview,
             scene: entry.key,
+            scenePending: entry.pending,
             summary: Object.freeze({
                 id: source.id,
                 label: entry.title,

@@ -155,6 +155,41 @@ fn overview_requests_match_the_shared_vectors_including_identity_and_size_bounds
         "/../../../Sugar/integrations/contracts/canvas_surface_overview_vectors.json"
     )))?;
     assert_eq!(vectors["messageBytes"], MAX_SURFACE_MESSAGE_BYTES);
+    let mut request = vectors["validRequests"][0]["value"].clone();
+    let cell = request["cells"][0].clone();
+    let packed: Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../Sugar/integrations/contracts/canvas-overview-v4.schema.json"
+    )))?;
+    let properties = &packed["properties"];
+    assert_eq!(properties["version"]["const"], 4);
+    assert_eq!(properties["cells"]["minItems"], 1);
+    assert_eq!(properties["cells"]["maxItems"], vectors["maxCells"]);
+    let maximum = properties["cells"]["maxItems"].as_u64().ok_or("Missing cell limit")?;
+    for (version, count, admitted) in [
+        (3, 8, true),
+        (3, 9, false),
+        (3, 26, false),
+        (4, 26, true),
+        (4, maximum, true),
+        (4, maximum + 1, false),
+    ] {
+        request["version"] = json!(version);
+        request["cells"] = Value::Array(
+            (0..count)
+                .map(|index| {
+                    let mut item = cell.clone();
+                    item["itemId"] = json!(format!("result:{index}"));
+                    item
+                })
+                .collect(),
+        );
+        assert_eq!(
+            CanvasSurfaceMessage::decode(&serde_json::to_vec(&request)?).is_ok(),
+            admitted,
+            "overview v{version} with {count} cells"
+        );
+    }
     for case in vectors["validRequests"].as_array().ok_or("Missing valid requests")? {
         let name = case["name"].as_str().ok_or("Missing vector name")?;
         let CanvasSurfaceMessage::Request(request) =

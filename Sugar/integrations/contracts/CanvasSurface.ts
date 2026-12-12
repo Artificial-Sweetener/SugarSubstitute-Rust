@@ -79,6 +79,8 @@ export interface CanvasSurfaceCameraObservation {
 
 /** Negotiate and operate an optional presentation surface using the existing canvas session. */
 export interface CanvasSurfaceHost {
+  /** Expand the native overview window on a host that declares packed overview support. */
+  readonly packedOverview?: boolean;
   /** Describe implemented presentation operations; this declaration grants no native authority. */
   readonly capabilities: CanvasSurfaceCapabilities;
   /**
@@ -136,7 +138,7 @@ export interface CanvasSurfaceHost {
    * its camera. Wipe shows B within the left (vertical) or top (horizontal) 0..1 `split`
    * fraction of the viewport, and is unavailable without a shown comparison.
    * Viewport state carries B's dimensions only while a comparison is shown.
-   * Overview requires the declared overview capability. It presents one to eight distinct
+   * Overview requires the declared overview capability. It presents one to 32 distinct
    * results, each fitted (contain) into its whole `rect`: CSS pixels relative to the geometry
    * origin. A partially scrolled cell keeps its full rect, which may start at a negative origin;
    * the host clips painting to the viewport. Its applied reply follows native presentation of the whole grid, and like

@@ -102,12 +102,10 @@ export function deferBrowserCanvasModules(root: string): void {
     'application/CanvasCameraController.js',
     'application/CanvasCameraTransition.js',
     'application/CanvasImageAllowances.js',
-    'application/CanvasImageBudget.js',
     'application/CanvasImageDecodeScheduler.js',
     'application/CanvasImagePreparation.js',
     'application/CanvasImageResources.js',
     'application/CanvasImageSlot.js',
-    'domain/CanvasImageResource.js',
   ].map((name) => `${base}${name}`);
   const browser = walkArtifactFiles(path.join(root, base))
     .map((file) => path.relative(root, file).replaceAll('\\', '/'))

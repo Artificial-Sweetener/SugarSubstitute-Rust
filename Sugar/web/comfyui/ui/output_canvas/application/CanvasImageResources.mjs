@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own visible image slots, latest preview queues and atomic display replacement. */
+import { CANVAS_OVERVIEW_VISIBLE_LIMIT } from '../domain/CanvasCatalog.js';
 import { CanvasImageSlot, canvasImageIntent, canvasResourceStatus, canvasMemoryAdmissionStatus, } from './CanvasImageSlot.mjs';
 /** Keep browser resource policy bounded without storing payloads in workflow/session results. */
 export class CanvasImageResources {
@@ -47,7 +48,7 @@ export class CanvasImageResources {
                 2 &&
             images.filter((image) => image.input.role === 'thumbnail').length +
                 Number(additional === 'thumbnail') <=
-                8);
+                CANVAS_OVERVIEW_VISIBLE_LIMIT);
     }
     /** Replace the complete visible interest set, retaining at most one queued input per slot. */
     update(images, retry = false, preview = null) {

@@ -163,7 +163,7 @@ role = "fixture"
 [[script_boundaries]]
 path = "crates/sugarsubstitute-desktop/tests/panel_bridge.mjs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:422c507ae83164230cc8773889a4b3a8f9c68ba5d44417a1b3b14960c80931ef"
+source_sha256 = "sha256:0fa6a9f4c29513fbaea0f5e53c19ded92bf23a43168969f390cb661369824bf9"
 rationale = "Exercise the actual bounded panel transport in an isolated JavaScript VM with native and browser boundary fixtures."
 role = "fixture"
 

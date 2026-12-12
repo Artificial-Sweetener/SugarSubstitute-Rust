@@ -300,6 +300,25 @@ test('named successful reply routing does not broaden the ordinary request allow
   assert.equal(f.deliver(canvas(1, 'surface.capabilities.reply'), 1), true);
 });
 
+test('packed canvas overview is the only v4 canvas request admitted by the bridge', () => {
+  const f = fixture();
+  const cells = Array.from({ length: 26 }, (_, index) => ({
+    itemId: `result:${index}`,
+    file: { filename: `scene-${index}.png`, subfolder: '', type: 'output' },
+    rect: { x: 0, y: 0, width: 90, height: 120 },
+  }));
+  assert.throws(() => f.bridge.send({ ...selection(), version: 4 }),
+    error => transportError(error, 'unsupported'));
+  const request = canvas(1, 'surface.overview', { version: 4, address, revision: 1, cells });
+  f.receipt('g', 'o', 1);
+  f.bridge.send(request);
+  assert.deepEqual(f.sent, [framed(request, 'o', 1)]);
+  const reply = canvas(1, 'surface.reply', { address, revision: 1, status: 'applied', message: '' });
+  assert.equal(f.deliver({ ...reply, version: 4 }, 1), false);
+  assert.equal(f.deliver(reply, 1), true);
+  assert.deepEqual(f.received, [reply]);
+});
+
 for (const type of ['context.request', 'surface.capabilities.request', 'surface.select', 'surface.viewport.request']) {
   test(`never-forwarded ${type} cancellation withdraws locally`, () => {
     const f = fixture(), surface = type === 'surface.select' || type === 'surface.viewport.request';

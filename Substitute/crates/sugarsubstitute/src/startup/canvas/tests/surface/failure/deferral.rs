@@ -40,6 +40,25 @@ fn wait_long(host: &mut Host) -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn a_selection_blocked_by_an_owned_operation_reports_busy_and_can_be_retried()
+-> Result<(), Box<dyn Error>> {
+    hosted(Host::new(0)?, |host| {
+        commit_red(host)?;
+        select_at(host, Address::ORIGINAL, 5, "tall.png", Stage::Acquire, true)?;
+        host.send(1, 6, "surface.select", select("green.png"))?;
+        let busy = host.expect(6, "unavailable")?;
+        answers(&busy, Address::ORIGINAL, 6);
+        assert_eq!(busy["message"], "The native canvas is busy.");
+        assert_eq!(host.cancel(5)?.as_deref(), Some("cancelled"));
+        host.send(1, 7, "surface.select", select("green.png"))?;
+        host.expect(7, "applied")?;
+        host.quiesce()?;
+        assert_eq!(host.shown(), Some(Shade::Green));
+        idle(host)
+    })
+}
+
+#[test]
 fn a_candidate_that_arrives_while_another_stages_waits_for_it_without_a_deadline()
 -> Result<(), Box<dyn Error>> {
     hosted(Host::new(0)?, |host| {

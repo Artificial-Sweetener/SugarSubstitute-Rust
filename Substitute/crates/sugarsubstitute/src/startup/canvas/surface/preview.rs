@@ -94,7 +94,7 @@ impl Preview {
     pub(super) fn close_correlations(&mut self) {
         self.current = None;
         self.shown = None;
-        self.order.clear();
+        self.order = PreviewOrder::default();
         self.withdrawing = false;
     }
 }
@@ -227,6 +227,7 @@ impl NativeSurface {
         identity: MainIdentity,
         session: Option<&mut Session>,
     ) -> Result<(), Box<dyn Error>> {
+        self.preview.order.retire(identity);
         if self.preview.watch.as_ref().is_some_and(|watch| watch.identity == identity)
             || self.preview.current.as_ref().is_some_and(|lease| lease.identity == identity)
             || self.preview.shown.as_ref().is_some_and(|shown| shown.lease.identity == identity)

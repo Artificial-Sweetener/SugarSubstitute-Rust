@@ -27,8 +27,6 @@ import { snapshotCanvasSurfaceViewport } from './CanvasSurfaceViewport.js';
 
 /** Fit bounded base64 chunks and maximum attachment identities inside the existing native envelope. */
 export const CANVAS_PREVIEW_CHUNK_BYTES = 8192;
-/** Bound staging and preparation by the initial native monotonic deadline, without progress renewal. */
-export const CANVAS_PREVIEW_LEASE_MILLISECONDS = 30000;
 /** Preserve the current native public JSON bound; its adapter also bounds escaped transport framing. */
 export const CANVAS_PREVIEW_MESSAGE_BYTES = 16384;
 

@@ -23,7 +23,6 @@ import {
 } from '../application/CanvasOverviewWindow.js';
 import type { CanvasFrameClock } from '../application/CanvasCameraTransition.js';
 import type { CanvasCatalogSnapshot } from '../domain/CanvasCatalog.js';
-import type { ImageDimensions } from '../../execution/domain/WorkflowOutput.js';
 import { ensureCanvasOverviewStyles } from './CanvasOverviewStyles.js';
 
 /** The controls of one visible cell; the grid creates, orders and retires them. */
@@ -44,8 +43,6 @@ export interface CanvasOverviewBounds {
 
 /** Fill the grid's visible cells; layout, controls, scrolling and selection stay grid-owned. */
 export interface CanvasOverviewPainter {
-  /** Supply a measured layout reference when the catalog carries no image dimensions. */
-  reference(): ImageDimensions | null;
   /** Paint after each layout pass; `placements` align with `cells` by index. */
   paint(
     cells: readonly CanvasOverviewGridCell[],
@@ -60,6 +57,7 @@ export interface CanvasOverviewPainter {
 export interface CanvasOverviewGridOptions {
   readonly frames: CanvasFrameClock;
   readonly painter: CanvasOverviewPainter;
+  readonly packedLimit?: number;
   /** Notify resource admission when the visible logical cells change. */
   visible?(cells: readonly CanvasOverviewCell[]): void;
   select(cell: CanvasOverviewCell): void;
@@ -78,7 +76,6 @@ export class CanvasOverviewGrid {
   #signature = '';
   #disposed = false;
   #columns: number | null = null;
-  #reference: ImageDimensions | null = null;
 
   /** Mount a hidden region under the attachment root without accessing the Comfy host. */
   constructor(
@@ -128,7 +125,6 @@ export class CanvasOverviewGrid {
       this.#frame = null;
       this.#signature = '';
       this.#columns = null;
-      this.#reference = null;
       this.options.painter.clear();
       this.#cells.clear();
       this.#window.replaceChildren();
@@ -137,33 +133,32 @@ export class CanvasOverviewGrid {
 
   /** Project a pending source's visible cells without replacing the current gallery. */
   cells(catalog: CanvasCatalogSnapshot): readonly CanvasOverviewCell[] {
-    const bounds = this.element.getBoundingClientRect();
+    const bounds = this.#bounds();
     return canvasOverviewWindow(
       catalog,
       bounds.width,
       bounds.height,
       this.element.scrollTop,
-      catalog.entries[0]?.items[0]?.dimensions ?? this.#reference,
+      null,
       this.#columns,
+      this.element.ownerDocument.defaultView?.devicePixelRatio ?? 1,
+      this.options.packedLimit,
     ).cells;
   }
 
   /** Lay out the visible window; `force` re-announces visible cells after suspension or entry. */
   render(force: boolean): void {
     if (!this.#catalog || !this.#active || this.#disposed) return;
-    const bounds = this.element.getBoundingClientRect();
-    this.#reference =
-      this.#catalog.entries[0]?.preview?.dimensions ??
-      this.#catalog.entries[0]?.items[0]?.dimensions ??
-      this.options.painter.reference() ??
-      this.#reference;
+    const bounds = this.#bounds();
     const window = canvasOverviewWindow(
       this.#catalog,
       bounds.width,
       bounds.height,
       this.element.scrollTop,
-      this.#reference,
+      null,
       this.#columns,
+      this.element.ownerDocument.defaultView?.devicePixelRatio ?? 1,
+      this.options.packedLimit,
     );
     const placements = canvasOverviewPlacements(window);
     this.#columns = window.columns;
@@ -187,7 +182,9 @@ export class CanvasOverviewGrid {
         !elements ||
         elements.cell.item?.id !== cell.item?.id ||
         elements.cell.label !== cell.label ||
-        elements.cell.preview !== cell.preview
+        elements.cell.preview !== cell.preview ||
+        elements.cell.availability !== cell.availability ||
+        elements.cell.item?.unavailable?.message !== cell.item?.unavailable?.message
       ) {
         const replacement = this.#cell(cell);
         if (elements) elements.button.replaceWith(replacement.button);
@@ -208,6 +205,16 @@ export class CanvasOverviewGrid {
       this.options.visible?.(window.cells);
     }
     this.options.painter.paint(rendered, placements, bounds);
+  }
+
+  #bounds(): CanvasOverviewBounds {
+    const { left, top, width, height } = this.element.getBoundingClientRect();
+    return {
+      left,
+      top,
+      width: this.element.clientWidth || width,
+      height: this.element.clientHeight || height,
+    };
   }
 
   /** Stop finite scroll/resize work and detach this grid's controls. */

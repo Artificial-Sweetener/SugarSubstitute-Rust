@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decode ordinary browser images while owning only this surface's elements and preview URLs. */
-import { canvasImageBytes, } from '../domain/CanvasImageResource.mjs';
+import { canvasImageBytes, } from '../domain/CanvasImageResource.js';
 /** Keep platform decode and URL release behind the generic image-loading port. */
 export class BrowserCanvasImageLoader {
     document;

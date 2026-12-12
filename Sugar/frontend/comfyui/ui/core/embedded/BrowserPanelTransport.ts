@@ -15,7 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define browser delivery for the existing portable editor protocols. */
 import type { PanelMessage } from './PanelRuntime.js';
-import type { CanvasMessage, CanvasMaskMessage } from './CanvasRuntime.js';
+import type {
+  CanvasMessage,
+  CanvasMaskMessage,
+  PackedCanvasOverviewRequest,
+} from './CanvasRuntime.js';
 import type { MemoryClientMessage } from '../memory/MemoryHostProtocol.js';
 import type { NamedUpdatesClientMessage, UpdatesClientMessage } from './UpdatesRuntime.js';
 import type { ReleaseNotesClientMessage } from './ReleaseNotesRuntime.js';
@@ -35,6 +39,7 @@ export interface BrowserPanelTransport {
     message:
       | PanelMessage
       | CanvasMessage
+      | PackedCanvasOverviewRequest
       | CanvasMaskMessage
       | MemoryClientMessage
       | UpdatesClientMessage

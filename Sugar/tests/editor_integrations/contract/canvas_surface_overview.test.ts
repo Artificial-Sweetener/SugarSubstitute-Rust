@@ -25,6 +25,8 @@ import {
   CANVAS_SURFACE_OVERVIEW_CELLS,
   canvasSurfaceOverviewMessageFits,
   fittingCanvasSurfaceOverviewCells,
+  isPackedCanvasOverviewRequest,
+  type PackedCanvasOverviewRequest,
   validCanvasSurfaceOverview,
 } from '../../../integrations/shared/CanvasSurfaceOverview.js';
 import {
@@ -179,17 +181,30 @@ test('trims trailing cells until the request fits under any session envelope', (
     type: 'surface.overview',
     address,
     revision: Number.MAX_SAFE_INTEGER,
-  };
+  } as const;
   expect(canvasSurfaceOverviewMessageFits({ ...message, cells: fitted })).toBe(true);
   expect(
     canvasSurfaceOverviewMessageFits({ ...message, cells: wide.slice(0, fitted.length + 1) }),
   ).toBe(false);
-  const small = Array.from({ length: 9 }, (_, index) => cell(index));
+  const small = Array.from({ length: vectors.maxCells + 1 }, (_, index) => cell(index));
   expect(fittingCanvasSurfaceOverviewCells(address, small)).toEqual(small.slice(0, 8));
+  const packed = fittingCanvasSurfaceOverviewCells(address, small, vectors.maxCells);
+  expect(packed).toEqual(small.slice(0, vectors.maxCells));
+  expect(isCanvasMessage({ ...message, cells: small.slice(0, 8) })).toBe(true);
+  expect(isCanvasMessage({ ...message, cells: small.slice(0, 9) })).toBe(false);
+  const extended = { ...message, version: 4 } as const;
+  expect(isPackedCanvasOverviewRequest({ ...message, cells: packed })).toBe(false);
+  expect(isPackedCanvasOverviewRequest({ ...extended, cells: small.slice(0, 26) })).toBe(true);
+  expect(isPackedCanvasOverviewRequest({ ...extended, cells: packed })).toBe(true);
+  expect(isPackedCanvasOverviewRequest({ ...extended, cells: small })).toBe(false);
+  expect(
+    isPackedCanvasOverviewRequest({ ...extended, cells: [...packed.slice(0, 26), null] }),
+  ).toBe(false);
 });
 
 /** Exercise real client/server correlation while faking only the native surface. */
-function fixture(capabilities: CanvasSurfaceCapabilities) {
+function fixture(capabilities: CanvasSurfaceCapabilities, packedOverview = false) {
+  const packed: PackedCanvasOverviewRequest[] = [];
   const sent: CanvasMessage[] = [];
   const errors: unknown[] = [];
   const execute = jest.fn(
@@ -219,9 +234,51 @@ function fixture(capabilities: CanvasSurfaceCapabilities) {
     },
     later: () => () => {},
     report: (error) => errors.push(error),
+    ...(packedOverview
+      ? {
+          sendPackedOverview: (message: PackedCanvasOverviewRequest) => {
+            packed.push(message);
+            const { address: target, revision, session: hostSession, requestId } = message;
+            client.receive({
+              protocol: 'sugarcubes.canvas',
+              version: 3,
+              type: 'surface.reply',
+              session: hostSession,
+              requestId,
+              address: target,
+              revision,
+              status: 'applied',
+              message: '',
+            });
+          },
+        }
+      : {}),
   });
-  return { client, server, execute, sent, errors };
+  return { client, server, execute, sent, packed, errors };
 }
+
+test('sends a 26-cell request only on a packed host and accepts its correlated v3 reply', async () => {
+  const cells = Array.from({ length: 26 }, (_, index) => cell(index));
+  const request = { type: 'surface.overview', address, revision: 4, cells } as const;
+  for (const packed of [false, true]) {
+    const f = fixture(overviewCapabilities, packed);
+    try {
+      await f.client.readContext();
+      const surface = negotiatedSurface(f.client);
+      if (packed) {
+        expect(surface.packedOverview).toBe(true);
+        expect((await surface.execute(request)).status).toBe('applied');
+        expect(f.packed).toEqual([expect.objectContaining({ version: 4, cells })]);
+      } else {
+        await expect(surface.execute(request)).rejects.toThrow('Canvas surface request is invalid');
+        expect(f.packed).toHaveLength(0);
+      }
+    } finally {
+      f.client.dispose();
+      f.server.dispose();
+    }
+  }
+});
 
 /** Drain the shared session's asynchronous context and dispatch continuations. */
 async function settle(): Promise<void> {

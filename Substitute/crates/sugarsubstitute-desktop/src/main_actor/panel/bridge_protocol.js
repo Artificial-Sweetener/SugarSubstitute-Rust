@@ -32,7 +32,8 @@
       'sugarcubes.backend', 'sugarcubes.update-report', 'sugarcubes.file-choice',
       'sugarcubes.canvas-renderer']
       .includes(value.protocol) ? [1] : [3];
-  const speaks = value => versions(value).includes(value.version);
+  const speaks = value => versions(value).includes(value.version) ||
+    value.protocol === 'sugarcubes.canvas' && value.version === 4 && value.type === 'surface.overview';
   const notification = value => value.protocol === 'sugarcubes.panel' ||
     value.protocol === 'sugarcubes.host' && value.type === 'description' ||
     value.protocol === 'sugarcubes.memory' && value.type === 'allowance' ||

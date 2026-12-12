@@ -21,11 +21,48 @@ import type {
 import type {
   CanvasSurfaceAddress,
   CanvasSurfaceOverviewCell,
+  CanvasSurfaceOverviewRequest,
 } from '../contracts/CanvasSurfaceProtocol.generated.js';
 import { CANVAS_SURFACE_MESSAGE_BYTES, canvasMessageFits } from './CanvasMessageSize.js';
+import {
+  isCanvasSurfaceOverviewCell,
+  isCanvasSurfaceOverviewRequest,
+} from './CanvasSurfaceOverviewValidation.generated.js';
 
-/** The schema's cell ceiling, matching the eight visible cells of the shared overview window. */
-export const CANVAS_SURFACE_OVERVIEW_CELLS = 8;
+/** The retained v3 overview request limit. */
+export const LEGACY_CANVAS_OVERVIEW_CELLS = 8;
+/** The packed v4 overview request limit. */
+export const CANVAS_SURFACE_OVERVIEW_CELLS = 32;
+
+/** V4 extends only the overview request and uses the established v3 reply channel. */
+export type PackedCanvasOverviewRequest = Omit<CanvasSurfaceOverviewRequest, 'version'> & {
+  readonly version: 4;
+};
+
+/** Apply the same envelope and cell validators at the new capacity. */
+export function isPackedCanvasOverviewRequest(
+  value: unknown,
+): value is PackedCanvasOverviewRequest {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('version' in value) ||
+    value.version !== 4 ||
+    !('cells' in value) ||
+    !Array.isArray(value.cells)
+  )
+    return false;
+  const cells: readonly unknown[] = value.cells;
+  return (
+    cells.length <= CANVAS_SURFACE_OVERVIEW_CELLS &&
+    isCanvasSurfaceOverviewRequest({
+      ...value,
+      version: 3,
+      cells: cells.slice(0, LEGACY_CANVAS_OVERVIEW_CELLS),
+    }) &&
+    cells.slice(LEGACY_CANVAS_OVERVIEW_CELLS).every(isCanvasSurfaceOverviewCell)
+  );
+}
 
 /** Admit an overview grid only when the host declared overview support. */
 export function supportsCanvasSurfaceOverview(
@@ -60,6 +97,7 @@ export function canvasSurfaceOverviewMessageFits(message: unknown): boolean {
 export function fittingCanvasSurfaceOverviewCells(
   address: CanvasSurfaceAddress,
   cells: readonly CanvasSurfaceOverviewCell[],
+  limit = LEGACY_CANVAS_OVERVIEW_CELLS,
 ): readonly CanvasSurfaceOverviewCell[] {
   const envelope = {
     protocol: 'sugarcubes.canvas',
@@ -70,7 +108,7 @@ export function fittingCanvasSurfaceOverviewCells(
     address,
     revision: Number.MAX_SAFE_INTEGER,
   };
-  let count = Math.min(cells.length, CANVAS_SURFACE_OVERVIEW_CELLS);
+  let count = Math.min(cells.length, limit);
   while (
     count > 0 &&
     !canvasSurfaceOverviewMessageFits({ ...envelope, cells: cells.slice(0, count) })

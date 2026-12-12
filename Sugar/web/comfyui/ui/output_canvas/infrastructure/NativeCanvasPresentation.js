@@ -14,14 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Hand an existing view's selected result to a negotiated native surface. */
-import { sendNativeCanvasOperation, releaseNativeCanvasBinding, createNativeCanvasBinding, } from './NativeCanvasBinding.js';
+import { sendNativeCanvasOperation, NativeCanvasRetirement, createNativeCanvasBinding, } from './NativeCanvasBinding.js';
 import { NativeCanvasPreview } from './NativeCanvasPreview.js';
 import { nativeCanvasDiagnostics } from './NativeCanvasDiagnostics.js';
 import { NativeCanvasViewportIntent, viewportRejection } from './NativeCanvasViewportIntent.js';
 import { nativeCanvasComparison } from './NativeCanvasCapabilities.js';
 import { nativeMaterialGeometry, nativeMaterialReady, nativeMaterialRetention, } from './NativeCanvasMaterial.js';
 import { nativeCanvasDesired, nativeCanvasNavigable, nativeCanvasOverviewKey, nativeCanvasSelection, nativeCanvasWipe, nativeCanvasWipeKey, } from './NativeCanvasDesired.js';
-import { NATIVE_CANVAS_PRESENTATION_FAILURE, NATIVE_CANVAS_RESULT_FAILURE, nativeCanvasFailureStatus, nativeCanvasPendingStatus, nativeCanvasSettledStatus, } from './NativeCanvasStatus.js';
+import { NATIVE_CANVAS_PRESENTATION_FAILURE, NATIVE_CANVAS_RESULT_FAILURE, NativeCanvasBusyRetry, nativeCanvasFailureStatus, nativeCanvasPendingStatus, nativeCanvasSettledStatus, } from './NativeCanvasStatus.js';
 /** Keep one in-flight operation and coalesce newer view or geometry changes. */
 export class NativeCanvasPresentation {
     options;
@@ -32,9 +32,9 @@ export class NativeCanvasPresentation {
     #dirty = false;
     #visible = false;
     #disposed = false;
-    #retirement = null;
+    #retirement = new NativeCanvasRetirement();
     #preview = null;
-    #viewportRecovery = null;
+    #busy = new NativeCanvasBusyRetry();
     /** Bind native presentation to the existing qualified view address. */
     constructor(options) {
         this.options = options;
@@ -54,7 +54,8 @@ export class NativeCanvasPresentation {
     update(geometry, item, preview = null, comparison = null, overview = null) {
         if (this.#disposed)
             return;
-        this.#viewportRecovery = null;
+        if (this.#binding)
+            this.#binding.viewportRecovery = null;
         const preparing = this.options.acceptsPreparation();
         const host = this.options.accepts() || preparing ? this.options.host() : null;
         if (host !== (this.#binding?.host ?? null)) {
@@ -100,6 +101,10 @@ export class NativeCanvasPresentation {
             observing: this.#preview?.observing ?? false,
             shown: this.#visible,
         });
+        const retiredImage = this.options.manualSelection?.() &&
+            !!this.#desired?.item &&
+            this.#desired.item.id !== desired.item?.id;
+        this.#busy.reset();
         this.#desired = desired;
         // A key changes with its content, so the preview sees every new choice here.
         if (this.#preview?.covers(desired) && this.#binding)
@@ -116,7 +121,7 @@ export class NativeCanvasPresentation {
             this.#wake();
             return;
         }
-        if (!material.retainPixels)
+        if (retiredImage || !material.retainPixels)
             this.#show(false);
         this.options.status(nativeCanvasPendingStatus(desired, host !== null, () => !!this.options.surfacePending?.()));
         this.#wake();
@@ -189,7 +194,7 @@ export class NativeCanvasPresentation {
     /** Revoke the exact surface before releasing its transport and late completions. */
     dispose() {
         if (this.#disposed)
-            return this.#retirement ?? Promise.resolve();
+            return this.#retirement.pending ?? Promise.resolve();
         this.#disposed = true;
         this.#desired = null;
         return this.#retire();
@@ -200,7 +205,11 @@ export class NativeCanvasPresentation {
         this.#start();
     }
     #start() {
-        if (this.#running || this.#retirement || !this.#binding || !this.#desired)
+        if (this.#running ||
+            this.#retirement.pending ||
+            this.#busy.pending ||
+            !this.#binding ||
+            !this.#desired)
             return;
         this.#running = true;
         void this.#run().finally(() => {
@@ -217,7 +226,7 @@ export class NativeCanvasPresentation {
      * placement is in flight and only the newest value waits behind it.
      */
     async #run() {
-        while (this.#dirty && !this.#disposed) {
+        while (this.#dirty && !this.#disposed && !this.#busy.pending) {
             this.#dirty = false;
             const binding = this.#binding;
             const desired = this.#desired;
@@ -381,7 +390,7 @@ export class NativeCanvasPresentation {
                             const claimed = !!(this.#preview?.preparing || this.#preview?.displayed);
                             const rejection = viewportRejection(result.status, !!admitted, current, claimed);
                             if (current && result.status === 'stale' && presentation)
-                                this.#viewportRecovery = { binding, desired, presentation };
+                                binding.viewportRecovery = { desired, presentation };
                             if (rejection.settled)
                                 binding.viewportKey = desired.key;
                             admitted?.complete(false);
@@ -423,6 +432,7 @@ export class NativeCanvasPresentation {
                     continue;
                 }
                 if (this.#current(binding, desired)) {
+                    this.#busy.reset();
                     this.#show(true);
                     this.options.status(nativeCanvasSettledStatus(desired, this.#preview, binding.selectionRevision));
                 }
@@ -444,13 +454,10 @@ export class NativeCanvasPresentation {
     #observed(binding, display, presentation) {
         if (!this.#owns(binding))
             return;
-        const recovery = this.#viewportRecovery;
-        if (display &&
-            this.#desired === null &&
-            recovery?.binding === binding &&
-            recovery.presentation === presentation) {
+        const recovery = binding.viewportRecovery;
+        if (display && this.#desired === null && recovery && recovery.presentation === presentation) {
             this.#desired = recovery.desired;
-            this.#viewportRecovery = null;
+            binding.viewportRecovery = null;
         }
         if (binding.active?.type === 'surface.viewport.request')
             binding.active.cancellation.cancel();
@@ -475,6 +482,10 @@ export class NativeCanvasPresentation {
     #failed(desired, result, message) {
         if (this.#desired !== desired)
             return;
+        if (this.#busy.schedule(result, this.options.clock, () => this.#wake())) {
+            this.options.status({ state: 'loading', message: 'Waiting for the native canvas.' });
+            return;
+        }
         this.#failedIntent();
         // A staged sibling temporarily owns native mutation. Its release explicitly refreshes
         // the retained attachment; permit that refresh to reconcile previously rejected geometry.
@@ -501,7 +512,7 @@ export class NativeCanvasPresentation {
     }
     /** Observe the host's release acknowledgement before allowing another binding to prepare. */
     #retire() {
-        this.#viewportRecovery = null;
+        this.#busy.reset();
         this.#show(false);
         this.options.viewport(null);
         this.options.preview(false);
@@ -511,21 +522,6 @@ export class NativeCanvasPresentation {
             this.#cancelViewport(this.#viewport);
         const binding = this.#binding;
         this.#binding = null;
-        if (!binding)
-            return this.#retirement ?? Promise.resolve();
-        binding.active?.cancellation.cancel();
-        if (!binding.attempted)
-            return this.#retirement ?? Promise.resolve();
-        const release = releaseNativeCanvasBinding(binding, this.options.address);
-        const retirement = this.#retirement
-            ? Promise.all([this.#retirement, release]).then(() => { })
-            : release;
-        this.#retirement = retirement;
-        void retirement.then(() => {
-            if (this.#retirement === retirement)
-                this.#retirement = null;
-            this.#start();
-        }, this.options.report);
-        return retirement;
+        return this.#retirement.release(binding, this.options.address, () => this.#start(), this.options.report);
     }
 }

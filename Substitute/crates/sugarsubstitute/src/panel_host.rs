@@ -57,6 +57,7 @@ pub(crate) fn description(hosting: MainHosting) -> Result<HostDescription, Panel
     if hosting.presents_native_canvas() {
         capabilities.push(HostCapability::HOST_OUTPUT_SURFACE);
         capabilities.push(HostCapability::BACKDROP_REGIONS);
+        capabilities.push(HostCapability::PACKED_OVERVIEW);
     }
     capabilities.push(HostCapability::NAMED_UPDATES);
     capabilities.push(HostCapability::NOTICE_LINES);

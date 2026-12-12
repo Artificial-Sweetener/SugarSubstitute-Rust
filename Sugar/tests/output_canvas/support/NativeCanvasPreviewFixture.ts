@@ -126,10 +126,9 @@ export function nativePreviewHost(preview = true) {
       index: number,
       status: CanvasSurfaceResult['status'] = 'applied',
       viewport?: CanvasSurfaceViewportState,
+      message = '',
     ) => {
-      pending[index]!.resolve(
-        viewport ? { status, message: '', viewport } : { status, message: '' },
-      );
+      pending[index]!.resolve(viewport ? { status, message, viewport } : { status, message });
     },
   };
 }

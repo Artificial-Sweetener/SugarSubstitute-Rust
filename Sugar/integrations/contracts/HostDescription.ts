@@ -58,6 +58,8 @@ export const HOST_CAPABILITIES = Object.freeze({
   noticeLines: 'session-notice.lines',
   /** The host takes up to 64 acrylic regions in one canvas geometry message, where a host without this takes two. */
   backdropRegions: 'canvas.backdrop-regions',
+  /** The host accepts canvas version 4 overview requests with up to 32 cells and answers them on the version 3 surface reply channel. */
+  packedOverview: 'canvas.packed-overview',
   /** In this host's browser, SugarCubes owns the context menu of every text field, including the host application's own fields; without it, SugarCubes owns only its own fields. */
   textMenus: 'editing.text-menus',
   /** Besides desktop-session checkpoint version 1, the host takes and keeps checkpoint version 2, whose entries also name where each workflow's masonry is scrolled; it gives a checkpoint back as version 1 when no entry names a scroll. */

@@ -22,10 +22,7 @@ export {
 } from '../../../../../integrations/shared/CanvasImagePolicy.js';
 export { encodeCanvasImage } from '../../../../../integrations/shared/CanvasImageEncoding.js';
 export { encodeCanvasBytes } from '../../../../../integrations/shared/CanvasByteEncoding.js';
-export {
-  CANVAS_PREVIEW_CHUNK_BYTES,
-  CANVAS_PREVIEW_LEASE_MILLISECONDS,
-} from '../../../../../integrations/shared/CanvasSurfacePreview.js';
+export { CANVAS_PREVIEW_CHUNK_BYTES } from '../../../../../integrations/shared/CanvasSurfacePreview.js';
 export { prepareCanvasImagePatch } from '../../../../../integrations/shared/CanvasImageRegions.js';
 export {
   cropCanvasImageRegion,
@@ -38,7 +35,12 @@ export {
   negotiatesCanvasSurfaceBackdrop,
 } from '../../../../../integrations/shared/CanvasSurfaceBackdrop.js';
 export { negotiatesCanvasSurfaceComparison } from '../../../../../integrations/shared/CanvasSurfaceComparison.js';
-export { fittingCanvasSurfaceOverviewCells } from '../../../../../integrations/shared/CanvasSurfaceOverview.js';
+export {
+  CANVAS_SURFACE_OVERVIEW_CELLS,
+  LEGACY_CANVAS_OVERVIEW_CELLS,
+  fittingCanvasSurfaceOverviewCells,
+  type PackedCanvasOverviewRequest,
+} from '../../../../../integrations/shared/CanvasSurfaceOverview.js';
 export {
   CANVAS_SURFACE_OCCLUSIONS,
   CANVAS_SURFACE_OCCLUSION_EXTENT,

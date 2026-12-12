@@ -67,6 +67,7 @@ export class EmbeddedPanelHost {
                 if (host.serves(HOST_PROTOCOLS.canvas)) {
                     const connect = () => this.options.canvas?.connect(this.transport, this.options.window, this.options.report, {
                         masks: host.serves(HOST_PROTOCOLS.canvasMasks),
+                        packedOverview: host.declares(HOST_CAPABILITIES.packedOverview),
                     });
                     // The host fixes the canvas's device when the canvas is first used, so the canvas
                     // waits until the host has heard which device was chosen.

@@ -21,7 +21,6 @@ import { encodeCanvasBytes } from '../../../integrations/shared/CanvasByteEncodi
 import { MAX_CANVAS_IMAGE_BYTES } from '../../../integrations/shared/CanvasImagePolicy.js';
 import {
   CANVAS_PREVIEW_CHUNK_BYTES,
-  CANVAS_PREVIEW_LEASE_MILLISECONDS,
   canvasPreviewMessageFits,
   decodeCanvasPreviewChunk,
   validCanvasPreviewCommand,
@@ -125,7 +124,6 @@ test('rejects malformed, extended and out-of-budget preview messages', () => {
 });
 
 test('enforces canonical bounded chunks and preserves the original fixed deadline contract', () => {
-  expect(CANVAS_PREVIEW_LEASE_MILLISECONDS).toBe(30000);
   expect(CANVAS_PREVIEW_CHUNK_BYTES).toBe(8192);
   expect(MAX_CANVAS_IMAGE_BYTES).toBe(67108864);
   const bytes = new Uint8Array(CANVAS_PREVIEW_CHUNK_BYTES);

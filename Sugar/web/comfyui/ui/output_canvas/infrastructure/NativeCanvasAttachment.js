@@ -42,7 +42,7 @@ import { nativeCanvasSnapshot } from './NativeCanvasSnapshot.js';
 import { NativeCanvasPresentation } from './NativeCanvasPresentation.js';
 import { nativeCanvasShowsThrough, } from './NativeCanvasStatus.js';
 import { mountCanvasEditOverlay, } from '../../canvas_editing/presentation/CanvasEditOverlayRuntime.js';
-/** Retain controls and selection while leaving every output pixel to the native host. */
+/** Retain controls and selection while the host draws the final images. */
 export class NativeCanvasAttachment {
     element;
     options;
@@ -108,9 +108,8 @@ export class NativeCanvasAttachment {
         this.#overview =
             host && nativeCanvasOverview(host)
                 ? new NativeCanvasOverview(element, {
-                    frames: options.frames,
-                    address: options.address,
-                    capabilities: host.capabilities,
+                    ...options,
+                    host,
                     geometry: () => this.#surface,
                     select: (cell) => {
                         if (!this.#disposed && options.accepts())
@@ -124,7 +123,6 @@ export class NativeCanvasAttachment {
                             this.#present();
                     },
                     accepts: () => !this.#disposed && options.accepts(),
-                    ...(options.drag ? { drag: options.drag } : {}),
                     report: (error) => options.report(error, null),
                 })
                 : null;
@@ -188,6 +186,7 @@ export class NativeCanvasAttachment {
             acceptsPreparation: () => !this.#disposed && options.acceptsPreparation(),
             prepared: () => this.#readiness.complete(),
             host: options.nativeSurface,
+            manualSelection: () => this.#plan.view.follow === 'manual',
             surfacePending: () => this.options.surfacePending?.() ?? false,
             accepts: () => !this.#disposed && options.accepts(),
             visible: (value) => {
@@ -349,13 +348,16 @@ export class NativeCanvasAttachment {
             this.options.accepts() &&
             this.#catalog.result.context.sessionId === session &&
             this.#catalog.generation === generation &&
-            this.options.selection.allowsSourcePreview(this.options.address.viewId, this.#catalog, source) &&
-            this.#native.wants());
+            (this.#overview && this.#plan.view.mode === 'overview'
+                ? this.#overview.wants(source)
+                : this.options.selection.allowsSourcePreview(this.options.address.viewId, this.#catalog, source) && this.#native.wants()));
     }
     /** Preserve original token/Blob custody while native transfer remains independent of browser decoding. */
     receive(preview, blob) {
-        if (this.wants(preview.sessionId, preview.generation, preview.sourceId))
-            this.#native.receive(preview, blob);
+        if (!this.wants(preview.sessionId, preview.generation, preview.sourceId))
+            return;
+        const presenter = this.#plan.view.mode === 'overview' ? (this.#overview ?? this.#native) : this.#native;
+        presenter.receive(preview, blob);
     }
     /**
      * Whether the host presents this attachment. Until the host commits it, it shows no native
@@ -364,12 +366,13 @@ export class NativeCanvasAttachment {
     presented() {
         return this.#native.committed;
     }
-    /** Report zero browser image allocations for this attachment. */
+    /** Report the transient overview allocation separately from host pixels. */
     diagnostics() {
         return {
             displayed: 0,
             pendingDecodes: 0,
             unknownLoads: 0,
+            ...this.#overview?.diagnostics(),
             renderFrames: 0,
             ...this.#native.diagnostics(),
             constructorSurface: this.#constructorSurface,
@@ -449,7 +452,7 @@ export class NativeCanvasAttachment {
     }
     /**
      * Hand the current plan's A, optional B and divider, or its overview cells in their place, to
-     * the native presentation owner. Live previews do not stream while the overview is shown.
+     * the native presentation owner. The overview paints its transient tile over the native grid.
      */
     #present() {
         if (this.#overview && this.#plan.view.mode === 'overview') {

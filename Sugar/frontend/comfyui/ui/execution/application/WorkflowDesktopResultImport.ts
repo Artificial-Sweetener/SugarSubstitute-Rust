@@ -167,6 +167,7 @@ export async function restoreDesktopResults(
                 key,
                 title: value.scene.title,
                 order: value.scene.order,
+                pending: false,
                 outputs: Object.freeze([...value.outputs.values()]),
               }),
             ),

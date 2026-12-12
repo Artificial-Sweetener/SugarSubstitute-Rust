@@ -845,7 +845,6 @@
   "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasPendingReveal.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasPresentation.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasPreview.ts",
-  "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasPreviewOrder.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasReadiness.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasSnapshot.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasStatus.ts",

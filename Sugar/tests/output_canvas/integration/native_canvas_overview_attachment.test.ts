@@ -40,6 +40,7 @@ import {
   workflowSessionId,
   type OutputResultId,
 } from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
+import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
 import type { WorkflowOutputItem } from '../../../frontend/comfyui/ui/execution/domain/WorkflowOutput.js';
 import type { WorkflowResultSession } from '../../../frontend/comfyui/ui/execution/domain/WorkflowResultSession.js';
 import type {
@@ -126,7 +127,7 @@ function batchCatalog(
 /** Mount real view, selection, port and presentation owners over a held native host. */
 function fixture(
   capabilities: Partial<CanvasSurfaceCapabilities>,
-  actions: Partial<Pick<NativeCanvasAttachmentOptions, 'fileAction' | 'drag'>> = {},
+  actions: Partial<Pick<NativeCanvasAttachmentOptions, 'fileAction' | 'drag' | 'memory'>> = {},
   build: () => ReturnType<typeof batchCatalog> = batchCatalog,
 ) {
   jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
@@ -148,7 +149,7 @@ function fixture(
   });
   // jsdom cannot measure visibility; keep the observed allocation equal to the surface geometry.
   jest.spyOn(CanvasSurfaceGeometryObserver.prototype, 'read').mockReturnValue(surfaceGeometry);
-  const catalog = build();
+  let catalog = build();
   let sequence = 0;
   const views = new CanvasViewRegistry(() => String(++sequence));
   const view = views.create(catalog.sessionId).viewId;
@@ -194,7 +195,14 @@ function fixture(
     root,
     surface,
     frames,
-    catalog,
+    get catalog() {
+      return catalog;
+    },
+    replace(next: ReturnType<typeof batchCatalog>): void {
+      catalog = next;
+      selection.reconcile(view, catalog);
+      surface.refresh();
+    },
     address,
     errors,
     views,
@@ -503,8 +511,20 @@ function sceneCatalog() {
       id: 'scene-run',
       running: null,
       scenes: [
-        { key: 'morning', title: 'Morning', order: 0, outputs: [sceneOutput('morning', 1)] },
-        { key: 'night', title: 'Night', order: 1, outputs: [sceneOutput('night', 2)] },
+        {
+          key: 'morning',
+          title: 'Morning',
+          order: 0,
+          pending: false,
+          outputs: [sceneOutput('morning', 1)],
+        },
+        {
+          key: 'night',
+          title: 'Night',
+          order: 1,
+          pending: false,
+          outputs: [sceneOutput('night', 2)],
+        },
       ],
     },
   } as WorkflowResultSession;
@@ -525,6 +545,107 @@ test('All paints one natively drawn cell per scene, and a cell opens its scene',
   cells[1]!.click();
   expect(f.views.read(f.view)).toMatchObject({ scene: 'night', follow: 'manual' });
   expect(f.errors).toEqual([]);
+});
+
+test('the native grid leaves room for the classic Windows scrollbar', async () => {
+  const f = fixture({ overview: true }, {}, sceneCatalog);
+  f.views.update(f.view, (state) => ({ ...state, mode: 'overview', scene: null }));
+  const grid = f.root.querySelector<HTMLElement>('.sc-output-overview')!;
+  Object.defineProperty(grid, 'clientWidth', { value: 280 });
+  await f.dispatch({ type: 'select-scene', scene: null });
+  await f.drain();
+  const placement = f.overviews().at(-1)?.cells ?? [];
+  expect(placement).toHaveLength(2);
+  expect(Math.max(...placement.map(({ rect }) => rect.x + rect.width))).toBeLessThanOrEqual(280);
+});
+
+test('a native scene grid replaces only its qualified preview cell and keeps pending positions', async () => {
+  const final = sceneCatalog();
+  const scenes = final.result.scenes!;
+  const source = final.sources[0]!;
+  const preview = {
+    sessionId: final.result.context.sessionId,
+    generation: final.generation,
+    promptId: promptId('night'),
+    sourceId: source.id,
+    runOrder: 2,
+    sequence: 10,
+    token: 'preview:10',
+    dimensions: null,
+  };
+  const queued = { key: 'dusk', title: 'Dusk', order: 2, pending: true, outputs: [] };
+  const build = (withFinal: boolean) =>
+    canvasSceneCatalog(
+      {
+        ...final.result,
+        runStatus: withFinal ? 'queued' : 'running',
+        preview: withFinal ? null : preview,
+        scenes: {
+          ...scenes,
+          running: withFinal ? null : 'night',
+          scenes: [
+            scenes.scenes[0]!,
+            withFinal ? scenes.scenes[1]! : { ...scenes.scenes[1]!, outputs: [] },
+            queued,
+          ],
+        },
+      },
+      final.sources,
+      null,
+      null,
+    );
+  const create = jest.fn(() => 'blob:qualified-night');
+  const revoke = jest.fn();
+  const urls = Object.getOwnPropertyDescriptors(URL);
+  Object.defineProperties(URL, {
+    createObjectURL: { value: create, configurable: true },
+    revokeObjectURL: { value: revoke, configurable: true },
+  });
+  retirements.unshift(async () => {
+    for (const key of ['createObjectURL', 'revokeObjectURL'] as const) {
+      const descriptor = urls[key];
+      if (descriptor) Object.defineProperty(URL, key, descriptor);
+      else Reflect.deleteProperty(URL, key);
+    }
+    await Promise.resolve();
+  });
+  const memory = new MemoryBudgetRegistry();
+  const f = fixture({ overview: true }, { memory }, () => build(false));
+  await f.drain();
+  const cell = (label: string) => f.root.querySelector(`[aria-label="${label}"]`)!;
+  const morning = cell('Morning');
+  const dusk = cell('Dusk');
+  const initial = f.overviews().at(-1)!.cells[0]!;
+  expect(dusk.textContent).toBe('Waiting for this image.');
+  expect(f.surface.wants(preview.sessionId, preview.generation, source.id)).toBe(true);
+  const bytes = new Blob(['encoded'], { type: 'image/jpeg' });
+  f.surface.receive({ ...preview, token: 'preview:9' }, bytes);
+  expect(create).not.toHaveBeenCalled();
+  f.surface.receive(preview, bytes);
+  const image = cell('Night').querySelector('img')!;
+  expect(image.getAttribute('src')).toBe('blob:qualified-night');
+  Object.defineProperties(image, { naturalWidth: { value: 32 }, naturalHeight: { value: 32 } });
+  image.dispatchEvent(new Event('load'));
+  expect(cell('Night').textContent).toBe('');
+  expect(memory.usage().usedBytes).toBe(32 * 32 * 4);
+  expect(f.overviews().at(-1)!.cells).toEqual([initial]);
+
+  f.replace(build(true));
+  await f.drain();
+  expect(
+    f
+      .overviews()
+      .at(-1)!
+      .cells.map((entry) => entry.file.filename),
+  ).toEqual(['morning.png', 'night.png']);
+  expect(f.overviews().at(-1)!.cells[0]).toEqual(initial);
+  expect(cell('Morning')).toBe(morning);
+  expect(cell('Dusk')).toBe(dusk);
+  expect(cell('Night').querySelector('img')).toBeNull();
+  expect(memory.usage().usedBytes).toBe(0);
+  expect(revoke).toHaveBeenCalledWith('blob:qualified-night');
+  f.surface.receive(preview, bytes);
+  expect(create).toHaveBeenCalledTimes(1);
 });
 
 /** Project real PreviewImage-style results through the same scene catalog as saved images. */

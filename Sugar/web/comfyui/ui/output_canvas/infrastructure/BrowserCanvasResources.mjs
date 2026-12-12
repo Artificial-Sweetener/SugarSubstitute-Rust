@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate visible workflow descriptors into bounded browser image admissions. */
 import { canvasPreviewLane, } from '../application/CanvasDisplayPlan.js';
-import { CANVAS_IMAGE_BYTE_LIMIT } from '../application/CanvasImageBudget.mjs';
+import { CANVAS_IMAGE_BYTE_LIMIT } from '../application/CanvasImageBudget.js';
 import { CanvasImagePreparation } from '../application/CanvasImagePreparation.mjs';
 import { canvasSelectedItem } from '../application/CanvasContentSelection.js';
 /** Keep ephemeral byte delivery separate from catalog updates and final-file loading. */
@@ -162,17 +162,21 @@ export class BrowserCanvasResources {
             }
             : null);
         this.#previewStarted = Boolean(plan.preview && this.resources.hasPreviewInterest(canvasPreviewLane(plan.preview)));
+        const owned = previewCell && plan.preview ? this.previewFrame(plan.preview) : null;
+        if (plan.preview && owned)
+            this.receive(plan.preview, owned);
     }
     /** Refuse stale/foreign bytes before handing their ownership to a visible resource slot. */
     receive(preview, blob) {
         const plan = this.#plan;
         const current = plan?.preview;
-        const slot = plan?.primary;
+        const overview = plan?.view.mode === 'overview';
+        const target = overview ? this.#overviewPreviewSlot : plan?.primary && 'primary';
         if (this.#disposed ||
             !this.#active ||
             !plan ||
             !current ||
-            !slot ||
+            !target ||
             preview.token !== current.token ||
             canvasPreviewLane(preview) !== canvasPreviewLane(current))
             return;
@@ -182,7 +186,7 @@ export class BrowserCanvasResources {
             runOrder: preview.runOrder,
             selection: { sourceId: preview.sourceId, batchIndex: 0 },
             lane,
-            fallbackKey: slot.item?.id ?? null,
+            fallbackKey: overview ? null : (plan.primary?.item?.id ?? null),
             dimensions: this.resources.dimensions(lane) ??
                 preview.dimensions ??
                 this.allowances.dimensions(plan.view.viewId, plan.generation, lane),
@@ -191,9 +195,6 @@ export class BrowserCanvasResources {
             payload: { kind: 'preview', blob },
         };
         this.#previewStarted = true;
-        const target = plan.view.mode === 'overview' ? this.#overviewPreviewSlot : 'primary';
-        if (!target)
-            return;
         if (!this.resources.offer(target, input))
             this.#preparation.update([
                 ...this.#overviewImages.filter((image) => image.slot !== target),

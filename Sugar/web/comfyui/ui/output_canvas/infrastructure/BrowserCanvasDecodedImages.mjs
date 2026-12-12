@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep decoded output images alive across canvas attachments and workflow view changes. */
 import { BudgetedMemoryCache } from '../../core/memory/BudgetedMemoryCache.js';
-import { canvasImageBytes, } from '../domain/CanvasImageResource.mjs';
+import { canvasImageBytes, } from '../domain/CanvasImageResource.js';
 /**
  * Own decoded output images for the page lifetime.
  *

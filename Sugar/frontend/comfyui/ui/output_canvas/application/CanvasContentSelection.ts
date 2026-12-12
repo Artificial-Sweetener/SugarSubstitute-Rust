@@ -70,7 +70,10 @@ export function canvasBatchGridCatalog(
   // Comfy's source preview has no batch coordinate; its transient first tile is never a final.
   if (active.preview) slots.delete(0);
   const items = [...slots.values()].sort((a, b) => a.batchIndex - b.batchIndex);
-  const batchCount = Math.max(active.preview ? 1 : 0, ...items.map((item) => item.batchIndex + 1));
+  const batchCount = Math.max(
+    active.summary.batchCount,
+    ...items.map((item) => item.batchIndex + 1),
+  );
   const entry = Object.freeze({
     ...active,
     items: Object.freeze(items),

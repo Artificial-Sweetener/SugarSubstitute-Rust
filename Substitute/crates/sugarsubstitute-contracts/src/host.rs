@@ -95,6 +95,8 @@ impl HostCapability {
     /// The host takes up to 64 acrylic regions in one canvas geometry message, where a host
     /// without this takes two.
     pub const BACKDROP_REGIONS: Self = Self("canvas.backdrop-regions");
+    /// Accept the packed v4 overview on the existing surface reply channel.
+    pub const PACKED_OVERVIEW: Self = Self("canvas.packed-overview");
 
     /// Borrow the capability name.
     pub const fn name(self) -> &'static str {

@@ -28,6 +28,7 @@ export function createNativeCanvasBinding(host) {
         selection: null,
         selectionRevision: null,
         viewportKey: null,
+        viewportRecovery: null,
         wipe: null,
         active: null,
     };
@@ -67,7 +68,7 @@ export async function sendNativeCanvasOperation(binding, address, operation, ass
     }
 }
 /** Observe release through the same revision stream while retaining unexpected failure causes. */
-export async function releaseNativeCanvasBinding(binding, address) {
+async function releaseNativeCanvasBinding(binding, address) {
     try {
         const result = await binding.host.execute({
             type: 'surface.release',
@@ -81,5 +82,23 @@ export async function releaseNativeCanvasBinding(binding, address) {
         throw error instanceof Error
             ? error
             : new Error('Native canvas release failed.', { cause: error });
+    }
+}
+/** Keep release acknowledgement across binding replacements, including failed retirements. */
+export class NativeCanvasRetirement {
+    pending = null;
+    release(binding, address, resume, report) {
+        binding?.active?.cancellation.cancel();
+        if (!binding?.attempted)
+            return this.pending ?? Promise.resolve();
+        const release = releaseNativeCanvasBinding(binding, address);
+        const retirement = this.pending ? Promise.all([this.pending, release]).then(() => { }) : release;
+        this.pending = retirement;
+        void retirement.then(() => {
+            if (this.pending === retirement)
+                this.pending = null;
+            resume();
+        }, report);
+        return retirement;
     }
 }

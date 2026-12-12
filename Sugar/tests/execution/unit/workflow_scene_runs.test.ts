@@ -166,6 +166,45 @@ test('each scene of a scene run keeps its own outputs until a newer run replaces
   expect(store.read(session.sessionId)?.scenes).toBeNull();
 });
 
+test('26 reordered scenes retain distinct finals and expose only outstanding positions as pending', () => {
+  const store = new WorkflowResultStore();
+  const runs = new WorkflowRunRegistry();
+  store.synchronize([session]);
+  const run = {
+    id: '26-scenes',
+    scenes: Array.from({ length: 26 }, (_, order) => ({
+      key: `scene-${order}`,
+      title: `Scene ${order + 1}`,
+      order,
+    })),
+  };
+  const prompts = run.scenes.map((scene) => accept(runs, scene.key, { run, key: scene.key }));
+  for (const prompt of prompts) store.updateRun(prompt);
+  const sceneAt = (index: number) => store.read(session.sessionId)?.scenes?.scenes[index];
+  for (const [index, prompt] of prompts.entries()) {
+    if (index === 13 || index === 14) continue;
+    const started = runs.setStatus(prompt.promptId, 'running')!;
+    store.updateRun(started);
+    retain(store, started, `${index}.png`);
+    store.updateRun(runs.setStatus(prompt.promptId, 'complete')!);
+  }
+  const failed = prompts[14]!;
+  store.updateRun(runs.setStatus(failed.promptId, 'error')!);
+  expect(store.read(session.sessionId)?.runStatus).toBe('queued');
+  expect(sceneAt(13)).toMatchObject({ pending: true, outputs: [] });
+  expect(sceneAt(14)).toMatchObject({ pending: false, outputs: [] });
+  const late = prompts[13]!;
+  const started = runs.setStatus(late.promptId, 'running')!;
+  store.updateRun(started);
+  retain(store, started, '13.png');
+  store.updateRun(runs.setStatus(late.promptId, 'complete')!);
+  const final = store.read(session.sessionId)?.scenes?.scenes;
+  expect(final?.map((scene) => scene.outputs[0]?.items[0]?.file.filename)).toEqual(
+    run.scenes.map((scene) => (scene.order === 14 ? undefined : `${scene.order}.png`)),
+  );
+  expect(final?.some((scene) => scene.pending)).toBe(false);
+});
+
 test('a directly executed Cube workflow takes the scene text on its face and in its definition', () => {
   const night = planWorkflowScenes(fields(), ['4'], nodes(), 'r')?.[1];
   const workflow = {

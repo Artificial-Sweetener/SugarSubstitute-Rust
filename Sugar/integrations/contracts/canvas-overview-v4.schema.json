@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://artificialsweetener.ai/schemas/sugarcubes/canvas/v4",
+  "title": "SugarCubes packed canvas overview request, version 4",
+  "description": "A native host declaring canvas.packed-overview takes this overview request beside canvas version 3. Its reply and cancellation use the existing correlated version 3 surface envelopes.",
+  "type": "object",
+  "properties": {
+    "protocol": {
+      "$ref": "https://artificialsweetener.ai/schemas/sugarcubes/canvas/v3#/$defs/CanvasSurfaceOverviewRequest/properties/protocol"
+    },
+    "version": {
+      "const": 4
+    },
+    "session": {
+      "$ref": "https://artificialsweetener.ai/schemas/sugarcubes/canvas/v3#/$defs/CanvasSurfaceOverviewRequest/properties/session"
+    },
+    "requestId": {
+      "$ref": "https://artificialsweetener.ai/schemas/sugarcubes/canvas/v3#/$defs/CanvasSurfaceOverviewRequest/properties/requestId"
+    },
+    "type": {
+      "$ref": "https://artificialsweetener.ai/schemas/sugarcubes/canvas/v3#/$defs/CanvasSurfaceOverviewRequest/properties/type"
+    },
+    "address": {
+      "$ref": "https://artificialsweetener.ai/schemas/sugarcubes/canvas/v3#/$defs/CanvasSurfaceOverviewRequest/properties/address"
+    },
+    "revision": {
+      "$ref": "https://artificialsweetener.ai/schemas/sugarcubes/canvas/v3#/$defs/CanvasSurfaceOverviewRequest/properties/revision"
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "$ref": "https://artificialsweetener.ai/schemas/sugarcubes/canvas/v3#/$defs/CanvasSurfaceOverviewCell"
+      },
+      "minItems": 1,
+      "maxItems": 32
+    }
+  },
+  "required": [
+    "protocol",
+    "version",
+    "session",
+    "requestId",
+    "type",
+    "address",
+    "revision",
+    "cells"
+  ],
+  "additionalProperties": false
+}

@@ -17,6 +17,7 @@
 
 import type { ExecutionClock } from '../../execution/domain/WorkflowExecutionEvent.js';
 import type { ImageDimensions } from '../../execution/domain/WorkflowOutput.js';
+import { CANVAS_OVERVIEW_VISIBLE_LIMIT } from '../domain/CanvasCatalog.js';
 import type { CanvasInspectionSlot as CanvasSelection } from '../domain/CanvasInspection.js';
 import type {
   CanvasDecodedImage,
@@ -94,7 +95,7 @@ export class CanvasImageResources<Payload, Handle> {
         2 &&
       images.filter((image) => image.input.role === 'thumbnail').length +
         Number(additional === 'thumbnail') <=
-        8
+        CANVAS_OVERVIEW_VISIBLE_LIMIT
     );
   }
 

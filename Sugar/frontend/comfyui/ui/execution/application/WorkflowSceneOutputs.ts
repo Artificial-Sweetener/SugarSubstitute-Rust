@@ -19,6 +19,7 @@ import type { WorkflowRun } from '../domain/WorkflowRun.js';
 import type { WorkflowOutputSet } from '../domain/WorkflowOutput.js';
 import type { WorkflowSceneRun } from '../domain/WorkflowScene.js';
 import type { WorkflowSceneResults } from '../domain/WorkflowResultSession.js';
+import type { WorkflowRunTimeline } from './WorkflowRunTimeline.js';
 
 interface SceneOutputs {
   readonly run: WorkflowSceneRun;
@@ -78,12 +79,17 @@ export class WorkflowSceneOutputs {
   }
 
   /** Publish authored scene order while preserving reference identity for unchanged subscriptions. */
-  snapshot(previous: WorkflowSceneResults | null): WorkflowSceneResults | null {
+  snapshot(
+    previous: WorkflowSceneResults | null,
+    timeline: WorkflowRunTimeline,
+  ): WorkflowSceneResults | null {
     const scenes = this.#scenes;
     if (!scenes) return null;
+    const pending = timeline.pendingScenes(scenes.run.id);
     const next = scenes.run.scenes.map((scene) =>
       Object.freeze({
         ...scene,
+        pending: pending.has(scene.key),
         outputs: Object.freeze(
           [...(scenes.outputs.get(scene.key)?.values() ?? [])].sort(
             (a, b) => a.source.order - b.source.order,
@@ -100,6 +106,7 @@ export class WorkflowSceneOutputs {
         return (
           !!current &&
           scene.key === current.key &&
+          scene.pending === current.pending &&
           scene.outputs.length === current.outputs.length &&
           scene.outputs.every((output, at) => output === current.outputs[at])
         );

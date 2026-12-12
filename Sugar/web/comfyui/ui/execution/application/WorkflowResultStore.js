@@ -93,8 +93,9 @@ export class WorkflowResultStore {
         session.liveRun = true;
         const runStatus = session.timeline.status;
         if (step === 'status') {
-            if (previous.runStatus !== runStatus)
-                this.#publish(session, { ...previous, runStatus });
+            const scenes = session.scenes.snapshot(previous.scenes, session.timeline);
+            if (previous.runStatus !== runStatus || previous.scenes !== scenes)
+                this.#publish(session, { ...previous, runStatus, scenes });
             return;
         }
         // Only a run that completes withdraws its own preview: its finals replace it. A run stopped
@@ -104,7 +105,7 @@ export class WorkflowResultStore {
             ? null
             : previous.preview;
         session.scenes.follow(run, previous.runOrder);
-        const scenes = session.scenes.snapshot(previous.scenes);
+        const scenes = session.scenes.snapshot(previous.scenes, session.timeline);
         if (previous.runOrder === run.order &&
             previous.runStatus === runStatus &&
             previous.preview === preview &&
@@ -221,7 +222,7 @@ export class WorkflowResultStore {
         this.#publish(session, {
             ...session.snapshot,
             outputs: Object.freeze(retained.map((output) => output.output)),
-            scenes: session.scenes.snapshot(null),
+            scenes: session.scenes.snapshot(null, session.timeline),
             runOrder: imported.runOrder,
             presentedRunOrder: imported.presentedRunOrder,
             runStatus: 'idle',
@@ -317,7 +318,7 @@ export class WorkflowResultStore {
         this.#publish(session, {
             ...session.snapshot,
             outputs,
-            scenes: session.scenes.snapshot(session.snapshot.scenes),
+            scenes: session.scenes.snapshot(session.snapshot.scenes, session.timeline),
             presentedRunOrder,
             // A preview ends with its own source's final, or once a newer run shows content.
             preview: preview &&

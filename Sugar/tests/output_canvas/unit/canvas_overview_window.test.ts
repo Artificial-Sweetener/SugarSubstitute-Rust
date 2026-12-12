@@ -15,7 +15,13 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove large catalogs and exact batch holes produce bounded, correctly ordered gallery windows. */
 
+import { WorkflowResultStore } from '../../../frontend/comfyui/ui/execution/application/WorkflowResultStore.js';
+import { decodeComfyMedia } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyMediaDecoder.js';
+import { promptId } from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
+import { canvasOutputCatalog } from '../../../frontend/comfyui/ui/output_canvas/application/CanvasOutputCatalog.js';
+import { canvasBatchGridCatalog } from '../../../frontend/comfyui/ui/output_canvas/application/CanvasContentSelection.js';
 import {
+  canvasOverviewCellStatus,
   canvasOverviewPlacements,
   canvasOverviewWindow,
 } from '../../../frontend/comfyui/ui/output_canvas/application/CanvasOverviewWindow.js';
@@ -37,7 +43,7 @@ test('keeps all intersecting cells bounded across narrow, tall, and fractionally
         const window = canvasOverviewWindow(huge, width, height, scroll);
         expect(window.count).toBe(300000);
         expect(window.cells.length).toBeGreaterThan(0);
-        expect(window.cells.length).toBeLessThanOrEqual(8);
+        expect(window.cells.length).toBeLessThanOrEqual(32);
         expect(window.offset).toBeLessThanOrEqual(scroll);
         expect(new Set(window.cells.map((cell) => cell.key)).size).toBe(window.cells.length);
       }
@@ -52,7 +58,7 @@ test('keeps all intersecting cells bounded across narrow, tall, and fractionally
 test('preserves unavailable exact batch positions and source reading order without substituting a final', () => {
   const catalog = canvasCatalogFixture();
   const first = canvasOverviewWindow(catalog, 600, 600, 0);
-  expect(first.cells.map((cell) => cell.selection.batchIndex)).toEqual([0, 1, 2, 0, 1, 2]);
+  expect(first.cells.map((cell) => cell.selection.batchIndex)).toEqual([0, 1, 2, 0, 1, 2, 0, 1, 2]);
   expect(first.cells[0]?.item?.batchIndex).toBe(0);
   expect(first.cells[1]?.item).toBeNull();
   expect(first.cells[3]?.selection.sourceId).toBe(catalog.entries[1]?.source.id);
@@ -60,6 +66,50 @@ test('preserves unavailable exact batch positions and source reading order witho
   expect(last.cells.at(-1)?.selection.sourceId).toBe(catalog.entries[2]?.source.id);
   expect(last.cells.at(-1)?.selection.batchIndex).toBe(2);
 });
+
+test.each([13, 25])(
+  'keeps position %i when a 26-image event contains one invalid reference',
+  (missing) => {
+    const fixture = canvasCatalogFixture();
+    const context = fixture.result.context;
+    const source = fixture.sources[0]!;
+    const results = new WorkflowResultStore();
+    results.synchronize([context]);
+    const run = {
+      session: context,
+      promptId: promptId('partial'),
+      order: 1,
+      status: 'running' as const,
+      sources: fixture.sources,
+    };
+    results.updateRun(run);
+    const event = {
+      images: Array.from({ length: 26 }, (_, index) =>
+        index === missing
+          ? { filename: '', type: 'output' }
+          : { filename: `position-${index}.png`, type: 'output' },
+      ),
+    };
+    const media = decodeComfyMedia(event)!;
+    expect(results.retain({ run, source, ...media, merge: false, delivery: 'partial' })).toBe(true);
+    const result = results.read(context.sessionId)!;
+    const catalog = canvasBatchGridCatalog(
+      canvasOutputCatalog(result, fixture.sources),
+      { sourceId: source.id, batchIndex: 0 },
+      true,
+    );
+    const overview = canvasOverviewWindow(catalog, 600, 600, 0);
+    expect(overview.count).toBe(26);
+    expect(result.runStatus).toBe('running');
+    expect(result.outputs[0]?.items).toHaveLength(25);
+    const cell = overview.cells.find((entry) => entry.selection.batchIndex === missing)!;
+    expect(cell.item).toBeNull();
+    expect(canvasOverviewCellStatus(cell)).toBe('This image is missing.');
+    expect(
+      result.outputs[0]?.items.find((item) => item.batchIndex === missing - 1)?.file.filename,
+    ).toBe(`position-${missing - 1}.png`);
+  },
+);
 
 test('refuses invalid viewport geometry and returns no cells for an empty/hidden catalog', () => {
   const catalog = canvasCatalogFixture();
@@ -78,8 +128,8 @@ test('packs a two-image landscape batch vertically in a tall canvas without card
   };
   const window = canvasOverviewWindow(batch, 900, 1400, 0, { width: 3840, height: 2160 });
   expect(window.columns).toBe(1);
-  expect(window.width).toBeCloseTo(900);
-  expect(window.cellHeight).toBeCloseTo(506.25);
+  expect(window.width).toBe(900);
+  expect(window.cellHeight).toBe(506);
   expect(window.offset).toBeGreaterThan(190);
   expect(window.gap).toBeLessThan(3);
   expect(window.totalHeight).toBe(1400);
@@ -125,7 +175,7 @@ test('retains the previous packed topology near a tie and releases it after a us
   const reference = { width: 1920, height: 1080 };
   expect(canvasBatchLayout(2, { width: 1610, height: 900 }, reference, 1).columns).toBe(1);
   expect(canvasBatchLayout(2, { width: 1700, height: 900 }, reference, 1).columns).toBe(2);
-  expect(() => canvasBatchLayout(9, { width: 1700, height: 900 }, reference, null)).toThrow(
+  expect(() => canvasBatchLayout(33, { width: 1700, height: 900 }, reference, null)).toThrow(
     RangeError,
   );
   expect(() => canvasBatchLayout(2, { width: 0, height: 900 }, reference, null)).toThrow(
@@ -149,7 +199,7 @@ test('places packed cells on the grid and centers a partial final row', () => {
   expect(placements[1]?.x).toBeCloseTo(window.left + column + window.gap);
   expect(placements[1]?.y).toBeCloseTo(window.offset);
   // The lone final cell is centered by half a column and gap, as the grid translates it.
-  const shift = (window.width + window.gap) / 2 / 2;
+  const shift = Math.round((window.width + window.gap) / 2 / 2);
   expect(placements[2]?.shift).toBeCloseTo(shift);
   expect(placements[2]?.x).toBeCloseTo(window.left + shift);
   expect(placements[2]?.y).toBeCloseTo(window.offset + window.cellHeight + window.gap);
@@ -177,3 +227,54 @@ test('places virtualized rows relative to the visible scroll position', () => {
   expect(placements[window.columns]?.y).toBeCloseTo(placements[0]!.y + window.rowHeight);
   expect(placements.every((placement) => placement.shift === 0)).toBe(true);
 });
+
+test.each([1, 1.25, 1.5, 2])(
+  'fits all 26 cells inside the viewport with fixed gutters at density %s',
+  (density) => {
+    const fixture = canvasCatalogFixture();
+    const first = fixture.entries[0]!;
+    const catalog = {
+      ...fixture,
+      entries: [{ ...first, summary: { ...first.summary, batchCount: 26 } }],
+    };
+    for (const viewport of [
+      { width: 1630, height: 1100 },
+      { width: 617, height: 998 },
+    ]) {
+      for (const reference of [
+        { width: 360, height: 480 },
+        { width: 720, height: 960 },
+        { width: 1600, height: 900 },
+      ]) {
+        const window = canvasOverviewWindow(
+          catalog,
+          viewport.width,
+          viewport.height,
+          0,
+          reference,
+          null,
+          density,
+        );
+        const placements = canvasOverviewPlacements(window);
+        expect(placements).toHaveLength(26);
+        expect(window.totalHeight).toBe(viewport.height);
+        const physicalGap = Math.round(2 * density);
+        expect(window.gap * density).toBeCloseTo(physicalGap);
+        expect((placements[1]!.x - placements[0]!.x - placements[0]!.width) * density).toBeCloseTo(
+          physicalGap,
+        );
+        expect(
+          (placements[window.columns]!.y - placements[0]!.y - placements[0]!.height) * density,
+        ).toBeCloseTo(physicalGap);
+        const last = placements.at(-1)!;
+        const lastStart = placements[Math.floor(25 / window.columns) * window.columns]!;
+        expect(
+          Math.abs((last.x + last.width + lastStart.x) / 2 - viewport.width / 2),
+        ).toBeLessThanOrEqual(1 / density);
+        expect(Math.max(...placements.map((cell) => cell.y + cell.height))).toBeLessThanOrEqual(
+          viewport.height + 1e-9,
+        );
+      }
+    }
+  },
+);

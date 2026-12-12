@@ -24,6 +24,7 @@ import {
   type CanvasInsertResult,
   type CanvasDescriptor,
   type CanvasSourceHost,
+  type PackedCanvasOverviewRequest,
 } from './CanvasRuntime.js';
 import type { BrowserPanelTransport } from './BrowserPanelTransport.js';
 import type { CanvasGeometryHost } from '../../../../../integrations/contracts/CanvasGeometry.js';
@@ -85,12 +86,15 @@ export class EmbeddedCanvasConnection implements CanvasLayerHost, NativeSurfaceD
     transport: BrowserPanelTransport,
     window: Window,
     report: (error: unknown) => void,
-    served: { readonly masks: boolean },
+    served: { readonly masks: boolean; readonly packedOverview?: boolean },
   ): void {
     if (this.#disposed) throw new Error('The native canvas connection is closed.');
     if (this.#client) return;
     const client = new CanvasClient(transport.session, {
       send: (message) => transport.send(message),
+      ...(served.packedOverview
+        ? { sendPackedOverview: (message: PackedCanvasOverviewRequest) => transport.send(message) }
+        : {}),
       later: (ms, callback) => {
         const timer = window.setTimeout(callback, ms);
         return () => window.clearTimeout(timer);

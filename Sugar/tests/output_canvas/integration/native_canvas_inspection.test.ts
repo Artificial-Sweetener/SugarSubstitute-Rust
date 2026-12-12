@@ -113,8 +113,20 @@ function workspace() {
               id: 'scene-run',
               running: null,
               scenes: [
-                { key: 'A', title: 'First', order: 0, outputs: catalog.result.outputs },
-                { key: 'B', title: 'Second', order: 1, outputs: second.result.outputs },
+                {
+                  key: 'A',
+                  title: 'First',
+                  order: 0,
+                  pending: false,
+                  outputs: catalog.result.outputs,
+                },
+                {
+                  key: 'B',
+                  title: 'Second',
+                  order: 1,
+                  pending: false,
+                  outputs: second.result.outputs,
+                },
               ],
             },
           },

@@ -198,19 +198,22 @@ export class BrowserCanvasResources {
     this.#previewStarted = Boolean(
       plan.preview && this.resources.hasPreviewInterest(canvasPreviewLane(plan.preview)),
     );
+    const owned = previewCell && plan.preview ? this.previewFrame(plan.preview) : null;
+    if (plan.preview && owned) this.receive(plan.preview, owned);
   }
 
   /** Refuse stale/foreign bytes before handing their ownership to a visible resource slot. */
   receive(preview: WorkflowPreview, blob: Blob): void {
     const plan = this.#plan;
     const current = plan?.preview;
-    const slot = plan?.primary;
+    const overview = plan?.view.mode === 'overview';
+    const target = overview ? this.#overviewPreviewSlot : plan?.primary && 'primary';
     if (
       this.#disposed ||
       !this.#active ||
       !plan ||
       !current ||
-      !slot ||
+      !target ||
       preview.token !== current.token ||
       canvasPreviewLane(preview) !== canvasPreviewLane(current)
     )
@@ -221,7 +224,7 @@ export class BrowserCanvasResources {
       runOrder: preview.runOrder,
       selection: { sourceId: preview.sourceId, batchIndex: 0 },
       lane,
-      fallbackKey: slot.item?.id ?? null,
+      fallbackKey: overview ? null : (plan.primary?.item?.id ?? null),
       dimensions:
         this.resources.dimensions(lane) ??
         preview.dimensions ??
@@ -231,8 +234,6 @@ export class BrowserCanvasResources {
       payload: { kind: 'preview', blob },
     };
     this.#previewStarted = true;
-    const target = plan.view.mode === 'overview' ? this.#overviewPreviewSlot : 'primary';
-    if (!target) return;
     if (!this.resources.offer(target, input))
       this.#preparation.update([
         ...this.#overviewImages.filter((image) => image.slot !== target),

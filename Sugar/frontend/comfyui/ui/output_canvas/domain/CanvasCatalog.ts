@@ -24,6 +24,9 @@ import type { WorkflowResultSession } from '../../execution/domain/WorkflowResul
 import type { CanvasSceneSummary, CanvasSourceSummary } from './CanvasViewPort.js';
 import type { CanvasSessionId } from './CanvasIdentity.js';
 
+/** The largest overview drawn as one complete viewport-sized grid. */
+export const CANVAS_OVERVIEW_VISIBLE_LIMIT = 32;
+
 export interface CanvasCatalogEntry {
   readonly source: WorkflowOutputSource;
   readonly summary: CanvasSourceSummary;
@@ -31,6 +34,7 @@ export interface CanvasCatalogEntry {
   readonly preview: WorkflowPreview | null;
   /** The scene this entry represents in the every-scene overview. */
   readonly scene?: string;
+  readonly scenePending?: boolean;
 }
 
 export interface CanvasCatalogSnapshot {

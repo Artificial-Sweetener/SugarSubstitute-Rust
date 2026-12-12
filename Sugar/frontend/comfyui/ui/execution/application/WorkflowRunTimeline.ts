@@ -27,6 +27,11 @@ import type { WorkflowRunStatus } from '../domain/WorkflowOutput.js';
 
 type Settled = Extract<WorkflowRunStatus, 'complete' | 'cancelled' | 'error'>;
 
+interface SceneJob {
+  readonly run: string;
+  readonly key: string;
+}
+
 /** What a run's status did to the timeline: nothing, the reported status only, or the frontier. */
 export type WorkflowTimelineStep = 'ignored' | 'status' | 'frontier';
 
@@ -37,8 +42,8 @@ function settles(status: WorkflowRunStatus): status is Settled {
 
 /** Track the frontier run, the job executing now and the jobs still waiting for one workflow. */
 export class WorkflowRunTimeline {
-  readonly #waiting = new Set<PromptId>();
-  #executing: PromptId | null = null;
+  readonly #waiting = new Map<PromptId, SceneJob | null>();
+  #executing: { readonly prompt: PromptId; readonly scene: SceneJob | null } | null = null;
   #frontier = 0;
   /** How the frontier run ended, or null while it has not. */
   #settled: Settled | null = null;
@@ -55,6 +60,15 @@ export class WorkflowRunTimeline {
     return this.#settled ?? 'idle';
   }
 
+  /** Project pending positions for one shown scene group from the same jobs as the timeline. */
+  pendingScenes(run: string): ReadonlySet<string> {
+    const pending = new Set<string>();
+    for (const scene of this.#waiting.values()) if (scene?.run === run) pending.add(scene.key);
+    const executing = this.#executing?.scene;
+    if (executing?.run === run) pending.add(executing.key);
+    return pending;
+  }
+
   /**
    * Place a run's reported status on the timeline.
    *
@@ -64,20 +78,21 @@ export class WorkflowRunTimeline {
    */
   follow(run: WorkflowRun): WorkflowTimelineStep {
     const id = run.promptId;
+    const scene = run.scene ? { run: run.scene.run.id, key: run.scene.key } : null;
     if (run.status === 'queued') {
-      if (this.#waiting.has(id) || this.#executing === id) return 'ignored';
-      this.#waiting.add(id);
+      if (this.#waiting.has(id) || this.#executing?.prompt === id) return 'ignored';
+      this.#waiting.set(id, scene);
       return 'status';
     }
     const waited = this.#waiting.delete(id);
     if (waited && settles(run.status)) return 'status';
     if (run.order < this.#frontier || (run.order === this.#frontier && this.#settled)) {
-      if (this.#executing !== id) return waited ? 'status' : 'ignored';
+      if (this.#executing?.prompt !== id) return waited ? 'status' : 'ignored';
       this.#executing = null;
       return 'status';
     }
-    this.#executing =
-      run.status === 'running' ? id : this.#executing === id ? null : this.#executing;
+    if (run.status === 'running') this.#executing = { prompt: id, scene };
+    else if (this.#executing?.prompt === id) this.#executing = null;
     this.#frontier = run.order;
     this.#settled = settles(run.status) ? run.status : null;
     return 'frontier';
@@ -96,7 +111,7 @@ export class WorkflowRunTimeline {
 
   /** Record an admitted preview as proof that its run is the one executing. */
   previewed(id: PromptId, order: number): void {
-    this.#executing = id;
+    if (this.#executing?.prompt !== id) this.#executing = { prompt: id, scene: null };
     if (order > this.#frontier) {
       this.#frontier = order;
       this.#settled = null;

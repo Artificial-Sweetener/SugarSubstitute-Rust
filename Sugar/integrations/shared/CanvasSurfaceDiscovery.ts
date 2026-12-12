@@ -195,6 +195,7 @@ export async function dispatchCanvasSurfaceDiscovery(
  * expresses no surface leaves the surface absent.
  */
 export async function discoverCanvasSurface(port: {
+  readonly packedOverview?: boolean;
   read(): Promise<CanvasMessage>;
   current(): boolean;
   owns(host: CanvasSurfaceHost): boolean;
@@ -240,6 +241,7 @@ export async function discoverCanvasSurface(port: {
     );
     const host: CanvasSurfaceHost = Object.freeze<CanvasSurfaceHost>({
       capabilities,
+      ...(port.packedOverview ? { packedOverview: true } : {}),
       ...(port.presentation && capabilities.previewFormats.length
         ? { presentation: port.presentation }
         : {}),

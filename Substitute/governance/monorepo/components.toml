@@ -25,6 +25,7 @@ files = [
   "Sugar/integrations/contracts/canvas_surface_preview_vectors.json",
   "Sugar/integrations/contracts/canvas_surface_viewport_vectors.json",
   "Sugar/integrations/contracts/canvas_workflow_vectors.json",
+  "Sugar/integrations/contracts/canvas-overview-v4.schema.json",
   "Sugar/integrations/contracts/canvas-renderer.schema.json",
   "Sugar/integrations/contracts/canvas.schema.json",
   "Sugar/integrations/contracts/CanvasNativeProtocol.generated.rs",

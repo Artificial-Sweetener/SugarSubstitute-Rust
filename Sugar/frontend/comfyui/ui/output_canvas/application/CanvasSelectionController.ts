@@ -209,7 +209,8 @@ export class CanvasSelectionController {
       }));
     }
     const batch = canvasBatchGridCatalog(automatic, candidate.selection, true);
-    const mode = (batch.entries[0]?.summary.batchCount ?? 0) > 1 ? 'overview' : 'image';
+    const multiplePositions = batch.entries[0]?.items.some((item) => item.batchIndex > 0);
+    const mode = multiplePositions ? 'overview' : 'image';
     if (
       state.selection?.sourceId === candidate.selection.sourceId &&
       state.selection.batchIndex === candidate.selection.batchIndex &&
@@ -441,6 +442,11 @@ export class CanvasSelectionController {
     source: OutputSourceId,
   ): boolean {
     const state = this.views.read(viewId);
+    const allScenes = state.mode === 'overview' && catalog.sceneOverview;
+    const hasInterest = allScenes
+      ? catalog.entries.some((entry) => entry.preview?.sourceId === source)
+      : state.selection?.sourceId === source &&
+        catalog.entries.some((entry) => entry.source.id === source);
     return (
       state.sessionId === catalog.sessionId &&
       this.#cursors.get(viewId)?.generation === catalog.generation &&
@@ -450,8 +456,7 @@ export class CanvasSelectionController {
       state.comparison === null &&
       state.sourcePreview &&
       (state.mode === 'overview' || state.selection?.batchIndex === 0) &&
-      state.selection?.sourceId === source &&
-      catalog.entries.some((entry) => entry.source.id === source)
+      hasInterest
     );
   }
 

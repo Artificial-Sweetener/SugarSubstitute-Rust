@@ -15,7 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present packed batch images without owning image loading or result history. */
 
-import type { CanvasOverviewCell } from '../../application/CanvasOverviewWindow.js';
+import {
+  canvasOverviewCellStatus,
+  type CanvasOverviewCell,
+} from '../../application/CanvasOverviewWindow.js';
 import type { CanvasFrameClock } from '../../application/CanvasCameraTransition.js';
 import type { CanvasCatalogSnapshot } from '../../domain/CanvasCatalog.js';
 import type {
@@ -43,7 +46,6 @@ export class BrowserCanvasOverview {
       visible,
       select,
       painter: {
-        reference: () => this.#images.find((image) => image.frame)?.frame?.dimensions ?? null,
         paint: (cells) => this.#present(cells),
         clear: () => {
           this.#images = [];
@@ -132,13 +134,7 @@ export class BrowserCanvasOverview {
         ? ''
         : snapshot?.status.state === 'error' || snapshot?.status.state === 'budget'
           ? snapshot.status.message
-          : elements.cell.preview
-            ? ''
-            : !elements.cell.item
-              ? 'This batch image is unavailable.'
-              : elements.cell.item.mediaKind !== 'image'
-                ? 'Select to open this media.'
-                : '';
+          : canvasOverviewCellStatus(elements.cell);
     }
   }
 }

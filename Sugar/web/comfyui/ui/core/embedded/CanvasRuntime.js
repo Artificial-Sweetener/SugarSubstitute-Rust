@@ -677,7 +677,6 @@ function canvasPngDimensions(bytes) {
 
 // integrations/shared/CanvasSurfacePreview.ts
 var CANVAS_PREVIEW_CHUNK_BYTES = 8192;
-var CANVAS_PREVIEW_LEASE_MILLISECONDS = 3e4;
 var CANVAS_PREVIEW_MESSAGE_BYTES = 16384;
 function isCanvasPreviewCommand(command) {
   return command.type.startsWith("surface.preview.");
@@ -716,7 +715,18 @@ function validCanvasSurfacePresentation(change) {
 }
 
 // integrations/shared/CanvasSurfaceOverview.ts
-var CANVAS_SURFACE_OVERVIEW_CELLS = 8;
+var LEGACY_CANVAS_OVERVIEW_CELLS = 8;
+var CANVAS_SURFACE_OVERVIEW_CELLS = 32;
+function isPackedCanvasOverviewRequest(value) {
+  if (typeof value !== "object" || value === null || !("version" in value) || value.version !== 4 || !("cells" in value) || !Array.isArray(value.cells))
+    return false;
+  const cells = value.cells;
+  return cells.length <= CANVAS_SURFACE_OVERVIEW_CELLS && isCanvasSurfaceOverviewRequest({
+    ...value,
+    version: 3,
+    cells: cells.slice(0, LEGACY_CANVAS_OVERVIEW_CELLS)
+  }) && cells.slice(LEGACY_CANVAS_OVERVIEW_CELLS).every(isCanvasSurfaceOverviewCell);
+}
 function supportsCanvasSurfaceOverview(capabilities, command) {
   return command.type !== "surface.overview" || capabilities.overview;
 }
@@ -727,7 +737,7 @@ function validCanvasSurfaceOverview(command) {
 function canvasSurfaceOverviewMessageFits(message) {
   return canvasMessageFits(message, CANVAS_SURFACE_MESSAGE_BYTES);
 }
-function fittingCanvasSurfaceOverviewCells(address, cells) {
+function fittingCanvasSurfaceOverviewCells(address, cells, limit = LEGACY_CANVAS_OVERVIEW_CELLS) {
   const envelope = {
     protocol: "sugarcubes.canvas",
     version: 3,
@@ -737,7 +747,7 @@ function fittingCanvasSurfaceOverviewCells(address, cells) {
     address,
     revision: Number.MAX_SAFE_INTEGER
   };
-  let count = Math.min(cells.length, CANVAS_SURFACE_OVERVIEW_CELLS);
+  let count = Math.min(cells.length, limit);
   while (count > 0 && !canvasSurfaceOverviewMessageFits({ ...envelope, cells: cells.slice(0, count) }))
     count--;
   return cells.slice(0, count);
@@ -899,6 +909,7 @@ async function discoverCanvasSurface(port) {
     );
     const host = Object.freeze({
       capabilities,
+      ...port.packedOverview ? { packedOverview: true } : {},
       ...port.presentation && capabilities.previewFormats.length ? { presentation: port.presentation } : {},
       ...port.camera && negotiatesCanvasSurfaceInspection(capabilities) ? { camera: port.camera } : {},
       execute: (command, cancellation) => command.type === "surface.release" || command.type === "surface.preview.withdraw" || port.current() && port.owns(host) ? supportsCanvasSurfaceViewport(host.capabilities, command) && supportsCanvasSurfaceComparison(host.capabilities, command) && supportsCanvasSurfaceOverview(host.capabilities, command) && supportsCanvasSurfaceOcclusion(host.capabilities, command) && supportsCanvasSurfaceBackdrop(host.capabilities, command) && supportsCanvasSurfacePreview(host.capabilities, command) && (!isCanvasPreviewCommand(command) || command.type === "surface.preview.withdraw" || port.observesPresentation?.()) ? port.execute(command, cancellation) : Promise.resolve({
@@ -978,6 +989,7 @@ var CanvasSurfaceConnection = class {
     });
     const candidate = { canvas: identity, presentation, surface: null, valid: true };
     const surface = await discoverCanvasSurface({
+      packedOverview: this.port.packedOverview ?? false,
       read: () => this.port.read(),
       current: owns,
       owns: (host) => this.#active === candidate && candidate.surface === host,
@@ -1185,6 +1197,7 @@ var CanvasClient = class {
     this.session = session;
     this.port = port;
     this.#surfaces = new CanvasSurfaceConnection({
+      packedOverview: !!port.sendPackedOverview,
       read: () => this.#request(
         { type: "surface.capabilities.request", schema: NEWEST_CANVAS_SURFACE_SCHEMA },
         "surface.capabilities.reply"
@@ -1500,6 +1513,14 @@ var CanvasClient = class {
           session: this.session,
           requestId
         };
+        if (request.type === "surface.overview" && request.cells.length > LEGACY_CANVAS_OVERVIEW_CELLS && this.port.sendPackedOverview) {
+          const message2 = { ...envelope, ...request, version: 4 };
+          if (!isPackedCanvasOverviewRequest(message2) || !canvasSurfaceOverviewMessageFits(message2))
+            throw new Error("Packed canvas overview exceeds the native transport bounds.");
+          transportOwned = true;
+          this.port.sendPackedOverview(message2);
+          return;
+        }
         const message = { ...envelope, ...request };
         if ((request.type.startsWith("surface.") || request.type === "edit.request" || request.type === "workflow.request") && !isCanvasMessage(message))
           throw new Error(`Canvas ${request.type.split(".")[0] ?? ""} request is invalid.`);
@@ -1996,12 +2017,13 @@ function canvasSizingProposal(request, scale = request.scale) {
 }
 export {
   CANVAS_PREVIEW_CHUNK_BYTES,
-  CANVAS_PREVIEW_LEASE_MILLISECONDS,
   CANVAS_SURFACE_OCCLUSIONS,
   CANVAS_SURFACE_OCCLUSION_EXTENT,
+  CANVAS_SURFACE_OVERVIEW_CELLS,
   CanvasCancellation,
   CanvasClient,
   CanvasMaskClient,
+  LEGACY_CANVAS_OVERVIEW_CELLS,
   MAX_CANVAS_IMAGE_BYTES,
   MAX_CANVAS_IMAGE_PIXELS,
   MAX_CANVAS_RASTER_BYTES,

@@ -73,6 +73,7 @@ import {
   nativeCanvasShowsThrough,
   type NativeCanvasPresentationStatus,
 } from './NativeCanvasStatus.js';
+import type { MemoryBudgetRegistry } from '../../core/memory/MemoryBudgetRegistry.js';
 import type { CanvasEditHost } from '../../../../../integrations/contracts/CanvasEditing.js';
 import {
   mountCanvasEditOverlay,
@@ -81,6 +82,7 @@ import {
 
 /** Supply the negotiated host through the existing canvas capability registry. */
 export interface NativeCanvasAttachmentOptions extends CanvasAttachmentOptions {
+  readonly memory?: MemoryBudgetRegistry;
   nativeSurface(): CanvasSurfaceHost | null;
   /** Report that the host's first native discovery is still pending; absent means concluded. */
   surfacePending?(): boolean;
@@ -92,7 +94,7 @@ export interface NativeCanvasAttachmentOptions extends CanvasAttachmentOptions {
   declaresBackdropRegions?(): boolean;
 }
 
-/** Retain controls and selection while leaving every output pixel to the native host. */
+/** Retain controls and selection while the host draws the final images. */
 export class NativeCanvasAttachment {
   readonly ready: Promise<void>;
   readonly #readiness: NativeCanvasReadiness;
@@ -163,9 +165,8 @@ export class NativeCanvasAttachment {
     this.#overview =
       host && nativeCanvasOverview(host)
         ? new NativeCanvasOverview(element, {
-            frames: options.frames,
-            address: options.address,
-            capabilities: host.capabilities,
+            ...options,
+            host,
             geometry: () => this.#surface,
             select: (cell) => {
               if (!this.#disposed && options.accepts())
@@ -182,7 +183,6 @@ export class NativeCanvasAttachment {
               if (this.#ready) this.#present();
             },
             accepts: () => !this.#disposed && options.accepts(),
-            ...(options.drag ? { drag: options.drag } : {}),
             report: (error) => options.report(error, null),
           })
         : null;
@@ -249,6 +249,7 @@ export class NativeCanvasAttachment {
       acceptsPreparation: () => !this.#disposed && options.acceptsPreparation(),
       prepared: () => this.#readiness.complete(),
       host: options.nativeSurface,
+      manualSelection: () => this.#plan.view.follow === 'manual',
       surfacePending: () => this.options.surfacePending?.() ?? false,
       accepts: () => !this.#disposed && options.accepts(),
       visible: (value) => {
@@ -429,19 +430,22 @@ export class NativeCanvasAttachment {
       this.options.accepts() &&
       this.#catalog.result.context.sessionId === session &&
       this.#catalog.generation === generation &&
-      this.options.selection.allowsSourcePreview(
-        this.options.address.viewId,
-        this.#catalog,
-        source,
-      ) &&
-      this.#native.wants()
+      (this.#overview && this.#plan.view.mode === 'overview'
+        ? this.#overview.wants(source)
+        : this.options.selection.allowsSourcePreview(
+            this.options.address.viewId,
+            this.#catalog,
+            source,
+          ) && this.#native.wants())
     );
   }
 
   /** Preserve original token/Blob custody while native transfer remains independent of browser decoding. */
   receive(preview: WorkflowPreview, blob: Blob): void {
-    if (this.wants(preview.sessionId, preview.generation, preview.sourceId))
-      this.#native.receive(preview, blob);
+    if (!this.wants(preview.sessionId, preview.generation, preview.sourceId)) return;
+    const presenter =
+      this.#plan.view.mode === 'overview' ? (this.#overview ?? this.#native) : this.#native;
+    presenter.receive(preview, blob);
   }
 
   /**
@@ -452,12 +456,13 @@ export class NativeCanvasAttachment {
     return this.#native.committed;
   }
 
-  /** Report zero browser image allocations for this attachment. */
+  /** Report the transient overview allocation separately from host pixels. */
   diagnostics() {
     return {
       displayed: 0,
       pendingDecodes: 0,
       unknownLoads: 0,
+      ...this.#overview?.diagnostics(),
       renderFrames: 0,
       ...this.#native.diagnostics(),
       constructorSurface: this.#constructorSurface,
@@ -540,7 +545,7 @@ export class NativeCanvasAttachment {
 
   /**
    * Hand the current plan's A, optional B and divider, or its overview cells in their place, to
-   * the native presentation owner. Live previews do not stream while the overview is shown.
+   * the native presentation owner. The overview paints its transient tile over the native grid.
    */
   #present(): void {
     if (this.#overview && this.#plan.view.mode === 'overview') {

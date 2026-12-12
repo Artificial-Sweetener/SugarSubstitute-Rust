@@ -208,10 +208,21 @@ impl CanvasSurfaceMessage {
                 )?
             }
             "surface.overview" => {
-                let value: wire::CanvasSurfaceOverviewRequest = parse(bytes)?;
-                if !value.valid() {
+                let mut value: wire::CanvasSurfaceOverviewRequest = parse(bytes)?;
+                // V4 changes only overview capacity and reuses the V3 envelope and cell rules.
+                let extra = if value.version == 4 {
+                    if value.cells.len() > 32 {
+                        return Err(CanvasSurfaceMessageError::Invalid);
+                    }
+                    value.version = 3;
+                    value.cells.split_off(value.cells.len().min(8))
+                } else {
+                    Vec::new()
+                };
+                if !value.valid() || !extra.iter().all(wire::CanvasSurfaceOverviewCell::valid) {
                     return Err(CanvasSurfaceMessageError::Invalid);
                 }
+                value.cells.extend(extra);
                 let mut cells: Vec<CanvasSurfaceOverviewCell> =
                     Vec::with_capacity(value.cells.len());
                 for cell in value.cells {

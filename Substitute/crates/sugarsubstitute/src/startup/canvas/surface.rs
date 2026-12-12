@@ -401,6 +401,9 @@ impl NativeSurface {
             {
                 return self.defer_prepare(identity, request, claim);
             }
+            if self.available(identity) {
+                return self.reply_busy(identity, &request, claim);
+            }
             return self.reply(identity, &request, CanvasSurfaceReplyStatus::Unavailable, claim);
         }
         let operation = request.operation().clone();
