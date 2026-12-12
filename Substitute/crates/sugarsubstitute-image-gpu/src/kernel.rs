@@ -296,7 +296,16 @@ var<workgroup> group_flags: atomic<u32>;
 fn reconstructed(value: vec4<f32>) -> vec4<f32> {
     let alpha = clamp(value.a, 0.0, 1.0);
     if alpha == 0.0 { return vec4<f32>(0.0); }
+    // Avoid an approximate reciprocal for the identity ratio.
+    if value.a == alpha { return value; }
     return vec4<f32>(value.rgb * (alpha / value.a), alpha);
+}
+
+// Match scalar CPU taps: materialize each f32 product before the running sum.
+// Canonicalizing signed zero keeps the driver from fusing the multiply and add.
+fn weighted(pixel_value: vec4<f32>, weight: f32) -> vec4<f32> {
+    let bits = bitcast<vec4<u32>>(pixel_value * weight);
+    return bitcast<vec4<f32>>(select(bits, vec4<u32>(0u), bits == vec4<u32>(0x80000000u)));
 }
 
 fn pixel(id: vec3<u32>) -> vec4<f32> {
@@ -320,14 +329,14 @@ fn pixel(id: vec3<u32>) -> vec4<f32> {
             let base = id.x * 14u;
             for (var tap = 0u; tap < taps[base].x; tap++) {
                 let coefficient = taps[base + 1u + tap];
-                value += a[id.y * p.a.z + coefficient.x] * bitcast<f32>(coefficient.y);
+                value += weighted(a[id.y * p.a.z + coefficient.x], bitcast<f32>(coefficient.y));
             }
         }
         case 7u: {
             let base = id.y * 14u;
             for (var tap = 0u; tap < taps[base].x; tap++) {
                 let coefficient = taps[base + 1u + tap];
-                value += a[coefficient.x * p.a.z + id.x] * bitcast<f32>(coefficient.y);
+                value += weighted(a[coefficient.x * p.a.z + id.x], bitcast<f32>(coefficient.y));
             }
             value = reconstructed(value);
         }

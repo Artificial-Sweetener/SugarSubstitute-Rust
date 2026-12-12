@@ -905,7 +905,7 @@ rationale = "Isolated native hardware qualification reports actual adapter ident
 [[records]]
 path = "crates/sugarsubstitute-image-gpu/examples/adapter_qualification/image.rs"
 owner = "sugarsubstitute-image-gpu"
-source_sha256 = "sha256:c141a66dc2abb6de38b3279671c0d2530097ab9fd93a7b5a18f7f9d3bf9e2d5c"
+source_sha256 = "sha256:bd0481cca16a37dfe3e1d3be5799bb7267d07542449897674f5de80f3a95e9ba"
 disposition = "fixture"
 rationale = "Isolated native hardware qualification reports actual adapter identity, CPU/GPU pixel comparisons, timings and observed execution retirement; runtime diagnostics use structured logging."
 

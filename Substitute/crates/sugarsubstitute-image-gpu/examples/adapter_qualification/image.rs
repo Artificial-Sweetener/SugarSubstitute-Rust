@@ -131,6 +131,11 @@ fn graph(context: &JobContext) -> Result<(Graph, Vec<Case>, [NodeId; 3])> {
         node: sparse,
         region: Region::new(0, 0, 128, 127)?,
     });
+    // Isolate both sampling passes from blending and alpha clamping. Even a single
+    // rounding step here can change the display lookup at a half-code boundary.
+    let sampled_solid =
+        graph.add(Operation::Resample { input: solid, extent: target, sampling })?;
+    cases.push(Case { name: "exact_resample", node: sampled_solid, region: near });
     let translated_lanczos = graph.add(Operation::Resample {
         input: mix,
         extent: target,
@@ -256,7 +261,12 @@ pub(super) fn qualify(device: Arc<GpuDevice>, context: &JobContext) -> Result<us
             {
                 let difference = (actual - expected).abs();
                 worst = worst.max(difference);
-                if difference > 2e-5 * expected.abs().max(1.0) {
+                let tolerance = if case.name == "exact_resample" {
+                    0.0
+                } else {
+                    2e-5 * expected.abs().max(1.0)
+                };
+                if difference > tolerance {
                     return Err(format!("GPU {} differs at pixel {index}, channel {channel}: actual={actual}, expected={expected}", case.name).into());
                 }
             }

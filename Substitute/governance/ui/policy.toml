@@ -191,7 +191,7 @@ sources = [
     "crates/sugarsubstitute-image-gpu/src/window_patch.rs",
     "crates/sugarsubstitute-image-gpu/src/window_shader.rs",
 ]
-source_sha256 = "sha256:bcb0a3a71b1beb04335e552fb11387985db5be262396761419f595df4a342737"
+source_sha256 = "sha256:464c9ed6163c8655dcf7bca9b6566145397880c0a666864f1b06551c849fc62e"
 
 [[boundaries]]
 owner = "sugarsubstitute-desktop"
