@@ -21,6 +21,7 @@
  * Logs panel is the console, so the same command opens that. Visibility and height are a viewer's
  * convenience, kept in this browser's storage.
  */
+import { ComfyConsoleBinding, toggleConsoleCommand, COMFY_LOGS_COMMAND, } from './ComfyConsoleBinding.js';
 import { comfyCommandServiceOr, rawComfyCommandExecutor } from '../core/ComfyCommandService.js';
 import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
 import { SystemClipboard } from '../core/SystemClipboard.js';
@@ -30,15 +31,11 @@ import { ComfyLogFeed } from './ComfyLogFeed.js';
 import { CONSOLE_DEFAULT_HEIGHT, CONSOLE_MINIMUM_HEIGHT, ConsolePanel } from './ConsolePanel.js';
 import { ConsoleCaptionButton } from './ConsoleCaptionButton.js';
 /** ComfyUI's command that shows or hides its Logs bottom panel. */
-export const COMFY_LOGS_COMMAND = 'Workspace.ToggleBottomPanelTab.logs-terminal';
 const STORAGE_KEY = 'sugarcubes.console';
-/** Whether `event` is ComfyUI's console key, Ctrl+` with no other modifier. */
-function isConsoleKey(event) {
-    return event.key === '`' && event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey;
-}
 /** One console for the page. */
 export class WorkspaceConsole {
     #options;
+    #binding;
     #button;
     #reveal = new PanelReveal();
     #panel = null;
@@ -49,6 +46,7 @@ export class WorkspaceConsole {
     /** Bind to the page; nothing is shown until `setup`. */
     constructor(options) {
         this.#options = options;
+        this.#binding = new ComfyConsoleBinding(options.document, () => this.#runComfyCommand(toggleConsoleCommand));
         this.#button = new ConsoleCaptionButton(options.document, () => this.toggle());
         const saved = this.#read();
         this.#visible = saved.visible;
@@ -57,8 +55,7 @@ export class WorkspaceConsole {
     /** Place the toolbar button, take ComfyUI's console key, and reopen a console left open. */
     setup() {
         this.#button.setup();
-        // Capture on the window runs before ComfyUI's keybinding handler, which listens there too.
-        this.#options.document.defaultView?.addEventListener('keydown', this.#onKey, true);
+        this.#binding.setup();
         this.#button.update(this.#visible && this.#substitute());
         if (this.#visible && this.#substitute())
             this.#show();
@@ -83,24 +80,11 @@ export class WorkspaceConsole {
     }
     /** Release the panel, its feed and the button with the page. */
     dispose() {
-        this.#options.document.defaultView?.removeEventListener('keydown', this.#onKey, true);
+        this.#binding.dispose();
         this.#hide();
         this.#reveal.dispose();
         this.#button.dispose();
     }
-    /**
-     * Inside the frame, ComfyUI's console key (Ctrl+`) opens the frame's console instead of
-     * ComfyUI's Logs panel. ComfyUI owns that binding, so SugarCubes declares none of its own:
-     * elsewhere the key reaches ComfyUI untouched and opens its Logs as it always has.
-     */
-    #onKey = (event) => {
-        if (!this.#substitute() || !isConsoleKey(event))
-            return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        if (!event.repeat)
-            this.toggle();
-    };
     /** Whether the SugarSubstitute frame presents this page. */
     #substitute() {
         return this.#options.document.documentElement.hasAttribute('data-sc-substitute-frame');

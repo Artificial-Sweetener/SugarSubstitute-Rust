@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** List the commands SugarCubes registers with Comfy and where Comfy's own menu shows them. */
+import { toggleConsoleCommand } from './console/ComfyConsoleBinding.js';
 /**
  * Build the extension's `commands` and `menuCommands`.
  *
@@ -23,7 +40,7 @@ export function sugarCubesCommandRegistration(owners) {
                 function: () => owners.workspace.canvas.toggle(),
             },
             {
-                id: 'SugarCubes.ToggleConsole',
+                id: toggleConsoleCommand,
                 label: 'Toggle Console',
                 function: () => owners.workspace.console.toggle(),
             },
@@ -35,7 +52,7 @@ export function sugarCubesCommandRegistration(owners) {
         ],
         menuCommands: [
             { path: ['File'], commands: owners.projects.map((command) => command.id) },
-            { path: ['View'], commands: ['SugarCubes.ToggleConsole'] },
+            { path: ['View'], commands: [toggleConsoleCommand] },
         ],
     };
 }

@@ -1237,8 +1237,8 @@ repair = "Inspect the installed MarkdownNote widget, its content element, comput
 [[contract]]
 id = "native-workspace-console-delivery"
 test = "the open Workspace Console displays retained and live native log lines"
-owners = ["frontend/comfyui/ui/console/WorkspaceConsole.ts", "frontend/comfyui/ui/console/ComfyLogFeed.ts"]
-assumption = "S11. The open frame console replays both retained host log lines and receives subsequent native messages exactly once in order through the client attached to the running app."
+owners = ["frontend/comfyui/ui/console/WorkspaceConsole.ts", "frontend/comfyui/ui/console/ComfyLogFeed.ts", "frontend/comfyui/ui/console/ComfyConsoleBinding.ts", "frontend/comfyui/ui/core/ComfyPiniaStores.ts"]
+assumption = "S11. The frame follows the active native console shortcut across rebind, unbind, reset and editor focus. The open frame console replays both retained host log lines and receives subsequent native messages exactly once in order through the client attached to the running app."
 repair = "If replay fails, check app.api, getRawLogs and native entries[].m; if only live delivery fails, inspect subscribeLogs, WebSocket client identity and WorkspaceConsole panel attachment."
 
 [[contract]]

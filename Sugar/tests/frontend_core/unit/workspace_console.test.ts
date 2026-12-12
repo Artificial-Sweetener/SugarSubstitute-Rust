@@ -21,10 +21,8 @@ import {
   CONSOLE_LINE_LIMIT,
   ConsolePanel,
 } from '../../../frontend/comfyui/ui/console/ConsolePanel.js';
-import {
-  COMFY_LOGS_COMMAND,
-  WorkspaceConsole,
-} from '../../../frontend/comfyui/ui/console/WorkspaceConsole.js';
+import { COMFY_LOGS_COMMAND } from '../../../frontend/comfyui/ui/console/ComfyConsoleBinding.js';
+import { WorkspaceConsole } from '../../../frontend/comfyui/ui/console/WorkspaceConsole.js';
 import { sugarCubesCommandRegistration } from '../../../frontend/comfyui/ui/SugarCubesCommands.js';
 
 afterEach(() => {
@@ -161,27 +159,22 @@ function pressConsoleKey(): boolean {
   return reachedComfy;
 }
 
-test('inside the frame ComfyUI’s console key opens the frame’s console and stops there', async () => {
+test('without a native binding the frame leaves the former console shortcut alone', () => {
   document.documentElement.setAttribute('data-sc-substitute-frame', '');
-  const host = document.createElement('div');
-  document.body.append(host);
+  const execute = jest.fn();
   const console = new WorkspaceConsole({
     document,
-    app: { api: logApi(), extensionManager: { command: { execute: jest.fn() } } },
-    getHost: () => host,
+    app: { extensionManager: { command: { execute } } },
+    getHost: () => document.body,
     reserve: () => undefined,
     report: (error) => {
       throw error;
     },
   });
   console.setup();
-  expect(pressConsoleKey()).toBe(false);
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(host.querySelector('.sc-console')).not.toBeNull();
-  expect(pressConsoleKey()).toBe(false);
-  expect(host.querySelector('.sc-console')).toBeNull();
-  console.dispose();
   expect(pressConsoleKey()).toBe(true);
+  expect(execute).not.toHaveBeenCalled();
+  console.dispose();
 });
 
 test('outside the frame ComfyUI’s console key reaches ComfyUI untouched', () => {

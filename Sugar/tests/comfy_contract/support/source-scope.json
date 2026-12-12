@@ -59,6 +59,7 @@
   "frontend/comfyui/ui/canvas_editing/presentation/CanvasOptionSliders.ts",
   "frontend/comfyui/ui/canvas_editing/presentation/CanvasToolRail.ts",
   "frontend/comfyui/ui/console/AnsiText.ts",
+  "frontend/comfyui/ui/console/ComfyConsoleBinding.ts",
   "frontend/comfyui/ui/console/ComfyLogFeed.ts",
   "frontend/comfyui/ui/console/ConsoleCaptionButton.ts",
   "frontend/comfyui/ui/console/ConsolePanel.ts",

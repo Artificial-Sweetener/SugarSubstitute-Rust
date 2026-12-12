@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the source-matched frame controls independently of host mounts and workflow stores. */
+import { toggleConsoleCommand } from '../../console/ComfyConsoleBinding.js';
 import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
 import { createFluentIcon } from '../../core/FluentIcons.js';
 import { sharedIconUrl } from '../../core/SharedElements.js';
@@ -124,7 +125,7 @@ export class SubstituteFrameView {
                 icon: (document) => sharedIcon(document, this.element.getAttribute('data-console-caption') === 'open'
                     ? 'console-close'
                     : 'console-open'),
-                select: () => actions.command('SugarCubes.ToggleConsole'),
+                select: () => actions.command(toggleConsoleCommand),
             },
             {
                 label: 'Extensions',

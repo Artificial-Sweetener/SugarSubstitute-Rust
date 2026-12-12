@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** List the commands SugarCubes registers with Comfy and where Comfy's own menu shows them. */
+import { toggleConsoleCommand } from './console/ComfyConsoleBinding.js';
 import type { ProjectCommand } from './projects/presentation/ProjectCommands.js';
 
 /** One view the workspace shows or hides. */
@@ -61,7 +62,7 @@ export function sugarCubesCommandRegistration(owners: SugarCubesCommandOwners): 
         function: () => owners.workspace.canvas.toggle(),
       },
       {
-        id: 'SugarCubes.ToggleConsole',
+        id: toggleConsoleCommand,
         label: 'Toggle Console',
         function: () => owners.workspace.console.toggle(),
       },
@@ -73,7 +74,7 @@ export function sugarCubesCommandRegistration(owners: SugarCubesCommandOwners): 
     ],
     menuCommands: [
       { path: ['File'], commands: owners.projects.map((command) => command.id) },
-      { path: ['View'], commands: ['SugarCubes.ToggleConsole'] },
+      { path: ['View'], commands: [toggleConsoleCommand] },
     ],
   };
 }

@@ -194,6 +194,7 @@
   "the native projected collapse gesture changes its nested node alone and disables a noncollapsible neighbor",
   "the native reveal button remains beside the original image toolbar through a real node resize",
   "the nested editor suspends root projected input until native graph navigation returns",
+  "the open Workspace Console displays retained and live native log lines once in order",
   "the open form keeps its input and buttons across all five appearance styles",
   "the optional Cube eye occupies the native toolbox row and inherits the neighboring button paint",
   "the page-load observer reports successful, missing and restored extension registration to Comfy",

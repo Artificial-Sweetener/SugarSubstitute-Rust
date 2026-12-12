@@ -364,11 +364,11 @@ behavior = "Keep ID lookup and scoped selector lookup at their original call sit
 fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::command discovery alone accepts the alternative mount and a present ID takes precedence"]
 
 [[interaction]]
-name = "Read Comfy's native command and queue stores"
+name = "Read Comfy's native command, keybinding and queue stores"
 owner = "frontend/comfyui/ui/core/ComfyPiniaStores.ts"
 dependencies = ["host private member $pinia", "host private member _s"]
-behavior = "Read the live map on every lookup. Command discovery validates and re-reads each reactive object. A queue lookup reads each once. An absent map yields null, an absent key in a valid map yields the native missing result, and caller-specific failure handling stays with the feature."
-fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::queue and command stores preserve reactive reads and observe replacement without caching", "tests/cube/integration/comfy_cube_command_adapter.test.ts::routes Cube commands and retains captured native functions for ordinary Subgraphs", "tests/surface/unit/generation_queue_row_menu.test.ts::a waiting row Comfy marks with its job takes that job’s seeds from the queue"]
+behavior = "Read the live map on every lookup. Command discovery validates and re-reads each reactive object. A queue lookup reads each once. Resolve the console shortcut through getKeybindingByCommandId, giving the explicit command priority over Logs and applying the native combo's event matching and text reservations. An absent map yields null, an absent key in a valid map yields the native missing result, and caller-specific failure handling stays with the feature."
+fixtures = ["tests/comfy_contract/integration/console-delivery.live.ts::the open Workspace Console displays retained and live native log lines once in order", "tests/surface/unit/comfy_vue_tree.test.ts::queue and command stores preserve reactive reads and observe replacement without caching", "tests/cube/integration/comfy_cube_command_adapter.test.ts::routes Cube commands and retains captured native functions for ordinary Subgraphs", "tests/surface/unit/generation_queue_row_menu.test.ts::a waiting row Comfy marks with its job takes that job’s seeds from the queue"]
 
 [[interaction]]
 name = "Resolve mounted Comfy Vue components and their rendered elements"

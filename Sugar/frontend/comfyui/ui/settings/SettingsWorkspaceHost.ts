@@ -18,6 +18,7 @@
  * workspace is the whole dialog; in plain ComfyUI it is SugarCubes' one settings row, drawn
  * through ComfyUI's custom setting renderer, and nothing else of ComfyUI's dialog is touched.
  */
+import { toggleConsoleCommand } from '../console/ComfyConsoleBinding.js';
 import { keepFocusInSettingsFrame } from './SettingsFrameFocus.js';
 import { comfyCommandIds } from '../core/ComfyCommandIds.js';
 import {
@@ -64,7 +65,7 @@ const KEYBOARD_ROWS: readonly (readonly [string, string])[] = [
   ['controls.keyboard.cube_stack', 'SugarCubes.CubeStackCart'],
   ['controls.keyboard.masonry', 'SugarCubes.ToggleMasonry'],
   ['controls.keyboard.output_canvas', 'SugarCubes.ToggleOutputCanvas'],
-  ['controls.keyboard.console', 'SugarCubes.ToggleConsole'],
+  ['controls.keyboard.console', toggleConsoleCommand],
 ];
 
 /** A command's bound key as ComfyUI stores it, written as Python wrote shortcuts. */
