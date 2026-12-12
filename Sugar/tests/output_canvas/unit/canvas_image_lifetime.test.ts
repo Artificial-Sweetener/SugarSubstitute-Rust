@@ -59,6 +59,33 @@ describe('canvas image lifetime', () => {
     });
     f.resources.dispose();
   });
+  test('clears the prior scene at the same source and batch while a cold replacement loads', async () => {
+    const f = canvasImageFixture();
+    const source = canvasImageInput('first').selection;
+    const show = (run: string, scene: string, key: string) =>
+      f.resources.update([
+        {
+          slot: 'primary',
+          input: {
+            ...canvasImageInput(key),
+            selection: { ...source, scene: [run, scene] as const },
+          },
+        },
+      ]);
+    show('run-a', 'last', 'first');
+    f.port.ready(0);
+    await settleCanvasImages();
+    show('run-a', 'first', 'second');
+    expect(f.resources.read()[0]?.frame).toBeNull();
+    expect(f.resources.read()[0]?.status.state).toBe('loading');
+    f.port.ready(1);
+    await settleCanvasImages();
+    expect(f.resources.read()[0]?.frame?.key).toBe('second');
+    show('run-b', 'first', 'third');
+    expect(f.resources.read()[0]?.frame).toBeNull();
+    f.resources.dispose();
+  });
+
   test('clears another batch position from the same source before replacement decode', async () => {
     const f = canvasImageFixture();
     const first = canvasImageInput('first');

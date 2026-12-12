@@ -16,7 +16,10 @@
 /** Own one visible lane's queued payload, pending lease and releasable displayed frame. */
 
 import type { CanvasResourceStatus } from '../domain/CanvasViewPort.js';
-import type { CanvasInspectionSlot as CanvasSelection } from '../domain/CanvasInspection.js';
+import {
+  canvasInspectionSlotKey,
+  type CanvasInspectionSlot as CanvasSelection,
+} from '../domain/CanvasInspection.js';
 import type { ImageDimensions } from '../../execution/domain/WorkflowOutput.js';
 import { canvasImageBytes } from '../domain/CanvasImageResource.js';
 import type {
@@ -66,7 +69,7 @@ export class CanvasImageSlot<Payload, Handle> {
     this.status = canvasResourceStatus('loading', 'Loading image…');
   }
 
-  /** Replace interest without presenting another source or batch beneath the incoming controls. */
+  /** Replace interest without presenting another scene, source or batch beneath the incoming controls. */
   update(input: CanvasImageInput<Payload>, retry: boolean): number {
     if (
       this.wanted.key === input.key &&
@@ -83,8 +86,8 @@ export class CanvasImageSlot<Payload, Handle> {
     const displayed = this.displayed;
     if (
       displayed &&
-      (displayed.frame.selection.sourceId !== input.selection.sourceId ||
-        displayed.frame.selection.batchIndex !== input.selection.batchIndex ||
+      (canvasInspectionSlotKey(displayed.frame.selection) !==
+        canvasInspectionSlotKey(input.selection) ||
         (displayed.frame.preview && (!input.preview || displayed.lane !== input.lane)))
     )
       this.dropDisplay();

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own one visible lane's queued payload, pending lease and releasable displayed frame. */
+import { canvasInspectionSlotKey, } from '../domain/CanvasInspection.js';
 import { canvasImageBytes } from '../domain/CanvasImageResource.js';
 /** Keep exact cancellation and release transitions separate from multi-slot scheduling. */
 export class CanvasImageSlot {
@@ -30,7 +31,7 @@ export class CanvasImageSlot {
         this.wanted = canvasImageIntent(input);
         this.status = canvasResourceStatus('loading', 'Loading image…');
     }
-    /** Replace interest without presenting another source or batch beneath the incoming controls. */
+    /** Replace interest without presenting another scene, source or batch beneath the incoming controls. */
     update(input, retry) {
         if (this.wanted.key === input.key &&
             (!retry || !['budget', 'error', 'empty'].includes(this.status.state)))
@@ -43,8 +44,8 @@ export class CanvasImageSlot {
             drops += this.cancel();
         const displayed = this.displayed;
         if (displayed &&
-            (displayed.frame.selection.sourceId !== input.selection.sourceId ||
-                displayed.frame.selection.batchIndex !== input.selection.batchIndex ||
+            (canvasInspectionSlotKey(displayed.frame.selection) !==
+                canvasInspectionSlotKey(input.selection) ||
                 (displayed.frame.preview && (!input.preview || displayed.lane !== input.lane))))
             this.dropDisplay();
         this.wanted = canvasImageIntent(input);
