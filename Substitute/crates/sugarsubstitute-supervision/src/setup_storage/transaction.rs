@@ -151,7 +151,7 @@ impl PreparedInstallation {
         check(context)?;
         files::write_immutable(
             crate::durable_storage::write_port::UpdateFile::Payload,
-            &self.generation.join("installation-ready.json"),
+            &self.generation.join(crate::setup_storage::generation_names::READY),
             &serde_json::to_vec(&serde_json::json!({
                 "schema_version": 1, "bundle_sha256": self.bundle.digest(),
                 "selection": self.session.selection, "runtime": runtime,

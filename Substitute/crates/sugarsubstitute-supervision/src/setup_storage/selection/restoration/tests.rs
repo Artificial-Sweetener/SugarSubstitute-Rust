@@ -48,7 +48,10 @@ fn on_disk(
     };
     let directory = root.join("releases").join(generation.id.as_str());
     std::fs::create_dir_all(&directory)?;
-    std::fs::write(directory.join(crate::setup_storage::inventory::INSTALLED_MANIFEST), manifest)?;
+    std::fs::write(
+        directory.join(crate::setup_storage::generation_names::INSTALLED_MANIFEST),
+        manifest,
+    )?;
     Ok(generation)
 }
 

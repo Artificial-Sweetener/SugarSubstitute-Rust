@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
 /** Attach an already-authenticated bare archive without changing its signed package identity. */
+import { barePackage, footerBytes } from './package-format.mjs'
 import fs from 'node:fs/promises'
 import { createWriteStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
@@ -16,23 +17,12 @@ export async function attachPackage(executable, archive, expected, output) {
   const source = await fs.open(archive, 'r')
   try {
     const metadata = await source.stat()
-    if (!metadata.isFile() || metadata.size < 24 || metadata.size > 8 * 1024 ** 3) {
-      throw new Error('Invalid bare package size')
-    }
-    const footer = Buffer.alloc(24)
-    const tail = await source.read(footer, 0, footer.length, metadata.size - footer.length)
-    if (tail.bytesRead !== footer.length || footer.subarray(16).toString() !== 'SSSETUP1') {
-      throw new Error('Bare package footer is invalid')
-    }
-    const compressed = footer.readBigUInt64LE(0)
-    const inventory = footer.readBigUInt64LE(8)
-    if (inventory > 1024n ** 2n || compressed + inventory + 24n !== BigInt(metadata.size)) {
-      throw new Error('Package must be a bounded bare archive with no executable envelope')
-    }
+    if (!metadata.isFile()) throw new Error('Invalid bare package')
+    const { compressed, footer } = await barePackage(source, metadata.size)
     const packageHash = createHash('sha256')
     const installerHash = createHash('sha256')
     const manifestHash = createHash('sha256')
-    const streamedFooter = Buffer.alloc(24)
+    const streamedFooter = Buffer.alloc(footerBytes)
     let packageBytes = 0
     let installerBytes = 0
     async function* contents() {
@@ -52,11 +42,11 @@ export async function attachPackage(executable, archive, expected, output) {
         const offset = packageBytes
         packageBytes += chunk.length
         if (packageBytes > metadata.size) throw new Error('Package size changed during attachment')
-        const manifestStart = Math.max(offset, Number(compressed))
-        const manifestEnd = Math.min(packageBytes, metadata.size - 24)
+        const manifestStart = Math.max(offset, compressed)
+        const manifestEnd = Math.min(packageBytes, metadata.size - footerBytes)
         if (manifestStart < manifestEnd) manifestHash.update(chunk.subarray(manifestStart - offset, manifestEnd - offset))
-        const footerStart = Math.max(offset, metadata.size - 24)
-        if (footerStart < packageBytes) chunk.copy(streamedFooter, footerStart - (metadata.size - 24), footerStart - offset)
+        const footerStart = Math.max(offset, metadata.size - footerBytes)
+        if (footerStart < packageBytes) chunk.copy(streamedFooter, footerStart - (metadata.size - footerBytes), footerStart - offset)
         packageHash.update(chunk)
         installerHash.update(chunk)
         installerBytes += chunk.length

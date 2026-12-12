@@ -137,3 +137,12 @@ def decode(value:bytes)->Manifest:
             source.number(4),source.number(4),source.number(4),source.take(16),source.number(4)))
     if source.offset!=len(value):raise ManifestError('Trailing release bytes')
     result=Manifest(key,build,tuple(pairs),schema);validate(result);return result
+
+if __name__ == '__main__':
+    # The signer sends the exact bytes it will sign. Only return canonical identity facts.
+    import sys
+    try:
+        value = decode(sys.stdin.buffer.read(BOUND + 1))
+        print(value.key_id.hex(), value.build)
+    except ManifestError as error:
+        sys.exit(str(error))

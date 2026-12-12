@@ -13,7 +13,7 @@ pub(in crate::setup_storage) fn installed(
     let _directory = Directory::open(&generation, true)?;
     files::write_new(&generation.join("sugarsubstitute.exe"), b"unexecuted fixture")?;
     files::write_new(
-        &generation.join("startup.local.toml"),
+        &generation.join(crate::setup_storage::generation_names::STARTUP),
         b"schema_version = 1\r\n# User customization\r\n[backend]\r\nport = 9191\r\n",
     )?;
     let runtime = RuntimePaths {
@@ -34,13 +34,13 @@ pub(in crate::setup_storage) fn installed(
         selection_token: None,
     };
     files::write_new(
-        &generation.join("installation-ready.json"),
+        &generation.join(crate::setup_storage::generation_names::READY),
         &serde_json::to_vec(&serde_json::json!({
             "schema_version": 1, "bundle_sha256": "a".repeat(64), "selection": selection, "runtime": runtime,
         }))?,
     )?;
     let paths = sugarsubstitute_configuration::paths::StartupPaths::new([
-        generation.join("startup.local.toml"),
+        generation.join(crate::setup_storage::generation_names::STARTUP),
         runtime.frontend,
         runtime.metadata,
         root.path().join("custom cube"),
@@ -49,7 +49,7 @@ pub(in crate::setup_storage) fn installed(
     ])
     .map_err(io::Error::other)?;
     files::write_new(
-        &generation.join("sugarsubstitute-launch.local.json"),
+        &generation.join(crate::setup_storage::generation_names::LAUNCH),
         &LaunchDescriptor::encode(paths)?,
     )?;
     entrypoint::stage(&generation)?;

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Bind cleanup authority to an exact parent, opaque attempt name and native file identity.
 use super::*;
+use crate::setup_storage::generation_names::PUBLICATION_PREFIX as PREFIX;
 use serde::{Deserialize, Serialize};
-const PREFIX: &str = ".substitute-publication-";
 
 /// Complete deletion authority for one unpublished sibling under its original parent.
 #[derive(Serialize, Deserialize)]

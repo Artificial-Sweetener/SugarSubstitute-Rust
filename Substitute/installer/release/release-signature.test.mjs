@@ -7,7 +7,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { createHash, createPublicKey, generateKeyPairSync } from 'node:crypto'
 import { anchorKey, generateReleaseKey, keyId, publicBlob, signManifest, verifyManifest, writeReleaseKey } from './release-signature.mjs'
-import { crashHandlerFiles, manifestFile, pythonManifestProducer, signRelease, signatureFile } from './sign-release.mjs'
+import { spawnSync } from 'node:child_process'
+import { manifestIdentity, crashHandlerFiles, manifestFile, pythonManifestProducer, signRelease, signatureFile } from './sign-release.mjs'
 import { engineBuildFile } from './engine-identity.mjs'
 
 const key = generateReleaseKey()
@@ -61,9 +62,32 @@ async function fixture() {
   return { root, application, crashHandler: crash, anchor }
 }
 
-/** A manifest in the producer's layout: magic, schema, identity byte, then the key identity. */
-function manifestFor(blob) {
-  return Buffer.concat([Buffer.from('SSRELEASE-K1-v2\0'), Buffer.from([2, 0, 0, 0, 1]), createHash('sha256').update(blob).digest(), Buffer.from('rest')])
+const python = process.env.SUBSTITUTE_TEST_PYTHON || 'python'
+const vector = name => new URL(`../../tools/local_k1/k1-${name}.bin`, import.meta.url)
+
+test('the signer reads both canonical K1 formats and refuses invalid roles, names and order', async () => {
+  for (const name of ['v1', 'v2']) {
+    const input = await fs.readFile(vector(name))
+    assert.deepEqual(manifestIdentity(python, input), { key: '04'.repeat(32), build: 'k1_actual' })
+    assert.ok(verifyManifest(input, signManifest(key.privatePem, input, key.publicBlob), key.publicBlob))
+  }
+  for (const name of ['role', 'name', 'order']) {
+    const input = await fs.readFile(vector(name))
+    assert.throws(() => manifestIdentity(python, input), /Invalid release manifest/)
+  }
+})
+
+async function manifestFor(blob) {
+  const original = await fs.readFile(vector('v2'))
+  const result = spawnSync(python, ['-E', '-s', '-B', '-c', [
+    'from manifest import decode, encode',
+    'from dataclasses import replace',
+    'import sys',
+    'value = decode(sys.stdin.buffer.read())',
+    'sys.stdout.buffer.write(encode(replace(value, key_id=bytes.fromhex(sys.argv[1]), build="substitute-0_2_0")))',
+  ].join(';'), keyId(blob)], { cwd: new URL('../../tools/local_k1/', import.meta.url), input: original, windowsHide: true })
+  assert.equal(result.status, 0, result.stderr?.toString())
+  return result.stdout
 }
 
 test('a signed release holds the build, the crash handler, the manifest and its signature', async () => {
@@ -71,7 +95,7 @@ test('a signed release holds the build, the crash handler, the manifest and its 
   try {
     const output = path.join(root, 'signed')
     const calls = []
-    const receipt = await signRelease({
+    const receipt = await signRelease({ python,
       application, crashHandler, anchor, release: 'substitute-0_2_0', output, privatePem: key.privatePem,
       produceManifest: async request => { calls.push(request); return manifestFor(key.publicBlob) },
     })
@@ -83,7 +107,7 @@ test('a signed release holds the build, the crash handler, the manifest and its 
     assert.ok(verifyManifest(manifest, await fs.readFile(path.join(output, signatureFile)), key.publicBlob))
     assert.equal(receipt.key_id, keyId(key.publicBlob))
     assert.equal(receipt.files.length, 10)
-    await assert.rejects(signRelease({
+    await assert.rejects(signRelease({ python,
       application, crashHandler, anchor, release: 'substitute-0_2_0', output, privatePem: key.privatePem,
       produceManifest: async () => manifestFor(key.publicBlob),
     }), /EEXIST/)
@@ -94,11 +118,11 @@ test('signing stops on a missing key, a foreign manifest key or a wrong private 
   const { root, application, crashHandler, anchor } = await fixture()
   try {
     const base = { application, crashHandler, anchor, release: 'substitute-0_2_0', produceManifest: async () => manifestFor(key.publicBlob) }
-    await assert.rejects(signRelease({ ...base, output: path.join(root, 'a') }), /RELEASE_MANIFEST_KEY/)
-    await assert.rejects(signRelease({ ...base, output: path.join(root, 'b'), privatePem: key.privatePem,
+    await assert.rejects(signRelease({ python, ...base, output: path.join(root, 'a') }), /RELEASE_MANIFEST_KEY/)
+    await assert.rejects(signRelease({ python, ...base, output: path.join(root, 'b'), privatePem: key.privatePem,
       produceManifest: async () => manifestFor(generateReleaseKey().publicBlob) }), /names another key/)
-    await assert.rejects(signRelease({ ...base, output: path.join(root, 'c'), privatePem: generateReleaseKey().privatePem }), /does not match/)
-    await assert.rejects(signRelease({ ...base, output: path.join(root, 'd'), privatePem: key.privatePem, release: 'substitute-0.2.0' }), /release identity/)
+    await assert.rejects(signRelease({ python, ...base, output: path.join(root, 'c'), privatePem: generateReleaseKey().privatePem }), /does not match/)
+    await assert.rejects(signRelease({ python, ...base, output: path.join(root, 'd'), privatePem: key.privatePem, release: 'substitute-0.2.0' }), /release identity/)
     for (const name of ['b', 'c']) {
       await assert.rejects(fs.stat(path.join(root, name, signatureFile)), /ENOENT/)
     }

@@ -89,12 +89,12 @@ impl VerifiedBundle {
         crate::durable_storage::protection::with(context, |protection| {
             files::write_immutable(
                 crate::durable_storage::write_port::UpdateFile::Payload,
-                &target.join(super::inventory::INSTALLED_MANIFEST),
+                &target.join(super::generation_names::INSTALLED_MANIFEST),
                 &self.payload.manifest_bytes,
                 |path| protection.file(path, context),
             )?;
             let directory = Directory::open(target, false)?;
-            protection.verify_file(&directory.read(super::inventory::INSTALLED_MANIFEST)?)
+            protection.verify_file(&directory.read(super::generation_names::INSTALLED_MANIFEST)?)
         })
     }
 }

@@ -28,7 +28,7 @@ pub fn saved_locale(
 ) -> io::Result<LocaleId> {
     check(context)?;
     let release = Directory::open(&installation.join("releases").join(generation.as_str()), false)?;
-    let mut settings = release.read("startup.local.toml")?;
+    let mut settings = release.read(crate::setup_storage::generation_names::STARTUP)?;
     let bytes = files::read_bounded(&mut settings, MAX_STARTUP_CONFIGURATION_BYTES)?;
     check(context)?;
     let configuration = parse_startup_configuration(&bytes).map_err(io::Error::other)?;

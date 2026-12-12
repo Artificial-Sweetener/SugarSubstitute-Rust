@@ -79,16 +79,7 @@ pub(super) fn response(request: &str, serial: u64, result: io::Result<Vec<Value>
         Ok(items) => items.into_iter().map(|data| json!({"ok":true,"data":data})).collect(),
         Err(cause) => {
             tracing::warn!(operation="worker_record_io", request_id=request, serial, cause=%cause, "Native record operation failed");
-            let code = match cause.kind() {
-                io::ErrorKind::NotFound => "ENOENT",
-                io::ErrorKind::AlreadyExists => "EEXIST",
-                io::ErrorKind::PermissionDenied => "EACCES",
-                io::ErrorKind::WouldBlock => "EBUSY",
-                io::ErrorKind::Interrupted => "EINTR",
-                io::ErrorKind::TimedOut => "ETIMEDOUT",
-                _ => "EIO",
-            };
-            vec![json!({"ok":false,"error":{"code":code,"osCode":cause.raw_os_error()}})]
+            vec![super::super::storage_reply::StorageReply::Records.failure(&cause)]
         }
     };
     let count = items.len();

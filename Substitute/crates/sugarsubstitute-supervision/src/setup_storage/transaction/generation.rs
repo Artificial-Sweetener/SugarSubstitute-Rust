@@ -70,7 +70,7 @@ fn inspect(
     protection::with(context, |protection| {
         protection.directory(path, Mode::Existing, context)?;
         let directory = Directory::open(path, false)?;
-        let mut marker = directory.read("setup-generation.json")?;
+        let mut marker = directory.read(crate::setup_storage::generation_names::MARKER)?;
         protection.verify_file(&marker)?;
         let record: Record = serde_json::from_slice(&files::read_bounded(&mut marker, 4096)?)
             .map_err(io::Error::other)?;
@@ -93,7 +93,7 @@ pub(in crate::setup_storage) fn unconfigured(
 ) -> io::Result<bool> {
     let (directory, _marker, _) = inspect(path, digest, context)?;
     check(context)?;
-    match directory.read("installation-ready.json") {
+    match directory.read(crate::setup_storage::generation_names::READY) {
         Ok(_) => Ok(false),
         Err(cause) if cause.kind() == io::ErrorKind::NotFound => Ok(true),
         Err(cause) => Err(cause),
@@ -109,7 +109,10 @@ pub(super) fn create(
 ) -> io::Result<(Directory, File)> {
     let parent =
         Directory::open(path.parent().ok_or_else(|| invalid("Generation parent missing"))?, true)?;
-    let mut write = write_port::begin(UpdateFile::Payload, &path.join("setup-generation.json"));
+    let mut write = write_port::begin(
+        UpdateFile::Payload,
+        &path.join(crate::setup_storage::generation_names::MARKER),
+    );
     let (stage, identity) = protection::with(context, |protection| {
         let stage = staging::unique_path(&parent, INITIAL_PREFIX.trim_end_matches('-'))?;
         protection.directory(&stage, Mode::CreateNew, context)?;
@@ -118,7 +121,8 @@ pub(super) fn create(
             "schema_version": 1, "bundle_sha256": digest, "state": "staging",
         }))
         .map_err(io::Error::other)?;
-        let mut file = protection.file(&stage.join("setup-generation.json"), context)?;
+        let mut file = protection
+            .file(&stage.join(crate::setup_storage::generation_names::MARKER), context)?;
         write.bytes(&mut file, &bytes)?;
         files::sync(&file, context)?;
         check(context)?;

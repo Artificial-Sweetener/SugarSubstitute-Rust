@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises'
 import { createGzip } from 'node:zlib'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
+import { inventoryFrom, packageFooter } from './package-format.mjs'
 import { attachPackage } from './attach-package.mjs'
 
 const arguments_ = process.argv.slice(2)
@@ -25,21 +26,9 @@ async function seal(arguments_) {
     throw new Error('Usage: node installer/seal.mjs <compiled-setup-exe|--update> <bundle> <new-output>')
   }
   const manifest = await fs.readFile(path.join(bundle, 'setup-manifest.json'))
-  const inventory = JSON.parse(manifest)
-  if (inventory.schema_version !== 1 || !Array.isArray(inventory.files) || !inventory.files.length || inventory.files.length > 4096 || manifest.length > 1024 ** 2) {
-    throw new Error('Invalid installer inventory')
-  }
-  const names = new Set()
-  let expanded = 0
+  const inventory = inventoryFrom(manifest, true)
   async function* payloads() {
     for (const file of inventory.files) {
-      if (!Number.isSafeInteger(file.bytes) || file.bytes < 0 || file.bytes > 2 * 1024 ** 3) throw new Error('Invalid expanded file size')
-      expanded += file.bytes
-      if (expanded > 16 * 1024 ** 3) throw new Error('Expanded package exceeds its native bound')
-      if (!/^(app|worker|sugarcubes)\//.test(file.path) ||
-          file.path.includes('\\') || file.path.split('/').some(part => !part || part === '..' || part === '.') ||
-          names.has(file.path.toLowerCase())) throw new Error('Unsafe archive inventory')
-      names.add(file.path.toLowerCase())
       const source = path.join(bundle, file.path)
       const metadata = await fs.lstat(source)
       if (!metadata.isFile() || metadata.isSymbolicLink() || metadata.size !== file.bytes) throw new Error('Payload changed')
@@ -50,12 +39,9 @@ async function seal(arguments_) {
   }
   const compressed = `${output}.payload.gz`
   await pipeline(payloads(), createGzip({ level: 6 }), createWriteStream(compressed, { flags: 'wx' }))
+  const footer = packageFooter((await fs.stat(compressed)).size, manifest.length)
   if (!update) await fs.copyFile(executable, output, fs.constants.COPYFILE_EXCL)
   await pipeline(createReadStream(compressed), createWriteStream(output, { flags: update ? 'wx' : 'a' }))
-  const footer = Buffer.alloc(24)
-  footer.writeBigUInt64LE(BigInt((await fs.stat(compressed)).size), 0)
-  footer.writeBigUInt64LE(BigInt(manifest.length), 8)
-  footer.write('SSSETUP1', 16)
   await fs.appendFile(output, Buffer.concat([manifest, footer]))
   await fs.unlink(compressed)
   const archiveHash = createHash('sha256')

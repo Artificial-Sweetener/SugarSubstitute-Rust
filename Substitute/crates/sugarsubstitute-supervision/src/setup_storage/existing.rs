@@ -152,16 +152,19 @@ impl ExistingInstallation {
         check(context)?;
         let (record, record_file) =
             super::runtime_record::read(root, &directory, expected, context)?;
-        let mut startup_file = directory.read("startup.local.toml")?;
+        let mut startup_file = directory.read(crate::setup_storage::generation_names::STARTUP)?;
         let startup = files::read_bounded(&mut startup_file, MAX_STARTUP_CONFIGURATION_BYTES)?;
         sugarsubstitute_configuration::initial::validate_preserved(&startup)?;
-        let mut descriptor_file = directory.read("sugarsubstitute-launch.local.json")?;
+        let mut descriptor_file = directory.read(crate::setup_storage::generation_names::LAUNCH)?;
         let descriptor_bytes =
             files::read_bounded(&mut descriptor_file, MAX_STARTUP_CONFIGURATION_BYTES)?;
         let descriptor = LaunchDescriptor::parse(&descriptor_bytes)?;
         descriptor.validate_maintenance_paths(files::lexical)?;
         if files::canonical_path(descriptor.maintenance_configuration()?, context)?
-            != files::canonical_path(directory.path().join("startup.local.toml"), context)?
+            != files::canonical_path(
+                directory.path().join(crate::setup_storage::generation_names::STARTUP),
+                context,
+            )?
         {
             return Err(invalid(
                 "Saved launch configuration is outside its installation generation",
@@ -196,7 +199,7 @@ impl ExistingInstallation {
         if accepted::generation(&self.summary.selection.install_root, context)? != self.accepted {
             return Err(invalid("Accepted installation changed before configuration preservation"));
         }
-        let configuration = destination.join("startup.local.toml");
+        let configuration = destination.join(crate::setup_storage::generation_names::STARTUP);
         files::write_immutable(
             crate::durable_storage::write_port::UpdateFile::Payload,
             &configuration,
@@ -212,7 +215,7 @@ impl ExistingInstallation {
         };
         files::write_immutable(
             crate::durable_storage::write_port::UpdateFile::Payload,
-            &destination.join("sugarsubstitute-launch.local.json"),
+            &destination.join(crate::setup_storage::generation_names::LAUNCH),
             &descriptor,
             files::create_new,
         )
@@ -249,7 +252,8 @@ impl ExistingInstallation {
 
     /// Relocate only the generation-local configuration argument for both writing and validation.
     fn relocated_descriptor(&self, destination: &Path) -> io::Result<LaunchDescriptor> {
-        self.descriptor.relocated(&destination.join("startup.local.toml"))
+        self.descriptor
+            .relocated(&destination.join(crate::setup_storage::generation_names::STARTUP))
     }
 }
 #[cfg(test)]

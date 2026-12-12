@@ -8,6 +8,7 @@ mod process;
 mod protocol;
 mod proxy;
 mod records;
+mod storage_reply;
 use crate::{job_sequence::JobSequence, scope_sequence::ScopeSequence};
 use cache_jobs::CacheFinish;
 use std::{error::Error, path::PathBuf, sync::Arc, time::Duration};

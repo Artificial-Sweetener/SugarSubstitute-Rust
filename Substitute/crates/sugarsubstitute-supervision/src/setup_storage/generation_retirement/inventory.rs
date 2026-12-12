@@ -8,7 +8,8 @@
 //! reads the same inventory again. Without a readable package inventory only the
 //! installation-owned records are known; the rest of the folder is preserved.
 use super::super::{
-    UPDATE_RECEIPT_FILE, UPDATE_RECEIPT_STAGE, check, inventory::INSTALLED_MANIFEST,
+    check,
+    generation_names::{INSTALLED_MANIFEST, MARKER, RECORDS, stage_prefixes},
     transaction::generation::INITIAL_PREFIX,
 };
 use crate::durable_storage::{
@@ -18,28 +19,6 @@ use crate::durable_storage::{
 use std::io;
 use sugarsubstitute_contracts::{execution::JobContext, installation::GenerationId};
 use sugarsubstitute_update::package::{MAX_MANIFEST_BYTES, Manifest};
-
-/// Installation-owned records written beside a generation's package files.
-const RECORDS: [&str; 8] = [
-    "setup-manifest.json",
-    "installation-ready.json",
-    "application-update-v1.record",
-    "installation-authorization-v1.record",
-    "startup.local.toml",
-    "sugarsubstitute-launch.local.json",
-    "SugarSubstitute.lnk",
-    UPDATE_RECEIPT_FILE,
-];
-/// The generation marker, written first when a generation folder is created.
-const MARKER: &str = "setup-generation.json";
-/// Stage files the generation's writers leave when interrupted before publishing a file.
-const STAGES: [&str; 5] = [
-    ".payload-stage-",
-    ".record-stage-",
-    ".setup-entry-stage-",
-    ".substitute-publication-",
-    UPDATE_RECEIPT_STAGE,
-];
 
 /// Whether `name` is an interrupted, never-published generation folder creation.
 pub(super) fn is_initializing(name: &str) -> bool {
@@ -116,7 +95,13 @@ fn describe(name: &str, manifest: Option<&[u8]>) -> Result<TreeInventory, Retire
         Some(Ok(manifest)) => manifest
             .entries()
             .iter()
-            .filter_map(|entry| entry.path().strip_prefix("app/").map(str::to_owned))
+            .filter_map(|entry| entry.path().strip_prefix("app/"))
+            .filter(|path| {
+                !super::super::generation_names::reserved(
+                    path.split('/').next().unwrap_or_default(),
+                )
+            })
+            .map(str::to_owned)
             .collect(),
         Some(Err(_)) => {
             tracing::warn!(
@@ -132,8 +117,29 @@ fn describe(name: &str, manifest: Option<&[u8]>) -> Result<TreeInventory, Retire
         package.into_iter().chain(RECORDS.iter().map(|record| (*record).to_owned())),
     )?
     .finally([INSTALLED_MANIFEST.to_owned(), MARKER.to_owned()])?;
-    for prefix in STAGES {
-        inventory = inventory.stages(prefix)?;
+    for prefix in stage_prefixes() {
+        inventory = inventory.stages(&prefix)?;
     }
     Ok(inventory)
+}
+
+/// Package inventories never confer ownership of diagnostics or unrecognized files.
+#[test]
+fn retirement_follows_the_generation_inventory() -> Result<(), RetirementError> {
+    let inventory = describe("example", None)?;
+    for name in RECORDS {
+        assert!(inventory.contains(name));
+        assert!(!inventory.is_final(name));
+    }
+    for name in [MARKER, INSTALLED_MANIFEST] {
+        assert!(inventory.is_final(name));
+    }
+    for prefix in stage_prefixes() {
+        assert!(inventory.is_stage(&format!("{prefix}interrupted")));
+    }
+    for unknown in ["capture", "other.json", "setup-manifest.json.bak"] {
+        assert!(!inventory.contains(unknown));
+        assert!(!inventory.is_stage(unknown));
+    }
+    Ok(())
 }

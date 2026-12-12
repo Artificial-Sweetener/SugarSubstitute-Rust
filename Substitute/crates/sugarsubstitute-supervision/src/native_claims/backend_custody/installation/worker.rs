@@ -146,16 +146,9 @@ fn run(control: &Control, operation: Phase, context: &JobContext) -> Result<(), 
             .take()
             .ok_or_else(|| ClaimError::invalid("installation_witness_input"))?;
         let generation = &control.0.generation;
-        let root = generation
-            .parent()
-            .filter(|parent| {
-                parent
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .is_some_and(|name| name.eq_ignore_ascii_case("releases"))
-            })
-            .and_then(std::path::Path::parent)
-            .ok_or_else(|| ClaimError::invalid("installation_witness_layout"))?;
+        let root =
+            sugarsubstitute_configuration::layout::InstallationLayout::generation_root(generation)
+                .ok_or_else(|| ClaimError::invalid("installation_witness_layout"))?;
         let store = Arc::new(
             SelectionStore::open(root, context)
                 .map_err(|cause| ClaimError::new("installation_witness_store", cause))?,

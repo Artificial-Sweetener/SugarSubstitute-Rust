@@ -301,7 +301,7 @@ impl Payload {
     ) -> io::Result<()> {
         files::write_immutable(
             crate::durable_storage::write_port::UpdateFile::Payload,
-            &target.join("setup-manifest.json"),
+            &target.join(crate::setup_storage::generation_names::BUNDLE_MANIFEST),
             &self.manifest_bytes,
             create,
         )

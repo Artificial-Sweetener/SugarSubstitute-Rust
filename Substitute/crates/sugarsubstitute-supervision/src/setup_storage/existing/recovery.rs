@@ -64,7 +64,7 @@ pub(super) fn discover(
             continue;
         }
         let generation = Directory::open(&entry.path(), false)?;
-        match generation.read("installation-ready.json") {
+        match generation.read(crate::setup_storage::generation_names::READY) {
             Ok(_) => {}
             Err(cause) if cause.kind() == io::ErrorKind::NotFound => continue,
             Err(cause) => return Err(cause),

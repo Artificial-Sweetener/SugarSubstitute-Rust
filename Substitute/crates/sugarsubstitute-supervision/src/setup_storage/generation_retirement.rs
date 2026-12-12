@@ -33,12 +33,7 @@ use crate::durable_storage::{
     },
     protection,
 };
-use std::{
-    collections::BTreeSet,
-    fmt, io,
-    path::{Path, PathBuf},
-    sync::Arc,
-};
+use std::{collections::BTreeSet, fmt, io, path::Path, sync::Arc};
 use sugarsubstitute_contracts::{
     execution::JobContext,
     installation::{Candidate, GenerationId, InstallationRecord},
@@ -217,23 +212,11 @@ pub fn retire_generations(
     pointer: &dyn PointedGenerations,
     context: &JobContext,
 ) -> Result<GenerationTurn, GenerationRetirementError> {
-    let installation = installation_of(application.directory())?;
-    retire_held(&installation, Some(&application.generation().id), pointer, context)
-}
-
-/// The installation folder above a running generation folder `<installation>\releases\<id>`.
-fn installation_of(generation: &Path) -> io::Result<PathBuf> {
-    generation
-        .parent()
-        .filter(|releases| {
-            releases
-                .file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name.eq_ignore_ascii_case("releases"))
-        })
-        .and_then(Path::parent)
-        .map(Path::to_path_buf)
-        .ok_or_else(|| invalid("Running generation is not inside an installation"))
+    let installation = sugarsubstitute_configuration::layout::InstallationLayout::generation_root(
+        application.directory(),
+    )
+    .ok_or_else(|| invalid("Running generation is not inside an installation"))?;
+    retire_held(installation, Some(&application.generation().id), pointer, context)
 }
 
 /// One turn for the installation at `installation`. The caller holds its run custody.

@@ -8,6 +8,15 @@ pub use paths::relative_path;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 
+/// Final eight bytes after the two little-endian u64 sizes.
+pub const MAGIC: &[u8; 8] = b"SSSETUP1";
+/// Length of the two sizes and magic.
+pub const FOOTER_BYTES: usize = 16 + MAGIC.len();
+const MAX_FILES: usize = 4096;
+const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+const AREAS: [&str; 3] = ["app", "worker", "sugarcubes"];
+const REPAIR_AREA: &str = "electron";
+
 /// Package inventory schema understood by this engine.
 pub const SCHEMA_VERSION: u32 = 1;
 
@@ -73,7 +82,7 @@ impl Manifest {
         if manifest.schema_version != SCHEMA_VERSION {
             return Err(Rejection::Format);
         }
-        if manifest.files.is_empty() || manifest.files.len() > 4096 {
+        if manifest.files.is_empty() || manifest.files.len() > MAX_FILES {
             return Err(Rejection::Bound);
         }
         if manifest.release_id.is_empty()
@@ -87,13 +96,14 @@ impl Manifest {
         for entry in &manifest.files {
             relative_path(&entry.path)?;
             total = total.checked_add(entry.bytes).ok_or(Rejection::Bound)?;
-            if entry.bytes > 2 * 1024 * 1024 * 1024 || total > MAX_EXPANDED_BYTES {
+            if entry.bytes > MAX_FILE_BYTES || total > MAX_EXPANDED_BYTES {
                 return Err(Rejection::Bound);
             }
-            if !names.insert(entry.path.to_ascii_lowercase())
-                || !["app/", "worker/", "electron/", "sugarcubes/"]
-                    .iter()
-                    .any(|prefix| entry.path.starts_with(prefix))
+            if !names.insert(entry.path.to_lowercase())
+                || !entry
+                    .path
+                    .split_once('/')
+                    .is_some_and(|(area, _)| AREAS.contains(&area) || area == REPAIR_AREA)
                 || entry.sha256.len() != 64
                 || !entry.sha256.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
             {

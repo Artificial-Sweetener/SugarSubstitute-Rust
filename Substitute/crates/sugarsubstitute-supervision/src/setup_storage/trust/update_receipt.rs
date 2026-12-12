@@ -16,11 +16,10 @@ use serde::{Deserialize, Serialize};
 use sugarsubstitute_contracts::installation::{Candidate, Generation, InstallationRecord};
 use sugarsubstitute_update::PreparedRelease;
 
-/// Receipt file inside the prepared generation directory.
-pub(crate) const FILE: &str = "update-receipt.record";
-/// Prefix of the stage a receipt is written to before it replaces [FILE]. Dot-led, so the
-/// generation's retirement inventory can own a stage an interruption left behind.
-pub(crate) const STAGE_PREFIX: &str = ".update-receipt-stage-";
+use crate::setup_storage::generation_names::{
+    UPDATE_RECEIPT_FILE as FILE, UPDATE_RECEIPT_STAGE as STAGE_PREFIX,
+};
+
 /// Current receipt schema; bumped only for a change older readers cannot ignore.
 const SCHEMA: u32 = 1;
 /// Encoded payload bound before the installation/repository envelope.

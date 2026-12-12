@@ -25,7 +25,7 @@ pub(super) fn read(
     context: &JobContext,
 ) -> io::Result<(ReadyRecord, File)> {
     check(context)?;
-    let mut file = directory.read("installation-ready.json")?;
+    let mut file = directory.read(crate::setup_storage::generation_names::READY)?;
     files::single_link(&file)?;
     let record: ReadyRecord = serde_json::from_slice(&files::read_bounded(&mut file, 1024 * 1024)?)
         .map_err(io::Error::other)?;

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Artificial Sweetener and contributors
 """Exercise the actual bounded release wire codec and canonical role constraints."""
+from pathlib import Path
 import unittest
 from dataclasses import replace
 from manifest import Pair,Manifest,ManifestError,encode,decode,capture_pairs,BOUND
@@ -13,6 +14,15 @@ class ManifestTests(unittest.TestCase):
         entries=(pair(roles=20,pe_label='crashpad_handler.exe',pdb_label='crashpad_handler.pdb'),pair(),
             pair(roles=12,pe_label='sugarsubstitute_crashpad_client.dll',pdb_label='sugarsubstitute_crashpad_client.pdb'))
         return release(pairs=entries,schema=2)
+    def test_signer_and_verifier_bytes(self):
+        def vector(name):
+            return Path(__file__).with_name(f'k1-{name}.bin').read_bytes()
+        for name, value in [('v1', release()), ('v2', self.capture())]:
+            self.assertEqual(encode(value), vector(name))
+            self.assertEqual(decode(vector(name)), value)
+        for name in ('role', 'name', 'order'):
+            with self.assertRaises(ManifestError):
+                decode(vector(name))
     def test_capture_schema2_roundtrip_and_same_manifest_role_projection(self):
         value=self.capture();self.assertEqual(decode(encode(value)),value)
         client,handler=capture_pairs(value)

@@ -12,7 +12,7 @@ use sugarsubstitute_contracts::execution::JobContext;
 pub(super) mod native;
 pub(super) mod stable;
 
-const NAME: &str = "SugarSubstitute.lnk";
+use crate::setup_storage::generation_names::SHORTCUT as NAME;
 
 /// Keep the original link bytes beside their immutable completed generation.
 pub(super) fn stage(generation: &Path) -> io::Result<()> {
@@ -115,7 +115,7 @@ fn replace(root: &Directory, generation: &Path, context: &JobContext) -> io::Res
     let directory = Directory::open(generation, false)?;
     ready(&directory)?;
     let bytes = files::read_bounded(&mut directory.read(NAME)?, 65536)?;
-    let source = staging::unique_path(root, ".setup-entry-stage")?;
+    let source = staging::unique_path(root, super::generation_names::ENTRY_STAGE)?;
     files::write_new(&source, &bytes)?;
     let replace = selected(root, context)?.is_some();
     if replace {
@@ -133,7 +133,7 @@ fn ready(directory: &Directory) -> io::Result<()> {
 
 fn completed_record(directory: &Directory) -> io::Result<()> {
     let record: serde_json::Value = serde_json::from_slice(&files::read_bounded(
-        &mut directory.read("installation-ready.json")?,
+        &mut directory.read(crate::setup_storage::generation_names::READY)?,
         1024 * 1024,
     )?)
     .map_err(io::Error::other)?;
@@ -161,7 +161,7 @@ mod tests {
     }
     fn complete(path: &Path) -> io::Result<()> {
         files::write_new(
-            &path.join("installation-ready.json"),
+            &path.join(crate::setup_storage::generation_names::READY),
             &serde_json::to_vec(&serde_json::json!({
                 "schema_version":1,"bundle_sha256":"a".repeat(64),
             }))?,

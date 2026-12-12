@@ -8,7 +8,7 @@ pub(super) fn write(
     runtime: &RuntimePaths,
     cube: &Path,
 ) -> io::Result<()> {
-    let configuration = root.join("startup.local.toml");
+    let configuration = root.join(crate::setup_storage::generation_names::STARTUP);
     let startup = match (selection.mode.as_str(), &selection.python_preferences) {
         ("managed", None) => sugarsubstitute_configuration::initial::installation_owned(
             &runtime.directory,
@@ -49,7 +49,7 @@ pub(super) fn write(
     .map_err(io::Error::other)?;
     files::write_immutable(
         crate::durable_storage::write_port::UpdateFile::Payload,
-        &root.join("sugarsubstitute-launch.local.json"),
+        &root.join(crate::setup_storage::generation_names::LAUNCH),
         &sugarsubstitute_configuration::descriptor::LaunchDescriptor::encode(paths)?,
         files::create_new,
     )

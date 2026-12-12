@@ -102,21 +102,11 @@ fn serve(
         let result = match envelope.data.execute(access, active, &operation) {
             Ok(data) => serde_json::json!({"ok":true,"data":data}),
             Err(cause) => {
-                let code = match cause.kind() {
-                    io::ErrorKind::NotFound => "ENOENT",
-                    io::ErrorKind::AlreadyExists => "EEXIST",
-                    io::ErrorKind::PermissionDenied => "EACCES",
-                    io::ErrorKind::WouldBlock => "EBUSY",
-                    io::ErrorKind::StorageFull => {
-                        pressure.store(true, Ordering::Release);
-                        "ENOSPC"
-                    }
-                    io::ErrorKind::Interrupted => "EINTR",
-                    io::ErrorKind::TimedOut => "ETIMEDOUT",
-                    _ => "EIO",
-                };
+                if cause.kind() == io::ErrorKind::StorageFull {
+                    pressure.store(true, Ordering::Release);
+                }
                 tracing::warn!(operation="provisioning_download_io", request, serial=*serial, cause=%cause, "Native download operation failed");
-                serde_json::json!({"ok":false,"error":{"code":code,"osCode":cause.raw_os_error()}})
+                super::super::storage_reply::StorageReply::Downloads.failure(&cause)
             }
         };
         let reply = serde_json::json!({"version":1,"id":request,"operation":"downloads_reply", "input":{"version":1,"serial":serial,"index":0,"done":true,"result":result}});

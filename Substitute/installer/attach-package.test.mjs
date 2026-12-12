@@ -18,7 +18,7 @@ async function fixture(body) {
     const archive = path.join(root, 'package.ssupdate')
     const output = path.join(root, 'setup.exe')
     const compressed = Buffer.alloc(131071, 0x61)
-    const manifest = Buffer.alloc(131073, 0x62)
+    const manifest = Buffer.from('{"schema_version":1,"release_id":"fixture","files":[{"path":"app/a","bytes":1,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}'.padEnd(131073))
     const footer = Buffer.alloc(24)
     footer.writeBigUInt64LE(BigInt(compressed.length), 0)
     footer.writeBigUInt64LE(BigInt(manifest.length), 8)

@@ -9,7 +9,7 @@ use std::io::{self, Read, Seek, SeekFrom};
 /// Certificate records locate the payload; they never substitute for its compiled SHA-256 trust.
 pub(super) fn end(file: &mut (impl Read + Seek)) -> io::Result<u64> {
     let length = file.seek(SeekFrom::End(0))?;
-    if length < 24 {
+    if length < super::FOOTER_BYTES as u64 {
         return Err(invalid("Installer payload footer is absent"));
     }
     if &read::<8>(file, length - 8)? == MAGIC {

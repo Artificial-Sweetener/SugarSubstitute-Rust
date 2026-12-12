@@ -43,7 +43,10 @@ pub(super) fn read(
     existing.accepted = Some(generation.clone());
     // The stable root entry, or a historical installation's generation shortcut, opens the app.
     existing.summary.launch_entry_missing = true;
-    for leaf in [crate::setup_storage::entrypoint::stable::ENTRY, "SugarSubstitute.lnk"] {
+    for leaf in [
+        crate::setup_storage::entrypoint::stable::ENTRY,
+        crate::setup_storage::generation_names::SHORTCUT,
+    ] {
         match root.read(leaf) {
             Ok(_) => existing.summary.launch_entry_missing = false,
             Err(cause) if cause.kind() == io::ErrorKind::NotFound => {}

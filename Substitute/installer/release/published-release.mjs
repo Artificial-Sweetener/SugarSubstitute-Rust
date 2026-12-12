@@ -11,8 +11,7 @@ import { releaseDistribution, repositoryRoot } from './update-distribution.mjs'
 
 const metadataLimit = 1024 ** 2
 const descriptorLimit = 8192
-const packageLimit = 8 * 1024 ** 3
-const footerBytes = 24
+import { barePackage, packageLimit, footerBytes } from '../package-format.mjs'
 const platforms = ['windows-x86_64', 'windows-aarch64']
 const plainVersion = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 
@@ -75,16 +74,7 @@ export async function sealedPackage(file) {
   const handle = await fs.open(file, 'r')
   try {
     const { size } = await handle.stat()
-    if (size < footerBytes || size > packageLimit) throw new Error('The sealed package has no footer or is oversized')
-    const footer = Buffer.alloc(footerBytes)
-    await handle.read(footer, 0, footerBytes, size - footerBytes)
-    const compressed = footer.readBigUInt64LE(0)
-    const inventory = footer.readBigUInt64LE(8)
-    if (footer.subarray(16).toString() !== 'SSSETUP1' || inventory === 0n || inventory > 1024n ** 2n || compressed + inventory + BigInt(footerBytes) !== BigInt(size)) {
-      throw new Error('The sealed package footer is invalid')
-    }
-    const manifest = Buffer.alloc(Number(inventory))
-    await handle.read(manifest, 0, manifest.length, Number(compressed))
+    const { manifest } = await barePackage(handle, size)
     const digest = createHash('sha256')
     let bytes = 0
     for await (const chunk of createReadStream(file)) { digest.update(chunk); bytes += chunk.length }

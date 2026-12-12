@@ -307,3 +307,22 @@ fn signed_build_matches_only_the_compiled_source_inventory_identity()
     );
     Ok(())
 }
+
+/// The signer and native reader consume the Python producer's exact byte strings.
+#[test]
+fn canonical_k1_inputs() -> Result<(), ManifestError> {
+    let v1 = include_bytes!("../../../../../tools/local_k1/k1-v1.bin");
+    let v2 = include_bytes!("../../../../../tools/local_k1/k1-v2.bin");
+    assert_eq!(valid(), v1);
+    assert_eq!(capture(&capture_entries()), v2);
+    assert_eq!(Manifest::parse(v1)?.version, 1);
+    Manifest::parse(v2)?.capture_pairs()?;
+    for invalid in [
+        include_bytes!("../../../../../tools/local_k1/k1-name.bin"),
+        include_bytes!("../../../../../tools/local_k1/k1-order.bin"),
+        include_bytes!("../../../../../tools/local_k1/k1-role.bin"),
+    ] {
+        assert!(Manifest::parse(invalid).is_err());
+    }
+    Ok(())
+}

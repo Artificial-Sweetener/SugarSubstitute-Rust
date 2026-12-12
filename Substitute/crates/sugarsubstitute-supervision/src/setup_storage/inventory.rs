@@ -5,9 +5,6 @@ use super::invalid;
 use crate::durable_storage::files::{self, Directory};
 use std::{collections::BTreeSet, io, path::Path};
 
-/// Authenticated package inventory retained under installation ownership, independent of cache.
-pub(super) const INSTALLED_MANIFEST: &str = "application-package.json";
-
 /// Validate the requested component before extraction creates any destination files.
 /// The component comes from the local delivery owner, never from the archive inventory.
 pub(super) fn require_component(
@@ -93,19 +90,7 @@ fn require_application(manifest: &sugarsubstitute_update::package::Manifest) -> 
         let path = entry.path().to_ascii_lowercase();
         let Some(relative) = path.strip_prefix("app/") else { continue };
         let first = relative.split('/').next().unwrap_or_default();
-        if [
-            INSTALLED_MANIFEST,
-            "application-update-v1.record",
-            "installation-authorization-v1.record",
-            "setup-generation.json",
-            "installation-ready.json",
-            "startup.local.toml",
-            "sugarsubstitute-launch.local.json",
-            "sugarsubstitute.lnk",
-            "capture",
-        ]
-        .contains(&first)
-        {
+        if super::generation_names::reserved(first) {
             return Err(invalid("Application payload overlaps installation-owned state"));
         }
     }
@@ -202,7 +187,10 @@ fn verify_inventory(
                     return Err(invalid("Aliased bundle directory"));
                 }
                 pending.push(name);
-            } else if kind.is_file() && (files.contains(&key) || key == "setup-manifest.json") {
+            } else if kind.is_file()
+                && (files.contains(&key)
+                    || key == crate::setup_storage::generation_names::BUNDLE_MANIFEST)
+            {
                 if !observed.insert(key) {
                     return Err(invalid("Aliased bundle entry"));
                 }
@@ -212,7 +200,7 @@ fn verify_inventory(
         }
     }
     if !files.iter().all(|name| observed.contains(name) || optional.contains(name))
-        || !observed.contains("setup-manifest.json")
+        || !observed.contains(crate::setup_storage::generation_names::BUNDLE_MANIFEST)
     {
         return Err(invalid("Installer package files disappeared during verification"));
     }
@@ -268,6 +256,10 @@ mod tests {
         let (bytes, _) = crate::setup_storage::test_package::distribution()?;
         for path in [
             "app/application-package.json",
+            "app/SETUP-MANIFEST.json",
+            "app/update-receipt.record",
+            "app/.record-stage-123",
+            "app/.UPDATE-RECEIPT-STAGE-xyz",
             "app/APPLICATION-UPDATE-V1.RECORD",
             "app/INSTALLATION-AUTHORIZATION-V1.RECORD",
             "app/STARTUP.LOCAL.TOML",
@@ -309,7 +301,10 @@ mod tests {
         crate::setup_storage::test_worker::run_reserved(4 * 1024 * 1024, |context, _| {
             let root = tempfile::tempdir()?;
             std::fs::create_dir(root.path().join("worker"))?;
-            std::fs::write(root.path().join("setup-manifest.json"), b"manifest")?;
+            std::fs::write(
+                root.path().join(crate::setup_storage::generation_names::BUNDLE_MANIFEST),
+                b"manifest",
+            )?;
             std::fs::write(root.path().join("worker/main.cjs"), b"declared")?;
             let names = BTreeSet::from(["worker/main.cjs".to_owned()]);
             verify(root.path(), &names, context)?;

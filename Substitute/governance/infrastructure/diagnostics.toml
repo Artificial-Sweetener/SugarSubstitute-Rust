@@ -457,7 +457,7 @@ rationale = "Isolated behavioral or native qualification captures test output to
 [[records]]
 path = "crates/sugarsubstitute-supervision/tests/command_directory.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:2227a5b61df574d282a408b6a67655816aa0e10370be209a967ba6b7d1f8462e"
+source_sha256 = "sha256:afe7473dab4a26b48bd9ce57f84094ab9a0ea521fbc71cfb2bc087c8de735d0a"
 disposition = "fixture"
 rationale = "Isolated behavioral or native qualification captures test output to assert the owning boundary; runtime construction is unchanged."
 
@@ -625,7 +625,7 @@ rationale = "The qualification child prints its durable write boundary and the r
 [[records]]
 path = "installer/attach-package.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:626f6a7c6249f5f8cb60fdc8f316d35edcb692f268f494f631543cb387fdaf0d"
+source_sha256 = "sha256:634f77ad83d7908795a9cba133bf98de738d32f7dfe388a3f4e6f7028f649d00"
 disposition = "developer"
 rationale = "The producing tool streams an application package archive through create-only output; the stream contains package bytes rather than diagnostic records."
 
@@ -642,13 +642,6 @@ owner = "sugarsubstitute-xtask"
 source_sha256 = "sha256:99f36ec5ca5b6dab7fb99768e7a91ebb22e014effc0b912b07f13dfdad72c96d"
 disposition = "developer"
 rationale = "Upstream compatibility tooling prints the location of its generated review report."
-
-[[records]]
-path = "installer/package-inventory.mjs"
-owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:58f62169d4566b90152927cdf9ff913e1a9de005dba43a69fa3934df71911017"
-disposition = "developer"
-rationale = "The package-path validator recognizes Windows CONOUT$ aliases to reject device destinations; it opens no diagnostic sink."
 
 [[records]]
 path = "installer/package.mjs"
@@ -716,14 +709,14 @@ rationale = "The installer build CLI prints the completed producing build report
 [[records]]
 path = "installer/seal.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:5405425d43ca57608e5497b8ef7740ac272dddec379144a831931ec94ae1a3f9"
+source_sha256 = "sha256:cef5030469c07fd129c46ac81c35b596dcfa4b3ef7cc9b3b725efc3e61890c70"
 disposition = "developer"
 rationale = "The sealing CLI streams executable package bytes and prints producing evidence, without creating an application diagnostic logger."
 
 [[records]]
 path = "installer/seal.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:f219c0445923def2b92d95a1a64b0007fd19075d86bbb9c882af3fdaeec61340"
+source_sha256 = "sha256:b68627a2844f1389dff711fc010383571bb5ec51e80279a760f10a8fc5ed59c8"
 disposition = "fixture"
 rationale = "Sealing rejection tests inspect child stdout and stderr for explicit invalid-command status."
 
@@ -1051,7 +1044,7 @@ rationale = "Capture only isolated formatter output to prove the relayed zoom re
 [[records]]
 path = "installer/release/sign-release.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:b6d2d283349daed18e59da5e8098792356e88036f924b14bd83deae0586990ac"
+source_sha256 = "sha256:8a30b37407fb0f44620b02ff4b5dd63092d14ef34562827f662f6525ddef53ae"
 disposition = "developer"
 rationale = "Repository build or verification diagnostics remain developer output and never participate in the runtime route."
 
@@ -1079,6 +1072,20 @@ rationale = "Repository build or verification diagnostics remain developer outpu
 [[records]]
 path = "installer/release/published-release.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:8d3363d646134cda4246f27037e9fd18a6ede23d3c7a08ea0069ebe19f5ade7e"
+source_sha256 = "sha256:577b0b6ccdfced0212e0d815ba4209cf393d31573008c41f1a7dd063c039c91d"
 disposition = "developer"
 rationale = "Repository build or verification diagnostics remain developer output and never participate in the runtime route."
+
+[[records]]
+path = "installer/release/release-signature.test.mjs"
+owner = "sugarsubstitute-xtask"
+source_sha256 = "sha256:b21c5fc3f47f70d4bf26cc2609f6e303b3572af359f0d1bcc071916d61edab87"
+disposition = "developer"
+rationale = "Exercise the manifest producer in a child process and verify its binary answer against an ephemeral public key."
+
+[[records]]
+path = "tools/local_k1/manifest.py"
+owner = "sugarsubstitute-xtask"
+source_sha256 = "sha256:b1438f803a8886c76e94d9c14dd1ae5a28bcd907cffb1486758c010a729b2d5f"
+disposition = "developer"
+rationale = "Return the validated public key identity and build label through the producer channel to the signer."

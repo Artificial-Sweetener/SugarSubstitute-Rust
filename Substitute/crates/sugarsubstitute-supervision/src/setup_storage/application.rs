@@ -41,8 +41,9 @@ impl VerifiedApplication {
     ) -> io::Result<bool> {
         check(context)?;
         let path = installation.path().join("releases").join(generation.id.as_str());
-        let opened = Directory::open(&path, false)
-            .and_then(|directory| directory.read(inventory::INSTALLED_MANIFEST));
+        let opened = Directory::open(&path, false).and_then(|directory| {
+            directory.read(crate::setup_storage::generation_names::INSTALLED_MANIFEST)
+        });
         let mut file = match opened {
             Ok(file) => file,
             Err(cause) if cause.kind() == io::ErrorKind::NotFound => return Ok(false),
@@ -68,7 +69,8 @@ impl VerifiedApplication {
                 context,
             )?;
             let directory = Directory::open(&path, false)?;
-            let mut file = directory.read(inventory::INSTALLED_MANIFEST)?;
+            let mut file =
+                directory.read(crate::setup_storage::generation_names::INSTALLED_MANIFEST)?;
             protection.verify_file(&file)?;
             let bytes = files::read_bounded(&mut file, MAX_MANIFEST_BYTES)?;
             if format!("{:x}", Sha256::digest(&bytes)) != generation.package.as_str() {

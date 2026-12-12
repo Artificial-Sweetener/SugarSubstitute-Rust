@@ -142,7 +142,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/saved_locale.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:b9d4c9b1a011b2eace2a57d199e35d8c27ee530a3070fdd14265c7e9af0073d9"
+source_sha256 = "sha256:99aa27cbb80079944a60059ce22b4f3d4b814932a53adc7c3dbbf2784025f99d"
 capabilities = ["document"]
 rationale = "Reads only the presentation language of a release's saved startup settings, on the launcher's admitted storage worker through pinned release directories, so a launch failure is reported in the person's language. It selects no launch setting."
 
@@ -150,20 +150,6 @@ rationale = "Reads only the presentation language of a release's saved startup s
 path = "crates/sugarsubstitute-supervision/src/setup_storage/saved_locale/tests.rs"
 owner = "sugarsubstitute-supervision"
 source_sha256 = "sha256:e80d27ece443f4c7ffe3df5bf9331b00b184493816c2f9b6fd5d861bc88f30e2"
-capabilities = ["document"]
-rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
-
-[[records]]
-path = "crates/sugarsubstitute-supervision/src/setup_storage/existing.rs"
-owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:a1d60ebffd7699ff6bfc7d843110ebd36d2a408df21b8e73d783bf776daee6f1"
-capabilities = ["document"]
-rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
-
-[[records]]
-path = "crates/sugarsubstitute-supervision/src/setup_storage/existing/fixture.rs"
-owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:daaf72bf39aed977133dc69afeff7d0f4b57c5b9bd7bef3dc664276432b74028"
 capabilities = ["document"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -178,13 +164,6 @@ rationale = "Native boundary input or configuration contract regression fixture;
 path = "crates/sugarsubstitute-supervision/src/setup_storage/existing/tests.rs"
 owner = "sugarsubstitute-supervision"
 source_sha256 = "sha256:89ce3bbc2be5a157b2881733da78da56501c5e9befb22191eafba05fee8deeab"
-capabilities = ["document"]
-rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
-
-[[records]]
-path = "crates/sugarsubstitute-supervision/src/setup_storage/inventory.rs"
-owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:5d4d43b52a7f58739d266d155ec71b12294bdcf3cfdecdc45f0386e0c5f32ba0"
 capabilities = ["document"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -248,20 +227,6 @@ rationale = "Native boundary input or configuration contract regression fixture;
 path = "crates/sugarsubstitute-supervision/src/setup_storage/signed_installer/tests/fresh/supersession/guards.rs"
 owner = "sugarsubstitute-supervision"
 source_sha256 = "sha256:3906aa8bf25a3a32b2bf8e42d6bb2d14fd8002716d3c21a873a9ae3102e2be11"
-capabilities = ["document"]
-rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
-
-[[records]]
-path = "crates/sugarsubstitute-supervision/src/setup_storage/test_package/maintenance.rs"
-owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:4aed00f4c60ae477b747d56b7abe5d81a952b7ccfb2d541a13357fc51c9a65c5"
-capabilities = ["document"]
-rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
-
-[[records]]
-path = "crates/sugarsubstitute-supervision/src/setup_storage/transaction/records.rs"
-owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:a9bc8524f9ca7242a0a1563ddbc7c324a59b23b9b1595b5c136e1401bbcdc6e0"
 capabilities = ["document"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -358,7 +323,7 @@ rationale = "Launch engine stand-in fixture: the child half reads its own fault 
 [[records]]
 path = "crates/sugarsubstitute/src/stable_launcher.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:27b191802d0a285d39119f84f0c6d86f96f40a80ac09d193add0d9269b628fbe"
+source_sha256 = "sha256:25d2f68520dccd8a9948dc931a85f94a6e07fd28b40c6167d10cdf10f6188244"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 
@@ -680,7 +645,7 @@ rationale = "Installer build CLI accepts explicit output, profile, platform, nat
 [[records]]
 path = "installer/seal.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:5405425d43ca57608e5497b8ef7740ac272dddec379144a831931ec94ae1a3f9"
+source_sha256 = "sha256:cef5030469c07fd129c46ac81c35b596dcfa4b3ef7cc9b3b725efc3e61890c70"
 capabilities = ["arguments"]
 rationale = "Sealing consumes explicit executable/archive output selections and the shared native package inventory."
 
@@ -715,7 +680,7 @@ rationale = "Worker ownership tests select the built adapter and create isolated
 [[records]]
 path = "installer/tests/records.test.mjs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:e00a256bea31c201d8f16dec308b23d32155ffd7a2fdc5afacca770d7b5f5b46"
+source_sha256 = "sha256:c83ac4784dfec8c5be555657c927d50f5844af897444e6cf2cdee5ff24974892"
 capabilities = ["environment"]
 rationale = "Native record-port tests select their explicit artifact root and fake only the external native reply boundary."
 
@@ -993,16 +958,9 @@ capabilities = ["environment"]
 rationale = "Read only the optional qualification evidence directory for splash captures; the test writes its own rendered frames there and reads or writes no product settings."
 
 [[records]]
-path = "crates/sugarsubstitute-supervision/src/setup_storage/generation_retirement/inventory.rs"
-owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:daaf3e74c396d5efaff84aa862ffc9432761759a7fc5ad7af150f6722675374c"
-capabilities = ["document"]
-rationale = "Names an unused generation's installation-owned configuration documents only so retirement can delete them; it never reads, parses or writes their contents."
-
-[[records]]
 path = "installer/release/sign-release.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:b6d2d283349daed18e59da5e8098792356e88036f924b14bd83deae0586990ac"
+source_sha256 = "sha256:8a30b37407fb0f44620b02ff4b5dd63092d14ef34562827f662f6525ddef53ae"
 capabilities = ["arguments", "environment", "external"]
 rationale = "Release tooling: its arguments name the build inputs, RELEASE_MANIFEST_KEY carries the release manifest private key from the release environment, and it runs the repository's manifest producer under the named Python; not product settings."
 
@@ -1023,9 +981,9 @@ rationale = "Release tooling: its generate command names the two new key files t
 [[records]]
 path = "installer/release/release-signature.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:7f532b8e9dd56a00574adf4f38c0919511e8a6c5724915e83e69bcd08676308b"
-capabilities = ["environment"]
-rationale = "The real manifest producer test runs the Python named by SUBSTITUTE_TEST_PYTHON, as the other installer tests do; not product settings."
+source_sha256 = "sha256:b21c5fc3f47f70d4bf26cc2609f6e303b3572af359f0d1bcc071916d61edab87"
+capabilities = ["environment", "arguments"]
+rationale = "The fixture passes its ephemeral public key identity to the K1 writer. The real manifest producer test runs the Python named by SUBSTITUTE_TEST_PYTHON, as the other installer tests do; not product settings."
 
 [[records]]
 path = "installer/release/update-distribution.mjs"
@@ -1044,7 +1002,7 @@ rationale = "The restore measurement harness reads where to measure and where to
 [[records]]
 path = "installer/release/published-release.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:8d3363d646134cda4246f27037e9fd18a6ede23d3c7a08ea0069ebe19f5ade7e"
+source_sha256 = "sha256:577b0b6ccdfced0212e0d815ba4209cf393d31573008c41f1a7dd063c039c91d"
 capabilities = ["arguments"]
 rationale = "Tooling build, source inspection or isolated qualification input; not product settings."
 
@@ -1054,3 +1012,17 @@ owner = "sugarsubstitute-crash"
 source_sha256 = "sha256:a1202cd525ccdfd7274724ad3e0fe4c1669a694163d4783e04748ce32200423e"
 capabilities = ["registration"]
 rationale = "List crashpad's Windows Error Reporting helper for the running release under the per-user RuntimeExceptionHelperModules key, so a fail-fast exit is captured, and remove only this installation's entries for its other releases. It stores no product settings and reads no other application's entries."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/setup_storage/generation_names.rs"
+owner = "sugarsubstitute-supervision"
+source_sha256 = "sha256:4ba8eca10d9024c8e2a65c42e8073a5da27d2e639fcbc302dfb5d3d2f0d44814"
+capabilities = ["document"]
+rationale = "Names installation-owned startup documents for publication, collision checks and retirement."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/tests/command_directory.rs"
+owner = "sugarsubstitute-supervision"
+source_sha256 = "sha256:afe7473dab4a26b48bd9ce57f84094ab9a0ea521fbc71cfb2bc087c8de735d0a"
+capabilities = ["environment"]
+rationale = "A Windows child checks its resolved working directory against the parent test fixture."

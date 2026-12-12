@@ -45,17 +45,17 @@ impl InstallationLayout {
     /// such as the root holding the stable entry or an uninstalled build output, is its own root,
     /// so every process keeps its records beside the image it runs from.
     pub fn for_image_directory(directory: &Path) -> Self {
-        let root = directory
-            .parent()
-            .filter(|releases| {
-                releases
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .is_some_and(|name| name.eq_ignore_ascii_case(RELEASES))
-            })
-            .and_then(Path::parent)
-            .unwrap_or(directory);
-        Self::new(root)
+        Self::new(Self::generation_root(directory).unwrap_or(directory))
+    }
+
+    /// Identify a generation's root by layout alone. The caller still verifies
+    /// directory identity, installation ownership and selection under its own lock.
+    pub fn generation_root(directory: &Path) -> Option<&Path> {
+        let releases = directory.parent()?;
+        if !releases.file_name()?.eq_ignore_ascii_case(RELEASES) {
+            return None;
+        }
+        releases.parent().filter(|root| !root.as_os_str().is_empty())
     }
 
     /// Borrow the installation root.
@@ -165,6 +165,14 @@ mod tests {
     fn running_images_resolve_their_installation_root() {
         let root = PathBuf::from(if cfg!(windows) { r"E:\Sugar" } else { "/Sugar" });
         let generation = root.join("Releases").join("0123");
+        assert_eq!(InstallationLayout::generation_root(&generation), Some(root.as_path()));
+        assert_eq!(InstallationLayout::generation_root(&root), None);
+        assert_eq!(InstallationLayout::generation_root(&root.join("other/0123")), None);
+        let deep = root.join("folder/".repeat(55));
+        assert_eq!(
+            InstallationLayout::generation_root(&deep.join("releases/retired")),
+            Some(deep.as_path())
+        );
         assert_eq!(InstallationLayout::for_image_directory(&generation).root(), root);
         assert_eq!(
             InstallationLayout::for_image_directory(&generation).capture_root(),

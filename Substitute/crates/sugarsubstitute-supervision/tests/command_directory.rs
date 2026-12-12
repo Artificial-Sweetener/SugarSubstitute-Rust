@@ -145,3 +145,45 @@ fn extended_only_component_meaning_is_never_changed() -> Result<(), Box<dyn Erro
     }
     Ok(())
 }
+
+#[cfg(windows)]
+/// Exercise the selected cwd on Windows, including a deep external engine.
+#[test]
+fn launched_child_observes_the_selected_directory() -> Result<(), Box<dyn Error>> {
+    use std::{
+        ffi::OsString,
+        os::windows::ffi::{OsStrExt, OsStringExt},
+        path::PathBuf,
+        process::Command,
+    };
+    const EXPECTED: &str = "SUGAR_TEST_EXPECTED_CHILD_DIRECTORY";
+    if let Some(expected) = std::env::var_os(EXPECTED) {
+        assert_eq!(
+            std::env::current_dir()?.canonicalize()?,
+            PathBuf::from(expected).canonicalize()?
+        );
+        return Ok(());
+    }
+    let folder = tempfile::tempdir()?;
+    let executable = std::env::current_exe()?;
+    let mut root = folder.path().join("ComfyUI");
+    for _ in 0..8 {
+        std::fs::create_dir_all(&root)?;
+        let command = WindowsLaunchCommand::from_os(&executable, &root.canonicalize()?, &[])?;
+        let cwd = command.working_directory_utf16();
+        let selected = PathBuf::from(OsString::from_wide(&cwd[..cwd.len() - 1]));
+        let expected = root
+            .ancestors()
+            .find(|path| path.as_os_str().encode_wide().count() < 260)
+            .ok_or("no short ancestor")?;
+        assert_eq!(selected.canonicalize()?, expected.canonicalize()?);
+        let status = Command::new(&executable)
+            .args(["--exact", "launched_child_observes_the_selected_directory"])
+            .env(EXPECTED, expected)
+            .current_dir(&selected)
+            .status()?;
+        assert!(status.success());
+        root.push("a-deep-installation-directory-for-comfyui");
+    }
+    Ok(())
+}

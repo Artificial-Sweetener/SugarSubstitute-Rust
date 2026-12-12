@@ -92,17 +92,14 @@ pub fn retain_running_generation(
 ) -> io::Result<Option<RunningApplication>> {
     check(context)?;
     crate::durable_storage::files::lexical(generation)?;
-    let Some(releases) = generation.parent().filter(|path| {
-        path.file_name()
-            .and_then(|name| name.to_str())
-            .is_some_and(|name| name.eq_ignore_ascii_case("releases"))
-    }) else {
+    let Some(root) =
+        sugarsubstitute_configuration::layout::InstallationLayout::generation_root(generation)
+    else {
         if inherited.is_some() {
             return Err(invalid("Inherited launch requires an installed generation"));
         }
         return Ok(None);
     };
-    let root = releases.parent().ok_or_else(|| invalid("Installation root is absent"))?;
     let directory = Directory::open(root, false)?;
     if !super::ownership::running_present(&directory, inherited.is_some(), context)? {
         return Ok(None);

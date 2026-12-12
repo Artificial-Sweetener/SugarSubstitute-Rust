@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "magic": "SSSETUP1",
+  "footerBytes": 24,
+  "packageBytes": 8589934592,
+  "manifestBytes": 1048576,
+  "expandedBytes": 17179869184,
+  "fileBytes": 2147483648,
+  "files": 4096,
+  "pathBytes": 1024,
+  "partUnits": 255,
+  "areas": [
+    "app",
+    "worker",
+    "sugarcubes"
+  ],
+  "legacyReadAreas": [
+    "electron"
+  ]
+}

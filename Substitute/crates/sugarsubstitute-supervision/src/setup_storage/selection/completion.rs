@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use sugarsubstitute_contracts::application_launch::installation::AUTHORIZATION_SCHEMA;
 use sugarsubstitute_contracts::installation::{Generation, InstallationId};
 
-pub(in crate::setup_storage) const FILE: &str = "installation-authorization-v1.record";
+use crate::setup_storage::generation_names::AUTHORIZATION as FILE;
 const LIMIT: usize = 4096;
 
 /// Immutable permission for this exact prepared generation, distinct from application health.

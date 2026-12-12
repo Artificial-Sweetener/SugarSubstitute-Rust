@@ -132,7 +132,7 @@ impl Fixture {
     /// Check authored configuration and the absence of unexpected ComfyUI provisioning.
     pub(crate) fn preserved(&self) -> TestResult {
         assert_eq!(
-            std::fs::read(self.original.join("startup.local.toml"))?,
+            std::fs::read(self.original.join(crate::setup_storage::generation_names::STARTUP))?,
             b"schema_version = 1\r\n# User customization\r\n[backend]\r\nport = 9191\r\n"
         );
         assert!(!self.installation.path().join("external-comfy").exists());

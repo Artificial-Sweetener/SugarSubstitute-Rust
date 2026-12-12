@@ -1706,7 +1706,7 @@ rationale = "Native protected-storage fixtures verify stable source-host correla
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/application.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:d89a1b4ca114e4b4517845b2b6436fcc4c0a54fa9a1eec7386a25ecb3f537628"
+source_sha256 = "sha256:1c4d54b9b2f54c36590079356a684726d4488ed859a3f38fca244df67f3b93ac"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Verify one protected generation's retained manifest and pin every executable payload. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -1715,7 +1715,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/bundle/manifest.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:1a71fa8267cc19ef889e0f7967aa7c571da9ef562054f744de8d1b9dbebb49fd"
+source_sha256 = "sha256:7d0698943ac20797a9a14fd484ee22c0144648f2a3f529d59f48491383aa035b"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Authenticate a retained package inventory before either complete-copy or runtime admission. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -1724,7 +1724,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/bundle/payload.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:dfd380b5860d9f2657db31665a4e0d2489c43780ceda45a8c2bfe531ae65c9c9"
+source_sha256 = "sha256:a5ec623b2abeeca84c8ff47b44b8d7165fc693351fad050b6a35b5a8db742ac0"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Retain exact distribution files authenticated by the installer or a verified update archive. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -1939,7 +1939,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Off
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/entrypoint.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:62a39ac3aa269dd6aad3d3a8fddb9856f9a1f77ef66929a66bb684b7a14661a1"
+source_sha256 = "sha256:5d5770bd10c3dd530d0a7e3daf2b0c22d9023ddf7b8b41e54141b0aa5983aeb2"
 capabilities = ["std::fs::OpenOptions::new", "std::fs::read", "std::fs::write", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Publish a stable shell entry only after its complete desktop generation is ready. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -1989,7 +1989,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Res
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/existing.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:a1d60ebffd7699ff6bfc7d843110ebd36d2a408df21b8e73d783bf776daee6f1"
+source_sha256 = "sha256:3843119f0ac08e462c5aa13c595d250de96e1a98048808e3a8e71dcc1c250968"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Inspect a selected native installation and preserve its actual saved launch inputs. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -2022,7 +2022,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Pre
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/inventory.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:5d4d43b52a7f58739d266d155ec71b12294bdcf3cfdecdc45f0386e0c5f32ba0"
+source_sha256 = "sha256:7e07b4fc69208d661d48f5da80c7794dc0f8585b5ce7e0c0e2ddc464f644fa2c"
 capabilities = ["std::fs::create_dir", "std::fs::read", "std::fs::remove_file", "std::fs::write", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Reject undeclared package files before any worker or library can load from the bundle. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -2339,7 +2339,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Exe
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/selection/restoration/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:b768fcba184c8ca59a8ab77063cce622fecd4ee9b70cf3b07d38d577e3f6adcc"
+source_sha256 = "sha256:e0f09d9127a47efdb8b25f2aac00ba922fe074996bdce555b8fcee42d5d04a62"
 capabilities = ["std::fs::create_dir_all", "std::fs::read", "std::fs::remove_dir_all", "std::fs::remove_file", "std::fs::write"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: a damaged or missing selection record, or a missing accepted release, never blocks a launch, and only accepted releases start from a rebuilt record. The writes, reads and removals damage the record, place stand-in release inventories and remove a release folder deliberately; the exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -2630,7 +2630,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Exp
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/test_package/maintenance.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:4aed00f4c60ae477b747d56b7abe5d81a952b7ccfb2d541a13357fc51c9a65c5"
+source_sha256 = "sha256:3505bab94a67f1b8bbd319b2a61f5311267e3fc2f49642fc37d4b6e3c815dd76"
 capabilities = ["method metadata", "std::fs::read", "std::fs::write", "tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Shared inert native installation for signed installer and preparation-worker qualification. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -2678,7 +2678,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Obs
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/transaction.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:fe6a95a324c1ee0559bc5bb9b78e76fea129c2e68ef9ce44be6d2b4bfadede59"
+source_sha256 = "sha256:caccfd154de359737f0cb91e74e8f8c86858ef008f01e17b4d0208f43332c719"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Keep desktop generations separate from selected ComfyUI environments and authored data. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -2703,7 +2703,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Acq
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/trust.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:127180c872436944b00ea9fe709dd438a56d154509de8a3927ebda238a90b717"
+source_sha256 = "sha256:b52e7df02a2afb5d2e728ec3fc5757b9d25ea121779fa7ffc5ef08400a9a9a51"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Persist update trust under independent exclusion before returning authenticated offers. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -3235,7 +3235,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Exe
 [[records]]
 path = "installer/attach-package.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:626f6a7c6249f5f8cb60fdc8f316d35edcb692f268f494f631543cb387fdaf0d"
+source_sha256 = "sha256:634f77ad83d7908795a9cba133bf98de738d32f7dfe388a3f4e6f7028f649d00"
 capabilities = ["createReadStream", "createWriteStream", "fs", "node:fs", "node:fs/promises"]
 disposition = "tooling"
 rationale = "Repository tooling attach-package.mjs: attach-package Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3243,7 +3243,7 @@ rationale = "Repository tooling attach-package.mjs: attach-package Reads declare
 [[records]]
 path = "installer/attach-package.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:a1dc3c216f541b5b65549ccd7dace20c26f7f2505a753ef520d9ab36ec7fc0ac"
+source_sha256 = "sha256:f8d54c39f286f3cbb8235565b87f58eeff24cbd41c4da5177d1617902a037155"
 capabilities = ["fs", "mkdtemp", "node:fs/promises", "readFile", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling attach-package.test.mjs: attach-package.test Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3267,8 +3267,8 @@ rationale = "Repository tooling check-upstream.mjs: check-upstream Reads declare
 [[records]]
 path = "installer/package-inventory.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:58f62169d4566b90152927cdf9ff913e1a9de005dba43a69fa3934df71911017"
-capabilities = ["fs", "node:fs/promises"]
+source_sha256 = "sha256:cec6ff6e4f3593c19804cfe07d97d62e9b7c4237c07049c5053aef4d46fcb42a"
+capabilities = ["fs", "node:fs/promises", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling package-inventory.mjs: package-inventory Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
 
@@ -3451,7 +3451,7 @@ rationale = "Repository tooling updater-package.test.mjs: updater-package.test R
 [[records]]
 path = "installer/seal.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:5405425d43ca57608e5497b8ef7740ac272dddec379144a831931ec94ae1a3f9"
+source_sha256 = "sha256:cef5030469c07fd129c46ac81c35b596dcfa4b3ef7cc9b3b725efc3e61890c70"
 capabilities = ["copyFile", "createReadStream", "createWriteStream", "fs", "node:fs", "node:fs/promises", "readFile", "unlink"]
 disposition = "tooling"
 rationale = "Repository tooling seal.mjs: seal Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3459,7 +3459,7 @@ rationale = "Repository tooling seal.mjs: seal Reads declared build/check inputs
 [[records]]
 path = "installer/seal.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:f219c0445923def2b92d95a1a64b0007fd19075d86bbb9c882af3fdaeec61340"
+source_sha256 = "sha256:b68627a2844f1389dff711fc010383571bb5ec51e80279a760f10a8fc5ed59c8"
 capabilities = ["fs", "mkdir", "mkdtemp", "node:fs/promises", "readFile", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling seal.test.mjs: seal.test Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -3805,8 +3805,8 @@ rationale = "Repository tooling test_derive_build.py: test derive build Reads de
 [[records]]
 path = "tools/local_k1/test_manifest.py"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:e6a9594cda6828226282da8bef6c27f48b1333b6f17e371fb06bc73ef2c9de67"
-capabilities = ["replace"]
+source_sha256 = "sha256:7d3ad942fe1ee8eb78dff545de5ec48f04c0a035f542a69073dd71772b1109a8"
+capabilities = ["pathlib", "read_bytes", "replace"]
 disposition = "tooling"
 rationale = "Repository tooling test_manifest.py: test manifest Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
 
@@ -4563,7 +4563,7 @@ rationale = "Owned temporary session directories let real execution jobs save, d
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/runtime_record.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:c4f5e4b47cb9026366b9461c43951da911ecd98b821fbd7f6f36a0d068e575f2"
+source_sha256 = "sha256:8aa86493ebd41bec247d2610ed3487f975e66990f8d1adf15232fba68ad3ebbc"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain storage-owner-acquired original installer/provisioning files under verified running-generation custody. Native ancestry and bounded read validation remain with the durable-storage owner; no public file handle or path-based ownership constructor is exposed."
@@ -5045,7 +5045,7 @@ rationale = "Durable filesystem owner: Qualify ownership admission, exact deleti
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/generation_retirement/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:8957042d49fd70cc2516afeffde50eacb5084e58eb0c3960370cbd146861c690"
+source_sha256 = "sha256:793c465479b87e5cebab794db60d3b54c2b944c95ce1260527d94d216b7cbc04"
 capabilities = ["method metadata", "std::fs::File::open", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::read", "std::fs::read_dir", "std::fs::remove_file", "std::fs::rename", "std::fs::symlink_metadata", "std::fs::write", "tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Old generations are retired under run and preparation custody while kept, open, pointed-to and unknown content survives. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -5149,7 +5149,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Sec
 [[records]]
 path = "installer/release/sign-release.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:b6d2d283349daed18e59da5e8098792356e88036f924b14bd83deae0586990ac"
+source_sha256 = "sha256:8a30b37407fb0f44620b02ff4b5dd63092d14ef34562827f662f6525ddef53ae"
 capabilities = ["fs", "mkdtemp", "node:fs/promises", "readFile", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling sign-release.mjs: reads declared release build inputs and writes a new signed release directory or isolated fixtures; runtime crates do not depend on this source."
@@ -5157,7 +5157,7 @@ rationale = "Repository tooling sign-release.mjs: reads declared release build i
 [[records]]
 path = "installer/release/release-signature.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:7f532b8e9dd56a00574adf4f38c0919511e8a6c5724915e83e69bcd08676308b"
+source_sha256 = "sha256:b21c5fc3f47f70d4bf26cc2609f6e303b3572af359f0d1bcc071916d61edab87"
 capabilities = ["fs", "mkdir", "mkdtemp", "node:fs/promises", "readFile", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling release-signature.test.mjs: writes isolated build fixtures and checks the signed release directory; runtime crates do not depend on this source."
@@ -5197,7 +5197,7 @@ rationale = "Durable filesystem owner: Rewrite a real file's DACL the way permis
 [[records]]
 path = "installer/release/published-release.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:8d3363d646134cda4246f27037e9fd18a6ede23d3c7a08ea0069ebe19f5ade7e"
+source_sha256 = "sha256:577b0b6ccdfced0212e0d815ba4209cf393d31573008c41f1a7dd063c039c91d"
 capabilities = ["createReadStream", "fs", "node:fs", "node:fs/promises", "readFile"]
 disposition = "tooling"
 rationale = "Repository tooling published-release.mjs: published-release Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -5205,7 +5205,7 @@ rationale = "Repository tooling published-release.mjs: published-release Reads d
 [[records]]
 path = "installer/release/published-release.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:5c1e61dbd6cf93aad758fdd615781b3fd6df312ee50df6e899505a79ac88201d"
+source_sha256 = "sha256:c7a83594d9329287fd376afac1b1499c0fca178c6774da9b608ec66eb8345d21"
 capabilities = ["fs", "mkdir", "mkdtemp", "node:fs/promises", "readFile", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling published-release.test.mjs: published-release.test Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -5232,3 +5232,11 @@ source_sha256 = "sha256:93d943d54f99ae72b4928c4936de9f5d6c1edcac0537a4e4ca4f0b21
 capabilities = ["node:fs", "readFileSync"]
 disposition = "fixture"
 rationale = "Read the reviewed schema-generated allowlist and production bootstrap expression for isolated bridge qualification."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/tests/command_directory.rs"
+owner = "sugarsubstitute-supervision"
+source_sha256 = "sha256:afe7473dab4a26b48bd9ce57f84094ab9a0ea521fbc71cfb2bc087c8de735d0a"
+capabilities = ["method canonicalize", "std::fs::create_dir_all", "tempfile::tempdir"]
+disposition = "fixture"
+rationale = "Create temporary Windows directories and verify the canonical working directory observed in each isolated child."

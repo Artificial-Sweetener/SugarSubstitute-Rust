@@ -84,7 +84,7 @@ rationale = "Host composition of localized native startup/profile-conflict feedb
 
 [[records]]
 path = "crates/sugarsubstitute/src/stable_launcher.rs"
-source_sha256 = "sha256:27b191802d0a285d39119f84f0c6d86f96f40a80ac09d193add0d9269b628fbe"
+source_sha256 = "sha256:25d2f68520dccd8a9948dc931a85f94a6e07fd28b40c6167d10cdf10f6188244"
 kind = "presentation"
 rationale = "Host composition of localized native startup/profile-conflict feedback. Authenticated configuration/selected installer language is retained when available; failures before configuration use canonical English. Original causes remain diagnostic details. Stable installed entry point; the selected application owns the only visible startup window."
 
@@ -294,7 +294,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "installer/tests/records.test.mjs"
-source_sha256 = "sha256:e00a256bea31c201d8f16dec308b23d32155ffd7a2fdc5afacca770d7b5f5b46"
+source_sha256 = "sha256:c83ac4784dfec8c5be555657c927d50f5844af897444e6cf2cdee5ff24974892"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises native presentation, input validation, or original dynamic text; it grants no production text route. "
 

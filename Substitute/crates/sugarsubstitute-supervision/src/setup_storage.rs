@@ -52,6 +52,7 @@ pub use user_data::{
     PreparedStartup, PreservedDiagnosticEntry, PreservedDiagnosticSource, SourceLaunchSettlement,
     StartupDataCustody, prepare_launch_data,
 };
+mod generation_names;
 mod generation_retirement;
 pub use generation_retirement::{
     GENERATION_RETIREMENT_RESERVATION_BYTES, GenerationReclaim, GenerationReport,
@@ -71,6 +72,8 @@ mod transaction;
 mod trust;
 mod updater_package;
 pub use bundle::{BundleSource, ProvisioningWorker, VerifiedBundle};
+#[cfg(test)]
+pub(crate) use generation_names::{UPDATE_RECEIPT_FILE, UPDATE_RECEIPT_STAGE};
 pub use selection::{
     AcceptedApplication, InheritedSelection, InstallationLaunch, InstallationRun,
     LaunchInheritance, OwnedTrial, ReservedApplication, ReservedLaunch, SelectionFailure,
@@ -105,7 +108,6 @@ pub use trust::{
     TRUST_OPERATION_RESERVATION_BYTES, TRUST_RESERVATION_BYTES, TrustFailure, TrustStore,
     UpdateAuthorization, UpdateReceipt,
 };
-pub(crate) use trust::{UPDATE_RECEIPT_FILE, UPDATE_RECEIPT_STAGE};
 pub use updater_package::{
     PreparedUpdater, RejectedUpdaterProbe, UPDATER_STAGING_RESERVATION_BYTES,
     UnstartedUpdaterTrial, UpdaterPackage, UpdaterProbeTransfer,

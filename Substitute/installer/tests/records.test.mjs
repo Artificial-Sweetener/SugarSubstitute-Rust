@@ -79,3 +79,16 @@ test('read-only absence returns no managed-directory capability', async () => {
   assert.equal(await client.open(selected, false), undefined)
   assert.throws(() => client.child('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'))
 })
+
+test('native storage replies preserve the OS cause and limit pressure to caches', () => {
+  for (const operation of ['storage_reply', 'downloads_reply', 'metadata_reply']) {
+    for (const code of ['ENOENT', 'EEXIST', 'EACCES', 'EBUSY', 'EINTR', 'ETIMEDOUT', 'EIO', 'ENOSPC']) {
+      const error = { code, osCode: 112 }
+      const command = JSON.stringify({ version: 1, id: 'native', operation, input: {
+        version: 1, serial: 1, index: 0, done: true, result: { ok: false, error },
+      } })
+      if (operation === 'storage_reply' && code === 'ENOSPC') assert.throws(() => parseCommand(command))
+      else assert.deepEqual(parseCommand(command).input.result.error, error)
+    }
+  }
+})

@@ -27,8 +27,18 @@ export const manifestFile = 'sugarsubstitute-release-v1.manifest'
 export const signatureFile = 'sugarsubstitute-release-v1.sig'
 const hostImage = 'sugarsubstitute.exe'
 const manifestProducer = fileURLToPath(new URL('../../tools/local_k1/build_manifest.py', import.meta.url))
-/** Manifest header: 16-byte magic, u32 schema, u8 identity, then the 32-byte key identity. */
-const keyIdOffset = 21
+const codec = fileURLToPath(new URL('../../tools/local_k1/manifest.py', import.meta.url))
+
+/** Decode the exact bounded signer input with the producer's canonical reader. */
+export function manifestIdentity(python, input) {
+  const result = spawnSync(python, ['-I', '-B', codec], {
+    input, encoding: 'utf8', windowsHide: true, env: { SystemRoot: process.env.SystemRoot },
+  })
+  if (result.error) throw result.error
+  const [key, build] = result.stdout.trim().split(' ')
+  if (result.status !== 0 || !/^[0-9a-f]{64}$/.test(key) || !build) throw new Error('Invalid release manifest')
+  return { key, build }
+}
 
 /**
  * Run the repository's PE/PDB manifest producer over the assembled directory. Python ignores its
@@ -55,7 +65,7 @@ export function pythonManifestProducer(python) {
  * Copy the application build's recorded outputs and the crash handler's four images and symbols
  * into a new `output`, then write the manifest and its signature. Nothing is replaced.
  */
-export async function signRelease({ application, crashHandler, anchor, release, output, privatePem, produceManifest }) {
+export async function signRelease({ application, crashHandler, anchor, release, output, privatePem, produceManifest, python }) {
   for (const value of [application, crashHandler, anchor, output]) {
     if (!value || !path.isAbsolute(value)) throw new Error('All release paths must be absolute')
   }
@@ -73,7 +83,9 @@ export async function signRelease({ application, crashHandler, anchor, release, 
   for (const name of crashHandlerFiles) files.push({ name, ...await copyArtifact(path.join(crashHandler, name), path.join(output, name)) })
 
   const manifest = await produceManifest({ root: output, release, anchor })
-  if (!manifest.subarray(keyIdOffset, keyIdOffset + 32).equals(Buffer.from(keyId(anchorBytes), 'hex'))) {
+  const identity = manifestIdentity(python, manifest)
+  if (identity.build !== release) throw new Error('The produced manifest names another build')
+  if (identity.key !== keyId(anchorBytes)) {
     throw new Error('The produced manifest names another key than the release anchor')
   }
   const signature = signManifest(privatePem, manifest, anchorBytes)
@@ -95,7 +107,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
   const receipt = await signRelease({
     application, crashHandler, anchor, release, output,
-    privatePem: process.env.RELEASE_MANIFEST_KEY, produceManifest: pythonManifestProducer(python),
+    privatePem: process.env.RELEASE_MANIFEST_KEY, produceManifest: pythonManifestProducer(python), python,
   })
   console.log(JSON.stringify({ output, ...receipt }))
 }

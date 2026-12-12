@@ -40,7 +40,7 @@ impl AuthenticatedManifest {
         if expected.len() != 64 || !expected.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             return Err(invalid("Package inventory authority is invalid"));
         }
-        let mut file = directory.read("setup-manifest.json")?;
+        let mut file = directory.read(crate::setup_storage::generation_names::BUNDLE_MANIFEST)?;
         let bytes = files::read_bounded(&mut file, MAX_MANIFEST_BYTES)?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         if digest != expected {

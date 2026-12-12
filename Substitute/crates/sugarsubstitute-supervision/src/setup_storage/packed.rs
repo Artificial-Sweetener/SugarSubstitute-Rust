@@ -18,8 +18,10 @@ use std::{
 };
 use sugarsubstitute_contracts::execution::JobContext;
 use sugarsubstitute_contracts::update::Component;
-use sugarsubstitute_update::package::{MAX_MANIFEST_BYTES, Manifest};
-const MAGIC: &[u8; 8] = b"SSSETUP1";
+use sugarsubstitute_update::{
+    MAX_TARGET_BYTES,
+    package::{FOOTER_BYTES, MAGIC, MAX_MANIFEST_BYTES, Manifest},
+};
 /// Storage admission for materialization, retained scope/entry metadata and authenticated files.
 /// Later copy operations require their own reservation alongside this retained source admission.
 pub const MATERIALIZATION_RESERVATION_BYTES: u64 = 32 * 1024 * 1024;
@@ -148,19 +150,21 @@ fn read_inventory(file: &mut (impl Read + Seek)) -> io::Result<Archive> {
 /// Interpret one bounded footer, including the existing optional PE certificate table.
 fn layout(file: &mut (impl Read + Seek)) -> io::Result<Layout> {
     let end = footer::end(file)?;
-    file.seek(SeekFrom::Start(end - 24))?;
-    let mut footer = [0; 24];
+    file.seek(SeekFrom::Start(end - FOOTER_BYTES as u64))?;
+    let mut footer = [0; FOOTER_BYTES];
     file.read_exact(&mut footer)?;
     if &footer[16..] != MAGIC {
         return Err(invalid("Installer payload footer is invalid"));
     }
     let compressed = u64::from_le_bytes(footer[..8].try_into().map_err(io::Error::other)?);
     let manifest_size = u64::from_le_bytes(footer[8..16].try_into().map_err(io::Error::other)?);
-    if manifest_size > MAX_MANIFEST_BYTES as u64 || compressed > 16 * 1024 * 1024 * 1024 {
+    if !(1..=MAX_MANIFEST_BYTES as u64).contains(&manifest_size)
+        || !(1..=MAX_TARGET_BYTES - FOOTER_BYTES as u64 - manifest_size).contains(&compressed)
+    {
         return Err(invalid("Installer archive exceeds its bound"));
     }
     let offset = end
-        .checked_sub(24 + manifest_size + compressed)
+        .checked_sub(FOOTER_BYTES as u64 + manifest_size + compressed)
         .ok_or_else(|| invalid("Installer archive is truncated"))?;
     Ok(Layout { compressed, manifest_size, offset, end })
 }
@@ -231,11 +235,9 @@ fn unpack(
         let mut lease =
             cache.clone().fresh(Namespace::PackedPayloads, &key, maximum, now, context)?;
         lease.declare(
-            package
-                .entries()
-                .iter()
-                .map(|entry| entry.path().to_owned())
-                .chain(std::iter::once("setup-manifest.json".into())),
+            package.entries().iter().map(|entry| entry.path().to_owned()).chain(std::iter::once(
+                crate::setup_storage::generation_names::BUNDLE_MANIFEST.into(),
+            )),
             context,
         )?;
         let destination = lease.path();
@@ -248,7 +250,10 @@ fn unpack(
             return Err(invalid("Unexpected data follows the compressed package"));
         }
         check(context)?;
-        files::write_new(&destination.join("setup-manifest.json"), &archive.manifest)?;
+        files::write_new(
+            &destination.join(crate::setup_storage::generation_names::BUNDLE_MANIFEST),
+            &archive.manifest,
+        )?;
         lease.verify_storage(context)?;
         lease.publish(context)?;
         lease.into_reader(context)?
@@ -259,3 +264,60 @@ fn unpack(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod format_tests {
+    use super::*;
+    use std::io::Cursor;
+    use sugarsubstitute_update::package::{MAX_EXPANDED_BYTES, SCHEMA_VERSION};
+
+    /// Inspect a real seal.mjs package, including gzip length, inventory and expanded digest.
+    #[test]
+    fn javascript_archive_and_version_one_vectors() -> Result<(), Box<dyn std::error::Error>> {
+        let bytes = include_bytes!("../../../../installer/sealed-v1.bin");
+        let archive = read_inventory(&mut Cursor::new(bytes))?;
+        assert_eq!(archive.offset, 0);
+        let manifest = Manifest::decode(&archive.manifest)?;
+        assert_eq!(manifest.release(), "fixture");
+        extract::verify(
+            &mut GzDecoder::new(&bytes[..archive.compressed as usize]),
+            &manifest,
+            || Ok(()),
+        )?;
+        let spec: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../installer/package-v1.json"))?;
+        assert_eq!(spec["schema"], SCHEMA_VERSION);
+        assert_eq!(spec["footerBytes"], FOOTER_BYTES);
+        assert_eq!(spec["magic"], std::str::from_utf8(MAGIC)?);
+        assert_eq!(spec["manifestBytes"], MAX_MANIFEST_BYTES);
+        assert_eq!(spec["expandedBytes"], MAX_EXPANDED_BYTES);
+        assert_eq!(spec["packageBytes"], MAX_TARGET_BYTES);
+        let vectors: std::collections::BTreeMap<String, Vec<Vec<String>>> =
+            serde_json::from_str(include_str!("../../../../installer/package-vectors.json"))?;
+        for (kind, groups) in vectors {
+            for names in groups {
+                let files = names
+                    .iter()
+                    .map(|path| serde_json::json!({"path":path,"sha256":"0".repeat(64),"bytes":0}))
+                    .collect::<Vec<_>>();
+                let record =
+                    serde_json::json!({"schema_version":1,"release_id":"test","files":files});
+                assert_eq!(
+                    Manifest::decode(&serde_json::to_vec(&record)?).is_ok(),
+                    kind != "invalid",
+                    "{names:?}"
+                );
+            }
+        }
+        for (compressed, size) in
+            [(0u64, 1), (1, 0), (1, MAX_MANIFEST_BYTES as u64 + 1), (u64::MAX, 1)]
+        {
+            let mut broken = bytes.to_vec();
+            let start = broken.len() - FOOTER_BYTES;
+            broken[start..start + 8].copy_from_slice(&compressed.to_le_bytes());
+            broken[start + 8..start + 16].copy_from_slice(&size.to_le_bytes());
+            assert!(read_inventory(&mut Cursor::new(broken)).is_err());
+        }
+        Ok(())
+    }
+}

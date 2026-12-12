@@ -10,7 +10,7 @@ use sugarsubstitute_contracts::{
 mod publication;
 pub(in crate::setup_storage) use publication::PublishedRelease;
 
-const RECORD: &str = "application-update-v1.record";
+use crate::setup_storage::generation_names::APPLICATION_UPDATE as RECORD;
 impl UpdateAuthorization<'_> {
     /// Called only inside `publish`, using its currently verified offer and retained trust writer.
     /// Record exact release identity before exposing candidate completion. Interrupted writes

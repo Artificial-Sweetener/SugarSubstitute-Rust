@@ -118,14 +118,10 @@ fn user_spelling(path: &Path) -> Result<PathBuf, Box<dyn Error>> {
 /// A launch engine runs from `<installation>\releases\<generation>` of the installation its
 /// creator named; any other placement is refused.
 fn engine_installation(executable: &Path, named: &Path) -> Result<PathBuf, Box<dyn Error>> {
-    let releases = executable
+    let installation = executable
         .parent()
-        .and_then(Path::parent)
-        .filter(|releases| {
-            releases.file_name().is_some_and(|name| name.eq_ignore_ascii_case("releases"))
-        })
+        .and_then(sugarsubstitute_configuration::layout::InstallationLayout::generation_root)
         .ok_or("Launch engine must run from a generation folder")?;
-    let installation = releases.parent().ok_or("Launch engine installation is absent")?;
     if !installation.as_os_str().eq_ignore_ascii_case(named.as_os_str()) {
         return Err("Launch engine belongs to a different installation".into());
     }

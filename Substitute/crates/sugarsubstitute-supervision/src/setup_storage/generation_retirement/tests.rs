@@ -10,7 +10,11 @@ use crate::{
         test_worker::{self, TestResult},
     },
 };
-use std::{path::Path, sync::Mutex};
+use std::{
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
+use sugarsubstitute_configuration::layout::InstallationLayout;
 use sugarsubstitute_contracts::installation::{
     BadTrial, Generation, PackageDigest, PreparationIntent, SignedRelease, TrialVerdict,
 };
@@ -178,7 +182,7 @@ fn folder_bytes(path: &Path) -> std::io::Result<u64> {
     Ok(total)
 }
 
-use super::super::inventory::INSTALLED_MANIFEST;
+use super::super::generation_names::INSTALLED_MANIFEST;
 use sugarsubstitute_update::package::Manifest;
 
 /// Accepted `1`, retained none: the starting point most tests build on.
@@ -491,8 +495,8 @@ fn cancellation_stops_a_turn_before_any_change() -> TestResult {
 fn the_running_generation_and_the_installation_folder_are_read_from_its_path() -> TestResult {
     let installation = Path::new(r"C:\SugarSubstitute");
     let running = installation.join("releases").join(format!("{:032x}", 1));
-    assert_eq!(installation_of(&running)?, installation);
-    assert!(installation_of(&installation.join("other").join("x")).is_err());
+    assert_eq!(InstallationLayout::generation_root(&running), Some(installation));
+    assert!(InstallationLayout::generation_root(&installation.join("other").join("x")).is_none());
     let kept = keep_set(
         &InstallationRecord::empty(sugarsubstitute_contracts::installation::InstallationId::new(
             "1".repeat(32),

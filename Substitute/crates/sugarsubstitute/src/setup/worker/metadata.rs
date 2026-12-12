@@ -157,20 +157,10 @@ impl Worker {
         let result = match completed.result {
             Ok(data) => json!({"ok":true,"data":data}),
             Err(cause) => {
-                let code = match cause.kind() {
-                    io::ErrorKind::NotFound => "ENOENT",
-                    io::ErrorKind::AlreadyExists => "EEXIST",
-                    io::ErrorKind::PermissionDenied => "EACCES",
-                    io::ErrorKind::WouldBlock => "EBUSY",
-                    io::ErrorKind::StorageFull => {
-                        self.pressure.metadata = true;
-                        "ENOSPC"
-                    }
-                    io::ErrorKind::Interrupted => "EINTR",
-                    io::ErrorKind::TimedOut => "ETIMEDOUT",
-                    _ => "EIO",
-                };
-                json!({"ok":false,"error":{"code":code,"osCode":cause.raw_os_error()}})
+                if cause.kind() == io::ErrorKind::StorageFull {
+                    self.pressure.metadata = true;
+                }
+                super::storage_reply::StorageReply::Metadata.failure(&cause)
             }
         };
         self.transport.as_ref().ok_or("Metadata transport absent")?.send(serde_json::to_string(&json!({

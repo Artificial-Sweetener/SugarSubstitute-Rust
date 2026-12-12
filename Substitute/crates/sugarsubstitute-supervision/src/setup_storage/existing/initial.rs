@@ -48,7 +48,7 @@ pub(super) fn incomplete_candidate(root: &Directory, context: &JobContext) -> io
             // Private allocation may have stopped before its marker was written. Pin ancestry
             // while reading; these directories are preserved and never become candidates.
             let unfinished = Directory::open(&entry.path(), false)?;
-            match unfinished.read("installation-ready.json") {
+            match unfinished.read(crate::setup_storage::generation_names::READY) {
                 Ok(_) => return Ok(false),
                 Err(cause) if cause.kind() == io::ErrorKind::NotFound => {}
                 Err(cause) => return Err(cause),

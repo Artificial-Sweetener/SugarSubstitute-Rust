@@ -185,7 +185,7 @@ pub fn prepare_launch_data<E: Error + Send + Sync + 'static>(
         // Installed migration keeps its separate first-recovery snapshot, not a source handoff.
         custody.invocation = None;
         custody.controls.ready = Some(controls::ControlFile::read(
-            &installation.generation.path().join("installation-ready.json"),
+            &installation.generation.path().join(crate::setup_storage::generation_names::READY),
             1024 * 1024,
             context,
         )?);

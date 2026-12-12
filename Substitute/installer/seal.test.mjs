@@ -11,6 +11,28 @@ import { gunzipSync } from 'node:zlib'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
+import { inventoryFrom, packageFooter } from './package-format.mjs'
+import vectors from './package-vectors.json' with { type: 'json' }
+import spec from './package-v1.json' with { type: 'json' }
+
+test('inventory paths, legacy repair and the exact sealed target limit', () => {
+  for (const [kind, groups] of Object.entries(vectors)) {
+    for (const group of groups) {
+      const files = group.map(path => ({ path, sha256: '0'.repeat(64), bytes: 0 }))
+      const bytes = Buffer.from(JSON.stringify({ schema_version: 1, release_id: 'test', files }))
+      for (const writing of [false, true]) {
+        if (kind === 'invalid' || (kind === 'legacy' && writing)) assert.throws(() => inventoryFrom(bytes, writing))
+        else assert.deepEqual(inventoryFrom(bytes, writing).files, files)
+      }
+    }
+  }
+  const maximum = spec.packageBytes - spec.manifestBytes - spec.footerBytes
+  assert.equal(packageFooter(maximum, spec.manifestBytes).length, spec.footerBytes)
+  for (const [compressed, inventory] of [[maximum + 1, spec.manifestBytes], [1, spec.manifestBytes + 1], [0, 1], [1, 0]]) {
+    assert.throws(() => packageFooter(compressed, inventory))
+  }
+})
+
 const script = fileURLToPath(new URL('./seal.mjs', import.meta.url))
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 
@@ -43,6 +65,11 @@ test('installer and update outputs contain identical authenticated inventory and
     const compressed = Number(footer.readBigUInt64LE())
     const manifestBytes = Number(footer.readBigUInt64LE(8))
     const offset = bytes.length - 24 - manifestBytes - compressed
+    if (update) {
+      const fixture = await fs.readFile(new URL('./sealed-v1.bin', import.meta.url))
+      assert.deepEqual(bytes.subarray(compressed), fixture.subarray(Number(fixture.subarray(-24).readBigUInt64LE())))
+      assert.deepEqual(gunzipSync(fixture.subarray(0, Number(fixture.subarray(-24).readBigUInt64LE()))), payload)
+    }
     assert.equal(offset, update ? 0 : (await fs.stat(stub)).size)
     assert.deepEqual(gunzipSync(bytes.subarray(offset, offset + compressed)), payload)
     assert.deepEqual(bytes.subarray(offset + compressed, -24), manifest)
