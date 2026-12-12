@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ...windows_names import is_windows_device
+
 from collections.abc import Mapping
 import re
 
@@ -123,15 +125,7 @@ def _component(value: str) -> str:
     cleaned = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", value.strip())
     cleaned = re.sub(r"\s+", " ", cleaned)
     cleaned = re.sub(r"_+", "_", cleaned).strip(" ._")
-    reserved = {
-        "CON",
-        "PRN",
-        "AUX",
-        "NUL",
-        *(f"COM{i}" for i in range(1, 10)),
-        *(f"LPT{i}" for i in range(1, 10)),
-    }
-    if not cleaned or len(cleaned) > 200 or cleaned.split(".")[0].upper() in reserved:
+    if not cleaned or len(cleaned) > 200 or is_windows_device(cleaned):
         raise ValueError("The model download path contains an invalid component.")
     return cleaned
 

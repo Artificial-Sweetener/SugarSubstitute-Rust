@@ -95,7 +95,7 @@ proofs = ["contract", "unit"]
 
 [[area]]
 name = "cube_model"
-sources = ["sugarcubes/cube_model/**"]
+sources = ["sugarcubes/cube_model/**", "sugarcubes/windows_names.py"]
 proofs = ["contract", "unit"]
 
 [[area]]
@@ -193,6 +193,8 @@ proofs = ["integration", "unit"]
 name = "library"
 sources = [
   "sugarcubes/library/**",
+  "sugarcubes/atomic_files.py",
+  "sugarcubes/cube_publication.py",
   "sugarcubes/backend/services/cube_artifact_repository.py",
   "sugarcubes/backend/services/cube_catalog_state_service.py",
   "sugarcubes/backend/services/cube_file_io.py",
@@ -487,6 +489,22 @@ name = "backend_http"
 area = "backend_api"
 
 [[boundary]]
+name = "worker_completion"
+area = "runtime"
+
+[[subscription]]
+boundary = "worker_completion"
+groups = ["model_library/unit", "output_saving/unit"]
+
+[[boundary]]
+name = "windows_path_components"
+area = "cube_model"
+
+[[subscription]]
+boundary = "windows_path_components"
+groups = ["model_library/unit", "cube/unit", "backend_api/integration"]
+
+[[boundary]]
 name = "library_contract"
 area = "library"
 
@@ -593,6 +611,11 @@ groups = [
 boundary = "library_contract"
 groups = [
   "backend_api/integration",
+  "export/unit",
+  "model_library/integration",
+  "model_library/unit",
+  "output_saving/unit",
+  "output_saving/integration",
   "browser/integration",
   "authoring/integration",
   "dependencies/integration",

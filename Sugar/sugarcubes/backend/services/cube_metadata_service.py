@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ...cube_publication import publish_cube
+
 import json
 import logging
 from pathlib import Path
@@ -24,7 +26,6 @@ from typing import Any, Callable, Mapping
 
 from ...cube_model import (
     CubeIdentityError,
-    apply_cube_identity_projection,
     derive_cube_id_from_route,
     derive_route_from_cube_id,
     parse_canonical_cube_id,
@@ -251,9 +252,15 @@ class CubeMetadataService:
         source_context = self.artifacts.context(normalized_cube_id)
         target_context = self.artifacts.context(normalized_target_cube_id)
         flavor_moved = False
+        published = False
         try:
-            apply_cube_identity_projection(payload, previous_cube_id=normalized_cube_id)
-            self.artifacts.write(target_context, payload)
+            self.artifacts.write(
+                target_context,
+                payload,
+                previous_cube_id=normalized_cube_id,
+                overwrite=target_path.resolve() == cube_path.resolve(),
+            )
+            published = True
             if target_path.resolve() != cube_path.resolve():
                 self.artifacts.delete(source_context)
             flavor_result = self.local_flavors.move_cube_state(
@@ -272,6 +279,8 @@ class CubeMetadataService:
                 ),
             )
         except BackendError:
+            if not published:
+                raise
             if target_path.resolve() != cube_path.resolve():
                 self.artifacts.delete(target_context)
             self.artifacts.restore(source_context, source_payload)
@@ -349,13 +358,7 @@ class CubeMetadataService:
         """Persist a cube payload back to disk."""
 
         try:
-            payload_dict = dict(payload)
-            apply_cube_identity_projection(
-                payload_dict, previous_cube_id=previous_cube_id
-            )
-            with cube_path.open("w", encoding="utf-8") as handle:
-                json.dump(payload_dict, handle, indent=2)
-                handle.write("\n")
+            publish_cube(cube_path, payload, previous_cube_id=previous_cube_id)
         except (OSError, TypeError, ValueError) as exc:
             _logger.exception(
                 "SugarCubes: failed to persist cube payload for %s",

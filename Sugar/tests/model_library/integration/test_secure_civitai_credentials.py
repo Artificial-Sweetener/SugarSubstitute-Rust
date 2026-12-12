@@ -69,7 +69,7 @@ def test_real_secure_storage_is_encrypted_restartable_and_atomic(
 
     with monkeypatch.context() as scope:
         scope.setattr(
-            "sugarcubes.model_library.infrastructure.civitai_credential_store.os.replace",
+            "sugarcubes.atomic_files.os.replace",
             fail_replace,
         )
         with pytest.raises(OSError):

@@ -17,24 +17,18 @@
 
 from __future__ import annotations
 
+from ...windows_names import is_windows_device
+
 import re
 
 
 def safe_artifact_name(name: str) -> bool:
     """Reject traversal, Windows device names, alternate streams, and executable extensions."""
-    reserved = {
-        "CON",
-        "PRN",
-        "AUX",
-        "NUL",
-        *(f"COM{i}" for i in range(1, 10)),
-        *(f"LPT{i}" for i in range(1, 10)),
-    }
     return (
         0 < len(name) <= 200
         and not re.search(r'[<>:"/\\|?*\x00-\x1f]', name)
         and name == name.strip(" .")
         and name not in (".", "..")
-        and name.split(".")[0].upper() not in reserved
+        and not is_windows_device(name)
         and name.lower().endswith((".safetensors", ".ckpt", ".pt", ".pth", ".bin"))
     )

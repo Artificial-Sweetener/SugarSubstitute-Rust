@@ -1874,15 +1874,13 @@ def test_import_cube_file_preserves_original_import_error_when_cleanup_fails(
     original_unlink = type(destination).unlink
 
     def failing_unlink(path: Any, *args: Any, **kwargs: Any) -> Any:
-        if path == destination:
+        if path.parent == destination.parent and path.suffix == ".tmp":
             raise PermissionError("locked")
         return original_unlink(path, *args, **kwargs)
 
     monkeypatch.setattr(type(destination), "unlink", failing_unlink)
 
-    with caplog.at_level(
-        logging.WARNING, logger="sugarcubes.backend.services.cube_library_service"
-    ):
+    with caplog.at_level(logging.WARNING, logger="sugarcubes.atomic_files"):
         with pytest.raises(CubeImportError, match="bad cube"):
             services.library.import_cube_file(
                 source_value=str(source_path),
@@ -1890,10 +1888,9 @@ def test_import_cube_file_preserves_original_import_error_when_cleanup_fails(
                 overwrite=False,
             )
 
-    assert destination.exists()
+    assert not destination.exists()
     assert any(
-        "unable to clean up failed import" in record.message
-        for record in caplog.records
+        "Could not remove staged file" in record.message for record in caplog.records
     )
 
 

@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ..windows_names import unsafe_windows_name
+
 from pathlib import PurePosixPath
 import re
 from typing import Any
@@ -28,7 +30,6 @@ from .cube_identity import (
     suggest_canonical_cube_path,
 )
 
-_WINDOWS_UNSAFE_PATH_SEGMENT_RE = re.compile(r'[<>:"|?*\x00-\x1f]')
 _WHITESPACE_RE = re.compile(r"\s+")
 _MODEL_LABEL_ALIASES = {
     "sdxl 1.0": "SDXL",
@@ -187,7 +188,7 @@ def _validate_route_segment(value: str) -> None:
         raise CubeIdentityError("Cube route segment is invalid")
     if value[-1] in {" ", "."}:
         raise CubeIdentityError("Cube route segment must not end with a space or dot")
-    if _WINDOWS_UNSAFE_PATH_SEGMENT_RE.search(value):
+    if unsafe_windows_name(value):
         raise CubeIdentityError("Cube route segment contains invalid characters")
 
 
@@ -200,7 +201,7 @@ def _validate_target_model_segment(value: str) -> None:
         raise CubeIdentityError("Cube target model must be one path segment")
     if value[-1] in {" ", "."}:
         raise CubeIdentityError("Cube target model must not end with a space or dot")
-    if _WINDOWS_UNSAFE_PATH_SEGMENT_RE.search(value):
+    if unsafe_windows_name(value):
         raise CubeIdentityError("Cube target model contains invalid characters")
 
 

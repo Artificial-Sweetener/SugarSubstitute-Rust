@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
-import os
+from ...atomic_files import publish_cache_bytes
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -112,13 +112,12 @@ class DependencyRequirementCache:
             ],
         }
         try:
-            cache_path.parent.mkdir(parents=True, exist_ok=True)
-            temp_path = cache_path.with_name(f"{cache_path.name}.{os.getpid()}.tmp")
-            temp_path.write_text(
-                json.dumps(payload, sort_keys=True, separators=(",", ":")),
-                encoding="utf-8",
+            publish_cache_bytes(
+                cache_path,
+                json.dumps(payload, sort_keys=True, separators=(",", ":")).encode(
+                    "utf-8"
+                ),
             )
-            temp_path.replace(cache_path)
         except OSError:
             _logger.warning(
                 "SugarCubes: failed to write dependency requirement cache",

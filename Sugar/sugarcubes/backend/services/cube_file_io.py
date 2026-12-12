@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ..responses import BackendError
+
 import hashlib
 import json
 import logging
@@ -148,16 +150,15 @@ def list_cube_files(base_dir: Path) -> list[Path]:
     return files
 
 
-def cleanup_failed_import(path: Path) -> None:
-    """Remove a failed imported cube when cleanup is still possible."""
+def managed_source_path(root: Path, relative: str) -> Path:
+    """Resolve aliases inside one source while rejecting escapes before file operations."""
 
-    if not path.exists():
-        return
     try:
-        path.unlink()
-    except OSError:
-        _logger.warning(
-            "SugarCubes: unable to clean up failed import %s",
-            path,
-            exc_info=True,
-        )
+        source = root.resolve()
+        target = (source / relative).resolve()
+        target.relative_to(source)
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise BackendError(
+            "Cube id path must stay within the managed source", status=400
+        ) from exc
+    return target

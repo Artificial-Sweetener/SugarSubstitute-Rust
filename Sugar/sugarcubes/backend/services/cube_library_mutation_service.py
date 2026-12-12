@@ -17,23 +17,23 @@
 
 from __future__ import annotations
 
-import json
+from ...cube_publication import publish_cube
+
 import logging
-import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
 from ...cube_model import (
     CubeIdentityError,
-    apply_cube_identity_projection,
     parse_canonical_cube_id,
+    derive_route_from_cube_id,
 )
 from ...importer import CubeImportError
 from ...instrumentation import log_event
 from ..responses import BackendError
 from .cube_file_io import (
-    cleanup_failed_import,
+    managed_source_path,
     format_display_path,
     read_cube_payload,
     safe_relative_path,
@@ -96,54 +96,46 @@ class CubeLibraryMutationService:
 
         resolved_dir = self.sources.resolve_source_base_dir(parsed)
         resolved_dir.mkdir(parents=True, exist_ok=True)
-        dest_path = (resolved_dir / Path(parsed.path)).resolve()
-        try:
-            dest_path.relative_to(resolved_dir)
-        except ValueError as exc:
-            raise BackendError("Invalid destination", status=400) from exc
-        dest_path.parent.mkdir(parents=True, exist_ok=True)
+        dest_path = managed_source_path(resolved_dir, parsed.path)
         if dest_path.exists() and not overwrite:
             raise BackendError(
                 f"Cube '{normalized_target_cube_id}' already exists", status=409
             )
 
+        payload, error = read_cube_payload(source_path)
+        if error or payload is None:
+            raise CubeImportError(error or "Invalid cube payload")
+        previous_cube_id = normalize_metadata_string(payload.get("cube_id"))
+        imported = dict(payload)
+        imported["cube_id"] = normalized_target_cube_id
+        metadata = imported.get("metadata")
+        if previous_cube_id != normalized_target_cube_id and isinstance(
+            metadata, Mapping
+        ):
+            imported["metadata"] = {
+                **metadata,
+                "default_alias": derive_route_from_cube_id(normalized_target_cube_id),
+            }
         try:
-            shutil.copy2(source_path, dest_path)
-        except OSError as exc:
-            _logger.exception(
-                "SugarCubes: failed to import cube from %s to %s",
-                source_path,
+            publish_cube(
                 dest_path,
+                imported,
+                previous_cube_id=previous_cube_id,
+                validate=self.load_cube_artifact,
+                overwrite=overwrite,
+            )
+        except FileExistsError as exc:
+            raise BackendError(
+                f"Cube '{normalized_target_cube_id}' already exists", status=409
+            ) from exc
+        except CubeImportError:
+            raise
+        except (OSError, TypeError, ValueError) as exc:
+            _logger.exception(
+                "SugarCubes: failed to persist imported cube %s", dest_path
             )
             raise BackendError("Failed to import cube", status=500) from exc
-
-        payload, error = read_cube_payload(dest_path)
-        if payload and not error:
-            payload_dict = dict(payload)
-            previous_cube_id = normalize_metadata_string(payload_dict.get("cube_id"))
-            payload_dict["cube_id"] = normalized_target_cube_id
-            try:
-                apply_cube_identity_projection(
-                    payload_dict, previous_cube_id=previous_cube_id
-                )
-                with dest_path.open("w", encoding="utf-8") as handle:
-                    json.dump(payload_dict, handle, indent=2)
-                    handle.write("\n")
-            except (OSError, TypeError, ValueError) as exc:
-                cleanup_failed_import(dest_path)
-                _logger.exception(
-                    "SugarCubes: failed to persist imported cube identity for %s",
-                    dest_path,
-                )
-                raise BackendError("Failed to import cube", status=500) from exc
-
-        try:
-            self.load_cube_artifact(dest_path)
-        except CubeImportError:
-            cleanup_failed_import(dest_path)
-            raise
         except Exception as exc:
-            cleanup_failed_import(dest_path)
             _logger.exception(
                 "SugarCubes: imported cube failed validation for %s",
                 dest_path,

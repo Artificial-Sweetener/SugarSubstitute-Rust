@@ -57,11 +57,13 @@ def test_replace_failure_keeps_previous_preferences_and_removes_owned_temporary_
     repository.save(defaults)
     previous = path.read_bytes()
 
-    def reject_replace(source: Path, target: Path) -> Path:
+    def reject_replace(source: Path, target: Path) -> None:
         """Simulate an external filesystem failure without changing either destination."""
+        assert target == path and source.parent == path.parent
+        assert source != path and source.is_file()
         raise PermissionError("fixture denies replacement")
 
-    monkeypatch.setattr(Path, "replace", reject_replace)
+    monkeypatch.setattr("sugarcubes.atomic_files.os.replace", reject_replace)
     with pytest.raises(PermissionError):
         repository.save(replace(defaults, manage_workflow=True))
     assert path.read_bytes() == previous

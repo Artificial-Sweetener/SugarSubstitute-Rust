@@ -23,7 +23,7 @@ from typing import Any, Mapping
 
 from ...cube_model import CubeIdentityError, CanonicalCubeId, parse_canonical_cube_id
 from ..responses import BackendError
-from .cube_file_io import format_display_path
+from .cube_file_io import format_display_path, managed_source_path
 from .cube_library_diagnostics import log_cube_library_diagnostic
 from .cube_metadata import normalize_metadata_string
 from .tracked_repo_models import TrackedRepo
@@ -61,20 +61,7 @@ class CubeLibrarySourceResolver:
         """Resolve a source-owned cube path by canonical cube id."""
 
         normalized = normalize_metadata_string(cube_id)
-        if not normalized:
-            raise BackendError("Cube id is required", status=400)
-        try:
-            parsed = parse_canonical_cube_id(normalized)
-        except CubeIdentityError as exc:
-            raise BackendError(str(exc), status=400) from exc
-        base_dir = self.resolve_source_base_dir(parsed)
-        cube_path = (base_dir / Path(parsed.path)).resolve()
-        try:
-            cube_path.relative_to(base_dir)
-        except ValueError as exc:
-            raise BackendError(
-                "Cube id path must stay within the managed source", status=400
-            ) from exc
+        cube_path = self.resolve_cube_target_path(normalized)
         if not cube_path.exists() or not cube_path.is_file():
             raise BackendError(f"Cube '{normalized}' not found", status=404)
         log_cube_library_diagnostic(
@@ -95,14 +82,7 @@ class CubeLibrarySourceResolver:
         except CubeIdentityError as exc:
             raise BackendError(str(exc), status=400) from exc
         base_dir = self.resolve_source_base_dir(parsed)
-        target_path = (base_dir / Path(parsed.path)).resolve()
-        try:
-            target_path.relative_to(base_dir)
-        except ValueError as exc:
-            raise BackendError(
-                "Cube id path must stay within the managed source", status=400
-            ) from exc
-        return target_path
+        return managed_source_path(base_dir, parsed.path)
 
     def source_metadata_for_summary(
         self,
@@ -271,14 +251,7 @@ class CubeLibrarySourceResolver:
                 )
             ).resolve()
         local_root = self.local_workspace_root().resolve()
-        namespace_root = (local_root / parsed_cube_id.namespace).resolve()
-        try:
-            namespace_root.relative_to(local_root)
-        except ValueError as exc:
-            raise BackendError(
-                "Cube id path must stay within the managed source", status=400
-            ) from exc
-        return namespace_root
+        return managed_source_path(local_root, parsed_cube_id.namespace)
 
     def resolve_source_descriptor_by_path(self, cube_path: Path) -> dict[str, str]:
         """Resolve source ownership metadata for one local cube path."""

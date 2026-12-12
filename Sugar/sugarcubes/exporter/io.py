@@ -17,13 +17,13 @@
 
 from __future__ import annotations
 
-import json
+from ..cube_publication import publish_cube
+
 from pathlib import Path
 from typing import List, Mapping, Sequence
 
 from ..cube_model import (
     CubeIdentityError,
-    apply_cube_identity_projection,
     parse_canonical_cube_id,
     suggest_canonical_cube_path,
 )
@@ -67,10 +67,7 @@ def write_cube_to_path(
                 f"Cube '{exported.default_alias}' already exists at {resolved_target}"
             )
 
-    apply_cube_identity_projection(exported.cube)
-    with resolved_target.open("w", encoding="utf-8") as handle:
-        json.dump(exported.cube, handle, indent=2)
-        handle.write("\n")
+    publish_cube(resolved_target.resolve(), exported.cube, overwrite=overwrite)
 
     return {
         "default_alias": exported.default_alias,

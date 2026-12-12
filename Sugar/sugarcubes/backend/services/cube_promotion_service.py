@@ -146,7 +146,12 @@ class CubePromotionService:
             source_relative_path=source_context.repo_relative_path,
             version=version,
         )
-        self.artifacts.write(target_context, target_payload)
+        self.artifacts.write(
+            target_context,
+            target_payload,
+            overwrite=False,
+            previous_cube_id=source_context.cube_id,
+        )
         try:
             target_commit = self.history.commit_context(
                 target_context,

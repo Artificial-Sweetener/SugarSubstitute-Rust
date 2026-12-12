@@ -22,6 +22,7 @@ from pathlib import Path
 
 from ...cube_model import CubeIdentityError, parse_canonical_cube_id
 from ..responses import BackendError
+from .cube_file_io import managed_source_path
 from .tracked_repo_service import TrackedRepoService
 
 
@@ -67,8 +68,7 @@ def resolve_cube_git_context(
             tracked.local_checkout_path
             or tracked_repo_service.checkout_path(parsed.owner, parsed.repo)
         ).resolve()
-        cube_path = (repo_root / Path(parsed.path)).resolve()
-        _assert_within_repo(cube_path, repo_root)
+        cube_path = managed_source_path(repo_root, parsed.path)
         return CubeGitContext(
             cube_id=cube_id,
             cube_path=cube_path,
@@ -81,8 +81,8 @@ def resolve_cube_git_context(
 
     repo_root = tracked_repo_service.ensure_local_repo().resolve()
     repo_relative_path = f"{parsed.namespace}/{parsed.path}"
-    cube_path = (repo_root / Path(repo_relative_path)).resolve()
-    _assert_within_repo(cube_path, repo_root)
+    namespace_root = managed_source_path(repo_root, parsed.namespace)
+    cube_path = managed_source_path(namespace_root, parsed.path)
     return CubeGitContext(
         cube_id=cube_id,
         cube_path=cube_path,
@@ -91,14 +91,3 @@ def resolve_cube_git_context(
         source_kind="local",
         namespace=parsed.namespace,
     )
-
-
-def _assert_within_repo(cube_path: Path, repo_root: Path) -> None:
-    """Reject repo-relative paths that escape the managed repo root."""
-
-    try:
-        cube_path.relative_to(repo_root)
-    except ValueError as exc:
-        raise BackendError(
-            "Cube id path must stay within the managed source", status=400
-        ) from exc

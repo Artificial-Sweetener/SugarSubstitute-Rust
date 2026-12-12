@@ -1,0 +1,30 @@
+{
+  "labels": [
+    ["  text to image  ", "text to image.cube"],
+    ["Laser  Beam", "Laser  Beam.cube"],
+    ["𝝰 夜 (v2), #1!", "𝝰 夜 (v2), #1!.cube"],
+    [" A.b.CuBe ", "A.b.CuBe"],
+    ["", "cube.cube"],
+    ["FOO_bar", "FOO_bar.cube"],
+    [".cube", null],
+    ["Bad:Name", null],
+    ["A.", null],
+    ["a/b", null],
+    ["..", null]
+  ],
+  "devices": [
+    "Con",
+    "prn",
+    "AuX.scene",
+    "nul",
+    "lpt0",
+    "com0",
+    "COM9",
+    "lpt7",
+    "Com¹",
+    "com².txt",
+    "LpT³",
+    "NUL .side"
+  ],
+  "safe": ["console", "com10", "lpt22", "aux-file", "prn2", "data.nul", "COM⁴"]
+}

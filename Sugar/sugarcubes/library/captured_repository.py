@@ -17,11 +17,12 @@
 
 from __future__ import annotations
 
+from ..atomic_files import publish_json
+
 import json
 import os
 import re
 import shutil
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Mapping
@@ -61,7 +62,9 @@ class CapturedCubeRepository:
         object_path = self._objects / f"{content_hash}.json"
         created = not object_path.exists()
         if created:
-            _write_json_atomic(object_path, definition.payload)
+            publish_json(
+                object_path, definition.payload, ensure_ascii=False, sort_keys=True
+            )
         entries = self._read_index()
         key = _index_key(definition.cube_id, definition.cube_version, content_hash)
         if key not in entries:
@@ -73,7 +76,12 @@ class CapturedCubeRepository:
                 "provenance": definition.provenance,
             }
             self._root.mkdir(parents=True, exist_ok=True)
-            _write_json_atomic(self._index, {"schema_version": 1, "entries": entries})
+            publish_json(
+                self._index,
+                {"schema_version": 1, "entries": entries},
+                ensure_ascii=False,
+                sort_keys=True,
+            )
         return CapturedCubeWrite(created=created, artifact=_artifact(definition))
 
     def list_artifacts(self) -> tuple[CatalogCubeArtifact, ...]:
@@ -142,7 +150,12 @@ class CapturedCubeRepository:
             if existing is not None and existing != entry:
                 raise ValueError(f"Captured Cube index collision for '{key}'")
             merged[key] = entry
-        _write_json_atomic(self._index, {"schema_version": 1, "entries": merged})
+        publish_json(
+            self._index,
+            {"schema_version": 1, "entries": merged},
+            ensure_ascii=False,
+            sort_keys=True,
+        )
         if legacy.is_symlink() or legacy.is_junction():
             # A linked legacy folder is retired as a name; its content stays where it lives.
             legacy.rmdir() if legacy.is_dir() else legacy.unlink()
@@ -180,26 +193,6 @@ def _artifact(definition: EmbeddedCubeDefinition) -> CatalogCubeArtifact:
         access="read_only",
         source_ref=f"captured:{definition.semantic_hash}",
     )
-
-
-def _write_json_atomic(path: Path, payload: object) -> None:
-    """Replace one captured JSON file atomically after a complete local write."""
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(
-        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent
-    )
-    temporary_path = Path(temporary_name)
-    try:
-        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
-            json.dump(payload, stream, ensure_ascii=False, indent=2, sort_keys=True)
-            stream.write("\n")
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary_path, path)
-    except BaseException:
-        temporary_path.unlink(missing_ok=True)
-        raise
 
 
 def _require_hash(value: str) -> str:

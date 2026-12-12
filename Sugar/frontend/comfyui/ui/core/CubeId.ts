@@ -78,7 +78,13 @@ interface TitleTokenPosition {
   isLast: boolean;
 }
 
-function hasAsciiControlCharacter(value: string): boolean {
+/** Check the Windows stem and character restrictions shared with model routes. */
+export function unsafeWindowsName(value: string): boolean {
+  if (
+    WINDOWS_UNSAFE_FILENAME_RE.test(value) ||
+    /^(?:con|prn|aux|nul|(?:com|lpt)[0-9¹²³]) *(?:\.|$)/iu.test(value)
+  )
+    return true;
   for (const char of value) {
     const code = char.charCodeAt(0);
     if (code <= 31) {
@@ -102,7 +108,7 @@ function validateCubePathSegment(value: unknown): string {
   if (/[ .]$/.test(value) || /[ .]$/.test(nameStem)) {
     throw new Error('Cube filename must not end with a space or dot.');
   }
-  if (WINDOWS_UNSAFE_FILENAME_RE.test(value) || hasAsciiControlCharacter(value)) {
+  if (unsafeWindowsName(value)) {
     throw new Error('Cube filename contains invalid characters.');
   }
   return value;
@@ -173,7 +179,7 @@ export function normalizeDefaultAliasTitle(value: unknown): string {
  * Suggest a source-relative cube filename from a display name.
  */
 export function suggestCanonicalCubePath(defaultAlias: unknown): string {
-  const filename = normalizeDefaultAliasTitle(defaultAlias) || 'cube';
+  const filename = (typeof defaultAlias === 'string' ? defaultAlias.trim() : '') || 'cube';
   const withExtension = filename.toLowerCase().endsWith('.cube') ? filename : `${filename}.cube`;
   return validateCubePathSegment(withExtension);
 }

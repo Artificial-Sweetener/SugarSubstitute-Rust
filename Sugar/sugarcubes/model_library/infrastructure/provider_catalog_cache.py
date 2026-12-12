@@ -22,7 +22,7 @@ import json
 import logging
 import math
 from pathlib import Path
-import uuid
+from ...atomic_files import publish_cache_bytes
 
 _LOGGER = logging.getLogger(__name__)
 _LIMIT = 12 * 1024 * 1024
@@ -102,15 +102,7 @@ class ProviderCatalogCache:
         ).encode("utf-8")
         if len(content) > _LIMIT:
             raise ValueError("Provider catalog cache exceeds its supported size limit.")
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self._path.with_name(
-            self._path.name + "." + uuid.uuid4().hex + ".tmp"
-        )
-        try:
-            temporary.write_bytes(content)
-            temporary.replace(self._path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        publish_cache_bytes(self._path, content)
 
 
 def _valid_validator(value: object) -> bool:

@@ -20,7 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import os
+from ...atomic_files import publish_cache_bytes
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -86,7 +86,7 @@ class CubeVersionArtifactCache:
             return None
         envelope["lastAccessedAt"] = time.time()
         envelope["byteSize"] = self._json_size(envelope)
-        self._write_json_atomic(path, envelope)
+        publish_cache_bytes(path, _encoded(envelope))
         return dict(artifact)
 
     def write_artifact(self, cache_key: str, artifact: Mapping[str, Any]) -> None:
@@ -99,7 +99,7 @@ class CubeVersionArtifactCache:
             "artifact": dict(artifact),
         }
         envelope["byteSize"] = self._json_size(envelope)
-        self._write_json_atomic(self._artifact_path(cache_key), envelope)
+        publish_cache_bytes(self._artifact_path(cache_key), _encoded(envelope))
         self.prune()
 
     def read_selection(self, cache_key: str) -> dict[str, Any] | None:
@@ -130,7 +130,7 @@ class CubeVersionArtifactCache:
                 "timestamp": time.time(),
             },
         }
-        self._write_json_atomic(self._selection_path(cache_key), envelope)
+        publish_cache_bytes(self._selection_path(cache_key), _encoded(envelope))
 
     def artifact_key(self, key: CubeVersionArtifactCacheKey) -> str:
         """Return a stable hashed artifact cache key."""
@@ -211,15 +211,6 @@ class CubeVersionArtifactCache:
             return None
         return value
 
-    def _write_json_atomic(self, path: Path, value: Mapping[str, Any]) -> None:
-        """Write one JSON file with replace-style atomicity."""
-
-        path.parent.mkdir(parents=True, exist_ok=True)
-        temp_path = path.with_suffix(f".{os.getpid()}.tmp")
-        payload = json.dumps(value, sort_keys=True, separators=(",", ":"))
-        temp_path.write_text(payload, encoding="utf-8")
-        temp_path.replace(path)
-
     def _delete_quietly(self, path: Path) -> None:
         """Best-effort delete a stale or corrupt cache file."""
 
@@ -231,14 +222,13 @@ class CubeVersionArtifactCache:
     def _json_size(self, value: Mapping[str, Any]) -> int:
         """Return the serialized byte size for cache accounting."""
 
-        return len(
-            json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
-        )
+        return len(_encoded(value))
 
-    def _hash_mapping(self, value: Mapping[str, Any]) -> str:
+    def _hash_mapping(self, value: Mapping[str, object]) -> str:
         """Return a SHA-256 hash for one normalized key mapping."""
+        return hashlib.sha256(_encoded(value)).hexdigest()
 
-        payload = json.dumps(value, sort_keys=True, separators=(",", ":")).encode(
-            "utf-8"
-        )
-        return hashlib.sha256(payload).hexdigest()
+
+def _encoded(value: Mapping[str, object]) -> bytes:
+    """Use the persisted byte representation for size accounting and cache keys."""
+    return json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")

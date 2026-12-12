@@ -17,10 +17,11 @@
 
 from __future__ import annotations
 
+from ...atomic_files import publish_json
+
 import json
 import logging
 from pathlib import Path
-import tempfile
 
 from ..domain.preference_codec import decode_preferences, encode_preferences
 from ..domain.preferences import OutputSavingPreferences
@@ -53,26 +54,10 @@ class FileOutputSavingPreferences:
         payload = encode_preferences(preferences)
         decode_preferences(payload)
         self._path.parent.mkdir(parents=True, exist_ok=True)
-        temporary: Path | None = None
         try:
-            with tempfile.NamedTemporaryFile(
-                mode="w",
-                encoding="utf-8",
-                dir=self._path.parent,
-                prefix=".output-settings-",
-                suffix=".tmp",
-                delete=False,
-            ) as stream:
-                temporary = Path(stream.name)
-                json.dump(payload, stream, indent=2, ensure_ascii=False)
-                stream.write("\n")
-                stream.flush()
-            temporary.replace(self._path)
+            publish_json(self._path, payload, ensure_ascii=False)
         except (OSError, ValueError):
             _LOGGER.exception(
                 "Output saving preferences could not be saved; previous settings retained."
             )
             raise
-        finally:
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)

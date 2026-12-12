@@ -107,3 +107,23 @@ def test_shared_install_root_prefers_category_over_legacy_alias(tmp_path: Path) 
         {".safetensors"},
     )
     assert ComfyModelRoots(registry).install_root("loras") == str(tmp_path / "loras")
+
+
+def test_windows_names_agree_for_model_files_and_download_folders() -> None:
+    """Apply the same Windows stem policy to the two model entry points."""
+    import json
+    from pathlib import Path
+    from sugarcubes.model_library.domain.artifact_safety import safe_artifact_name
+    from sugarcubes.model_library.domain.download_paths import (
+        valid_download_relative_path,
+    )
+
+    vectors = json.loads(
+        Path("tests/cube_model/support/filename_vectors.json").read_text(
+            encoding="utf8"
+        )
+    )
+    for key, admitted in (("devices", False), ("safe", True)):
+        for name in vectors[key]:
+            assert safe_artifact_name(name + ".bin") == admitted
+            assert valid_download_relative_path(name + "/weights.bin") == admitted

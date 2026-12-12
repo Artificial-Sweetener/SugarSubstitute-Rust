@@ -17,11 +17,10 @@
 
 from __future__ import annotations
 
-import json
+from ...cube_publication import publish_cube
+
 import logging
-import os
 from typing import Any, Mapping
-from uuid import uuid4
 
 from ...cube_model import CubeIdentityError, parse_canonical_cube_id
 from ..responses import BackendError
@@ -64,32 +63,33 @@ class CubeArtifactRepository:
             raise BackendError(f"Cube '{cube_id}' already exists", status=409)
         return context
 
-    def write(self, context: CubeGitContext, payload: Mapping[str, Any]) -> None:
+    def write(
+        self,
+        context: CubeGitContext,
+        payload: Mapping[str, Any],
+        *,
+        previous_cube_id: str = "",
+        overwrite: bool = True,
+    ) -> None:
         """Atomically write one cube payload inside its validated managed source."""
 
-        target_path = context.cube_path
-        target_path.parent.mkdir(parents=True, exist_ok=True)
-        temp_path = target_path.with_name(f"{target_path.name}.{uuid4().hex}.tmp")
         try:
-            with temp_path.open("w", encoding="utf-8") as handle:
-                json.dump(dict(payload), handle, indent=2)
-                handle.write("\n")
-            os.replace(temp_path, target_path)
+            publish_cube(
+                context.cube_path,
+                payload,
+                previous_cube_id=previous_cube_id,
+                overwrite=overwrite,
+            )
+        except FileExistsError as exc:
+            raise BackendError(
+                f"Cube '{context.cube_id}' already exists", status=409
+            ) from exc
         except (OSError, TypeError, ValueError) as exc:
             _logger.exception(
                 "SugarCubes: failed to persist managed cube artifact '%s'",
                 context.cube_id,
             )
             raise BackendError("Failed to persist cube artifact", status=500) from exc
-        finally:
-            try:
-                if temp_path.exists():
-                    temp_path.unlink()
-            except OSError:
-                _logger.warning(
-                    "SugarCubes: failed to remove cube artifact temp file",
-                    exc_info=True,
-                )
 
     def delete(self, context: CubeGitContext) -> None:
         """Delete one existing managed cube artifact without hiding IO failures."""

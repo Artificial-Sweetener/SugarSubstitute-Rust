@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ...atomic_files import publish_json
+
 from dataclasses import asdict, dataclass
 import json
 import os
@@ -295,10 +297,7 @@ class IdentityPolicyService:
 
         path = self.policy_path()
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            json.dumps(asdict(policy), indent=2) + "\n",
-            encoding="utf-8",
-        )
+        publish_json(path, asdict(policy))
 
     def _normalize_policy_payload(
         self,

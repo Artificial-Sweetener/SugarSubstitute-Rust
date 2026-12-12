@@ -19,10 +19,9 @@ from __future__ import annotations
 
 import base64
 import logging
-import os
+from ...atomic_files import publish_bytes
 from pathlib import Path
 import sys
-import tempfile
 from threading import RLock
 
 from ..application.credential_service import CredentialStorageStatus
@@ -79,22 +78,7 @@ class WindowsCivitaiCredentialStore:
         with self._lock:
             encrypted = base64.b64encode(protect_user_data(key.encode("utf-8")))
             self._path.parent.mkdir(parents=True, exist_ok=True)
-            temporary: Path | None = None
-            try:
-                with tempfile.NamedTemporaryFile(
-                    mode="wb",
-                    dir=self._path.parent,
-                    prefix=".civitai-key-",
-                    delete=False,
-                ) as stream:
-                    temporary = Path(stream.name)
-                    stream.write(encrypted)
-                    stream.flush()
-                    os.fsync(stream.fileno())
-                os.replace(temporary, self._path)
-            finally:
-                if temporary is not None:
-                    temporary.unlink(missing_ok=True)
+            publish_bytes(self._path, encrypted)
 
     def clear_api_key(self) -> None:
         """Delete encrypted persisted material and propagate failed removal to the command caller."""

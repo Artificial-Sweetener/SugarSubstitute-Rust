@@ -60,7 +60,7 @@ class WorkflowForkRepository:
             action="fork embedded Cube",
         )
         context = self._artifacts.assert_available(definition.cube_id)
-        self._artifacts.write(context, document.to_dict())
+        self._artifacts.write(context, document.to_dict(), overwrite=False)
         self._library.invalidate_catalog_state(
             reason="workflow_cube_forked",
             affected_cube_ids=(definition.cube_id,),

@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+from ...atomic_files import publish_json
+
 import json
 from collections.abc import Iterable
 from dataclasses import asdict
@@ -107,10 +109,7 @@ class TrackedRepoManifest:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         normalized = self._normalize_repos(repos)
         payload = {"repos": [serialize_tracked_repo(repo) for repo in normalized]}
-        self.path.write_text(
-            json.dumps(payload, indent=2) + "\n",
-            encoding="utf-8",
-        )
+        publish_json(self.path, payload)
 
     def replace(self, repo: TrackedRepo, **changes: Any) -> TrackedRepo:
         """Rewrite one tracked repository entry in the manifest."""

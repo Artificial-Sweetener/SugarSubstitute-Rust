@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ..windows_names import unsafe_windows_name
+
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 import re
@@ -24,7 +26,6 @@ import re
 _OWNER_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 _REPO_RE = re.compile(r"^[A-Za-z0-9._-]+$")
 _LOCAL_NAMESPACE_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,62})$")
-_WINDOWS_UNSAFE_FILENAME_RE = re.compile(r'[<>:"|?*\x00-\x1f]')
 RESERVED_SOURCE_NAMES = frozenset({"local", "flavors"})
 
 
@@ -242,6 +243,6 @@ def _validate_cube_path_segment(value: str) -> str:
         raise CubeIdentityError("Cube filename is required")
     if value[-1] in {" ", "."} or name_stem.endswith((" ", ".")):
         raise CubeIdentityError("Cube filename must not end with a space or dot")
-    if _WINDOWS_UNSAFE_FILENAME_RE.search(value):
+    if unsafe_windows_name(value):
         raise CubeIdentityError("Cube filename contains invalid characters")
     return value

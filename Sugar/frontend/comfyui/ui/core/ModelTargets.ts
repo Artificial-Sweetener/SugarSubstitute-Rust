@@ -17,7 +17,7 @@
  * Own route-based cube identity helpers and model-family metadata normalization.
  */
 
-import { parseCanonicalCubeId, suggestCanonicalCubePath } from './CubeId.js';
+import { unsafeWindowsName, parseCanonicalCubeId, suggestCanonicalCubePath } from './CubeId.js';
 
 /**
  * Target model label for cubes that are intentionally cross-family.
@@ -52,8 +52,6 @@ const MODEL_LABEL_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   'sdxl 1.0': 'SDXL',
 });
 
-const WINDOWS_UNSAFE_PATH_SEGMENT_RE = /[<>:"|?*]/;
-
 interface SupportedModelOptions {
   targetModel?: unknown;
 }
@@ -67,15 +65,6 @@ interface TargetModelCubeIdOptions {
   sourceCubeId: unknown;
   targetModel: unknown;
   defaultAlias: unknown;
-}
-
-function hasAsciiControlCharacter(value: string): boolean {
-  for (const char of value) {
-    if (char.charCodeAt(0) <= 31) {
-      return true;
-    }
-  }
-  return false;
 }
 
 /**
@@ -239,7 +228,7 @@ function validateRouteSegment(value: string): void {
   if (/[ .]$/.test(value)) {
     throw new Error('Cube route segment must not end with a space or dot.');
   }
-  if (WINDOWS_UNSAFE_PATH_SEGMENT_RE.test(value) || hasAsciiControlCharacter(value)) {
+  if (unsafeWindowsName(value)) {
     throw new Error('Cube route segment contains invalid characters.');
   }
 }
@@ -254,7 +243,7 @@ function validateTargetModelSegment(value: string): void {
   if (/[ .]$/.test(value)) {
     throw new Error('Cube target model must not end with a space or dot.');
   }
-  if (WINDOWS_UNSAFE_PATH_SEGMENT_RE.test(value) || hasAsciiControlCharacter(value)) {
+  if (unsafeWindowsName(value)) {
     throw new Error('Cube target model contains invalid characters.');
   }
 }

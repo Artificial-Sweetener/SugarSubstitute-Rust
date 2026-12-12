@@ -17,13 +17,13 @@
 
 from __future__ import annotations
 
+from ...atomic_files import publish_json
+
 import hashlib
 import json
 import logging
-import os
 from pathlib import Path
 from typing import Any, Mapping, MutableMapping, Sequence
-from uuid import uuid4
 
 from ...cube_model import (
     CubeIdentityError,
@@ -110,12 +110,8 @@ class LocalFlavorService:
         normalized["updated_at"] = utc_now()
         path = self.path_for_cube_id(canonical_cube_id)
         path.parent.mkdir(parents=True, exist_ok=True)
-        temp_path = path.with_name(f"{path.name}.{uuid4().hex}.tmp")
         try:
-            with temp_path.open("w", encoding="utf-8") as handle:
-                json.dump(normalized, handle, indent=2, sort_keys=True)
-                handle.write("\n")
-            os.replace(temp_path, path)
+            publish_json(path, normalized, sort_keys=True)
         except (OSError, TypeError, ValueError) as exc:
             _logger.exception(
                 "SugarCubes: failed to write local flavor state for cube '%s'",
@@ -123,15 +119,6 @@ class LocalFlavorService:
                 exc_info=exc,
             )
             raise BackendError("Failed to write local flavors", status=500) from exc
-        finally:
-            try:
-                if temp_path.exists():
-                    temp_path.unlink()
-            except OSError:
-                _logger.warning(
-                    "SugarCubes: failed to remove local flavor temp file",
-                    exc_info=True,
-                )
         return normalized
 
     def move_cube_state(

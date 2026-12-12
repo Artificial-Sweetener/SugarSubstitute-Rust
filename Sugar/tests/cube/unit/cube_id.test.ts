@@ -13,6 +13,11 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+import { readFileSync } from 'node:fs';
+import {
+  normalizeTargetModel,
+  normalizeCubeRoute,
+} from '../../../frontend/comfyui/ui/core/ModelTargets.js';
 import { describe, expect, test } from '@jest/globals';
 import {
   deriveCubeIdFromDefaultAlias,
@@ -96,4 +101,20 @@ describe('CubeId identity derivation', () => {
     expect(() => parseCanonicalCubeId('flavors/base-cubes/foo.cube')).toThrow(/reserved/);
     expect(parseCanonicalCubeId('local/personal/flavors.cube').path).toBe('flavors.cube');
   });
+});
+
+test('filename previews agree with the portable Cube writer and actual library paths', () => {
+  const { labels, devices, safe } = JSON.parse(
+    readFileSync('tests/cube_model/support/filename_vectors.json', 'utf8'),
+  ) as { labels: [string, string | null][]; devices: string[]; safe: string[] };
+  for (const [name, expected] of labels) {
+    if (expected === null) expect(() => suggestCanonicalCubePath(name)).toThrow();
+    else expect(suggestCanonicalCubePath(name)).toBe(expected);
+  }
+  for (const name of devices) {
+    expect(() => suggestCanonicalCubePath(name)).toThrow();
+    expect(() => normalizeTargetModel(name)).toThrow();
+    expect(() => normalizeCubeRoute(name + '/Example')).toThrow();
+  }
+  for (const name of safe) expect(suggestCanonicalCubePath(name)).toBe(name + '.cube');
 });

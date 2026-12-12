@@ -20,7 +20,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
-from ...cube_model import CubeIdentityError, parse_canonical_cube_id
 from ...exporter import ExportedCube
 from ..responses import BackendError
 from .cube_file_io import read_cube_payload
@@ -97,18 +96,7 @@ class CubeSaveTargetPlanner:
     def _build_target_path_from_cube_id(self, cube_id: str) -> Path:
         """Resolve a new tracked cube save path directly from canonical identity."""
 
-        try:
-            parsed = parse_canonical_cube_id(cube_id)
-        except CubeIdentityError as exc:
-            raise BackendError(str(exc), status=400) from exc
-        base_dir = self.library_service.resolve_source_base_dir(parsed)
-        target_path = (base_dir / Path(parsed.path)).resolve()
-        try:
-            target_path.relative_to(base_dir)
-        except ValueError as exc:
-            raise BackendError(
-                "Cube id path must stay within the managed source", status=400
-            ) from exc
+        target_path = self.library_service.resolve_cube_target_path(cube_id)
         target_path.parent.mkdir(parents=True, exist_ok=True)
         return target_path
 

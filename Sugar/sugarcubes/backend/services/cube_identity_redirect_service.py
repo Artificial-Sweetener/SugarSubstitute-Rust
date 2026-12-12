@@ -17,13 +17,13 @@
 
 from __future__ import annotations
 
+from ...atomic_files import publish_json
+
 from datetime import datetime, timezone
 import json
 import logging
-import os
 from pathlib import Path
 from typing import Any, Mapping
-from uuid import uuid4
 
 from ...cube_model import CubeIdentityError, parse_canonical_cube_id
 from ..responses import BackendError
@@ -233,27 +233,13 @@ class CubeIdentityRedirectService:
         """Atomically persist one machine-local identity state document."""
 
         path.parent.mkdir(parents=True, exist_ok=True)
-        temp_path = path.with_name(f"{path.name}.{uuid4().hex}.tmp")
         try:
-            temp_path.write_text(
-                json.dumps(dict(payload), indent=2, sort_keys=True) + "\n",
-                encoding="utf-8",
-            )
-            os.replace(temp_path, path)
+            publish_json(path, dict(payload), sort_keys=True)
         except (OSError, TypeError, ValueError) as exc:
             _logger.exception(
                 "SugarCubes: failed to persist identity state '%s'", path.name
             )
             raise BackendError(failure_message, status=500) from exc
-        finally:
-            try:
-                if temp_path.exists():
-                    temp_path.unlink()
-            except OSError:
-                _logger.warning(
-                    "SugarCubes: failed to remove redirect temp file",
-                    exc_info=True,
-                )
 
     def _canonical_cube_id(self, value: Any) -> str:
         """Return one canonical cube identity or raise an HTTP-safe error."""
