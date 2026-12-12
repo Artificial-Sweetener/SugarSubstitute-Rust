@@ -153,10 +153,14 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
     this.#report = report;
   }
 
-  /** Say that the clipboard could not be read or written, through ComfyUI's own notifications. */
+  /** Use the host notification surface only when an editor action needs feedback. */
+  #notifications(): ToastService {
+    return (this.#toasts ??= new ToastService(new ComfyAdapter()));
+  }
+
+  /** Offer the native shortcut when browser permissions block the menu. */
   #clipboardRefused(): void {
-    this.#toasts ??= new ToastService(new ComfyAdapter());
-    this.#toasts.push(
+    this.#notifications().push(
       'warn',
       'Clipboard unavailable',
       'The clipboard could not be used from the menu. Ctrl+C, Ctrl+X and Ctrl+V still work.',
@@ -468,6 +472,7 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
   #services(): Pick<
     SugarPromptMountOptions,
     | 'report'
+    | 'menuFailed'
     | 'clipboardRefused'
     | 'appearance'
     | 'wildcardCatalog'
@@ -480,6 +485,10 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
   > {
     return {
       report: this.#report,
+      menuFailed: (cause, detail) => {
+        this.#notifications().push('error', 'Prompt action unavailable', detail);
+        this.#report(cause);
+      },
       clipboardRefused: () => this.#clipboardRefused(),
       appearance: this.appearance,
       wildcardCatalog: this.#wildcards?.catalog ?? null,

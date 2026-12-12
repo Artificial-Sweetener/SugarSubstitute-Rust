@@ -67,10 +67,13 @@ export class CubePromptEditorHost {
         this.#catalog = catalog;
         this.#report = report;
     }
-    /** Say that the clipboard could not be read or written, through ComfyUI's own notifications. */
+    /** Use the host notification surface only when an editor action needs feedback. */
+    #notifications() {
+        return (this.#toasts ??= new ToastService(new ComfyAdapter()));
+    }
+    /** Offer the native shortcut when browser permissions block the menu. */
     #clipboardRefused() {
-        this.#toasts ??= new ToastService(new ComfyAdapter());
-        this.#toasts.push('warn', 'Clipboard unavailable', 'The clipboard could not be used from the menu. Ctrl+C, Ctrl+X and Ctrl+V still work.');
+        this.#notifications().push('warn', 'Clipboard unavailable', 'The clipboard could not be used from the menu. Ctrl+C, Ctrl+X and Ctrl+V still work.');
     }
     /** Enable prompt enhancement, regional links and the canvas key boundary before Cube fields render. */
     setup(regions = null, canvas = null) {
@@ -367,6 +370,10 @@ export class CubePromptEditorHost {
     #services() {
         return {
             report: this.#report,
+            menuFailed: (cause, detail) => {
+                this.#notifications().push('error', 'Prompt action unavailable', detail);
+                this.#report(cause);
+            },
             clipboardRefused: () => this.#clipboardRefused(),
             appearance: this.appearance,
             wildcardCatalog: this.#wildcards?.catalog ?? null,

@@ -25,7 +25,6 @@ import type { PromptMenuPresentation } from '../../../../sugarprompt/editor/src/
 export class SugarPromptMenu implements PromptMenuPresentation {
   readonly #menu: ContextMenu;
   readonly #root: HTMLElement;
-  readonly #report: (cause: unknown) => void;
   #publication: object | null = null;
   #running = 0;
 
@@ -36,7 +35,7 @@ export class SugarPromptMenu implements PromptMenuPresentation {
    */
   constructor(
     root: HTMLElement,
-    report: (cause: unknown) => void,
+    private readonly failed: (cause: unknown, detail: string) => void,
     private readonly loraMenu: (backendValue: string) => readonly ContextMenuEntry[],
     private readonly presented: (open: boolean) => void = () => undefined,
     private readonly loraFilter: () => ContextMenuEntry | null = () => null,
@@ -44,7 +43,6 @@ export class SugarPromptMenu implements PromptMenuPresentation {
     private readonly anchor: (x: number, y: number) => void = () => undefined,
   ) {
     this.#root = root;
-    this.#report = report;
     this.#menu = new ContextMenu(root.ownerDocument);
   }
 
@@ -93,16 +91,17 @@ export class SugarPromptMenu implements PromptMenuPresentation {
             : {}),
           select: () => {
             this.#running++;
+            const failed = (cause: unknown): void =>
+              this.failed(
+                cause,
+                item.kind === 'rich-rendering'
+                  ? 'Rich prompt rendering could not be changed. Reopen the menu and try again.'
+                  : 'Reopen the prompt menu and try again.',
+              );
             void activate(item)
               .then((accepted) => {
-                if (!accepted)
-                  this.#report(
-                    new Error(
-                      'The prompt action is no longer available. Reopen the menu and try again.',
-                    ),
-                  );
-              })
-              .catch(this.#report)
+                if (!accepted) failed(new Error('The prompt action is no longer available.'));
+              }, failed)
               .finally(() => {
                 this.#running--;
                 if (!this.#running && !this.#menu.isOpen()) this.presented(false);

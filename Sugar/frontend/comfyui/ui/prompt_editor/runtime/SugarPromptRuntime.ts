@@ -85,6 +85,8 @@ export interface SugarPromptMountOptions {
   readonly commit: (source: string) => void;
   readonly layout: (height: number) => void;
   readonly report: (cause: unknown) => void;
+  /** Show safe menu feedback and retain the original cause for diagnostics. */
+  readonly menuFailed: (cause: unknown, detail: string) => void;
   /** Tell the person a clipboard command was refused, so a menu Paste never fails in silence. */
   readonly clipboardRefused: () => void;
   readonly appearance: AppearanceSource;
@@ -212,7 +214,7 @@ export class SugarPromptEditor {
       menuPresentation: (root) =>
         new SugarPromptMenu(
           root,
-          options.report,
+          options.menuFailed,
           options.loraMenu,
           (open) => this.#admission.menuPresented(open),
           () => this.#completionFilter(),

@@ -3,7 +3,7 @@ import {
 } from "./chunk-TD3AIGEF.js";
 import {
   SugarPromptMenu
-} from "./chunk-ZSFUUOLN.js";
+} from "./chunk-KSCBJGZN.js";
 import {
   installSugarPromptStyles
 } from "./chunk-ZFQKAMDS.js";
@@ -47950,7 +47950,7 @@ var SugarPromptEditor = class {
       source: options.source,
       menuPresentation: (root) => new SugarPromptMenu(
         root,
-        options.report,
+        options.menuFailed,
         options.loraMenu,
         (open) => this.#admission.menuPresented(open),
         () => this.#completionFilter(),

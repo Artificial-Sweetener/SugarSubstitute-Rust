@@ -7,19 +7,18 @@ var SugarPromptMenu = class {
    * the rows about the LoRA whose banner the menu opened on, the same ones every model surface
    * shows. `presented` hears each time the menu opens and closes.
    */
-  constructor(root, report, loraMenu, presented = () => void 0, loraFilter = () => null, surface = root, anchor = () => void 0) {
+  constructor(root, failed, loraMenu, presented = () => void 0, loraFilter = () => null, surface = root, anchor = () => void 0) {
+    this.failed = failed;
     this.loraMenu = loraMenu;
     this.presented = presented;
     this.loraFilter = loraFilter;
     this.surface = surface;
     this.anchor = anchor;
     this.#root = root;
-    this.#report = report;
     this.#menu = new ContextMenu(root.ownerDocument);
   }
   #menu;
   #root;
-  #report;
   #publication = null;
   #running = 0;
   /** Include the editor padding and gutter without capturing child text controls. */
@@ -52,14 +51,13 @@ var SugarPromptMenu = class {
         ...item.kind === "rich-rendering" ? { checked: item.checked, selection: "multiple" } : {},
         select: () => {
           this.#running++;
+          const failed = (cause) => this.failed(
+            cause,
+            item.kind === "rich-rendering" ? "Rich prompt rendering could not be changed. Reopen the menu and try again." : "Reopen the prompt menu and try again."
+          );
           void activate(item).then((accepted) => {
-            if (!accepted)
-              this.#report(
-                new Error(
-                  "The prompt action is no longer available. Reopen the menu and try again."
-                )
-              );
-          }).catch(this.#report).finally(() => {
+            if (!accepted) failed(new Error("The prompt action is no longer available."));
+          }, failed).finally(() => {
             this.#running--;
             if (!this.#running && !this.#menu.isOpen()) this.presented(false);
           });
