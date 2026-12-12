@@ -56,7 +56,9 @@ function cost(view: WorkflowMasonryView): number {
       const element = node as Element;
       for (const attribute of Array.from(element.attributes))
         bytes += 64 + 2 * (attribute.name.length + attribute.value.length);
-      if (element.hasAttribute('data-masonry-card')) bytes += 16384;
+      // Five 96-card workflows measured 27 MB of live heap for four parked
+      // trees. Allow 28 KiB per card for Vue bindings beyond the DOM walk.
+      if (element.hasAttribute('data-masonry-card')) bytes += 28 * 1024;
     }
   } while (walker.nextNode());
   return bytes;

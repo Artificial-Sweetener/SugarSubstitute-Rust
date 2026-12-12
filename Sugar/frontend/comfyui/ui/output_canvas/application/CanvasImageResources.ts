@@ -409,7 +409,10 @@ export class CanvasImageResources<Payload, Handle> {
       this.#pump();
       return;
     }
-    const admitted = this.options.budget.measure(reservation, image.dimensions);
+    const admitted = this.options.budget.measure(
+      reservation,
+      image.rasterDimensions ?? image.dimensions,
+    );
     const dimensions = Object.freeze({ ...image.dimensions });
     this.#measured.set(requested.key, dimensions);
     if (requested.preview) this.#previewDimensions.set(requested.lane, dimensions);

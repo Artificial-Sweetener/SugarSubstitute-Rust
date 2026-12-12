@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep decoded output images alive across canvas attachments and workflow view changes. */
+import { CANVAS_IMAGE_BYTE_LIMIT } from '../application/CanvasImageBudget.js';
 import { BudgetedMemoryCache } from '../../core/memory/BudgetedMemoryCache.js';
 import { canvasImageBytes, } from '../domain/CanvasImageResource.js';
 /**
@@ -48,29 +49,62 @@ export class BrowserCanvasDecodedImages {
                 if (disposed || this.#disposed)
                     throw new Error('Canvas image loader is disposed.');
                 const key = parkingKey(input);
-                const parked = key === null ? undefined : this.#parked.take(key);
-                if (parked) {
+                const grid = key !== null && input.role === 'thumbnail' && input.payload.kind === 'file'
+                    ? 'grid:' + key
+                    : null;
+                const reduced = grid ? this.#parked.take(grid) : undefined;
+                if (reduced)
                     return {
-                        completion: Promise.resolve(this.#lend(parked, key, delivered)),
+                        completion: Promise.resolve(this.#lend(reduced, grid, delivered)),
                         cancel: () => undefined,
                     };
-                }
-                const load = this.loader.start(input);
-                pending.add(load);
-                const completion = load.completion.then((image) => {
-                    pending.delete(load);
-                    return this.#lend(image, key, delivered);
-                }, (error) => {
-                    pending.delete(load);
-                    throw error;
-                });
-                return {
-                    completion,
+                const parked = key === null ? undefined : this.#parked.take(key);
+                const load = parked
+                    ? { completion: Promise.resolve(parked), cancel: () => undefined }
+                    : this.loader.start(input);
+                let cancelled = false;
+                let source = null;
+                const completion = async () => {
+                    let reducing = false;
+                    try {
+                        const image = await load.completion;
+                        if (cancelled || disposed || this.#disposed) {
+                            image.release();
+                            throw new Error('Canvas image loading canceled.');
+                        }
+                        source = this.#lend(image, key, delivered);
+                        if (!grid || !needsGridCopy(image))
+                            return source;
+                        reducing = true;
+                        const raster = await gridCopy(image);
+                        if (cancelled || disposed || this.#disposed) {
+                            raster.release();
+                            throw new Error('Grid image loading canceled.');
+                        }
+                        return this.#lend(raster, grid, delivered);
+                    }
+                    finally {
+                        if (reducing)
+                            source?.release();
+                    }
+                };
+                const request = {
+                    completion: completion().finally(() => {
+                        pending.delete(request);
+                    }),
                     cancel: () => {
-                        pending.delete(load);
-                        load.cancel();
+                        if (cancelled)
+                            return;
+                        cancelled = true;
+                        if (source)
+                            source.release();
+                        else
+                            load.cancel();
+                        pending.delete(request);
                     },
                 };
+                pending.add(request);
+                return request;
             },
             dispose: () => {
                 if (disposed)
@@ -107,10 +141,13 @@ export class BrowserCanvasDecodedImages {
                 return;
             }
             image.handle.remove();
-            this.#parked.set(key, image, { tier: 2, bytes: canvasImageBytes(image.dimensions) });
+            this.#parked.set(key, image, {
+                tier: image.rasterDimensions ? 1 : 2,
+                bytes: canvasImageBytes(image.rasterDimensions ?? image.dimensions),
+            });
         };
         delivered.add(release);
-        return Object.freeze({ handle: image.handle, dimensions: image.dimensions, release });
+        return Object.freeze({ ...image, release });
     }
 }
 /** Identify reusable decoded content; transient live preview frames have no durable identity. */
@@ -118,4 +155,48 @@ function parkingKey(input) {
     return input.payload.kind === 'preview'
         ? null
         : JSON.stringify([input.key, input.payload.kind, input.payload.url]);
+}
+/** Share ordinary frames directly. Larger originals return to the evictable pool after reduction. */
+function needsGridCopy(image) {
+    const bytes = canvasImageBytes(image.dimensions);
+    return bytes > 1920 * 1080 * 4 && bytes <= CANVAS_IMAGE_BYTE_LIMIT;
+}
+/** Bound 4K grid storage while preserving the original geometry for inspection and drag. */
+async function gridCopy(image) {
+    const document = image.handle.ownerDocument;
+    const canvas = document.createElement('canvas');
+    const { width, height } = image.dimensions;
+    const ratio = 1024 / Math.max(width, height);
+    canvas.width = Math.max(1, Math.round(width * ratio));
+    canvas.height = Math.max(1, Math.round(height * ratio));
+    const context = canvas.getContext('2d');
+    if (!context)
+        throw new Error('Cannot create grid raster.');
+    context.drawImage(image.handle, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve, reject) => canvas.toBlob((value) => {
+        if (value)
+            resolve(value);
+        else
+            reject(new Error('Cannot encode grid raster.'));
+    }));
+    const handle = document.createElement('img');
+    handle.draggable = false;
+    handle.alt = '';
+    const url = URL.createObjectURL(blob);
+    try {
+        handle.src = url;
+        await handle.decode();
+        return {
+            handle,
+            dimensions: image.dimensions,
+            rasterDimensions: { width: canvas.width, height: canvas.height },
+            release: () => {
+                handle.remove();
+                handle.removeAttribute('src');
+            },
+        };
+    }
+    finally {
+        URL.revokeObjectURL(url);
+    }
 }

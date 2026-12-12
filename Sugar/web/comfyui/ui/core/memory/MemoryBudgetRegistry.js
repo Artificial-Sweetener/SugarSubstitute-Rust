@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the page's single allowance for every SugarCubes in-memory cache. */
 /** Standalone allowance used until a host supplies its own. */
-export const DEFAULT_MEMORY_ALLOWANCE_BYTES = 192 * 1024 * 1024;
+export const DEFAULT_MEMORY_ALLOWANCE_BYTES = 256 * 1024 * 1024;
 const MEMORY_TIERS = [1, 2, 3];
 /**
  * Enforce one byte allowance across every registered cache.

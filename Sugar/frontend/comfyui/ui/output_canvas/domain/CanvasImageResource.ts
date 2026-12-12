@@ -36,6 +36,8 @@ export interface CanvasImageInput<Payload> {
 export interface CanvasDecodedImage<Handle> {
   readonly handle: Handle;
   readonly dimensions: ImageDimensions;
+  /** Storage of a reduced grid copy when the item's intrinsic dimensions are larger. */
+  readonly rasterDimensions?: ImageDimensions;
   /** Release the decoded handle and any owned URL; repeated release is harmless. */
   release(): void;
 }

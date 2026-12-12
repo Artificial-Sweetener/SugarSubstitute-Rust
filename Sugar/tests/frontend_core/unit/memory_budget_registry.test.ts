@@ -52,7 +52,7 @@ test('defaults to the standalone allowance and reports totals per consumer', () 
   const data = cache(registry, 'data');
   put(images.store, 'a', 2, 3);
   put(data.store, 'b', 3, 5);
-  expect(DEFAULT_MEMORY_ALLOWANCE_BYTES).toBe(192 * MIB);
+  expect(DEFAULT_MEMORY_ALLOWANCE_BYTES).toBe(256 * MIB);
   expect(registry.usage()).toEqual({
     usedBytes: 8 * MIB,
     consumers: [

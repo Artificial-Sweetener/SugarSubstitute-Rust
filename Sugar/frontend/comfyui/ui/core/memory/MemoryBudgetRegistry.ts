@@ -25,7 +25,7 @@
 export type MemoryTier = 1 | 2 | 3;
 
 /** Standalone allowance used until a host supplies its own. */
-export const DEFAULT_MEMORY_ALLOWANCE_BYTES = 192 * 1024 * 1024;
+export const DEFAULT_MEMORY_ALLOWANCE_BYTES = 256 * 1024 * 1024;
 
 const MEMORY_TIERS: readonly MemoryTier[] = [1, 2, 3];
 

@@ -1371,7 +1371,7 @@ test('keeps live controls only for the same open revision and releases inactive 
   const input = container.querySelector('input')!;
   input.focus();
   const charge = memory.usage().usedBytes;
-  expect(charge).toBeGreaterThan(0);
+  expect(charge).toBeGreaterThan(28 * 1024);
   const change = async (destination: typeof a | typeof b) => {
     await controller.setSuspended('configure', true);
     sessions.synchronize([a, b], destination.sessionId);

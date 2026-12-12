@@ -19,7 +19,7 @@ import type { ImageDimensions } from '../../execution/domain/WorkflowOutput.js';
 import { canvasImageBytes } from '../domain/CanvasImageResource.js';
 import type { MemoryConsumer } from '../../core/memory/MemoryBudgetRegistry.js';
 
-/** Bound default owned RGBA estimates, including outgoing and incoming visible images. */
+/** Approval threshold for a main selection or a single incoming grid source. */
 export const CANVAS_IMAGE_BYTE_LIMIT = 128 * 1024 * 1024;
 
 export interface CanvasImageReservation {
@@ -63,10 +63,13 @@ export class CanvasImageBudget {
     if (
       bytes === null &&
       (this.unknownLoads > 0 ||
-        (this.estimatedBytes >= this.#allowance && this.#unknownAllowance === 0))
+        (!thumbnail && this.#mainBytes >= this.#allowance && this.#unknownAllowance === 0))
     )
       return null;
-    if (bytes !== null && this.estimatedBytes + bytes > this.#allowance) return null;
+    // Visible cells are pinned under the page registry. The per-selection
+    // consent threshold still protects each original before downsampling.
+    if (bytes !== null && (thumbnail ? bytes : this.#mainBytes + bytes) > this.#allowance)
+      return null;
     const reservation = Object.freeze({ id: ++this.#next });
     const approvedUnknown = bytes === null && !thumbnail && this.#unknownAllowance > 0;
     if (approvedUnknown) this.#unknownAllowance--;
@@ -82,21 +85,19 @@ export class CanvasImageBudget {
     const unknown = admission.bytes === null;
     admission.bytes = bytes;
     if (unknown && admission.approvedUnknown && admission.epoch === this.#epoch)
-      this.#allowance = Math.max(this.#allowance, this.estimatedBytes);
-    return (
-      this.estimatedBytes <= this.#allowance &&
-      (!admission.thumbnail || this.#allowance === CANVAS_IMAGE_BYTE_LIMIT)
-    );
+      this.#allowance = Math.max(this.#allowance, this.#mainBytes);
+    return admission.thumbnail
+      ? this.thumbnailsAllowed && bytes <= CANVAS_IMAGE_BYTE_LIMIT
+      : this.#mainBytes <= this.#allowance;
   }
 
   /** Reclassify an already admitted frame without allocating or bypassing the current allowance. */
   reclassify(reservation: CanvasImageReservation, thumbnail: boolean): boolean {
     const admission = this.#reservations.get(reservation);
-    if (
-      !admission ||
-      this.estimatedBytes > this.#allowance ||
-      (thumbnail && !this.thumbnailsAllowed)
-    )
+    if (!admission || admission.bytes === null) return false;
+    if (thumbnail) {
+      if (!this.thumbnailsAllowed || admission.bytes > CANVAS_IMAGE_BYTE_LIMIT) return false;
+    } else if (this.#mainBytes + (admission.thumbnail ? admission.bytes : 0) > this.#allowance)
       return false;
     this.#reservations.set(reservation, { ...admission, thumbnail });
     return true;
@@ -124,9 +125,17 @@ export class CanvasImageBudget {
     return count;
   }
 
+  /** Only main lanes participate in selection-scoped large-image consent. */
+  get #mainBytes(): number {
+    let bytes = 0;
+    for (const admission of this.#reservations.values())
+      if (!admission.thumbnail) bytes += admission.bytes ?? 0;
+    return bytes;
+  }
+
   /** Identify staging that must avoid overlapping an oversized outgoing image. */
   get oversized(): boolean {
-    return this.estimatedBytes > CANVAS_IMAGE_BYTE_LIMIT;
+    return this.#mainBytes > CANVAS_IMAGE_BYTE_LIMIT;
   }
 
   /** Suspend overview allocations while explicitly approved oversized main images are inspected. */

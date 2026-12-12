@@ -2146,6 +2146,12 @@
   "frontend/comfyui/ui/output_canvas/application/CanvasWorkspaceLayout.ts": [
     "host member allocation.canvas.width"
   ],
+  "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasDecodedImages.ts": [
+    "browser canvas operation canvas.getContext",
+    "browser canvas operation canvas.height",
+    "browser canvas operation canvas.toBlob",
+    "browser canvas operation canvas.width"
+  ],
   "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasMediaDetail.ts": [
     "DOM lookup 'img'",
     "DOM probe img"

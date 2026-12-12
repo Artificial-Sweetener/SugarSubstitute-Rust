@@ -52,6 +52,23 @@ describe('canvas image admission', () => {
     expect(budget.estimatedBytes).toBe(0);
   });
 
+  test('charges every visible grid cell without transferring approval to the main pair', () => {
+    const budget = new CanvasImageBudget();
+    const size = { width: 1536, height: 1024 };
+    for (let index = 0; index < 26; index++) {
+      const ticket = budget.reserve(index % 2 === 0 ? null : size, true);
+      expect(ticket).not.toBeNull();
+      expect(budget.measure(ticket!, size)).toBe(true);
+    }
+    expect(budget.memoryConsumer('grid').bytes()).toBe(26 * canvasImageBytes(size));
+    expect(budget.oversized).toBe(false);
+    expect(budget.reserve(large, true)).toBeNull();
+    expect(budget.reserve(large, false)).toBeNull();
+    expect(budget.reserve(fourK, false)).not.toBeNull();
+    expect(budget.measure(budget.reserve(null, true)!, large)).toBe(false);
+    budget.dispose();
+  });
+
   test('allows one provisional unknown and rejects unexpectedly oversized pixels', () => {
     const budget = new CanvasImageBudget();
     const ticket = budget.reserve(null, false)!;

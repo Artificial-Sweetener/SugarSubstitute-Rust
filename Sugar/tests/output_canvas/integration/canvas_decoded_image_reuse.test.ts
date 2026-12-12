@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove decoded output images survive attachment and workflow view replacement. */
-import { expect, test } from '@jest/globals';
+import { expect, jest, test } from '@jest/globals';
 import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
 import { BrowserCanvasDecodedImages } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasDecodedImages.js';
 import type { BrowserCanvasImagePayload } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasImageLoader.js';
@@ -24,7 +24,7 @@ import type {
 } from '../../../frontend/comfyui/ui/output_canvas/domain/CanvasImageResource.js';
 
 /** Decode synchronously while counting platform decodes and destroyed images. */
-function platform() {
+function platform(dimensions = { width: 1024, height: 1024 }) {
   const destroyed: string[] = [];
   let decodes = 0;
   return {
@@ -37,7 +37,7 @@ function platform() {
       return {
         completion: Promise.resolve({
           handle,
-          dimensions: { width: 1024, height: 1024 },
+          dimensions,
           release: () => destroyed.push(input.key),
         }),
         cancel: () => undefined,
@@ -111,4 +111,66 @@ test('releases parked images under memory pressure while displayed images stay w
     id: 'output-canvas-decoded-images',
     bytes: 0,
   });
+});
+
+test('charges a reduced grid raster separately from its reusable original and returns the right one', async () => {
+  const size = { width: 3840, height: 2160 };
+  const loader = platform(size);
+  const memory = new MemoryBudgetRegistry();
+  const images = new BrowserCanvasDecodedImages(loader, memory);
+  const attachment = images.attachment();
+  const original = input('large');
+  const cell = { ...original, role: 'thumbnail' as const };
+  const context = jest
+    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue({ drawImage: () => undefined } as unknown as CanvasRenderingContext2D);
+  const blob = jest
+    .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+    .mockImplementation((send) => send(new Blob(['small'])));
+  const decode = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'decode');
+  const create = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+  const revoke = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+  const revoked: string[] = [];
+  Object.defineProperty(HTMLImageElement.prototype, 'decode', {
+    configurable: true,
+    value: async () => undefined,
+  });
+  Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: () => 'blob:grid' });
+  Object.defineProperty(URL, 'revokeObjectURL', {
+    configurable: true,
+    value: (url: string) => revoked.push(url),
+  });
+  try {
+    const grid = await attachment.start(cell).completion;
+    expect(grid.dimensions).toEqual(size);
+    expect(grid.rasterDimensions).toEqual({ width: 1024, height: 576 });
+    expect(images.diagnostics().parkedBytes).toBe(3840 * 2160 * 4);
+    grid.release();
+    expect(images.diagnostics().parkedBytes).toBe((3840 * 2160 + 1024 * 576) * 4);
+    const full = await attachment.start(original).completion;
+    expect(full.handle).not.toBe(grid.handle);
+    expect(full.rasterDimensions).toBeUndefined();
+    full.release();
+    const again = await attachment.start(cell).completion;
+    expect(again.handle).toBe(grid.handle);
+    expect(loader.decodes()).toBe(1);
+    expect(revoked).toEqual(['blob:grid']);
+    again.release();
+    memory.setAllowance(0);
+    expect(images.diagnostics().parkedBytes).toBe(0);
+    expect(loader.destroyed).toEqual(['large']);
+  } finally {
+    attachment.dispose();
+    images.dispose();
+    context.mockRestore();
+    blob.mockRestore();
+    for (const [owner, key, descriptor] of [
+      [HTMLImageElement.prototype, 'decode', decode],
+      [URL, 'createObjectURL', create],
+      [URL, 'revokeObjectURL', revoke],
+    ] as const) {
+      if (descriptor) Object.defineProperty(owner, key, descriptor);
+      else Reflect.deleteProperty(owner, key);
+    }
+  }
 });
