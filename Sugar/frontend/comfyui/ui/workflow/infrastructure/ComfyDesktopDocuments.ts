@@ -14,7 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and materialize Comfy-owned documents through the exposed workflow and graph surfaces. */
-import { activateStoredComfyWorkflow } from '../../core/ComfyWorkflowOpening.js';
+import {
+  activateStoredComfyWorkflow,
+  loadComfyWorkflowFile,
+} from '../../core/ComfyWorkflowOpening.js';
 import {
   hasComfyApplicationCanvasRecord,
   storedComfyApplicationCanvas,
@@ -155,7 +158,7 @@ export class ComfyDesktopDocuments {
   async activate(entry: SessionEntry): Promise<boolean> {
     const workflow = this.#matched.get(entry.id) ?? matchDocument(this.#open(), entry.document);
     if (!workflow || workflow === activeComfyWorkflow(this.#workflow)) return false;
-    if (workflow.isLoaded !== true) await invoke(workflow, 'load');
+    await loadComfyWorkflowFile(workflow);
     await activateStoredComfyWorkflow(this.#app, workflow);
     return true;
   }

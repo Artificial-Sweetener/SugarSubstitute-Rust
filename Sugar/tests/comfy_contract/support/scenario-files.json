@@ -576,7 +576,8 @@
     "native-private-credential-directory"
   ],
   "project-commands.live.ts": [
-    "project-file-commands"
+    "project-file-commands",
+    "workflow-start"
   ],
   "projected-field-models.live.ts": [
     "mounted-edit-frame-ownership",

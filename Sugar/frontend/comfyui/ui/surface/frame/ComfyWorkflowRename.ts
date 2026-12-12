@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rename temporary workflows through Comfy's store without inventing file persistence or session identity. */
+import { comfyWorkflowFiles } from '../../core/ComfyWorkflowStore.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 
 export type WorkflowRenamePrompt = (
@@ -38,7 +39,7 @@ export class ComfyWorkflowRename {
       this.store.isBusy !== true &&
       typeof this.store.renameWorkflow === 'function' &&
       typeof this.store.getWorkflowByPath === 'function' &&
-      Array.isArray(this.store.workflows)
+      comfyWorkflowFiles(this.store) !== null
     );
   }
 
@@ -56,7 +57,7 @@ export class ComfyWorkflowRename {
       throw new Error('Comfy workflow filename metadata is unavailable.');
     const suffix = fullFilename.slice(filename.length);
     const directory = path.slice(0, path.lastIndexOf('/') + 1);
-    const files: unknown = this.store.workflows;
+    const files = comfyWorkflowFiles(this.store);
     if (!Array.isArray(files) || !files.every(isRecord))
       throw new Error('Comfy workflow names are unavailable.');
     const occupied = new Set(

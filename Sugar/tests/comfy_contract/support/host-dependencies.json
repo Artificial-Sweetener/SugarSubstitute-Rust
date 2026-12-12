@@ -3544,6 +3544,16 @@
     "product CSS custom property --sc-text",
     "product CSS custom property --sc-text-muted"
   ],
+  "frontend/comfyui/ui/surface/WorkflowStartPage.ts": [
+    "DOM lookup 'button'",
+    "DOM lookup 'span'",
+    "DOM probe button",
+    "DOM probe span",
+    "product CSS custom property --sc-brand-fill",
+    "product CSS custom property --sc-field-fill",
+    "product CSS custom property --sc-field-stroke",
+    "product CSS custom property --sc-text-subtle"
+  ],
   "frontend/comfyui/ui/surface/appearance/AccentColorSetting.ts": [
     "DOM lookup 'button'",
     "DOM probe button"

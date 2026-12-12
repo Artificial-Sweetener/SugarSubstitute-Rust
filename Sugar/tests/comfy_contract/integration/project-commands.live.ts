@@ -153,3 +153,45 @@ test(
     }
   },
 );
+
+test(
+  'workflow start page opens a saved Comfy file without a preview',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    const name = 'Saved swatch ' + crypto.randomUUID();
+    const path = 'workflows/Start/' + name + '.json';
+    const url = '/api/userdata/' + encodeURIComponent(path);
+    const graph = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      return (app as unknown as { graph: { serialize(): unknown } }).graph.serialize();
+    });
+    const saved = await request.post(url + '?overwrite=false', {
+      data: graph as Record<string, unknown>,
+    });
+    expect(saved.ok()).toBe(true);
+    try {
+      await page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        await (
+          app as unknown as { extensionManager: { workflow: { syncWorkflows(): Promise<void> } } }
+        ).extensionManager.workflow.syncWorkflows();
+        window.SugarCubes.setSubstituteFrame(true);
+      });
+      await page.locator('header.sc-substitute-frame [aria-label="Application menu"]').click();
+      await page.getByRole('menuitem', { name: 'Workflow start page', exact: true }).click();
+      const card = page.getByRole('button', { name: 'Open ' + path, exact: true });
+      await expect(card).toContainText('No preview');
+      await card.click();
+      await expect(page.getByRole('tab', { name: new RegExp(name) })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+      await info.attach('measured-host-state', {
+        body: JSON.stringify({ verifiedCommand: 'SugarCubes.WorkflowStart', path }),
+        contentType: 'application/json',
+      });
+    } finally {
+      await request.delete(url);
+    }
+  },
+);

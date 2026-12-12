@@ -25,6 +25,11 @@ export function sugarCubesCommandRegistration(owners) {
     return {
         commands: [
             {
+                id: 'SugarCubes.WorkflowStart',
+                label: 'Workflow start page',
+                function: () => owners.workspace.startPage.show(),
+            },
+            {
                 id: 'SugarCubes.CubeStackCart',
                 label: 'Add cubes / edit Cube stack',
                 function: () => owners.openCart(),
@@ -51,7 +56,10 @@ export function sugarCubesCommandRegistration(owners) {
             })),
         ],
         menuCommands: [
-            { path: ['File'], commands: owners.projects.map((command) => command.id) },
+            {
+                path: ['File'],
+                commands: ['SugarCubes.WorkflowStart', ...owners.projects.map((command) => command.id)],
+            },
             { path: ['View'], commands: [toggleConsoleCommand] },
         ],
     };

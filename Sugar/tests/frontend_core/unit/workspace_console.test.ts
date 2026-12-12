@@ -196,11 +196,23 @@ test('outside the frame ComfyUI’s console key reaches ComfyUI untouched', () =
 
 test('the console is a registered command in the View menu with no competing keybinding', () => {
   const toggle = jest.fn();
+  const show = jest.fn();
   const registration = sugarCubesCommandRegistration({
     openCart: () => undefined,
-    workspace: { masonry: { toggle }, canvas: { toggle }, console: { toggle } },
+    workspace: {
+      startPage: { show },
+      masonry: { toggle },
+      canvas: { toggle },
+      console: { toggle },
+    },
     projects: [],
   });
+  expect(registration.menuCommands).toContainEqual({
+    path: ['File'],
+    commands: ['SugarCubes.WorkflowStart'],
+  });
+  registration.commands.find((entry) => entry.id === 'SugarCubes.WorkflowStart')?.function();
+  expect(show).toHaveBeenCalledTimes(1);
   const command = registration.commands.find((entry) => entry.id === 'SugarCubes.ToggleConsole');
   expect(command?.label).toBe('Toggle Console');
   command?.function();

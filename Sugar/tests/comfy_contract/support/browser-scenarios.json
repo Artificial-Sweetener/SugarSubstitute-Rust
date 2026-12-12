@@ -212,5 +212,6 @@
   "two selected native graph nodes settle within their group without moving an unselected member",
   "undoing the shared seed mode focuses the replacement native numeric input with the original mode restored",
   "uxp editor panel negotiates Plugin Mode and reserved geometry through real extension setup",
-  "visible legacy extension content alone reserves width beside native Run"
+  "visible legacy extension content alone reserves width beside native Run",
+  "workflow start page opens a saved Comfy file without a preview"
 ]

@@ -3143,3 +3143,11 @@ test = "a SugarCubes multi-value entry shows its values and accepts a typed one"
 owners = ["frontend/comfyui/ui/controls/ComfySettingsSelect.ts"]
 assumption = "A SugarCubes multi-value entry is drawn by the installed Comfy's own tag input. It shows each given value as a tag, and a typed value confirmed in its field is reported with the others."
 repair = "Compare the installed tag input component and its parts, the tags it draws for the given values and the list it emits after a typed entry."
+
+[[contract]]
+id = "workflow-start"
+test = "workflow start page opens a saved Comfy file without a preview"
+registered_commands = ["SugarCubes.WorkflowStart"]
+owners = ["frontend/comfyui/ui/SugarCubesCommands.ts", "frontend/comfyui/ui/surface/WorkflowStartPage.ts", "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts", "frontend/comfyui/ui/core/ComfyWorkflowStore.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowPreviewIndex.ts", "frontend/comfyui/ui/workflow/application/WorkflowThumbnails.ts"]
+assumption = "Comfy lists a file saved under a nested workflow folder. Its start card activates that exact document without a previous generation."
+repair = "Check the user folder write, native workflow inventory and selected workflow after activation."

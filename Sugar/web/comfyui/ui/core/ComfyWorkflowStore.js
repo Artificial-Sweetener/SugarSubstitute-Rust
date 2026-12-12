@@ -69,3 +69,19 @@ export function availableComfyWorkflowTitle(store, title) {
     }
     throw new Error('Comfy could not allocate a unique workflow title.');
 }
+/** Return the native inventory, which includes saved files and temporary documents. */
+export function comfyWorkflowFiles(store) {
+    const files = store.workflows;
+    return Array.isArray(files) ? files : null;
+}
+/** Exclude temporary tabs and the separate subgraph library. */
+export function savedWorkflowPath(workflow) {
+    return isRecord(workflow) &&
+        workflow.isPersisted === true &&
+        workflow.isTemporary !== true &&
+        typeof workflow.path === 'string' &&
+        workflow.path.startsWith('workflows/') &&
+        /\.json$/i.test(workflow.path)
+        ? workflow.path
+        : null;
+}

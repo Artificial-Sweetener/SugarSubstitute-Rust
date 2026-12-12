@@ -111,17 +111,14 @@ export function createWorkflowCanvasComposition(
       throw new Error('The Comfy API is unavailable for Danbooru lookups.');
     return (api.fetchApi as DanbooruFetch).call(api, path, init);
   });
+  const fetchUserFile: UserFileFetch = (path, init) => {
+    const api = options.api;
+    if (!isRecord(api) || typeof api.fetchApi !== 'function')
+      throw new Error('The Comfy user file API is unavailable.');
+    return (api.fetchApi as UserFileFetch).call(api, path, init);
+  };
   const autocompleteLists = new AutocompleteListLibrary(
-    new ComfyUserFolder(
-      (path, init) => {
-        const api = options.api;
-        if (!isRecord(api) || typeof api.fetchApi !== 'function')
-          throw new Error('The Comfy API is unavailable for autocomplete lists.');
-        return (api.fetchApi as UserFileFetch).call(api, path, init);
-      },
-      AUTOCOMPLETE_LIST_FOLDER,
-      'autocomplete list',
-    ),
+    new ComfyUserFolder(fetchUserFile, AUTOCOMPLETE_LIST_FOLDER, 'autocomplete list'),
     (error) => options.logger.error('SugarCubes could not read the autocomplete lists.', { error }),
   );
   const workflowFields = createWorkflowFieldHost({
@@ -195,6 +192,11 @@ export function createWorkflowCanvasComposition(
       new ComfyWorkflowWorkspace(
         {
           ...canvas,
+          previewFolder: new ComfyUserFolder(
+            fetchUserFile,
+            'sugar/workflow-previews',
+            'workflow previews',
+          ),
           app: options.app,
           document: options.document,
           memory: options.memory,

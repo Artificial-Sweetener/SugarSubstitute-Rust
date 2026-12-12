@@ -109,6 +109,11 @@ export class SubstituteFrameView {
       document,
       () => [
         {
+          label: 'Workflow start page',
+          icon: fluent('folder-open'),
+          select: () => actions.command('SugarCubes.WorkflowStart'),
+        },
+        {
           label: 'Open workflow',
           icon: fluent('folder-open'),
           select: () => actions.command(comfyCommandIds.openWorkflow),

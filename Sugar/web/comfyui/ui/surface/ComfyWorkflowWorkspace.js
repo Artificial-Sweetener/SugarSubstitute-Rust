@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose workflow view persistence and presentation adapters around one committed session boundary. */
+import { WorkflowStartPage } from './WorkflowStartPage.js';
+import { ComfyWorkflowPreviewIndex } from '../workflow/infrastructure/ComfyWorkflowPreviewIndex.js';
+import { WorkflowThumbnails } from '../workflow/application/WorkflowThumbnails.js';
+import { ComfyWorkflowLibrary } from '../core/ComfyWorkflowOpening.js';
+import { savedWorkflowPath } from '../core/ComfyWorkflowStore.js';
 import { ComfySettingMethods, comfySettingsRecord } from '../core/ComfyUiSettings.js';
 import { ComfyCanvasHost, } from '../output_canvas/infrastructure/ComfyCanvasHost.js';
 import { WorkflowMasonryHostLifecycle, } from '../surface/masonry/WorkflowMasonryHostLifecycle.js';
@@ -29,6 +34,9 @@ import { HOST_CAPABILITIES } from '../core/embedded/PanelRuntime.js';
 /** Keep presentation lifecycle registration outside the host extension entry point. */
 export class ComfyWorkflowWorkspace {
     options;
+    startPage;
+    #thumbnails;
+    #stopThumbnails = null;
     canvas;
     masonry;
     console;
@@ -42,6 +50,18 @@ export class ComfyWorkflowWorkspace {
         const view = options.document.defaultView;
         if (!view)
             throw new Error('The workflow workspace needs a browser window.');
+        const previews = new ComfyWorkflowPreviewIndex(options.previewFolder, (error) => logger.warn('Could not access workflow thumbnails.', error));
+        this.startPage = new WorkflowStartPage(options.document, new ComfyWorkflowLibrary(options.app), previews);
+        this.#thumbnails = new WorkflowThumbnails(({ sessionId, generation }) => {
+            const current = options.execution.sessions
+                .read()
+                .open.find((item) => item.sessionId === sessionId);
+            return current?.generation === generation
+                ? savedWorkflowPath(options.execution.workflowDocuments.readHostWorkflow(sessionId))
+                : null;
+        }, (path, file) => {
+            void previews.remember(path, file);
+        });
         this.changeTracker = new ComfyWorkflowChangeTracker(options.app, view, options.report);
         this.#presentation = new ComfyWorkflowViewPreferences(options.execution.sessions, () => options.document.defaultView?.localStorage ?? null, () => {
             const app = isRecord(options.app) ? options.app : {};
@@ -97,6 +117,16 @@ export class ComfyWorkflowWorkspace {
         catch (error) {
             this.options.reportSession(error, 'protocol');
         }
+        const execution = this.options.execution;
+        const stopGeneration = execution.subscribeGeneration((event) => this.#thumbnails.receive(event));
+        const stopSessions = execution.sessions.subscribe((snapshot) => {
+            if (!snapshot.loading)
+                this.#thumbnails.refresh(snapshot.open);
+        });
+        this.#stopThumbnails = () => {
+            stopGeneration();
+            stopSessions();
+        };
         this.#presentation.setup();
         this.canvas.setup();
         this.masonry.setup();
@@ -111,6 +141,8 @@ export class ComfyWorkflowWorkspace {
     /** Release lightweight session state alongside the presentation surfaces at window teardown. */
     #pagehide = () => {
         this.options.document.defaultView?.removeEventListener('pagehide', this.#pagehide);
+        this.#stopThumbnails?.();
+        this.startPage.dispose();
         this.#desktop?.dispose();
         this.#presentation.dispose();
         this.canvas.dispose();

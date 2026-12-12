@@ -18,6 +18,8 @@ import { isRecord, type UnknownRecord } from '../types/common.js';
 import { comfyExtensionManager } from './ComfyExtensionManager.js';
 import {
   activeComfyWorkflow,
+  comfyWorkflowFiles,
+  savedWorkflowPath,
   availableComfyWorkflowTitle,
   comfyWorkflowStoreOr,
   rawComfyOpenWorkflows,
@@ -130,4 +132,47 @@ async function load(
   if (typeof method !== 'function' || !isRecord(graph) || Array.isArray(graph))
     throw new Error('Comfy workflow loading is unavailable.');
   await Reflect.apply(method, app, [graph, true, true, destination]);
+}
+
+/** Ask the host for the document only when it does not already hold an editable copy. */
+export async function loadComfyWorkflowFile(workflow: UnknownRecord): Promise<void> {
+  if (workflow.isLoaded === true) return;
+  if (typeof workflow.load !== 'function') throw new Error('This workflow cannot be loaded.');
+  await Reflect.apply(workflow.load, workflow, []);
+}
+
+/** List and activate the very same Comfy documents used for desktop restoration. */
+export class ComfyWorkflowLibrary {
+  constructor(private readonly app: unknown) {}
+
+  #store(): UnknownRecord {
+    const store = workflowStore(this.app);
+    if (!store) throw new Error('Saved workflows are unavailable.');
+    return store;
+  }
+
+  paths(): string[] {
+    const entries = comfyWorkflowFiles(this.#store());
+    if (!entries) throw new Error('Saved workflows are unavailable.');
+    return entries
+      .map(savedWorkflowPath)
+      .filter((path): path is string => !!path)
+      .sort((a, b) => a.localeCompare(b));
+  }
+
+  /** Load closed files once. Never reload a dirty tab or activate a file replaced during loading. */
+  async open(path: string): Promise<void> {
+    const store = this.#store();
+    const previous = activeComfyWorkflow(store);
+    const find = () => comfyWorkflowFiles(store)?.find((row) => savedWorkflowPath(row) === path);
+    const workflow = find();
+    if (!isRecord(workflow)) throw new Error('This workflow is no longer available.');
+    if (previous === workflow) return;
+    await loadComfyWorkflowFile(workflow);
+    if (this.#store() !== store || activeComfyWorkflow(store) !== previous || find() !== workflow)
+      throw new Error('The workflow selection changed. Choose the file again.');
+    await activateStoredComfyWorkflow(this.app, workflow);
+    if (activeComfyWorkflow(store) !== workflow)
+      throw new Error('Comfy did not open this workflow.');
+  }
 }

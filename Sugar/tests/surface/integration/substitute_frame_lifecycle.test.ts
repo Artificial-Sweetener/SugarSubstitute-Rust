@@ -151,6 +151,7 @@ test('mode restores host presentation and preserves native controls, graph, and 
       item.textContent?.trim(),
     ),
   ).toEqual([
+    'Workflow start page',
     'Open workflow',
     'Save',
     'Save as',

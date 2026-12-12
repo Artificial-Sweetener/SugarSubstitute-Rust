@@ -26,6 +26,7 @@ export interface SugarCubesCommandOwners {
   openCart(): unknown;
   /** The workspace views the View commands show or hide. */
   readonly workspace: {
+    readonly startPage: { show(): void };
     readonly masonry: Toggled;
     readonly canvas: Toggled;
     readonly console: Toggled;
@@ -46,6 +47,11 @@ export function sugarCubesCommandRegistration(owners: SugarCubesCommandOwners): 
 } {
   return {
     commands: [
+      {
+        id: 'SugarCubes.WorkflowStart',
+        label: 'Workflow start page',
+        function: () => owners.workspace.startPage.show(),
+      },
       {
         id: 'SugarCubes.CubeStackCart',
         label: 'Add cubes / edit Cube stack',
@@ -73,7 +79,10 @@ export function sugarCubesCommandRegistration(owners: SugarCubesCommandOwners): 
       })),
     ],
     menuCommands: [
-      { path: ['File'], commands: owners.projects.map((command) => command.id) },
+      {
+        path: ['File'],
+        commands: ['SugarCubes.WorkflowStart', ...owners.projects.map((command) => command.id)],
+      },
       { path: ['View'], commands: [toggleConsoleCommand] },
     ],
   };

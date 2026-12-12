@@ -28,6 +28,7 @@
             "File"
           ],
           "commands": [
+            "SugarCubes.WorkflowStart",
             "SugarCubes.OpenSugarScript",
             "SugarCubes.SaveSugarScript",
             "SugarCubes.SaveSugarScriptAs",
@@ -77,6 +78,10 @@
     {
       "id": "SugarCubes.ToggleOutputCanvas",
       "label": "Toggle output canvas"
+    },
+    {
+      "id": "SugarCubes.WorkflowStart",
+      "label": "Workflow start page"
     }
   ],
   "settings": {
