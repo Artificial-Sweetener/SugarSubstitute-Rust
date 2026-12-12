@@ -353,3 +353,66 @@ def test_private_lora_uses_tensors_and_reclassifies_same_stamp_replacement(
         ModelMetadata("Wrong label", base_model="Flux.1 D"), current, "loras"
     )
     assert mislabeled["architecture"] == "SDXL" and mislabeled["family"] == ""
+
+
+@pytest.mark.parametrize(
+    ("spec", "blocks", "training", "variant", "needed"),
+    [
+        ("anima-preview/lora", range(28), "", "anima-preview-28", True),
+        ("anima/lora", range(28), "", "anima-release-28", True),
+        ("", range(28), "", "anima-28", True),
+        ("anima/lora", range(40), "Anima-2.9B", "anima-release-40", False),
+        ("anima/lora", range(1, 29), "", "anima-release", None),
+        ("anima-preview/lora", range(4), "", "anima-preview", None),
+        ("anima/lora", range(28), "Anima-2.9B", "anima-2.9b-conflict", None),
+    ],
+)
+def test_offline_anima_conversion_evidence(
+    tmp_path: Path,
+    spec: str,
+    blocks: range,
+    training: str,
+    variant: str,
+    needed: bool | None,
+) -> None:
+    """Round-trip private headers through classification, the durable catalog and its wire projection."""
+    roots = FixtureFileRoots(tmp_path)
+    header = json.dumps(
+        {
+            "__metadata__": {
+                "modelspec.architecture": spec,
+                "ss_sd_model_name": training,
+            },
+            **{
+                f"diffusion_model.blocks.{index}.cross_attn.k_proj.lora_A.weight": {
+                    "dtype": "F16",
+                    "shape": [4, 1024],
+                    "data_offsets": [0, 0],
+                }
+                for index in blocks
+            },
+        }
+    ).encode()
+    (tmp_path / "misleading-2.9B.safetensors").write_bytes(
+        struct.pack("<Q", len(header)) + header
+    )
+    repo = SqliteModelCatalogRepository(tmp_path)
+    evidence = roots.list_files()[0]
+    repo.reconcile((evidence,), None)
+    store = SqliteModelArchitectures(repo.database)
+    assert store.save(evidence, "lora-header-v1", None)
+    service = ModelArchitectureService(
+        repo, store, ApprovedModelArchitecture(roots, ComfyArchitectureDetector())
+    )
+    assert service.refresh(None) == 1
+    assert service.refresh(None) == 0
+    entry = repo.list_entries()[0]
+    assert entry.metadata is None and entry.architecture is not None
+    assert entry.architecture.variant == variant
+    assert entry.architecture.conversion_needed is needed
+    payload = entry.to_payload()["architecture"]
+    assert isinstance(payload, dict)
+    assert payload.get("conversionNeeded") is needed
+    assert payload.get("conversionTarget") == (
+        "anima-2.9b" if needed is not None else None
+    )

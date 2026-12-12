@@ -22,7 +22,7 @@ import re
 from ..domain.architecture import ModelArchitecture
 from .architecture_tensors import ArchitectureInputs
 
-LORA_CLASSIFIER_SIGNATURE = "lora-header-v1"
+LORA_CLASSIFIER_SIGNATURE = "lora-header-v2"
 LORA_HEADER_METADATA = frozenset(
     {
         "modelspec.architecture",
@@ -81,9 +81,8 @@ def classify_lora(inputs: ArchitectureInputs) -> ModelArchitecture | None:
     )
     training_model = inputs.metadata.get("ss_sd_model_name", "")
     variant = (
-        "anima-2.9b-declared"
+        _anima_variant(inputs, spec_label, training_model, layout)
         if base == "Anima"
-        and re.search(r"(?i)(?:^|[ _.-])2[.]9[ _-]?b(?:[ _.-]|$)", training_model)
         else ""
     )
     return ModelArchitecture(
@@ -148,3 +147,27 @@ def _tensor_architecture(
         return "", ""
     layouts = sorted({layout for _, layout in observations if layout})
     return next(iter(bases)), "+".join(layouts)
+
+
+def _anima_variant(
+    inputs: ArchitectureInputs, spec: str, training_model: str, layout: str
+) -> str:
+    """Keep the training release separate from the adapter's actual block coverage."""
+    release = {
+        "anima-preview/lora": "anima-preview",
+        "anima/lora": "anima-release",
+    }.get(spec, "")
+    declared = re.search(r"(?i)(?:^|[ _.-])2[.]9[ _-]?b(?:[ _.-]|$)", training_model)
+    blocks = {
+        match[1]
+        for name, tensor in inputs.tensors.items()
+        if tensor.ndim == 2
+        and (match := re.search(r"(?:^|[._])blocks[._]([0-9]+)[._]", name.casefold()))
+    }
+    if layout in ("kohya-anima", "comfy-anima"):
+        for count in (28, 40):
+            if blocks == {str(i) for i in range(count)}:
+                if count == 28 and declared:
+                    return "anima-2.9b-conflict"
+                return f"{release or 'anima'}-{count}"
+    return "anima-2.9b-declared" if declared else release

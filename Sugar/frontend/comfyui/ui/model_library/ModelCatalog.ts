@@ -80,6 +80,8 @@ export interface ModelArchitecture {
   readonly source: 'comfy_tensor_shapes' | 'lora_tensor_shapes' | 'lora_header_metadata';
   readonly layout?: string;
   readonly variant?: string;
+  readonly conversionTarget?: 'anima-2.9b';
+  readonly conversionNeeded?: boolean;
 }
 
 export interface ModelProviderLink {
@@ -262,7 +264,7 @@ export function applyModelCatalogChanges(
 function decodeArchitecture(value: unknown): ModelArchitecture | null {
   if (value === undefined || value === null) return null;
   if (!isRecord(value)) throw new Error('Invalid model architecture evidence.');
-  const { source, layout, variant } = value;
+  const { source, layout, variant, conversionTarget, conversionNeeded } = value;
   if (
     source !== 'comfy_tensor_shapes' &&
     source !== 'lora_tensor_shapes' &&
@@ -274,6 +276,11 @@ function decodeArchitecture(value: unknown): ModelArchitecture | null {
   if (!base.trim() || (source === 'comfy_tensor_shapes' && !comfyClass.trim()))
     throw new Error('Invalid model architecture label.');
   if (
+    ((conversionNeeded !== undefined || conversionTarget !== undefined) &&
+      (typeof conversionNeeded !== 'boolean' ||
+        conversionTarget !== 'anima-2.9b' ||
+        source !== 'lora_tensor_shapes' ||
+        base !== 'Anima')) ||
     (layout !== undefined && typeof layout !== 'string') ||
     (variant !== undefined && typeof variant !== 'string')
   )
@@ -284,6 +291,9 @@ function decodeArchitecture(value: unknown): ModelArchitecture | null {
     source,
     ...(layout ? { layout } : {}),
     ...(variant ? { variant } : {}),
+    ...(typeof conversionNeeded === 'boolean'
+      ? { conversionTarget: 'anima-2.9b' as const, conversionNeeded }
+      : {}),
   };
 }
 

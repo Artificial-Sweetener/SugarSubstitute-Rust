@@ -35,7 +35,18 @@ class ModelArchitecture:
     layout: str = ""
     variant: str = ""
 
-    def to_payload(self) -> dict[str, str]:
+    @property
+    def conversion_needed(self) -> bool | None:
+        """Report block remapping for the 40-block Anima target only on complete evidence."""
+        if self.base == "Anima" and self.source == "lora_tensor_shapes":
+            for prefix in ("anima", "anima-preview", "anima-release"):
+                if self.variant == f"{prefix}-28":
+                    return True
+                if self.variant == f"{prefix}-40":
+                    return False
+        return None
+
+    def to_payload(self) -> dict[str, str | bool]:
         """Identify tensor detection provenance for every metadata consumer."""
         return {
             "base": self.base,
@@ -43,6 +54,11 @@ class ModelArchitecture:
             "source": self.source,
             **({"layout": self.layout} if self.layout else {}),
             **({"variant": self.variant} if self.variant else {}),
+            **(
+                {"conversionTarget": "anima-2.9b", "conversionNeeded": needed}
+                if (needed := self.conversion_needed) is not None
+                else {}
+            ),
         }
 
 

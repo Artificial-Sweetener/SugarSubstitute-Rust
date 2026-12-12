@@ -149,7 +149,7 @@ function decodeArchitecture(value) {
         return null;
     if (!isRecord(value))
         throw new Error('Invalid model architecture evidence.');
-    const { source, layout, variant } = value;
+    const { source, layout, variant, conversionTarget, conversionNeeded } = value;
     if (source !== 'comfy_tensor_shapes' &&
         source !== 'lora_tensor_shapes' &&
         source !== 'lora_header_metadata')
@@ -158,7 +158,12 @@ function decodeArchitecture(value) {
     const comfyClass = text(value.comfyClass);
     if (!base.trim() || (source === 'comfy_tensor_shapes' && !comfyClass.trim()))
         throw new Error('Invalid model architecture label.');
-    if ((layout !== undefined && typeof layout !== 'string') ||
+    if (((conversionNeeded !== undefined || conversionTarget !== undefined) &&
+        (typeof conversionNeeded !== 'boolean' ||
+            conversionTarget !== 'anima-2.9b' ||
+            source !== 'lora_tensor_shapes' ||
+            base !== 'Anima')) ||
+        (layout !== undefined && typeof layout !== 'string') ||
         (variant !== undefined && typeof variant !== 'string'))
         throw new Error('Invalid LoRA version evidence.');
     return {
@@ -167,6 +172,9 @@ function decodeArchitecture(value) {
         source,
         ...(layout ? { layout } : {}),
         ...(variant ? { variant } : {}),
+        ...(typeof conversionNeeded === 'boolean'
+            ? { conversionTarget: 'anima-2.9b', conversionNeeded }
+            : {}),
     };
 }
 /** Preserve unknown history while rejecting malformed prepared version counts. */

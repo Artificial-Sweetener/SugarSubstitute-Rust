@@ -34,3 +34,26 @@ test('preserves additive architecture evidence without replacing the provider fa
   expect(() => decodeModelCatalog(response({ ...architecture, source: 'filename' }))).toThrow();
   expect(() => decodeModelCatalog(response({ ...architecture, base: '' }))).toThrow();
 });
+
+test('keeps target-specific LoRA conversion decisions including negative evidence', () => {
+  const item = modelPickerChoices([], 'loras', ['private.safetensors'])[0];
+  const decode = (values: object) =>
+    decodeModelCatalog({
+      schemaVersion: 1,
+      revision: 1,
+      fieldContracts: [],
+      models: [
+        {
+          ...item,
+          architecture: { base: 'Anima', comfyClass: '', source: 'lora_tensor_shapes', ...values },
+        },
+      ],
+    }).items[0]?.architecture;
+  for (const conversionNeeded of [true, false]) {
+    const decision = { conversionTarget: 'anima-2.9b', conversionNeeded };
+    expect(decode(decision)).toMatchObject(decision);
+  }
+  expect(decode({})?.conversionNeeded).toBeUndefined();
+  expect(() => decode({ conversionNeeded: true })).toThrow();
+  expect(() => decode({ conversionTarget: 'anima-2.9b', conversionNeeded: 'false' })).toThrow();
+});
