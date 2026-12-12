@@ -110,3 +110,48 @@ def test_instance_and_definition_must_agree_on_draft_state() -> None:
     cast(dict[str, object], instance["properties"])["sugarcubes_kind"] = "cube"
     with pytest.raises(CanonicalWorkflowError, match="draft"):
         read_canonical_workflow(source)
+
+
+@pytest.mark.parametrize("kind", ["cube", "cube_draft", "unsaved"])
+def test_native_execution_preserves_identified_and_graph_only_forms(kind: str) -> None:
+    """Lower the same saved native output with and without a library identity."""
+
+    from sugarcubes.execution.lowering import NativeCubeWorkflowLowerer
+    from sugarcubes.execution.topology import build_cube_topology
+
+    source = draft_workflow()
+    definitions = source["definitions"]
+    assert isinstance(definitions, dict)
+    graph = definitions["subgraphs"][0]
+    nodes = source["nodes"]
+    assert isinstance(nodes, list)
+    instance = nodes[0]
+    graph["outputs"] = instance["outputs"] = [{"name": "value", "type": "INT"}]
+    graph["nodes"] = [
+        {
+            "id": 1,
+            "type": "Number",
+            "inputs": [{"name": "value", "widget": {"name": "value"}}],
+            "sugarcubes_widget_values": {"value": 47},
+        }
+    ]
+    graph["links"] = [
+        {"id": 2, "origin_id": 1, "origin_slot": 0, "target_id": -20, "target_slot": 0}
+    ]
+    graph["extra"]["sugarcubes_cube"]["definitions"] = {
+        "Number": {"input": {"required": {"value": ["INT"]}}, "output": ["INT"]}
+    }
+    if kind != "unsaved":
+        for entry in (graph["extra"], instance["properties"]):
+            entry["sugarcubes_kind"] = kind
+            entry["sugarcubes_cube"].update(
+                cube_id="local/personal/Number.cube", cube_version="1.0.0"
+            )
+    canonical = read_canonical_workflow(source)
+    lowered = NativeCubeWorkflowLowerer().lower(
+        canonical, build_cube_topology(canonical)
+    )
+    assert list(lowered.prompt.values()) == [
+        {"class_type": "Number", "inputs": {"value": 47}}
+    ]
+    assert canonical.definitions[0].is_draft == (kind != "cube")

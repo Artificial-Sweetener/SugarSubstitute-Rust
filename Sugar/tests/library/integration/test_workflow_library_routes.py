@@ -115,6 +115,17 @@ def test_classify_capture_and_fork_are_distinct_sugarcubes_operations(
     services = backend_services_factory(tmp_path)
     handlers = build_route_handlers(services)
     workflow = cube_workflow()
+    definitions = workflow["definitions"]
+    assert isinstance(definitions, dict)
+    graph = definitions["subgraphs"][0]
+    implementation = graph["extra"]["sugarcubes_document"]["implementation"]
+    implementation["definitions"]["SimpleSyrup.SimpleLoadCheckpoint"] = {
+        "input": {"required": {"seed": ["INT"]}}
+    }
+    implementation["nodes"]["checkpoint"]["inputs"] = {"seed": 5}
+    native = graph["nodes"][0]
+    native["properties"] = {"sugarcubes_symbol": "checkpoint"}
+    native["sugarcubes_widget_values"] = {"seed": 9007199254740995}
 
     classification_response = asyncio.run(
         handlers.classify_workflow(FakeRequest(body={"workflow": workflow}))
@@ -174,6 +185,11 @@ def test_classify_capture_and_fork_are_distinct_sugarcubes_operations(
         / "Workflow Fork.cube"
     )
     document = json.loads(persisted.read_text(encoding="utf-8"))
+    assert (
+        document["implementation"]["nodes"]["checkpoint"]["inputs"]["seed"]
+        == 9007199254740995
+    )
+    assert implementation["nodes"]["checkpoint"]["inputs"]["seed"] == 5
     assert document["cube_id"] == fork_cube_id
     assert document["metadata"]["lineage"]["parent_cube_id"] == definition["cube_id"]
 

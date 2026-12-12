@@ -27,18 +27,20 @@ from ..serialized_workflow_definitions import workflow_subgraphs
 from ..cube_model import CubeDocument
 from ..cube_model.merge import materialize_nodes
 from ..cube_model.picker_fields import widget_input_names
-from ..cube_model.subgraph_boundary_widgets import index_boundary_widget_targets
 from ..cube_model.widget_values import WORKFLOW_WIDGET_VALUES_KEY
 from ..execution.portable_boundary_lowering import document_boundary_ports
-from ..workflow import read_canonical_workflow
+from ..workflow import (
+    CanonicalWorkflow,
+    EmbeddedCubeDefinition,
+    ComposedValueMaterializer,
+    read_canonical_workflow,
+)
 from .legacy_workflow_values import (
     LegacyWorkflowImportError,
     reconcile_saved_node_values,
     saved_symbol,
     surface_widget_names,
 )
-
-_EXACT_NODE_KEYS = frozenset({"class_type", "inputs", "label", "original_id"})
 
 
 class ExactCubeDocumentResolver(Protocol):
@@ -55,7 +57,7 @@ class NativeWorkflowNormalizationError(ValueError):
 class NativeWorkflowNormalizer:
     """Attach name-addressed values while preserving workflow definition truth."""
 
-    def __init__(self, resolver: ExactCubeDocumentResolver) -> None:
+    def __init__(self, resolver: ExactCubeDocumentResolver | None) -> None:
         """Bind catalog fallback for legacy definitions without embedded content."""
 
         self._resolver = resolver
@@ -66,7 +68,6 @@ class NativeWorkflowNormalizer:
         workflow = read_canonical_workflow(workflow_value)
         normalized = deepcopy(dict(workflow.payload))
         definitions = _definition_index(normalized)
-        native_subgraphs = _definition_index(normalized)
         documents_by_definition: dict[str, CubeDocument] = {}
         for definition in workflow.definitions:
             if definition.is_draft:
@@ -74,12 +75,14 @@ class NativeWorkflowNormalizer:
             target = definitions.get(definition.definition_id)
             if target is None:
                 continue
+            if definition.document is None and self._resolver is None:
+                continue
             document = self._exact_document(definition)
             reconciled = _reconcile_definition(
                 target,
                 document,
-                embedded_document=getattr(definition, "document"),
-                native_subgraphs=native_subgraphs,
+                embedded=definition.document is not None,
+                native_subgraphs=definitions,
             )
             extra = target.setdefault("extra", {})
             if not isinstance(extra, dict):
@@ -87,7 +90,7 @@ class NativeWorkflowNormalizer:
                     f"Cube definition '{definition.definition_id}' has invalid extra data."
                 )
             extra["sugarcubes_document"] = reconciled.to_dict()
-            definition_id = str(getattr(definition, "definition_id"))
+            definition_id = definition.definition_id
             documents_by_definition[definition_id] = reconciled
             inputs, outputs = document_boundary_ports(reconciled)
             target["inputs"] = deepcopy(list(inputs))
@@ -95,14 +98,15 @@ class NativeWorkflowNormalizer:
         _reconcile_instance_boundaries(normalized, documents_by_definition)
         return normalized
 
-    def _exact_document(self, definition: object) -> CubeDocument:
+    def _exact_document(self, definition: EmbeddedCubeDefinition) -> CubeDocument:
         """Use embedded authority, falling back only for legacy references."""
 
-        embedded = getattr(definition, "document")
+        embedded = definition.document
         if isinstance(embedded, Mapping):
             return CubeDocument.from_dict(embedded)
-        cube_id = str(getattr(definition, "cube_id"))
-        cube_version = str(getattr(definition, "cube_version"))
+        assert self._resolver is not None
+        cube_id = definition.cube_id
+        cube_version = definition.cube_version
         try:
             return self._resolver.resolve(cube_id, cube_version)
         except ValueError as error:
@@ -115,7 +119,7 @@ def _reconcile_definition(
     native_definition: dict[str, object],
     exact_document: CubeDocument,
     *,
-    embedded_document: object,
+    embedded: bool,
     native_subgraphs: Mapping[str, Mapping[str, object]],
 ) -> CubeDocument:
     """Reconcile saved native nodes into exact portable and name-addressed state."""
@@ -124,11 +128,12 @@ def _reconcile_definition(
     implementation = payload.get("implementation")
     if not isinstance(implementation, dict):
         raise NativeWorkflowNormalizationError("Exact Cube implementation is invalid.")
-    runtime_nodes = materialize_nodes(exact_document)
-    _apply_embedded_instance_state(
-        runtime_nodes,
-        exact_document=exact_document,
-        embedded_document=embedded_document,
+    # Embedded nodes already carry instance edits and opaque host metadata.
+    # Only a catalog template still needs its authored flavor applied.
+    runtime_nodes = (
+        deepcopy(exact_document.implementation.nodes)
+        if embedded
+        else materialize_nodes(exact_document)
     )
     definitions = exact_document.implementation.definitions
     exact_subgraphs = _record_index(implementation.get("subgraphs"))
@@ -178,63 +183,11 @@ def _reconcile_definition(
     return CubeDocument.from_dict(payload)
 
 
-def _apply_embedded_instance_state(
-    runtime_nodes: dict[str, dict[str, object]],
-    *,
-    exact_document: CubeDocument,
-    embedded_document: object,
-) -> None:
-    """Overlay stable saved fields and opaque host metadata onto exact nodes."""
+def read_library_workflow(value: object) -> CanonicalWorkflow:
+    """Hash and publish the same detached live values without consulting installed Cubes."""
 
-    if not isinstance(embedded_document, Mapping):
-        return
-    try:
-        embedded = CubeDocument.from_dict(embedded_document)
-    except ValueError as error:
-        raise NativeWorkflowNormalizationError(
-            "Embedded Cube instance document is invalid and cannot be discarded."
-        ) from error
-    if (
-        embedded.cube_id != exact_document.cube_id
-        or embedded.version != exact_document.version
-    ):
-        raise NativeWorkflowNormalizationError(
-            "Embedded Cube instance identity does not match its exact definition."
-        )
-    embedded_runtime_nodes = embedded.implementation.nodes
-    definitions = exact_document.implementation.definitions
-    exact_subgraphs = _record_index(exact_document.implementation.subgraphs)
-    for symbol, target in runtime_nodes.items():
-        source = embedded_runtime_nodes.get(symbol)
-        source_inputs = source.get("inputs") if isinstance(source, Mapping) else None
-        target_inputs = target.get("inputs") if isinstance(target, dict) else None
-        class_type = target.get("class_type") if isinstance(target, Mapping) else None
-        definition = (
-            definitions.get(class_type) if isinstance(class_type, str) else None
-        )
-        if isinstance(source_inputs, Mapping) and isinstance(target_inputs, dict):
-            exact_subgraph = (
-                exact_subgraphs.get(class_type) if isinstance(class_type, str) else None
-            )
-            stable_names = (
-                tuple(index_boundary_widget_targets(exact_subgraph))
-                if isinstance(exact_subgraph, Mapping)
-                else (
-                    widget_input_names(definition)
-                    if isinstance(definition, Mapping)
-                    else ()
-                )
-            )
-            for input_name in stable_names:
-                if input_name in source_inputs:
-                    target_inputs[input_name] = deepcopy(source_inputs[input_name])
-    for symbol, target in runtime_nodes.items():
-        source = embedded.implementation.nodes.get(symbol)
-        if not isinstance(source, Mapping):
-            continue
-        for key, value in source.items():
-            if key not in _EXACT_NODE_KEYS:
-                target[key] = deepcopy(value)
+    normalized = NativeWorkflowNormalizer(None).normalize(value)
+    return read_canonical_workflow(ComposedValueMaterializer().materialize(normalized))
 
 
 def _definition_index(
@@ -300,6 +253,7 @@ def _records(value: object) -> list[Mapping[str, object]]:
 
 
 __all__ = [
+    "read_library_workflow",
     "ExactCubeDocumentResolver",
     "NativeWorkflowNormalizationError",
     "NativeWorkflowNormalizer",

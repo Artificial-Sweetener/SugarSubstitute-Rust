@@ -487,3 +487,55 @@ class _UnexpectedResolver:
         """Reject an out-of-scope catalog lookup."""
 
         raise AssertionError((cube_id, version_pin))
+
+
+def test_import_and_lowering_resolve_each_nested_socket_from_its_actual_slot() -> None:
+    """Prefer executable nested ports and fill sparse declarations from saved schemas."""
+
+    from sugarcubes.execution.portable_boundary_lowering import document_boundary_ports
+    from sugarcubes.importer.boundary_projection import project_cube_boundaries
+    from sugarcubes.importer.models import CubeInputSpec, CubeOutputSpec
+
+    nodes = {"wrapper": {"class_type": "nested", "inputs": {}}}
+    schemas = {
+        "nested": {"input": {"required": {"in": ["MODEL"]}}, "output": ["MODEL", "VAE"]}
+    }
+    for declared, expected in (("IMAGE", "IMAGE"), ("*", "MODEL")):
+        graphs = [
+            {
+                "id": "nested",
+                "inputs": [{"name": "in", "label": "in", "type": declared}],
+                "outputs": [
+                    {"name": "out", "label": "out", "type": declared},
+                    {"name": "other", "label": "other"},
+                ],
+            }
+        ]
+        document = CubeDocument.from_dict(
+            cube_document(
+                "Wrapper",
+                nodes=nodes,
+                definitions=schemas,
+                subgraphs=graphs,
+                inputs={"in": {"kind": "input", "targets": [["wrapper", "in"]]}},
+                outputs={"out": ["wrapper", 0], "other": ["wrapper", 1]},
+            )
+        )
+        projected = project_cube_boundaries(
+            nodes=nodes,
+            definitions=schemas,
+            subgraphs=graphs,
+            inputs={"in": CubeInputSpec("in", "input", [("wrapper", "in")])},
+            outputs={
+                "out": CubeOutputSpec("out", "wrapper", 0),
+                "other": CubeOutputSpec("other", "wrapper", 1),
+            },
+            marker_titles={},
+            warnings=[],
+        )
+        inputs, outputs = document_boundary_ports(
+            CubeDocument.from_dict(document.to_dict())
+        )
+        assert inputs[0]["type"] == projected["inputs"][0]["type"] == expected
+        assert outputs[0]["type"] == projected["outputs"][0]["type"] == expected
+        assert outputs[1]["type"] == projected["outputs"][1]["type"] == "VAE"

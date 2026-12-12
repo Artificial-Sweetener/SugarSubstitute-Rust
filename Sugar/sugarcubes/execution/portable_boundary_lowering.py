@@ -22,13 +22,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from ..cube_model import CubeDocument
+from ..cube_model.boundary_types import BoundaryTypeLookup
 from .errors import CubeLoweringError
 from .lowering_values import (
     connection,
-    definition_input_types,
     input_targets,
     output_endpoint,
-    string_list,
 )
 from .models import BoundaryBinding
 
@@ -72,6 +71,10 @@ def describe_document_bindings(
     prompt = prompt or {}
     outputs = resolved_outputs or {}
     result: list[BoundaryBinding] = []
+    implementation = document.implementation
+    types = BoundaryTypeLookup(
+        implementation.nodes, implementation.definitions, implementation.subgraphs
+    )
     for binding, value in document.implementation.inputs.items():
         targets = [
             (execution_node_id(instance_id, symbol), input_name)
@@ -80,7 +83,10 @@ def describe_document_bindings(
         concrete = [target for target in targets if target[0] in prompt]
         concrete.extend(_marker_targets(prompt, binding))
         selected = sorted(set(concrete)) or targets
-        value_type = _input_binding_type(document, value)
+        candidates = {types.input_type(*target) for target in input_targets(value)} - {
+            ""
+        }
+        value_type = next(iter(candidates)) if len(candidates) == 1 else ""
         result.extend(
             BoundaryBinding(
                 instance_id=instance_id,
@@ -113,7 +119,7 @@ def describe_document_bindings(
                 direction="output",
                 node_id=node_id,
                 output_index=output_index,
-                value_type=_output_binding_type(document, endpoint),
+                value_type=types.output_type(*endpoint),
             )
         )
     return tuple(result)
@@ -139,77 +145,3 @@ def _marker_targets(
         for name, value in inputs.items()
         if value == marker
     ]
-
-
-def _input_binding_type(document: CubeDocument, value: object) -> str:
-    """Resolve one public input type from its first internally typed target."""
-
-    candidates = {
-        _root_input_type(document, symbol, input_name)
-        for symbol, input_name in input_targets(value)
-    }
-    normalized = sorted(value_type for value_type in candidates if value_type)
-    return normalized[0] if len(set(normalized)) == 1 else ""
-
-
-def _output_binding_type(document: CubeDocument, endpoint: tuple[str, int]) -> str:
-    """Resolve one public output type from its root implementation endpoint."""
-
-    node = document.implementation.nodes.get(endpoint[0])
-    class_type = node.get("class_type") if node is not None else None
-    if not isinstance(class_type, str):
-        return ""
-    output_types = _class_output_types(document, class_type)
-    return output_types[endpoint[1]] if endpoint[1] < len(output_types) else ""
-
-
-def _root_input_type(document: CubeDocument, symbol: str, input_name: str) -> str:
-    """Resolve one root input type from ordinary or native definitions."""
-
-    node = document.implementation.nodes.get(symbol)
-    class_type = node.get("class_type") if node is not None else None
-    if not isinstance(class_type, str):
-        return ""
-    definition = document.implementation.definitions.get(class_type)
-    if isinstance(definition, Mapping):
-        return definition_input_types(definition).get(input_name, "")
-    subgraph = _subgraph(document, class_type)
-    entries = subgraph.get("inputs") if subgraph is not None else None
-    if not isinstance(entries, list):
-        return ""
-    for entry in entries:
-        if isinstance(entry, Mapping) and entry.get("name") == input_name:
-            value_type = entry.get("type")
-            return value_type if isinstance(value_type, str) else ""
-    return ""
-
-
-def _class_output_types(document: CubeDocument, class_type: str) -> tuple[str, ...]:
-    """Read ordinary or native-subgraph output types without host imports."""
-
-    definition = document.implementation.definitions.get(class_type)
-    if isinstance(definition, Mapping):
-        return string_list(definition.get("output"))
-    subgraph = _subgraph(document, class_type)
-    entries = subgraph.get("outputs") if subgraph is not None else None
-    if not isinstance(entries, list):
-        return ()
-    return tuple(
-        value_type
-        for entry in entries
-        if isinstance(entry, Mapping)
-        and isinstance((value_type := entry.get("type")), str)
-    )
-
-
-def _subgraph(document: CubeDocument, class_type: str) -> Mapping[str, object] | None:
-    """Find one portable nested definition by stable class identity."""
-
-    return next(
-        (
-            value
-            for value in document.implementation.subgraphs
-            if value.get("id") == class_type
-        ),
-        None,
-    )

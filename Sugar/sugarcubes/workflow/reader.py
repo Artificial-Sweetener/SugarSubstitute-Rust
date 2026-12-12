@@ -131,9 +131,18 @@ def _read_definitions(
             "workflow.invalid_cube_definition",
         )
         is_draft = extra["sugarcubes_kind"] == "cube_draft"
-        cube_id, cube_version = _read_definition_identity(
-            metadata, f"{path}.extra.sugarcubes_cube", is_draft=is_draft
-        )
+        try:
+            cube_id, cube_version = _read_definition_identity(
+                metadata, f"{path}.extra.sugarcubes_cube", is_draft=is_draft
+            )
+        except CanonicalWorkflowError as error:
+            if not is_draft:
+                raise
+            raise CanonicalWorkflowError(
+                "workflow.invalid_draft_identity",
+                error.path,
+                f"Cube draft at '{path}' has incomplete or malformed identity.",
+            ) from error
         provenance_value = metadata.get("provenance")
         provenance = (
             deepcopy(dict(provenance_value))
@@ -143,7 +152,7 @@ def _read_definitions(
         copied_definition = deepcopy(dict(definition))
         document = (
             None
-            if is_draft
+            if is_draft and not cube_id
             else _read_embedded_document(
                 extra,
                 cube_id=cube_id,
@@ -167,26 +176,15 @@ def _read_definitions(
     return result
 
 
-def _require_draft_identity(metadata: Mapping[str, object], path: str) -> None:
-    """Keep graph-only drafts from claiming malformed or persistent identity."""
-
-    for field in ("cube_id", "cube_version"):
-        value = metadata.get(field, "")
-        if not isinstance(value, str) or value.strip():
-            raise CanonicalWorkflowError(
-                "workflow.invalid_draft_identity",
-                f"{path}.{field}",
-                f"Cube draft at '{path}' must have no saved {field}.",
-            )
-
-
 def _read_definition_identity(
     metadata: Mapping[str, object], path: str, *, is_draft: bool
 ) -> tuple[str, str]:
     """Validate saved identity while retaining identity-free native drafts."""
 
-    if is_draft:
-        _require_draft_identity(metadata, path)
+    if is_draft and all(
+        isinstance(value, str) and not value.strip()
+        for value in (metadata.get("cube_id", ""), metadata.get("cube_version", ""))
+    ):
         return "", ""
     cube_id = _require_string(
         metadata.get("cube_id"), f"{path}.cube_id", "workflow.invalid_cube_definition"
@@ -288,8 +286,13 @@ def _read_instances(
                 f"{path}.properties.sugarcubes_kind",
                 f"Cube node '{node_id}' and definition '{definition_id}' disagree on draft state.",
             )
-        if is_draft:
-            _require_draft_identity(metadata, f"{path}.properties.sugarcubes_cube")
+        for field in ("cube_id", "cube_version"):
+            if field in metadata and not isinstance(metadata[field], str):
+                raise CanonicalWorkflowError(
+                    "workflow.invalid_cube_identity",
+                    f"{path}.properties.sugarcubes_cube.{field}",
+                    f"Cube instance '{node_id}' has a malformed {field}.",
+                )
         instance_id = _require_string(
             metadata.get("instance_id"),
             f"{path}.properties.sugarcubes_cube.instance_id",

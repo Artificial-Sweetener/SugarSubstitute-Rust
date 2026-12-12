@@ -32,7 +32,8 @@ from ..library import (
     CaptureCubeRequest,
     CaptureCubeResult,
 )
-from ..workflow import CanonicalWorkflowError, read_canonical_workflow
+from ..workflow import CanonicalWorkflowError
+from ..authoring.native_workflow_normalization import read_library_workflow
 from .composition import BackendServices
 from .responses import BackendError, json_error, json_error_from_exception, json_success
 from .route_types import RouteHandler
@@ -66,11 +67,13 @@ def build_workflow_library_route_handlers(
             return _workflow_error(exc)
         except BackendError as exc:
             return json_error_from_exception(exc)
+        except ValueError as exc:
+            return _value_error(exc)
 
     async def capture_workflow_cube(request: Any) -> Any:
         try:
             body = await parse_json_body(request)
-            workflow = read_canonical_workflow(body.get("workflow"))
+            workflow = read_library_workflow(body.get("workflow"))
             result = services.workflow_library.capture(
                 workflow,
                 CaptureCubeRequest(
@@ -94,7 +97,7 @@ def build_workflow_library_route_handlers(
     async def fork_workflow_cube(request: Any) -> Any:
         try:
             body = await parse_json_body(request)
-            workflow = read_canonical_workflow(body.get("workflow"))
+            workflow = read_library_workflow(body.get("workflow"))
             selected = body.get("selected_instance_ids", [])
             if not isinstance(selected, list) or any(
                 not isinstance(value, str) for value in selected
@@ -129,7 +132,7 @@ def build_workflow_library_route_handlers(
     async def sync_workflow_cube_source(request: Any) -> Any:
         try:
             body = await parse_json_body(request)
-            workflow = read_canonical_workflow(body.get("workflow"))
+            workflow = read_library_workflow(body.get("workflow"))
             result = services.workflow_source_sync.sync(
                 workflow,
                 CubeSourceSyncRequest(
@@ -161,9 +164,7 @@ def build_workflow_library_route_handlers(
 def _classify(services: BackendServices, workflow: object) -> CubeLibraryClassReport:
     """Validate and classify one workflow on a worker thread."""
 
-    return services.workflow_library.classify_workflow(
-        read_canonical_workflow(workflow)
-    )
+    return services.workflow_library.classify_workflow(read_library_workflow(workflow))
 
 
 def _serialize_classification(report: CubeLibraryClassReport) -> dict[str, Any]:

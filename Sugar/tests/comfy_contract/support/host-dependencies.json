@@ -5818,12 +5818,6 @@
     "host import target folder_paths",
     "host startup handoff folder_paths"
   ],
-  "sugarcubes/authoring/native_workflow_normalization.py": [
-    "dynamic attribute getattr(definition, 'cube_id')",
-    "dynamic attribute getattr(definition, 'cube_version')",
-    "dynamic attribute getattr(definition, 'definition_id')",
-    "dynamic attribute getattr(definition, 'document')"
-  ],
   "sugarcubes/backend/comfy_node_registry.py": [
     "dynamic attribute getattr(module, '__file__', None)"
   ],
@@ -5988,6 +5982,9 @@
     "host server resource user_manager",
     "host user file operation get_request_user_filepath"
   ],
+  "sugarcubes/cube_model/boundary_types.py": [
+    "dynamic attribute getattr(node, 'class_type', '')"
+  ],
   "sugarcubes/cube_model/surface_value_policy.py": [
     "computed Python attribute getattr(control, key, None)"
   ],
@@ -6030,7 +6027,6 @@
     "host member self._execution.run"
   ],
   "sugarcubes/importer/boundary_projection.py": [
-    "dynamic attribute getattr(node, 'class_type', '')",
     "dynamic attribute getattr(spec, 'source_slot', 0)",
     "dynamic attribute getattr(spec, 'source_symbol', '')",
     "dynamic attribute getattr(spec, 'targets', ())"

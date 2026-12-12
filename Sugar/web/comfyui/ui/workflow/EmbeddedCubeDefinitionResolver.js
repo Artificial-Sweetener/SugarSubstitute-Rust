@@ -34,6 +34,7 @@ export class EmbeddedCubeDefinitionResolver {
             return [];
         }
         const byDefinitionId = new Map();
+        const published = [];
         for (const [index, candidate] of definitions.entries()) {
             if (!isRecord(candidate) || !hasComfyGraphExtra(candidate))
                 continue;
@@ -45,6 +46,11 @@ export class EmbeddedCubeDefinitionResolver {
                 throw new TypeError(`Duplicate embedded Cube definition '${definitionId}'.`);
             }
             const identity = requireRecord(comfyGraphExtra(candidate).sugarcubes_cube, `${path}.extra.sugarcubes_cube`);
+            const draft = comfyGraphExtra(candidate).sugarcubes_kind === 'cube_draft';
+            if (draft && emptyIdentity(identity.cube_id) && emptyIdentity(identity.cube_version)) {
+                byDefinitionId.set(definitionId, { draft, cubeId: '', cubeVersion: '' });
+                continue;
+            }
             const cubeId = requireString(identity.cube_id, `${path}.extra.sugarcubes_cube.cube_id`);
             try {
                 parseCanonicalCubeId(cubeId);
@@ -59,7 +65,8 @@ export class EmbeddedCubeDefinitionResolver {
             if (!serialized)
                 throw new TypeError(`Embedded Cube definition '${definitionId}' is invalid.`);
             const revisionRef = normalizeRevisionRef(identity.cube_revision_ref);
-            byDefinitionId.set(definitionId, {
+            byDefinitionId.set(definitionId, { draft, cubeId, cubeVersion });
+            published.push({
                 cubeId,
                 cubeVersion,
                 revisionRef,
@@ -70,8 +77,12 @@ export class EmbeddedCubeDefinitionResolver {
             });
         }
         requireNoPersistedCubeInstances(nodes, byDefinitionId);
-        return Array.from(byDefinitionId.values()).sort((left, right) => left.definitionId.localeCompare(right.definitionId));
+        return published.sort((left, right) => left.definitionId.localeCompare(right.definitionId));
     }
+}
+/** Unsaved native drafts omit both fields or use empty strings. */
+function emptyIdentity(value) {
+    return value === undefined || (typeof value === 'string' && !value.trim());
 }
 /** Validate every persisted instance against its workflow-owned definition. */
 function requireNoPersistedCubeInstances(nodes, definitions) {
@@ -94,7 +105,10 @@ function requireNoPersistedCubeInstances(nodes, definitions) {
         instanceIds.add(instanceId);
         const cubeId = readString(identity.cube_id) || definition.cubeId;
         const cubeVersion = readString(identity.cube_version) || definition.cubeVersion;
-        if (cubeId !== definition.cubeId || cubeVersion !== definition.cubeVersion) {
+        if ((candidate.properties.sugarcubes_kind === 'cube_draft') !== definition.draft ||
+            [identity.cube_id, identity.cube_version].some((value) => value !== undefined && typeof value !== 'string') ||
+            cubeId !== definition.cubeId ||
+            cubeVersion !== definition.cubeVersion) {
             throw new TypeError(`Cube instance '${instanceId}' disagrees with its embedded definition.`);
         }
     }

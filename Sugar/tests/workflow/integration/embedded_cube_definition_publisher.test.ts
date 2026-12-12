@@ -133,3 +133,26 @@ test('rejects a marked definition with a noncanonical claimed identity', () => {
 
   expect(() => publisher.publish(workflow)).toThrow('canonical Cube id');
 });
+
+test.each(['empty', 'absent'])('keeps %s draft identity local to the graph', (form) => {
+  const store = new CubeDefinitionStore();
+  const publisher = new EmbeddedCubeDefinitionPublisher(store);
+  publisher.publish(embeddedWorkflow());
+  const workflow = embeddedWorkflow();
+  const node = workflow.nodes[0]!.properties;
+  const definition = workflow.definitions.subgraphs[0]!.extra;
+  for (const record of [node, definition]) {
+    record.sugarcubes_kind = 'cube_draft';
+    for (const key of ['cube_id', 'cube_version'] as const) {
+      if (form === 'absent') Reflect.deleteProperty(record.sugarcubes_cube, key);
+      else record.sugarcubes_cube[key] = '';
+    }
+  }
+  expect(publisher.publish(workflow)).toBe(0);
+  expect(store.getEntry(definitionKey)?.authority).not.toBe('embedded');
+  node.sugarcubes_kind = 'cube';
+  expect(() => publisher.publish(workflow)).toThrow('disagrees');
+  node.sugarcubes_kind = 'cube_draft';
+  Object.assign(definition.sugarcubes_cube, { cube_id: 7 });
+  expect(() => publisher.publish(workflow)).toThrow();
+});
