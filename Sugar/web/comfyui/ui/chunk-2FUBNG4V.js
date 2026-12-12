@@ -1,11 +1,14 @@
 // frontend/comfyui/ui/output_canvas/domain/CanvasMedia.ts
+function canvasMediaAvailable(item) {
+  return item.mediaKind !== "unsupported" && !item.unavailable;
+}
 function canvasMediaItem(snapshot, target) {
   const item = canvasMediaFile(snapshot, target);
   return item?.mediaKind === "image" ? item : null;
 }
 function canvasMediaFile(snapshot, target) {
   const item = target === "primary" ? !snapshot.preview && snapshot.view.mode !== "overview" && snapshot.resource.state === "ready" ? snapshot.selected : null : target === "secondary" ? snapshot.secondaryResource?.state === "ready" ? snapshot.secondary : null : snapshot.grid.find((entry) => entry.source.id === target.sourceId)?.items.find((item2) => item2.id === target.itemId) ?? null;
-  return item && item.mediaKind !== "unsupported" && !item.unavailable ? item : null;
+  return item && canvasMediaAvailable(item) ? item : null;
 }
 
 // frontend/comfyui/ui/output_canvas/presentation/vue/CanvasContextActions.ts

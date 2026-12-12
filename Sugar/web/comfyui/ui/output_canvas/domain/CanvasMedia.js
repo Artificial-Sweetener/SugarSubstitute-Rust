@@ -1,3 +1,7 @@
+/** Whether an output descriptor represents an available, supported final. */
+export function canvasMediaAvailable(item) {
+    return item.mediaKind !== 'unsupported' && !item.unavailable;
+}
 /** Resolve only the exact current catalog item rather than reusing a batch index across generations. */
 export function canvasMediaItem(snapshot, target) {
     const item = canvasMediaFile(snapshot, target);
@@ -18,9 +22,9 @@ export function canvasMediaFile(snapshot, target) {
             : (snapshot.grid
                 .find((entry) => entry.source.id === target.sourceId)
                 ?.items.find((item) => item.id === target.itemId) ?? null);
-    return item && item.mediaKind !== 'unsupported' && !item.unavailable ? item : null;
+    return item && canvasMediaAvailable(item) ? item : null;
 }
 /** List every still image of a result's sources in catalog order, excluding live previews. */
 export function canvasMediaImages(entries) {
-    return entries.flatMap((entry) => entry.items.filter((item) => item.mediaKind === 'image'));
+    return entries.flatMap((entry) => entry.items.filter((item) => item.mediaKind === 'image' && canvasMediaAvailable(item)));
 }

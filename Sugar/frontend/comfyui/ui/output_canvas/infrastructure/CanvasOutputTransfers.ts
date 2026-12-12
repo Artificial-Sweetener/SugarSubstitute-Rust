@@ -15,65 +15,67 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt actual output items to the saving owner's backend or retained-only source ports. */
 import type { CanvasAttachmentOptions } from './CanvasAttachmentOptions.js';
-import type { BrowserOutputTransfer } from '../../output_saving/BrowserOutputTransfer.js';
-import { retainedOutputCapabilities } from '../../output_saving/BrowserRetainedOutputTransfer.js';
+import type {
+  BrowserOutputTransfer,
+  OutputFileContent,
+  OutputTransferCapabilities,
+} from '../../output_saving/BrowserOutputTransfer.js';
+import type { WorkflowOutputItem } from '../../execution/domain/WorkflowOutput.js';
+import { canvasMediaAvailable } from '../domain/CanvasMedia.js';
 import { retainedCanvasOutput } from './RetainedCanvasOutput.js';
 
-/** Preserve existing backend actions while accurately limiting immutable retained-only originals. */
+const unavailable: OutputTransferCapabilities = Object.freeze({
+  copy: false,
+  file: false,
+  drag: false,
+  photoshop: false,
+});
+
+/** Combine final availability with the transfer owner's live or retained-byte capabilities. */
 export function canvasOutputTransfers(
-  transfer: Pick<BrowserOutputTransfer, 'copy' | 'fileAction' | 'profile' | 'photoshop' | 'drag'>,
+  transfer: Pick<
+    BrowserOutputTransfer,
+    'copy' | 'fileAction' | 'profile' | 'capabilities' | 'photoshop' | 'drag'
+  >,
 ): Pick<
   CanvasAttachmentOptions,
   'copy' | 'fileAction' | 'mediaProfile' | 'mediaCapabilities' | 'photoshop' | 'drag'
 > {
+  const subject = (item: WorkflowOutputItem) => {
+    const content: OutputFileContent = item.mediaKind === 'image' ? 'image' : 'media';
+    const retained = canvasMediaAvailable(item) ? retainedCanvasOutput(item) : undefined;
+    const actions = canvasMediaAvailable(item)
+      ? transfer.capabilities(content, retained)
+      : unavailable;
+    return { content, retained, actions };
+  };
   return {
-    copy: (item, accepts, format, signal) =>
-      transfer.copy(item.file, accepts, format, signal, retainedCanvasOutput(item)),
-    fileAction: (item, accepts, signal) =>
-      transfer.fileAction(
-        item.file,
-        accepts,
-        signal,
-        item.mediaKind === 'image' ? 'image' : 'media',
-        retainedCanvasOutput(item),
-      ),
-    mediaProfile: (item) => transfer.profile(retainedCanvasOutput(item)),
-    mediaCapabilities: (item) => {
-      if (item.unavailable) return { copy: false, file: false, photoshop: false, drag: false };
-      const source = retainedCanvasOutput(item);
-      if (source) {
-        const actions = retainedOutputCapabilities(source);
-        return {
-          copy: actions.copy,
-          file: actions.download,
-          photoshop: actions.photoshop,
-          drag: actions.drag,
-        };
-      }
-      return {
-        copy: item.mediaKind === 'image',
-        file: true,
-        photoshop: transfer.profile().photoshop,
-        drag: item.mediaKind === 'image',
-      };
+    copy: (item, accepts, format, signal) => {
+      const { actions, retained } = subject(item);
+      return actions.copy
+        ? transfer.copy(item.file, accepts, format, signal, retained)
+        : Promise.resolve(false);
     },
+    fileAction: (item, accepts, signal) => {
+      const { actions, content, retained } = subject(item);
+      return actions.file
+        ? transfer.fileAction(item.file, accepts, signal, content, retained)
+        : Promise.resolve(false);
+    },
+    mediaProfile: (item) => transfer.profile(item ? subject(item).retained : undefined),
+    mediaCapabilities: (item) => subject(item).actions,
     photoshop: (document, layers, accepts, signal) => {
-      if (layers.some((layer) => layer.item.unavailable)) return Promise.resolve(false);
-      return transfer.photoshop(
-        document,
-        layers.map((layer) => {
-          const retained = retainedCanvasOutput(layer.item);
-          return { file: layer.item.file, name: layer.name, ...(retained ? { retained } : {}) };
-        }),
-        accepts,
-        signal,
-      );
+      const files = [];
+      for (const layer of layers) {
+        const { actions, retained } = subject(layer.item);
+        if (!actions.photoshop) return Promise.resolve(false);
+        files.push({ file: layer.item.file, name: layer.name, ...(retained ? { retained } : {}) });
+      }
+      return transfer.photoshop(document, files, accepts, signal);
     },
     drag: (item, signal) => {
-      if (item.unavailable) return Promise.resolve(null);
-      const source = retainedCanvasOutput(item);
-      if (source && !retainedOutputCapabilities(source).drag) return Promise.resolve(null);
-      return transfer.drag(item.file, signal, source);
+      const { actions, retained } = subject(item);
+      return actions.drag ? transfer.drag(item.file, signal, retained) : Promise.resolve(null);
     },
   };
 }

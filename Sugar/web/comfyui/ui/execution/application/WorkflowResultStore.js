@@ -19,6 +19,7 @@ import { combineWorkflowMedia, freezeWorkflowMedia } from '../domain/WorkflowMed
 import { WorkflowSceneOutputs } from './WorkflowSceneOutputs.js';
 import { WorkflowRunTimeline } from './WorkflowRunTimeline.js';
 import { restoredWorkflowOutput, } from './WorkflowResultRestoration.js';
+import { admitsWorkflowSourceFinal } from '../domain/WorkflowOutput.js';
 /** Retain bounded source descriptors and a monotonic visual handoff for each workflow. */
 export class WorkflowResultStore {
     #sessions = new Map();
@@ -140,7 +141,7 @@ export class WorkflowResultStore {
             previous &&
             previous.output.provenance.runOrder >= update.run.order)
             return false;
-        if (previous && update.run.order < previous.output.provenance.runOrder)
+        if (!admitsWorkflowSourceFinal(previous?.output.provenance.runOrder, update.run.order))
             return false;
         const sameRun = previous?.output.provenance.promptId === update.run.promptId;
         const delivery = JSON.stringify([update.delivery, update.merge]);

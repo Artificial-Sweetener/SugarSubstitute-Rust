@@ -35,6 +35,14 @@ import {
 /** Whether a file action may use still-image renditions or must keep the exact media file. */
 export type OutputFileContent = 'image' | 'media';
 
+/** Current transport eligibility for one supported final and its exact byte backing. */
+export interface OutputTransferCapabilities {
+  readonly copy: boolean;
+  readonly file: boolean;
+  readonly drag: boolean;
+  readonly photoshop: boolean;
+}
+
 /** Coordinate the shared file selection with browser-owned transport and clipboard boundaries. */
 export class BrowserOutputTransfer {
   readonly #client: OutputTransferClient;
@@ -61,6 +69,23 @@ export class BrowserOutputTransfer {
   profile(retained?: BrowserRetainedOutputSource): OutputMediaProfile {
     const profile = this.#profile.read();
     return retained ? { ...profile, fileAction: 'download', photoshop: false } : profile;
+  }
+
+  /** Project available actions through the same policy used to dispatch retained transfers. */
+  capabilities(
+    content: OutputFileContent,
+    backing?: BrowserRetainedOutputSource,
+  ): OutputTransferCapabilities {
+    const still = content === 'image';
+    if (!backing)
+      return { copy: still, file: true, drag: still, photoshop: still && this.profile().photoshop };
+    const retained = retainedOutputCapabilities(backing);
+    return {
+      copy: still && retained.copy,
+      file: retained.download,
+      drag: still && retained.drag,
+      photoshop: retained.photoshop,
+    };
   }
 
   /** Observe accepted profile changes independently of canvas or image resource identity. */
@@ -103,7 +128,7 @@ export class BrowserOutputTransfer {
   ): Promise<boolean> {
     if (this.#disposed || signal?.aborted || !accepts()) return false;
     if (retained) {
-      if (!retainedOutputCapabilities(retained).download) return false;
+      if (!this.capabilities(content, retained).file) return false;
       const url = await this.#retained.download(file, retained, signal);
       if (this.#disposed || signal?.aborted || !accepts()) return false;
       this.download.start(url, file.filename);
@@ -128,9 +153,9 @@ export class BrowserOutputTransfer {
     accepts: () => boolean,
     signal?: AbortSignal,
   ): Promise<boolean> {
-    if (this.#disposed || signal?.aborted || !accepts() || !this.#profile.read().photoshop)
+    if (this.#disposed || signal?.aborted || !accepts() || !this.capabilities('image').photoshop)
       return false;
-    if (layers.some((layer) => layer.retained)) return false;
+    if (layers.some((layer) => !this.capabilities('image', layer.retained).photoshop)) return false;
     await this.#media.photoshop(document, layers, signal);
     return true;
   }
@@ -149,7 +174,7 @@ export class BrowserOutputTransfer {
     retained?: BrowserRetainedOutputSource,
   ): Promise<{ readonly file: File; readonly url: string } | null> {
     if (retained) {
-      if (this.#disposed || signal.aborted || !retainedOutputCapabilities(retained).drag)
+      if (this.#disposed || signal.aborted || !this.capabilities('image', retained).drag)
         return null;
       const image = await this.#retained.image(file, retained, signal);
       if (this.#disposed || signal.aborted) return null;
@@ -177,7 +202,7 @@ export class BrowserOutputTransfer {
     format: OutputCopyFormat,
     signal?: AbortSignal,
   ): Promise<boolean> {
-    if (!retainedOutputCapabilities(retained).copy) return false;
+    if (!this.capabilities('image', retained).copy) return false;
     const image = await this.#retained.image(file, retained, signal);
     if (this.#disposed || signal?.aborted || !accepts()) return false;
     const policy = await this.#media.copyPolicy(signal);

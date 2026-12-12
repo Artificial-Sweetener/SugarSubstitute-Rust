@@ -22,6 +22,8 @@ import type {
 } from '../../../../../integrations/contracts/SessionProtocol.generated.js';
 import type { DesktopOutputArtifacts } from '../domain/DesktopOutputArtifacts.js';
 import type { WorkflowSceneResults } from '../domain/WorkflowResultSession.js';
+import { admitsWorkflowSourceFinal } from '../domain/WorkflowOutput.js';
+import { ordinaryFinalRetiresScenes } from './WorkflowSceneOutputs.js';
 import type {
   WorkflowOutputItem,
   WorkflowOutputSet,
@@ -105,6 +107,7 @@ export async function restoreDesktopResults(
     groups.set(key, group);
   }
   const latest = new Map<string, WorkflowOutputSet>();
+  let ordinaryFinalOrder = 0;
   const sceneGroups = new Map<
     string,
     {
@@ -140,7 +143,7 @@ export async function restoreDesktopResults(
       keepLatest(scene.outputs, output);
       scenes.scenes.set(group.scene.sceneId, scene);
       sceneGroups.set(group.scene.groupId, scenes);
-    }
+    } else ordinaryFinalOrder = Math.max(ordinaryFinalOrder, output.provenance.runOrder);
   }
   // Accepted scenes without finals remain authored navigation members, with no live run to replay.
   for (const submission of entry.submissions)
@@ -155,26 +158,29 @@ export async function restoreDesktopResults(
       sceneGroups.set(submission.scene.groupId, scenes);
     }
   const current = [...sceneGroups].sort((a, b) => b[1].order - a[1].order)[0];
-  const scenes: WorkflowSceneResults | null = current
-    ? Object.freeze({
-        id: current[0],
-        running: null,
-        scenes: Object.freeze(
-          [...current[1].scenes]
-            .sort((a, b) => a[1].scene.order - b[1].scene.order)
-            .map(([key, value]) =>
-              Object.freeze({
-                key,
-                title: value.scene.title,
-                order: value.scene.order,
-                outputs: Object.freeze([...value.outputs.values()]),
-              }),
-            ),
-        ),
-      })
-    : null;
+  const scenes: WorkflowSceneResults | null =
+    current && !ordinaryFinalRetiresScenes(current[1].order, ordinaryFinalOrder)
+      ? Object.freeze({
+          id: current[0],
+          running: null,
+          scenes: Object.freeze(
+            [...current[1].scenes]
+              .sort((a, b) => a[1].scene.order - b[1].scene.order)
+              .map(([key, value]) =>
+                Object.freeze({
+                  key,
+                  title: value.scene.title,
+                  order: value.scene.order,
+                  outputs: Object.freeze(
+                    [...value.outputs.values()].sort((a, b) => a.source.order - b.source.order),
+                  ),
+                }),
+              ),
+          ),
+        })
+      : null;
   return Object.freeze({
-    outputs: Object.freeze([...latest.values()]),
+    outputs: Object.freeze([...latest.values()].sort((a, b) => a.source.order - b.source.order)),
     scenes,
     runOrder: Math.max(
       0,
@@ -188,7 +194,7 @@ export async function restoreDesktopResults(
 /** Retain only the newest final for a source, matching the result owner's live policy. */
 function keepLatest(outputs: Map<string, WorkflowOutputSet>, output: WorkflowOutputSet): void {
   const previous = outputs.get(output.source.id);
-  if (!previous || previous.provenance.runOrder <= output.provenance.runOrder)
+  if (admitsWorkflowSourceFinal(previous?.provenance.runOrder, output.provenance.runOrder))
     outputs.set(output.source.id, output);
 }
 

@@ -17,6 +17,13 @@
 /** Prove retained actions authenticate exact scoped originals without querying missing backend files. */
 import { jest } from '@jest/globals';
 import { createHash, webcrypto } from 'node:crypto';
+import {
+  desktopOutputResultId,
+  outputSourceId,
+  type WorkflowSessionId,
+} from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
+import type { WorkflowOutputItem } from '../../../frontend/comfyui/ui/execution/domain/WorkflowOutput.js';
+import { canvasOutputTransfers } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/CanvasOutputTransfers.js';
 import type { SessionOutput } from '../../../integrations/contracts/SessionProtocol.generated.js';
 import { BrowserOutputTransfer } from '../../../frontend/comfyui/ui/output_saving/BrowserOutputTransfer.js';
 import {
@@ -214,5 +221,69 @@ test('refuses partial framing and does not publish after selection retirement', 
   const transfer = new BrowserOutputTransfer(origin, later, { write }, { start: jest.fn() });
   expect(await transfer.copy(file, () => current, 'png', undefined, source)).toBe(false);
   expect(write).not.toHaveBeenCalled();
+  transfer.dispose();
+});
+
+test('canvas availability and the exact retained transport permit the same actions', async () => {
+  const fetch = transport();
+  const start = jest.fn<(url: string, filename?: string) => void>();
+  const write = jest
+    .fn<(blob: Blob, mime: 'image/png' | 'image/jpeg' | 'image/webp') => Promise<void>>()
+    .mockResolvedValue(undefined);
+  const transfer = new BrowserOutputTransfer(origin, fetch, { write }, { start });
+  const actions = canvasOutputTransfers(transfer);
+  const { signal } = new AbortController();
+  const item: WorkflowOutputItem = {
+    id: desktopOutputResultId(output.id),
+    provenance: {
+      kind: 'desktop-session',
+      entryId: binding.entryId,
+      sessionId: binding.runtimeSession as WorkflowSessionId,
+      generation: binding.generation,
+      sourceId: outputSourceId('1'),
+      executionPath: '1',
+      runId: output.runId,
+      snapshotId: 'checkpoint',
+      promptId: null,
+      runOrder: 0,
+      sourceOrder: 0,
+      revision: 1,
+    },
+    batchIndex: 0,
+    file,
+    dimensions: { width: 1, height: 1 },
+    mediaKind: 'image',
+    artifact: { output, binding },
+    presentationUrl: url,
+  };
+  await transfer.refresh();
+  expect(actions.mediaProfile?.(item)?.fileAction).toBe('download');
+  expect(actions.mediaCapabilities?.(item)).toEqual({
+    copy: true,
+    file: true,
+    drag: true,
+    photoshop: false,
+  });
+  expect(await actions.copy?.(item, () => true, 'png', signal)).toBe(true);
+  expect(await actions.fileAction?.(item, () => true, signal)).toBe(true);
+  expect(start).toHaveBeenCalledWith(url, file.filename);
+  expect(await actions.photoshop?.('image', [{ name: 'layer', item }], () => true, signal)).toBe(
+    false,
+  );
+  const invalid = { ...item, mediaKind: 'unsupported' as const };
+  const requestCount = fetch.mock.calls.length;
+  expect(actions.mediaCapabilities?.(invalid)).toEqual({
+    copy: false,
+    file: false,
+    drag: false,
+    photoshop: false,
+  });
+  expect(await actions.fileAction?.(invalid, () => true, signal)).toBe(false);
+  expect(await actions.drag?.(invalid, signal)).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(requestCount);
+  const foreign = { ...item, presentationUrl: url.replace(origin, 'https://foreign.example') };
+  expect(actions.mediaCapabilities?.(foreign)?.copy).toBe(true);
+  await expect(actions.copy?.(foreign, () => true, 'png', signal)).rejects.toThrow();
+  expect(fetch).toHaveBeenCalledTimes(requestCount);
   transfer.dispose();
 });

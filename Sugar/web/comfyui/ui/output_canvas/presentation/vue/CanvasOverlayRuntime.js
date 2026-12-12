@@ -10,7 +10,7 @@ import "../../../chunk-PYV5DVYA.js";
 import {
   canvasContextActions,
   canvasMediaFile
-} from "../../../chunk-C6HYIV4C.js";
+} from "../../../chunk-2FUBNG4V.js";
 import "../../../chunk-3U6T6ASA.js";
 import "../../../chunk-2RZYJOZP.js";
 import "../../../chunk-5CIJKECM.js";

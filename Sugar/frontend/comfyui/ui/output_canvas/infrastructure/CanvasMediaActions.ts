@@ -23,6 +23,7 @@ import type { CanvasCatalogEntry } from '../domain/CanvasCatalog.js';
 import {
   canvasMediaImages,
   canvasMediaItem,
+  canvasMediaAvailable,
   canvasMediaFile,
   type CanvasOutputActions,
 } from '../domain/CanvasMedia.js';
@@ -261,7 +262,7 @@ export class CanvasMediaActions {
   #actions(item: WorkflowOutputItem): CanvasOutputActions {
     const profile = this.options.profile?.(item);
     const capability = this.options.capabilities?.(item);
-    const available = !item.unavailable && item.mediaKind !== 'unsupported';
+    const available = canvasMediaAvailable(item);
     return Object.freeze({
       itemId: item.id,
       copy:

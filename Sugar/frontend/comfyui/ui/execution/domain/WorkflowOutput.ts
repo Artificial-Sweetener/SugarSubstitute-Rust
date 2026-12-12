@@ -136,3 +136,11 @@ export interface WorkflowOutputSet {
 }
 
 export type WorkflowRunStatus = 'queued' | 'running' | 'complete' | 'cancelled' | 'error';
+
+/** Admit the latest arrival at a source's current order, including a replacement in that run. */
+export function admitsWorkflowSourceFinal(
+  previousOrder: number | undefined,
+  runOrder: number,
+): boolean {
+  return previousOrder === undefined || previousOrder <= runOrder;
+}
