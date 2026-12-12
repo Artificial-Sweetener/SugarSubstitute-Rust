@@ -37,3 +37,7 @@ function finalPathRank(source) {
         return 0;
     return source.transientOnly ? 2 : 1;
 }
+/** Admit the latest arrival at a source's current order, including a replacement in that run. */
+export function admitsWorkflowSourceFinal(previousOrder, runOrder) {
+    return previousOrder === undefined || previousOrder <= runOrder;
+}

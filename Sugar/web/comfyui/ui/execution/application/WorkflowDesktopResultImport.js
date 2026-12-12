@@ -1,3 +1,5 @@
+import { admitsWorkflowSourceFinal } from '../domain/WorkflowOutput.js';
+import { ordinaryFinalRetiresScenes } from './WorkflowSceneOutputs.js';
 import { desktopOutputResultId, outputSourceId, promptId } from '../domain/ExecutionIdentity.js';
 import { DesktopSessionRefusal, } from '../../workflow/domain/DesktopSession.js';
 /** Resolve exact artifacts into a fresh generation without constructing runs or publishing generation events. */
@@ -60,6 +62,7 @@ export async function restoreDesktopResults(artifacts, entry, binding, context, 
         groups.set(key, group);
     }
     const latest = new Map();
+    let ordinaryFinalOrder = 0;
     const sceneGroups = new Map();
     for (const group of groups.values()) {
         const items = Object.freeze(group.items.sort((a, b) => a.batchIndex - b.batchIndex));
@@ -91,6 +94,8 @@ export async function restoreDesktopResults(artifacts, entry, binding, context, 
             scenes.scenes.set(group.scene.sceneId, scene);
             sceneGroups.set(group.scene.groupId, scenes);
         }
+        else
+            ordinaryFinalOrder = Math.max(ordinaryFinalOrder, output.provenance.runOrder);
     }
     // Accepted scenes without finals remain authored navigation members, with no live run to replay.
     for (const submission of entry.submissions)
@@ -105,7 +110,7 @@ export async function restoreDesktopResults(artifacts, entry, binding, context, 
             sceneGroups.set(submission.scene.groupId, scenes);
         }
     const current = [...sceneGroups].sort((a, b) => b[1].order - a[1].order)[0];
-    const scenes = current
+    const scenes = current && !ordinaryFinalRetiresScenes(current[1].order, ordinaryFinalOrder)
         ? Object.freeze({
             id: current[0],
             running: null,
@@ -116,12 +121,12 @@ export async function restoreDesktopResults(artifacts, entry, binding, context, 
                 title: value.scene.title,
                 order: value.scene.order,
                 pending: false,
-                outputs: Object.freeze([...value.outputs.values()]),
+                outputs: Object.freeze([...value.outputs.values()].sort((a, b) => a.source.order - b.source.order)),
             }))),
         })
         : null;
     return Object.freeze({
-        outputs: Object.freeze([...latest.values()]),
+        outputs: Object.freeze([...latest.values()].sort((a, b) => a.source.order - b.source.order)),
         scenes,
         runOrder: Math.max(0, ...entry.outputs.map((output) => output.runOrder), ...entry.submissions.map((submission) => submission.runOrder)),
         presentedRunOrder: Math.max(0, ...entry.outputs.map((output) => output.runOrder)),
@@ -130,7 +135,7 @@ export async function restoreDesktopResults(artifacts, entry, binding, context, 
 /** Retain only the newest final for a source, matching the result owner's live policy. */
 function keepLatest(outputs, output) {
     const previous = outputs.get(output.source.id);
-    if (!previous || previous.provenance.runOrder <= output.provenance.runOrder)
+    if (admitsWorkflowSourceFinal(previous?.provenance.runOrder, output.provenance.runOrder))
         outputs.set(output.source.id, output);
 }
 /** Retire external work before any new checkpoint or runtime mutation. */

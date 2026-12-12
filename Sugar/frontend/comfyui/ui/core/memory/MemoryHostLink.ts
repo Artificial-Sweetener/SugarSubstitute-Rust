@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Join the page's cache registry to a desktop host's application memory budget. */
+import { NativePanelAnnouncements } from '../embedded/NativePanelCapacity.js';
 import type { MemoryBudgetRegistry } from './MemoryBudgetRegistry.js';
 import {
   type MemoryClientMessage,
@@ -47,6 +48,15 @@ export class MemoryHostLink {
   #generation = 0;
   #enabled = true;
 
+  readonly #announcements = new NativePanelAnnouncements<MemoryClientMessage>(
+    (message) => this.transport.send(message),
+    (error) => {
+      this.#enabled = false;
+      this.report(error);
+      this.dispose();
+    },
+  );
+
   constructor(
     private readonly transport: MemoryLinkTransport,
     private readonly registry: MemoryBudgetRegistry,
@@ -56,7 +66,7 @@ export class MemoryHostLink {
 
   /** Listen for allowances before announcing the preference and current usage. */
   start(): void {
-    if (this.#stops.length > 0) return;
+    if (!this.#enabled || this.#stops.length > 0) return;
     const session = this.transport.session;
     this.#stops.push(
       this.transport.subscribe((value) => {
@@ -76,17 +86,11 @@ export class MemoryHostLink {
 
   /** Stop reporting; the registry keeps the last allowance it received. */
   dispose(): void {
+    this.#announcements.dispose();
     for (const stop of this.#stops.splice(0)) stop();
   }
 
   #send(message: MemoryClientMessage): void {
-    if (!this.#enabled) return;
-    try {
-      this.transport.send(message);
-    } catch (error: unknown) {
-      this.#enabled = false;
-      this.dispose();
-      this.report(error);
-    }
+    if (this.#stops.length > 0) this.#announcements.publish(message.type, message);
   }
 }

@@ -34,6 +34,7 @@ import {
   type RestoredWorkflowResults,
 } from './WorkflowResultRestoration.js';
 import type { WorkflowPreview } from '../domain/WorkflowPreview.js';
+import { admitsWorkflowSourceFinal } from '../domain/WorkflowOutput.js';
 import type {
   OutputProvenance,
   WorkflowOutputSet,
@@ -201,7 +202,8 @@ export class WorkflowResultStore {
       previous.output.provenance.runOrder >= update.run.order
     )
       return false;
-    if (previous && update.run.order < previous.output.provenance.runOrder) return false;
+    if (!admitsWorkflowSourceFinal(previous?.output.provenance.runOrder, update.run.order))
+      return false;
     const sameRun = previous?.output.provenance.promptId === update.run.promptId;
     const delivery = JSON.stringify([update.delivery, update.merge]);
     if (sameRun && previous.delivery === delivery) return false;

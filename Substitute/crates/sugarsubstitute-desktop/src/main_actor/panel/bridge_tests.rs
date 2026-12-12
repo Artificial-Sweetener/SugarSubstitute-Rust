@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Install the transport policy unchanged and bind the bulk path.
+//! Bind the shared admission data and bulk path to the transport scripts.
 
 use super::*;
 use crate::main_bulk::Endpoint;
@@ -13,10 +13,17 @@ fn local() -> Result<Endpoint, DesktopError> {
 }
 
 #[test]
-fn the_policy_installs_unchanged_and_the_bulk_script_receives_its_path() -> TestResult {
+fn the_policy_receives_the_shared_admission_and_the_bulk_script_receives_its_path() -> TestResult {
     let [protocol, bulk, transport] = scripts(&local()?)?;
-    assert_eq!(protocol, PROTOCOL_SCRIPT);
-    assert!(protocol.trim_end().ends_with("})();"));
+    let admission = protocol
+        .strip_prefix(PROTOCOL_SCRIPT.trim_end())
+        .and_then(|arguments| arguments.strip_prefix('('))
+        .and_then(|arguments| arguments.strip_suffix(");\n"))
+        .ok_or("Bridge policy did not receive one argument")?;
+    assert_eq!(
+        serde_json::from_str::<serde_json::Value>(admission)?,
+        serde_json::from_str::<serde_json::Value>(PROTOCOL_ADMISSION)?,
+    );
     assert_eq!(bulk, format!("{}(\"/__sugarsubstitute/bulk/\");\n", BULK_SCRIPT.trim_end()));
     assert_eq!(transport, TRANSPORT_SCRIPT);
     Ok(())

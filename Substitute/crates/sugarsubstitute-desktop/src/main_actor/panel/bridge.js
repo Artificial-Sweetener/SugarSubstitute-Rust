@@ -80,14 +80,14 @@
         const bytes = bulk.size(encoded, binding);
         if (bytes > bulk.max) deny('bound');
         const value = JSON.parse(encoded);
-        if (!value || value.session !== session || !policy.speaks(value))
+        if (!value || value.session !== session)
           deny();
         let lane;
         if (policy.control(value)) lane = 'c';
         else if (value.protocol === 'sugarcubes.canvas' && Number.isInteger(value.requestId) &&
             value.requestId >= 1 && value.requestId <= 2147483647) {
-          if (value.type === 'cancel') lane = 'x';
-          else if (policy.request(value.type)) lane = 'o';
+          if (policy.cancel(value)) lane = 'x';
+          else if (policy.ordinary(value)) lane = 'o';
         }
         if (!lane) deny();
         if (bytes && lane !== 'o') deny('bound');

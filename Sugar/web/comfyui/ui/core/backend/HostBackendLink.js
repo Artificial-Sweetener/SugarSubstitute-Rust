@@ -22,6 +22,7 @@
  * it is read. Starting ComfyUI again is the host's decision: the page only asks, naming the state
  * it was shown.
  */
+import { NativePanelAnnouncements, nativePanelCapacityRefused, } from '../embedded/NativePanelCapacity.js';
 import { isBackendStateMessage, } from '../embedded/BackendRuntime.js';
 /** Protocol identifier shared with desktop hosts. */
 export const BACKEND_PROTOCOL = 'sugarcubes.backend';
@@ -33,6 +34,10 @@ export class HostBackendLink {
     #stop = null;
     #revision = -1;
     #disposed = false;
+    #announcements = new NativePanelAnnouncements((message) => this.transport.send(message), (error) => {
+        this.report(error);
+        this.dispose();
+    });
     constructor(transport, watcher, report) {
         this.transport = transport;
         this.watcher = watcher;
@@ -47,6 +52,7 @@ export class HostBackendLink {
     }
     /** Stop listening. */
     dispose() {
+        this.#announcements.dispose();
         this.#disposed = true;
         this.#stop?.();
         this.#stop = null;
@@ -76,10 +82,16 @@ export class HostBackendLink {
     #send(message) {
         if (this.#disposed)
             return;
+        if (message.type === 'watch') {
+            this.#announcements.publish('watch', message);
+            return;
+        }
         try {
             this.transport.send(message);
         }
         catch (error) {
+            if (nativePanelCapacityRefused(error))
+                return;
             this.report(error);
             this.dispose();
         }

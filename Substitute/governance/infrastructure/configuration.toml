@@ -932,14 +932,14 @@ rationale = "The developer composite check accepts one explicit Vulkan vendor/de
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/host_conformance.mjs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:5b89e9df53e1da7ef00efde92288d88e287ac410e0eb7b8208650440a8ed314b"
+source_sha256 = "sha256:e414024c7b78576591a2b3ae994b0a400a379085badf1714b8647b8bf291e53c"
 capabilities = ["arguments"]
 rationale = "Accept --record to save the conformance kit's transcript as this host's SugarCubes profile; without it the saved profile must match."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/panel_bridge.mjs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:0fa6a9f4c29513fbaea0f5e53c19ded92bf23a43168969f390cb661369824bf9"
+source_sha256 = "sha256:d141e8b6464393fb112d8b26d3a2bc10b290e350b2d1dfdb85b58fd27f4dd96e"
 capabilities = ["arguments"]
 rationale = "Accept an optional source fixture path to prove regressions against the prior transport implementation."
 

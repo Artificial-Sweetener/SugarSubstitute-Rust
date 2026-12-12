@@ -23,6 +23,7 @@
  * read. The host keeps owing a notice until the page says it was shown, so the page answers only
  * after the person could see it.
  */
+import { NativePanelAnnouncements } from '../embedded/NativePanelCapacity.js';
 import {
   isLinedSessionNoticeHostMessage,
   isSessionNoticeHostMessage,
@@ -68,6 +69,16 @@ export class HostSessionNoticeLink {
   #stop: (() => void) | null = null;
   #disposed = false;
 
+  readonly #announcements = new NativePanelAnnouncements<
+    SessionNoticeClientMessage | LinedSessionNoticeClientMessage
+  >(
+    (message) => this.transport.send(message),
+    (error) => {
+      this.report(error);
+      this.dispose();
+    },
+  );
+
   constructor(
     private readonly transport: SessionNoticeLinkTransport,
     private readonly present: SessionNoticePresenter,
@@ -84,6 +95,7 @@ export class HostSessionNoticeLink {
 
   /** Stop listening; a notice not yet shown stays owed by the host. */
   dispose(): void {
+    this.#announcements.dispose();
     this.#disposed = true;
     this.#stop?.();
     this.#stop = null;
@@ -129,11 +141,9 @@ export class HostSessionNoticeLink {
   /** Send one message; a transport failure retires the link and is reported once. */
   #send(message: SessionNoticeClientMessage | LinedSessionNoticeClientMessage): void {
     if (this.#disposed) return;
-    try {
-      this.transport.send(message);
-    } catch (error: unknown) {
-      this.report(error);
-      this.dispose();
-    }
+    this.#announcements.publish(
+      message.type === 'shown' ? `shown:${message.notice}` : message.type,
+      message,
+    );
   }
 }

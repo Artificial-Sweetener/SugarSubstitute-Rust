@@ -10,6 +10,7 @@ owner = "SugarCubes integrations/contracts: portable editor schemas, generated b
 files = [
   "Sugar/integrations/contracts/backend.schema.json",
   "Sugar/integrations/contracts/BackendProtocol.generated.rs",
+  "Sugar/integrations/contracts/BridgeAdmission.generated.json",
   "Sugar/integrations/contracts/canvas_capability_vectors.json",
   "Sugar/integrations/contracts/canvas_context_vectors.json",
   "Sugar/integrations/contracts/canvas_editing_vectors.json",
@@ -117,6 +118,7 @@ consumers = [
   "crates/sugarsubstitute-contracts/src/presentation/wash.rs",
   "crates/sugarsubstitute-contracts/tests/desktop_session.rs",
   "crates/sugarsubstitute-contracts/tests/desktop_session_bounds.rs",
+  "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge.rs",
   "crates/sugarsubstitute-desktop/src/main_caption_tests.rs",
   "crates/sugarsubstitute-desktop/src/main_panel_ingress_vectors_tests.rs",
   "crates/sugarsubstitute-desktop/src/main_session_contract/tests.rs",
@@ -124,6 +126,7 @@ consumers = [
   "crates/sugarsubstitute-desktop/src/main_session_media/route.rs",
   "crates/sugarsubstitute-desktop/src/windows_main_receivers/session_media/tests.rs",
   "crates/sugarsubstitute-desktop/tests/panel_bridge.mjs",
+  "crates/sugarsubstitute-desktop/tests/panel_policy_fixture.mjs",
   "crates/sugarsubstitute/build.rs",
   "crates/sugarsubstitute/src/windows_icon_resource.rs",
   "crates/sugarsubstitute-ui/src/caption.rs",

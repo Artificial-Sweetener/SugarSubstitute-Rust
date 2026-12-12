@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Script, createContext } from 'node:vm';
+import { admission, policySource } from './panel_policy_fixture.mjs';
 const sourcePath = process.argv[2] ?? new URL('../src/main_actor/panel/bridge.js', import.meta.url);
 const source = readFileSync(sourcePath, 'utf8');
-const policySource = readFileSync(new URL('../src/main_actor/panel/bridge_protocol.js', import.meta.url), 'utf8');
 const bulkSource = readFileSync(new URL('../src/main_actor/panel/bridge_bulk.js', import.meta.url), 'utf8');
 // Match the host's composition: the bulk expression receives the absolute reserved path.
 const bulkFor = path => `${bulkSource.trimEnd()}(${JSON.stringify(path)});\n`;
@@ -317,6 +317,12 @@ test('packed canvas overview is the only v4 canvas request admitted by the bridg
   assert.equal(f.deliver({ ...reply, version: 4 }, 1), false);
   assert.equal(f.deliver(reply, 1), true);
   assert.deepEqual(f.received, [reply]);
+
+  const waiting = fixture();
+  waiting.bridge.send(request);
+  waiting.bridge.send(canvas(1, 'cancel'));
+  assert.deepEqual(waiting.sent, []);
+  assert.deepEqual(waiting.received, [{ ...reply, status: 'cancelled' }]);
 });
 
 for (const type of ['context.request', 'surface.capabilities.request', 'surface.select', 'surface.viewport.request']) {
@@ -1006,7 +1012,45 @@ test('every shared surface and native canvas request type is admitted by the bri
     .filter(type => !['image.insert', 'cancel'].includes(type));
   assert.ok(sharedTypes.includes('surface.overview') && sharedTypes.includes('surface.select'));
   for (const type of ['context.request', ...nativeRequests]) assert.ok(sharedTypes.includes(type));
-  for (const type of sharedTypes) assert.ok(policy.request(type), `${type} is not admitted`);
+  for (const type of sharedTypes) assert.ok(policy.ordinary(canvas(1, type)), `${type} is not admitted`);
+});
+
+test('the bridge admits each generated message only in its schema version and direction', () => {
+  const context = createContext({});
+  new Script(policySource).runInContext(context);
+  const policy = context.__sugarcubes_substitute_policy_v3;
+  for (const [protocol, versions] of Object.entries(admission)) {
+    for (const [version, lanes] of Object.entries(versions)) {
+      for (const direction of ['control', 'notification', 'ordinary', 'cancel']) {
+        for (const type of lanes[direction] ?? []) {
+          const value = { protocol, version: Number(version), type, session,
+            requestId: direction === 'notification' ? 0 : 1 };
+          assert.equal(policy[direction](value, session), true, JSON.stringify(value));
+          assert.equal(policy[direction]({ ...value, version: -1 }, session), false);
+          for (const other of ['control', 'notification', 'ordinary', 'cancel']) {
+            if (other !== direction) assert.equal(policy[other](value, session), false);
+          }
+        }
+      }
+    }
+  }
+});
+test('a capacity refusal is transient and never replays the refused control action', () => {
+  const f = fixture();
+  const updates = request => ({ protocol: 'sugarcubes.updates', version: 1,
+    type: 'check', request, session });
+  for (let i = 1; i <= 16; i++) f.bridge.send(updates(`waiting-${i}`));
+  assert.throws(() => f.bridge.send(updates('refused')), error => transportError(error, 'capacity'));
+  for (let i = 1; i <= 16; i++) {
+    assert.equal(f.receipt('g', 'c', i), true);
+    assert.equal(f.receipt('a', 'c', i), true);
+  }
+  f.bridge.send(updates('later'));
+  assert.equal(f.receipt('g', 'c', 17), true);
+  assert.equal(f.receipt('a', 'c', 17), true);
+  assert.equal(f.sent.length, 17);
+  assert.equal(f.sent.some(wire => wire.includes('refused')), false);
+  assert.equal(f.sent.at(-1), framed(updates('later'), 'c', 17));
 });
 
 test('oversized ordinary request uploads under its credit grant and sends only the envelope', async () => {

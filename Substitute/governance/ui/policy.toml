@@ -154,7 +154,7 @@ sources = [
     "crates/sugarsubstitute-desktop/src/windows_text/field_tests.rs",
     "crates/sugarsubstitute-desktop/src/windows_text/renderer.rs",
 ]
-source_sha256 = "sha256:906daa501cd32b9be00f127779ca6bbbbbeb9dc54d5e8fa38eed36f8f018da6e"
+source_sha256 = "sha256:669897c06778d40b6a8d767dff10d4870af082f1a4ea5eedc34c15ddbba4b06e"
 
 [[boundaries]]
 owner = "sugarsubstitute-image-gpu"

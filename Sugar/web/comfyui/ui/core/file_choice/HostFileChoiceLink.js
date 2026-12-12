@@ -23,6 +23,7 @@
  * admitted through the generated guard before it is read. The host reads and writes nothing;
  * the page reads or writes the chosen file through its own backend.
  */
+import { nativePanelCapacityRefused } from '../embedded/NativePanelCapacity.js';
 import { isFileChoiceHostMessage, } from '../embedded/FileChoiceRuntime.js';
 /** Protocol identifier shared with desktop hosts. */
 export const FILE_CHOICE_PROTOCOL = 'sugarcubes.file-choice';
@@ -108,6 +109,11 @@ export class HostFileChoiceLink {
                     : { ...envelope, type: 'save', name: question.name });
             }
             catch (error) {
+                if (nativePanelCapacityRefused(error)) {
+                    this.#waiting.delete(request);
+                    reject(new Error('The file dialog is busy.'));
+                    return;
+                }
                 this.report(error);
                 this.dispose();
             }

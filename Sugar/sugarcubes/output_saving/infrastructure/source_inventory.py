@@ -17,18 +17,22 @@
 
 from __future__ import annotations
 
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Mapping, Callable
 
 from ...comfy.node_execution_mode import INACTIVE_MODES
 from ...execution.models import ApiPrompt, ExecutionNodeOwner
-from ...execution.output_instrumentation import is_instrumented_cube_output
+from ...execution.output_instrumentation import (
+    instrumented_cube_output_position,
+    is_instrumented_cube_output,
+)
 from ...workflow_analysis import CubeGraphAnalysisService, CubeStackView
 
 from ..domain.run_plan import SavingSource, SourceKind
 from ..domain.source_inventory import SavingSourceInventory
 from ..domain.saver_contract import ImageSaverContract
 from .source_preference_reader import workflow_source_preferences
+from .workflow_source_labels import WorkflowSourceLabels
 
 
 class ComfySavingSourceInventory:
@@ -88,7 +92,12 @@ class ComfySavingSourceInventory:
                 for identity in ordered
                 if instances[identity].execution_mode not in INACTIVE_MODES
             )
-        roots = _root_nodes(workflow)
+        labels = WorkflowSourceLabels(workflow)
+        cube_counts = Counter(
+            position[0]
+            for key in cube_nodes
+            if (position := instrumented_cube_output_position(key)) is not None
+        )
         preferences = workflow_source_preferences(workflow)
         sources: list[SavingSource] = []
         unmanaged: list[str] = []
@@ -134,10 +143,22 @@ class ComfySavingSourceInventory:
                 alias = _text(inputs.get("instance_alias")) or _text(
                     inputs.get("default_alias")
                 )
+                position = instrumented_cube_output_position(node_id)
+                meta = node.get("_meta")
+                label = (
+                    labels.cube(
+                        *position,
+                        alias,
+                        cube_counts[position[0]],
+                        meta.get("title") if isinstance(meta, Mapping) else None,
+                    )
+                    if position is not None
+                    else alias
+                )
                 sources.append(
                     SavingSource(
                         node_id,
-                        alias,
+                        label,
                         SourceKind.CUBE,
                         cube_id=identity,
                         cube_number=positions[identity],
@@ -147,9 +168,6 @@ class ComfySavingSourceInventory:
                     )
                 )
             elif contract is not None:
-                root = roots.get(node_id, {})
-                properties = root.get("properties")
-                properties = properties if isinstance(properties, Mapping) else {}
                 owner = owners.get(node_id) if owners is not None else None
                 internal = owner is not None and owner.instance_id is not None
                 if internal and contract.kind is SourceKind.PREVIEW:
@@ -157,15 +175,8 @@ class ComfySavingSourceInventory:
                 contracts[node_id] = contract
                 meta = node.get("_meta")
                 meta = meta if isinstance(meta, Mapping) else {}
-                label = (
-                    (
-                        preferences[node_id].label
-                        if node_id in preferences
-                        else _text(properties.get("sugarcubes_output_label"))
-                    )
-                    or _text(root.get("title"))
-                    or _text(meta.get("title"))
-                    or class_type
+                label, enabled = labels.ordinary(
+                    node_id, preferences.get(node_id), meta.get("title"), class_type
                 )
                 sources.append(
                     SavingSource(
@@ -174,11 +185,7 @@ class ComfySavingSourceInventory:
                         (SourceKind.INTERNAL if internal else contract.kind),
                         cube_id=owner.instance_id or "" if owner is not None else "",
                         seed=_upstream_seed(prompt, node_id),
-                        enabled=(
-                            preferences[node_id].enabled
-                            if node_id in preferences
-                            else properties.get("sugarcubes_save_outputs") is not False
-                        ),
+                        enabled=enabled,
                     )
                 )
             elif self._image_output(class_type):
@@ -186,25 +193,6 @@ class ComfySavingSourceInventory:
         return SavingSourceInventory(
             tuple(sources), active, contracts, tuple(unmanaged)
         )
-
-
-def _root_nodes(workflow: object) -> dict[str, Mapping[str, object]]:
-    """Read only root presentation labels and persisted source choices from a host workflow."""
-    if not isinstance(workflow, Mapping):
-        return {}
-    nodes = workflow.get("nodes")
-    if not isinstance(nodes, list):
-        return {}
-    result: dict[str, Mapping[str, object]] = {}
-    for node in nodes:
-        if not isinstance(node, Mapping):
-            continue
-        identity = node.get("id")
-        if isinstance(identity, str | int) and not isinstance(identity, bool):
-            result[str(identity)] = {
-                key: value for key, value in node.items() if isinstance(key, str)
-            }
-    return result
 
 
 def _upstream_seed(prompt: ApiPrompt, source_id: str) -> str:

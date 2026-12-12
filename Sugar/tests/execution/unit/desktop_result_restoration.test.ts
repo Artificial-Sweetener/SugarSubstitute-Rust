@@ -359,3 +359,105 @@ test('workflow snapshot source identity retains its observed graph revision and 
     f.identities.inventory(edited.entryId).find((source) => source.id === captured[0]?.sourceId),
   ).toMatchObject({ graphRevision: 7, label: 'Original snapshot label' });
 });
+
+test.each([false, true])(
+  'live and restored retention agree after reordered finals (reverse records: %s)',
+  async (reverse) => {
+    const f = fixture();
+    const artifact = f.entry.outputs[0]!;
+    const recordedSource = f.entry.sources.find((source) => source.id === artifact.sourceId)!;
+    const source = {
+      id: outputSourceId(recordedSource.nodeId),
+      executionPath: recordedSource.executionPath,
+      label: recordedSource.label,
+      breadcrumb: [],
+      order: 0,
+    };
+    const scene = { groupId: 'scenes', sceneId: 'dawn', order: 0, count: 1, title: 'Dawn' };
+    const live = new WorkflowResultStore();
+    live.synchronize([f.context]);
+    const old = {
+      session: f.context,
+      promptId: promptId('scene-old'),
+      order: 1,
+      status: 'running' as const,
+      sources: [source],
+      scene: {
+        key: scene.sceneId,
+        run: { id: scene.groupId, scenes: [{ key: scene.sceneId, order: 0, title: scene.title }] },
+      },
+    };
+    const newer = {
+      session: f.context,
+      promptId: promptId('ordinary-new'),
+      order: 2,
+      status: 'running' as const,
+      sources: [source],
+    };
+    const image = (run: typeof newer, filename: string) => ({
+      run,
+      source,
+      ...decodeComfyMedia({ images: [{ filename, type: 'output' }] })!,
+      merge: false,
+      delivery: filename,
+    });
+    live.updateRun(old);
+    expect(live.retain(image(old, 'scene.png'))).toBe(true);
+    live.updateRun(newer);
+    expect(live.read(f.context.sessionId)?.scenes?.id).toBe(scene.groupId);
+    expect(live.retain(image(newer, 'ordinary.png'))).toBe(true);
+    expect(live.retain(image(old, 'older-late.png'))).toBe(false);
+
+    const outputs = [
+      {
+        ...artifact,
+        batchIndex: 0,
+        promptId: old.promptId,
+        runOrder: old.order,
+        scene,
+        file: { ...artifact.file, filename: 'scene.png' },
+      },
+      {
+        ...artifact,
+        batchIndex: 0,
+        id: '00000000-0000-4000-8000-000000000123',
+        runId: '00000000-0000-4000-8000-000000000124',
+        promptId: newer.promptId,
+        runOrder: newer.order,
+        scene: null,
+        file: { ...artifact.file, filename: 'ordinary.png' },
+      },
+    ];
+    if (reverse) outputs.reverse();
+    const imported = await restoreDesktopResults(
+      {
+        ...f.artifacts,
+        async resolve(output, binding, cancellation) {
+          const result = await f.artifacts.resolve(output, binding, cancellation);
+          return result.available
+            ? { ...result, receipt: { ...result.receipt, file: output.file } }
+            : result;
+        },
+      },
+      { ...f.entry, outputs, submissions: [] },
+      f.binding,
+      f.context,
+      f.checkpoint.id,
+      new DesktopSessionCancellation(),
+    );
+    const restored = new WorkflowResultStore();
+    restored.synchronize([f.context]);
+    expect(restored.restoreSession(f.context, imported)).toBe(true);
+    const presented = (store: WorkflowResultStore) => {
+      const result = store.read(f.context.sessionId)!;
+      return {
+        files: result.outputs.flatMap((output) =>
+          output.items.map((item) => [item.batchIndex, item.file.filename]),
+        ),
+        scenes: result.scenes,
+      };
+    };
+    expect(presented(live)).toEqual({ files: [[0, 'ordinary.png']], scenes: null });
+    expect(presented(restored)).toEqual(presented(live));
+  },
+);

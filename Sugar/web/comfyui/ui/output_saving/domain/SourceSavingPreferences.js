@@ -15,6 +15,26 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define portable workflow-local output choices independently from rendering and graph mutation. */
 import { isRecord } from '../../types/common.js';
+/** Apply explicit workflow choices ahead of a legacy node's defaults. */
+export function resolveSourceSavingPreference(stored, nodeEnabled, nodeLabel) {
+    return stored ?? { enabled: nodeEnabled !== false, label: outputSourceText(nodeLabel) || null };
+}
+/** Produce the same authored caption from live, serialized and saving source facts. */
+export function workflowSourceLabel(preference, title, subgraphName, nodeType) {
+    return (preference?.label ||
+        outputSourceText(title) ||
+        outputSourceText(subgraphName) ||
+        outputSourceText(nodeType) ||
+        'Output');
+}
+/** Preserve output-port identity even when a saved name is blank. */
+export function outputPortLabel(name, slot) {
+    return outputSourceText(name) || `Output ${slot + 1}`;
+}
+/** Normalize bounded, literal source text. */
+function outputSourceText(value) {
+    return typeof value === 'string' ? value.trim().slice(0, 4096) : '';
+}
 /** Validate the versioned persisted contract before it influences saving or display labels. */
 export function decodeSourceSavingPreferences(value) {
     if (value === undefined || value === null)

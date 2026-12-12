@@ -156,14 +156,14 @@ role = "fixture"
 [[script_boundaries]]
 path = "crates/sugarsubstitute-desktop/tests/host_conformance.mjs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:5b89e9df53e1da7ef00efde92288d88e287ac410e0eb7b8208650440a8ed314b"
+source_sha256 = "sha256:e414024c7b78576591a2b3ae994b0a400a379085badf1714b8647b8bf291e53c"
 rationale = "Run the SugarCubes conformance kit over the actual panel bridge in an isolated JavaScript VM and compare or record this host's profile; it acquires no runtime cache."
 role = "fixture"
 
 [[script_boundaries]]
 path = "crates/sugarsubstitute-desktop/tests/panel_bridge.mjs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:0fa6a9f4c29513fbaea0f5e53c19ded92bf23a43168969f390cb661369824bf9"
+source_sha256 = "sha256:d141e8b6464393fb112d8b26d3a2bc10b290e350b2d1dfdb85b58fd27f4dd96e"
 rationale = "Exercise the actual bounded panel transport in an isolated JavaScript VM with native and browser boundary fixtures."
 role = "fixture"
 
@@ -180,3 +180,10 @@ owner = "sugarsubstitute"
 source_sha256 = "sha256:2227fd686de624ef4fb7af5a1e2b8ab022e183933ec685a50acf1a0b6cfd0c79"
 rationale = "Owned disposable model-root fixtures verify the SugarCubes public configuration adapter preserves selected paths and refuses corrupt controls; they perform no runtime cache acquisition."
 role = "fixture"
+
+[[script_boundaries]]
+path = "crates/sugarsubstitute-desktop/tests/panel_policy_fixture.mjs"
+owner = "sugarsubstitute-desktop"
+source_sha256 = "sha256:93d943d54f99ae72b4928c4936de9f5d6c1edcac0537a4e4ca4f0b217e11c3b9"
+role = "fixture"
+rationale = "Read the reviewed schema-generated allowlist and production bootstrap expression for isolated bridge qualification."

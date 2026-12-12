@@ -23,6 +23,7 @@
  * read. The host keeps owing a notice until the page says it was shown, so the page answers only
  * after the person could see it.
  */
+import { NativePanelAnnouncements } from '../embedded/NativePanelCapacity.js';
 import { isLinedSessionNoticeHostMessage, isSessionNoticeHostMessage, } from '../embedded/SessionNoticeRuntime.js';
 /** Protocol identifier shared with desktop hosts. */
 export const SESSION_NOTICE_PROTOCOL = 'sugarcubes.session-notice';
@@ -39,6 +40,10 @@ export class HostSessionNoticeLink {
     #shown = new Set();
     #stop = null;
     #disposed = false;
+    #announcements = new NativePanelAnnouncements((message) => this.transport.send(message), (error) => {
+        this.report(error);
+        this.dispose();
+    });
     constructor(transport, present, report, version = 1) {
         this.transport = transport;
         this.present = present;
@@ -54,6 +59,7 @@ export class HostSessionNoticeLink {
     }
     /** Stop listening; a notice not yet shown stays owed by the host. */
     dispose() {
+        this.#announcements.dispose();
         this.#disposed = true;
         this.#stop?.();
         this.#stop = null;
@@ -100,12 +106,6 @@ export class HostSessionNoticeLink {
     #send(message) {
         if (this.#disposed)
             return;
-        try {
-            this.transport.send(message);
-        }
-        catch (error) {
-            this.report(error);
-            this.dispose();
-        }
+        this.#announcements.publish(message.type === 'shown' ? `shown:${message.notice}` : message.type, message);
     }
 }

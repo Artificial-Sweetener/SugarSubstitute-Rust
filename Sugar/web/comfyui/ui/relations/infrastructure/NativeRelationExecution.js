@@ -19,6 +19,7 @@ import { matchesComfyPromptInput } from '../../graph/ComfyInputWidget.js';
 import { optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
+import { linkedFieldMembers } from '../domain/RelationResolver.js';
 import { comfyValueControl } from './ComfyValueControl.js';
 /** Resolve editable facades to exact native prompt fields without enrolling hidden leaves. */
 export class NativeRelationExecution {
@@ -37,10 +38,10 @@ export class NativeRelationExecution {
     }
     /** Advance shared seeds once and rewrite only explicit eligible scalar prompt inputs. */
     prepare(payload) {
-        this.relations.advanceSeeds(this.step);
-        const snapshot = this.relations.reconcile();
         if (!isRecord(payload) || !isRecord(payload.output))
             return payload;
+        this.relations.advanceSeeds(this.step);
+        const snapshot = this.relations.reconcile();
         const output = Object.fromEntries(Object.entries(payload.output).map(([id, node]) => [
             id,
             isRecord(node)
@@ -48,7 +49,11 @@ export class NativeRelationExecution {
                 : node,
         ]));
         for (const item of snapshot.resolved) {
-            if (!item.override && !item.source)
+            if (!item.override &&
+                !item.source &&
+                (item.field.semantic !== 'seed' ||
+                    linkedFieldMembers(item.field.id, snapshot.fields, snapshot.nodes, snapshot.state)
+                        .length < 2))
                 continue;
             this.inventory.prepareField(item.field.id, item.value);
             const owner = this.inventory.owners.get(item.field.id);

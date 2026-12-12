@@ -15,6 +15,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
 import { Script, createContext } from 'node:vm';
+import { policySource } from './panel_policy_fixture.mjs';
 
 const sugar = new URL('../../../../Sugar/integrations/shared/conformance/', import.meta.url);
 const { runHostConformance } = await import(new URL('HostConformance.ts', sugar).href);
@@ -40,7 +41,7 @@ function page(session, post) {
     location: { origin: 'http://127.0.0.1:8188',
       search: `?sc-panel-host=${host}&sc-panel-session=${session}&sc-panel-transport=native` },
     [binding]: post, addEventListener: () => undefined });
-  for (const source of [script('bridge_protocol.js'), bulk, script('bridge.js')]) new Script(source).runInContext(context);
+  for (const source of [policySource, bulk, script('bridge.js')]) new Script(source).runInContext(context);
   return context;
 }
 

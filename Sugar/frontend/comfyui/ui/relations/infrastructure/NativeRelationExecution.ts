@@ -20,6 +20,7 @@ import { optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
 import type { WorkflowRelations } from '../application/WorkflowRelations.js';
+import { linkedFieldMembers } from '../domain/RelationResolver.js';
 import type { SeedStep } from '../domain/SharedSeedAdvancement.js';
 import { comfyValueControl } from './ComfyValueControl.js';
 import type { NativeRelationInventory } from './NativeRelationInventory.js';
@@ -41,9 +42,9 @@ export class NativeRelationExecution {
 
   /** Advance shared seeds once and rewrite only explicit eligible scalar prompt inputs. */
   prepare(payload: unknown): unknown {
+    if (!isRecord(payload) || !isRecord(payload.output)) return payload;
     this.relations.advanceSeeds(this.step);
     const snapshot = this.relations.reconcile();
-    if (!isRecord(payload) || !isRecord(payload.output)) return payload;
     const output = Object.fromEntries(
       Object.entries(payload.output).map(([id, node]) => [
         id,
@@ -53,7 +54,14 @@ export class NativeRelationExecution {
       ]),
     );
     for (const item of snapshot.resolved) {
-      if (!item.override && !item.source) continue;
+      if (
+        !item.override &&
+        !item.source &&
+        (item.field.semantic !== 'seed' ||
+          linkedFieldMembers(item.field.id, snapshot.fields, snapshot.nodes, snapshot.state)
+            .length < 2)
+      )
+        continue;
       this.inventory.prepareField(item.field.id, item.value);
       const owner = this.inventory.owners.get(item.field.id);
       if (!owner) continue;

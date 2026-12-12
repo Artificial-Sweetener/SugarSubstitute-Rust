@@ -1,4 +1,4 @@
-import { canvasMediaImages, canvasMediaItem, canvasMediaFile, } from '../domain/CanvasMedia.js';
+import { canvasMediaImages, canvasMediaItem, canvasMediaAvailable, canvasMediaFile, } from '../domain/CanvasMedia.js';
 /** Keep late media requests from acting on a replacement workflow, item or newer copy intent. */
 export class CanvasMediaActions {
     options;
@@ -159,7 +159,7 @@ export class CanvasMediaActions {
     #actions(item) {
         const profile = this.options.profile?.(item);
         const capability = this.options.capabilities?.(item);
-        const available = !item.unavailable && item.mediaKind !== 'unsupported';
+        const available = canvasMediaAvailable(item);
         return Object.freeze({
             itemId: item.id,
             copy: available &&

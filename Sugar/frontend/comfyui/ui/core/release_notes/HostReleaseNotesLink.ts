@@ -21,6 +21,10 @@
  * what's new when the user asks it to, which listeners of {@link onOpen} receive.
  */
 import {
+  NativePanelAnnouncements,
+  nativePanelCapacityRefused,
+} from '../embedded/NativePanelCapacity.js';
+import {
   isReleaseNotesHostMessage,
   type ReleaseNotesClientMessage,
 } from '../embedded/ReleaseNotesRuntime.js';
@@ -59,6 +63,14 @@ export class HostReleaseNotesLink implements ReleaseNotesSource {
   #requests = 0;
   #stop: (() => void) | null = null;
   #disposed = false;
+
+  readonly #announcements = new NativePanelAnnouncements<ReleaseNotesClientMessage>(
+    (message) => this.transport.send(message),
+    (error) => {
+      this.report(error);
+      this.dispose();
+    },
+  );
 
   constructor(
     private readonly transport: ReleaseNotesLinkTransport,
@@ -99,6 +111,7 @@ export class HostReleaseNotesLink implements ReleaseNotesSource {
 
   /** Stop following the host; reads still waiting for an answer settle as unavailable. */
   dispose(): void {
+    this.#announcements.dispose();
     this.#disposed = true;
     this.#stop?.();
     this.#stop = null;
@@ -152,10 +165,15 @@ export class HostReleaseNotesLink implements ReleaseNotesSource {
   /** Send one message; a transport failure retires the link and is reported once. */
   #send(message: ReleaseNotesClientMessage): boolean {
     if (this.#disposed) return false;
+    if (message.type === 'watch') {
+      this.#announcements.publish('watch', message);
+      return true;
+    }
     try {
       this.transport.send(message);
       return true;
     } catch (error: unknown) {
+      if (nativePanelCapacityRefused(error)) return false;
       this.report(error);
       this.dispose();
       return false;

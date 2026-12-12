@@ -23,6 +23,7 @@
  * admitted through the generated guard before it is read. The host reads and writes nothing;
  * the page reads or writes the chosen file through its own backend.
  */
+import { nativePanelCapacityRefused } from '../embedded/NativePanelCapacity.js';
 import {
   isFileChoiceHostMessage,
   type FileChoiceClientMessage,
@@ -161,6 +162,11 @@ export class HostFileChoiceLink implements FileChoiceAsker {
             : { ...envelope, type: 'save', name: question.name },
         );
       } catch (error: unknown) {
+        if (nativePanelCapacityRefused(error)) {
+          this.#waiting.delete(request);
+          reject(new Error('The file dialog is busy.'));
+          return;
+        }
         this.report(error);
         this.dispose();
       }

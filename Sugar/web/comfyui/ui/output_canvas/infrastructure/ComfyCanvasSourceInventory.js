@@ -27,6 +27,7 @@ import { cubeOutputCaption, presentCanvasSources } from '../application/CanvasSo
 import { NativeSubgraphChangeObserver, } from '../../surface/NativeSubgraphChangeObserver.js';
 import { CanvasGraphSourceTopology } from './CanvasGraphSourceTopology.js';
 import { readWorkflowSourceSavingPreferences } from '../../output_saving/ComfyWorkflowSavingPreferences.js';
+import { outputPortLabel, resolveSourceSavingPreference, workflowSourceLabel, } from '../../output_saving/domain/SourceSavingPreferences.js';
 /** Keep native node handles inside the adapter, never in catalog or application state. */
 export class ComfyCanvasSourceInventory {
     sessions;
@@ -155,7 +156,7 @@ export class ComfyCanvasSourceInventory {
                             this.#authored.set(marker, {
                                 source,
                                 nodes,
-                                output: isRecord(output) ? output : null,
+                                output: { port: isRecord(output) ? output : null, slot },
                             });
                     });
                     visit(nativeNodeSubgraph(node), segments, new Set([...ancestors, graph]), nodes);
@@ -168,7 +169,7 @@ export class ComfyCanvasSourceInventory {
                 const authored = this.#authored.get(source.executionPath);
                 if (!authored)
                     return source;
-                const next = sourceCaption(authored, preferences.get(source.executionPath)?.label);
+                const next = sourceCaption(authored, preferences);
                 this.#authored.set(source.executionPath, { ...authored, source: next });
                 return next;
             });
@@ -209,7 +210,7 @@ export class ComfyCanvasSourceInventory {
                 !targets.has(null) &&
                 !authored.nodes.some((node) => targets.has(node)))
                 continue;
-            const next = sourceCaption(authored, preferences.get(authored.source.executionPath)?.label);
+            const next = sourceCaption(authored, preferences);
             if (next.label !== authored.source.label ||
                 next.breadcrumb.join('\0') !== authored.source.breadcrumb.join('\0')) {
                 changed.push(next);
@@ -236,40 +237,32 @@ export class ComfyCanvasSourceInventory {
     }
 }
 /** Name Cube outputs after their source, retaining exact output names in multi-output captions and provenance. */
-function sourceCaption(authored, override) {
-    const captions = authored.nodes.map((node, index) => label(node.title) ||
-        (hasNativeNodeSubgraph(node) ? label(nativeNodeSubgraph(node).name) : '') ||
-        label(node.type) ||
-        authored.source.breadcrumb[index] ||
-        authored.source.label);
+function sourceCaption(authored, preferences) {
+    const path = [];
+    const captions = authored.nodes.map((node) => {
+        path.push(String(comfyNodeId(node)));
+        const properties = isRecord(node.properties) ? node.properties : null;
+        const preference = properties?.sugarcubes_kind === 'cube'
+            ? undefined
+            : resolveSourceSavingPreference(preferences.get(path.join(':')), properties?.sugarcubes_save_outputs, properties?.sugarcubes_output_label);
+        return workflowSourceLabel(preference, node.title, hasNativeNodeSubgraph(node) ? nativeNodeSubgraph(node).name : null, node.type);
+    });
     const node = authored.nodes.at(-1);
+    const title = captions.at(-1) ?? authored.source.label;
+    const breadcrumb = captions.slice(0, -1);
     if (!authored.output || !node)
-        return {
-            ...authored.source,
-            label: (isRecord(node?.properties) && node.properties.sugarcubes_kind === 'cube'
-                ? null
-                : override === undefined && isRecord(node?.properties)
-                    ? label(node.properties.sugarcubes_output_label)
-                    : override) ||
-                captions.at(-1) ||
-                authored.source.label,
-            breadcrumb: captions.slice(0, -1),
-        };
+        return { ...authored.source, label: title, breadcrumb };
     const properties = isRecord(node.properties) ? node.properties : null;
     const metadata = isRecord(properties?.sugarcubes_cube) ? properties.sugarcubes_cube : null;
     const outputs = hasNativeNodeSubgraph(node)
         ? comfySubgraphOutputs(nativeNodeSubgraph(node))
         : null;
-    const title = captions.at(-1) ?? '';
+    const { port, slot } = authored.output;
     const cube = {
         title,
         name: resolveCubeModelTitle({ targetModel: metadata?.target_model, title }).nameText,
-        outputName: label(comfySubgraphPortName(authored.output)) || 'Output',
+        outputName: outputPortLabel(port ? comfySubgraphPortName(port) : null, slot),
         outputCount: Array.isArray(outputs) ? outputs.length : 1,
     };
-    return { ...authored.source, cube, ...cubeOutputCaption(cube, captions.slice(0, -1)) };
-}
-/** Bound literal host titles at the adapter boundary. */
-function label(value) {
-    return typeof value === 'string' ? value.trim().slice(0, 4096) : '';
+    return { ...authored.source, cube, ...cubeOutputCaption(cube, breadcrumb) };
 }

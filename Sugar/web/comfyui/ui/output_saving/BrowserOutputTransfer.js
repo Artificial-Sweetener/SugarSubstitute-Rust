@@ -31,6 +31,19 @@ export class BrowserOutputTransfer {
         const profile = this.#profile.read();
         return retained ? { ...profile, fileAction: 'download', photoshop: false } : profile;
     }
+    /** Project available actions through the same policy used to dispatch retained transfers. */
+    capabilities(content, backing) {
+        const still = content === 'image';
+        if (!backing)
+            return { copy: still, file: true, drag: still, photoshop: still && this.profile().photoshop };
+        const retained = retainedOutputCapabilities(backing);
+        return {
+            copy: still && retained.copy,
+            file: retained.download,
+            drag: still && retained.drag,
+            photoshop: retained.photoshop,
+        };
+    }
     /** Observe accepted profile changes independently of canvas or image resource identity. */
     subscribe(listener) {
         return this.#profile.subscribe(listener);
@@ -60,7 +73,7 @@ export class BrowserOutputTransfer {
         if (this.#disposed || signal?.aborted || !accepts())
             return false;
         if (retained) {
-            if (!retainedOutputCapabilities(retained).download)
+            if (!this.capabilities(content, retained).file)
                 return false;
             const url = await this.#retained.download(file, retained, signal);
             if (this.#disposed || signal?.aborted || !accepts())
@@ -76,9 +89,9 @@ export class BrowserOutputTransfer {
     }
     /** Open still images in Photoshop through the local backend while their outputs stay current. */
     async photoshop(document, layers, accepts, signal) {
-        if (this.#disposed || signal?.aborted || !accepts() || !this.#profile.read().photoshop)
+        if (this.#disposed || signal?.aborted || !accepts() || !this.capabilities('image').photoshop)
             return false;
-        if (layers.some((layer) => layer.retained))
+        if (layers.some((layer) => !this.capabilities('image', layer.retained).photoshop))
             return false;
         await this.#media.photoshop(document, layers, signal);
         return true;
@@ -92,7 +105,7 @@ export class BrowserOutputTransfer {
     /** Prepare exact preferred file bytes for a synchronous browser drag without retaining them here. */
     async drag(file, signal, retained) {
         if (retained) {
-            if (this.#disposed || signal.aborted || !retainedOutputCapabilities(retained).drag)
+            if (this.#disposed || signal.aborted || !this.capabilities('image', retained).drag)
                 return null;
             const image = await this.#retained.image(file, retained, signal);
             if (this.#disposed || signal.aborted)
@@ -114,7 +127,7 @@ export class BrowserOutputTransfer {
     }
     /** Preserve current copy policy while acquiring original pixels from their native retained owner. */
     async #copyRetained(file, retained, accepts, format, signal) {
-        if (!retainedOutputCapabilities(retained).copy)
+        if (!this.capabilities('image', retained).copy)
             return false;
         const image = await this.#retained.image(file, retained, signal);
         if (this.#disposed || signal?.aborted || !accepts())

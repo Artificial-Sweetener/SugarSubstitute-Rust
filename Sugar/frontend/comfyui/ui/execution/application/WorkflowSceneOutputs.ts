@@ -16,7 +16,7 @@
 /** Own the current scene run and its latest output per source independently of live job routing. */
 import type { OutputSourceId } from '../domain/ExecutionIdentity.js';
 import type { WorkflowRun } from '../domain/WorkflowRun.js';
-import type { WorkflowOutputSet } from '../domain/WorkflowOutput.js';
+import { admitsWorkflowSourceFinal, type WorkflowOutputSet } from '../domain/WorkflowOutput.js';
 import type { WorkflowSceneRun } from '../domain/WorkflowScene.js';
 import type { WorkflowSceneResults } from '../domain/WorkflowResultSession.js';
 import type { WorkflowRunTimeline } from './WorkflowRunTimeline.js';
@@ -50,10 +50,13 @@ export class WorkflowSceneOutputs {
       this.follow(run, frontier);
       if (this.#scenes?.run.id === run.scene.run.id) {
         const outputs = this.#scenes.outputs.get(run.scene.key) ?? new Map();
-        outputs.set(output.source.id, output);
+        const previous = outputs.get(output.source.id);
+        if (admitsWorkflowSourceFinal(previous?.provenance.runOrder, output.provenance.runOrder))
+          outputs.set(output.source.id, output);
         this.#scenes.outputs.set(run.scene.key, outputs);
       }
-    } else if (run && this.#scenes && run.order > this.#scenes.order) this.#scenes = null;
+    } else if (run && this.#scenes && ordinaryFinalRetiresScenes(this.#scenes.order, run.order))
+      this.#scenes = null;
   }
 
   /** Import already validated scene membership without marking any scene as executing or replaying a job. */
@@ -119,4 +122,12 @@ export class WorkflowSceneOutputs {
       scenes: Object.freeze(next),
     });
   }
+}
+
+/** A newer ordinary final hands over the display; an accepted ordinary job keeps the scene group. */
+export function ordinaryFinalRetiresScenes(
+  sceneOrder: number,
+  ordinaryFinalOrder: number,
+): boolean {
+  return sceneOrder < ordinaryFinalOrder;
 }

@@ -14,9 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Hold canvas requests the native bridge cannot yet queue, delivering them in order as it frees capacity. */
-import { isRecord } from '../../types/common.js';
-/** The bridge's refusal code when its bounded queue of waiting canvas requests is full. */
-const CAPACITY_REFUSAL = 'panel.transport.capacity';
+import { nativePanelCapacityRefused } from './NativePanelCapacity.js';
 /** Poll cadence while the bridge reports no capacity and no host message has arrived to wake the queue. */
 const RETRY_MILLISECONDS = 25;
 /** Bound page-side waiting work so a stalled host fails loudly instead of growing memory. */
@@ -55,7 +53,7 @@ export class NativePanelSendQueue {
                 return;
             }
             catch (error) {
-                if (!capacityRefused(error))
+                if (!nativePanelCapacityRefused(error))
                     throw error;
             }
         }
@@ -80,7 +78,7 @@ export class NativePanelSendQueue {
                 this.options.send(next);
             }
             catch (error) {
-                if (capacityRefused(error)) {
+                if (nativePanelCapacityRefused(error)) {
                     this.#schedule();
                     return;
                 }
@@ -96,9 +94,4 @@ export class NativePanelSendQueue {
     #schedule() {
         this.#stopRetry ??= this.options.later(() => this.#deliver(), RETRY_MILLISECONDS);
     }
-}
-/** Recognize the bridge's typed capacity refusal without trusting its message text. */
-function capacityRefused(error) {
-    const cause = isRecord(error) ? error.cause : null;
-    return isRecord(cause) && cause.code === CAPACITY_REFUSAL;
 }

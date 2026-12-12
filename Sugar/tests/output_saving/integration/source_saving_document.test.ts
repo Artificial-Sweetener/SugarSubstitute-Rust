@@ -14,9 +14,16 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove per-source editing is fenced, undoable and independent from node layout and widget values. */
+import { readFileSync } from 'node:fs';
 import { jest } from '@jest/globals';
 import { ComfySourceSavingDocument } from '../../../frontend/comfyui/ui/output_saving/ComfySourceSavingDocument.js';
 import { readWorkflowSourceSavingPreferences } from '../../../frontend/comfyui/ui/output_saving/ComfyWorkflowSavingPreferences.js';
+import { WorkflowSessionStore } from '../../../frontend/comfyui/ui/execution/application/WorkflowSessionStore.js';
+import { workflowSessionId } from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
+import { decodeComfyWorkflowSources } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.js';
+import { CanvasSourceInventory } from '../../../frontend/comfyui/ui/output_canvas/application/CanvasSourceInventory.js';
+import { presentCanvasSources } from '../../../frontend/comfyui/ui/output_canvas/application/CanvasSourceCaption.js';
+import { ComfyCanvasSourceInventory } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasSourceInventory.js';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
 test('changes independent nested instances in one native history transaction without modifying their shared node', () => {
@@ -111,4 +118,63 @@ test('keeps unsupported native saving authoritative and does not record unchange
     'native saving',
   );
   expect(root.extra).toEqual({});
+});
+
+test('live sources, reopened labels and the saving dialog agree on the shared filename vectors', () => {
+  const vectors = JSON.parse(
+    readFileSync(new URL('../support/source_projection_vectors.json', import.meta.url), 'utf8'),
+  ) as {
+    workflow: {
+      nodes: (UnknownRecord & { type: string })[];
+      definitions: { subgraphs: (UnknownRecord & { id: string; nodes: UnknownRecord[] })[] };
+      extra: unknown;
+    };
+    ordinary: { path: string; enabled: boolean; label: string }[];
+    cube: { path: string; label: string }[];
+  };
+  const workflow = vectors.workflow;
+  const nodes = workflow.nodes.map((node) => {
+    const definition = workflow.definitions.subgraphs.find(
+      (candidate) => candidate.id === node.type,
+    );
+    return definition
+      ? {
+          ...node,
+          isSubgraphNode: () => true,
+          subgraph: { ...definition, _nodes: definition.nodes },
+        }
+      : node;
+  });
+  const root = { _nodes: nodes, extra: workflow.extra, serialize: () => workflow };
+  const sessions = new WorkflowSessionStore();
+  const workflowId = workflowSessionId('source-labels');
+  sessions.synchronize([{ sessionId: workflowId, title: 'Sources', path: '' }], workflowId);
+  const inventory = new CanvasSourceInventory();
+  const adapter = new ComfyCanvasSourceInventory(sessions, inventory, () => root, console);
+  adapter.install();
+  try {
+    const editor = new ComfySourceSavingDocument({
+      root: () => root,
+      canvas: () => ({}),
+      scope: () => workflowId,
+      sources: () => adapter.savingSources(),
+      capabilities: () =>
+        new Map([['SaveImage', { classType: 'SaveImage', managed: true, kind: 'save' }]]),
+    });
+    const readLabels = (sources: ReturnType<typeof decodeComfyWorkflowSources>) =>
+      new Map(sources.map((source) => [source.executionPath, source.label]));
+    const active = sessions.read().active!;
+    const live = readLabels(inventory.read(active));
+    const restored = readLabels(presentCanvasSources(decodeComfyWorkflowSources(workflow)));
+    for (const { path, label } of [...vectors.ordinary, ...vectors.cube]) {
+      expect(live.get(path)).toBe(label);
+      expect(restored.get(path)).toBe(label);
+    }
+    for (const { path, label, enabled } of vectors.ordinary) {
+      const target = editor.begin().targets.find((entry) => entry.path === path);
+      expect(target).toMatchObject({ title: label, preference: { enabled } });
+    }
+  } finally {
+    adapter.dispose();
+  }
 });

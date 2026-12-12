@@ -1,6 +1,6 @@
 import {
   canvasContextActions
-} from "../../../chunk-C6HYIV4C.js";
+} from "../../../chunk-2FUBNG4V.js";
 export {
   canvasContextActions
 };

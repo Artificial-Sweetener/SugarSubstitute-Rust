@@ -43,7 +43,7 @@
     "photoshop:build": "tsx scripts/photoshop/build.ts",
     "photoshop:watch": "tsx scripts/photoshop/watch.ts",
     "photoshop:doctor": "tsx scripts/photoshop/doctor.ts",
-    "check:integrations": "tsx scripts/standards-audit.ts --integrations && npm run typecheck:integrations && eslint \"integrations/**/*.{ts,tsx}\" \"scripts/integrations/**/*.{ts,tsx}\" \"scripts/photoshop/**/*.{ts,tsx}\" \"tests/editor_integrations/**/*.{ts,tsx}\" \"tests/photoshop/**/*.{ts,tsx}\" --no-error-on-unmatched-pattern && prettier --check \"integrations/**/*.{ts,tsx,html,css,json}\" \"scripts/integrations/**/*.{ts,tsx}\" \"scripts/photoshop/**/*.{ts,tsx}\" \"tests/editor_integrations/**/*.{ts,tsx}\" \"tests/photoshop/**/*.{ts,tsx}\" --no-error-on-unmatched-pattern",
+    "check:integrations": "tsx scripts/integrations/generate-panel-bridge.ts --check && tsx scripts/standards-audit.ts --integrations && npm run typecheck:integrations && eslint \"integrations/**/*.{ts,tsx}\" \"scripts/integrations/**/*.{ts,tsx}\" \"scripts/photoshop/**/*.{ts,tsx}\" \"tests/editor_integrations/**/*.{ts,tsx}\" \"tests/photoshop/**/*.{ts,tsx}\" --no-error-on-unmatched-pattern && prettier --check \"integrations/**/*.{ts,tsx,html,css,json}\" \"scripts/integrations/**/*.{ts,tsx}\" \"scripts/photoshop/**/*.{ts,tsx}\" \"tests/editor_integrations/**/*.{ts,tsx}\" \"tests/photoshop/**/*.{ts,tsx}\" --no-error-on-unmatched-pattern",
     "check:photoshop": "npm run typecheck:photoshop && tsx scripts/photoshop/build.ts --check",
     "gimp:build": "tsx scripts/gimp/build.ts",
     "gimp:native": "tsx scripts/gimp/native.ts build",
