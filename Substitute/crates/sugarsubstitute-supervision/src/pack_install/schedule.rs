@@ -279,7 +279,10 @@ impl<K: Copy + Eq> PackSchedule<K> {
                 let outcome = if stopped {
                     StartupOutcome::Stopped
                 } else {
-                    StartupOutcome::Failed { step: super::StartupStep::Checking, code: "job" }
+                    StartupOutcome::Failed {
+                        step: super::StartupStep::Checking,
+                        code: sugarsubstitute_contracts::update::pack::PackCode::Job,
+                    }
                 };
                 let status = PackUpdateStatus::Finished(outcome.report());
                 if restore {

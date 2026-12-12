@@ -123,3 +123,23 @@ fn results_are_bounded_at_a_character_boundary() {
     assert!(text.len() <= super::super::MAX_CAUSE_BYTES);
     assert!(text.chars().all(|c| c == 'é'));
 }
+
+#[test]
+fn both_privacy_audiences_keep_the_cause_and_remove_every_credential_value() {
+    use crate::diagnostics::{DIAGNOSTIC_CREDENTIAL_WORDS, Scrubber};
+    for word in DIAGNOSTIC_CREDENTIAL_WORDS {
+        for pair in [
+            r#"\": \"private value\""#,
+            "='private value'",
+            " : \"private value\"",
+            ":\tBearer private",
+            "=private",
+        ] {
+            let message = format!("HostBuffer.truncate failed {word}{pair} IndexError");
+            for result in [redacted(&message), Scrubber::default().scrub(&message)] {
+                assert!(!result.contains("private") && !result.contains("value"), "{result}");
+                assert!(result.contains("IndexError") && result.contains("failed"), "{result}");
+            }
+        }
+    }
+}

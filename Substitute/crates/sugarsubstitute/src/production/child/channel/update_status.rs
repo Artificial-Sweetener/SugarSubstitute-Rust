@@ -144,7 +144,9 @@ mod tests {
         let restored = PackUpdateReport {
             from: Some("0.15.6".into()),
             to: Some("0.15.3".into()),
-            reason: Some("did-not-start".into()),
+            reason: Some(sugarsubstitute_contracts::update::pack::PackReason::Restore(
+                sugarsubstitute_contracts::update::pack::RestoreReason::DidNotStart,
+            )),
             ..PackUpdateReport::new(PackOutcome::Restored)
         };
         let mut updates = CoordinatorUpdates::default();

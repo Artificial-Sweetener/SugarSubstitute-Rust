@@ -23,7 +23,10 @@ fn a_witnessed_panic_leaves_its_report_for_the_witness_and_exits_as_a_panic() ->
         witness: Some((installation.path().to_path_buf(), owner)),
     };
     let failure: Box<dyn Error> = Box::new(panic);
-    assert_eq!(crate::production::failure_exit_status(failure.as_ref()), Some(PANIC_EXIT_STATUS));
+    assert_eq!(
+        crate::production::failure_exit_status(failure.as_ref()),
+        Some(sugarsubstitute_contracts::installation::PANIC_EXIT_CODE)
+    );
     let mut shown = false;
     let returned = crate::production::entry_failure::report_failure::<
         super::super::tests::NoChild,

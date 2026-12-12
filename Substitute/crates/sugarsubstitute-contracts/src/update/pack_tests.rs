@@ -49,7 +49,9 @@ fn each_outcome_shows_at_most_one_plain_line_and_its_report_lines() {
     let restored = PackUpdateReport {
         from: Some("1.1.0".into()),
         to: Some("1.0.0".into()),
-        reason: Some("did-not-start".into()),
+        reason: Some(crate::update::pack::PackReason::Restore(
+            crate::update::pack::RestoreReason::DidNotStart,
+        )),
         ..PackUpdateReport::new(PackOutcome::Restored)
     };
     assert_eq!(
@@ -60,14 +62,16 @@ fn each_outcome_shows_at_most_one_plain_line_and_its_report_lines() {
         assert_eq!(with(quiet, None).notice(&EN), None);
     }
     let failed = PackUpdateReport {
-        step: Some("downloading".into()),
+        step: Some(crate::update::pack::StartupStep::Downloading),
         unchecked: vec!["github-release".into()],
         ..PackUpdateReport::new(PackOutcome::Failed)
     };
     assert_eq!(failed.notice(&EN).as_deref(), Some(EN.could_not_update));
     assert_eq!(failed.lines(&EN), [EN.could_not_update, EN.steps[1], EN.github_unchecked]);
     let kept = PackUpdateReport {
-        reason: Some("changed-files".into()),
+        reason: Some(crate::update::pack::PackReason::Ownership(
+            crate::update::pack::NotOwnedReason::ChangedFiles,
+        )),
         ..PackUpdateReport::new(PackOutcome::NotManaged)
     };
     assert_eq!(kept.lines(&EN), [EN.kept_edited]);
@@ -100,7 +104,10 @@ fn a_report_from_another_process_is_read_only_within_its_bounds() -> Result<(), 
     assert_eq!(PackUpdateReport::parse(&long.render()?), Err(PackReportError));
     let many = PackUpdateReport { unchecked: vec!["registry".into(); 3], ..report.clone() };
     assert!(!many.valid());
-    let empty = PackUpdateReport { code: Some(String::new()), ..report };
+    let empty = PackUpdateReport {
+        code: Some(crate::update::pack::PackCode::Unknown(String::new())),
+        ..report
+    };
     assert!(!empty.valid());
     Ok(())
 }
@@ -125,4 +132,34 @@ fn the_window_names_the_one_line_by_its_words_and_offers_a_report_only_for_probl
     for outcome in [PackOutcome::UpToDate, PackOutcome::Judging, PackOutcome::NotManaged] {
         assert!(!PackUpdateReport::new(outcome).needs_attention(), "{outcome:?}");
     }
+}
+
+/// Failure reports, live startup notices and the About dialog keep the same semantics.
+#[test]
+fn source_setup_does_not_infer_pack_age() -> TestResult {
+    use crate::update::pack_failure::PackUpdateFailure;
+    for (wire, code) in [
+        ("release-source-setup", PackCode::ReleaseSourceSetup),
+        ("release-source", PackCode::ReleaseSource),
+        ("outdated-pack", PackCode::OutdatedPack),
+        ("future", PackCode::Unknown("future".into())),
+    ] {
+        let record =
+            serde_json::json!({"schema":1,"outcome":"failed","step":"checking","code":wire});
+        let report = PackUpdateReport::parse(&serde_json::to_vec(&record)?)?;
+        assert_eq!(report.code, Some(code.clone()));
+        assert_eq!(PackUpdateReport::parse(&report.render()?)?, report);
+        let line = if matches!(code, PackCode::Unknown(_)) {
+            EN.could_not_update
+        } else {
+            EN.could_not_check
+        };
+        assert_eq!(report.notice(&EN).as_deref(), Some(line));
+        assert!(report.announced_at_start());
+        assert_eq!(report.lines(&EN), [line, EN.steps[0]]);
+        let failure = PackUpdateFailure::from_report(&report, &EN).ok_or("missing About report")?;
+        assert_eq!(failure.causes(), [wire]);
+        assert_eq!(failure.step(), Some(EN.steps[0]));
+    }
+    Ok(())
 }

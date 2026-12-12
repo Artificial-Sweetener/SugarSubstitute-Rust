@@ -12,14 +12,12 @@ use super::{
 use crate::incident::HostFailureCategory;
 use sugarsubstitute_contracts::{
     incident::*,
-    installation::{UNRESPONSIVE_EXIT_STATUS, is_fault_status},
+    installation::is_fault_status,
     lifecycle::DesktopExitKind,
     localization::incident::{ReportMessages, occurred_phrase},
     startup::StartupFailureCode,
 };
 
-/// Exit status of a Rust process that panicked.
-const PANIC_STATUS: u32 = 101;
 /// Most lines the cause section shows.
 const CAUSE_LINES: usize = 40;
 
@@ -97,12 +95,8 @@ pub(super) fn plain(summary: &IncidentSummary, evidence: ReportEvidence<'_>) -> 
         FailureEvidence::RustPanic => FailureCause::InternalError,
         FailureEvidence::Abort => FailureCause::FailFast,
         FailureEvidence::Startup(_) => FailureCause::FailedStart,
-        FailureEvidence::Unexplained => match status {
-            Some(UNRESPONSIVE_EXIT_STATUS) => FailureCause::StoppedResponding,
-            Some(code) if is_fault_status(code) => {
-                FailureCause::from_exception(code).unwrap_or(FailureCause::UnhandledException)
-            }
-            Some(PANIC_STATUS) => FailureCause::InternalError,
+        FailureEvidence::Unexplained => match status.and_then(FailureCause::from_host_status) {
+            Some(cause) => cause,
             _ if panicked => FailureCause::InternalError,
             _ if failed_start => FailureCause::FailedStart,
             _ if evidence.host_failure.is_some() => FailureCause::ReportedError,

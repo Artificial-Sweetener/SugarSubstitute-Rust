@@ -328,8 +328,8 @@ fn the_update_report_carries_the_sugarcubes_report() {
     )));
     assert!(ReportPresentation::updates(en, "SugarSubstitute", &status).is_none());
     status.observe_sugarcubes(PackUpdateStatus::Finished(PackUpdateReport {
-        step: Some("downloading".into()),
-        code: Some("source".into()),
+        step: Some(sugarsubstitute_contracts::update::pack::StartupStep::Downloading),
+        code: Some(sugarsubstitute_contracts::update::pack::PackCode::Source),
         unchecked: vec!["registry".into()],
         ..PackUpdateReport::new(PackOutcome::Failed)
     }));

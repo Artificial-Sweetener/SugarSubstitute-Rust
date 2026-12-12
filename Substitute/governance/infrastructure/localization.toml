@@ -60,7 +60,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute/src/production/entry_runner.rs"
-source_sha256 = "sha256:6c29dd5f1038b344f6312d71f4443df78bcab287bc0cd7c81ef333bd76d509f3"
+source_sha256 = "sha256:f16bf3f69a1933f8c96619add258760dc0866835ee3839d2a0221da1e6a4a12b"
 kind = "presentation"
 rationale = "Host composition of localized native startup/profile-conflict feedback. Authenticated configuration/selected installer language is retained when available; failures before configuration use canonical English. Original causes remain diagnostic details. Retain real entry, authority, child and execution lifetimes through native pumping."
 

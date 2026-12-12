@@ -119,7 +119,9 @@ impl TrialFacts {
 /// Exit status the custody watchdog gives a coordinator it ends for not responding ("SSWD").
 pub const UNRESPONSIVE_EXIT_STATUS: u32 = 0x5353_5744;
 /// Exit status of a Rust process whose main thread panicked.
-const PANIC_EXIT_STATUS: u32 = 101;
+pub const PANIC_EXIT_CODE: u8 = 101;
+/// The same Rust panic as reported by native process observation.
+pub const PANIC_EXIT_STATUS: u32 = PANIC_EXIT_CODE as u32;
 /// Exit status of a process ended from outside by `TerminateProcess(-1)`, as .NET's
 /// `Process.Kill` and PowerShell's `Stop-Process` do. It carries error severity, but no
 /// exception has that status.

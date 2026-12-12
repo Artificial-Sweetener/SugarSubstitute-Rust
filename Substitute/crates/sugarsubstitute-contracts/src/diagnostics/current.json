@@ -10,8 +10,9 @@
   "worker_lines": 8,
   "identity_bytes": 80,
   "operation_bytes": 128,
-  "sensitive_field_patterns": ["token", "password", "secret", "credential", "authorization", "cookie", "key", "headers", "environment", "arguments", "argv", "input", "payload", "body", "path", "directory"],
+  "sensitive_field_patterns": ["headers", "environment", "arguments", "argv", "input", "payload", "body", "path", "directory"],
   "sensitive_field_names": ["cause", "error", "details", "secondary", "primary", "failure", "stderr", "stdout", "url"],
-  "sensitive_text": ["bearer ", "password", "token", "secret", "credential", "api_key", "authorization", "cookie", ":\\", ":/", "http://", "https://", "file://", "\\\\", "/home/", "/users/", "/tmp/"],
+  "credential_words": ["access_token", "api_key", "api-key", "apikey", "authorization", "credentials", "credential", "password", "passwd", "pwd", "secret", "cookie", "set-cookie", "token", "key", "ticket", "signature", "sig", "auth", "session", "sessionid"],
+  "sensitive_text": ["bearer ", ":\\", ":/", "http://", "https://", "file://", "\\\\", "/home/", "/users/", "/tmp/"],
   "closed_code_fields": ["operation", "native_stage"]
 }

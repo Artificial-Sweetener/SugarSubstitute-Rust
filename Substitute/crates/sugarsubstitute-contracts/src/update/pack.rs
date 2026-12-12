@@ -8,8 +8,10 @@
 //! every reader (the window's update report) agree. [`PackUpdateStatus`] is the live state a
 //! coordinator publishes to its window while the update runs, carried inside the host's update
 //! status; it holds the same report the coordinator recorded.
+mod vocabulary;
 use crate::localization::{pack_updates::PackUpdateMessages, updates::UpdateMessages};
 use serde::{Deserialize, Serialize};
+pub use vocabulary::{ErrorCode, NotOwnedReason, PackCode, PackReason, RestoreReason, StartupStep};
 
 /// The only supported report schema.
 pub const PACK_REPORT_SCHEMA: u32 = 1;
@@ -68,13 +70,13 @@ pub struct PackUpdateReport {
     pub unchecked: Vec<String>,
     /// Why the folder is left alone, or why a version was restored; shared spellings.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reason: Option<String>,
+    pub reason: Option<PackReason>,
     /// The step that failed: `checking`, `downloading` or `installing`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub step: Option<String>,
+    pub step: Option<StartupStep>,
     /// The failure's shared refusal code.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub code: Option<String>,
+    pub code: Option<PackCode>,
 }
 
 /// A report that cannot be read; a reader treats it as no report.
@@ -123,7 +125,14 @@ impl PackUpdateReport {
         let field =
             |value: &String| !value.is_empty() && value.len() <= MAX_PACK_REPORT_FIELD_BYTES;
         self.schema == PACK_REPORT_SCHEMA
-            && [&self.from, &self.to, &self.source, &self.reason, &self.step, &self.code]
+            && [
+                self.reason.as_ref().map(PackReason::as_str),
+                self.code.as_ref().map(PackCode::as_str),
+            ]
+            .into_iter()
+            .flatten()
+            .all(|text| !text.is_empty() && text.len() <= MAX_PACK_REPORT_FIELD_BYTES)
+            && [&self.from, &self.to, &self.source]
                 .into_iter()
                 .all(|value| value.as_ref().is_none_or(field))
             && self.unchecked.len() <= MAX_PACK_REPORT_UNCHECKED
@@ -176,14 +185,16 @@ impl PackUpdateReport {
         match self.outcome {
             PackOutcome::Updated if self.to.is_some() => Some(words.updated),
             PackOutcome::Available if self.to.is_some() => Some(words.available),
-            PackOutcome::Restored => Some(match self.reason.as_deref() {
-                Some("did-not-start") => words.restored_did_not_start,
-                Some("page-did-not-load") => words.restored_page,
-                Some("interrupted") => words.restored_interrupted,
+            PackOutcome::Restored => Some(match &self.reason {
+                Some(PackReason::Restore(RestoreReason::DidNotStart)) => {
+                    words.restored_did_not_start
+                }
+                Some(PackReason::Restore(RestoreReason::PageDidNotLoad)) => words.restored_page,
+                Some(PackReason::Restore(RestoreReason::Interrupted)) => words.restored_interrupted,
                 _ => words.previous_running,
             }),
             PackOutcome::CouldNotCheck => Some(words.could_not_check),
-            PackOutcome::Failed => Some(words.could_not_update),
+            PackOutcome::Failed => Some(self.failure_line(words)),
             PackOutcome::Updated
             | PackOutcome::Available
             | PackOutcome::UpToDate
@@ -191,6 +202,15 @@ impl PackUpdateReport {
             | PackOutcome::NotManaged
             | PackOutcome::Busy
             | PackOutcome::Stopped => None,
+        }
+    }
+
+    fn failure_line(&self, words: &PackUpdateMessages) -> &'static str {
+        match self.code {
+            Some(
+                PackCode::ReleaseSourceSetup | PackCode::ReleaseSource | PackCode::OutdatedPack,
+            ) => words.could_not_check,
+            _ => words.could_not_update,
         }
     }
 
@@ -203,9 +223,9 @@ impl PackUpdateReport {
             }
             PackOutcome::UpToDate | PackOutcome::Judging => Some(words.up_to_date.to_owned()),
             PackOutcome::NotManaged => Some(
-                match self.reason.as_deref() {
-                    Some("git-checkout") => words.kept_git,
-                    Some("changed-files") => words.kept_edited,
+                match &self.reason {
+                    Some(PackReason::Ownership(NotOwnedReason::GitCheckout)) => words.kept_git,
+                    Some(PackReason::Ownership(NotOwnedReason::ChangedFiles)) => words.kept_edited,
                     _ => words.kept_unregistered,
                 }
                 .to_owned(),
@@ -214,16 +234,13 @@ impl PackUpdateReport {
                 Some(words.could_not_check.to_owned())
             }
             PackOutcome::Busy => Some(words.busy.to_owned()),
-            PackOutcome::Failed => Some(words.could_not_update.to_owned()),
+            PackOutcome::Failed => Some(self.failure_line(words).to_owned()),
         };
         lines.extend(first);
-        if self.outcome == PackOutcome::Failed {
-            let step = match self.step.as_deref() {
-                Some("downloading") => 1,
-                Some("installing") => 2,
-                _ => 0,
-            };
-            lines.push(words.steps[step].to_owned());
+        if self.outcome == PackOutcome::Failed
+            && let Some(step) = self.step
+        {
+            lines.push(step.label(words).to_owned());
         }
         for source in &self.unchecked {
             lines.push(

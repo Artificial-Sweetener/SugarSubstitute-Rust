@@ -113,8 +113,8 @@ fn a_failed_sugarcubes_update_alone_exports_the_report_the_window_shows() -> Tes
     let mut status = UpdateStatus::default();
     status.observe_sugarcubes(PackUpdateStatus::Finished(PackUpdateReport {
         to: Some("0.16.0".into()),
-        step: Some("installing".into()),
-        code: Some("digest-mismatch".into()),
+        step: Some(sugarsubstitute_contracts::update::pack::StartupStep::Installing),
+        code: Some(sugarsubstitute_contracts::update::pack::PackCode::DigestMismatch),
         ..PackUpdateReport::new(PackOutcome::Failed)
     }));
     host.child.update_status = Some(status);

@@ -9,7 +9,7 @@
 //! window never shows or exports a path, an address or a credential.
 use super::{
     attempt::{MAX_CAUSES, MAX_VERSION_BYTES, sanitize},
-    pack::{PackOutcome, PackUpdateReport},
+    pack::{PackCode, PackOutcome, PackReason, PackUpdateReport, RestoreReason},
 };
 use crate::localization::pack_updates::PackUpdateMessages;
 
@@ -56,19 +56,21 @@ impl PackUpdateFailure {
     pub fn from_report(report: &PackUpdateReport, words: &PackUpdateMessages) -> Option<Self> {
         let (version, step, causes) = match report.outcome {
             PackOutcome::Failed => {
-                let step = match report.step.as_deref() {
-                    Some("downloading") => 1,
-                    Some("installing") => 2,
-                    _ => 0,
-                };
-                (report.to.as_deref(), Some(words.steps[step]), vec![&report.code, &report.reason])
+                let step = report.step.map(|step| step.label(words));
+                let causes = vec![
+                    report.code.as_ref().map(PackCode::as_str),
+                    report.reason.as_ref().map(PackReason::as_str),
+                ];
+                (report.to.as_deref(), step, causes)
             }
             // The report's first line says in plain words why the previous version is back, so the
             // reason's code adds nothing for the reader.
             PackOutcome::Restored => {
-                let step = match report.reason.as_deref() {
-                    Some("interrupted") => Some(words.steps[2]),
-                    Some("did-not-start" | "page-did-not-load") => Some(words.steps[3]),
+                let step = match &report.reason {
+                    Some(PackReason::Restore(RestoreReason::Interrupted)) => Some(words.steps[2]),
+                    Some(PackReason::Restore(
+                        RestoreReason::DidNotStart | RestoreReason::PageDidNotLoad,
+                    )) => Some(words.steps[3]),
                     _ => None,
                 };
                 (report.from.as_deref(), step, Vec::new())
@@ -152,8 +154,8 @@ mod tests {
         let failed = PackUpdateReport {
             from: Some("0.15.0".into()),
             to: Some("0.16.0".into()),
-            step: Some("installing".into()),
-            code: Some("digest-mismatch".into()),
+            step: Some(crate::update::pack::StartupStep::Installing),
+            code: Some(crate::update::pack::PackCode::DigestMismatch),
             unchecked: vec!["github-release".into()],
             ..PackUpdateReport::new(PackOutcome::Failed)
         };
@@ -169,7 +171,9 @@ mod tests {
         let restored = PackUpdateReport {
             from: Some("0.16.0".into()),
             to: Some("0.15.0".into()),
-            reason: Some("did-not-start".into()),
+            reason: Some(crate::update::pack::PackReason::Restore(
+                crate::update::pack::RestoreReason::DidNotStart,
+            )),
             ..PackUpdateReport::new(PackOutcome::Restored)
         };
         assert_eq!(
@@ -183,13 +187,21 @@ mod tests {
             "a put-back says why in plain words and shows no raw code"
         );
         for (reason, step, line) in [
-            ("page-did-not-load", Some(words.steps[3]), words.restored_page),
-            ("interrupted", Some(words.steps[2]), words.restored_interrupted),
-            ("unknown-reason", None, words.previous_running),
+            (
+                PackReason::Restore(RestoreReason::PageDidNotLoad),
+                Some(words.steps[3]),
+                words.restored_page,
+            ),
+            (
+                PackReason::Restore(RestoreReason::Interrupted),
+                Some(words.steps[2]),
+                words.restored_interrupted,
+            ),
+            (PackReason::Unknown("future".into()), None, words.previous_running),
         ] {
-            let restored = PackUpdateReport { reason: Some(reason.into()), ..restored.clone() };
+            let restored = PackUpdateReport { reason: Some(reason.clone()), ..restored.clone() };
             let failure = PackUpdateFailure::from_report(&restored, words);
-            assert_eq!(failure.as_ref().and_then(PackUpdateFailure::step), step, "{reason}");
+            assert_eq!(failure.as_ref().and_then(PackUpdateFailure::step), step, "{reason:?}");
             assert_eq!(
                 failure.as_ref().map(PackUpdateFailure::lines),
                 Some(&[line.to_owned()][..])

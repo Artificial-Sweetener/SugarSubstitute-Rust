@@ -66,6 +66,15 @@ pub enum FailureActivity {
 }
 
 impl FailureCause {
+    /// What a host exit establishes on its own, before considering log or capture evidence.
+    pub const fn from_host_status(status: u32) -> Option<Self> {
+        match status {
+            crate::installation::UNRESPONSIVE_EXIT_STATUS => Some(Self::StoppedResponding),
+            crate::installation::PANIC_EXIT_STATUS => Some(Self::InternalError),
+            _ => Self::from_exception(status),
+        }
+    }
+
     /// The cause an exception status names, when it is one.
     pub const fn from_exception(code: u32) -> Option<Self> {
         Some(match code {
@@ -91,9 +100,9 @@ pub const fn exception_name(code: u32) -> Option<&'static str> {
         0xC000_001D => "illegal instruction",
         0xC000_0094 => "integer divide by zero",
         0xE06D_7363 => "C++ exception",
-        0x5353_5744 => "ended by the watchdog for not responding",
+        crate::installation::UNRESPONSIVE_EXIT_STATUS => "ended by the watchdog for not responding",
         0xFFFF_FFFF => "ended from outside, as Task Manager does",
-        101 => "Rust panic",
+        crate::installation::PANIC_EXIT_STATUS => "Rust panic",
         _ => return None,
     })
 }
@@ -288,4 +297,23 @@ mod tests {
         );
         assert_eq!(FailureActivity::from_module("sugarsubstitute.exe"), None);
     }
+}
+
+/// Only a host status with a known meaning establishes a cause without more evidence.
+#[test]
+fn raw_host_causes_agree_with_the_witness_verdict() {
+    use crate::installation::{HostExit, UNRESPONSIVE_EXIT_STATUS};
+    for (status, cause) in [
+        (101, Some(FailureCause::InternalError)),
+        (0xc000_0005, Some(FailureCause::AccessViolation)),
+        (0xc000_ffff, Some(FailureCause::UnhandledException)),
+        (UNRESPONSIVE_EXIT_STATUS, Some(FailureCause::StoppedResponding)),
+        (1, None),
+        (0, None),
+        (u32::MAX, None),
+    ] {
+        assert_eq!(FailureCause::from_host_status(status), cause);
+        assert_eq!(HostExit::Ended(status).abnormal_end().is_some(), cause.is_some());
+    }
+    assert!(HostExit::Finished.abnormal_end().is_none());
 }

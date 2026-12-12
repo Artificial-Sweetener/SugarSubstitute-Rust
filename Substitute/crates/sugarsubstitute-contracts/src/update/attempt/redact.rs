@@ -17,33 +17,7 @@ pub const REDACTED: &str = "<redacted>";
 /// Shortest word treated as a bare token (keys, session identifiers, signed blobs).
 const TOKEN_CHARS: usize = 32;
 
-/// Markers whose word carries a credential, either after the marker or in the next word.
-const SECRET_MARKERS: [&str; 24] = [
-    "token=",
-    "token:",
-    "password=",
-    "password:",
-    "passwd=",
-    "pwd=",
-    "secret=",
-    "secret:",
-    "key=",
-    "apikey:",
-    "api-key:",
-    "ticket=",
-    "signature=",
-    "sig=",
-    "auth=",
-    "authorization:",
-    "authorization=",
-    "credential=",
-    "credentials=",
-    "session=",
-    "sessionid=",
-    "cookie=",
-    "cookie:",
-    "set-cookie:",
-];
+use crate::diagnostics::{DIAGNOSTIC_CREDENTIAL_WORDS, replace_credentials};
 
 /// Authorization schemes whose next word is the credential itself, after a credential marker.
 const SCHEMES: [&str; 3] = ["bearer", "basic", "digest"];
@@ -76,6 +50,7 @@ pub fn sanitize(text: &str) -> String {
         .chars()
         .filter(|&c| c.is_whitespace() || !(c.is_control() || is_direction_override(c)))
         .collect();
+    let cleaned = replace_credentials(&cleaned);
     let mut words: Vec<&str> = Vec::new();
     let mut carry = Carry::None;
     for word in cleaned.split_whitespace() {
@@ -115,8 +90,12 @@ fn classify(word: &str, carry: Carry) -> (Option<&str>, Carry) {
         return (Some(ADDRESS), Carry::None);
     }
     let lower = bare.to_ascii_lowercase();
-    if let Some(marker) = SECRET_MARKERS.iter().find(|marker| lower.contains(*marker)) {
-        let value_follows = lower.ends_with(marker);
+    if let Some(value) = DIAGNOSTIC_CREDENTIAL_WORDS.iter().find_map(|word| {
+        lower
+            .match_indices(word)
+            .find_map(|(start, _)| lower[start + word.len()..].strip_prefix(['=', ':']))
+    }) {
+        let value_follows = value.is_empty();
         return (Some(REDACTED), if value_follows { Carry::Secret } else { Carry::None });
     }
     if core.eq_ignore_ascii_case(BEARER) {

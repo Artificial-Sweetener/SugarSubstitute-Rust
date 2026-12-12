@@ -31,7 +31,9 @@ use std::{
     io::{self, Read, Seek},
     path::Path,
 };
-use sugarsubstitute_contracts::update::pack::{PackOutcome, PackUpdateReport};
+use sugarsubstitute_contracts::update::pack::{
+    PackCode, PackOutcome, PackReason, PackUpdateReport,
+};
 
 /// Where an installed SugarCubes describes its own release sources.
 pub const RELEASE_SOURCE_FILE: &str = "sugarcubes/backend/self_update/release_source.json";
@@ -69,27 +71,7 @@ pub trait ReleaseDownloads: ReleaseSources {
     ) -> std::result::Result<(), SourceFailure>;
 }
 
-/// The step of a startup update that failed; spelled for the update report.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum StartupStep {
-    /// Deciding what to install.
-    Checking,
-    /// Downloading and verifying the archive.
-    Downloading,
-    /// Replacing the tracked files.
-    Installing,
-}
-
-impl StartupStep {
-    /// Return the report's spelling.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Checking => "checking",
-            Self::Downloading => "downloading",
-            Self::Installing => "installing",
-        }
-    }
-}
+pub use sugarsubstitute_contracts::update::pack::StartupStep;
 
 /// What one startup update did. Every outcome leaves a pack ComfyUI can load.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -128,7 +110,7 @@ pub enum StartupOutcome {
         /// The step that failed.
         step: StartupStep,
         /// The shared refusal code, or `io` and `source` for filesystem and network failures.
-        code: &'static str,
+        code: PackCode,
     },
     /// The worker was cancelled or ran out of time before anything was changed.
     Stopped,
@@ -191,7 +173,10 @@ impl StartupUpdate {
             Ok(Some(lock)) => lock,
             Ok(None) => return Some(StartupOutcome::Busy),
             Err(_) => {
-                return Some(StartupOutcome::Failed { step: StartupStep::Installing, code: "io" });
+                return Some(StartupOutcome::Failed {
+                    step: StartupStep::Installing,
+                    code: PackCode::Io,
+                });
             }
         };
         match self.transaction.settle(&self.folder, TrialEnding::Unwitnessed) {
@@ -413,7 +398,7 @@ impl StartupUpdate {
             Ok(Ownership::NotOwned(reason)) => return Err(Refusal::NotManaged(reason)),
             Err(cause) => return Err(Refusal::Failed(code(&cause))),
         }
-        self.folder.tree.try_lock(UPDATE_LOCK_FILE).map_err(|_| Refusal::Failed("io"))
+        self.folder.tree.try_lock(UPDATE_LOCK_FILE).map_err(|_| Refusal::Failed(PackCode::Io))
     }
 
     /// Read the installed pack's own description of its release sources.
@@ -421,21 +406,30 @@ impl StartupUpdate {
     /// # Errors
     /// Returns the outcome to report when the description is missing or invalid.
     pub fn release_sources(&self) -> std::result::Result<ReleaseSourceConfig, StartupOutcome> {
-        self.folder
-            .tree
-            .read(RELEASE_SOURCE_FILE, MAX_RELEASE_SOURCE_BYTES)
-            .ok()
-            .and_then(|bytes| ReleaseSourceConfig::parse(&bytes).ok())
-            .ok_or(StartupOutcome::Failed { step: StartupStep::Checking, code: "release-source" })
+        let fail = |code| StartupOutcome::Failed { step: StartupStep::Checking, code };
+        let tree = &self.folder.tree;
+        match tree.read(RELEASE_SOURCE_FILE, MAX_RELEASE_SOURCE_BYTES) {
+            Ok(bytes) => {
+                ReleaseSourceConfig::parse(&bytes).map_err(|_| fail(PackCode::ReleaseSource))
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                let legacy = super::ownership::read_identity(tree).is_ok_and(|pack| {
+                    pack.is_pack(super::SUGARCUBES_PACK_ID)
+                        && pack.version.predates_release_sources()
+                });
+                Err(fail(if legacy { PackCode::OutdatedPack } else { PackCode::ReleaseSource }))
+            }
+            Err(_) => Err(fail(PackCode::Io)),
+        }
     }
 
     fn download(
         &self,
         sources: &dyn ReleaseDownloads,
         offer: &ReleaseOffer,
-    ) -> std::result::Result<impl Read + Seek + use<>, &'static str> {
-        let directory = self.storage.child(DOWNLOAD).map_err(|_| "io")?;
-        directory.create().map_err(|_| "io")?;
+    ) -> std::result::Result<impl Read + Seek + use<>, PackCode> {
+        let directory = self.storage.child(DOWNLOAD).map_err(|_| PackCode::Io)?;
+        directory.create().map_err(|_| PackCode::Io)?;
         let mut refused = None;
         let written = directory.replace_with(ARCHIVE, |output| {
             sources.download(offer, output).map_err(|failure| {
@@ -444,20 +438,20 @@ impl StartupUpdate {
             })
         });
         if refused.is_some() {
-            return Err("source");
+            return Err(PackCode::Source);
         }
-        written.map_err(|_| "io")?;
-        let length = directory.length(ARCHIVE).map_err(|_| "io")?;
+        written.map_err(|_| PackCode::Io)?;
+        let length = directory.length(ARCHIVE).map_err(|_| PackCode::Io)?;
         if length == 0 || length > super::MAX_ARCHIVE_BYTES {
-            return Err("too-large");
+            return Err(PackCode::Refused(ErrorCode::TooLarge));
         }
         if let Some(expected) = &offer.sha256 {
-            let actual = directory.sha256(ARCHIVE).map_err(|_| "io")?;
+            let actual = directory.sha256(ARCHIVE).map_err(|_| PackCode::Io)?;
             if !is_sha256(expected) || &actual != expected {
-                return Err("digest-mismatch");
+                return Err(PackCode::DigestMismatch);
             }
         }
-        directory.open(ARCHIVE).map_err(|_| "io")
+        directory.open(ARCHIVE).map_err(|_| PackCode::Io)
     }
 
     fn discard_download(&self) -> io::Result<()> {
@@ -569,11 +563,11 @@ struct UntoldRestore {
 
 enum Refusal {
     NotManaged(NotOwnedReason),
-    Failed(&'static str),
+    Failed(PackCode),
 }
 
-fn code(error: &PackInstallError) -> &'static str {
-    error.code().map_or("io", ErrorCode::as_str)
+fn code(error: &PackInstallError) -> PackCode {
+    error.code().map_or(PackCode::Io, PackCode::Refused)
 }
 
 fn failed(step: StartupStep, cause: &PackInstallError) -> StartupOutcome {
@@ -588,6 +582,11 @@ fn failed(step: StartupStep, cause: &PackInstallError) -> StartupOutcome {
 }
 
 impl StartupOutcome {
+    /// A validated description could not be used by the native HTTP client.
+    pub fn release_source_setup_failed() -> Self {
+        Self::Failed { step: StartupStep::Checking, code: PackCode::ReleaseSourceSetup }
+    }
+
     /// The update report of this outcome, which also renders its one plain line and report
     /// lines through the localization owner.
     pub fn report(&self) -> PackUpdateReport {
@@ -606,7 +605,7 @@ impl StartupOutcome {
             Self::Restored(restored) => PackUpdateReport {
                 from: Some(restored.version.clone()),
                 to: Some(restored.restored_version.clone()),
-                reason: Some(restored.reason.as_str().to_owned()),
+                reason: Some(PackReason::Restore(restored.reason)),
                 ..PackUpdateReport::new(PackOutcome::Restored)
             },
             Self::Judging { version } => PackUpdateReport {
@@ -614,7 +613,7 @@ impl StartupOutcome {
                 ..PackUpdateReport::new(PackOutcome::Judging)
             },
             Self::NotManaged(reason) => PackUpdateReport {
-                reason: Some(reason.as_str().to_owned()),
+                reason: Some(PackReason::Ownership(*reason)),
                 ..PackUpdateReport::new(PackOutcome::NotManaged)
             },
             Self::CouldNotCheck { unchecked } => PackUpdateReport {
@@ -623,8 +622,8 @@ impl StartupOutcome {
             },
             Self::Busy => PackUpdateReport::new(PackOutcome::Busy),
             Self::Failed { step, code } => PackUpdateReport {
-                step: Some(step.as_str().to_owned()),
-                code: Some((*code).to_owned()),
+                step: Some(*step),
+                code: Some(code.clone()),
                 ..PackUpdateReport::new(PackOutcome::Failed)
             },
             Self::Stopped => PackUpdateReport::new(PackOutcome::Stopped),

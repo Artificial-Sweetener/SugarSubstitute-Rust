@@ -250,7 +250,6 @@ mod failure_display;
 #[path = "entry_runner/panicked.rs"]
 mod panicked;
 pub(super) use failure_display::FailureDisplay;
-pub(crate) use panicked::PANIC_EXIT_STATUS;
 pub(super) use panicked::{EntryPanic, find_panic};
 struct RunFailure<C: EntryActivation> {
     pump: Box<dyn Error>,

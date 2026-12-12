@@ -93,7 +93,7 @@ rationale = "Repository build or verification diagnostics remain developer outpu
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics/fields.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:03def4944443f05133a185489fe5612306d48a77e4b4e0c6f025ba54cc9cfec5"
+source_sha256 = "sha256:aba9946b49aa5c8d189246b9aeceeb3d82b42c4dd17da5fe091e297567935e92"
 disposition = "routing"
 rationale = "Supported bounded field formatter applies the shared contract before redacted output."
 

@@ -7,66 +7,7 @@
 
 use std::{fmt, io};
 
-/// One reason the install format rejects an archive, folder, record or transaction.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum ErrorCode {
-    /// The download is not a readable zip.
-    NotAZip,
-    /// The archive holds no files.
-    EmptyArchive,
-    /// An archive member is encrypted.
-    EncryptedMember,
-    /// An archive member is a link, device or of a type its name contradicts.
-    LinkMember,
-    /// An entry name is absolute, escapes its root or is not portable.
-    UnsafePath,
-    /// An entry is Git metadata, a Windows device name or an ownership record.
-    ReservedName,
-    /// Two entries name the same path on a case-insensitive volume.
-    DuplicateEntry,
-    /// An entry sits inside a file entry.
-    EntryConflict,
-    /// A listing holds more entries than allowed.
-    TooManyEntries,
-    /// An archive expands beyond its bounds.
-    TooLarge,
-    /// The `.tracking` record is unreadable.
-    TrackingUnreadable,
-    /// The `.tracking` record exceeds its size bound.
-    TrackingTooLarge,
-    /// The folder or archive is not the expected node pack.
-    PackIdentity,
-    /// A transaction record is unreadable.
-    StagedCorrupt,
-    /// The installed folder changed since the update was planned.
-    TargetChanged,
-    /// An earlier update has not been settled.
-    Busy,
-}
-
-impl ErrorCode {
-    /// Return the shared spelling of this code.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::NotAZip => "not-a-zip",
-            Self::EmptyArchive => "empty-archive",
-            Self::EncryptedMember => "encrypted-member",
-            Self::LinkMember => "link-member",
-            Self::UnsafePath => "unsafe-path",
-            Self::ReservedName => "reserved-name",
-            Self::DuplicateEntry => "duplicate-entry",
-            Self::EntryConflict => "entry-conflict",
-            Self::TooManyEntries => "too-many-entries",
-            Self::TooLarge => "too-large",
-            Self::TrackingUnreadable => "tracking-unreadable",
-            Self::TrackingTooLarge => "tracking-too-large",
-            Self::PackIdentity => "pack-identity",
-            Self::StagedCorrupt => "staged-corrupt",
-            Self::TargetChanged => "target-changed",
-            Self::Busy => "busy",
-        }
-    }
-}
+pub use sugarsubstitute_contracts::update::pack::ErrorCode;
 
 /// A rejected archive, ownership record or install transaction, or the I/O that failed it.
 #[derive(Debug)]

@@ -9,7 +9,9 @@
 //! environment variable's value (names are kept), the profile folder and account name, the
 //! account segment of any user-profile path, and credential values.
 use super::{ReportExportCause as E, ReportExportCode as C};
-use sugarsubstitute_contracts::diagnostics::{CREDENTIAL_WORDS, PROFILE_ROOTS, Scrubber};
+use sugarsubstitute_contracts::diagnostics::{
+    DIAGNOSTIC_CREDENTIAL_WORDS, PROFILE_ROOTS, Scrubber,
+};
 
 /// Bytes read on each side of a streamed chunk, so a match across its edge is still found.
 pub(super) const OVERLAP: usize = 1024;
@@ -128,8 +130,11 @@ fn units(text: &str) -> Vec<u16> {
 /// Star private terms, profile account segments and credential values stored at `width`.
 fn redact(window: &mut [u8], width: Width, terms: &[Vec<u16>]) {
     let roots: Vec<Vec<u16>> = PROFILE_ROOTS.iter().map(|root| units(root)).collect();
-    let words: Vec<Vec<u16>> =
-        CREDENTIAL_WORDS.iter().map(|word| units(word)).chain([units("bearer ")]).collect();
+    let words: Vec<Vec<u16>> = DIAGNOSTIC_CREDENTIAL_WORDS
+        .iter()
+        .map(|word| units(word))
+        .chain([units("bearer ")])
+        .collect();
     let step = width.bytes();
     let mut at = 0;
     while at < window.len() {
@@ -151,7 +156,11 @@ fn redact(window: &mut [u8], width: Width, terms: &[Vec<u16>]) {
             at = star_account(window, width, at + root.len() * step);
             continue;
         }
-        if let Some(word) = words.iter().find(|word| matches(window, width, at, word)) {
+        if let Some(word) = words
+            .iter()
+            .filter(|word| matches(window, width, at, word))
+            .max_by_key(|word| word.len())
+        {
             at = star_credential(window, width, at + word.len() * step, word.ends_with(&[32]));
             continue;
         }
@@ -184,7 +193,7 @@ fn star_account(window: &mut [u8], width: Width, start: usize) -> usize {
 fn star_credential(window: &mut [u8], width: Width, start: usize, bearer: bool) -> usize {
     let step = width.bytes();
     let skip = |window: &[u8], mut at: usize| {
-        while matches!(width.unit(window, at), Some(32 | 34 | 39)) {
+        while matches!(width.unit(window, at), Some(9 | 32 | 34 | 39 | 96)) {
             at += step;
         }
         at
@@ -197,10 +206,22 @@ fn star_credential(window: &mut [u8], width: Width, start: usize, bearer: bool) 
         }
         value = skip(window, value + step);
     }
+    let quote = width.unit(window, value - step).filter(|unit| matches!(unit, 34 | 39 | 96));
+    if quote.is_none() {
+        for scheme in ["bearer ", "basic ", "digest "] {
+            if matches(window, width, value, &units(scheme)) {
+                value = skip(window, value + step * scheme.len());
+                break;
+            }
+        }
+    }
     let mut end = value;
     while (end - value) / step < VALUE_UNITS {
         match width.unit(window, end) {
-            Some(unit) if !is_value_end(unit) => {
+            Some(unit)
+                if quote
+                    .map_or_else(|| !is_value_end(unit), |quote| unit != quote && unit != 0) =>
+            {
                 width.star(window, end);
                 end += step;
             }

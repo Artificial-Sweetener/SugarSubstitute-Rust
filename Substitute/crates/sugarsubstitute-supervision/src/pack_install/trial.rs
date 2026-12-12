@@ -52,34 +52,7 @@ pub enum TrialEnding {
     Unwitnessed,
 }
 
-/// Why a previous version was restored; spelled as in the shared vectors.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum RestoreReason {
-    /// The new version's backend never became ready.
-    DidNotStart,
-    /// The new version's first page failed.
-    PageDidNotLoad,
-    /// The replacement was interrupted.
-    Interrupted,
-}
-
-impl RestoreReason {
-    /// Return the shared spelling.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::DidNotStart => "did-not-start",
-            Self::PageDidNotLoad => "page-did-not-load",
-            Self::Interrupted => "interrupted",
-        }
-    }
-
-    /// Read the shared spelling.
-    pub fn parse(spelling: &str) -> Option<Self> {
-        [Self::DidNotStart, Self::PageDidNotLoad, Self::Interrupted]
-            .into_iter()
-            .find(|reason| reason.as_str() == spelling)
-    }
-}
+pub use sugarsubstitute_contracts::update::pack::RestoreReason;
 
 /// A previous version put back because the version installed after it failed its judgement.
 #[derive(Clone, Debug, Eq, PartialEq)]

@@ -216,7 +216,7 @@ rationale = "The upstream downloader derivative delegates disposable cache effec
 [[records]]
 path = "installer/tests/diagnostics.test.mjs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:d33ef412dfe43a04d3dd9c5e2b9b3caa7d70715458ae4cd69473f67b92cf835d"
+source_sha256 = "sha256:393cf4f96b4054b87f6f13b77e2c4fc7d9f59180bfdf6925285b4e3072118309"
 boundary = "fixture"
 rationale = "Request strings are diagnostic correlation fixture data; these tests exercise the actual bounded worker route without constructing a transport."
 

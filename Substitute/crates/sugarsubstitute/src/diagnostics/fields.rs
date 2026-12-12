@@ -3,9 +3,9 @@
 //! Bound formatting before allocation and redact copies at the supported routing boundary.
 use std::fmt::{self, Write as _};
 use sugarsubstitute_contracts::diagnostics::{
-    Correlation, CorrelationKind, DIAGNOSTIC_CLOSED_CODE_FIELDS, DIAGNOSTIC_EVENT_BYTES,
-    DIAGNOSTIC_FIELD_BYTES, DIAGNOSTIC_SENSITIVE_FIELD_NAMES, DIAGNOSTIC_SENSITIVE_FIELD_PATTERNS,
-    DIAGNOSTIC_SENSITIVE_TEXT, DiagnosticOperation,
+    Correlation, CorrelationKind, DIAGNOSTIC_CLOSED_CODE_FIELDS, DIAGNOSTIC_CREDENTIAL_WORDS,
+    DIAGNOSTIC_EVENT_BYTES, DIAGNOSTIC_FIELD_BYTES, DIAGNOSTIC_SENSITIVE_FIELD_NAMES,
+    DIAGNOSTIC_SENSITIVE_FIELD_PATTERNS, DIAGNOSTIC_SENSITIVE_TEXT, DiagnosticOperation,
 };
 use tracing::field::{Field, Visit};
 use tracing_subscriber::fmt::{FormatFields, format::Writer};
@@ -140,10 +140,16 @@ pub(super) enum Projection {
 /// Field-name patterns whose whole value is withheld. Path and directory fields are scrubbed
 /// instead: where a failure happened is what explains it.
 fn withheld(name: &str) -> bool {
-    DIAGNOSTIC_SENSITIVE_FIELD_PATTERNS
-        .iter()
-        .filter(|needle| !matches!(**needle, "path" | "directory"))
-        .any(|needle| name.contains(needle))
+    DIAGNOSTIC_CREDENTIAL_WORDS.contains(&name)
+        || DIAGNOSTIC_SENSITIVE_FIELD_PATTERNS
+            .iter()
+            .filter(|needle| !matches!(**needle, "path" | "directory"))
+            .chain(
+                DIAGNOSTIC_CREDENTIAL_WORDS
+                    .iter()
+                    .filter(|word| !matches!(**word, "sig" | "auth" | "session" | "signature")),
+            )
+            .any(|needle| name.contains(needle))
 }
 /// Decide how one field is routed. Credentials, environments, arguments and payloads are
 /// withheld; errors, causes, paths, addresses and any text that names one are scrubbed;
@@ -165,7 +171,10 @@ pub(super) fn projection(field: &str, text: &str) -> Projection {
     if DIAGNOSTIC_SENSITIVE_FIELD_NAMES.contains(&field)
         || name.contains("path")
         || name.contains("directory")
-        || DIAGNOSTIC_SENSITIVE_TEXT.iter().any(|needle| value.contains(needle))
+        || DIAGNOSTIC_SENSITIVE_TEXT
+            .iter()
+            .chain(DIAGNOSTIC_CREDENTIAL_WORDS)
+            .any(|needle| value.contains(needle))
     {
         Projection::Scrub
     } else {
@@ -180,6 +189,11 @@ mod tests {
     /// a path or address are kept readable and scrubbed; closed codes and plain values are kept.
     #[test]
     fn credentials_are_withheld_and_failures_are_scrubbed_not_erased() {
+        for word in DIAGNOSTIC_CREDENTIAL_WORDS {
+            assert_eq!(projection(word, "private"), Projection::Withhold);
+            assert_eq!(projection("message", &format!("failed {word}=private")), Projection::Scrub);
+        }
+
         for (field, value) in [
             ("access_token", "abc"),
             ("password", "x"),

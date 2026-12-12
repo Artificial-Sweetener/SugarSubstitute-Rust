@@ -463,7 +463,12 @@ fn run_update(
 ) -> StartupOutcome {
     let update = match StartupUpdate::at(folder, storage) {
         Ok(update) => update,
-        Err(_) => return StartupOutcome::Failed { step: StartupStep::Checking, code: "io" },
+        Err(_) => {
+            return StartupOutcome::Failed {
+                step: StartupStep::Checking,
+                code: sugarsubstitute_contracts::update::pack::PackCode::Io,
+            };
+        }
     };
     // An install the last run was cut off in is undone first: until then the pack's own
     // description of its release sources may be in the backup.
@@ -475,18 +480,22 @@ fn run_update(
         Err(outcome) => return update.record(outcome),
     };
     let mut http = Http::new();
-    let outcome =
-        match HttpReleaseSources::new(&mut http, &config, &storage.join("published"), context) {
-            Ok(sources) if managed => update.run(&sources, &|| {
-                !context.cancellation_requested()
-                    && context.deadline().is_some_and(|deadline| context.now() < deadline)
-            }),
-            Ok(sources) => update.check(&sources),
-            Err(_) => update.record(StartupOutcome::Failed {
-                step: StartupStep::Checking,
-                code: "release-source",
-            }),
-        };
+    let outcome = match HttpReleaseSources::new(
+        &mut http,
+        &config,
+        &storage.join("published"),
+        context,
+    ) {
+        Ok(sources) if managed => update.run(&sources, &|| {
+            !context.cancellation_requested()
+                && context.deadline().is_some_and(|deadline| context.now() < deadline)
+        }),
+        Ok(sources) => update.check(&sources),
+        Err(cause) => {
+            tracing::warn!(operation="pack_release_sources", error=%cause, "SugarCubes release source setup failed");
+            update.record(StartupOutcome::release_source_setup_failed())
+        }
+    };
     if !http.settled()
         && let Err(cause) = http.retire()
     {

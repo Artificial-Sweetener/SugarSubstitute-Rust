@@ -20,6 +20,11 @@ pub struct ReleaseVersion {
 }
 
 impl ReleaseVersion {
+    /// Version 0.16.0 first published the release source description.
+    pub(super) fn predates_release_sources(self) -> bool {
+        self < Self { major: 0, minor: 16, patch: 0 }
+    }
+
     /// Parse one strict release version: no prefix, suffix, sign or leading zero.
     ///
     /// # Errors

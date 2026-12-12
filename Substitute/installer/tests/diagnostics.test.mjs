@@ -3,6 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { diagnosticText, diagnosticMessage, bindDiagnostics, diagnostic } from '../worker/diagnostics.mjs'
+import contract from '../../crates/sugarsubstitute-contracts/src/diagnostics/current.json' with { type: 'json' }
 import { Events } from '../worker/events.mjs'
 
 test('UTF-8 byte admission covers individual and combined Unicode messages', () => {
@@ -57,4 +58,13 @@ test('retained diagnostic copies cannot change after enqueue and stay bounded un
   assert.equal(received[1].data.omitted, 92)
   assert.ok(Buffer.byteLength(received[1].data.message) <= 8 * 4096 + 7)
   assert.equal(received[2].event, 'completed')
+})
+
+test('each credential word protects single and split argument values', () => {
+  for (const word of contract.credential_words) {
+    assert.equal(diagnosticText(word + '=private'), '[redacted]')
+    assert.equal(diagnosticMessage([word + ':', 'private']), '[redacted]')
+  }
+  assert.equal(diagnosticMessage(['Bearer', 'private']), '[redacted]')
+  assert.equal(diagnosticText('HostBuffer.truncate IndexError'), 'HostBuffer.truncate IndexError')
 })

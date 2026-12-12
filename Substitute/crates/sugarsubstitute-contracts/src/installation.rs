@@ -15,8 +15,8 @@ pub use record::{
     Candidate, Generation, InstallationRecord, SignedRelease, Strike, Trial, Unwitnessed,
 };
 pub use verdict::{
-    BadTrial, CloseCause, FailedProcess, HostExit, TrialFacts, TrialVerdict,
-    UNRESPONSIVE_EXIT_STATUS, Undecided, is_fault_status,
+    BadTrial, CloseCause, FailedProcess, HostExit, PANIC_EXIT_CODE, PANIC_EXIT_STATUS, TrialFacts,
+    TrialVerdict, UNRESPONSIVE_EXIT_STATUS, Undecided, is_fault_status,
 };
 
 /// Selection schema read and written by this installation state owner.

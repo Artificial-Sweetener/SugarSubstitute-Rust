@@ -4435,7 +4435,7 @@ rationale = "An owned temporary cache anchor verifies platform startup rejects i
 [[records]]
 path = "crates/sugarsubstitute/src/startup/update_report/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:3dba08197dfc5cb131ccd017329035bf09c54ccaf0953a04b450eece97b64466"
+source_sha256 = "sha256:122d07eb46bd35309aec58f81d83b952eb545d95235288ba4127b037201a8980"
 capabilities = ["assert_eq! restricted capability fragments", "std::fs::read_dir", "std::fs::read_to_string", "std::fs::write", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary directories verify the update report export writes, replaces and activates the selected file and leaves no stage, backup or unselected file."
@@ -5069,7 +5069,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Han
 [[records]]
 path = "crates/sugarsubstitute/src/production/entry_runner/panicked_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:d6dc56529100a364db9082a718a0235f92d63980a2d88d06d5433ca18fad255b"
+source_sha256 = "sha256:732a31684585df0af44cbb35cc15b95d0c6150687a610b7684012b5062a10af4"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Turn a panic of the coordinator into a reported failure of the application. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -5117,7 +5117,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: the
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/pack_install/vector_tests/startup.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:0b723f2b77763cbb43fce6673a7fd5f89183db64ab8acf81ad36b69e720f8181"
+source_sha256 = "sha256:e6578496f64f876295b127dc4ef9c9895083eb8a5c09d4a0ed2dbb220905f6bd"
 capabilities = ["std::fs::File::options", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::read", "std::fs::read_to_string", "std::fs::remove_dir", "std::fs::remove_file", "std::fs::write", "tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: the host's splash-time SugarCubes update against faked and loopback release sources. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."

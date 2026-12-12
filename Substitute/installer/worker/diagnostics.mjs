@@ -18,7 +18,8 @@ export function diagnosticText(value) {
   if (value.length > contract.worker_line_bytes || Buffer.byteLength(value) > contract.worker_line_bytes) return '[oversized diagnostic]'
   const clean = value.replace(/\p{Cc}/gu, ' ')
   const lower = clean.toLowerCase()
-  if (contract.sensitive_text.some(term => lower.includes(term))) return '[redacted]'
+  if (contract.sensitive_text.some(term => lower.includes(term)) ||
+      contract.credential_words.some(term => lower.includes(term) && (!['auth', 'sig', 'signature', 'key', 'session'].includes(term) || new RegExp(term + '["\'\\s]*[:=]').test(lower)))) return '[redacted]'
   return clean
 }
 
@@ -28,10 +29,11 @@ export function diagnosticMessage(args) {
   let length = 0
   for (const value of args.slice(0, contract.worker_lines)) {
     const text = diagnosticText(typeof value === 'number' || typeof value === 'boolean' ? String(value) : value)
+    if (text === '[redacted]' || text === '[oversized diagnostic]') return text
     const size = Buffer.byteLength(text) + (parts.length ? 1 : 0)
     if (length + size > contract.worker_line_bytes - 10) { parts.push('[omitted]'); break }
     parts.push(text)
     length += size
   }
-  return parts.join(' ')
+  return diagnosticText(parts.join(' '))
 }

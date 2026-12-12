@@ -7,6 +7,7 @@ use super::decisions::{CONFIG, FakeSources, config, install_registry_pack, pack_
 use super::fixture::folder_files;
 use super::*;
 use std::path::{Path, PathBuf};
+use sugarsubstitute_contracts::update::pack::{PackCode, PackReason};
 
 const REGISTRY: &str = "https://api.comfy.org";
 const GITHUB: &str = "https://api.github.com";
@@ -290,12 +291,12 @@ fn unanswered_sources_and_failed_downloads_leave_the_installed_version() -> Test
     );
     assert_eq!(
         host.run()?,
-        StartupOutcome::Failed { step: StartupStep::Downloading, code: "digest-mismatch" }
+        StartupOutcome::Failed { step: StartupStep::Downloading, code: PackCode::DigestMismatch }
     );
     host.sources.down.borrow_mut().insert("https://github.com".into());
     assert_eq!(
         host.run()?,
-        StartupOutcome::Failed { step: StartupStep::Downloading, code: "source" }
+        StartupOutcome::Failed { step: StartupStep::Downloading, code: PackCode::Source }
     );
     assert_eq!(tracked_files(&host.pack())?, before);
     assert!(!host.root.path().join("host-storage/transaction").exists());
@@ -350,7 +351,28 @@ fn a_missing_release_description_fails_the_check_without_blocking() -> TestResul
     std::fs::remove_file(host.pack().join(RELEASE_SOURCE_FILE))?;
     assert_eq!(
         host.run()?,
-        StartupOutcome::Failed { step: StartupStep::Checking, code: "release-source" }
+        StartupOutcome::Failed { step: StartupStep::Checking, code: PackCode::ReleaseSource }
+    );
+    Ok(())
+}
+
+#[test]
+fn only_a_confirmed_legacy_version_with_no_source_description_is_outdated() -> TestResult {
+    let host = Host::new()?;
+    let path = host.pack().join(RELEASE_SOURCE_FILE);
+    std::fs::remove_file(&path)?;
+    for (version, code) in [("0.16.0", PackCode::ReleaseSource), ("0.15.3", PackCode::OutdatedPack)]
+    {
+        std::fs::write(host.pack().join("pyproject.toml"), &pack_files(version)["pyproject.toml"])?;
+        assert_eq!(
+            host.update()?.release_sources().err(),
+            Some(StartupOutcome::Failed { step: StartupStep::Checking, code })
+        );
+    }
+    std::fs::write(path, b"invalid")?;
+    assert_eq!(
+        host.update()?.release_sources().err(),
+        Some(StartupOutcome::Failed { step: StartupStep::Checking, code: PackCode::ReleaseSource })
     );
     Ok(())
 }
@@ -501,10 +523,30 @@ fn a_failed_page_restores_the_previous_version_before_the_next_attempt() -> Test
         host.root.path().join("host-storage").join(REPORT_RECORD),
     )?)?;
     assert_eq!(report.outcome, PackOutcome::Restored);
-    assert_eq!(report.reason.as_deref(), Some("page-did-not-load"));
+    assert_eq!(report.reason, Some(PackReason::Restore(RestoreReason::PageDidNotLoad)));
     // The retry's page loads with the line shown. The failed version is not tried again; the
     // next start is up to date.
     update.restore_told()?;
     assert_eq!(host.run()?, StartupOutcome::UpToDate);
     Ok(())
+}
+
+/// A source constructor failure is neither a legacy installation nor a failed download.
+#[test]
+fn source_construction_failure_is_recorded_as_a_failed_check() -> TestResult {
+    use crate::setup_storage::test_worker as worker;
+    use crate::update_http::Http;
+    worker::run_reserved(STARTUP_UPDATE_RESERVATION_BYTES, |context, _| {
+        let host = Host::new()?;
+        let mut config = host.config.clone();
+        config.registry_api_root = "not an origin".into();
+        let mut http = Http::new();
+        let result = HttpReleaseSources::new(&mut http, &config, host.root.path(), context);
+        assert!(result.is_err());
+        let outcome = host.update()?.record(StartupOutcome::release_source_setup_failed());
+        assert_eq!(outcome.report().code, Some(PackCode::ReleaseSourceSetup));
+        assert_eq!(outcome.report().step, Some(StartupStep::Checking));
+        assert_eq!(host.version()?, "1.0.0");
+        Ok(())
+    })
 }

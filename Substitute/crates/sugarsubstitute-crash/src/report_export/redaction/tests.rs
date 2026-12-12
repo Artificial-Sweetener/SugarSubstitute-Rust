@@ -163,3 +163,24 @@ fn the_environment_is_found_through_the_threads_process_block() -> Result<(), E>
     assert_eq!(redaction.environment().len(), 3);
     Ok(())
 }
+
+#[test]
+fn every_diagnostic_credential_is_removed_in_both_encodings() {
+    for name in DIAGNOSTIC_CREDENTIAL_WORDS {
+        for width in [Width::Narrow, Width::Wide] {
+            let encode = |s: &str| match width {
+                Width::Narrow => s.as_bytes().to_vec(),
+                Width::Wide => wide(s),
+            };
+            for assignment in [" = \"private value\"", ": Bearer private"] {
+                let mut bytes = encode(&format!("failed {name}{assignment} refused"));
+                redact(&mut bytes, width, &[]);
+                assert!(
+                    !contains(&bytes, &encode("private")) && !contains(&bytes, &encode("value")),
+                    "{name}"
+                );
+                assert!(contains(&bytes, &encode("refused")));
+            }
+        }
+    }
+}

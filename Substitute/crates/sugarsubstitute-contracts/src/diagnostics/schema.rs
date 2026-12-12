@@ -20,6 +20,7 @@ pub(crate) struct Schema {
     operation_bytes: usize,
     sensitive_field_patterns: Vec<String>,
     sensitive_field_names: Vec<String>,
+    credential_words: Vec<String>,
     sensitive_text: Vec<String>,
     closed_code_fields: Vec<String>,
 }
@@ -51,6 +52,7 @@ impl Schema {
         for terms in [
             &schema.sensitive_field_patterns,
             &schema.sensitive_field_names,
+            &schema.credential_words,
             &schema.sensitive_text,
             &schema.closed_code_fields,
         ] {
@@ -67,10 +69,19 @@ impl Schema {
                 return Err("Diagnostic contract has invalid privacy terms".into());
             }
         }
-        for required in ["password", "token", "secret", "credential", "authorization", "cookie"] {
-            if !schema.sensitive_text.iter().any(|term| term == required)
-                || !schema.sensitive_field_patterns.iter().any(|term| term == required)
-            {
+        for required in [
+            "password",
+            "token",
+            "secret",
+            "credential",
+            "authorization",
+            "cookie",
+            "apikey",
+            "api_key",
+            "api-key",
+            "access_token",
+        ] {
+            if !schema.credential_words.iter().any(|term| term == required) {
                 return Err("Diagnostic contract weakens credential privacy".into());
             }
         }
@@ -107,6 +118,7 @@ impl Schema {
         for (name, values) in [
             ("SENSITIVE_FIELD_PATTERNS", &self.sensitive_field_patterns),
             ("SENSITIVE_FIELD_NAMES", &self.sensitive_field_names),
+            ("CREDENTIAL_WORDS", &self.credential_words),
             ("SENSITIVE_TEXT", &self.sensitive_text),
             ("CLOSED_CODE_FIELDS", &self.closed_code_fields),
         ] {

@@ -101,9 +101,6 @@ impl fmt::Display for EntryPanic {
 }
 impl Error for EntryPanic {}
 
-/// Exit status of a process whose failure was a panic: the custody witness reads it as a crash.
-pub(crate) const PANIC_EXIT_STATUS: u8 = 101;
-
 /// Find a caught coordinator panic in a failure's cause chain.
 pub(in crate::production) fn find_panic<'a>(
     cause: &'a (dyn Error + 'static),

@@ -292,13 +292,14 @@ fn the_retry_line_names_sugarcubes_when_it_could_not_load() -> BackendResult<()>
 #[test]
 fn the_retry_line_says_an_outdated_sugarcubes_is_out_of_date() -> BackendResult<()> {
     let mut host = host()?;
-    let failed = |code: &str| PackUpdateReport {
-        step: Some("checking".into()),
-        code: Some(code.into()),
+    use sugarsubstitute_contracts::update::pack::PackCode;
+    let failed = |code| PackUpdateReport {
+        step: Some(sugarsubstitute_contracts::update::pack::StartupStep::Checking),
+        code: Some(code),
         ..PackUpdateReport::new(PackOutcome::Failed)
     };
     let mut status = UpdateStatus::default();
-    status.observe_sugarcubes(PackUpdateStatus::Finished(failed("release-source")));
+    status.observe_sugarcubes(PackUpdateStatus::Finished(failed(PackCode::OutdatedPack)));
     host.child.update_status = Some(status);
     for code in ["frontend_unavailable", "sugarcubes_unavailable", "timed_out"] {
         assert_eq!(
@@ -317,13 +318,20 @@ fn the_retry_line_says_an_outdated_sugarcubes_is_out_of_date() -> BackendResult<
         assert_eq!(window_content::sugarcubes_retry(&host.child, &other, current), None);
     }
     let mut status = UpdateStatus::default();
-    status.observe_sugarcubes(PackUpdateStatus::Finished(failed("io")));
-    host.child.update_status = Some(status);
-    assert_eq!(
-        window_content::sugarcubes_retry(&host.child, &other, StartupStatus::RetryReady),
-        None,
-        "another update failure says nothing about the pack's age"
-    );
+    for code in [
+        PackCode::Io,
+        PackCode::ReleaseSourceSetup,
+        PackCode::ReleaseSource,
+        PackCode::Unknown("future".into()),
+    ] {
+        status.observe_sugarcubes(PackUpdateStatus::Finished(failed(code)));
+        host.child.update_status = Some(status.clone());
+        assert_eq!(
+            window_content::sugarcubes_retry(&host.child, &other, StartupStatus::RetryReady),
+            None,
+            "another update failure says nothing about the pack's age"
+        );
+    }
     Ok(())
 }
 

@@ -18,33 +18,7 @@ use crate::durable_storage::pack_tree::{NodeKind, PackTree};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 
-/// Why a pack folder is left alone; spelled as in the shared vectors.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum NotOwnedReason {
-    /// The folder does not exist.
-    Missing,
-    /// The folder is a Git checkout or worktree.
-    GitCheckout,
-    /// The folder has no `.tracking` or no pack metadata.
-    NotRegistryInstall,
-    /// The `.tracking` record is invalid.
-    InvalidTracking,
-    /// A tracked file differs from the published release.
-    ChangedFiles,
-}
-
-impl NotOwnedReason {
-    /// Return the shared spelling.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Missing => "missing",
-            Self::GitCheckout => "git-checkout",
-            Self::NotRegistryInstall => "not-registry-install",
-            Self::InvalidTracking => "invalid-tracking",
-            Self::ChangedFiles => "changed-files",
-        }
-    }
-}
+pub use sugarsubstitute_contracts::update::pack::NotOwnedReason;
 
 /// A registry install that may be replaced.
 #[derive(Clone, Debug)]

@@ -14,18 +14,7 @@ pub const USER: &str = "<user>";
 /// Placeholder for a credential value, a web address's login or its query.
 pub const REDACTED: &str = "<redacted>";
 
-/// Words that introduce a credential value (`token=…`, `password: …`, `api_key "…"`).
-pub const CREDENTIAL_WORDS: [&str; 9] = [
-    "access_token",
-    "api_key",
-    "apikey",
-    "authorization",
-    "credential",
-    "password",
-    "secret",
-    "cookie",
-    "token",
-];
+use super::DIAGNOSTIC_CREDENTIAL_WORDS;
 /// Folders whose next path segment is an account name.
 pub const PROFILE_ROOTS: [&str; 3] = ["\\users\\", "/users/", "/home/"];
 
@@ -142,13 +131,24 @@ fn replace_web_secrets(text: &str) -> String {
 }
 
 /// `token=abc`, `password: "x y"`, `Bearer abc` → the value replaced, the word kept.
-fn replace_credentials(text: &str) -> String {
+pub(crate) fn replace_credentials(text: &str) -> String {
+    // Debug-formatted tracing fields can contain escaped quoted keys and values.
+    let normalized;
+    let text = if text.contains("\\\"") {
+        normalized = text.replace("\\\"", "\"");
+        &normalized
+    } else {
+        text
+    };
     let lower = text.to_ascii_lowercase();
     let mut out = String::with_capacity(text.len());
     let mut at = 0;
     while at < text.len() {
-        let bearer = lower[at..].find("bearer ").map(|found| (at + found, "bearer ".len(), true));
-        let word = CREDENTIAL_WORDS
+        let bearer = lower[at..]
+            .match_indices("bearer")
+            .find(|(pos, _)| text[at + pos + 6..].starts_with(char::is_whitespace))
+            .map(|(pos, _)| (at + pos, 6, true));
+        let word = DIAGNOSTIC_CREDENTIAL_WORDS
             .iter()
             .filter_map(|word| lower[at..].find(word).map(|found| (at + found, word.len(), false)))
             .min_by_key(|(start, len, _)| (*start, usize::MAX - len));
@@ -160,27 +160,39 @@ fn replace_credentials(text: &str) -> String {
         let mut value = start + len;
         if !is_bearer {
             // Only a word followed by an assignment introduces a value: `token_count` does not.
-            let gap = text[value..].find(|ch: char| !matches!(ch, ' ' | '"' | '\''));
+            let gap =
+                text[value..].find(|ch: char| !ch.is_whitespace() && !matches!(ch, '"' | '\''));
             let Some(sign) = gap.map(|gap| value + gap) else { break };
-            if !matches!(text[sign..].chars().next(), Some('=' | ':')) {
+            if !matches!(text.as_bytes()[sign], b'=' | b':') {
                 out.push_str(&text[at..value]);
                 at = value;
                 continue;
             }
             value = sign + 1;
-            value += text[value..].len() - text[value..].trim_start_matches([' ', '"', '\'']).len();
-            // An authorization value names its scheme first; the scheme stays, the secret goes.
-            for scheme in ["bearer ", "basic "] {
-                if lower[value..].starts_with(scheme) {
-                    value += scheme.len();
+        }
+        let skip_space = |index: usize| text.len() - text[index..].trim_start().len();
+        value = skip_space(value);
+        let quote = text[value..].chars().next().filter(|ch| matches!(ch, '"' | '\'' | '\x60'));
+        if quote.is_some() {
+            value += 1;
+        } else if !is_bearer {
+            for scheme in ["bearer", "basic", "digest"] {
+                if lower[value..]
+                    .strip_prefix(scheme)
+                    .is_some_and(|tail| tail.starts_with(char::is_whitespace))
+                {
+                    value = skip_space(value + scheme.len());
+                    break;
                 }
             }
         }
-        let quoted = value > 0 && matches!(text.as_bytes()[value - 1], b'"' | b'\'');
+        let mut escaped = false;
         let end = text[value..]
             .find(|ch: char| {
-                if quoted {
-                    matches!(ch, '"' | '\'')
+                if let Some(quote) = quote {
+                    let close = ch == quote && !escaped;
+                    escaped = !escaped && ch == '\\';
+                    close
                 } else {
                     ch.is_whitespace() || matches!(ch, '&' | ';' | ',' | '"' | '\'')
                 }
