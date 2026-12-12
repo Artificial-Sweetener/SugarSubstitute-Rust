@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose rail intent from the existing cart, canonical reorder and transient menu owners. */
-import { publishesCubeOutputs } from '../../cube/execution/CubeOutputExecutionIdentity.js';
+import { cubeOutputEnabled } from '../../cube/execution/CubeOutputChoices.js';
 import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
 import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -80,13 +80,13 @@ export function createCubeStackCommands(options) {
                 },
                 entries: [
                     {
-                        label: establishedComfyNodeProperties(node).sugarcubes_save_outputs === false
-                            ? 'Save outputs'
-                            : "Don't save outputs",
+                        label: cubeOutputEnabled(establishedComfyNodeProperties(node), 'save')
+                            ? "Don't save outputs"
+                            : 'Save outputs',
                         select: () => run(() => current().toggleOutputPersistence(id)),
                     },
                     {
-                        label: publishesCubeOutputs(establishedComfyNodeProperties(node))
+                        label: cubeOutputEnabled(establishedComfyNodeProperties(node), 'publish')
                             ? "Don't publish outputs"
                             : 'Publish outputs',
                         select: () => run(() => current().toggleOutputPublication(id)),

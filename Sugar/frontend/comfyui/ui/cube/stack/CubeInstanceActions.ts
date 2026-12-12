@@ -19,6 +19,11 @@ import {
   setComfyNodeMode,
   comfyExecutionMode,
 } from '../../graph/ComfyNodeExecutionMode.js';
+import {
+  cubeOutputEnabled,
+  cubeOutputKeys,
+  type CubeOutputChoice,
+} from '../execution/CubeOutputChoices.js';
 import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
 import { comfyNodeId, setComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
@@ -118,26 +123,25 @@ export class CubeInstanceActions {
 
   /** Persist the workflow-local output policy consumed by the execution sink owner. */
   toggleOutputPersistence(instanceId: string): void {
-    this.#toggleOutput(instanceId, 'sugarcubes_save_outputs');
+    this.#toggleOutput(instanceId, 'save');
   }
 
   /** Change optional history publication without changing persistence or graph connections. */
   toggleOutputPublication(instanceId: string): void {
-    this.#toggleOutput(instanceId, 'sugarcubes_publish_outputs');
+    this.#toggleOutput(instanceId, 'publish');
   }
 
   /** Keep each instance flag and its prior absence within one undo step. */
-  #toggleOutput(
-    instanceId: string,
-    key: 'sugarcubes_save_outputs' | 'sugarcubes_publish_outputs',
-  ): void {
+  #toggleOutput(instanceId: string, choice: CubeOutputChoice): void {
+    const key = cubeOutputKeys[choice];
     const node = this.require(instanceId);
     const properties = establishedComfyNodeProperties(node);
     const prior = properties[key];
+    const next = !cubeOutputEnabled(properties, choice);
     this.#change(
       node,
       () => {
-        properties[key] = prior === false;
+        properties[key] = next;
       },
       () => {
         if (prior === undefined) Reflect.deleteProperty(properties, key);

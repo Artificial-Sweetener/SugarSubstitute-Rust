@@ -21,7 +21,8 @@ import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
 import { requireCubeIdentity } from '../node/ComfyCubeNodeFactory.js';
-import { buildCubeOutputExecutionId, publishesCubeOutputs } from './CubeOutputExecutionIdentity.js';
+import { cubeOutputEnabled } from './CubeOutputChoices.js';
+import { buildCubeOutputExecutionId } from './CubeOutputExecutionIdentity.js';
 /** Own runtime-only projection of native output boundaries into prompt sinks. */
 export class CubeOutputPromptAdapter {
     #getCubes;
@@ -39,7 +40,7 @@ export class CubeOutputPromptAdapter {
         for (const cube of this.#getCubes()) {
             if (comfyNodeId(cube) == null || skipsComfyNodeExecution(cube))
                 continue;
-            if (!publishesCubeOutputs(establishedComfyNodeProperties(cube)))
+            if (!cubeOutputEnabled(establishedComfyNodeProperties(cube), 'publish'))
                 continue;
             const identity = readExecutionIdentity(cube);
             for (let slot = 0; slot < comfySubgraphOutputs(nativeNodeSubgraph(cube)).length; slot += 1) {
@@ -59,7 +60,7 @@ export class CubeOutputPromptAdapter {
                         default_alias: identity.defaultAlias,
                         instance_alias: identity.instanceAlias,
                         instance_id: identity.instanceId,
-                        save_outputs: establishedComfyNodeProperties(cube).sugarcubes_save_outputs !== false,
+                        save_outputs: cubeOutputEnabled(establishedComfyNodeProperties(cube), 'save'),
                     },
                     class_type: 'SugarCubes.CubeOutput',
                     _meta: { title: readOutputName(optionalComfySubgraphPortName(output), slot) },

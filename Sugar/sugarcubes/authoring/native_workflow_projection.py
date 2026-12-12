@@ -30,6 +30,7 @@ from ..workflow.composition_metadata import composition_entry
 from ..workflow_node_pack import current_workflow_node_pack
 from .native_workflow_models import NativeWorkflowImportPlan
 from .workflow_script_state import script_state_metadata
+from ..workflow.cube_outputs import CubeOutputChoices
 from ..workflow_cube_placement import chain_position_after
 
 _CUBE_WIDTH = 320.0
@@ -83,16 +84,10 @@ def project_native_workflow_plan(
                         "instance_id": instance.instance_id,
                         "instance_alias": instance.alias,
                     },
-                    **(
-                        {"sugarcubes_publish_outputs": False}
-                        if instance.instance_id in unpublished
-                        else {}
-                    ),
-                    **(
-                        {"sugarcubes_save_outputs": False}
-                        if instance.instance_id in unsaved
-                        else {}
-                    ),
+                    **CubeOutputChoices(
+                        save=instance.instance_id not in unsaved,
+                        publish=instance.instance_id not in unpublished,
+                    ).properties(),
                 },
             }
         )

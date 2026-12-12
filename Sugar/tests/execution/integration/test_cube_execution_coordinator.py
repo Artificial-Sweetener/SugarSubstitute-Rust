@@ -490,6 +490,22 @@ def test_prepare_routes_workflow_local_output_saving_without_changing_definition
     assert workflow == original
 
 
+@pytest.mark.parametrize("flag", [None, 0, "false"])
+def test_only_explicit_false_disables_cube_outputs(flag: object) -> None:
+    """Legacy non-boolean properties keep the default published and saved sink."""
+    workflow = cube_workflow({"cube-a": provider_document()})
+    nodes = cast(list[dict[str, object]], workflow["nodes"])
+    props = cast(dict[str, object], nodes[0]["properties"])
+    props.update(sugarcubes_save_outputs=flag, sugarcubes_publish_outputs=flag)
+    prepared = CubeExecutionCoordinator().prepare(
+        CubeExecutionRequest(workflow=workflow)
+    )
+    sink = prepared.prompt["__sugarcubes_cube_output__:1:0"]
+    inputs = sink["inputs"]
+    assert isinstance(inputs, Mapping)
+    assert inputs["save_outputs"] is True
+
+
 class _RecordingMatcher:
     """Record whether the backend matched proximity links of its own."""
 

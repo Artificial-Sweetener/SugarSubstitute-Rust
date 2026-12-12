@@ -20,10 +20,8 @@ import { isRecord, type UnknownRecord } from '../../types/common.js';
 import { outputSourceId } from '../domain/ExecutionIdentity.js';
 import type { CubeOutputFacts, WorkflowOutputSource } from '../domain/WorkflowOutput.js';
 import { resolveCubeModelTitle } from '../../cube/CubeModelTitlePresentation.js';
-import {
-  buildCubeOutputExecutionId,
-  publishesCubeOutputs,
-} from '../../cube/execution/CubeOutputExecutionIdentity.js';
+import { cubeOutputEnabled } from '../../cube/execution/CubeOutputChoices.js';
+import { buildCubeOutputExecutionId } from '../../cube/execution/CubeOutputExecutionIdentity.js';
 import { readWorkflowSourceSavingPreferences } from '../../output_saving/ComfyWorkflowSavingPreferences.js';
 import {
   outputPortLabel,
@@ -70,7 +68,12 @@ export function decodeComfyWorkflowSources(workflow: unknown): readonly Workflow
         );
     const label = workflowSourceLabel(preference, node.title, nested?.name, node.type);
     append(path, label, breadcrumb);
-    if (nested && cube && publishesCubeOutputs(properties) && Array.isArray(nested.outputs)) {
+    if (
+      nested &&
+      cube &&
+      cubeOutputEnabled(properties, 'publish') &&
+      Array.isArray(nested.outputs)
+    ) {
       const outputs = nested.outputs;
       const metadata = record(properties.sugarcubes_cube) ? properties.sugarcubes_cube : null;
       outputs.forEach((output: unknown, slot: number) => {

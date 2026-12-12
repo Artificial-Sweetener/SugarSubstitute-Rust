@@ -25,6 +25,7 @@ from dataclasses import dataclass
 
 from ..comfy.node_execution_mode import INACTIVE_MODES
 from ..workflow import CanonicalWorkflow
+from ..workflow.cube_outputs import CubeOutputChoices
 from .errors import CubeInstrumentationError
 from .models import (
     ApiPrompt,
@@ -92,11 +93,8 @@ class CubeOutputInstrumenter:
         identities: list[CubeOutputIdentity] = []
         for instance_id in topology.topological_order:
             instance = topology.instances[instance_id]
-            properties = instance.payload.get("properties")
-            if instance.execution_mode in INACTIVE_MODES or (
-                isinstance(properties, Mapping)
-                and properties.get("sugarcubes_publish_outputs") is False
-            ):
+            choices = CubeOutputChoices.from_node(instance.payload)
+            if instance.execution_mode in INACTIVE_MODES or not choices.publish:
                 # Removing only the sink lets Comfy demand decodes still used by graph links.
                 continue
             embedded = definitions[instance.definition_id]
@@ -132,7 +130,7 @@ class CubeOutputInstrumenter:
                         "default_alias": embedded.default_alias,
                         "instance_alias": instance.instance_alias,
                         "instance_id": instance.instance_id,
-                        "save_outputs": _save_outputs(instance.payload),
+                        "save_outputs": choices.save,
                     },
                     "_meta": {"title": binding_name},
                 }
@@ -181,13 +179,3 @@ def _native_output_names(instance: Mapping[str, object]) -> tuple[str, ...]:
             return ()
         names.append(name.strip())
     return tuple(names)
-
-
-def _save_outputs(payload: Mapping[str, object]) -> bool:
-    """Read workflow-local persistence while enabling outputs for ordinary Cube instances."""
-
-    properties = payload.get("properties")
-    return (
-        not isinstance(properties, Mapping)
-        or properties.get("sugarcubes_save_outputs") is not False
-    )

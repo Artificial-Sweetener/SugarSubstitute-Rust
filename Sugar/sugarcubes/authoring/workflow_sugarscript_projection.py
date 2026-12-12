@@ -42,13 +42,13 @@ from ..language.substitute_writer import (
     SubstituteScript,
 )
 from ..workflow.composition_metadata import read_composition
+from ..workflow.cube_outputs import CubeOutputChoices
 from ..workflow_analysis import CubeGraphAnalysis
 from .cube_input_declarations import CubeInputDeclarations
 from .stack_connections import stack_connections
 from .workflow_script_state import WorkflowScriptState, read_workflow_script_state
 
 _DOCUMENT_KEY = "sugarcubes_document"
-_SAVE_OUTPUTS_KEY = "sugarcubes_save_outputs"
 
 
 class WorkflowScriptProjectionError(ValueError):
@@ -90,7 +90,7 @@ def project_workflow_script(analysis: CubeGraphAnalysis) -> SubstituteScript:
             raise WorkflowScriptProjectionError(
                 f"Cube '{instance.instance_alias}' carries no Cube document."
             )
-        properties = instance.payload.get("properties")
+        choices = CubeOutputChoices.from_node(instance.payload)
         cubes.append(
             ScriptCube(
                 alias=instance.instance_alias,
@@ -104,14 +104,8 @@ def project_workflow_script(analysis: CubeGraphAnalysis) -> SubstituteScript:
                     driven,
                 ),
                 bypassed=instance.execution_mode == BYPASS_MODE,
-                save_outputs=not (
-                    isinstance(properties, Mapping)
-                    and properties.get(_SAVE_OUTPUTS_KEY) is False
-                ),
-                publish_outputs=not (
-                    isinstance(properties, Mapping)
-                    and properties.get("sugarcubes_publish_outputs") is False
-                ),
+                save_outputs=choices.save,
+                publish_outputs=choices.publish,
             )
         )
     alias_of = {instance.instance_id: instance.instance_alias for instance in ordered}

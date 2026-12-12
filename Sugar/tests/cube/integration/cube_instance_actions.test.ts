@@ -66,6 +66,19 @@ test('persists output saving independently of bypass and shared Cube definition'
   expect(f.source.properties.sugarcubes_save_outputs).toBe(true);
 });
 
+test('toggles imported non-boolean output choices from their enabled defaults', () => {
+  const f = fixture();
+  Object.assign(f.source.properties, {
+    sugarcubes_save_outputs: 0,
+    sugarcubes_publish_outputs: 'false',
+  });
+  f.actions.toggleOutputPersistence('source');
+  expect(f.source.properties.sugarcubes_save_outputs).toBe(false);
+  expect(f.source.properties.sugarcubes_publish_outputs).toBe('false');
+  f.actions.toggleOutputPublication('source');
+  expect(f.source.properties.sugarcubes_publish_outputs).toBe(false);
+});
+
 test('duplicates live native values with fresh identity, copy label and no source mutation', () => {
   const f = fixture();
   f.source.properties.sugarcubes_save_outputs = false;

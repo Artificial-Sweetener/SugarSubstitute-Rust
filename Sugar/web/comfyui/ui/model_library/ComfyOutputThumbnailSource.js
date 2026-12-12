@@ -23,7 +23,8 @@ import { hasNativeSubgraphOutputs, hasNativeNodeSubgraph, nativeNodeSubgraph, } 
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import { readComfyOutputImage } from './ComfyOutputImageDownload.js';
-import { buildCubeOutputExecutionId, publishesCubeOutputs, } from '../cube/execution/CubeOutputExecutionIdentity.js';
+import { cubeOutputEnabled } from '../cube/execution/CubeOutputChoices.js';
+import { buildCubeOutputExecutionId } from '../cube/execution/CubeOutputExecutionIdentity.js';
 /** Ignore transient previews, orphaned outputs and arbitrary external image URLs. */
 export class ComfyOutputThumbnailSource {
     #app;
@@ -95,7 +96,7 @@ export class ComfyOutputThumbnailSource {
                 const sourceLabel = next.title ? `${next.title} / ${title}` : title;
                 if (hasNativeNodeSubgraph(node))
                     pending.push({ graph: nativeNodeSubgraph(node), path, title: sourceLabel, ancestors });
-                const boundaryOutputs = publishesCubeOutputs(node.properties) &&
+                const boundaryOutputs = cubeOutputEnabled(node.properties, 'publish') &&
                     hasNativeNodeSubgraph(node) &&
                     hasNativeSubgraphOutputs(node)
                     ? comfySubgraphOutputs(nativeNodeSubgraph(node))

@@ -28,7 +28,8 @@ import type { UnknownRecord } from '../../types/common.js';
 import type { CubeNode } from '../node/ComfyCubeNodeFactory.js';
 import { requireCubeIdentity } from '../node/ComfyCubeNodeFactory.js';
 import type { NativeSubgraphBoundaryResolver } from '../graph/NativeSubgraphBoundaryResolver.js';
-import { buildCubeOutputExecutionId, publishesCubeOutputs } from './CubeOutputExecutionIdentity.js';
+import { cubeOutputEnabled } from './CubeOutputChoices.js';
+import { buildCubeOutputExecutionId } from './CubeOutputExecutionIdentity.js';
 
 export interface CubeOutputPromptAdapterOptions {
   getCubes(): readonly CubeNode[];
@@ -59,7 +60,7 @@ export class CubeOutputPromptAdapter {
     const additions = new Map<string, UnknownRecord>();
     for (const cube of this.#getCubes()) {
       if (comfyNodeId(cube) == null || skipsComfyNodeExecution(cube)) continue;
-      if (!publishesCubeOutputs(establishedComfyNodeProperties(cube))) continue;
+      if (!cubeOutputEnabled(establishedComfyNodeProperties(cube), 'publish')) continue;
       const identity = readExecutionIdentity(cube);
       for (let slot = 0; slot < comfySubgraphOutputs(nativeNodeSubgraph(cube)).length; slot += 1) {
         const source = this.#boundaryResolver.resolveOutput(cube, slot);
@@ -80,7 +81,7 @@ export class CubeOutputPromptAdapter {
             default_alias: identity.defaultAlias,
             instance_alias: identity.instanceAlias,
             instance_id: identity.instanceId,
-            save_outputs: establishedComfyNodeProperties(cube).sugarcubes_save_outputs !== false,
+            save_outputs: cubeOutputEnabled(establishedComfyNodeProperties(cube), 'save'),
           },
           class_type: 'SugarCubes.CubeOutput',
           _meta: { title: readOutputName(optionalComfySubgraphPortName(output), slot) },

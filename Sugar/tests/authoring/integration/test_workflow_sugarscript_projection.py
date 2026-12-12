@@ -126,6 +126,24 @@ def test_a_cube_whose_outputs_are_not_saved_says_so_in_the_script() -> None:
     )
 
 
+@pytest.mark.parametrize("saved", [False, True])
+@pytest.mark.parametrize("published", [False, True])
+def test_output_choices_round_trip_independently(saved: bool, published: bool) -> None:
+    """Each disabled choice survives repeated script and native projections."""
+    workflow = _workflow(_source())
+    nodes = cast(list[dict[str, object]], workflow["nodes"])
+    props = cast(dict[str, object], nodes[0]["properties"])
+    props["sugarcubes_save_outputs"] = saved
+    props["sugarcubes_publish_outputs"] = published
+    script = _written(workflow)
+    restored = _workflow(script)
+    assert _written(restored) == script
+    first = cast(list[dict[str, object]], restored["nodes"])[0]
+    choices = cast(dict[str, object], first["properties"])
+    assert choices.get("sugarcubes_save_outputs", True) is saved
+    assert choices.get("sugarcubes_publish_outputs", True) is published
+
+
 def test_two_cubes_with_one_name_cannot_be_written_as_a_script() -> None:
     """Refuse a workflow whose Cubes a script could not tell apart."""
 

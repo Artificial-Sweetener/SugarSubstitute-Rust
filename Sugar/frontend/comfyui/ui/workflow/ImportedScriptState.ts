@@ -18,6 +18,7 @@ import {
   importedComposition,
   updateGraphComposition,
 } from './infrastructure/ComfyWorkflowComposition.js';
+import { cubeOutputKeys } from '../cube/execution/CubeOutputChoices.js';
 import { importedRelationField } from '../relations/domain/RelationKeys.js';
 import { pageRelationState } from '../relations/infrastructure/RelationWorkflowMetadata.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
@@ -119,8 +120,8 @@ export function applyScriptOutputChoices(
     const cube =
       properties && isRecord(properties.sugarcubes_cube) ? properties.sugarcubes_cube : null;
     if (!properties || typeof cube?.instance_id !== 'string') continue;
-    if (muted.has(cube.instance_id)) properties.sugarcubes_save_outputs = false;
-    if (suppressed.has(cube.instance_id)) properties.sugarcubes_publish_outputs = false;
+    if (muted.has(cube.instance_id)) properties[cubeOutputKeys.save] = false;
+    if (suppressed.has(cube.instance_id)) properties[cubeOutputKeys.publish] = false;
   }
 }
 

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the editor state a project script's compiled workflow records beside its values. */
 import { importedComposition, updateGraphComposition, } from './infrastructure/ComfyWorkflowComposition.js';
+import { cubeOutputKeys } from '../cube/execution/CubeOutputChoices.js';
 import { importedRelationField } from '../relations/domain/RelationKeys.js';
 import { pageRelationState } from '../relations/infrastructure/RelationWorkflowMetadata.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
@@ -82,9 +83,9 @@ export function applyScriptOutputChoices(root, unsaved, unpublished) {
         if (!properties || typeof cube?.instance_id !== 'string')
             continue;
         if (muted.has(cube.instance_id))
-            properties.sugarcubes_save_outputs = false;
+            properties[cubeOutputKeys.save] = false;
         if (suppressed.has(cube.instance_id))
-            properties.sugarcubes_publish_outputs = false;
+            properties[cubeOutputKeys.publish] = false;
     }
 }
 /**

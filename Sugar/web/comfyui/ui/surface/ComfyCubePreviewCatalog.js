@@ -22,7 +22,8 @@ import { liveExecutionPaths } from '../graph/WorkflowExecutionPaths.js';
 import { comfyNodeProperties } from '../graph/ComfyNodeProperties.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
-import { buildCubeOutputExecutionId, publishesCubeOutputs, } from '../cube/execution/CubeOutputExecutionIdentity.js';
+import { cubeOutputEnabled } from '../cube/execution/CubeOutputChoices.js';
+import { buildCubeOutputExecutionId } from '../cube/execution/CubeOutputExecutionIdentity.js';
 import { buildLinkIndex } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import { upstreamPreviewLocatorLayers } from './CubeOutputPreviewAncestry.js';
@@ -36,7 +37,7 @@ export class ComfyCubePreviewCatalog {
     }
     /** Collect media belonging to the Cube's output boundaries. */
     snapshot(cube) {
-        if (!publishesCubeOutputs(comfyNodeProperties(cube)))
+        if (!cubeOutputEnabled(comfyNodeProperties(cube), 'publish'))
             return { outputs: [] };
         const locatedNodes = locateInternalNodes(cube);
         const locatorByNode = new Map(locatedNodes.map(({ node, locator }) => [node, locator]));

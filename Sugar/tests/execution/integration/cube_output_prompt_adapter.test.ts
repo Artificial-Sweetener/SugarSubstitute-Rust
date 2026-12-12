@@ -82,6 +82,19 @@ describe('CubeOutputPromptAdapter', () => {
     }
   });
 
+  test.each([null, 0, 'false'])('only explicit false opts an output out, received %p', (flag) => {
+    const producer = leaf('decode');
+    const cube = cubeNode('cube-instance', [producer], ['output.image'], producer);
+    Object.assign(cube.properties, {
+      sugarcubes_save_outputs: flag,
+      sugarcubes_publish_outputs: flag,
+    });
+    const prompt = requirePrompt(outputAdapter([cube]).apply({ output: {} }));
+    expect(prompt.output[buildCubeOutputExecutionId(cube.id, 0)]).toMatchObject({
+      inputs: { save_outputs: true },
+    });
+  });
+
   test('keeps a sink for an externally connected output and resolves nested execution paths', () => {
     const producer = leaf('sampler');
     const nested = subgraphHost('nested', [producer], producer);
