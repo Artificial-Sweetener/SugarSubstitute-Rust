@@ -254,7 +254,7 @@ test('rejects delayed older jobs and history that races a newer live revision', 
   const old = runs.accept(runs.reserve({ session: a, sources: [source] }), promptId('old'));
   const current = runs.accept(runs.reserve({ session: a, sources: [source] }), promptId('new'));
   retain(store, old, { images: [{ filename: 'old.png' }] });
-  const revision = store.sourceRevision(a.sessionId, source.id);
+  const revision = store.sourceRevision(current, source.id);
   retain(store, current, { images: [{ filename: 'new.png' }] });
   expect(retain(store, old, { images: [{ filename: 'delayed.png' }] })).toBe(false);
   expect(retain(store, current, { images: [{ filename: 'history.png' }] }, false, revision)).toBe(

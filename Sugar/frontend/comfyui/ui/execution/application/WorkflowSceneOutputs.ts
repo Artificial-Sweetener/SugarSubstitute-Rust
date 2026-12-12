@@ -16,14 +16,18 @@
 /** Own the current scene run and its latest output per source independently of live job routing. */
 import type { OutputSourceId } from '../domain/ExecutionIdentity.js';
 import type { WorkflowRun } from '../domain/WorkflowRun.js';
-import { admitsWorkflowSourceFinal, type WorkflowOutputSet } from '../domain/WorkflowOutput.js';
-import type { WorkflowSceneRun } from '../domain/WorkflowScene.js';
+import type { WorkflowSceneMember, WorkflowSceneRun } from '../domain/WorkflowScene.js';
+import type { WorkflowSessionContext } from '../domain/WorkflowSession.js';
+import {
+  restoredWorkflowOutput,
+  type RetainedWorkflowOutput,
+} from './WorkflowResultRestoration.js';
 import type { WorkflowSceneResults } from '../domain/WorkflowResultSession.js';
 import type { WorkflowRunTimeline } from './WorkflowRunTimeline.js';
 
 interface SceneOutputs {
   readonly run: WorkflowSceneRun;
-  readonly outputs: Map<string, Map<OutputSourceId, WorkflowOutputSet>>;
+  readonly outputs: Map<string, Map<OutputSourceId, RetainedWorkflowOutput>>;
   running: string | null;
   order: number;
 }
@@ -35,24 +39,32 @@ export class WorkflowSceneOutputs {
   /** Follow only a current accepted scene run; a pending ordinary run retains existing scene pixels. */
   follow(run: WorkflowRun, frontier: number): void {
     const member = run.scene;
-    if (!member || run.order < frontier) return;
+    if (!member || run.order < Math.max(frontier, this.#scenes?.order ?? 0)) return;
     if (this.#scenes?.run.id !== member.run.id)
       this.#scenes = { run: member.run, outputs: new Map(), running: member.key, order: run.order };
     else {
       this.#scenes.running = member.key;
-      this.#scenes.order = Math.max(this.#scenes.order, run.order);
+      this.#scenes.order = run.order;
     }
   }
 
-  /** Retain every scene's latest source output, retiring its group only on an ordinary final handoff. */
-  retain(run: WorkflowRun | null, output: WorkflowOutputSet, frontier: number): void {
+  /** Late deliveries can still fill a slot until a different group takes over. */
+  owns(member: WorkflowSceneMember): boolean {
+    return this.#scenes?.run.id === member.run.id;
+  }
+
+  /** Read the exact slot for duplicate detection, incremental updates and history revisions. */
+  read(member: WorkflowSceneMember, source: OutputSourceId): RetainedWorkflowOutput | undefined {
+    return this.owns(member) ? this.#scenes?.outputs.get(member.key)?.get(source) : undefined;
+  }
+
+  /** Retain the admitted scene output, retiring its group only on an ordinary final handoff. */
+  retain(run: WorkflowRun | null, retained: RetainedWorkflowOutput, frontier: number): void {
     if (run?.scene) {
       this.follow(run, frontier);
       if (this.#scenes?.run.id === run.scene.run.id) {
         const outputs = this.#scenes.outputs.get(run.scene.key) ?? new Map();
-        const previous = outputs.get(output.source.id);
-        if (admitsWorkflowSourceFinal(previous?.provenance.runOrder, output.provenance.runOrder))
-          outputs.set(output.source.id, output);
+        outputs.set(retained.output.source.id, retained);
         this.#scenes.outputs.set(run.scene.key, outputs);
       }
     } else if (run && this.#scenes && ordinaryFinalRetiresScenes(this.#scenes.order, run.order))
@@ -60,7 +72,11 @@ export class WorkflowSceneOutputs {
   }
 
   /** Import already validated scene membership without marking any scene as executing or replaying a job. */
-  restore(snapshot: WorkflowSceneResults | null, frontier: number): void {
+  restore(
+    context: WorkflowSessionContext,
+    snapshot: WorkflowSceneResults | null,
+    frontier: number,
+  ): void {
     this.#scenes = snapshot
       ? {
           run: Object.freeze({
@@ -72,7 +88,12 @@ export class WorkflowSceneOutputs {
           outputs: new Map(
             snapshot.scenes.map((scene) => [
               scene.key,
-              new Map(scene.outputs.map((output) => [output.source.id, output])),
+              new Map(
+                scene.outputs.map((output) => [
+                  output.source.id,
+                  restoredWorkflowOutput(context, output),
+                ]),
+              ),
             ]),
           ),
           running: null,
@@ -94,9 +115,9 @@ export class WorkflowSceneOutputs {
         ...scene,
         pending: pending.has(scene.key),
         outputs: Object.freeze(
-          [...(scenes.outputs.get(scene.key)?.values() ?? [])].sort(
-            (a, b) => a.source.order - b.source.order,
-          ),
+          [...(scenes.outputs.get(scene.key)?.values() ?? [])]
+            .map(({ output }) => output)
+            .sort((a, b) => a.source.order - b.source.order),
         ),
       }),
     );

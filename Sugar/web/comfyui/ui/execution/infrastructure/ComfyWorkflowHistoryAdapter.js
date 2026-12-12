@@ -128,7 +128,7 @@ export class ComfyWorkflowHistoryAdapter {
         this.options.results.updateRecovery(job.run, 'loading');
         const revisions = new Map(job.run.sources.map((source) => [
             source.id,
-            this.options.results.sourceRevision(job.run.session.sessionId, source.id),
+            this.options.results.sourceRevision(job.run, source.id),
         ]));
         const timeout = setTimeout(() => controller.abort(new Error('Comfy exact-job history timed out after 15 seconds.')), 15000);
         let rejectAbort = null;

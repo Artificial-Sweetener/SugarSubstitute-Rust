@@ -20,6 +20,7 @@ import { promptId } from '../../../frontend/comfyui/ui/execution/domain/Executio
 import { ComfyWorkflowHistoryAdapter } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.js';
 import { workflowFinal, workflowResultsFixture } from '../support/workflow_results.js';
 import { WorkflowHistoryApi, settleWorkflowHistory } from '../support/workflow_history.js';
+import { canvasSceneCatalog } from '../../../frontend/comfyui/ui/output_canvas/application/CanvasOutputCatalog.js';
 
 /** Exercise actual execution ownership with controlled public network responses. */
 function fixture() {
@@ -94,6 +95,41 @@ test('late history compare-and-set cannot overwrite a live final received during
   expect(f.results.read(f.a.session.sessionId)?.outputs[0]?.items[0]?.file.filename).toBe(
     'live.png',
   );
+  f.history.dispose();
+});
+
+test('delayed scene history fills its grid slot without replacing a newer scene or live final', async () => {
+  const f = fixture();
+  const run = {
+    id: 'scenes',
+    scenes: ['zebra', 'alpha', 'middle'].map((key, order) => ({ key, title: key, order })),
+  };
+  const result = () => f.results.read(f.a.session.sessionId)!;
+  const grid = () =>
+    canvasSceneCatalog(result(), f.a.sources, null, null).entries.map((slot) => [
+      slot.scene,
+      slot.items[0]?.file.filename,
+    ]);
+  for (const { key } of run.scenes) {
+    const id = promptId(key);
+    f.ingestor.accepted(f.ingestor.submitting({ ...f.a, scene: { run, key } }), id);
+    f.ingestor.started(id);
+    f.ingestor.terminal(id, 'complete');
+  }
+  const first = f.history.reconcile(promptId('zebra'));
+  const second = f.history.reconcile(promptId('alpha'));
+  expect(f.ingestor.final(workflowFinal(promptId('middle'), 'last.png'))).toBe(true);
+  expect(f.ingestor.final(workflowFinal(promptId('alpha'), 'live.png'))).toBe(true);
+  f.api.request(1).respond(entry('alpha', 'stale.png'));
+  f.api.request(0).respond(entry('zebra', 'first.png'));
+  expect(await Promise.all([first, second])).toEqual([1, 0]);
+  expect(grid()).toEqual([
+    ['zebra', 'first.png'],
+    ['alpha', 'live.png'],
+    ['middle', 'last.png'],
+  ]);
+  expect(result().outputs[0]?.items[0]?.file.filename).toBe('last.png');
+  expect(result().scenes?.running).toBe('middle');
   f.history.dispose();
 });
 

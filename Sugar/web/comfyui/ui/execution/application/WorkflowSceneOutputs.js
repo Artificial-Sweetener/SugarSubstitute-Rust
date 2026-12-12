@@ -1,28 +1,34 @@
-import { admitsWorkflowSourceFinal } from '../domain/WorkflowOutput.js';
+import { restoredWorkflowOutput, } from './WorkflowResultRestoration.js';
 /** Preserve accepted-scene handoff while a newer ordinary run still awaits its first final. */
 export class WorkflowSceneOutputs {
     #scenes = null;
     /** Follow only a current accepted scene run; a pending ordinary run retains existing scene pixels. */
     follow(run, frontier) {
         const member = run.scene;
-        if (!member || run.order < frontier)
+        if (!member || run.order < Math.max(frontier, this.#scenes?.order ?? 0))
             return;
         if (this.#scenes?.run.id !== member.run.id)
             this.#scenes = { run: member.run, outputs: new Map(), running: member.key, order: run.order };
         else {
             this.#scenes.running = member.key;
-            this.#scenes.order = Math.max(this.#scenes.order, run.order);
+            this.#scenes.order = run.order;
         }
     }
-    /** Retain every scene's latest source output, retiring its group only on an ordinary final handoff. */
-    retain(run, output, frontier) {
+    /** Late deliveries can still fill a slot until a different group takes over. */
+    owns(member) {
+        return this.#scenes?.run.id === member.run.id;
+    }
+    /** Read the exact slot for duplicate detection, incremental updates and history revisions. */
+    read(member, source) {
+        return this.owns(member) ? this.#scenes?.outputs.get(member.key)?.get(source) : undefined;
+    }
+    /** Retain the admitted scene output, retiring its group only on an ordinary final handoff. */
+    retain(run, retained, frontier) {
         if (run?.scene) {
             this.follow(run, frontier);
             if (this.#scenes?.run.id === run.scene.run.id) {
                 const outputs = this.#scenes.outputs.get(run.scene.key) ?? new Map();
-                const previous = outputs.get(output.source.id);
-                if (admitsWorkflowSourceFinal(previous?.provenance.runOrder, output.provenance.runOrder))
-                    outputs.set(output.source.id, output);
+                outputs.set(retained.output.source.id, retained);
                 this.#scenes.outputs.set(run.scene.key, outputs);
             }
         }
@@ -30,7 +36,7 @@ export class WorkflowSceneOutputs {
             this.#scenes = null;
     }
     /** Import already validated scene membership without marking any scene as executing or replaying a job. */
-    restore(snapshot, frontier) {
+    restore(context, snapshot, frontier) {
         this.#scenes = snapshot
             ? {
                 run: Object.freeze({
@@ -39,7 +45,10 @@ export class WorkflowSceneOutputs {
                 }),
                 outputs: new Map(snapshot.scenes.map((scene) => [
                     scene.key,
-                    new Map(scene.outputs.map((output) => [output.source.id, output])),
+                    new Map(scene.outputs.map((output) => [
+                        output.source.id,
+                        restoredWorkflowOutput(context, output),
+                    ])),
                 ])),
                 running: null,
                 order: frontier,
@@ -55,7 +64,9 @@ export class WorkflowSceneOutputs {
         const next = scenes.run.scenes.map((scene) => Object.freeze({
             ...scene,
             pending: pending.has(scene.key),
-            outputs: Object.freeze([...(scenes.outputs.get(scene.key)?.values() ?? [])].sort((a, b) => a.source.order - b.source.order)),
+            outputs: Object.freeze([...(scenes.outputs.get(scene.key)?.values() ?? [])]
+                .map(({ output }) => output)
+                .sort((a, b) => a.source.order - b.source.order)),
         }));
         if (previous?.id === scenes.run.id &&
             previous.running === scenes.running &&

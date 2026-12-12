@@ -153,7 +153,7 @@ export class ComfyWorkflowHistoryAdapter {
     const revisions = new Map<OutputSourceId, number>(
       job.run.sources.map((source) => [
         source.id,
-        this.options.results.sourceRevision(job.run.session.sessionId, source.id),
+        this.options.results.sourceRevision(job.run, source.id),
       ]),
     );
     const timeout = setTimeout(

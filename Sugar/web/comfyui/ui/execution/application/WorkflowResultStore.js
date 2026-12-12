@@ -73,8 +73,13 @@ export class WorkflowResultStore {
         return [...this.#sessions.values()].map((session) => session.snapshot);
     }
     /** Read one source's revision for exact-history compare-and-set reconciliation. */
-    sourceRevision(sessionId, sourceId) {
-        return this.#sessions.get(sessionId)?.outputs.get(sourceId)?.output.provenance.revision ?? 0;
+    sourceRevision(run, sourceId) {
+        const session = this.#session(run.session);
+        return session ? (this.#previous(session, run, sourceId)?.output.provenance.revision ?? 0) : 0;
+    }
+    /** Each scene has its own source lifetime even though the graph paths are shared. */
+    #previous(session, run, sourceId) {
+        return run.scene ? session.scenes.read(run.scene, sourceId) : session.outputs.get(sourceId);
     }
     /**
      * Publish a known run's status as the workflow's timeline places it.
@@ -135,7 +140,12 @@ export class WorkflowResultStore {
         const session = this.#session(update.run.session);
         if (!session)
             return false;
-        const previous = session.outputs.get(update.source.id);
+        const { run } = update;
+        if (run.scene &&
+            run.order < Math.max(session.snapshot.runOrder, session.snapshot.presentedRunOrder) &&
+            !session.scenes.owns(run.scene))
+            return false;
+        const previous = this.#previous(session, run, update.source.id);
         const oldRevision = previous?.output.provenance.revision ?? 0;
         if (update.expectedRevision !== undefined &&
             update.expectedRevision !== oldRevision &&
@@ -161,7 +171,7 @@ export class WorkflowResultStore {
             generation: update.run.session.generation,
             runOrder: update.run.order,
             sourceOrder: update.source.order,
-            revision: oldRevision + 1,
+            revision: Math.max(oldRevision, session.outputs.get(update.source.id)?.output.provenance.revision ?? 0) + 1,
         });
         const carried = !update.containsImages &&
             !update.payload.videos.length &&
@@ -203,22 +213,12 @@ export class WorkflowResultStore {
         if (new Set(retained.map((output) => output.output.source.id)).size !== retained.length)
             throw new TypeError('Restored latest source output is ambiguous.');
         const all = new Map(imported.outputs.flatMap((output) => output.items.map((item) => [item.id, item])));
-        const scenes = imported.scenes
-            ? Object.freeze({
-                ...imported.scenes,
-                running: null,
-                scenes: Object.freeze(imported.scenes.scenes.map((scene) => Object.freeze({
-                    ...scene,
-                    outputs: Object.freeze(scene.outputs.map((output) => restoredWorkflowOutput(context, output).output)),
-                }))),
-            })
-            : null;
         if (all.size !== imported.outputs.reduce((count, output) => count + output.items.length, 0))
             throw new TypeError('Restored final identity was reused.');
+        session.scenes.restore(context, imported.scenes, imported.runOrder);
         session.outputs.clear();
         for (const output of retained)
             session.outputs.set(output.output.source.id, output);
-        session.scenes.restore(scenes, imported.runOrder);
         session.timeline.restore(imported.runOrder);
         this.#publish(session, {
             ...session.snapshot,
@@ -309,8 +309,16 @@ export class WorkflowResultStore {
         const completedPreviewRunOrder = items.reduce((latest, item) => item.batchIndex === 0 && item.file.type !== 'input'
             ? Math.max(latest, item.provenance.runOrder)
             : latest, session.outputs.get(source.id)?.completedPreviewRunOrder ?? -1);
-        session.outputs.set(source.id, { output, payload, delivery, completedPreviewRunOrder });
-        session.scenes.retain(run, output, session.snapshot.runOrder);
+        const retained = { output, payload, delivery, completedPreviewRunOrder };
+        session.scenes.retain(run, retained, session.snapshot.runOrder);
+        if (!admitsWorkflowSourceFinal(session.outputs.get(source.id)?.output.provenance.runOrder, provenance.runOrder)) {
+            this.#publish(session, {
+                ...session.snapshot,
+                scenes: session.scenes.snapshot(session.snapshot.scenes, session.timeline),
+            }, 'output');
+            return;
+        }
+        session.outputs.set(source.id, retained);
         const outputs = Object.freeze([...session.outputs.values()]
             .map((retained) => retained.output)
             .sort((a, b) => a.source.order - b.source.order));

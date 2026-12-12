@@ -237,3 +237,34 @@ test('a directly executed Cube workflow takes the scene text on its face and in 
   expect(scene.extra.note).toBe(POSITIVE);
   expect(workflow.nodes[0]?.widgets_values[0]).toBe(POSITIVE);
 });
+
+test('26 completed jobs can deliver their images in reverse without displacing another scene or the latest image', () => {
+  const store = new WorkflowResultStore();
+  const runs = new WorkflowRunRegistry();
+  store.synchronize([session]);
+  const run = {
+    id: 'reverse',
+    scenes: Array.from({ length: 26 }, (_, order) => ({
+      key: String(order),
+      title: String(order + 1),
+      order,
+    })),
+  };
+  const jobs = run.scenes.map(({ key }) => accept(runs, key, { run, key }));
+  for (const job of jobs) {
+    store.updateRun(job);
+    store.updateRun(runs.setStatus(job.promptId, 'running')!);
+    store.updateRun(runs.setStatus(job.promptId, 'complete')!);
+  }
+  for (const job of [...jobs].reverse()) retain(store, job, job.scene!.key + '.png');
+  const result = store.read(session.sessionId)!;
+  expect(result.scenes?.scenes.map((scene) => scene.outputs[0]?.items[0]?.file.filename)).toEqual(
+    run.scenes.map((scene) => scene.key + '.png'),
+  );
+  expect(result.scenes?.running).toBe('25');
+  expect(result.outputs[0]?.items[0]?.file.filename).toBe('25.png');
+  const newer = accept(runs, 'next', { run: { ...run, id: 'next' }, key: '0' });
+  store.updateRun(runs.setStatus(newer.promptId, 'running')!);
+  retain(store, jobs[1]!, 'obsolete.png');
+  expect(store.read(session.sessionId)?.scenes?.scenes[1]?.outputs).toEqual([]);
+});
