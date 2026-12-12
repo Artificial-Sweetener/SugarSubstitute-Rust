@@ -26,12 +26,25 @@ function readHostToast(value) {
     if (!isRecord(value) || typeof value.add !== 'function')
         return null;
     const add = value.add;
+    const { warning, dismiss } = value;
     const remove = typeof value.remove === 'function' ? value.remove : null;
     return {
         /** Forward a typed notification through the validated public host boundary. */
         add(message) {
             add.call(value, message);
         },
+        ...(typeof warning === 'function' && typeof dismiss === 'function'
+            ? {
+                /** Keep the ID local to the store that issued it. */
+                standingWarning(summary, detail) {
+                    const id = warning.call(value, summary, { description: detail });
+                    return () => {
+                        if (typeof id === 'number' || typeof id === 'string')
+                            dismiss.call(value, id);
+                    };
+                },
+            }
+            : {}),
         ...(remove
             ? {
                 /** Withdraw the same notification through the host's own store. */

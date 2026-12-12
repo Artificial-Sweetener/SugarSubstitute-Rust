@@ -32,19 +32,29 @@ export class ToastService {
      * Returns whether the host's notifications showed it; a host without them shows nothing.
      */
     pushLasting(severity, summary, detail) {
-        return this.pushStanding(severity, summary, detail) !== null;
+        const toast = this.adapter.getToast?.();
+        if (!toast?.add)
+            return false;
+        toast.add({ severity, summary, detail });
+        return true;
     }
     /**
      * Show a notice that stays until the person dismisses it or its owner withdraws it, for a
      * condition that can end on its own.
      *
-     * Returns the withdrawal, or `null` when the host's notifications showed nothing.
+     * Returns the withdrawal, or `null` when the host cannot withdraw the notice.
      */
     pushStanding(severity, summary, detail) {
         const toast = this.adapter?.getToast?.() || null;
         if (!toast?.add)
             return null;
-        // The host keeps a notification without a lifetime until it is closed.
+        if (severity === 'warn' && toast.standingWarning)
+            return toast.standingWarning(summary, detail);
+        if (!toast.remove) {
+            // An add-only store cannot retire a stale condition after recovery.
+            toast.add({ severity, summary, detail, life: 5000 });
+            return null;
+        }
         const message = { severity, summary, detail };
         toast.add(message);
         return () => toast.remove?.(message);

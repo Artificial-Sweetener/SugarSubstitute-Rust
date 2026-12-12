@@ -59,6 +59,33 @@ describe('Comfy host toast boundary', () => {
     expect(legacyAdd).not.toHaveBeenCalled();
   });
 
+  test('withdraws only the warning issued by a modern host, even when add has no remove', () => {
+    const add = jest.fn<HostToast['add']>();
+    const dismiss = jest.fn();
+    const warning = jest.fn(() => 42);
+    const store = { add, warning, dismiss };
+    const app: ComfyApplication = { extensionManager: { toast: store } };
+    const toast = new ToastService(new ComfyAdapter({ app, window: hostWindow }));
+    const withdraw = toast.pushStanding('warn', 'Stopped', 'Wait');
+    expect(warning).toHaveBeenCalledWith('Stopped', { description: 'Wait' });
+    expect(add).not.toHaveBeenCalled();
+    expect(dismiss).not.toHaveBeenCalled();
+    withdraw?.();
+    expect(dismiss).toHaveBeenCalledWith(42);
+  });
+
+  test('withdraws the original message on older hosts and bounds notices on add-only hosts', () => {
+    const add = jest.fn<HostToast['add']>();
+    const remove = jest.fn();
+    const app: ComfyApplication = { extensionManager: { toast: { add, remove } } };
+    const toast = new ToastService(new ComfyAdapter({ app, window: hostWindow }));
+    toast.pushStanding('warn', 'Stopped', 'Wait')?.();
+    expect(remove.mock.calls[0]?.[0]).toBe(add.mock.calls[0]?.[0]);
+    app.extensionManager = { toast: { add } };
+    expect(toast.pushStanding('warn', 'Stopped', 'Wait')).toBeNull();
+    expect(add).toHaveBeenLastCalledWith(expect.objectContaining({ life: 5000 }));
+  });
+
   test('resolves the public notification store after adapter construction', () => {
     const app: ComfyApplication = {};
     const adapter = new ComfyAdapter({ app, window: hostWindow });
