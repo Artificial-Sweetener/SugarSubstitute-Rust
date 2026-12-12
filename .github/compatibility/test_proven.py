@@ -130,17 +130,22 @@ class EvidenceSources(unittest.TestCase):
             before, self.change(".github/compatibility/reviewed-findings.json")
         )
 
-    def test_the_pack_the_tooling_and_the_workflow_each_change_every_identity(
+    def test_only_the_failure_drill_depends_on_the_reporter(
         self,
     ) -> None:
+        before = proven.evidence_sources(self.root)
+        drill = proven.evidence_sources(self.root, with_drills=True)
+        self.assertEqual(before, self.change(".github/compatibility/report.py"))
+        self.assertNotEqual(drill, proven.evidence_sources(self.root, with_drills=True))
+
+    def test_the_pack_and_workflow_change_every_identity(self) -> None:
         seen = {proven.evidence_sources(self.root)}
         for path in (
             "Sugar/pack.py",
-            ".github/compatibility/report.py",
             ".github/workflows/sugar-upstream-compatibility.yml",
         ):
             seen.add(self.change(path))
-        self.assertEqual(len(seen), 4)
+        self.assertEqual(len(seen), 3)
 
 
 class KeptEvidence(unittest.TestCase):
@@ -172,6 +177,19 @@ class KeptEvidence(unittest.TestCase):
         )
         self.assertEqual(scheduled, self.jobs[1:])
         self.assertEqual(recalled, [{"name": "chromium-control-shard-1", "run": "7"}])
+
+    def test_failed_sample_cannot_fall_back_to_older_drilled_evidence(self) -> None:
+        first = self.jobs[0]
+        larger = "f" * 64
+        held = {
+            larger: {"name": proven.artifact(first), "run": "7"},
+            first["proof"]: None,
+        }
+        scheduled, recalled, _ = proven.split(
+            [first], held, self.everything, superset={first["proof"]: larger}
+        )
+        self.assertEqual(scheduled, [first])
+        self.assertFalse(recalled)
 
     def test_evidence_of_the_same_job_doing_more_stands_in_for_it(self) -> None:
         first = self.jobs[0]
@@ -233,6 +251,16 @@ class Ledgers(unittest.TestCase):
             (self.evidence / name.rsplit("-shard-", 1)[0]).mkdir(
                 parents=True, exist_ok=True
             )
+        for pair in self.evidence.iterdir():
+            self.accept(
+                pair.name, [name for name in self.proofs if name.startswith(pair.name)]
+            )
+
+    def accept(self, pair: str, names: list[str]) -> None:
+        """Only shards actually admitted by the comparison can supply a proof."""
+        (self.evidence / pair / "shard-index.json").write_text(
+            json.dumps({"accepted": names}), "utf-8"
+        )
 
     def stage(self, name: str, **changed: str) -> None:
         (self.raw / name).mkdir(parents=True, exist_ok=True)
@@ -270,13 +298,19 @@ class Ledgers(unittest.TestCase):
             },
         )
 
-    def test_an_unreviewed_finding_leaves_every_shard_of_its_host_unproven(
+    def test_observations_do_not_invalidate_passed_shards(
         self,
     ) -> None:
         self.findings("firefox-release", "reviewed", None)
         recorded = self.record()
         self.assertIsNotNone(recorded["a" * 64])
-        self.assertIsNone(recorded["b" * 64])
+        self.assertIsNotNone(recorded["b" * 64])
+        self.assertIsNotNone(recorded["c" * 64])
+
+    def test_rejected_shard_is_retried_without_repeating_siblings(self) -> None:
+        self.accept("firefox-release", ["firefox-release-shard-1"])
+        recorded = self.record()
+        self.assertIsNotNone(recorded["b" * 64])
         self.assertIsNone(recorded["c" * 64])
 
     def test_a_failed_stage_or_missing_evidence_leaves_the_job_unproven(self) -> None:
@@ -286,7 +320,7 @@ class Ledgers(unittest.TestCase):
         self.assertEqual(set(self.record().values()), {None})
 
     def test_a_host_the_report_did_not_assemble_is_unproven(self) -> None:
-        (self.evidence / "chromium-control").rmdir()
+        (self.evidence / "chromium-control/shard-index.json").unlink()
         self.assertIsNone(self.record()["a" * 64])
 
     def read(self, ledgers: dict[str, Any], calls: list[tuple[str, ...]]) -> Any:
@@ -320,9 +354,23 @@ class Ledgers(unittest.TestCase):
                 calls,
             ),
         )
-        self.assertEqual(held, {"b" * 64: kept, "c" * 64: kept})
+        self.assertEqual(held, {"a" * 64: None, "b" * 64: kept, "c" * 64: kept})
         self.assertIn('head_branch == "main"', calls[0][-1])
         self.assertIn("head_repository_id == .workflow_run.repository_id", calls[0][-1])
+
+    def test_stop_downloading_once_the_requested_proofs_are_decided(self) -> None:
+        calls: list[tuple[str, ...]] = []
+        kept = {"name": "chromium-control-shard-1", "run": "3"}
+        held = proven.read_ledgers(
+            "owner/repo",
+            "main",
+            self.read(
+                {"10": {"a" * 64: kept, "b" * 64: None}, "7": {"b" * 64: kept}}, calls
+            ),
+            needed={"a" * 64, "b" * 64},
+        )
+        self.assertEqual(held, {"a" * 64: kept, "b" * 64: None})
+        self.assertEqual([call[2] for call in calls if call[0] == "run"], ["10"])
 
     def test_a_malformed_ledger_entry_proves_nothing(self) -> None:
         held = proven.read_ledgers(

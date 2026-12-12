@@ -76,6 +76,28 @@ def host_behavior_inventory() -> dict[str, list[dict[str, Any]]]:
     return inventory
 
 
+def behavior_exceptions(check: Check, field: str) -> set[str]:
+    """Return the behavior IDs the installed scenario explicitly could not exercise."""
+    return {
+        key
+        for state in check.host_states
+        if isinstance(state, dict) and isinstance(state.get(field), list)
+        for key in state[field]
+        if isinstance(key, str)
+    }
+
+
+@cache
+def claimed_behaviors(contract: str) -> frozenset[str]:
+    """Identify every registered behavior that needs this scenario."""
+    return frozenset(
+        item["id"]
+        for rows in host_behavior_inventory().values()
+        for item in rows
+        if contract in item["contracts"]
+    )
+
+
 def write_inventory_results(
     location: Path,
     inventory: dict[str, list[dict[str, Any]]],

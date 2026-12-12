@@ -40,9 +40,9 @@ class BackendFrame:
         return self.path + (f" in {self.function}" if self.function else "")
 
 
-def sugar_tracebacks(log: Path) -> dict[tuple[str, tuple[BackendFrame, ...]], int]:
-    """Retain the first complete stack for each distinct pack error in the real host log."""
-    failures: dict[tuple[str, tuple[BackendFrame, ...]], int] = {}
+def sugar_tracebacks(log: Path) -> dict[tuple[str, tuple[BackendFrame, ...]], list[int]]:
+    """Group repeated exceptions while retaining every affected job's log position."""
+    failures: dict[tuple[str, tuple[BackendFrame, ...]], list[int]] = {}
     with log.open(encoding="utf-8-sig", errors="replace") as stream:
         start = 0
         frames: list[BackendFrame] = []
@@ -68,7 +68,7 @@ def sugar_tracebacks(log: Path) -> dict[tuple[str, tuple[BackendFrame, ...]], in
                 if any(item.path.startswith("Sugar/") for item in frames) and re.match(
                     r"^[\w.]+(?::|$)", line
                 ):
-                    failures.setdefault((line, tuple(frames)), start)
+                    failures.setdefault((line, tuple(frames)), []).append(start)
                 start = 0
     return failures
 

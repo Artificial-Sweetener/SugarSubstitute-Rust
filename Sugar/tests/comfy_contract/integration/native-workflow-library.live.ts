@@ -230,7 +230,8 @@ test(
   async ({ loaded: page }, info) => {
     // The fixture Cube names a source repository this host does not track.
     expectBrowserError(info, "Cube version discovery failed.: Tracked repo 'Compatibility/");
-    const source = await embeddedCopy(page, 'CapturedHeight'),
+    // Local browser projects share a catalog. Capturing a definition retires its capture action.
+    const source = await embeddedCopy(page, 'CapturedHeight' + info.project.name),
       before = await nativeImage(page);
     const menu = await openNodeMenu(page);
     const [response] = await Promise.all([
@@ -366,7 +367,9 @@ for (const stale of [false, true]) {
     async ({ loaded: page, request }, info) => {
       // The fixture Cube names a source repository this host does not track.
       expectBrowserError(info, "Cube version discovery failed.: Tracked repo 'Compatibility/");
-      const repo = stale ? 'StaleFixture' : 'SourceFixture',
+      const repo =
+          (stale ? 'StaleFixture' : 'SourceFixture') +
+          (info.project.name === 'firefox' ? 'Firefox' : ''),
         path = '/sugar-test-host/library-source/' + repo;
       const source = await embeddedCopy(page, 'SourceHeight', repo);
       const prepare = await request.post(path, HOST_ANSWERS);

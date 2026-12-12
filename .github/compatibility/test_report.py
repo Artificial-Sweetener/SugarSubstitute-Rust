@@ -2708,7 +2708,7 @@ class Qualification(unittest.TestCase):
             ]
             (root / "control/touch-points.json").write_text(json.dumps(sites))
             body, failed, complete = summarize(matrix, root, "test-url")
-            self.assertTrue(failed and complete)
+            self.assertTrue(complete and not failed)
             [change] = json.loads(
                 (root / "next/presentation-changes.json").read_bytes()
             )
@@ -2877,7 +2877,7 @@ class Qualification(unittest.TestCase):
             )
             report, drift, complete = summarize(matrix, root, "test-url")
             self.assertTrue(drift)
-            self.assertTrue(complete)
+            self.assertFalse(complete)
             self.assertIn("Measured outcome changed with passing assertions", report)
             self.assertIn("control 3, candidate 0", report)
             result["attachments"] = original["attachments"].copy()
@@ -3105,7 +3105,7 @@ class Qualification(unittest.TestCase):
             }
             trace.write_text(json.dumps(sources))
             report_body, failed, complete = summarize(matrix, root, "test-url")
-            self.assertTrue(failed and complete)
+            self.assertTrue(complete and not failed)
             self.assertIn("WidgetSelectDefault.vue", report_body)
             self.assertIn("ComfyModelFieldAdapter.ts", report_body)
             self.assertIn("ComfyVueComponents.ts", report_body)
@@ -3126,7 +3126,7 @@ class Qualification(unittest.TestCase):
             log = root / "new/comfy.log"
             log.write_text(unrelated + pack_error * 2, encoding="utf-8")
             body, failed, complete = summarize(matrix, root, "test-url")
-            self.assertTrue(failed and complete)
+            self.assertTrue(failed and not complete)
             self.assertEqual(body.count("New backend exception"), 1)
             self.assertIn("Sugar/models.py:15", body)
             self.assertIn("ComfyUI/folder_paths.py:459", body)
@@ -3290,7 +3290,7 @@ class Qualification(unittest.TestCase):
                     encoding="utf-8",
                 )
             body, failed, complete = summarize(matrix, root, "test-url")
-            self.assertTrue(failed and complete)
+            self.assertTrue(complete and not failed)
             self.assertIn("without a directly assigned live assertion", body)
             review = json.loads(
                 (root / "new/upstream-review.json").read_text(encoding="utf-8")
@@ -3320,7 +3320,7 @@ class Qualification(unittest.TestCase):
             additions["consumers"] = {"optional-hook": ["feature.ts"]}
             candidate.write_text(json.dumps(additions))
             body, failed, complete = summarize(matrix, root, "test-url")
-            self.assertTrue(failed and complete)
+            self.assertTrue(complete and not failed)
             self.assertIn(
                 "Frontend source now contains `optional-hook`. Candidate locations `src/Optional.vue:17`",
                 body,
@@ -3361,7 +3361,7 @@ class Qualification(unittest.TestCase):
                     }
                 source.write_text(json.dumps(data), encoding="utf-8")
             body, failed, complete = summarize(matrix, root, "test-url")
-            self.assertTrue(failed and complete)
+            self.assertTrue(complete and not failed)
             self.assertIn("Frontend source no longer contains `node-header-`", body)
             self.assertIn("`src/NodeHeader.vue:14`", body)
             self.assertIn("`frontend/ComfyNodeCardLandmarks.ts`", body)

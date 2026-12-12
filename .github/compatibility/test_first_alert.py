@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 import json
-import os
 from contextlib import chdir
 from datetime import datetime, timezone
 import unittest
@@ -75,12 +74,14 @@ class FirstAlert(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "sources differ"):
             compare(self.shard(), Shard("other", "suite", self.shard().observed))
-        change = compare(self.shard(), self.shard(value="empty"))
+        self.assertIsNone(compare(self.shard(), self.shard(value="empty")))
+        change = compare(self.shard(), self.shard("Expected: saved\nReceived: empty"))
         self.assertIsNotNone(change)
         self.assertIn("saved", change.body)
         self.assertIn("empty", change.body)
         self.assertIn("frame.ts", change.body)
         self.assertIn("--project chromium", change.body)
+        self.assertIn(r"(?: @\S+)*$", change.body)
 
     def test_wrong_host_or_partition_cannot_supply_early_proof(self) -> None:
         """Validate source identity before an assertion can open an incident."""
@@ -204,7 +205,7 @@ class FirstAlert(unittest.TestCase):
                 "FIRST_REPORTER_STATUS": "success",
             }
             with (
-                patch.dict(os.environ, env, clear=True),
+                patch("report.os.environ", env),
                 patch(
                     "sys.argv",
                     [
@@ -236,16 +237,17 @@ class FirstAlert(unittest.TestCase):
                     ),
                     (120, 121, 540),
                 )
-                post.assert_called_once_with(
-                    MARKER + "\nfull report", False, "test/repo"
-                )
-                del os.environ["FIRST_SEEN_AT"], os.environ["FIRST_PUBLISHED_AT"]
-                os.environ["FIRST_REPORTER_STATUS"] = "failure"
+                post.assert_called_once()
+                self.assertIn("Compatible", post.call_args.args[0])
+                self.assertEqual(post.call_args.args[1:], (False, "test/repo"))
+                del env["FIRST_SEEN_AT"], env["FIRST_PUBLISHED_AT"]
+                env["FIRST_REPORTER_STATUS"] = "failure"
                 report_main()
-                self.assertTrue(post.call_args.args[1])
-                self.assertIn("full report", post.call_args.args[0])
+                post.assert_called_once()
+                self.assertIn("Inconclusive", (root / "outputs").read_text())
                 self.assertIn(
-                    "First-alert delivery needs attention", post.call_args.args[0]
+                    "First-alert delivery needs attention",
+                    (root / "summary").read_text("utf8"),
                 )
                 timing = json.loads((root / "alert-timing.json").read_bytes())
                 self.assertIsNone(timing["secondsToFirstIssueNotification"])

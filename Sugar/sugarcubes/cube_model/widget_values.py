@@ -194,7 +194,11 @@ def decode_versioned_surface_snapshot(
     contract and cannot affect execution.
     """
 
-    normalized_names = _unique_names(control_names)
+    # Live maps can include dormant linked widgets that positional saves omit.
+    linked_names = _linked_widget_names(node)
+    normalized_names = [
+        name for name in _unique_names(control_names) if name not in linked_names
+    ]
     explicit_values = node.get(WORKFLOW_WIDGET_VALUES_KEY)
     if isinstance(explicit_values, Mapping):
         values = _normalize_explicit_values(explicit_values)
@@ -218,10 +222,8 @@ def decode_versioned_surface_snapshot(
             },
             source=snapshot.source,
         )
-    linked_names = _linked_widget_names(node)
-    positional_names = [name for name in normalized_names if name not in linked_names]
     return WidgetSnapshot(
-        values=_decode_positional_prefix(positional_names, widget_values, definition),
+        values=_decode_positional_prefix(normalized_names, widget_values, definition),
         source="exact_versioned_surface",
     )
 

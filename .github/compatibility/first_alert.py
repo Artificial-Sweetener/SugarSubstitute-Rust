@@ -32,18 +32,18 @@ from pathlib import Path
 from typing import Any
 
 from contract_cases import contract_for_case, load_contracts
-from host_state import first_measurement_change
 from issue_alert import gh, publish_first
+from inventory_results import behavior_exceptions
 from report import (
     BROWSERS,
-    MEASURED_DRIFT,
     Check,
     InterruptedChecks,
     checks,
+    failure_against,
     outcome_comparison,
     scenario_replay,
 )
-from shards import partitions, read
+from shards import partitions, read, valid_sources
 
 
 @dataclass(frozen=True)
@@ -63,12 +63,13 @@ def load_shard(
     if any(versions[key] != lane[key] for key in ("core", "frontend")):
         raise ValueError("Installed Comfy version differs from discovery")
     stamp = read(directory, "pack-source.json")
-    product, suite = stamp["product"], stamp["suite"]
-    if not all(
-        isinstance(value, str) and re.fullmatch("[a-f0-9]{64}", value)
-        for value in (product, suite)
+    if (
+        not valid_sources(stamp)
+        or versions.get("sugar_status")
+        or versions.get("core_status")
     ):
         raise ValueError("Missing product or suite digest")
+    product, suite = stamp["product"], stamp["suite"]
     if read(directory, "checks.json")["config"].get("shard") != {
         "current": number,
         "total": total,
@@ -107,28 +108,23 @@ def first_difference(
         before = control.observed.get(key)
         if not before or before.installed_assertion != "Passed on real Comfy":
             continue
+        if any(
+            behavior_exceptions(before, field)
+            for field in ("unavailableBehaviors", "unreachedBehaviors")
+        ):
+            continue
         if (before.source, before.line) != (
             check.source,
             check.line,
         ) or check.installed_assertion == "Unverified":
             continue
         comparison = outcome_comparison(new["name"], check, before)
-        if comparison not in {"New divergence", MEASURED_DRIFT}:
+        if comparison != "New divergence":
             continue
         rule = contract_for_case(contracts, check.name)
         if not rule:
             continue
-        location, observation = (
-            check.failure_observations
-            or (
-                (
-                    f"{check.source}:{check.line}",
-                    first_measurement_change(
-                        before.comparable_states, check.comparable_states
-                    ),
-                ),
-            )
-        )[0]
+        location, observation = failure_against(check, before)
         identity = [old, new, check.browser, check.name, location, observation]
         signature = hashlib.sha256(
             json.dumps(identity, sort_keys=True).encode()

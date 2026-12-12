@@ -199,6 +199,13 @@ def main() -> None:
             cwd=root,
         )
         sources = proven.evidence_sources(root)
+        drill_sources = proven.evidence_sources(root, with_drills=True)
+
+        def proof(job: dict[str, Any], drilled: bool) -> str:
+            """Bind the reporter only to the job that actually exercises it."""
+            inputs = drill_sources if drilled and proven.drills(job) else sources
+            return proven.identity(inputs, job, drilled)
+
         jobs = [
             {
                 "host": lane,
@@ -210,15 +217,13 @@ def main() -> None:
             for index in range(1, total + 1)
         ]
         for job in jobs:
-            job["proof"] = proven.identity(sources, job, options.drilled)
+            job["proof"] = proof(job, options.drilled)
         proofs = {proven.artifact(job): job["proof"] for job in jobs}
         recalled: list[dict[str, str]] = []
         sampled = None
-        if options.reuse and selection is None:
+        if options.reuse and "selected_contracts" not in plan:
             # A job that also proved the control alerts covers the same job without them.
-            drilled = {
-                job["proof"]: proven.identity(sources, job, True) for job in jobs
-            }
+            drilled = {job["proof"]: proof(job, True) for job in jobs}
             jobs, recalled, sampled = proven.reuse(
                 jobs,
                 os.environ["GITHUB_REPOSITORY"],
