@@ -89,6 +89,27 @@ def read(directory: Path, name: str) -> dict[str, Any]:
     return data
 
 
+def host_versions(directory: Path, lane: dict[str, str]) -> dict[str, Any]:
+    """Check both discovery and what Comfy actually served after Manager startup."""
+    actual = read(directory, "versions.json")
+    if any(actual[key] != lane[key] for key in ("core", "frontend")):
+        raise ValueError(
+            "Installed core or frontend version differs from the scheduled host"
+        )
+    log = directory / "comfy.log"
+    if log.is_file() and not actual.get("frontend_override_index_sha256"):
+        # Historical hosts need not log a version. A conflicting version invalidates the run.
+        with log.open(encoding="utf-8", errors="replace") as stream:
+            for line in stream:
+                match = re.search(r"\bcomfyui-frontend-package version:\s*(\S+)", line)
+                if match and match[1] != actual["frontend"]:
+                    raise ValueError(
+                        f"Expected frontend {actual['frontend']}, Comfy started with {match[1]}. "
+                        "Check Manager dependency repair in comfy.log and replay in an isolated environment."
+                    )
+    return actual
+
+
 def write(directory: Path, name: str, data: object) -> None:
     """Record combined evidence under the same paths consumed by the incident reporter."""
     (directory / name).write_text(json.dumps(data, indent=2), encoding="utf-8")
@@ -237,11 +258,7 @@ def assemble(
                     ):
                         if (shard / file).is_file():
                             retain(shard / file, target / file)
-                actual = read(shard, "versions.json")
-                if any(actual[key] != lane[key] for key in ("core", "frontend")):
-                    raise ValueError(
-                        "Installed core or frontend differs from the scheduled host"
-                    )
+                actual = host_versions(shard, lane)
                 stamp = read(shard, "pack-source.json")
                 revisions[shard.name] = {
                     key: actual[key]

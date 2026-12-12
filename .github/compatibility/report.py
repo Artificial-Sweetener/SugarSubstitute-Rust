@@ -92,6 +92,7 @@ from contract_cases import (
 )
 from shards import (
     assemble,
+    host_versions,
     lane_contracts,
     partitions,
     restrict_proofs,
@@ -178,12 +179,14 @@ MEASURED_DRIFT = "Measured outcome changed with passing assertions"
 FAILED_MEASUREMENT_DRIFT = "Measured outcome changed before the same assertion failed"
 
 
-def scenario_replay(check: Check) -> str:
-    """Format a focused PowerShell replay using the observed browser and scenario title."""
-    expression = re.escape(check.name).replace("'", "''")
+def scenario_replay(check: Check, *related: Check) -> str:
+    """Run related cases once in a single new output directory on the observed browser."""
+    expression = "|".join(re.escape(case.name) for case in (check, *related)).replace(
+        "'", "''"
+    )
     return (
-        "python -m tools.compatibility.host --comfy $comfy --python $python --output $output "
-        rf"-- --project {check.browser} --grep '{expression}(?: @\S+)*$'"
+        "python -m tools.compatibility.host --with-manager --comfy $comfy --python $python --output $output "
+        rf"-- --project {check.browser} --grep '(?:{expression})(?: @\S+)*$'"
     )
 
 
@@ -1143,6 +1146,49 @@ def failure_against(check: Check, control: Check) -> tuple[str, str]:
     return source, observed
 
 
+def record_startup_failures(
+    result: Qualification,
+    lane: dict[str, str],
+    outcomes: dict[tuple[str, str], Check],
+    baseline: dict[tuple[str, str], Check],
+) -> None:
+    """Separate a repeated extension failure from the feature assertions it prevented."""
+    if lane["name"] == "control":
+        return
+    failures: dict[str, list[Check]] = {}
+    for key, check in outcomes.items():
+        if startup_observation(check).get("outcome") != "failed":
+            continue
+        control = baseline.get(key)
+        if (
+            control
+            and control.installed_assertion == "Passed on real Comfy"
+            and (control.source, control.line) == (check.source, check.line)
+            and not behavior_exceptions(control, "unavailableBehaviors")
+            and not behavior_exceptions(control, "unreachedBehaviors")
+        ):
+            failures.setdefault(check.browser, []).append(check)
+    for browser, cases in failures.items():
+        if len(cases) < 2:
+            continue
+        result.regressions.append(
+            Regression(
+                f"{lane['name']} · {lane['core']} · frontend {lane['frontend']}",
+                browser,
+                "SugarCubes extension startup",
+                f"SugarCubes.UI reported failed on {len(cases)} separate page loads before the feature assertions ran.",
+                "data-sugarcubes-setup",
+                "The same control pages completed extension setup.",
+                [
+                    "frontend/comfyui/ui.ts",
+                    "frontend/comfyui/ui/core/updates/PageLoadReport.ts",
+                ],
+                "Inspect the first failed import or setup exception in the browser trace. Replay the affected page loads.",
+                scenario_replay(cases[0], cases[1]),
+            )
+        )
+
+
 def record_behavior(
     result: Qualification,
     lane: dict[str, str],
@@ -1198,10 +1244,14 @@ def record_behavior(
     source = f"{check.source}:{check.line}"
     observed = ""
     if check.error:
-        if (
-            check.installed_assertion == "Unverified"
-            and startup_observation(check).get("outcome") != "failed"
-        ):
+        if startup_observation(check).get("outcome") == "failed":
+            result.gap(
+                name,
+                f"{check.name} ({check.browser}) · extension startup failed before the feature ran. "
+                f"Inspect the browser trace and replay with {scenario_replay(check)}",
+            )
+            return
+        if check.installed_assertion == "Unverified":
             result.gap(
                 name,
                 f"{check.name} ({check.browser}) · {check.primary_failure[1]}",
@@ -1498,13 +1548,7 @@ def summarize(
                         f"Installation, inventory or failure drill incomplete · {stages}",
                     )
                     complete, failed = False, True
-            actual = json.loads(
-                (location / "versions.json").read_text(encoding="utf-8")
-            )
-            if any(actual[key] != lane[key] for key in ("core", "frontend")):
-                raise ValueError(
-                    "Installed core/frontend pair differs from the scheduled pair"
-                )
+            actual = host_versions(location, lane)
             stamp = location / "pack-source.json"
             if stamp.exists() or require_full_suite:
                 fingerprint = json.loads(stamp.read_text(encoding="utf-8"))
@@ -1695,6 +1739,7 @@ def summarize(
             if control_digest and stamp.is_file() and fingerprint == control_digest:
                 matched_hosts.append((lane, outcomes))
         finally:
+            record_startup_failures(result, lane, observed_behaviors, baseline)
             for key, observed_check in observed_behaviors.items():
                 gap_count = len(result.gaps)
                 record_behavior(

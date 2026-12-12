@@ -198,6 +198,19 @@ class ShardedEvidence(unittest.TestCase):
             self.shard(2).name, read(joined, "shard-index.json")["accepted"]
         )
 
+    def test_manager_replacing_frontend_after_discovery_invalidates_only_its_job(
+        self,
+    ) -> None:
+        (self.shard(2) / "comfy.log").write_text(
+            "[INFO] comfyui-frontend-package version: 0.9\n", encoding="utf-8"
+        )
+        joined, errors = self.join()
+        self.assertIn("Expected frontend 1.0, Comfy started with 0.9", errors[0])
+        self.assertCountEqual(
+            read(joined, "shard-index.json")["accepted"],
+            [self.shard(1).name, self.shard(3).name],
+        )
+
     def test_product_and_suite_digests_cannot_hide_changed_host_inputs(self) -> None:
         write(
             self.shard(2),
