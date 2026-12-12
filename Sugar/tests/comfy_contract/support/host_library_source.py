@@ -41,12 +41,18 @@ def _git(root: Path, *args: str) -> str:
 class LocalLibrarySource:
     """The external repository tree comes from Git. The app performs its own preflight and fetch."""
 
+    repositories = frozenset(
+        name + browser
+        for name in ("SourceFixture", "StaleFixture")
+        for browser in ("", "Firefox")
+    )
+
     def __init__(self) -> None:
         self.sources: dict[str, tuple[Path, Path]] = {}
         self.bound = False
 
     def prepare(self, pack: Path, package: str, repo: str) -> dict[str, object]:
-        if repo not in {"SourceFixture", "StaleFixture"}:
+        if repo not in self.repositories:
             raise ValueError("Unknown compatibility source")
         if repo in self.sources:
             return self.state(repo)

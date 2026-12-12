@@ -122,6 +122,8 @@ test(
     await expect(workspace.getByRole('navigation', { name: 'Settings pages' })).toBeVisible();
     await search.fill('compatibility fixture with no matching preference');
     await expect(workspace.getByText('No settings found')).toBeVisible();
+    // Keep the reviewed hover position in the 1440 × 900 viewport independent of menu length.
+    await page.mouse.move(200, 580);
     await expectAppearance(workspace, 'settings-search');
     await workspace.getByRole('button', { name: 'Close settings' }).click();
     await expect(dialog).toBeHidden();

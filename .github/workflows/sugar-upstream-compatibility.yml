@@ -63,7 +63,7 @@ jobs:
       marks: ${{ steps.releases.outputs.marks }}
       discovered_at: ${{ steps.releases.outputs.discovered_at }}
       key: ${{ steps.releases.outputs.key }}
-      cached: ${{ steps.seen.outputs.cache-hit == 'true' || steps.mode.outputs.busy == 'true' }}
+      cached: ${{ (steps.releases.outputs.pending == 'false' && steps.seen.outputs.cache-hit == 'true') || steps.mode.outputs.busy == 'true' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -119,7 +119,7 @@ jobs:
         run: |
           args=()
           if [[ -f "$RUNNER_TEMP/selection/selection.json" ]]; then args+=(--selection "$RUNNER_TEMP/selection/selection.json"); fi
-          if [[ "$REUSE" == true ]]; then args+=(--reuse "$BRANCH"); fi
+          if [[ "$REUSE" == true || ( "$TRUSTED" == true && "$GITHUB_EVENT_NAME" == push ) ]]; then args+=(--reuse "$BRANCH"); fi
           if [[ -n "$SAMPLE" ]]; then args+=(--sample "$SAMPLE"); fi
           if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then args+=(--drilled); fi
           if [[ "$TRUSTED" == true ]]; then args+=(--marks); fi
@@ -311,6 +311,9 @@ jobs:
 
   preview:
     needs: [discover, browser-plan, qualify]
+    permissions:
+      contents: read
+      actions: read
     if: always() && !cancelled() && needs.discover.outputs.host_proof != 'none' && (github.event_name == 'pull_request' || github.event_name == 'push' || github.ref != format('refs/heads/{0}', github.event.repository.default_branch))
     runs-on: ubuntu-24.04
     steps:
@@ -320,6 +323,12 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: raw-shards
+      - name: Restore unchanged full-suite partitions for a trusted push
+        if: github.event_name == 'push' && needs.discover.outputs.recall != '[]' && needs.discover.outputs.recall != ''
+        env:
+          RECALL: ${{ needs.discover.outputs.recall }}
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/compatibility/proven.py recall --plan "$RECALL" --into raw-shards
       - id: result
         if: always() && !cancelled()
         env:
@@ -331,10 +340,12 @@ jobs:
           name: compatibility-report
           path: |
             compatibility-report.md
+            evidence/qualification.json
             evidence/*/upstream-review.json
             evidence/*/coverage-changes.json
             evidence/*/coverage-index.json
             evidence/*/behavior-coverage.md
+            evidence/*/host-behavior-results.json
             evidence/*/scenario-execution-changes.json
             evidence/scheduled-matrix.json
             evidence/*/shard-index.json
@@ -351,7 +362,7 @@ jobs:
             evidence/chromium-control/ownership-review.json
             evidence/chromium-control/behavior-review.md
       # A run of every contract on the default branch records the jobs it proved: those whose
-      # steps all passed and whose host the report left without an unreviewed finding.
+      # steps passed and whose evidence was admitted for the assigned scenarios.
       - name: Record the jobs this run proved for their inputs
         if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
         env:
@@ -434,11 +445,13 @@ jobs:
           name: compatibility-report
           path: |
             compatibility-report.md
+            evidence/qualification.json
             evidence/alert-timing.json
             evidence/*/upstream-review.json
             evidence/*/coverage-changes.json
             evidence/*/coverage-index.json
             evidence/*/behavior-coverage.md
+            evidence/*/host-behavior-results.json
             evidence/*/scenario-execution-changes.json
             evidence/scheduled-matrix.json
             evidence/*/shard-index.json
@@ -454,15 +467,15 @@ jobs:
             evidence/chromium-control/host-interfaces.json
             evidence/chromium-control/ownership-review.json
             evidence/chromium-control/behavior-review.md
-      - if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && steps.result.outputs.complete == 'true' && needs.discover.result == 'success' && github.event_name == 'schedule'
+      - if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && steps.result.outputs.verdict == 'Compatible' && needs.discover.result == 'success' && github.event_name == 'schedule'
         run: touch .compatibility-complete
       - uses: actions/cache/save@v4
-        if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && steps.result.outputs.complete == 'true' && needs.discover.result == 'success' && github.event_name == 'schedule'
+        if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && steps.result.outputs.verdict == 'Compatible' && needs.discover.result == 'success' && github.event_name == 'schedule'
         with:
           path: .compatibility-complete
           key: sugar-upstream-complete-v2-${{ needs.discover.outputs.key }}
       # A run of every contract on the default branch records the jobs it proved: those whose
-      # steps all passed and whose host the report left without an unreviewed finding.
+      # steps passed and whose evidence was admitted for the assigned scenarios.
       - name: Record the jobs this run proved for their inputs
         if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
         env:

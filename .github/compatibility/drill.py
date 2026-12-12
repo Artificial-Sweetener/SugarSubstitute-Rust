@@ -27,6 +27,7 @@ import tempfile
 from pathlib import Path
 
 from report import checks, summarize
+from qualification import Qualification
 from host_state import first_measurement_change
 from issue_alert import notification_findings
 
@@ -442,11 +443,16 @@ def main() -> int:
             cwd=ROOT / "Sugar",
             check=True,
         )
-    body, failed, complete = summarize({"include": matrix}, evidence, evidence.as_uri())
+    assessment = Qualification()
+    body, failed, complete = summarize(
+        {"include": matrix}, evidence, evidence.as_uri(), qualification=assessment
+    )
+    assessment.write(evidence / "qualification.json", complete=complete, scoped=True)
     (evidence / "alert.md").write_text(body, encoding="utf-8")
     if not (
         complete
         and failed
+        and assessment.verdict(complete) == "Incompatible"
         and (
             "native selector or CSS changes require review"
             if args.fault == "prompt-paint"

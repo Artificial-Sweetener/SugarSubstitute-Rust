@@ -28,7 +28,6 @@ from collections import Counter
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from collections.abc import Sequence
 from typing import Any, Iterator
 
 from source_review import (
@@ -41,6 +40,8 @@ from source_review import (
 )
 from behavior_coverage import write_behavior_coverage, write_behavior_review
 from issue_alert import MARKER, publish, report_excerpt
+from qualification import Qualification, Regression
+from inventory_results import behavior_exceptions, claimed_behaviors
 from browser_errors import (
     BrowserError,
     declared_errors,
@@ -89,7 +90,14 @@ from contract_cases import (
     runs_in,
     scheduled_browsers,
 )
-from shards import assemble, lane_contracts, partitions, specs
+from shards import (
+    assemble,
+    lane_contracts,
+    partitions,
+    restrict_proofs,
+    specs,
+    valid_sources,
+)
 
 
 @dataclass(frozen=True)
@@ -116,11 +124,35 @@ class Check:
             message.endswith(REFERENCE_LINE_ENDINGS) for _, message in self.assertions
         )
 
+    @staticmethod
+    def inventory_observation(message: str) -> bool:
+        return message.partition(" — ")[0] in (
+            "native-members.json",
+            "native-prototypes.json",
+            "native-style-selectors.json",
+        )
+
+    @property
+    def interface_snapshot_only(self) -> bool:
+        """An inventory of native members or matching selectors cannot prove a user failure."""
+        return bool(self.error and self.assertions) and all(
+            self.inventory_observation(message) for _, message in self.assertions
+        )
+
+    @property
+    def primary_failure(self) -> tuple[str, str]:
+        """Lead with the failing behavior even when a host inventory also changed."""
+        return min(
+            self.failure_observations,
+            key=lambda item: self.inventory_observation(item[1]),
+        )
+
     @property
     def installed_assertion(self) -> str:
         """Describe only the behavior reached by this browser on this host."""
         if (
             self.reference_format_failure
+            or self.interface_snapshot_only
             or setup_incomplete(self)
             or not self.valid_measurements
         ):
@@ -151,7 +183,7 @@ def scenario_replay(check: Check) -> str:
     expression = re.escape(check.name).replace("'", "''")
     return (
         "python -m tools.compatibility.host --comfy $comfy --python $python --output $output "
-        f"-- --project {check.browser} --grep '{expression}$'"
+        rf"-- --project {check.browser} --grep '{expression}(?: @\S+)*$'"
     )
 
 
@@ -266,7 +298,14 @@ class ScenarioFindings:
         classification: str,
     ) -> str:
         """Group actionable evidence by scenario, difference, assertion source and affected hosts."""
-        if classification in {"New divergence", MEASURED_DRIFT} and control:
+        if control and (
+            classification == "New divergence"
+            or (
+                classification == MEASURED_DRIFT
+                and check.measured_outcomes
+                and control.measured_outcomes
+            )
+        ):
             measured = check.failure_observations or (
                 (
                     f"{check.source}:{check.line}",
@@ -325,6 +364,8 @@ def outcome_comparison(lane: str, check: Check, control: Check | None) -> str:
         return "Browser or host setup incomplete"
     if check.reference_format_failure:
         return "Reference file line endings differ"
+    if check.interface_snapshot_only:
+        return "Native interface changed, user impact unverified"
     if control and control.reference_format_failure and not check.error:
         return "Control reference file line endings differ"
     if lane == "control":
@@ -1075,6 +1116,164 @@ def matched_host_changes(
     )
 
 
+def measured_call_refusal(check: Check) -> str:
+    """Identify a rejected Python call by its actual provider and signature check."""
+    for state in check.host_states:
+        if not isinstance(state, dict) or state.get("accepted") is not False:
+            continue
+        symbol, reason = state.get("nativeSymbol"), state.get("reason")
+        if isinstance(symbol, str) and symbol and isinstance(reason, str) and reason:
+            return f"{symbol.rsplit('.', 1)[-1]}() {reason}"
+    return ""
+
+
+def failure_against(check: Check, control: Check) -> tuple[str, str]:
+    """Use the host's account of a failed action in both early and final notifications."""
+    source, observed = check.primary_failure
+    if routes := route_repair_excerpt(control.host_states, check.host_states, {}, {}):
+        return source, routes[0]
+    if refusal := measured_call_refusal(check):
+        return source, f"{observed} · {refusal}"
+    if check.measured_outcomes and control.measured_outcomes:
+        change = first_measurement_change(
+            control.measured_outcomes, check.measured_outcomes
+        )
+        if change and change not in observed:
+            observed += f" · {change}"
+    return source, observed
+
+
+def record_behavior(
+    result: Qualification,
+    lane: dict[str, str],
+    check: Check,
+    control: Check | None,
+    contracts: list[dict[str, Any]],
+    ledger: ReviewLedger,
+) -> None:
+    """Require an equivalent passing control before attributing a behavioral regression."""
+    name = lane["name"]
+    if skipped := behavior_exceptions(check, "unreachedBehaviors"):
+        result.gap(
+            name, f"{check.browser} · {check.name} did not reach {sorted(skipped)}"
+        )
+    if not check.error and (
+        absent := behavior_exceptions(check, "unavailableBehaviors")
+    ):
+        rule = contract_for_case(contracts, check.name)
+        claims = claimed_behaviors(rule["id"]) if rule else frozenset()
+        if not absent <= claims:
+            result.gap(
+                name, f"Unknown unavailable behavior in {check.name} · {sorted(absent)}"
+            )
+        elif claims == absent:
+            result.unavailable.append(
+                f"{name} ({check.browser}) · {check.name} · {sorted(absent)}"
+            )
+            return
+    if name == "control":
+        if check.error:
+            source, failure = check.primary_failure
+            result.gap(
+                name,
+                f"{check.browser} control failed · {check.name} ({source}) · {failure[:320]}",
+            )
+        return
+    if not control:
+        result.gap(name, f"Missing control for {check.name} ({check.browser})")
+        return
+    if control.installed_assertion != "Passed on real Comfy":
+        return
+    if behavior_exceptions(control, "unavailableBehaviors") or behavior_exceptions(
+        control, "unreachedBehaviors"
+    ):
+        if check.error:
+            result.gap(
+                name, f"No applicable control for {check.name} ({check.browser})"
+            )
+        return
+    if (control.source, control.line) != (check.source, check.line):
+        result.gap(name, f"Assertion sources differ for {check.name} ({check.browser})")
+        return
+    source = f"{check.source}:{check.line}"
+    observed = ""
+    if check.error:
+        if (
+            check.installed_assertion == "Unverified"
+            and startup_observation(check).get("outcome") != "failed"
+        ):
+            result.gap(
+                name,
+                f"{check.name} ({check.browser}) · {check.primary_failure[1]}",
+            )
+            return
+        source, observed = failure_against(check, control)
+    elif bool(check.measured_outcomes) != bool(control.measured_outcomes) or (
+        control.host_states and not check.host_states
+    ):
+        result.gap(name, f"Missing outcome capture for {check.name} ({check.browser})")
+    elif outcome_comparison(name, check, control) == MEASURED_DRIFT:
+        new = ledger.observe(
+            reviewable.MEASURED_DRIFT,
+            [check.name, check.browser, reviewable.digest(check.comparable_states)],
+            f"{check.name} ({check.browser})",
+            [check.name, check.browser],
+        )
+        if new and check.measured_outcomes and control.measured_outcomes:
+            observed = first_measurement_change(
+                control.measured_outcomes, check.measured_outcomes
+            )
+    if observed:
+        result.regressions.append(regression(lane, check, contracts, source, observed))
+
+
+def owned_paint_changes(
+    changes: list[dict[str, Any]], passed: set[tuple[str, str]]
+) -> Iterator[dict[str, Any]]:
+    """Report each distinct SugarCubes paint change once, from a paired passing scene."""
+    seen = set()
+    for row in changes:
+        if (row["scenario"], row["browser"]) not in passed:
+            continue
+        if not row["selector"].startswith(("--sc-", "--sp-")):
+            continue
+        key = (
+            row["browser"],
+            row["selector"],
+            row.get("state"),
+            str(row["expected"]),
+            str(row["actual"]),
+        )
+        if key not in seen:
+            seen.add(key)
+            yield row
+
+
+def regression(
+    lane: dict[str, str],
+    check: Check,
+    contracts: list[dict[str, Any]],
+    source: str,
+    observed: str,
+) -> Regression:
+    """Bind a confirmed divergence to its installed scenario and historical repair contract."""
+    contract = contract_for_case(contracts, check.name) or {}
+    return Regression(
+        f"{lane['name']} · {lane['core']} · frontend {lane['frontend']}",
+        check.browser,
+        check.name,
+        observed,
+        source,
+        contract.get("assumption", "The matching control assertion passed."),
+        contract.get("owners", []),
+        contract.get(
+            "repair",
+            "Compare this scenario with the control and inspect the browser trace.",
+        ),
+        scenario_replay(check),
+    )
+
+
 def summarize(
     matrix: dict[str, Any],
     evidence: Path,
@@ -1084,12 +1283,12 @@ def summarize(
     require_ci_stages: bool = False,
     browser_project: str | None = None,
     reviewed: dict[str, str] | None = None,
+    qualification: Qualification | None = None,
 ) -> tuple[str, bool, bool]:
-    """Compare like-for-like scenarios, keeping infrastructure failures explicitly unknown.
-
-    Review findings (changes a maintainer must look at, not failures) fail the run only when the
-    reviewed record does not already hold them.
-    """
+    """Compare installed contracts while retaining native differences for diagnosis."""
+    result = qualification or Qualification()
+    previous_failures = len(result.regressions)
+    previous_gaps = len(result.gaps)
     repository = Path(__file__).resolve().parents[2]
     contracts = load_contracts()
     reviewed = load_record() if reviewed is None else reviewed
@@ -1178,6 +1377,8 @@ def summarize(
                 raise ValueError("Missing reviewed Comfy interface records")
             interfaces = records
         except (OSError, ValueError) as error:
+            result.gap(shared_control.name, f"Missing interface inventory · {error}")
+            restrict_proofs(shared_control, inventory=True)
             lines.extend([f"**Interface repair evidence unavailable.** {error}", ""])
             failed, complete = True, False
     bundled_theme_properties: dict[str, list[dict[str, Any]]] = {}
@@ -1185,7 +1386,7 @@ def summarize(
         (shared_control / "behavior-review.md").unlink(missing_ok=True)
     remaining_review = None
     scope_review = shared_control / "ownership-review.json"
-    if scope_review.is_file():
+    if scope_review.is_file() or require_ci_stages:
         try:
             scope = json.loads(scope_review.read_bytes())
             bundled_theme_properties = scope.get("bundled_theme_properties", {})
@@ -1194,12 +1395,14 @@ def summarize(
                 raise ValueError("Bundled theme properties must be keyed by CSS name")
         except (OSError, ValueError, AttributeError) as error:
             bundled_theme_properties = {}
+            result.gap(shared_control.name, f"Missing theme inventory · {error}")
+            restrict_proofs(shared_control, inventory=True)
             lines.extend(
                 [f"**Bundled theme source inventory unavailable.** {error}", ""]
             )
             complete, failed = False, True
     ledger = shared_control / "touch-points.json"
-    if ledger.is_file():
+    if ledger.is_file() or require_ci_stages:
         try:
             contacts = json.loads(ledger.read_text(encoding="utf-8"))
             if remaining_review is not None and browser_project != "firefox":
@@ -1213,6 +1416,8 @@ def summarize(
                     (site["path"], site["kind"] + " " + site["assumption"]), []
                 ).append(site["line"])
         except (OSError, ValueError, TypeError, KeyError) as error:
+            result.gap(shared_control.name, f"Missing source inventory · {error}")
+            restrict_proofs(shared_control, inventory=True)
             lines.extend([f"**Source location inventory unavailable.** {error}", ""])
             complete, failed = False, True
     style_rules = presentation_owners(rules, inventory, delegated_probes)
@@ -1234,9 +1439,14 @@ def summarize(
                 continue
         location = evidence / (f"{browser_project}-{name}" if browser_project else name)
         review_ledger = ReviewLedger(reviewed)
+        result.hosts[location.name] = {**lane, "status": "incomplete"}
+        lane_gaps = len(result.gaps)
+        lane_regressions = len(result.regressions)
+        invalid_cases: set[str] = set()
         (location / reviewable.FINDINGS_FILE).unlink(missing_ok=True)
         coverage_browsers = (browser_project,) if browser_project else BROWSERS
         observed_behaviors: dict[tuple[str, str], Check] = {}
+        collected = False
         (location / "partial-outcomes.json").unlink(missing_ok=True)
         execution_artifact = location / "scenario-execution-changes.json"
         execution_artifact.unlink(missing_ok=True)
@@ -1283,6 +1493,10 @@ def summarize(
                             "",
                         ]
                     )
+                    result.gap(
+                        location.name,
+                        f"Installation, inventory or failure drill incomplete · {stages}",
+                    )
                     complete, failed = False, True
             actual = json.loads(
                 (location / "versions.json").read_text(encoding="utf-8")
@@ -1294,6 +1508,14 @@ def summarize(
             stamp = location / "pack-source.json"
             if stamp.exists() or require_full_suite:
                 fingerprint = json.loads(stamp.read_text(encoding="utf-8"))
+                if require_ci_stages and (
+                    not valid_sources(fingerprint)
+                    or actual.get("sugar_status")
+                    or actual.get("core_status")
+                ):
+                    raise ValueError(
+                        "Clean host, product and suite content identities required"
+                    )
                 if name == "control":
                     control_digest = fingerprint
                 elif control_digest and fingerprint != control_digest:
@@ -1353,6 +1575,9 @@ def summarize(
                         "",
                     ]
                 )
+                result.gap(
+                    location.name, "Runner exited without a terminal assertion failure"
+                )
                 complete, failed = False, True
             if stamp.exists() and control_digest:
                 measured_execution = execution_samples(
@@ -1411,11 +1636,21 @@ def summarize(
                 control_appearance = appearance
                 if any(check.error for check in outcomes.values()):
                     complete = False
-            elif planned_control and outcomes.keys() != planned_control:
+            elif planned_control and (
+                not outcomes.keys() <= planned_control
+                or (
+                    "selected_contracts" not in matrix
+                    and outcomes.keys() != planned_control
+                )
+            ):
                 raise ValueError("Control and candidate collected different checks")
         except (OSError, KeyError, ValueError) as error:
             lines.extend([f"**Run incomplete.** {error}", ""])
+            result.gap(location.name, str(error))
+            if not isinstance(error, InterruptedChecks):
+                restrict_proofs(location)
             if isinstance(error, InterruptedChecks):
+                invalid_cases.update(item["scenario"] for item in error.unfinished)
                 if browser_project and (
                     any(project != browser_project for _, project in error.outcomes)
                     or any(
@@ -1453,13 +1688,28 @@ def summarize(
             overview.append(f"| {name} | incomplete | incomplete |")
             complete = False
             failed = True
-            review_ledger.write(location)
             continue
         else:
             observed_behaviors = outcomes
+            collected = True
             if control_digest and stamp.is_file() and fingerprint == control_digest:
                 matched_hosts.append((lane, outcomes))
         finally:
+            for key, observed_check in observed_behaviors.items():
+                gap_count = len(result.gaps)
+                record_behavior(
+                    result,
+                    lane,
+                    observed_check,
+                    baseline.get(key),
+                    contracts,
+                    review_ledger,
+                )
+                if len(result.gaps) > gap_count:
+                    invalid_cases.add(observed_check.name)
+            if not collected:
+                restrict_proofs(location, invalid_cases)
+                review_ledger.write(location)
             write_behavior_coverage(
                 location,
                 lane,
@@ -1542,8 +1792,23 @@ def summarize(
                 )
             ]
             lines.extend(unreviewed_note(len(unreviewed), len(theme_changes)))
-            if unreviewed:
-                failed = True
+            for change in unreviewed:
+                key = change["scenario"], change["browser"]
+                if name != "control" and key in baseline and not baseline[key].error:
+                    result.regressions.append(
+                        regression(
+                            lane,
+                            outcomes[key],
+                            contracts,
+                            change["reference"],
+                            f"{change['role']} expected {change['expected']}, observed {change['actual']}",
+                        )
+                    )
+                else:
+                    result.gap(
+                        location.name,
+                        f"Unverified theme reference for {change['scenario']}",
+                    )
         browser_evidence = []
         if execution_changes:
             execution_artifact.write_text(
@@ -1570,6 +1835,10 @@ def summarize(
                         "",
                     ]
                 )
+                result.gap(
+                    location.name, f"Browser error capture incomplete · {check.name}"
+                )
+                invalid_cases.add(check.name)
                 complete, failed = False, True
             for problem in check.browser_errors:
                 if name == "control":
@@ -1602,6 +1871,15 @@ def summarize(
                     }
                 )
                 if comparison == "new on candidate":
+                    result.regressions.append(
+                        regression(
+                            lane,
+                            check,
+                            contracts,
+                            source or problem.location or check.source,
+                            f"{problem.kind} · {problem.message}",
+                        )
+                    )
                     browser_divergences.setdefault(problem, set()).add(
                         f"{name} ({check.browser}) · {check.name}"
                     )
@@ -1619,7 +1897,17 @@ def summarize(
             )
         elif error_artifact.exists():
             error_artifact.unlink()
-        for (exception, frames), log_line in host_exceptions.items():
+        rejected_calls = {
+            refusal
+            for key, check in outcomes.items()
+            if name != "control"
+            and key in baseline
+            and not baseline[key].error
+            and check.error
+            and (refusal := measured_call_refusal(check))
+        }
+        for (exception, frames), log_lines in host_exceptions.items():
+            log_line = log_lines[0]
             backend_errors.setdefault((exception, frames), []).append(name)
             if name == "control":
                 classification = "Control backend exception"
@@ -1646,11 +1934,44 @@ def summarize(
                 exception,
             ):
                 failed = True
+                if (
+                    name != "control"
+                    and control_exceptions is not None
+                    and (exception, frames) not in control_exceptions
+                    and frames[-1].path.startswith("Sugar/")
+                ):
+                    result.regressions.append(
+                        Regression(
+                            name,
+                            browser_project or "server",
+                            "Server exception involving SugarCubes",
+                            exception,
+                            str(frames[-1]),
+                            "The control completed without this exception.",
+                            [],
+                            f"Inspect {location.name}/comfy.log at line {log_line} and compare the traceback with the control.",
+                            "",
+                        )
+                    )
+                elif any(exception.endswith(reason) for reason in rejected_calls):
+                    lines.extend(
+                        ["The installed call check reproduced this server error.", ""]
+                    )
+                    continue
+                else:
+                    result.gap(
+                        location.name,
+                        f"Server exception without a verified SugarCubes failure · {exception}",
+                    )
+                restrict_proofs(location, log_lines=log_lines)
             else:
                 lines.extend(
                     ["This exception is ComfyUI's own, in the reviewed record.", ""]
                 )
         if sources.get("error"):
+            result.gap(
+                location.name, f"Upstream inspection failed · {sources['error']}"
+            )
             lines.extend([f"**Source inspection incomplete.** {sources['error']}", ""])
             complete, failed = False, True
         if name != "control" and (control_presentation or control_appearance):
@@ -1661,6 +1982,11 @@ def summarize(
             }
             missing_scenes = passed.intersection(control_presentation).difference(scene)
             if missing_scenes:
+                invalid_cases.update(title for title, _ in missing_scenes)
+                result.gap(
+                    location.name,
+                    f"Missing presentation capture for {len(missing_scenes)} scenarios",
+                )
                 lines.extend(
                     [
                         f"**Missing native presentation measurements for {len(missing_scenes)} passing checks.**",
@@ -1672,6 +1998,11 @@ def summarize(
                 control_appearance.keys() - appearance.keys()
             ):
                 if (scenario, browser) in passed:
+                    invalid_cases.add(scenario)
+                    result.gap(
+                        location.name,
+                        f"Missing mounted appearance · {scenario} · {state}",
+                    )
                     lines.extend(
                         [
                             f"**Missing mounted appearance measurement.** {scenario} ({browser}), {state}.",
@@ -1757,8 +2088,17 @@ def summarize(
                     )
                 ]
                 lines.extend(unreviewed_note(len(unreviewed), len(differences)))
-                if unreviewed:
-                    failed = True
+                for change in owned_paint_changes(unreviewed, passed):
+                    check = outcomes[change["scenario"], change["browser"]]
+                    result.regressions.append(
+                        regression(
+                            lane,
+                            check,
+                            contracts,
+                            f"{location.name}/presentation-changes.json",
+                            f"{change['selector']} expected {change['expected']}, observed {change['actual']}",
+                        )
+                    )
         if coverage is not None:
             reachable = {path for path, row in coverage.items() if row["reached"]}
             direct = {path for path, row in coverage.items() if row["assertions"]}
@@ -1808,7 +2148,10 @@ def summarize(
                                 reviewable.COVERAGE_LOSS, path, path
                             )
                         ]:
-                            failed = True
+                            result.gap(
+                                location.name,
+                                "Unasserted integrations lost execution coverage. Inspect coverage-changes.json.",
+                            )
                         lines.extend(
                             [
                                 f"**{len(unverified_losses)} unasserted SugarCubes sources stopped executing despite a passing replay.** Check the recorded control scenarios for a silently bypassed integration.",
@@ -1900,8 +2243,6 @@ def summarize(
                             ),
                         )
                     )
-                    if unreviewed_sources:
-                        failed = True
             if missing or added or changed:
                 lines.extend(
                     [
@@ -1989,8 +2330,6 @@ def summarize(
                     )
                 ]
                 lines.extend(unreviewed_note(len(unreviewed), len(signatures)))
-                if unreviewed:
-                    failed = True
         failures = [check for check in outcomes.values() if check.error]
         overview.append(
             f"| {name} | {len(outcomes) - len(failures)} | {len(failures)} |"
@@ -2021,6 +2360,10 @@ def summarize(
                 ]
             except (OSError, ValueError) as error:
                 lines.extend([f"**Native member evidence unavailable.** {error}", ""])
+                result.gap(
+                    location.name, f"Missing native member evidence · {check.name}"
+                )
+                invalid_cases.add(check.name)
                 complete, failed = False, True
                 continue
             if member_changes:
@@ -2114,6 +2457,8 @@ def summarize(
                 lines.append(
                     f"**Renderer diagnostic incomplete.** {renderer_file.name}: {error}"
                 )
+                result.gap(location.name, f"Missing renderer evidence · {error}")
+                restrict_proofs(location)
                 complete, failed = False, True
         incidents = failures + [
             check
@@ -2327,18 +2672,20 @@ def summarize(
                         "",
                     ]
                 )
-        unreviewed_drift = [
-            check
-            for check in incidents
-            if not check.error
-            and review_ledger.observe(
-                reviewable.MEASURED_DRIFT,
-                [check.name, check.browser, reviewable.digest(check.comparable_states)],
-                f"{check.name} ({check.browser})",
-                [check.name, check.browser],
-            )
-        ]
-        if failures or unreviewed_drift:
+        restricted = result.regressions[lane_regressions:]
+        invalid_cases.update(item.scenario for item in restricted)
+        restrict_proofs(location, invalid_cases)
+        result.hosts[location.name].update(
+            status="incompatible"
+            if restricted
+            else "incomplete"
+            if len(result.gaps) > lane_gaps
+            else "passed",
+            passed=len(outcomes) - len(failures),
+            failed=len(failures),
+            diagnostics=len(review_ledger.unreviewed()),
+        )
+        if failures:
             failed = True
         if incidents:
             lines.extend(
@@ -2470,7 +2817,12 @@ def summarize(
             )
             failed, complete = True, False
     lines[5:5] = [*overview, "", *highlights, *matched_host_changes(matched_hosts)]
-    return "\n".join(lines), failed, complete
+    complete = complete and len(result.gaps) == previous_gaps
+    return (
+        "\n".join(lines),
+        failed or not complete or len(result.regressions) > previous_failures,
+        complete,
+    )
 
 
 def summarize_browser_runs(
@@ -2480,6 +2832,7 @@ def summarize_browser_runs(
     *,
     require_full_suite: bool,
     require_ci_stages: bool,
+    qualification: Qualification | None = None,
 ) -> tuple[str, bool, bool]:
     """Compare each isolated browser to its own control, preserving independent acquisition failures."""
     browsers = scheduled_browsers(matrix)
@@ -2491,6 +2844,7 @@ def summarize_browser_runs(
             require_full_suite=require_full_suite,
             require_ci_stages=require_ci_stages,
             browser_project=browser,
+            qualification=qualification,
         )
         for browser in browsers
     ]
@@ -2519,6 +2873,12 @@ def summarize_browser_runs(
                         "",
                     ]
                 )
+                if qualification:
+                    qualification.gap(
+                        lane["name"], f"Inconsistent browser sources · {error}"
+                    )
+                for path in paths:
+                    restrict_proofs(path.parent)
                 consistent = False
     for browser, (report, _, _) in zip(browsers, reports, strict=True):
         parts.extend([f"## {browser.capitalize()}", "", report.split("\n", 5)[5]])
@@ -2592,11 +2952,14 @@ def main() -> None:
                 }
             )
         options.matrix = json.dumps({"include": pairs})
+    qualification = Qualification()
+    scoped = options.focused
     if options.matrix:
         compare_runs = (
             summarize_browser_runs if options.browser_artifacts else summarize
         )
         matrix = json.loads(options.matrix)
+        scoped = scoped or "selected_contracts" in matrix
         if "selected_contracts" in matrix and (
             options.publish
             or ci
@@ -2630,10 +2993,12 @@ def main() -> None:
             url,
             require_full_suite=not options.focused,
             require_ci_stages=ci or options.shard_artifacts is not None,
+            qualification=qualification,
         )
         if options.shard_artifacts:
             body += "\nScreenshots, traces and original Comfy logs are in the per-shard artifacts. Each browser and host’s shard-index.json maps scenario names to the artifact that ran them.\n"
         if shard_errors:
+            qualification.gaps.extend(shard_errors)
             body += (
                 "\n### Incomplete browser shards\n\n"
                 + "\n".join(f"- {message}" for message in shard_errors)
@@ -2641,6 +3006,7 @@ def main() -> None:
             )
             failed, complete = True, False
     else:
+        qualification.gaps.append("Upstream release discovery failed.")
         body = (
             f"{MARKER}\nUpstream release discovery failed.\n\n[Inspect the run]({url})."
         )
@@ -2649,8 +3015,18 @@ def main() -> None:
         "failure",
         "cancelled",
     }:
+        qualification.gaps.append("First-alert delivery needs attention.")
         body += "\n**First-alert delivery needs attention.** Inspect the first-alert job. The full comparison above includes the available browser results.\n"
         failed, complete = True, False
+    if failed and not qualification.regressions:
+        complete = False
+    summary = qualification.summary(url, complete=complete, scoped=scoped)
+    details = body.split("\n", 5)[-1] if options.matrix else body.removeprefix(MARKER)
+    body = summary + "\n\n" + details
+    options.evidence.mkdir(parents=True, exist_ok=True)
+    qualification.write(
+        options.evidence / "qualification.json", complete=complete, scoped=scoped
+    )
     destination = (
         Path("compatibility-report.md")
         if ci
@@ -2673,7 +3049,12 @@ def main() -> None:
             )
         )
     if options.publish:
-        publish(body, failed, repo)
+        if qualification.regressions or complete:
+            publish(summary, bool(qualification.regressions), repo)
+        if not complete:
+            print(
+                "::error title=Incomplete SugarCubes qualification::Inspect qualification.json and the affected jobs. Compatibility evidence is incomplete."
+            )
         if discovered := os.environ.get("DISCOVERED_AT"):
             start = datetime.fromisoformat(discovered)
             finished = datetime.now(timezone.utc)
@@ -2700,6 +3081,7 @@ def main() -> None:
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         output.write(
             f"complete={str(complete).lower()}\nfailed={str(failed).lower()}\n"
+            f"verdict={qualification.verdict(complete)}\n"
         )
 
 

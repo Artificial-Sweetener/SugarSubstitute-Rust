@@ -27,7 +27,7 @@ from contract_cases import (
     scheduled_browsers,
 )
 from report import InterruptedChecks, checks
-from shards import SHARD_COUNT, assemble, partition_count, read, write
+from shards import SHARD_COUNT, assemble, partition_count, read, restrict_proofs, write
 from tools.compatibility.scenario_index import load_browser_scenarios
 
 
@@ -162,6 +162,78 @@ class ShardedEvidence(unittest.TestCase):
             [{"scenario": "scenario 2", "browser": "firefox", "status": "unstarted"}],
         )
         self.assertEqual(read(joined, "shard-index.json")["unobserved"], ["scenario 2"])
+        self.assertEqual(
+            read(joined, "shard-index.json")["accepted"],
+            [self.shard(i).name for i in (1, 3)],
+        )
+
+    def test_server_exception_withdraws_each_affected_shard_only(self) -> None:
+        (self.shard(2) / "comfy.log").write_text("one\nsecond\n", encoding="utf-8")
+        joined, errors = self.join()
+        self.assertFalse(errors)
+        self.assertEqual((joined / "comfy.log").read_text().splitlines()[8], "host 3")
+        restrict_proofs(joined, log_lines=[3, 9])
+        self.assertEqual(
+            read(joined, "shard-index.json")["accepted"], [self.shard(2).name]
+        )
+
+    def test_missing_capture_withdraws_only_the_job_that_needed_it(self) -> None:
+        joined, errors = self.join()
+        self.assertFalse(errors)
+        restrict_proofs(joined, {"scenario 2"})
+        self.assertEqual(
+            read(joined, "shard-index.json")["accepted"],
+            [self.shard(i).name for i in (1, 3)],
+        )
+        restrict_proofs(joined)
+        self.assertEqual(read(joined, "shard-index.json")["accepted"], [])
+
+    def test_same_title_from_a_different_assertion_site_is_not_evidence(self) -> None:
+        document = read(self.shard(2), "checks.json")
+        document["suites"][0]["specs"][0]["line"] = 88
+        write(self.shard(2), "checks.json", document)
+        joined, errors = self.join()
+        self.assertIn("source differs", errors[0])
+        self.assertNotIn(
+            self.shard(2).name, read(joined, "shard-index.json")["accepted"]
+        )
+
+    def test_product_and_suite_digests_cannot_hide_changed_host_inputs(self) -> None:
+        write(
+            self.shard(2),
+            "versions.json",
+            {**self.lane, "frontend_override_index_sha256": "changed"},
+        )
+        joined, errors = self.join()
+        self.assertTrue(errors)
+        self.assertNotIn(
+            self.shard(2).name, read(joined, "shard-index.json")["accepted"]
+        )
+
+    def test_review_only_commit_mix_keeps_the_same_installed_sources(self) -> None:
+        """Reproduce issue 31 with a sampled job from a newer report revision."""
+        for number in (1, 2, 3):
+            revision = ("a" if number == 1 else "b") * 40
+            write(
+                self.shard(number),
+                "versions.json",
+                {
+                    **self.lane,
+                    "sugar": revision,
+                    "suite_commit": revision,
+                },
+            )
+            write(
+                self.shard(number),
+                "pack-source.json",
+                {
+                    "product": "a" * 64,
+                    "suite": "b" * 64,
+                },
+            )
+        joined, issues = self.join()
+        self.assertEqual(issues, [])
+        self.assertEqual(len(read(joined, "shard-index.json")["scenarios"]), 3)
 
     def test_wrong_pack_is_excluded_even_if_its_cases_passed(self) -> None:
         write(self.shard(2), "pack-source.json", {"pack": "different"})

@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 from math import ceil
 import os
+import re
 import shutil
 from pathlib import Path
 from collections.abc import Iterator
@@ -122,6 +123,61 @@ def merge_coverage(merged: dict[str, Any], incoming: dict[str, Any]) -> None:
             previous["reached"] = sorted(set(previous["reached"]) | set(row["reached"]))
 
 
+def valid_sources(stamp: object) -> bool:
+    """Require content digests for both the installed product and the assertions."""
+    return isinstance(stamp, dict) and all(
+        isinstance(stamp.get(key), str) and re.fullmatch("[0-9a-f]{64}", stamp[key])
+        for key in ("product", "suite")
+    )
+
+
+def restrict_proofs(
+    location: Path,
+    scenarios: set[str] | None = None,
+    *,
+    inventory: bool = False,
+    log_lines: list[int] | None = None,
+) -> None:
+    """Withdraw only the partitions responsible for invalid or missing evidence."""
+    if not (location / "shard-index.json").is_file() or scenarios == set():
+        return
+    index = read(location, "shard-index.json")
+    remaining = []
+    if inventory:
+        remaining = [
+            name for name in index["accepted"] if not name.endswith("-shard-1")
+        ]
+    elif log_lines:
+        starts = sorted(
+            (line, name) for name, line in index.get("logStarts", {}).items()
+        )
+        if starts and min(log_lines) >= starts[0][0]:
+            affected = {
+                next(name for start, name in reversed(starts) if start <= line)
+                for line in log_lines
+            }
+            remaining = [name for name in index["accepted"] if name not in affected]
+    elif scenarios is not None:
+        rejected = {index["scenarios"].get(title) for title in scenarios}
+        remaining = [name for name in index["accepted"] if name not in rejected]
+    if index["accepted"] != remaining:
+        index["accepted"] = remaining
+        write(location, "shard-index.json", index)
+
+
+def comparable_versions(
+    versions: dict[str, Any], stamp: dict[str, Any]
+) -> dict[str, Any]:
+    """Use content identity for clean checkouts, retaining all host and override fields."""
+    if versions.get("sugar_status") or not valid_sources(stamp):
+        return versions
+    return {
+        key: value
+        for key, value in versions.items()
+        if key not in ("sugar", "suite_commit")
+    }
+
+
 def assemble(
     raw: Path, evidence: Path, browser: str, lane: dict[str, str], count: int
 ) -> list[str]:
@@ -137,6 +193,10 @@ def assemble(
     runner_errors: list[dict[str, Any]] = []
     scenarios: dict[str, str] = {}
     identity: dict[str, Any] = {}
+    accepted: list[str] = []
+    revisions: dict[str, dict[str, str]] = {}
+    log_starts: dict[str, int] = {}
+    next_line = 1
     coverage: dict[str, Any] = {}
     renderers: dict[str, Any] = {}
     stages: dict[str, str] = {"drill": "skipped", "inventory": "skipped"}
@@ -145,6 +205,7 @@ def assemble(
     with (target / "comfy.log").open("w", encoding="utf-8") as combined:
         for number in range(1, count + 1):
             shard = raw / f"{name}-shard-{number}"
+            earlier_errors = len(errors)
             try:
                 planned = read(
                     raw / "browser-plan", f"{browser}-{lane['name']}-{number}.json"
@@ -181,9 +242,15 @@ def assemble(
                     raise ValueError(
                         "Installed core or frontend differs from the scheduled host"
                     )
+                stamp = read(shard, "pack-source.json")
+                revisions[shard.name] = {
+                    key: actual[key]
+                    for key in ("sugar", "suite_commit")
+                    if key in actual
+                }
                 receipts = {
-                    "versions.json": actual,
-                    "pack-source.json": read(shard, "pack-source.json"),
+                    "versions.json": comparable_versions(actual, stamp),
+                    "pack-source.json": stamp,
                 }
                 if identity and identity != receipts:
                     raise ValueError(
@@ -191,8 +258,8 @@ def assemble(
                     )
                 if not identity:
                     identity = receipts
-                    for file, receipt in identity.items():
-                        write(target, file, receipt)
+                    write(target, "versions.json", actual)
+                    write(target, "pack-source.json", stamp)
                 report = read(shard, "checks.json")
                 if report["config"]["shard"] != {"current": number, "total": count}:
                     raise ValueError(
@@ -200,6 +267,15 @@ def assemble(
                     )
                 here = []
                 for spec in specs(report["suites"]):
+                    assigned = planned.get(spec["title"])
+                    if assigned and (
+                        spec["file"].replace("\\", "/")
+                        != assigned["file"].replace("\\", "/")
+                        or spec["line"] != assigned["line"]
+                    ):
+                        raise ValueError(
+                            f"Assertion source differs from the plan for {spec['title']}"
+                        )
                     for test in spec["tests"]:
                         if test["projectName"] != browser:
                             raise ValueError(f"Unexpected browser for {spec['title']}")
@@ -211,8 +287,8 @@ def assemble(
                 ):
                     raise ValueError("Empty shard or duplicate scenario identity")
                 if planned and set(here) != planned.keys():
-                    errors.append(
-                        f"{shard.name}: executed collection differs from the assigned case list"
+                    raise ValueError(
+                        "Executed collection differs from the assigned case list"
                     )
                 scenarios.update(dict.fromkeys(here, shard.name))
                 suites.extend(report["suites"])
@@ -236,10 +312,14 @@ def assemble(
                         if path.is_file() and path.name != ".last-run.json":
                             retain(path, target / path.relative_to(shard))
                 combined.write(f"\n--- {shard.name} ---\n")
+                next_line += 2
+                log_starts[shard.name] = next_line
                 with (shard / "comfy.log").open(
                     encoding="utf-8-sig", errors="replace"
                 ) as stream:
-                    shutil.copyfileobj(stream, combined)
+                    for chunk in iter(lambda: stream.read(1024 * 1024), ""):
+                        combined.write(chunk)
+                        next_line += chunk.count("\n")
                 upstream = read(shard, "upstream.json")
                 if (target / "upstream.json").exists():
                     if upstream != read(target, "upstream.json"):
@@ -254,7 +334,25 @@ def assemble(
                     if review.keys() & renderers.keys():
                         raise ValueError("Duplicate renderer discovery capture")
                     renderers.update(review)
-            except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+                if (
+                    len(errors) == earlier_errors
+                    and not upstream.get("error")
+                    and not report.get("errors")
+                    and all(
+                        test["results"] and test["results"][-1]["status"] == "passed"
+                        for spec in specs(report["suites"])
+                        for test in spec["tests"]
+                    )
+                ):
+                    accepted.append(shard.name)
+            except (
+                OSError,
+                ValueError,
+                KeyError,
+                TypeError,
+                AttributeError,
+                IndexError,
+            ) as error:
                 errors.append(f"{shard.name}: {error}")
     stages["install"] = "success" if installs == ["success"] * count else "failure"
     stages["runtime"] = "success" if runtimes == ["success"] * count else "failure"
@@ -284,7 +382,14 @@ def assemble(
     write(
         target,
         "shard-index.json",
-        {"scenarios": scenarios, "unobserved": missing, "errors": errors},
+        {
+            "scenarios": scenarios,
+            "unobserved": missing,
+            "errors": errors,
+            "accepted": accepted,
+            "revisions": revisions,
+            "logStarts": log_starts,
+        },
     )
     if coverage:
         write(target, "coverage-index.json", coverage)

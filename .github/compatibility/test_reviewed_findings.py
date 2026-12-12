@@ -83,7 +83,7 @@ class ReviewedFindings(unittest.TestCase):
                     load_record(path)
             self.assertEqual(load_record(Path(temp) / "absent.json"), {})
 
-    def test_a_reviewed_change_passes_a_new_one_fails_and_a_real_failure_always_fails(
+    def test_source_changes_are_diagnostic_and_a_real_failure_always_fails(
         self,
     ) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -91,7 +91,7 @@ class ReviewedFindings(unittest.TestCase):
             write_host(root, "control", {"nodes.Cube": "(self, face)"}, "passed")
             write_host(root, "next", {"nodes.Cube": "(self, face, mode)"}, "passed")
             body, failed, _ = summarize(MATRIX, root, "test-url", reviewed={})
-            self.assertTrue(failed, body)
+            self.assertFalse(failed, body)
             self.assertIn("1 of 1 are not in the reviewed record", body)
             [finding] = json.loads((root / "next" / reviewable.FINDINGS_FILE).read_text())
             self.assertEqual(finding["kind"], reviewable.CORE_SIGNATURE)

@@ -21,6 +21,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from sugarcubes.cube_model.widget_values import canonicalize_subgraph_widget_values
+from sugarcubes.cube_model.widget_values import decode_versioned_surface_snapshot
 from sugarcubes.cube_model.widget_values import decode_versioned_widget_snapshot
 from sugarcubes.cube_model.widget_values import decode_workflow_widget_snapshot
 from sugarcubes.cube_model.widget_values import has_workflow_widget_snapshot
@@ -42,6 +43,28 @@ def test_positional_sequence_identity_and_snapshot_presence_are_independent() ->
         for malformed in (None, "single", b"binary", {"width": 12}):
             assert has_workflow_widget_snapshot({key: malformed})
             assert ordered_widget_values({key: malformed}) is None
+
+
+def test_live_and_saved_cube_surfaces_agree_on_linked_widget_anchors() -> None:
+    """A live host may name a dormant widget whose input comes from the graph."""
+
+    node: dict[str, object] = {
+        "inputs": [
+            {"name": "width", "widget": {"name": "width"}, "link": 1},
+            {"name": "height", "widget": {"name": "height"}, "link": None},
+        ],
+        "widgets_values": [512, 37],
+    }
+    definition = {"input": {"required": {"width": ["INT"], "height": ["INT"]}}}
+    names = ["width", "height"]
+    saved = decode_versioned_surface_snapshot(node, definition, names)
+    assert saved is not None and saved.values == {"height": 37}
+    node["sugarcubes_widget_values"] = {"width": 512, "height": 37}
+    live = decode_versioned_surface_snapshot(node, definition, names)
+    assert live is not None and live.values == saved.values
+    node["sugarcubes_widget_values"] = {"width": 512, "height": 39}
+    edited = decode_versioned_surface_snapshot(node, definition, names)
+    assert edited is not None and edited.values == {"height": 39}
 
 
 def test_boundary_linked_widget_without_snapshot_value_remains_loadable() -> None:

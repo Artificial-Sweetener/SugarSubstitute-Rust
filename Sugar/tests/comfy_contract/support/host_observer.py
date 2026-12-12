@@ -473,7 +473,7 @@ def install() -> None:
         output, events = cube_output_api()
         package = output.__module__.rsplit(".", 1)[0]
         repo = request.match_info["repo"]
-        if repo not in {"SourceFixture", "StaleFixture"}:
+        if repo not in library_source.repositories:
             raise web.HTTPNotFound()
         pack = Path(events.__file__).resolve().parents[2]
         return web.json_response(

@@ -18,14 +18,13 @@
 A shard job is identified by its inputs: the SugarCubes tree, the qualification tooling, the
 workflow, the host's ComfyUI commit and frontend version, the browser and the partition. When a
 default-branch run of every contract has reported, it keeps a ledger of the jobs whose steps all
-passed and whose host and browser the report left without an unreviewed finding, each with the
+passed and whose results the report admitted for their assigned scenarios, each with the
 run that holds its evidence. A later full run reads the recent ledgers, checks that each evidence
 artifact still exists, and schedules only the jobs without one; the report reads the kept
 evidence of the others from the runs that produced it and judges all of it again.
 
-A failed job and a job whose evidence raised an unreviewed finding are recorded as unproven, so
-they are exercised again. A ledger or an artifact that has expired means the job runs; it never means
-the job is taken as passed. Ledgers are read from the default branch of this repository alone.
+A failed or rejected job is exercised again. A missing artifact also causes a retry.
+Ledgers are read from the default branch of this repository alone.
 
 A flakiness sample repeats one job whose identical inputs already passed. Any difference in its
 outcome is nondeterminism, because nothing it depends on changed.
@@ -67,14 +66,8 @@ def gh(*arguments: str) -> str:
     return subprocess.check_output(["gh", *arguments], text=True)
 
 
-def evidence_sources(root: Path) -> bytes:
+def evidence_sources(root: Path, *, with_drills: bool = False) -> bytes:
     """Name every committed input of a shard's evidence that is not the host itself."""
-    listed = subprocess.check_output(
-        ["git", "ls-tree", "-r", "HEAD", "--", ".github/compatibility"],
-        cwd=root,
-        text=True,
-    ).splitlines()
-    tooling = [line for line in listed if line.partition("	")[2] not in EVIDENCE_JUDGES]
     trees = subprocess.check_output(
         [
             "git",
@@ -85,6 +78,17 @@ def evidence_sources(root: Path) -> bytes:
         cwd=root,
         text=True,
     )
+    # The installed host runs entirely out of Sugar. Only the failure drills import the reporter.
+    if not with_drills:
+        return trees.encode()
+    listed = subprocess.check_output(
+        ["git", "ls-tree", "-r", "HEAD", "--", ".github/compatibility"],
+        cwd=root,
+        text=True,
+    ).splitlines()
+    tooling = [
+        line for line in listed if line.partition("\t")[2] not in EVIDENCE_JUDGES
+    ]
     return (trees + "\n".join(tooling)).encode()
 
 
@@ -126,7 +130,7 @@ def artifact(job: dict[str, Any]) -> str:
 
 def split(
     jobs: list[dict[str, Any]],
-    held: dict[str, Entry],
+    held: dict[str, Entry | None],
     kept: Callable[[str], set[str]],
     sample: int | None = None,
     superset: dict[str, str] | None = None,
@@ -142,9 +146,8 @@ def split(
     scheduled, proven = [], []
     for job in jobs:
         name = artifact(job)
-        entry = held.get(job["proof"]) or held.get(
-            (superset or {}).get(job["proof"], "")
-        )
+        fallback = (superset or {}).get(job["proof"], "")
+        entry = held.get(job["proof"], held.get(fallback))
         if entry and entry["name"] == name and name in kept(entry["run"]):
             proven.append((job, entry))
         else:
@@ -157,7 +160,9 @@ def split(
     return scheduled, [entry for _, entry in proven], sampled
 
 
-def read_ledgers(repo: str, branch: str, read: Reader = gh) -> dict[str, Entry]:
+def read_ledgers(
+    repo: str, branch: str, read: Reader = gh, *, needed: set[str] | None = None
+) -> dict[str, Entry | None]:
     """Read what recent default-branch runs proved, the newest run deciding each identity."""
     listed = json.loads(
         read(
@@ -170,8 +175,10 @@ def read_ledgers(repo: str, branch: str, read: Reader = gh) -> dict[str, Entry]:
         )
         or "[]"
     )
-    held: dict[str, Entry] = {}
-    for run in sorted({int(run) for run in listed})[-LEDGERS_READ:]:
+    held: dict[str, Entry | None] = {}
+    for run in sorted({int(run) for run in listed}, reverse=True)[:LEDGERS_READ]:
+        if needed is not None and needed <= held.keys():
+            break
         with tempfile.TemporaryDirectory() as temp:
             try:
                 read(
@@ -189,12 +196,15 @@ def read_ledgers(repo: str, branch: str, read: Reader = gh) -> dict[str, Entry]:
             except (subprocess.SubprocessError, OSError, ValueError) as error:
                 print(f"Ledger of run {run} is unavailable: {error}")
                 continue
+        if not isinstance(ledger, dict):
+            continue
         for proof, entry in ledger.items():
+            if proof in held or not re.fullmatch("[0-9a-f]{64}", proof):
+                continue
             if entry is None:
-                held.pop(proof, None)
+                held[proof] = None
             elif (
-                re.fullmatch("[0-9a-f]{64}", proof)
-                and isinstance(entry, dict)
+                isinstance(entry, dict)
                 and re.fullmatch(r"[A-Za-z0-9_.-]+", str(entry.get("name")))
                 and str(entry.get("run")).isdigit()
             ):
@@ -226,7 +236,8 @@ def reuse(
             )
         return artifacts[run]
 
-    return split(jobs, read_ledgers(repo, branch, read), kept, sample, superset)
+    held = read_ledgers(repo, branch, read, needed={job["proof"] for job in jobs})
+    return split(jobs, held, kept, sample, superset)
 
 
 def recall(
@@ -261,21 +272,22 @@ def recall(
 
 
 def judged_clean(name: str, raw: Path, evidence: Path) -> bool:
-    """Tell whether a shard job passed every stage and its host raised nothing unreviewed."""
+    """Require positive admission of this partition and successful acquisition stages."""
     pair = name.rsplit("-shard-", 1)[0]
     try:
         stages = json.loads((raw / name / "stages.json").read_bytes())
-        if not (evidence / pair).is_dir():
+        index = json.loads((evidence / pair / "shard-index.json").read_bytes())
+        if not isinstance(stages, dict) or not isinstance(index, dict):
             return False
-        findings = evidence / pair / "review-findings.json"
-        rows = json.loads(findings.read_bytes()) if findings.is_file() else []
+        accepted = index.get("accepted")
     except (OSError, ValueError):
         return False
     return (
         stages.get("install") == "success"
         and stages.get("runtime") == "success"
         and "failure" not in (stages.get("drill"), stages.get("inventory"))
-        and all(row.get("reviewed") for row in rows)
+        and isinstance(accepted, list)
+        and name in accepted
     )
 
 
