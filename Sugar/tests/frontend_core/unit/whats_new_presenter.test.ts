@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove when What's new opens and what it shows for SugarCubes and a host. */
+import { readFileSync } from 'node:fs';
 import { expect, jest, test } from '@jest/globals';
 import {
   WhatsNewPresenter,
@@ -282,4 +283,33 @@ test('SugarCubes reads its own notes from its backend and validates the reply', 
     jest.fn(),
   );
   await expect(offline.load('0.15.3')).resolves.toEqual({ kind: 'failed', reason: 'unavailable' });
+});
+
+test('both release readers deliver bounded notes in the order used by the page', () => {
+  const vectors = JSON.parse(
+    readFileSync('integrations/contracts/release_notes_wire_vectors.json', 'utf8'),
+  ) as Array<{
+    selection?: { through: string; since: string };
+    value: { releases: { version: string; notes: string }[]; omitted: number };
+  }>;
+  const cases = vectors.filter((v) => v.selection);
+  expect(cases).toHaveLength(3);
+  for (const { selection, value } of cases) {
+    const releases = value.releases.map(({ version, notes }) => ({
+      version,
+      notes: notes
+        .replace('{kept}', '🌙\n'.repeat(87378).trimEnd())
+        .replace('{wide}', '界'.repeat(150000)),
+    }));
+    expect(decodeReleaseNotes({ schema: 1, releases, omitted: value.omitted })).toEqual({
+      kind: 'notes',
+      releases,
+      omitted: value.omitted,
+    });
+    expect(releases[0]?.version).toBe(selection?.through);
+    for (const [index, item] of releases.entries()) {
+      const older = releases[index + 1];
+      if (older) expect(compareReleaseVersions(item.version, older.version)).toBeGreaterThan(0);
+    }
+  }
 });

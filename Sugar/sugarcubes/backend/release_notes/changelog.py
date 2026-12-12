@@ -25,9 +25,9 @@ page shows the version's date and comparison link as the changelog does.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
-from ..pack_install.pack_identity import ReleaseVersion
+from ..services.dependency_semver import SemverKey, semver_key
 
 MAX_RELEASES = 64
 """Most versions one answer carries; older versions in the range are counted."""
@@ -36,17 +36,37 @@ MAX_NOTES_UNITS = 262_144
 MAX_TOTAL_NOTES_BYTES = 768 * 1024
 """Most UTF-8 notes one answer carries, leaving room under the message bound."""
 
+_CORE = r"[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}"
+_LABEL = rf"{_CORE}(?:-[a-z0-9-]+(?:\.[a-z0-9-]+)*)?"
 _VERSION_HEADING = re.compile(
-    r"^#{1,2} (?:\[(\d{1,9})\.(\d{1,9})\.(\d{1,9})\]\(|(\d{1,9})\.(\d{1,9})\.(\d{1,9})(?: |$))",
-    re.MULTILINE,
+    rf"^#{{1,2}} (?:\[({_LABEL})\]\(|({_LABEL})(?=\s|$))", re.MULTILINE
 )
+
+
+@dataclass(frozen=True, slots=True, order=True)
+class NotesVersion:
+    """Order published notes without changing which packages can be installed."""
+
+    order: SemverKey
+    label: str = field(compare=False)
+
+    def __str__(self) -> str:
+        """Preserve the original heading label."""
+        return self.label
+
+
+def notes_version(label: object) -> NotesVersion:
+    """Admit a release label under the notes wire bound and order numeric identifiers."""
+    if not isinstance(label, str) or len(label) > 64 or not re.fullmatch(_LABEL, label):
+        raise ValueError("Invalid notes version.")
+    return NotesVersion(semver_key(label), label)
 
 
 @dataclass(frozen=True, slots=True)
 class ReleaseSection:
     """One version's notes as the changelog holds them."""
 
-    version: ReleaseVersion
+    version: NotesVersion
     notes: str
 
 
@@ -61,14 +81,15 @@ class ReleaseNotes:
 def changelog_sections(changelog: str) -> list[ReleaseSection]:
     """Return every version section of a changelog in the order it lists them."""
 
-    headings = list(_VERSION_HEADING.finditer(changelog))
+    headings = [
+        h for h in _VERSION_HEADING.finditer(changelog) if len(h[1] or h[2]) <= 64
+    ]
     sections: list[ReleaseSection] = []
     for index, heading in enumerate(headings):
         end = (
             headings[index + 1].start() if index + 1 < len(headings) else len(changelog)
         )
-        parts = [part for part in heading.groups() if part is not None]
-        version = ReleaseVersion(int(parts[0]), int(parts[1]), int(parts[2]))
+        version = notes_version(heading[1] or heading[2])
         sections.append(
             ReleaseSection(version, changelog[heading.start() : end].strip())
         )
@@ -76,7 +97,7 @@ def changelog_sections(changelog: str) -> list[ReleaseSection]:
 
 
 def notes_in_range(
-    changelog: str, *, since: ReleaseVersion, through: ReleaseVersion
+    changelog: str, *, since: NotesVersion, through: NotesVersion
 ) -> ReleaseNotes | None:
     """Return the notes of every version after `since` through `through`, newest first.
 
@@ -117,21 +138,16 @@ def _bounded(section: ReleaseSection) -> ReleaseSection:
         MAX_TOTAL_NOTES_BYTES
     ):
         return section
-    lines: list[str] = []
-    units = 0
-    size = 0
-    for line in text.split("\n"):
-        line_units = _utf16_units(line) + 1
-        line_size = len(line.encode("utf-8")) + 1
-        if (
-            units + line_units > MAX_NOTES_UNITS
-            or size + line_size > MAX_TOTAL_NOTES_BYTES
-        ):
+    units = size = 0
+    end = len(text)
+    for index, char in enumerate(text):
+        units += 2 if ord(char) > 0xFFFF else 1
+        size += len(char.encode("utf-8"))
+        if units > MAX_NOTES_UNITS or size > MAX_TOTAL_NOTES_BYTES:
+            end = index
             break
-        lines.append(line)
-        units += line_units
-        size += line_size
-    return ReleaseSection(section.version, "\n".join(lines).rstrip())
+    line = text.rfind("\n", 0, end)
+    return ReleaseSection(section.version, text[: line if line >= 0 else end].rstrip())
 
 
 def _utf16_units(text: str) -> int:
@@ -144,6 +160,8 @@ __all__ = [
     "MAX_NOTES_UNITS",
     "MAX_RELEASES",
     "MAX_TOTAL_NOTES_BYTES",
+    "NotesVersion",
+    "notes_version",
     "ReleaseNotes",
     "ReleaseSection",
     "changelog_sections",

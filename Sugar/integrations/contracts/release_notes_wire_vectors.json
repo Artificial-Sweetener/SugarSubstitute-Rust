@@ -36,7 +36,10 @@
           "version": "0.4.2",
           "notes": "## [0.4.2](https://example.test/compare) (2026-11-10)\n\n### Bug Fixes\n\n* **caption:** keep the line\n"
         },
-        { "version": "0.4.1", "notes": "## 0.4.1\n" }
+        {
+          "version": "0.4.1",
+          "notes": "## 0.4.1\n"
+        }
       ],
       "omitted": 1
     }
@@ -168,6 +171,83 @@
       "revision": 0,
       "product": "SugarSubstitute",
       "currentVersion": "0.4.2"
+    }
+  },
+  {
+    "label": "prereleases and first duplicate",
+    "valid": true,
+    "selection": {
+      "through": "1.1.0",
+      "since": "1.0.0",
+      "changelog": "## 1.1.0-beta.2\nsecond\n# [1.1.0](x)\nfinal\n## 1.1.0-beta.10\ntenth\n## 1.1.0-beta.2\nduplicate\n## 1.0.0\nold"
+    },
+    "value": {
+      "protocol": "sugarcubes.release-notes",
+      "version": 1,
+      "session": "panel-0123456789abcdef",
+      "type": "notes",
+      "request": "load-2",
+      "releases": [
+        {
+          "version": "1.1.0",
+          "notes": "# [1.1.0](x)\nfinal"
+        },
+        {
+          "version": "1.1.0-beta.10",
+          "notes": "## 1.1.0-beta.10\ntenth"
+        },
+        {
+          "version": "1.1.0-beta.2",
+          "notes": "## 1.1.0-beta.2\nsecond"
+        }
+      ],
+      "omitted": 0
+    }
+  },
+  {
+    "label": "Unicode section at the UTF-16 bound",
+    "valid": true,
+    "selection": {
+      "through": "1.0.0",
+      "since": "1.0.0",
+      "changelog": "## 1.0.0\n{large}"
+    },
+    "value": {
+      "protocol": "sugarcubes.release-notes",
+      "version": 1,
+      "session": "panel-0123456789abcdef",
+      "type": "notes",
+      "request": "load-2",
+      "releases": [
+        {
+          "version": "1.0.0",
+          "notes": "## 1.0.0\n{kept}"
+        }
+      ],
+      "omitted": 0
+    }
+  },
+  {
+    "label": "older section exceeds remaining UTF-8 budget",
+    "valid": true,
+    "selection": {
+      "through": "1.2.0",
+      "since": "1.0.0",
+      "changelog": "## 1.2.0\n{wide}\n## 1.1.0\n{wide}"
+    },
+    "value": {
+      "protocol": "sugarcubes.release-notes",
+      "version": 1,
+      "session": "panel-0123456789abcdef",
+      "type": "notes",
+      "request": "load-2",
+      "releases": [
+        {
+          "version": "1.2.0",
+          "notes": "## 1.2.0\n{wide}"
+        }
+      ],
+      "omitted": 1
     }
   }
 ]

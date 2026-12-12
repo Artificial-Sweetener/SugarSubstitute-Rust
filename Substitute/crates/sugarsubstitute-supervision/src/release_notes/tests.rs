@@ -220,3 +220,43 @@ fn the_qualification_source_is_the_same_changelog_on_loopback() -> TestResult {
     assert!(source.policy.endpoint("https://api.github.com/repos").is_err());
     Ok(())
 }
+
+/// Replay exactly the sections and wire answers consumed by the pack and page.
+#[test]
+fn shared_release_selection() -> TestResult {
+    let vectors: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../../../../Sugar/integrations/contracts/release_notes_wire_vectors.json"
+    ))?;
+    let mut cases = 0;
+    for case in vectors.iter().filter(|v| v.get("selection").is_some()) {
+        let source = &case["selection"];
+        let changelog = source["changelog"]
+            .as_str()
+            .ok_or("missing changelog")?
+            .replace("{large}", &"🌙\n".repeat(100_000))
+            .replace("{wide}", &"界".repeat(150_000));
+        let selected = changelog::select(
+            &changelog,
+            source["through"].as_str().ok_or("through")?,
+            source["since"].as_str().ok_or("since")?,
+        )
+        .ok_or("missing current section")?;
+        let releases: Vec<_> = selected.releases.iter().map(|release| {
+            serde_json::json!({"version": release.version().as_str(), "notes": release.notes()})
+        }).collect();
+        let mut expected = case["value"]["releases"].clone();
+        for release in expected.as_array_mut().ok_or("releases")? {
+            let notes = release["notes"]
+                .as_str()
+                .ok_or("notes")?
+                .replace("{kept}", "🌙\n".repeat(87_378).trim_end())
+                .replace("{wide}", &"界".repeat(150_000));
+            release["notes"] = notes.into();
+        }
+        assert_eq!(serde_json::Value::Array(releases), expected);
+        assert_eq!(selected.omitted, case["value"]["omitted"]);
+        cases += 1;
+    }
+    assert_eq!(cases, 3);
+    Ok(())
+}

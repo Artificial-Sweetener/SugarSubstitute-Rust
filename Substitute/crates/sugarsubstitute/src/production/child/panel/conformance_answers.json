@@ -14,6 +14,9 @@
               "name": "canvas.backdrop-regions"
             },
             {
+              "name": "canvas.packed-overview"
+            },
+            {
               "name": "updates.product-name"
             },
             {

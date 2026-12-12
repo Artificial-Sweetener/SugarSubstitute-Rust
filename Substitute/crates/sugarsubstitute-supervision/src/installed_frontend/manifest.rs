@@ -29,13 +29,10 @@ pub(super) fn distribution_version(bytes: &[u8]) -> Result<String, FrontendSourc
         .ok_or_else(|| FrontendSourceError::invalid("metadata_version"))
 }
 
+/// Installed labels become the same bounded claims carried by lifecycle and readiness.
 fn validate_version(value: &str) -> Result<String, FrontendSourceError> {
-    if value.is_empty()
-        || value.len() > 64
-        || !value.bytes().all(|b| b.is_ascii_alphanumeric() || b".-+_".contains(&b))
-    {
-        return Err(FrontendSourceError::invalid("installed_version_shape"));
-    }
+    sugarsubstitute_contracts::startup::validate_frontend_version(value)
+        .map_err(|_| FrontendSourceError::invalid("installed_version_shape"))?;
     Ok(value.to_owned())
 }
 

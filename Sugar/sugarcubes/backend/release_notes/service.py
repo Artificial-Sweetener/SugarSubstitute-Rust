@@ -31,8 +31,6 @@ import urllib.parse
 from dataclasses import dataclass
 from enum import Enum
 
-from ..pack_install.errors import PackInstallError
-from ..pack_install.pack_identity import ReleaseVersion, parse_release_version
 from ..self_update.http_client import (
     HttpClient,
     HttpFailure,
@@ -44,7 +42,7 @@ from ..self_update.release_config import (
     configured_release_source_path,
     load_release_config,
 )
-from .changelog import ReleaseNotes, notes_in_range
+from .changelog import NotesVersion, ReleaseNotes, notes_in_range, notes_version
 
 CHANGELOG_PATH = "Sugar/CHANGELOG.md"
 """Where SugarCubes' changelog lives in the release repository."""
@@ -90,12 +88,12 @@ class ReleaseNotesService:
 
         return self._running_version
 
-    def notes_since(self, since: ReleaseVersion) -> ReleaseNotes | NotesUnavailable:
+    def notes_since(self, since: NotesVersion) -> ReleaseNotes | NotesUnavailable:
         """Return the published notes after `since` through the running version."""
 
         try:
-            through = parse_release_version(self._running_version)
-        except PackInstallError:
+            through = notes_version(self._running_version)
+        except ValueError:
             return NotesUnavailable(NotesFailure.NOT_PUBLISHED)
         try:
             payload = self._http.get_json(
@@ -126,7 +124,7 @@ class ReleaseNotesService:
             notes if notes is not None else NotesUnavailable(NotesFailure.NOT_PUBLISHED)
         )
 
-    def _contents_url(self, version: ReleaseVersion) -> str:
+    def _contents_url(self, version: NotesVersion) -> str:
         """Return the contents API address of the changelog at one release tag."""
 
         query = urllib.parse.urlencode({"ref": self._config.tag_for(str(version))})

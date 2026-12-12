@@ -160,3 +160,15 @@ fn exact_selection_checks_each_path_without_qualifying_an_inspection() -> TestRe
     assert!(crate::registry::lock(&owner.shared.retained).is_none());
     Ok(())
 }
+
+/// The installed labels must survive both lifecycle transport and page readiness.
+#[test]
+fn installed_labels_match_readiness_admission() {
+    for label in ["1.2.3-rc_2+cpu", &"a".repeat(64), &"a".repeat(65), "1.2 β", "1/2", ""] {
+        let admitted = sugarsubstitute_contracts::startup::validate_frontend_version(label).is_ok();
+        let metadata = format!("Name: comfyui-frontend-package\nVersion: {label}\n");
+        let project = format!("[project]\nname='SugarCubes'\nversion='{label}'\n");
+        assert_eq!(manifest::distribution_version(metadata.as_bytes()).is_ok(), admitted);
+        assert_eq!(manifest::cube_version(project.as_bytes()).is_ok(), admitted);
+    }
+}

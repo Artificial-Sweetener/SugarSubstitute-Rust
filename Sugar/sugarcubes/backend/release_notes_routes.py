@@ -27,8 +27,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .composition import BackendServices
-from .pack_install.errors import PackInstallError
-from .pack_install.pack_identity import parse_release_version
+from .release_notes.changelog import notes_version
 from .release_notes import notes_to_wire, version_to_wire
 from .responses import BackendError, json_error_from_exception, json_success
 from .route_types import RouteHandler
@@ -55,8 +54,8 @@ def build_release_notes_route_handlers(
 
     async def get_release_notes(request: Any) -> Any:
         try:
-            since = parse_release_version(request.query.get("since"))
-        except PackInstallError:
+            since = notes_version(request.query.get("since"))
+        except ValueError:
             return json_error_from_exception(
                 BackendError("Name the version the notes start after.", status=400)
             )

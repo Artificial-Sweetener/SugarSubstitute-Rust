@@ -92,6 +92,12 @@ def test_the_page_reads_the_running_version_and_its_notes(
     notes = decode_json_response(
         asyncio.run(handlers.get_release_notes(FakeRequest(query={"since": "0.9.0"})))
     )
+    preview = decode_json_response(
+        asyncio.run(
+            handlers.get_release_notes(FakeRequest(query={"since": "1.1.0-beta.10"}))
+        )
+    )
+    assert preview["releases"] == [notes["releases"][0]]
     assert notes == {
         "schema": 1,
         "releases": [

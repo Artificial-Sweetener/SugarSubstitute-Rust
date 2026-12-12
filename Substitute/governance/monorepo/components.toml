@@ -130,6 +130,7 @@ consumers = [
   "crates/sugarsubstitute-desktop/tests/panel_policy_fixture.mjs",
   "crates/sugarsubstitute/build.rs",
   "crates/sugarsubstitute/src/windows_icon_resource.rs",
+  "crates/sugarsubstitute-supervision/src/release_notes/tests.rs",
   "crates/sugarsubstitute-ui/src/caption.rs",
   "crates/sugarsubstitute-ui/src/icons.rs",
   "crates/sugarsubstitute-ui/src/shared_icons.rs",

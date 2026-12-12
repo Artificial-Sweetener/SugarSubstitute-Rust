@@ -7,7 +7,6 @@
 //! heading to the next version heading, whatever its level, and keeps its heading, so the notes
 //! show the release's date and comparison link exactly as published.
 
-use std::cmp::Ordering;
 use sugarsubstitute_contracts::host_release_notes::{
     MAX_NOTES_UNITS, MAX_RELEASES, ReleaseNotesRelease, ReleaseNotesVersion,
 };
@@ -27,43 +26,52 @@ pub struct Selection {
 
 /// A plain release version, ordered as releases are: numerically, and a release after its own
 /// prereleases.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Debug, Eq, Ord, PartialEq, PartialOrd)]
 struct Version {
-    core: [u64; 3],
-    prerelease: Option<String>,
+    core: [u32; 3],
+    stage: Stage,
+}
+
+/// A final release sorts after any prerelease of the same core.
+#[derive(Debug, Eq, Ord, PartialEq, PartialOrd)]
+enum Stage {
+    Preview(Vec<Identifier>),
+    Final,
+}
+
+/// Compare numeric identifiers by magnitude without overflowing on long digit strings.
+#[derive(Debug, Eq, Ord, PartialEq, PartialOrd)]
+enum Identifier {
+    Number(usize, String),
+    Text(String),
 }
 
 impl Version {
+    /// The notes protocol carries lowercase labels up to 64 bytes.
     fn parse(text: &str) -> Option<Self> {
-        let (core, prerelease) = match text.split_once('-') {
-            Some((core, prerelease)) if !prerelease.is_empty() => (core, Some(prerelease)),
-            Some(_) => return None,
-            None => (text, None),
+        ReleaseNotesVersion::new(text).ok()?;
+        let (core, stage) = match text.split_once('-') {
+            Some((core, suffix)) => {
+                let mut ids = Vec::new();
+                for part in suffix.split('.') {
+                    if part.is_empty() {
+                        return None;
+                    }
+                    ids.push(if part.bytes().all(|b| b.is_ascii_digit()) {
+                        let digits = part.trim_start_matches('0');
+                        Identifier::Number(digits.len(), digits.to_owned())
+                    } else {
+                        Identifier::Text(part.to_owned())
+                    });
+                }
+                (core, Stage::Preview(ids))
+            }
+            None => (text, Stage::Final),
         };
         let mut parts = core.split('.');
-        let mut number = || parts.next()?.parse::<u64>().ok();
+        let mut number = || parts.next().filter(|part| part.len() <= 9)?.parse::<u32>().ok();
         let core = [number()?, number()?, number()?];
-        if parts.next().is_some() {
-            return None;
-        }
-        Some(Self { core, prerelease: prerelease.map(str::to_owned) })
-    }
-}
-
-impl Ord for Version {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.core.cmp(&other.core).then_with(|| match (&self.prerelease, &other.prerelease) {
-            (None, None) => Ordering::Equal,
-            (None, Some(_)) => Ordering::Greater,
-            (Some(_), None) => Ordering::Less,
-            (Some(left), Some(right)) => left.cmp(right),
-        })
-    }
-}
-
-impl PartialOrd for Version {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
+        parts.next().is_none().then_some(Self { core, stage })
     }
 }
 
@@ -122,8 +130,6 @@ fn bounded(text: &str, units: usize, bytes: usize) -> &str {
 pub fn select(changelog: &str, running: &str, since: &str) -> Option<Selection> {
     let current = Version::parse(running)?;
     let since = Version::parse(since).filter(|since| *since < current);
-    // A heading the release notes protocol cannot name, such as an uppercase prerelease, is not
-    // a section it can show.
     let mut found: Vec<(Version, ReleaseNotesVersion, &str)> = sections(changelog)
         .into_iter()
         .filter_map(|(label, text)| {
@@ -143,12 +149,13 @@ pub fn select(changelog: &str, running: &str, since: &str) -> Option<Selection> 
     let mut releases = Vec::new();
     let mut spent = 0;
     for (_, version, text) in &found {
-        let remaining = MAX_NOTES_BYTES.saturating_sub(spent);
-        if releases.len() == MAX_RELEASES || (remaining == 0 && !releases.is_empty()) {
+        if releases.len() == MAX_RELEASES {
             break;
         }
-        let notes = bounded(text, MAX_NOTES_UNITS, remaining.max(1));
-        if notes.is_empty() && !releases.is_empty() {
+        // Bound each section first. Never show a fragment of an older release
+        // just to fill the remainder of the combined response.
+        let notes = bounded(text, MAX_NOTES_UNITS, MAX_NOTES_BYTES);
+        if spent + notes.len() > MAX_NOTES_BYTES {
             break;
         }
         spent += notes.len();

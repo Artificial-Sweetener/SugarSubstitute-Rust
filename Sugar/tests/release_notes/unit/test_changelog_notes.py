@@ -18,9 +18,10 @@
 from __future__ import annotations
 
 import base64
+import json
 from pathlib import Path
 
-from sugarcubes.backend.pack_install.pack_identity import parse_release_version
+from sugarcubes.backend.release_notes.changelog import notes_version
 from sugarcubes.backend.release_notes import (
     NotesFailure,
     NotesUnavailable,
@@ -81,8 +82,8 @@ def test_a_range_keeps_every_version_after_since_newest_first() -> None:
 
     notes = notes_in_range(
         CHANGELOG,
-        since=parse_release_version("0.15.2"),
-        through=parse_release_version("0.16.1"),
+        since=notes_version("0.15.2"),
+        through=notes_version("0.16.1"),
     )
     assert _versions(notes) == ["0.16.1", "0.16.0", "0.15.3"]
     assert notes is not None and notes.omitted == 0
@@ -100,14 +101,14 @@ def test_a_since_not_older_than_the_running_version_asks_for_it_alone() -> None:
     for since in ("0.16.1", "0.17.0"):
         notes = notes_in_range(
             CHANGELOG,
-            since=parse_release_version(since),
-            through=parse_release_version("0.16.1"),
+            since=notes_version(since),
+            through=notes_version("0.16.1"),
         )
         assert _versions(notes) == ["0.16.1"]
     plain = notes_in_range(
         CHANGELOG,
-        since=parse_release_version("0.15.2"),
-        through=parse_release_version("0.15.2"),
+        since=notes_version("0.15.2"),
+        through=notes_version("0.15.2"),
     )
     assert plain is not None and plain.releases[0].notes.startswith("## 0.15.2")
 
@@ -118,8 +119,8 @@ def test_a_version_without_a_section_is_not_published() -> None:
     assert (
         notes_in_range(
             CHANGELOG,
-            since=parse_release_version("0.1.0"),
-            through=parse_release_version("0.17.0"),
+            since=notes_version("0.1.0"),
+            through=notes_version("0.17.0"),
         )
         is None
     )
@@ -133,8 +134,8 @@ def test_releases_beyond_the_bounds_are_counted_as_omitted() -> None:
     )
     notes = notes_in_range(
         many,
-        since=parse_release_version("0.0.0"),
-        through=parse_release_version("0.0.80"),
+        since=notes_version("0.0.0"),
+        through=notes_version("0.0.80"),
     )
     assert notes is not None
     assert len(notes.releases) == MAX_RELEASES and notes.omitted == 80 - MAX_RELEASES
@@ -143,8 +144,8 @@ def test_releases_beyond_the_bounds_are_counted_as_omitted() -> None:
     heavy = "".join(f"## [0.0.{patch}](x)\n\n{block}" for patch in range(4, 0, -1))
     bounded = notes_in_range(
         heavy,
-        since=parse_release_version("0.0.0"),
-        through=parse_release_version("0.0.4"),
+        since=notes_version("0.0.0"),
+        through=notes_version("0.0.4"),
     )
     assert _versions(bounded) == ["0.0.4", "0.0.3", "0.0.2"]
     assert bounded is not None and bounded.omitted == 1
@@ -157,8 +158,8 @@ def test_an_oversized_section_is_cut_at_a_line_within_the_page_bound() -> None:
     lines = ("y" * 99 + "\n") * (MAX_NOTES_UNITS // 100 + 50)
     notes = notes_in_range(
         f"## [1.0.0](x)\n\n{lines}",
-        since=parse_release_version("0.9.0"),
-        through=parse_release_version("1.0.0"),
+        since=notes_version("0.9.0"),
+        through=notes_version("1.0.0"),
     )
     assert notes is not None
     text = notes.releases[0].notes
@@ -211,7 +212,7 @@ def test_the_service_reads_the_changelog_at_the_running_release_tag() -> None:
     """One bounded contents API read at the running version's tag answers the range."""
 
     http = FakeContents(_contents(CHANGELOG))
-    notes = _service(http).notes_since(parse_release_version("0.15.3"))
+    notes = _service(http).notes_since(notes_version("0.15.3"))
     assert isinstance(notes, ReleaseNotes)
     assert [str(s.version) for s in notes.releases] == ["0.16.1", "0.16.0"]
     assert http.urls == [
@@ -223,7 +224,7 @@ def test_the_service_reads_the_changelog_at_the_running_release_tag() -> None:
 def test_a_missing_tag_is_not_published_and_other_failures_are_unavailable() -> None:
     """404 says nothing is published; offline, timeouts and bad replies may be retried."""
 
-    since = parse_release_version("0.16.0")
+    since = notes_version("0.16.0")
     assert _service(FakeContents(failure=HttpFailureKind.NOT_FOUND)).notes_since(
         since
     ) == NotesUnavailable(NotesFailure.NOT_PUBLISHED)
@@ -258,3 +259,37 @@ def test_the_changelog_path_names_the_shipped_component_folder() -> None:
     root = Path(__file__).resolve().parents[3]
     assert (root / "CHANGELOG.md").is_file()
     assert root.name == "Sugar"
+
+
+def test_shared_release_selection_vectors() -> None:
+    """Replay the desktop and page cases at both Unicode bounds."""
+    vectors = json.loads(
+        Path("integrations/contracts/release_notes_wire_vectors.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    cases = [case for case in vectors if "selection" in case]
+    assert len(cases) == 3
+    for case in cases:
+        source = case["selection"]
+        changelog = (
+            source["changelog"]
+            .replace("{large}", "🌙\n" * 100_000)
+            .replace("{wide}", "界" * 150_000)
+        )
+        notes = notes_in_range(
+            changelog,
+            since=notes_version(source["since"]),
+            through=notes_version(source["through"]),
+        )
+        assert notes is not None
+        assert notes.omitted == case["value"]["omitted"]
+        assert [(str(item.version), item.notes) for item in notes.releases] == [
+            (
+                item["version"],
+                item["notes"]
+                .replace("{kept}", ("🌙\n" * 87_378).rstrip())
+                .replace("{wide}", "界" * 150_000),
+            )
+            for item in case["value"]["releases"]
+        ]
