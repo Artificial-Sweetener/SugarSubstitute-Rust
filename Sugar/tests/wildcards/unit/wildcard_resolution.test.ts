@@ -109,15 +109,15 @@ test('a folder that cannot be listed is reported and offers an unavailable catal
   await library.refresh();
   expect(report).toHaveBeenCalledWith(failure);
   expect(library.catalog?.status).toBe('unavailable');
-  expect(await library.candidates('simple', 'colors')).toBeNull();
+  expect(await (await library.forRun()).candidates('simple', 'colors')).toBeNull();
 });
 
-test('candidates are read when a run names them and kept until their file changes', async () => {
+test('candidates are read when a run names them and kept for that run alone', async () => {
   const store = folder(COLLECTION);
   const library = new WildcardLibrary(store, jest.fn());
-  await library.refresh();
+  const run = await library.forRun();
   store.read.mockClear();
-  const pets = await library.candidates('simple', 'ANIMALS//pets');
+  const pets = await run.candidates('simple', 'ANIMALS//pets');
   expect(pets).toEqual({
     status: 'ready',
     form: 'simple',
@@ -126,10 +126,10 @@ test('candidates are read when a run names them and kept until their file change
     sourceId: 'animals/pets',
     lines: ['cat', 'dog', 'bird', 'fish'],
   });
-  expect(await library.candidates('simple', 'animals/pets')).toBe(pets);
+  expect(await run.candidates('simple', 'animals/pets')).toBe(pets);
   expect(store.read).toHaveBeenCalledTimes(1);
-  expect(await library.candidates('simple', 'people')).toBeNull();
-  expect(await library.candidates('csv', 'people')).toMatchObject({
+  expect(await run.candidates('simple', 'people')).toBeNull();
+  expect(await run.candidates('csv', 'people')).toMatchObject({
     form: 'csv',
     sourceId: 'people',
     rows: [
@@ -139,8 +139,9 @@ test('candidates are read when a run names them and kept until their file change
     ],
   });
   store.write('Animals/Pets.txt', 'horse\n');
-  await library.refresh();
-  expect(await library.candidates('simple', 'animals/pets')).toMatchObject({ lines: ['horse'] });
+  expect(await run.candidates('simple', 'animals/pets')).toBe(pets);
+  const next = await library.forRun();
+  expect(await next.candidates('simple', 'animals/pets')).toMatchObject({ lines: ['horse'] });
 });
 
 test('a run resolves every text with one seed and reads only the wildcards it names', async () => {
@@ -152,8 +153,7 @@ test('a run resolves every text with one seed and reads only the wildcards it na
     'no wildcards here',
   ];
   const resolved = await resolveWildcardTexts(texts, '42', '7', library);
-  // Python's random.Random(42).randrange(3) is 2, so the first wildcard met picks "blue"; the
-  // same wildcard picks the same candidate in every field and inside a nested candidate.
+  // Seed 42 selects blue for colors in every field, including nested candidates.
   expect(resolved.get(texts[0]!)).toBe('a blue bird');
   const second = resolved.get(texts[1]!)!;
   expect(second).toMatch(
@@ -204,4 +204,38 @@ test('texts without an opening brace never touch the folder, and a seedless run 
   expect(store.list).not.toHaveBeenCalled();
   const seedless = await resolveWildcardTexts(['{colors}'], null, '12345', library);
   expect(['red', 'green', 'blue']).toContain(seedless.get('{colors}'));
+});
+
+test('numeric tags draw independently for each seed and can land on the same row', async () => {
+  const library = new WildcardLibrary(folder({ 'haircolor.txt': 'red\nblack\nblonde' }), jest.fn());
+  const text = '{haircolor} {haircolor|1} {haircolor|2} {haircolor|1}';
+  const pick = async (seed: string) =>
+    (await resolveWildcardTexts([text], seed, '0', library)).get(text);
+  // These seeds share a base row but give different offsets for the same tags.
+  expect(await pick('0')).toBe('blonde red red red');
+  expect(await pick('1')).toBe('blonde black red black');
+  expect(await pick('0')).toBe('blonde red red red');
+});
+
+test('unrelated picks never shift nested, untagged, named or numbered CSV choices', async () => {
+  const library = new WildcardLibrary(folder(COLLECTION), jest.fn());
+  const tokens = [
+    '{outfit}',
+    '{colors}',
+    '{animals/pets|left}',
+    '{csv:people:name|1}',
+    '{csv:People:hair|1}',
+    '{csv:people:name|2}',
+  ];
+  const forward = tokens.join(';');
+  const reverse = ['{animals/pets}', ...[...tokens].reverse()].join(';');
+  for (const seed of ['0', '1', '42', '18446744073709551615']) {
+    const resolve = async (text: string) =>
+      (await resolveWildcardTexts([text], seed, '0', library)).get(text)!.split(';');
+    const picks = await resolve(forward);
+    expect((await resolve(reverse)).slice(1).reverse()).toEqual(picks);
+    expect(picks[0]).toBe('a ' + picks[1] + ' coat');
+    expect(['Alice:red', 'Bob:black', 'Cara:blue']).toContain(picks[3] + ':' + picks[4]);
+    expect(['Alice', 'Bob', 'Cara']).toContain(picks[5]);
+  }
 });

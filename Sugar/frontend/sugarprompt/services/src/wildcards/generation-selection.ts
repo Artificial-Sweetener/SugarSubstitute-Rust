@@ -13,43 +13,38 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** One finite pass owns all coordinated base/tag choices and seeded Python-compatible streams. */
+/** Coordinate picks by source, independently of the order in which a prompt names them. */
 import { requireValue } from '../../../core/src/required.js';
-import { WildcardRandom } from './generation-random.js';
 import { wildcardDigest } from './generation-digest.js';
-/** Per-pass coordination retains exact authored identity independently of source lookup normalization. */
+
+/** Share one base row per seed and canonical source across all spellings and CSV columns. */
 export class WildcardSelectionContext {
-  private readonly streams = new Map<string | null, WildcardRandom>();
+  private readonly seeds = new Set<string | null>();
   private readonly bases = new Map<string, number>();
   private readonly offsets = new Map<string, number>();
-  /** Capture one injected entropy integer for null-seed selection; its seed is never reported as an authored seed. */
   private readonly entropySeed: string | null;
-  /** Capture the host entropy integer for one pass, without making it an effective authored seed. */
+
+  /** Capture the host entropy integer for a pass without an authored seed. */
   constructor(entropySeed: string | null) {
     this.entropySeed = entropySeed;
   }
-  /** Match retained source/seed grouping and stable tagged offsets; finite context saturation is explicit. */
+
+  /** Derive each choice independently, keeping the generation pass's resource bounds. */
   select(
     seed: string | null,
     form: 'simple' | 'csv',
-    identifier: string,
     sourceId: string,
     count: number,
     tag: string | null,
   ): number | null {
-    if (!this.streams.has(seed)) {
-      if (this.streams.size >= 64) return null;
-      this.streams.set(
-        seed,
-        new WildcardRandom(BigInt(seed ?? requireValue(this.entropySeed, 'generation-selection'))),
-      );
-    }
-    const rng = requireValue(this.streams.get(seed), 'generation-selection'),
-      key = JSON.stringify([seed, form, identifier]);
+    if (!this.seeds.has(seed) && this.seeds.size >= 64) return null;
+    this.seeds.add(seed);
+    const integer = seed ?? requireValue(this.entropySeed, 'generation-selection');
+    const key = [integer, form, sourceId].join(':');
     let base = this.bases.get(key);
     if (base === undefined) {
       if (this.bases.size >= 16384) return null;
-      base = rng.index(count);
+      base = Number(wildcardDigest(key) % BigInt(count));
       this.bases.set(key, base);
     }
     if (tag === null) return base;
@@ -57,17 +52,16 @@ export class WildcardSelectionContext {
     let offset = this.offsets.get(tagKey);
     if (offset === undefined) {
       if (this.offsets.size >= 16384) return null;
-      offset =
-        seed === null
-          ? rng.index(count)
-          : Number(wildcardDigest(`${seed}:${sourceId}:${tag}`) % BigInt(count));
+      // Every tag gets an independent seeded draw, including numeric tags.
+      offset = Number(wildcardDigest(tagKey) % BigInt(count));
       this.offsets.set(tagKey, offset);
     }
     return (base + offset) % count;
   }
-  /** Retire every random stream and coordinated choice at the generation pass boundary. */
+
+  /** Retire every coordinated choice at the generation pass boundary. */
   dispose(): void {
-    this.streams.clear();
+    this.seeds.clear();
     this.bases.clear();
     this.offsets.clear();
   }

@@ -14,6 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove a queued run's prompt texts are resolved for both ways a run is sent. */
+import { recordExactIntegers } from '../../../frontend/comfyui/ui/workflow/ExactIntegerRelations.js';
+import { TextEncoder } from 'node:util';
+import { ComfyWorkflowScenePrompts } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.js';
+import { WorkflowSubmissionContexts } from '../../../frontend/comfyui/ui/execution/application/WorkflowSubmissionContexts.js';
+import { wildcardTextAssets } from '../../../frontend/comfyui/ui/wildcards/application/WildcardTextAssets.js';
 import { jest } from '@jest/globals';
 import { WildcardLibrary } from '../../../frontend/comfyui/ui/wildcards/application/WildcardLibrary.js';
 import {
@@ -25,6 +30,8 @@ import {
   queuedPromptSeed,
 } from '../../../frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.js';
 import type { ComfyGraph } from '../../../frontend/comfyui/ui/types/graph.js';
+
+Object.assign(globalThis, { TextEncoder });
 
 /** Answer Comfy's per-user file routes from an in-memory wildcard folder. */
 function userdata(files: Record<string, string>) {
@@ -69,7 +76,7 @@ function userdata(files: Record<string, string>) {
       return response(200, target);
     }
     if (options?.method === 'POST') {
-      if (name in files) return response(409, '');
+      if (name in files && !path.endsWith('?overwrite=true')) return response(409, '');
       files[name] = String(options.body);
       return response(200, name);
     }
@@ -150,7 +157,6 @@ test('a queued prompt and a directly run workflow both carry the resolved texts'
   );
   const payload = { output: output(), workflow: { nodes: [] }, client_id: 'c' };
   const queued = (await wildcards.prompt(payload)) as typeof payload;
-  // Seed 42 picks the third of three candidates, as Python's random.Random(42).randrange(3) does.
   expect(queued.output['9'].inputs.value).toBe('a blue sky');
   expect(queued.output['4:3'].inputs.text).toBe('blue and {missing}');
   expect(queued.output['4:2']).toBe(payload.output['4:2']);
@@ -228,4 +234,91 @@ test('uses primary seed aliases in canonical order, independently of variation a
   expect(seed({ variation_seed: 3, custom_seed: 4 })).toBeNull();
   expect(seed({ variation_seed: 3, noiseSeed: 7 })).toBe('7');
   expect(seed({ noiseSeed: 7, noise_seed: 6, seed: 5 })).toBe('5');
+});
+
+test('locked scenes share tagged picks across field order, spelling and both submission paths', async () => {
+  const api = userdata({ 'haircolor.txt': 'red\nblack\nblonde', 'animal.txt': 'cat\ndog\nfox' });
+  const library = new WildcardLibrary(new ComfyWildcardFiles(api.fetchApi), jest.fn());
+  const app = { graph: graph() };
+  const scenes = new ComfyWorkflowScenePrompts(
+    () => app,
+    new WorkflowSubmissionContexts(),
+    { pushToast: jest.fn() },
+    () => 'run',
+  );
+  const wildcards = new ComfyWildcardPrompts(
+    () => app,
+    library,
+    () => true,
+  );
+  const nodes = output();
+  nodes['4:2'].inputs.seed = 1;
+  nodes['4:3'].inputs.text = 'plain';
+  const authored =
+    '**First\n{haircolor|1} {haircolor|2} {animal}\n\n**Second\n{animal} {HairColor|2} {haircolor|1}';
+  nodes['9'].inputs.value = authored;
+  const expanded = scenes.expand({ output: nodes })!;
+  expect(expanded).toHaveLength(2);
+  const first = (await wildcards.prompt({ ...expanded[0] })) as { output: typeof nodes };
+  const [one, two, animal] = first.output['9'].inputs.value.split(' ');
+  expect([one, two]).toEqual(['black', 'red']);
+  const workflow = { nodes: [{ id: 9, widgets_values: [authored] }] };
+  const second = { ...expanded[1] };
+  const direct = () => wildcards.workflow(second, scenes.workflow(second, workflow));
+  const expected = { nodes: [{ id: 9, widgets_values: [[animal, two, one].join(' ')] }] };
+  expect(await direct()).toEqual(expected);
+  api.files['haircolor.txt'] = 'teal';
+  expect(await direct()).toEqual(expected);
+  expect(api.requests.filter((path) => path.endsWith('haircolor.txt'))).toHaveLength(1);
+  const next = (await wildcards.prompt(scenes.expand({ output: nodes })![0])) as {
+    output: typeof nodes;
+  };
+  expect(next.output['9'].inputs.value).toBe('teal teal ' + animal);
+});
+
+test('the next queue sees disk and editor saves even with identical size and modification time', async () => {
+  const api = userdata({ 'colors.txt': 'pear', 'person.csv': 'name\nLiam' });
+  const files = new ComfyWildcardFiles(api.fetchApi);
+  const library = new WildcardLibrary(files, jest.fn());
+  const editor = wildcardTextAssets(files, () => library.refresh());
+  const wildcards = new ComfyWildcardPrompts(
+    () => ({ graph: graph() }),
+    library,
+    () => true,
+  );
+  const nodes = output();
+  nodes['9'].inputs.value = '{colors} {csv:person:name}';
+  const queue = async () =>
+    ((await wildcards.prompt({ output: nodes })) as { output: typeof nodes }).output['9'].inputs
+      .value;
+  expect(await queue()).toBe('pear Liam');
+  api.files['colors.txt'] = 'lime';
+  api.files['person.csv'] = 'name\nNoah';
+  expect(await queue()).toBe('lime Noah');
+  await editor.write('colors.txt', 'kiwi');
+  expect(await queue()).toBe('kiwi Noah');
+});
+
+test('a locked seed retains its exact digits and can come from a linked Comfy Int', () => {
+  const digits = '18446744073709551615';
+  const live: ComfyGraph = {
+    _nodes: [
+      {
+        id: 4,
+        properties: { sugarcubes_cube: { instance_id: 'cube' } },
+        subgraph: { _nodes: [{ id: 2, properties: { sugarcubes_symbol: 'sampler' } }] },
+      },
+    ],
+  };
+  recordExactIntegers(live, [
+    { instanceId: 'cube', nodeSymbol: 'sampler', inputName: 'seed', digits },
+  ]);
+  expect(queuedPromptSeed(live, { '4:2': { inputs: { seed: Number(digits) } } })).toBe(digits);
+  expect(queuedPromptSeed(live, { '4:2': { inputs: { seed: '0042' } } })).toBe('42');
+  expect(
+    queuedPromptSeed(live, {
+      '4:2': { inputs: { seed: ['1', 0] } },
+      '1': { class_type: 'PrimitiveInt', inputs: { value: 42 } },
+    }),
+  ).toBe('42');
 });

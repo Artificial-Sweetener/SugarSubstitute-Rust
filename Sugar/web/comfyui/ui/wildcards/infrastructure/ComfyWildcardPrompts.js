@@ -14,9 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve the wildcards of a run Comfy is about to queue. */
+import { comfyNodeProperties, optionalComfyNodeProperties, } from '../../graph/ComfyNodeProperties.js';
+import { readExactDigits } from '../../workflow/ExactIntegerRelations.js';
 import { liveExecutionPaths } from '../../graph/WorkflowExecutionPaths.js';
 import { workflowWithPromptTexts } from '../../execution/application/WorkflowPromptTexts.js';
-import { queuedPromptFields, } from '../../execution/infrastructure/ComfyWorkflowScenePrompts.js';
+import { queuedPromptFields, queuedSceneRun, } from '../../execution/infrastructure/ComfyWorkflowScenePrompts.js';
 import { isRecord } from '../../types/common.js';
 import { resolveWildcardTexts, } from '../application/WildcardPromptResolution.js';
 import { primarySeedInputs } from '../../relations/domain/FieldMeaning.js';
@@ -50,7 +52,7 @@ export class ComfyWildcardPrompts {
             return payload;
         const output = payload.output;
         const fields = queuedPromptFields(graph, output).fields;
-        const resolved = await this.#resolve(graph, output);
+        const resolved = await this.#resolve(graph, output, payload, fields);
         if (!resolved.size)
             return payload;
         const nodes = { ...output };
@@ -68,14 +70,15 @@ export class ComfyWildcardPrompts {
         const graph = this.app()?.graph;
         if (!graph || !isRecord(payload) || !isRecord(payload.output))
             return workflow;
-        return workflowWithPromptTexts(workflow, await this.#resolve(graph, payload.output));
+        return workflowWithPromptTexts(workflow, await this.#resolve(graph, payload.output, payload));
     }
     /** Resolve the queued prompt's field texts with the run's seed. */
-    async #resolve(graph, output) {
+    async #resolve(graph, output, payload, fields = queuedPromptFields(graph, output).fields) {
         if (!this.resolving())
             return new Map();
-        const texts = queuedPromptFields(graph, output).fields.flatMap((field) => field.source === null ? [] : [field.source]);
-        return await resolveWildcardTexts(texts, queuedPromptSeed(graph, output), this.entropy(), this.library);
+        const texts = fields.flatMap((field) => (field.source === null ? [] : [field.source]));
+        const seed = queuedPromptSeed(graph, output);
+        return resolveWildcardTexts(texts, seed, seed ?? this.entropy(), this.library, queuedSceneRun(payload));
     }
 }
 /**
@@ -83,14 +86,35 @@ export class ComfyWildcardPrompts {
  * workflow's top-level nodes in stack order and each Cube's nodes in graph order.
  */
 export function queuedPromptSeed(root, output) {
-    for (const { path } of liveExecutionPaths(root)) {
+    for (const { path, node, chain } of liveExecutionPaths(root)) {
         const queued = output[path];
         const inputs = isRecord(queued) && isRecord(queued.inputs) ? queued.inputs : null;
         for (const name of inputs ? primarySeedInputs(inputs) : []) {
-            const value = inputs?.[name];
-            if (typeof value === 'number' && Number.isInteger(value))
+            const value = literalSeed(inputs?.[name], output);
+            if (typeof value === 'string' && /^-?[0-9]{1,40}$/u.test(value))
                 return BigInt(value).toString();
+            if (typeof value !== 'number' || !Number.isInteger(value))
+                continue;
+            if (!Number.isSafeInteger(value)) {
+                const cube = optionalComfyNodeProperties(chain[0])?.sugarcubes_cube;
+                const symbol = comfyNodeProperties(node)?.sugarcubes_symbol;
+                if (isRecord(cube) && typeof cube.instance_id === 'string' && typeof symbol === 'string') {
+                    const digits = readExactDigits(root, { instanceId: cube.instance_id, nodeSymbol: symbol, inputName: name }, value);
+                    if (digits && /^-?[0-9]{1,40}$/u.test(digits))
+                        return BigInt(digits).toString();
+                }
+            }
+            return BigInt(value).toString();
         }
     }
     return null;
+}
+/** Comfy's Int primitive passes its value through unchanged. Other links may compute a seed at execution. */
+function literalSeed(value, output) {
+    if (!Array.isArray(value) || value.length !== 2 || value[1] !== 0)
+        return value;
+    const upstream = output[String(value[0])];
+    return isRecord(upstream) && upstream.class_type === 'PrimitiveInt' && isRecord(upstream.inputs)
+        ? upstream.inputs.value
+        : null;
 }

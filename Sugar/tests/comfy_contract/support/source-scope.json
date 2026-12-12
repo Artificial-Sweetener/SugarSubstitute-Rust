@@ -2033,7 +2033,6 @@
   "frontend/sugarprompt/services/src/wildcards/generation-contracts.ts",
   "frontend/sugarprompt/services/src/wildcards/generation-digest.ts",
   "frontend/sugarprompt/services/src/wildcards/generation-input.ts",
-  "frontend/sugarprompt/services/src/wildcards/generation-random.ts",
   "frontend/sugarprompt/services/src/wildcards/generation-selection.ts",
   "frontend/sugarprompt/services/src/wildcards/generation.ts",
   "frontend/sugarprompt/services/src/wildcards/metadata.ts",

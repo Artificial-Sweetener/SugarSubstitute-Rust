@@ -171,13 +171,12 @@ class GenerationPass implements WildcardGenerationPass {
     if (!count) {
       return 'empty-source';
     }
-    if (effectiveSeed !== null && span.tag !== null && !isWildcardUnicode(span.tag)) {
+    if (span.tag !== null && !isWildcardUnicode(span.tag)) {
       return 'invalid-tag';
     }
     const index = this.context.select(
       effectiveSeed,
       span.form,
-      span.identifier,
       candidate.sourceId,
       count,
       span.tag,

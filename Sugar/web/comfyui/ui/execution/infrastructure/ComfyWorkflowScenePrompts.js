@@ -26,7 +26,11 @@ import { workflowWithPromptTexts } from '../application/WorkflowPromptTexts.js';
  * Mark a scene prompt with its scene texts. Preparation steps copy prompts by spreading them,
  * which keeps this enumerable symbol, and Comfy serializes only named fields, never symbols.
  */
-const SCENE_TEXTS = Symbol('sugarcubes.sceneTexts');
+const SCENE_PROMPT = Symbol('sugarcubes.scenePrompt');
+/** The shared identity of an expanded submission survives prompt copies and stays off the wire. */
+export function queuedSceneRun(payload) {
+    return isRecord(payload) ? payload[SCENE_PROMPT]?.member.run : undefined;
+}
 /**
  * Expand a constructed prompt into its scene prompts, each owned by the original's submission.
  *
@@ -64,14 +68,14 @@ export class ComfyWorkflowScenePrompts {
     }
     /** Give a serialized workflow queued for one scene prompt that scene's prompt texts. */
     workflow(payload, workflow) {
-        const texts = isRecord(payload) ? payload[SCENE_TEXTS] : undefined;
+        const texts = isRecord(payload) ? payload[SCENE_PROMPT]?.texts : undefined;
         return texts ? workflowWithPromptTexts(workflow, texts) : workflow;
     }
     /** Return the scene prompts to queue in place of this prompt, or null to queue it unchanged. */
     expand(payload) {
         const only = this.#only;
         this.#only = null;
-        if (!isRecord(payload) || SCENE_TEXTS in payload || !isRecord(payload.output))
+        if (!isRecord(payload) || SCENE_PROMPT in payload || !isRecord(payload.output))
             return null;
         const graph = this.app()?.graph;
         if (!graph)
@@ -89,7 +93,11 @@ export class ComfyWorkflowScenePrompts {
         if (!prompts)
             return null;
         return prompts.map((prompt) => {
-            const copy = { ...payload, output: prompt.nodes, [SCENE_TEXTS]: prompt.texts };
+            const copy = {
+                ...payload,
+                output: prompt.nodes,
+                [SCENE_PROMPT]: { texts: prompt.texts, member: prompt.member },
+            };
             this.contexts.associateScene(copy, payload, prompt.member);
             return copy;
         });

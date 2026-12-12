@@ -13,18 +13,16 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Resolve the wildcards of one queued run's prompt texts, as SugarSubstitute's Python app did. */
+/** Resolve the wildcards of one queued run's prompt texts. */
 import {
   prepareWildcardGeneration,
   type WildcardCandidateSource,
 } from '../../../../sugarprompt/services/src/index.js';
 
+import type { WildcardLibrary } from './WildcardLibrary.js';
+
 /** The part of the wildcard library a run reads. */
-export interface WildcardCandidates {
-  readonly revision: string;
-  refresh(): Promise<void>;
-  candidates(form: 'simple' | 'csv', name: string): Promise<WildcardCandidateSource | null>;
-}
+export type WildcardCandidates = Pick<WildcardLibrary, 'forRun'>;
 
 /** Most rounds of reading newly named wildcards; a candidate may itself name wildcards. */
 const ROUNDS = 25;
@@ -46,15 +44,16 @@ export async function resolveWildcardTexts(
   seed: string | null,
   entropy: string,
   library: WildcardCandidates,
+  group?: object,
 ): Promise<ReadonlyMap<string, string>> {
   const sources = [...new Set(texts)].filter((text) => text.includes('{'));
   if (!sources.length) return new Map();
-  await library.refresh();
+  const run = await library.forRun(group);
   const loaded = new Map<string, WildcardCandidateSource>();
   const asked = new Set<string>();
   for (let round = 0; ; round++) {
     const preparation = prepareWildcardGeneration({
-      revision: library.revision,
+      revision: run.revision,
       sources: [...loaded.values()],
       seed,
       ...(seed === null ? { entropySeed: entropy } : {}),
@@ -80,7 +79,7 @@ export async function resolveWildcardTexts(
     if (round < ROUNDS)
       for (const [name, { form, identifier }] of wanted) {
         asked.add(name);
-        const candidates = await library.candidates(form, identifier);
+        const candidates = await run.candidates(form, identifier);
         // Two spellings of one name read the same wildcard; it is offered to the pass once.
         const held = candidates ? form + ':' + candidates.identifier : null;
         if (!candidates || held === null || loaded.has(held)) continue;

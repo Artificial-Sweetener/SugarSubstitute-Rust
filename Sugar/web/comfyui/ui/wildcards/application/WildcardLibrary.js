@@ -1,6 +1,6 @@
 import {
   prepareWildcardCatalog
-} from "../chunk-6SINJ6EF.js";
+} from "../chunk-ANHANHQE.js";
 import {
   csvColumns,
   csvWildcard,
@@ -19,7 +19,7 @@ var WildcardLibrary = class {
   }
   #listeners = /* @__PURE__ */ new Set();
   #columns = /* @__PURE__ */ new Map();
-  #candidates = /* @__PURE__ */ new Map();
+  #runs = /* @__PURE__ */ new WeakMap();
   #files = /* @__PURE__ */ new Map();
   #signature = null;
   #revision = 0;
@@ -47,28 +47,41 @@ var WildcardLibrary = class {
     });
     return this.#refreshing;
   }
-  /**
-   * Read the candidates of the wildcard a prompt names, or null when the folder has no such file.
-   *
-   * Tagged picks are derived from `sourceId`. It is the wildcard's own name, so the same prompt
-   * and seed pick the same candidate wherever the folder lives.
-   */
-  async candidates(form, name) {
-    const identifier = wildcardIdentifier(name);
-    const file = this.#files.get(key(form === "simple" ? "text" : "csv", identifier));
-    if (!file) return null;
-    const held = this.#candidates.get(file.path);
-    if (held?.stamp === file.stamp) return held.source;
-    const text = await this.store.read(file.path);
-    const source = text === null ? { status: "unavailable", form, identifier } : form === "simple" ? { status: "ready", form, identifier, sourceId: identifier, lines: textCandidates(text) } : {
-      status: "ready",
-      form,
-      identifier,
-      sourceId: identifier,
-      rows: csvWildcard(text).rows
+  /** All prompts expanded from one submission share their file reads, including pending ones. */
+  forRun(group) {
+    if (!group) return this.#startRun();
+    const existing = this.#runs.get(group);
+    if (existing) return existing;
+    const run = this.#startRun();
+    this.#runs.set(group, run);
+    return run;
+  }
+  /** Start with a listing requested after the queue action, even during an editor refresh. */
+  async #startRun() {
+    if (this.#refreshing) await this.#refreshing;
+    await this.refresh();
+    const files = this.#files;
+    const reads = /* @__PURE__ */ new Map();
+    return {
+      revision: this.revision,
+      candidates: async (form, name) => {
+        const file = files.get(key(form === "simple" ? "text" : "csv", wildcardIdentifier(name)));
+        if (!file) return null;
+        const pending = reads.get(file.path);
+        if (pending) return pending;
+        const read = this.#read(file);
+        reads.set(file.path, read);
+        return read;
+      }
     };
-    if (text !== null) this.#candidates.set(file.path, { stamp: file.stamp, source });
-    return source;
+  }
+  /** The canonical name keeps picks independent of spelling and folder location. */
+  async #read(file) {
+    const { identifier } = file;
+    const form = file.kind === "text" ? "simple" : "csv";
+    const text = await this.store.read(file.path);
+    if (text === null) return { status: "unavailable", form, identifier };
+    return form === "simple" ? { status: "ready", form, identifier, sourceId: identifier, lines: textCandidates(text) } : { status: "ready", form, identifier, sourceId: identifier, rows: csvWildcard(text).rows };
   }
   /** List the folder and republish the catalog when any file was added, changed or removed. */
   async #refresh() {
@@ -97,8 +110,8 @@ var WildcardLibrary = class {
       if (!index.has(name)) index.set(name, file);
     }
     const current = new Map([...index.values()].map((file) => [file.path, file.stamp]));
-    for (const held of [this.#columns, this.#candidates])
-      for (const [path, entry] of held) if (current.get(path) !== entry.stamp) held.delete(path);
+    for (const [path, entry] of this.#columns)
+      if (current.get(path) !== entry.stamp) this.#columns.delete(path);
     const csv = [...index.values()].filter((file) => file.kind === "csv");
     for (let start = 0; start < csv.length; start += HEADER_READS)
       await Promise.all(csv.slice(start, start + HEADER_READS).map((file) => this.#header(file)));

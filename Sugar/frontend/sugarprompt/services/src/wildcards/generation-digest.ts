@@ -13,7 +13,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Portable SHA-256 tag offsets consume validated Unicode text outside editor hot paths. */
+/** Portable SHA-256 wildcard choices consume validated Unicode text outside editor hot paths. */
 import { requireValue } from '../../../core/src/required.js';
 const constants = [
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,

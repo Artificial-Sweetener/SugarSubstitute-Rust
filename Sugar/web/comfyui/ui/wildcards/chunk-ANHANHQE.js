@@ -462,102 +462,26 @@ function generationSourceKey(form, identifier) {
   return JSON.stringify([form, wildcardCatalogKey(identifier)]);
 }
 
-// frontend/sugarprompt/services/src/wildcards/generation-random.ts
-var WildcardRandom = class {
-  state = new Uint32Array(624);
-  position = 624;
-  /** Seed from absolute little-endian 32-bit words, including Python's single zero word. */
-  constructor(seed) {
-    let value = seed < 0n ? -seed : seed;
-    const key = [];
-    do {
-      key.push(Number(value & 0xffffffffn));
-      value >>= 32n;
-    } while (value);
-    this.state[0] = 19650218;
-    for (let i2 = 1; i2 < 624; i2++)
-      this.state[i2] = Math.imul(
-        requireValue(this.state[i2 - 1], "generation-random") ^ requireValue(this.state[i2 - 1], "generation-random") >>> 30,
-        1812433253
-      ) + i2 >>> 0;
-    let i = 1, j = 0;
-    for (let k = Math.max(624, key.length); k; k--) {
-      this.state[i] = (requireValue(this.state[i], "generation-random") ^ Math.imul(
-        requireValue(this.state[i - 1], "generation-random") ^ requireValue(this.state[i - 1], "generation-random") >>> 30,
-        1664525
-      )) + requireValue(key[j], "generation-random") + j >>> 0;
-      if (++i >= 624) {
-        this.state[0] = requireValue(this.state[623], "generation-random");
-        i = 1;
-      }
-      if (++j >= key.length) j = 0;
-    }
-    for (let k = 623; k; k--) {
-      this.state[i] = (requireValue(this.state[i], "generation-random") ^ Math.imul(
-        requireValue(this.state[i - 1], "generation-random") ^ requireValue(this.state[i - 1], "generation-random") >>> 30,
-        1566083941
-      )) - i >>> 0;
-      if (++i >= 624) {
-        this.state[0] = requireValue(this.state[623], "generation-random");
-        i = 1;
-      }
-    }
-    this.state[0] = 2147483648;
-  }
-  /** Return one tempered 32-bit word, regenerating the fixed-size state in place. */
-  word() {
-    if (this.position >= 624) {
-      for (let i = 0; i < 624; i++) {
-        const y2 = requireValue(this.state[i], "generation-random") & 2147483648 | requireValue(this.state[(i + 1) % 624], "generation-random") & 2147483647;
-        this.state[i] = (requireValue(this.state[(i + 397) % 624], "generation-random") ^ y2 >>> 1 ^ (y2 & 1 ? 2567483615 : 0)) >>> 0;
-      }
-      this.position = 0;
-    }
-    let y = requireValue(this.state[this.position++], "generation-random");
-    y ^= y >>> 11;
-    y ^= y << 7 & 2636928640;
-    y ^= y << 15 & 4022730752;
-    y ^= y >>> 18;
-    return y >>> 0;
-  }
-  /** Preserve Python's rejection-sampling bit length, including the draw consumed for one-item sources. */
-  index(count) {
-    if (!Number.isSafeInteger(count) || count < 1 || count > 25e4)
-      throw new RangeError("Invalid wildcard candidate count");
-    const bits = Math.floor(Math.log2(count)) + 1;
-    for (let draw = 0; draw < 1024; draw++) {
-      const value = this.word() >>> 32 - bits;
-      if (value < count) return value;
-    }
-    throw new Error("wildcard-random-rejection-invariant");
-  }
-};
-
 // frontend/sugarprompt/services/src/wildcards/generation-selection.ts
 var WildcardSelectionContext = class {
-  streams = /* @__PURE__ */ new Map();
+  seeds = /* @__PURE__ */ new Set();
   bases = /* @__PURE__ */ new Map();
   offsets = /* @__PURE__ */ new Map();
-  /** Capture one injected entropy integer for null-seed selection; its seed is never reported as an authored seed. */
   entropySeed;
-  /** Capture the host entropy integer for one pass, without making it an effective authored seed. */
+  /** Capture the host entropy integer for a pass without an authored seed. */
   constructor(entropySeed) {
     this.entropySeed = entropySeed;
   }
-  /** Match retained source/seed grouping and stable tagged offsets; finite context saturation is explicit. */
-  select(seed, form, identifier, sourceId, count, tag) {
-    if (!this.streams.has(seed)) {
-      if (this.streams.size >= 64) return null;
-      this.streams.set(
-        seed,
-        new WildcardRandom(BigInt(seed ?? requireValue(this.entropySeed, "generation-selection")))
-      );
-    }
-    const rng = requireValue(this.streams.get(seed), "generation-selection"), key = JSON.stringify([seed, form, identifier]);
+  /** Derive each choice independently, keeping the generation pass's resource bounds. */
+  select(seed, form, sourceId, count, tag) {
+    if (!this.seeds.has(seed) && this.seeds.size >= 64) return null;
+    this.seeds.add(seed);
+    const integer = seed ?? requireValue(this.entropySeed, "generation-selection");
+    const key = [integer, form, sourceId].join(":");
     let base = this.bases.get(key);
     if (base === void 0) {
       if (this.bases.size >= 16384) return null;
-      base = rng.index(count);
+      base = Number(wildcardDigest(key) % BigInt(count));
       this.bases.set(key, base);
     }
     if (tag === null) return base;
@@ -565,14 +489,14 @@ var WildcardSelectionContext = class {
     let offset = this.offsets.get(tagKey);
     if (offset === void 0) {
       if (this.offsets.size >= 16384) return null;
-      offset = seed === null ? rng.index(count) : Number(wildcardDigest(`${seed}:${sourceId}:${tag}`) % BigInt(count));
+      offset = Number(wildcardDigest(tagKey) % BigInt(count));
       this.offsets.set(tagKey, offset);
     }
     return (base + offset) % count;
   }
-  /** Retire every random stream and coordinated choice at the generation pass boundary. */
+  /** Retire every coordinated choice at the generation pass boundary. */
   dispose() {
-    this.streams.clear();
+    this.seeds.clear();
     this.bases.clear();
     this.offsets.clear();
   }
@@ -691,13 +615,12 @@ var GenerationPass = class {
     if (!count) {
       return "empty-source";
     }
-    if (effectiveSeed !== null && span.tag !== null && !isWildcardUnicode(span.tag)) {
+    if (span.tag !== null && !isWildcardUnicode(span.tag)) {
       return "invalid-tag";
     }
     const index = this.context.select(
       effectiveSeed,
       span.form,
-      span.identifier,
       candidate.sourceId,
       count,
       span.tag
