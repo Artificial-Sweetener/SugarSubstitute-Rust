@@ -72,15 +72,21 @@ def test_cache_actions_preserve_file_evidence_and_reference_decision_states(
         before = await runtime.civitai_cache.summary()
         assert before.provider_record_count == int(found)
         revision = runtime.repository.revision()
-        job = runtime.cache_actions.start(action)
-        await runtime.jobs.wait(job.job_id)
-        assert job.status == "completed", job.error
-        assert runtime.repository.revision() > revision
-        entry = runtime.repository.list_entries()[0]
-        assert entry.evidence == initial.evidence
-        assert entry.sha256 is not None
-        record = cache.read(entry.evidence)
-        after = await runtime.civitai_cache.summary()
+        # Hold the queued refresh until the committed maintenance snapshot is observed.
+        async with runtime.automatic_enrichment.pause():
+            job = runtime.cache_actions.start(action)
+            await await_outcome(runtime.jobs.wait(job.job_id))
+            assert job.status == "completed", job.error
+            assert runtime.repository.revision() > revision
+            entry = runtime.repository.list_entries()[0]
+            assert entry.evidence == initial.evidence
+            assert entry.sha256 is not None
+            record = cache.read(entry.evidence)
+            after = await runtime.civitai_cache.summary()
+            assert provider.hashes == [entry.sha256]
+            assert runtime.automatic_enrichment.status()["queued"] == int(
+                action == "refresh"
+            )
         if action == "clear_metadata":
             assert record is None and entry.metadata is None
             assert after.provider_record_count == 0
@@ -94,7 +100,6 @@ def test_cache_actions_preserve_file_evidence_and_reference_decision_states(
             assert after.thumbnail_variant_count == 0
             assert after.thumbnail_bytes == 0
             assert entry.metadata is None or entry.metadata.thumbnails == ()
-        assert len(provider.hashes) == 1
         if action == "refresh":
 
             async def refreshed() -> None:
@@ -108,7 +113,7 @@ def test_cache_actions_preserve_file_evidence_and_reference_decision_states(
                     await runtime.jobs.wait(active.job_id)
 
             await await_outcome(refreshed())
-            assert len(provider.hashes) == 2
+            assert provider.hashes == [entry.sha256, entry.sha256]
         await runtime.automatic_enrichment.close()
         await runtime.jobs.close()
 
