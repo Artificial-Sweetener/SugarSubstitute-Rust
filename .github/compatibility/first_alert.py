@@ -43,7 +43,7 @@ from report import (
     outcome_comparison,
     scenario_replay,
 )
-from shards import partitions, read, valid_sources
+from shards import host_versions, partitions, read, valid_sources
 
 
 @dataclass(frozen=True)
@@ -59,9 +59,7 @@ def load_shard(
     directory: Path, lane: dict[str, str], browser: str, number: int, total: int
 ) -> Shard:
     """Read only the scheduled host and partition, retaining terminal cases after interruption."""
-    versions = read(directory, "versions.json")
-    if any(versions[key] != lane[key] for key in ("core", "frontend")):
-        raise ValueError("Installed Comfy version differs from discovery")
+    versions = host_versions(directory, lane)
     stamp = read(directory, "pack-source.json")
     if (
         not valid_sources(stamp)

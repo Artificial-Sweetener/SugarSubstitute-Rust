@@ -22,7 +22,13 @@ from dataclasses import replace
 
 from contract_cases import load_contracts
 from qualification import Qualification
-from report import Check, measured_call_refusal, owned_paint_changes, record_behavior
+from report import (
+    Check,
+    measured_call_refusal,
+    owned_paint_changes,
+    record_behavior,
+    record_startup_failures,
+)
 from reviewed_findings import ReviewLedger
 
 
@@ -52,6 +58,32 @@ class CompatibilityVerdict(unittest.TestCase):
             self.ledger,
         )
         return self.result.verdict(True)
+
+    def test_startup_failure_never_implicates_the_unreached_feature(self) -> None:
+        candidate = replace(
+            self.control,
+            error="SugarCubes.UI reported failed",
+            host_states=({"startup": {"outcome": "failed"}},),
+        )
+        self.assertEqual(self.compare(candidate), "Inconclusive")
+        self.assertIn("extension startup failed", self.result.gaps[0])
+        cases = [candidate, replace(candidate, name="second page")]
+        observed = {(c.name, c.browser): c for c in cases}
+        baseline = {(candidate.name, candidate.browser): self.control}
+        record_startup_failures(self.result, self.lane, observed, baseline)
+        self.assertFalse(self.result.regressions)
+        baseline[("second page", candidate.browser)] = replace(
+            self.control, name="second page"
+        )
+        record_startup_failures(self.result, self.lane, observed, baseline)
+        self.assertEqual(self.result.verdict(False), "Incompatible")
+        replay = self.result.regressions[0].replay
+        self.assertEqual(replay.count("--output"), 1)
+        self.assertIn("--with-manager", replay)
+        self.assertIn(r"|second\ page)", replay)
+        self.assertEqual(
+            self.result.regressions[0].scenario, "SugarCubes extension startup"
+        )
 
     def test_native_dom_change_retains_evidence_without_an_incident(self) -> None:
         candidate = replace(
