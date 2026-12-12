@@ -25,11 +25,6 @@ export function asFlavorMetadata(value) {
 export function errorMessage(error, fallback) {
     return error instanceof Error && error.message ? error.message : fallback;
 }
-/** Read a structured Flavor API response error. */
-export function responseErrorMessage(data) {
-    const error = isRecord(data.error) ? data.error : {};
-    return typeof error.message === 'string' ? error.message : '';
-}
 /** Read the saved Flavor identity from an API response. */
 export function savedFlavorId(data) {
     const saved = isRecord(data.saved) ? data.saved : {};

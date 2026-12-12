@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/CubeDefinitionStore.js`.
  */
+import { backendFailure } from '../core/BackendFailure.js';
 import { computeDefinitionHash } from './DirtyHasher.js';
 import { buildCubeDefinitionKey, isCurrentRevisionRef, normalizeCubeVersion, normalizeRevisionRef, } from '../core/CubeDefinitionKey.js';
 import { isRecord } from '../types/common.js';
@@ -204,7 +205,7 @@ export class CubeDefinitionStore {
                 headers: { 'Content-Type': 'application/json' },
             });
             if (!response.ok || data.error) {
-                const message = readApiError(data) || response.statusText || 'Definition load failed';
+                const message = backendFailure(data).text || response.statusText || 'Definition load failed';
                 const entry = {
                     status: 'error',
                     authority: 'catalog',
@@ -276,10 +277,4 @@ export function resolveDefinitionRequest(request) {
         revisionRef,
         definitionKey,
     };
-}
-function readApiError(data) {
-    if (typeof data.error === 'string') {
-        return data.error;
-    }
-    return isRecord(data.error) && typeof data.error.message === 'string' ? data.error.message : '';
 }

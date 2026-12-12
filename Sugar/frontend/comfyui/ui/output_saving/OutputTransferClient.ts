@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve portable output representations through the backend's shared transfer authority. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { comfyFileViewUrl } from '../core/ComfyFileView.js';
 import type { OutputFileReference } from '../execution/domain/WorkflowOutput.js';
 import { isRecord } from '../types/common.js';
@@ -44,9 +45,8 @@ export class OutputTransferClient {
       });
       const value: unknown = await response.json();
       if (!response.ok || !isRecord(value) || value.success !== true) {
-        const message = isRecord(value) && isRecord(value.error) ? value.error.message : null;
         throw new Error(
-          typeof message === 'string' ? message : 'This output image is unavailable for transfer.',
+          backendFailure(value).text || 'This output image is unavailable for transfer.',
         );
       }
       return decodeSelection(value.data);

@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Validate shared media policy and one-time image bytes at the HTTP adapter boundary. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { isRecord } from '../types/common.js';
 /**
  * Longest side, in image pixels, of the preview chrome uses to mirror an output's colours. A
@@ -95,9 +112,7 @@ export class OutputMediaClient {
         return this.#request('/sugarcubes/output-saving/reveal', async (response) => {
             const value = await response.json();
             if (!response.ok || !isRecord(value) || value.success !== true)
-                throw new Error(isRecord(value) && isRecord(value.error) && typeof value.error.message === 'string'
-                    ? value.error.message
-                    : 'The image could not be revealed in its folder.');
+                throw new Error(backendFailure(value).text || 'The image could not be revealed in its folder.');
         }, file, signal);
     }
     /**
@@ -108,9 +123,7 @@ export class OutputMediaClient {
         return this.#request('/sugarcubes/output-saving/photoshop', async (response) => {
             const value = await response.json();
             if (!response.ok || !isRecord(value) || value.success !== true)
-                throw new Error(isRecord(value) && isRecord(value.error) && typeof value.error.message === 'string'
-                    ? value.error.message
-                    : 'The images could not be opened in Photoshop.');
+                throw new Error(backendFailure(value).text || 'The images could not be opened in Photoshop.');
         }, { document, layers }, signal);
     }
     /** Build a same-origin download URL whose response supplies the selected rendition's filename. */
@@ -151,7 +164,5 @@ export class OutputMediaClient {
 /** Preserve structured server errors without relying on arbitrary response markup. */
 async function responseError(response, fallback) {
     const value = await response.json();
-    return new Error(isRecord(value) && isRecord(value.error) && typeof value.error.message === 'string'
-        ? value.error.message
-        : fallback);
+    return new Error(backendFailure(value).text || fallback);
 }

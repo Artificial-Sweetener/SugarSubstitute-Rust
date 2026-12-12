@@ -13,6 +13,8 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Preserve bounded diagnostics across model-library requests. */
+import { backendFailure } from '../core/BackendFailure.js';
 /** Describe the host-addressed HTTP boundary shared by model-library clients. */
 export type ModelApiFetch = (path: string, options?: RequestInit) => Promise<Response>;
 
@@ -20,15 +22,8 @@ export type ModelApiFetch = (path: string, options?: RequestInit) => Promise<Res
 export async function modelApiError(response: Response, fallback: string): Promise<Error> {
   try {
     const payload: unknown = await response.json();
-    if (
-      typeof payload === 'object' &&
-      payload !== null &&
-      'error' in payload &&
-      typeof payload.error === 'string' &&
-      payload.error.length > 0 &&
-      payload.error.length <= 500
-    )
-      return new Error(payload.error);
+    const { message } = backendFailure(payload);
+    if (message && message.length <= 500) return new Error(message);
   } catch (failure: unknown) {
     console.warn('SugarCubes model API returned a non-JSON error response.', failure);
   }

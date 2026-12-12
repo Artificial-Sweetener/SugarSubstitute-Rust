@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Call the additive SugarScript authoring endpoint through Comfy's API. */
 
+import { backendFailure } from '../core/BackendFailure.js';
 import type { CubeLibraryApi } from '../core/CubeLibraryApi.js';
 import type { CubeStackView } from '../cube/chain/CubeStackView.js';
 import { readSugarScriptAuthoringResponse } from './SugarScriptAuthoringModels.js';
@@ -106,9 +107,8 @@ function readBackendError(
   status: number | undefined,
   action: 'compilation' | 'writing' = 'compilation',
 ): string {
-  const error =
-    'error' in value && typeof value.error === 'object' && value.error ? value.error : {};
-  const message =
-    'message' in error && typeof error.message === 'string' ? error.message.trim() : '';
-  return message || `SugarScript ${action} failed${status ? ` (${String(status)})` : ''}.`;
+  return (
+    backendFailure(value).text ||
+    `SugarScript ${action} failed${status ? ` (${String(status)})` : ''}.`
+  );
 }

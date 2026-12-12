@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate explicit library operations for workflow-owned Cube definitions. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import { parseCanonicalCubeId } from '../core/CubeId.js';
 import { enrichWorkflowPayload } from '../graph/WorkflowPayloadBuilder.js';
@@ -156,10 +157,9 @@ function jsonRequest() {
 }
 /** Reject unsuccessful or structured-error API responses. */
 function requireSuccess(result, operation) {
-    if (result.response.ok && !isRecord(result.data.error))
+    if (result.response.ok && !result.data.error)
         return;
-    const error = isRecord(result.data.error) ? result.data.error : {};
-    const message = readResultString(error, 'message') || `${operation} failed.`;
+    const message = backendFailure(result.data).text || `${operation} failed.`;
     throw new Error(message);
 }
 /** Suggest a collision-avoiding personal identity without changing the source identity. */

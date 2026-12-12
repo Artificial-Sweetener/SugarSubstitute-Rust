@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate explicit library operations for workflow-owned Cube definitions. */
 
+import { backendFailure } from '../core/BackendFailure.js';
 import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import type { ApiJsonResult } from '../core/CubeLibraryApi.js';
 import { parseCanonicalCubeId } from '../core/CubeId.js';
@@ -235,9 +236,9 @@ function jsonRequest(): RequestInit {
 
 /** Reject unsuccessful or structured-error API responses. */
 function requireSuccess(result: ApiJsonResult, operation: string): void {
-  if (result.response.ok && !isRecord(result.data.error)) return;
-  const error = isRecord(result.data.error) ? result.data.error : {};
-  const message = readResultString(error, 'message') || `${operation} failed.`;
+  if (result.response.ok && !result.data.error) return;
+
+  const message = backendFailure(result.data).text || `${operation} failed.`;
   throw new Error(message);
 }
 

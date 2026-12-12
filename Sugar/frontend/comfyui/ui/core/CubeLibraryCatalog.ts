@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own validated library metadata independently of discovery and presentation. */
+import { backendFailure } from './BackendFailure.js';
 import type { ApiJsonResult } from './CubeLibraryApi.js';
 import { normalizeSupportedModels, normalizeTargetModel } from './ModelTargets.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
@@ -95,14 +96,19 @@ export class CubeLibraryCatalog {
     try {
       const { response, data } = await this.#options.api.list({ signal: controller.signal });
       if (!response.ok || data.error || !Array.isArray(data.cubes)) {
-        throw new Error('Cube library metadata response is unavailable or incompatible.');
+        throw new Error(
+          backendFailure(data).text ||
+            'Cube library metadata response is unavailable or incompatible.',
+        );
       }
       const entries = data.cubes
         .map(readCubeLibraryEntry)
         .filter((entry): entry is CubeLibraryEntry => entry !== null);
       const index = new Map(entries.map((entry) => [entry.cube_id, entry]));
       if (index.size !== entries.length)
-        throw new Error('Cube library metadata contains duplicate identities.');
+        throw new Error(
+          backendFailure(data).text || 'Cube library metadata contains duplicate identities.',
+        );
       if (controller.signal.aborted) return this.getCubes();
       this.#entries = entries;
       this.#index = index;

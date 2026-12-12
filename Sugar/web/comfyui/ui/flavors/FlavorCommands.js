@@ -14,9 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own authored and local Flavor command workflows. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { getGroupSugarcubes, setGroupSugarcubes } from '../graph/GroupMetadata.js';
 import { isRecord } from '../types/common.js';
-import { asFlavorMetadata, cloneValue, errorMessage, normalizeAuthoredFlavorEntries, resolveFlavorNameSeed, responseErrorMessage, savedFlavorId, } from './FlavorSupport.js';
+import { asFlavorMetadata, cloneValue, errorMessage, normalizeAuthoredFlavorEntries, resolveFlavorNameSeed, savedFlavorId, } from './FlavorSupport.js';
 /** Execute Flavor selection, persistence, and management commands. */
 export class FlavorCommands {
     options;
@@ -69,7 +70,7 @@ export class FlavorCommands {
             const fallback = isDefault
                 ? 'Current values could not be saved as cube defaults.'
                 : 'Flavor save failed';
-            this.options.toast?.push?.('error', isDefault ? 'Default save failed' : 'Flavor save failed', responseErrorMessage(data) || response.statusText || fallback);
+            this.options.toast?.push?.('error', isDefault ? 'Default save failed' : 'Flavor save failed', backendFailure(data).text || response.statusText || fallback);
             return false;
         }
         const resolvedId = savedFlavorId(data) || flavorId || 'default';

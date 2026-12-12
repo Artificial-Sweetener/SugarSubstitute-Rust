@@ -14,16 +14,19 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate native panel exclusion and its disabled affordance for masonry presentation. */
+import { ComfyMasonryErrors } from '../ComfyMasonryErrors.js';
 import { ComfyPropertiesPanelAdapter } from '../ComfyPropertiesPanelAdapter.js';
 import { WorkflowMasonryPropertiesButton } from './WorkflowMasonryPropertiesButton.js';
 
 /** Keep Properties state and presentation under one masonry lifecycle policy. */
 export class WorkflowMasonryPropertiesPanel {
+  readonly #errors: ComfyMasonryErrors;
   readonly #panel: ComfyPropertiesPanelAdapter;
   readonly #button: WorkflowMasonryPropertiesButton;
 
   /** Bind the native setting adapter and focused button presenter. */
   constructor(documentRef: Document, app: unknown, reportError: (error: unknown) => void) {
+    this.#errors = new ComfyMasonryErrors(documentRef);
     this.#panel = new ComfyPropertiesPanelAdapter(app, reportError);
     this.#button = new WorkflowMasonryPropertiesButton(documentRef);
   }
@@ -38,11 +41,13 @@ export class WorkflowMasonryPropertiesPanel {
   update(presenting: boolean): boolean {
     const accepted = this.#panel.update(presenting);
     this.#button.update(presenting);
+    this.#errors.update(presenting && accepted);
     return accepted;
   }
 
   /** Release the constraint and restore the user's graph sidebar state and affordances. */
   dispose(): void {
+    this.#errors.update(false);
     this.#panel.dispose();
     this.#button.dispose();
   }

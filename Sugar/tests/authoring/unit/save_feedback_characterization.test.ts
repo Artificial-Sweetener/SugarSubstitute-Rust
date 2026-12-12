@@ -13,10 +13,10 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+import { backendDetail } from '../../../frontend/comfyui/ui/core/BackendFailure.js';
 import { describe, expect, test } from '@jest/globals';
 import {
   SugarCubeExportError,
-  buildErrorDetail,
   formatEndpoint,
   formatSaveSummaryEntry,
   formatViolations,
@@ -72,18 +72,18 @@ describe('save feedback characterization', () => {
   });
 
   test('error details prefer readable strings and serialize structured details', () => {
-    expect(buildErrorDetail({ detail: 'Readable failure', details: { ignored: true } })).toBe(
+    expect(backendDetail({ detail: 'Readable failure', details: { ignored: true } })).toBe(
       'Readable failure',
     );
-    expect(buildErrorDetail({ details: { node: 'KSampler', field: 'cfg' } })).toBe(
+    expect(backendDetail({ details: { node: 'KSampler', field: 'cfg' } })).toBe(
       '{"node":"KSampler","field":"cfg"}',
     );
-    expect(buildErrorDetail(null)).toBe('');
-    expect(buildErrorDetail({ details: 'not structured' })).toBe('');
+    expect(backendDetail(null)).toBe('');
+    expect(backendDetail({ details: 'not structured' })).toBe('not structured');
 
     const circular: Record<string, unknown> = {};
     circular.self = circular;
-    expect(buildErrorDetail({ details: circular })).toBe('');
+    expect(backendDetail({ details: circular })).toBe('');
   });
 
   test('violation formatting preserves endpoint labels and missing-field fallbacks', () => {

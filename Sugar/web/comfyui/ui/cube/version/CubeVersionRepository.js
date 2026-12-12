@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own version-history and exact Cube artifact access at the backend boundary. */
+import { backendFailure } from '../../core/BackendFailure.js';
 import { isCurrentRevisionRef } from '../../core/CubeDefinitionKey.js';
 import { readImportPayload } from '../../import/PlacementPayload.js';
 import { isRecord } from '../../types/common.js';
@@ -49,7 +50,7 @@ export class CubeVersionRepository {
         const requiredCubeId = requireCubeId(cubeId);
         const { response, data } = await this.#api.listRevisions(requiredCubeId);
         if (!response.ok || data.error)
-            throw new Error(readApiError(data) || 'Cube versions unavailable.');
+            throw new Error(backendFailure(data).text || 'Cube versions unavailable.');
         const revisions = Array.isArray(data.version_revisions)
             ? data.version_revisions.filter(isRecord).map((value) => value)
             : [];
@@ -106,7 +107,7 @@ export class CubeVersionRepository {
             headers: { 'Content-Type': 'application/json' },
         });
         if (!response.ok || data.error)
-            throw new Error(readApiError(data) || 'Cube version failed to load.');
+            throw new Error(backendFailure(data).text || 'Cube version failed to load.');
         const payload = readImportPayload(data);
         if (!payload)
             throw new Error('Cube version returned an invalid artifact.');
@@ -119,14 +120,4 @@ function requireCubeId(value) {
     if (!cubeId)
         throw new TypeError('Cube identity is required for version access.');
     return cubeId;
-}
-/** Read one actionable backend error without trusting arbitrary response values. */
-function readApiError(data) {
-    if (typeof data.error === 'string')
-        return data.error.trim();
-    if (!isRecord(data.error))
-        return '';
-    const message = typeof data.error.message === 'string' ? data.error.message.trim() : '';
-    const detail = typeof data.error.detail === 'string' ? data.error.detail.trim() : '';
-    return [message, detail].filter(Boolean).join(' ');
 }

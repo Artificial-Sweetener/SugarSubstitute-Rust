@@ -103,3 +103,23 @@ describe('CubeVersionRepository', () => {
     );
   });
 });
+
+test.each([
+  [
+    { message: 'Invalid', details: { path: 'nodes[0]', reason: '<b>bad</b>' } },
+    'Invalid {"path":"nodes[0]","reason":"<b>bad</b>"}',
+  ],
+  [{ message: 'Invalid', details: 'missing revision' }, 'Invalid missing revision'],
+  [{ message: 'Invalid', detail: 'old form' }, 'Invalid old form'],
+  [{ message: 'Invalid', details: false }, 'Invalid'],
+  ['Offline', 'Offline'],
+  [{ details: null }, 'Cube versions unavailable.'],
+])('shows the server diagnostic for %j', async (error, message) => {
+  const failure = async () => result({ error }, false);
+  const repository = new CubeVersionRepository(
+    { listRevisions: failure, load: failure, loadRevision: failure },
+    new MemoryBudgetRegistry(),
+    console,
+  );
+  await expect(repository.listOptions('cube.test', '1.0.0')).rejects.toThrow(String(message));
+});

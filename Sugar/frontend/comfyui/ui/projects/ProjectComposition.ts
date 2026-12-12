@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the project feature over Comfy's file storage, workflow tabs and SugarCubes' dialogs. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { comfyCommandIds } from '../core/ComfyCommandIds.js';
 import {
   rawComfyCommandService,
@@ -63,9 +64,7 @@ export interface ProjectCompositionOptions {
 
 /** The backend's own words for a failed read or write, or `fallback` when it gave none. */
 function externalFailure(body: unknown, fallback: string): string {
-  const error = isRecord(body) ? body.error : null;
-  const message = isRecord(error) ? error.message : null;
-  return typeof message === 'string' && message ? message : fallback;
+  return backendFailure(body).text || fallback;
 }
 
 /** The project feature as the page uses it. */

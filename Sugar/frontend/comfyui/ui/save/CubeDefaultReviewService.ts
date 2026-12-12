@@ -16,6 +16,7 @@
 
 /** Coordinate backend-owned default review before implementation persistence. */
 
+import { backendFailure } from '../core/BackendFailure.js';
 import { isRecord } from '../types/common.js';
 import type { ApiJsonResult } from '../core/CubeLibraryApi.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -85,7 +86,9 @@ export class CubeDefaultReviewService {
       headers: { 'Content-Type': 'application/json' },
     });
     if (!response.ok || data.error) {
-      throw new Error(readApiError(data) || response.statusText || 'Cube default review failed');
+      throw new Error(
+        backendFailure(data).text || response.statusText || 'Cube default review failed',
+      );
     }
     const reviews = readReviews(data.reviews);
     const requiringReview = reviews.filter(
@@ -188,11 +191,4 @@ function readDecision(value: unknown): CubeImplementationChangeDecision | null {
   return value === 'always' || value === 'overwrite_defaults' || value === 'save_prompt_fields'
     ? value
     : null;
-}
-
-function readApiError(data: UnknownRecord): string {
-  if (typeof data.error === 'string') return data.error.trim();
-  return isRecord(data.error) && typeof data.error.message === 'string'
-    ? data.error.message.trim()
-    : '';
 }

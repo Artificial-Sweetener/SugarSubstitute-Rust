@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own non-persisted library classification for the active workflow. */
 
+import { backendFailure } from '../core/BackendFailure.js';
 import { serializedWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
 import type { ApiJsonResult } from '../core/CubeLibraryApi.js';
 import { isRecord } from '../types/common.js';
@@ -174,14 +175,13 @@ export class CubeWorkflowLibraryState {
  * value the backend rejected rather than only its status.
  */
 function classificationRefusal(body: unknown): string {
-  const error = isRecord(body) && isRecord(body.error) ? body.error : null;
-  if (!error) return '';
+  const { fields: error, message, detail } = backendFailure(body);
   const details = isRecord(error.details) ? error.details : {};
   const located = [details.code, details.path].filter(
     (part): part is string => typeof part === 'string' && part.length > 0,
   );
-  const message = typeof error.message === 'string' ? error.message : '';
-  return [located.join(' at '), message]
+
+  return [located.join(' at '), message, located.length ? '' : detail]
     .filter(Boolean)
     .map((part) => `: ${part}`)
     .join('');

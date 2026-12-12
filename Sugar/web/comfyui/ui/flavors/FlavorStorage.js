@@ -17,6 +17,7 @@
  * Own the SugarCubes local flavor persistence layer in
  * `frontend/comfyui/ui/flavors/FlavorStorage.js`.
  */
+import { backendFailure } from '../core/BackendFailure.js';
 import { isRecord } from '../types/common.js';
 const LOCAL_FLAVOR_SCHEMA = 1;
 const STORAGE_KEY_PREFIX = 'sugarcubes.local_flavors.';
@@ -54,8 +55,7 @@ function normalizeSurfaces(value) {
     }));
 }
 function readResponseError(response, data, fallback) {
-    const error = isRecord(data.error) ? data.error : {};
-    return ((typeof error.message === 'string' ? error.message : '') || response?.statusText || fallback);
+    return backendFailure(data).text || response?.statusText || fallback;
 }
 /**
  * Coordinate API-backed persistence and cached reads for private local flavors.

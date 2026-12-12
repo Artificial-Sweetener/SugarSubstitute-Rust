@@ -14,12 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decode bounded native loader output without owning preview caching, source staging, or canvas state. */
+import { backendFailure } from '../../core/BackendFailure.js';
 import type { InputRasterPort } from '../application/InputRasterPort.js';
 import type { InputPreviewSettings } from '../domain/InputLoader.js';
 import type { CanvasPixelRaster } from '../../../../../integrations/contracts/CanvasProtocol.generated.js';
 import { encodeCanvasRaster, MAX_CANVAS_RASTER_BYTES } from '../../core/embedded/CanvasRuntime.js';
 import { INPUT_PREVIEW_MAXIMUM } from '../domain/InputPreviewResolution.js';
-import { isRecord } from '../../types/common.js';
 
 /** Keep native interpretation and bounded PNG decoding shared by all input consumers. */
 export class BrowserInputRasters implements InputRasterPort {
@@ -50,11 +50,7 @@ export class BrowserInputRasters implements InputRasterPort {
     if (!response.ok) {
       const error: unknown = await response.json();
       throw new Error(
-        isRecord(error) && typeof error.error === 'string'
-          ? error.error.slice(0, 512)
-          : isRecord(error) && isRecord(error.error) && typeof error.error.message === 'string'
-            ? error.error.message.slice(0, 512)
-            : 'The input source is unavailable.',
+        backendFailure(error).text.slice(0, 512) || 'The input source is unavailable.',
       );
     }
     const blob = await response.blob();

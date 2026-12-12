@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Queue canonical Cube workflows through SugarCubes' authoritative backend. */
 
+import { backendFailure } from '../../core/BackendFailure.js';
 import { isRecord } from '../../types/common.js';
 import type { ApiResponse, ComfyHostApi } from '../../types/graph.js';
 import type { WorkflowPreparedInput } from '../../execution/domain/WorkflowPreparation.js';
@@ -73,12 +74,8 @@ export class CubeExecutionApiError extends Error {
 
 /** Read one useful diagnostic from either execution or repository error shape. */
 function readExecutionError(payload: unknown): string {
-  if (!isRecord(payload)) return 'SugarCubes execution failed.';
-  const error = payload.error;
-  if (typeof error === 'string') return error;
-  if (isRecord(error)) {
-    if (typeof error.message === 'string') return error.message;
-    if (typeof error.type === 'string') return error.type;
-  }
-  return 'SugarCubes execution failed.';
+  const { text, fields } = backendFailure(payload);
+  return (
+    text || (typeof fields.type === 'string' ? fields.type : '') || 'SugarCubes execution failed.'
+  );
 }

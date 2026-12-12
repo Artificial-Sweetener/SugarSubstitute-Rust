@@ -95,7 +95,13 @@ describe('Cube picker catalog registry', () => {
     const cubeB = 'local/demo/b.cube';
     const { registry, logger } = setup(
       [response(catalog('revision-1', [descriptor(keyA, cubeA), descriptor(keyB, cubeB)]))],
-      { [cubeA]: response(payload(cubeA)), [cubeB]: response({}, false) },
+      {
+        [cubeA]: response(payload(cubeA)),
+        [cubeB]: response(
+          { error: { message: 'Rejected import', details: { node: '<img>' } } },
+          false,
+        ),
+      },
     );
 
     const result = await registry.refresh();
@@ -108,7 +114,10 @@ describe('Cube picker catalog registry', () => {
     expect(registry.descriptor(`SugarCubes.Cube.${keyB}`)).toBeNull();
     expect(logger.error).toHaveBeenCalledWith(
       'SugarCubes picker payload is unavailable.',
-      expect.objectContaining({ cubeId: cubeB }),
+      expect.objectContaining({
+        cubeId: cubeB,
+        error: expect.objectContaining({ message: 'Rejected import {"node":"<img>"}' }),
+      }),
     );
   });
 

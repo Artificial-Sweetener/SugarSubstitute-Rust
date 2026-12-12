@@ -76,24 +76,6 @@ export function formatSaveSummaryEntry(entry: SaveSummaryEntry | null | undefine
   return `${prefix}: ${defaultAlias} -> ${path}${commitSuffix}`;
 }
 
-/** Extract a readable detail string from one backend error payload. */
-export function buildErrorDetail(errorPayload: unknown): string {
-  if (!isRecord(errorPayload)) {
-    return '';
-  }
-  if (typeof errorPayload.detail === 'string' && errorPayload.detail) {
-    return errorPayload.detail;
-  }
-  if (errorPayload.details && typeof errorPayload.details === 'object') {
-    try {
-      return JSON.stringify(errorPayload.details);
-    } catch (_error) {
-      return '';
-    }
-  }
-  return '';
-}
-
 /** Format graph-boundary violations as endpoint pairs. */
 export function formatViolations(violations: unknown): string {
   if (!Array.isArray(violations) || violations.length === 0) {

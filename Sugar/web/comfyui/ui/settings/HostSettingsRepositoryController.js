@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own identity-policy and tracked-pack commands for host settings. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { isRecord } from '../types/common.js';
 import { readIdentityPolicy, } from './HostSettingsContracts.js';
 /** Execute remote settings commands and maintain repository state. */
@@ -33,7 +34,8 @@ export class HostSettingsRepositoryController {
             const { response, data: rawData } = await cubeApi.listCubePacks();
             const data = rawData;
             if (!response.ok || data.error) {
-                state.error = data.error?.message || response.statusText || 'Failed to load cube packs';
+                state.error =
+                    backendFailure(data).text || response.statusText || 'Failed to load cube packs';
                 state.repos = [];
                 state.identityPolicy = readIdentityPolicy(null);
                 this.dependencies.refreshUi();
@@ -48,7 +50,7 @@ export class HostSettingsRepositoryController {
                 const checkData = checkResult.data;
                 if (!checkResult.response.ok || checkData.error) {
                     state.error =
-                        checkData.error?.message ||
+                        backendFailure(checkData).text ||
                             checkResult.response.statusText ||
                             'Failed to check cube packs';
                 }
@@ -154,7 +156,7 @@ export class HostSettingsRepositoryController {
         });
         const preflightData = preflight.data;
         if (!preflight.response.ok || preflightData.error) {
-            throw new Error(preflightData.error?.message ||
+            throw new Error(backendFailure(preflightData).text ||
                 preflight.response.statusText ||
                 'Failed to verify Cube Pack');
         }
@@ -163,7 +165,7 @@ export class HostSettingsRepositoryController {
         });
         const data = result.data;
         if (!result.response.ok || data.error) {
-            throw new Error(data.error?.message || result.response.statusText || 'Failed to add Cube Pack');
+            throw new Error(backendFailure(data).text || result.response.statusText || 'Failed to add Cube Pack');
         }
         const cubeCount = Number(data.preflight?.cube_count ?? preflightData.preflight?.cube_count);
         const detail = Number.isFinite(cubeCount)
@@ -223,7 +225,9 @@ export class HostSettingsRepositoryController {
         });
         const data = result.data;
         if (!result.response.ok || data.error) {
-            throw new Error(data.error?.message || result.response.statusText || 'Failed to update identity policy');
+            throw new Error(backendFailure(data).text ||
+                result.response.statusText ||
+                'Failed to update identity policy');
         }
         this.dependencies.state.identityPolicy = readIdentityPolicy(data);
         await this.refresh({ checkForUpdates: false });
@@ -235,7 +239,7 @@ export class HostSettingsRepositoryController {
         const result = await resultPromise;
         const data = result.data;
         if (!result.response.ok || data.error) {
-            throw new Error(data.error?.message || result.response.statusText || fallback);
+            throw new Error(backendFailure(data).text || result.response.statusText || fallback);
         }
     }
     async confirm(options) {

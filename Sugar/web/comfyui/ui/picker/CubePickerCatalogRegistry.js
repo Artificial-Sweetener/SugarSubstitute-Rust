@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reconcile picker descriptors and placement-ready payloads as one atomic snapshot. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { readImportPayload } from '../import/PlacementPayload.js';
 import { isRecord } from '../types/common.js';
 import { projectComfyCubeNodeDef, } from './ComfyCubeNodeDefProjector.js';
@@ -208,10 +209,9 @@ async function withPickerRequestTimeout(request) {
 }
 /** Reject unsuccessful HTTP responses and backend error envelopes. */
 function requireSuccessfulResponse(result, fallback) {
-    const backendError = isRecord(result.data.error) ? result.data.error : null;
-    if (result.response.ok === true && !backendError)
+    if (result.response.ok === true && !result.data.error)
         return;
-    const message = readString(backendError?.message) || result.response.statusText || fallback;
+    const message = backendFailure(result.data).text || result.response.statusText || fallback;
     throw new Error(message);
 }
 /** Clone JSON-safe prepared data before returning it to construction code. */

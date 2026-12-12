@@ -18,6 +18,7 @@
  * `frontend/comfyui/ui/flavors/FlavorStorage.js`.
  */
 
+import { backendFailure } from '../core/BackendFailure.js';
 import { isRecord } from '../types/common.js';
 import type { ApiJsonResult, ApiResultResponse } from '../core/CubeLibraryApi.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -125,10 +126,7 @@ function readResponseError(
   data: UnknownRecord,
   fallback: string,
 ): string {
-  const error = isRecord(data.error) ? data.error : {};
-  return (
-    (typeof error.message === 'string' ? error.message : '') || response?.statusText || fallback
-  );
+  return backendFailure(data).text || response?.statusText || fallback;
 }
 
 /**

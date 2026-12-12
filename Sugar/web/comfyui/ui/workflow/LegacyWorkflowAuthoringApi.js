@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Call exact-version persisted-workflow reconciliation through Comfy's API. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { readSugarScriptAuthoringResponse } from '../sugarscript/SugarScriptAuthoringModels.js';
 import { readExactIntegerFields } from './ExactIntegerRelations.js';
 /** Own transport and validation for legacy workflow-to-native authoring. */
@@ -47,7 +48,6 @@ export class LegacyWorkflowAuthoringApi {
 }
 /** Keep exact-version reconciliation failures actionable at the UI boundary. */
 function readBackendError(value, status) {
-    const error = 'error' in value && typeof value.error === 'object' && value.error ? value.error : {};
-    const message = 'message' in error && typeof error.message === 'string' ? error.message.trim() : '';
-    return message || `Cube workflow reconciliation failed${status ? ` (${String(status)})` : ''}.`;
+    return (backendFailure(value).text ||
+        `Cube workflow reconciliation failed${status ? ` (${String(status)})` : ''}.`);
 }

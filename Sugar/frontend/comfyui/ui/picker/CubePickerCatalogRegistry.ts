@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reconcile picker descriptors and placement-ready payloads as one atomic snapshot. */
 
+import { backendFailure } from '../core/BackendFailure.js';
 import type { ApiJsonResult } from '../core/CubeLibraryApi.js';
 import { readImportPayload, type ImportPayload } from '../import/PlacementPayload.js';
 import { isRecord } from '../types/common.js';
@@ -288,9 +289,8 @@ async function withPickerRequestTimeout(
 
 /** Reject unsuccessful HTTP responses and backend error envelopes. */
 function requireSuccessfulResponse(result: ApiJsonResult, fallback: string): void {
-  const backendError = isRecord(result.data.error) ? result.data.error : null;
-  if (result.response.ok === true && !backendError) return;
-  const message = readString(backendError?.message) || result.response.statusText || fallback;
+  if (result.response.ok === true && !result.data.error) return;
+  const message = backendFailure(result.data).text || result.response.statusText || fallback;
   throw new Error(message);
 }
 

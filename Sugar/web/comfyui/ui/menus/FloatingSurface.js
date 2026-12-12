@@ -16,6 +16,18 @@
 /** Own detached, bounded popup geometry and lifecycle without participating in application layout. */
 import { applyOwnedTheme } from '../surface/appearance/ThemeService.js';
 import { readOwnedDarkTheme } from '../surface/appearance/OwnedColorScheme.js';
+/** Raise an already mounted host surface without reparenting Vue-owned DOM. */
+export function raiseHostSurface(element) {
+    if (element.hasAttribute('popover') || typeof element.showPopover !== 'function')
+        return () => undefined;
+    element.setAttribute('popover', 'manual');
+    element.showPopover();
+    return () => {
+        if (element.isConnected)
+            element.hidePopover();
+        element.removeAttribute('popover');
+    };
+}
 /** Keep browser transport and native ancestry restoration under the shared floating owner. */
 export function createFloatingPlane(element) {
     const surface = new FloatingSurface(element);

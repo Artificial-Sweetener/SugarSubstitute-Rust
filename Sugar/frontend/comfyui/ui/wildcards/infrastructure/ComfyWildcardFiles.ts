@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reach the user's wildcard folder through Comfy's per-user file storage. */
-import { isRecord } from '../../types/common.js';
+import { backendFailure } from '../../core/BackendFailure.js';
 import { wildcardFile, type WildcardFile } from '../domain/WildcardSource.js';
 import type { WildcardFileStore } from '../application/WildcardLibrary.js';
 import {
@@ -86,9 +86,6 @@ export class ComfyWildcardFiles implements WildcardFileStore {
     }
     if (response.ok) return;
     const body: unknown = await response.json().catch(() => null);
-    const error = isRecord(body) && isRecord(body.error) ? body.error.message : null;
-    throw new Error(
-      typeof error === 'string' && error ? error : 'The wildcard folder could not be opened.',
-    );
+    throw new Error(backendFailure(body).text || 'The wildcard folder could not be opened.');
   }
 }

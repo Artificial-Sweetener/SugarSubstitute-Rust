@@ -14,12 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate backend save execution and user-facing outcomes. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { isCanonicalCubeId } from '../core/CubeId.js';
 import { normalizeCubeVersion } from '../core/CubeDefinitionKey.js';
 import { updateMarkersForCubeId } from '../graph/CubeMarkers.js';
 import { enrichWorkflowPayload } from '../graph/WorkflowPayloadBuilder.js';
 import { suggestPersonalCubeIdentity } from '../create/PersonalCubeIdentity.js';
-import { SugarCubeExportError, buildErrorDetail, formatSaveSummaryEntry, formatViolations, } from './SaveFeedback.js';
+import { SugarCubeExportError, formatSaveSummaryEntry, formatViolations } from './SaveFeedback.js';
 import { isRecord } from '../types/common.js';
 import { STALE_SAVE_MODE_LATEST, } from './CubeSaveContracts.js';
 /** Own the transactional application workflow for one save command. */
@@ -100,12 +101,10 @@ export class CubeSaveCommandCoordinator {
             if (reviewedRequest === null)
                 return { status: 'cancelled', savedCubeIds: [] };
             const { response, data } = await this.dependencies.api.saveImplementation(JSON.stringify(reviewedRequest), { headers: { 'Content-Type': 'application/json' } });
-            const errorPayload = isRecord(data.error) ? data.error : null;
-            if (!response.ok || errorPayload) {
-                const message = (typeof errorPayload?.message === 'string' ? errorPayload.message : '') ||
-                    response.statusText ||
-                    'Export failed';
-                throw new SugarCubeExportError(message, buildErrorDetail(errorPayload), errorPayload?.violations);
+            const failure = backendFailure(data);
+            if (!response.ok || data.error) {
+                const message = failure.message || response.statusText || 'Export failed';
+                throw new SugarCubeExportError(message, failure.detail, failure.fields.violations);
             }
             const saved = Array.isArray(data.saved)
                 ? data.saved.filter((entry) => isRecord(entry))

@@ -1,6 +1,22 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Decode bounded native loader output without owning preview caching, source staging, or canvas state. */
+import { backendFailure } from '../../core/BackendFailure.js';
 import { encodeCanvasRaster, MAX_CANVAS_RASTER_BYTES } from '../../core/embedded/CanvasRuntime.js';
 import { INPUT_PREVIEW_MAXIMUM } from '../domain/InputPreviewResolution.js';
-import { isRecord } from '../../types/common.js';
 /** Keep native interpretation and bounded PNG decoding shared by all input consumers. */
 export class BrowserInputRasters {
     document;
@@ -24,11 +40,7 @@ export class BrowserInputRasters {
         });
         if (!response.ok) {
             const error = await response.json();
-            throw new Error(isRecord(error) && typeof error.error === 'string'
-                ? error.error.slice(0, 512)
-                : isRecord(error) && isRecord(error.error) && typeof error.error.message === 'string'
-                    ? error.error.message.slice(0, 512)
-                    : 'The input source is unavailable.');
+            throw new Error(backendFailure(error).text.slice(0, 512) || 'The input source is unavailable.');
         }
         const blob = await response.blob();
         if (blob.type !== 'image/png' || blob.size > (maximumSize ? 8 : 64) * 1024 * 1024)

@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Own validated library metadata independently of discovery and presentation. */
+import { backendFailure } from './BackendFailure.js';
 import { normalizeSupportedModels, normalizeTargetModel } from './ModelTargets.js';
 import { isRecord } from '../types/common.js';
 /** Publish complete metadata snapshots while retaining the last successful catalog. */
@@ -45,14 +62,15 @@ export class CubeLibraryCatalog {
         try {
             const { response, data } = await this.#options.api.list({ signal: controller.signal });
             if (!response.ok || data.error || !Array.isArray(data.cubes)) {
-                throw new Error('Cube library metadata response is unavailable or incompatible.');
+                throw new Error(backendFailure(data).text ||
+                    'Cube library metadata response is unavailable or incompatible.');
             }
             const entries = data.cubes
                 .map(readCubeLibraryEntry)
                 .filter((entry) => entry !== null);
             const index = new Map(entries.map((entry) => [entry.cube_id, entry]));
             if (index.size !== entries.length)
-                throw new Error('Cube library metadata contains duplicate identities.');
+                throw new Error(backendFailure(data).text || 'Cube library metadata contains duplicate identities.');
             if (controller.signal.aborted)
                 return this.getCubes();
             this.#entries = entries;

@@ -17,6 +17,7 @@
  * Own claimed identity and writable pack creation for authoring workflows.
  */
 
+import { backendFailure } from '../core/BackendFailure.js';
 import type { CubeLibraryApi } from '../core/CubeLibraryApi.js';
 import type { ToastService } from '../core/ToastService.js';
 import type { ModalService } from '../dialogs/ModalService.js';
@@ -46,11 +47,6 @@ interface CubePackServiceOptions {
   api?: CubePackApi | null;
   dialogs?: CubePackDialogs | null;
   toast?: CubePackToast | null;
-}
-
-function readApiError(data: UnknownRecord): string {
-  const error = isRecord(data.error) ? data.error : {};
-  return typeof error.message === 'string' ? error.message : '';
 }
 
 /** Coordinate claimed identity and authoring pack setup through SugarCubes dialogs. */
@@ -105,7 +101,9 @@ export class CubePackService {
   async loadCatalog(): Promise<CubePackCatalog> {
     const { response, data } = await this.api.listCubePacks();
     if (!response.ok || data.error) {
-      throw new Error(readApiError(data) || response.statusText || 'Failed to load cube packs');
+      throw new Error(
+        backendFailure(data).text || response.statusText || 'Failed to load cube packs',
+      );
     }
     const packs = (Array.isArray(data.repos) ? data.repos : [])
       .filter(isRecord)
@@ -146,7 +144,7 @@ export class CubePackService {
       { headers: { 'Content-Type': 'application/json' } },
     );
     if (!response.ok || data.error) {
-      throw new Error(readApiError(data) || response.statusText || 'Failed to claim owner');
+      throw new Error(backendFailure(data).text || response.statusText || 'Failed to claim owner');
     }
     return String(data?.claimed_github_owner || values.owner).trim();
   }
@@ -175,7 +173,9 @@ export class CubePackService {
       { headers: { 'Content-Type': 'application/json' } },
     );
     if (!response.ok || data.error) {
-      throw new Error(readApiError(data) || response.statusText || 'Failed to create cube pack');
+      throw new Error(
+        backendFailure(data).text || response.statusText || 'Failed to create cube pack',
+      );
     }
     const repo = isRecord(data.repo) ? data.repo : {};
     if (!repo.owner || !repo.repo || !repo.is_writable) {

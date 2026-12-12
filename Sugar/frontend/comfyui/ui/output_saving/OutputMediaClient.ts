@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate shared media policy and one-time image bytes at the HTTP adapter boundary. */
+import { backendFailure } from '../core/BackendFailure.js';
 import type { OutputFileReference } from '../execution/domain/WorkflowOutput.js';
 import type { OutputCopyFormat, OutputMediaProfile } from './domain/OutputMedia.js';
 import { isRecord } from '../types/common.js';
@@ -154,9 +155,7 @@ export class OutputMediaClient {
         const value: unknown = await response.json();
         if (!response.ok || !isRecord(value) || value.success !== true)
           throw new Error(
-            isRecord(value) && isRecord(value.error) && typeof value.error.message === 'string'
-              ? value.error.message
-              : 'The image could not be revealed in its folder.',
+            backendFailure(value).text || 'The image could not be revealed in its folder.',
           );
       },
       file,
@@ -179,9 +178,7 @@ export class OutputMediaClient {
         const value: unknown = await response.json();
         if (!response.ok || !isRecord(value) || value.success !== true)
           throw new Error(
-            isRecord(value) && isRecord(value.error) && typeof value.error.message === 'string'
-              ? value.error.message
-              : 'The images could not be opened in Photoshop.',
+            backendFailure(value).text || 'The images could not be opened in Photoshop.',
           );
       },
       { document, layers },
@@ -232,9 +229,5 @@ export class OutputMediaClient {
 /** Preserve structured server errors without relying on arbitrary response markup. */
 async function responseError(response: Response, fallback: string): Promise<Error> {
   const value: unknown = await response.json();
-  return new Error(
-    isRecord(value) && isRecord(value.error) && typeof value.error.message === 'string'
-      ? value.error.message
-      : fallback,
-  );
+  return new Error(backendFailure(value).text || fallback);
 }

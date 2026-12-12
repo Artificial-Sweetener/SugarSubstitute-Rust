@@ -14,8 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Address the authoritative output-saving service without storing browser-owned preference copies. */
+import { backendFailure } from '../core/BackendFailure.js';
 import type { CubeLibraryApi } from '../core/CubeLibraryApi.js';
-import { isRecord } from '../types/common.js';
 import {
   decodeOutputSavingSnapshot,
   type OutputSavingPreferences,
@@ -73,10 +73,7 @@ export class OutputSavingClient {
         options,
       );
       if (response.ok === false || data.success !== true) {
-        const error = isRecord(data.error) ? data.error.message : undefined;
-        throw new Error(
-          typeof error === 'string' ? error : 'Output saving settings are unavailable.',
-        );
+        throw new Error(backendFailure(data).text || 'Output saving settings are unavailable.');
       }
       return decodeOutputSavingSnapshot(data.data);
     } finally {

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Invoke the execution-owned prepared asset projection for an ordinary Comfy prompt. */
+import { backendFailure } from '../../core/BackendFailure.js';
 import type { WorkflowPreparedInput } from '../../execution/domain/WorkflowPreparation.js';
 import { isRecord } from '../../types/common.js';
 
@@ -32,11 +33,7 @@ export class PreparedInputPromptClient {
     });
     const payload: unknown = await response.json();
     if (!response.ok || !isRecord(payload) || !isRecord(payload.prompt))
-      throw new Error(
-        isRecord(payload) && typeof payload.error === 'string'
-          ? payload.error
-          : 'Input preparation is unavailable.',
-      );
+      throw new Error(backendFailure(payload).text || 'Input preparation is unavailable.');
     return payload.prompt;
   }
 }

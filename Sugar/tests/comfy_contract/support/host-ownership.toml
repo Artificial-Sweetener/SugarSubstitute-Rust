@@ -1950,3 +1950,10 @@ owner = "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts"
 dependencies = ["host bundle source convention relative module import", "host bundle source convention module-relative asset URL"]
 behavior = "A copy of an installed chunk keeps its static imports, dynamic imports and module-relative asset URLs pointed at the original chunk's address, so the copy shares the host's own modules and state."
 fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
+
+[[interaction]]
+name = "Open current graph errors while the native sidebar is unavailable"
+owner = "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts"
+dependencies = ["DOM probe [data-testid=\"error-overlay\"]", "DOM selector declaration [data-testid=\"error-overlay\"]", "host selector or token [data-testid=\"error-overlay\"]", "DOM probe [data-testid=\"error-overlay-see-errors\"]", "host selector or token [data-testid=\"error-overlay-see-errors\"]"]
+behavior = "While masonry holds Properties closed, the overlay action presents the executionError store's active job, exception, traceback and validation messages. Leaving masonry releases the action."
+fixtures = ["tests/surface/unit/comfy_properties_panel_adapter.test.ts::masonry routes only live details, releases the button and keeps node failures literal", "tests/comfy_contract/integration/workspace.live.ts::masonry opens under Nodes 2.0 and restores the graph view when closed"]

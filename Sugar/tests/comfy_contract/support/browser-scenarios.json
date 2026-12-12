@@ -95,6 +95,7 @@
   "masonry finder reads native prompt values and restores its query after reopening",
   "masonry finder selects distinct text in the installed native textarea and single-line field and excludes combo search",
   "masonry leases the native Properties button and restores the open panel",
+  "masonry opens under Nodes 2.0 and restores the graph view when closed",
   "masonry preferences preserve the stack width, packed card inset and visibility when reopened",
   "metadata row on the native Cube breadcrumb focuses its metadata editor once",
   "modal backdrop wheel zooms the installed canvas at the cursor and leaves dialog wheel input alone",

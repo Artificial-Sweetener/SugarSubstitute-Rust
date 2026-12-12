@@ -3044,6 +3044,15 @@
     "host member node.getWidgetOnPos",
     "typed host member ComfyNode.getWidgetOnPos"
   ],
+  "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts": [
+    "DOM lookup \"[data-testid=\\\"error-overlay\\\"]\"",
+    "DOM lookup '[data-testid=\"error-overlay-see-errors\"]'",
+    "DOM probe [data-testid=\"error-overlay\"]",
+    "DOM probe [data-testid=\"error-overlay-see-errors\"]",
+    "DOM selector declaration [data-testid=\"error-overlay\"]",
+    "host selector or token [data-testid=\"error-overlay\"]",
+    "host selector or token [data-testid=\"error-overlay-see-errors\"]"
+  ],
   "frontend/comfyui/ui/surface/ComfyMountedComponent.ts": [
     "host Vue field emitter emit",
     "host Vue field observer $watch",

@@ -13,6 +13,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+import { ComfyMasonryErrors } from '../../../frontend/comfyui/ui/surface/ComfyMasonryErrors.js';
 /** Prove Properties requests are constrained before native state, callbacks and persistence. */
 import { expect, jest, test } from '@jest/globals';
 import { ComfyPropertiesPanelAdapter } from '../../../frontend/comfyui/ui/surface/ComfyPropertiesPanelAdapter.js';
@@ -170,3 +171,40 @@ test.each([false, true])(
     expect(f.reportError).toHaveBeenCalledTimes(1);
   },
 );
+
+test('masonry routes only live details, releases the button and keeps node failures literal', () => {
+  const root = document.createElement('div');
+  root.id = 'vue-app';
+  const dismissErrorOverlay = jest.fn();
+  const store = {
+    dismissErrorOverlay,
+    lastExecutionError: null,
+    lastNodeErrors: {
+      '7': { class_type: 'Loader', errors: [{ message: 'Invalid', details: '<img>' }] },
+    },
+  };
+  Reflect.set(root, '__vue_app__', {
+    config: { globalProperties: { $pinia: { _s: new Map([['executionError', store]]) } } },
+  });
+  const button = document.createElement('button');
+  button.dataset.testid = 'error-overlay-see-errors';
+  root.append(button);
+  document.body.append(root);
+  const adapter = new ComfyMasonryErrors(document);
+  const click = () =>
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  try {
+    expect(click()).toBe(true);
+    adapter.update(true);
+    expect(click()).toBe(false);
+    expect(document.body.textContent).toContain('Invalid');
+    expect(document.body.textContent).toContain('<img>');
+    expect(document.querySelector('img')).toBeNull();
+    expect(dismissErrorOverlay).toHaveBeenCalledTimes(1);
+    adapter.update(false);
+    expect(click()).toBe(true);
+  } finally {
+    adapter.update(false);
+    root.remove();
+  }
+});

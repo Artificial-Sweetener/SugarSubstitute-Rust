@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate the shared root-configuration contract at the browser transport boundary. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { isRecord } from '../types/common.js';
 /** Reject malformed configuration responses instead of manufacturing a folder selection. */
 export function decodeModelRootStatus(value) {
@@ -64,9 +65,7 @@ export class ModelRootClient {
             });
             const payload = await response.json();
             if (!response.ok)
-                throw new Error(isRecord(payload) && typeof payload.error === 'string'
-                    ? payload.error
-                    : 'Model-folder configuration is unavailable.');
+                throw new Error(backendFailure(payload).text || 'Model-folder configuration is unavailable.');
             return decodeModelRootStatus(payload);
         }
         catch (error) {

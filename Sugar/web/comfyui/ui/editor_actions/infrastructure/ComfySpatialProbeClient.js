@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own bounded HTTP requests and validated ephemeral spatial-probe handles. */
+import { backendFailure } from '../../core/BackendFailure.js';
 import { isRecord } from '../../types/common.js';
 const route = '/sugarcubes/v2/executions/spatial';
 /** Keep backend protocol and cleanup mechanics out of field menus and command policy. */
@@ -100,11 +101,7 @@ export class ComfySpatialProbeClient {
             });
             if (!response.ok) {
                 const value = await response.json();
-                throw new Error(isRecord(value) && typeof value.error === 'string'
-                    ? value.error
-                    : isRecord(value) && isRecord(value.error) && typeof value.error.message === 'string'
-                        ? value.error.message
-                        : 'Spatial scale discovery failed.');
+                throw new Error(backendFailure(value).text || 'Spatial scale discovery failed.');
             }
             return response;
         }

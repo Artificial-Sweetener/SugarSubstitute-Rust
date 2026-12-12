@@ -213,23 +213,55 @@ test(
   },
 );
 
-test('masonry opens under Nodes 2.0 and restores the graph view when closed', async ({
-  loaded: page,
-}) => {
-  await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const host = app as typeof app & {
-      ui: { settings: { setSettingValue(key: string, value: boolean): Promise<void> } };
-    };
-    await host.ui.settings.setSettingValue('Comfy.VueNodes.Enabled', true);
-  });
-  const masonry = page.locator('.sugarcubes-workflow-masonry');
-  await command(page, 'SugarCubes.ToggleMasonry');
-  await expect(masonry).toBeVisible();
-  await command(page, 'SugarCubes.ToggleMasonry');
-  await expect(masonry).toBeHidden();
-  await expect(page.locator('#graph-canvas')).toBeVisible();
-});
+test(
+  'masonry opens under Nodes 2.0 and restores the graph view when closed',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as typeof app & {
+        ui: { settings: { setSettingValue(key: string, value: boolean): Promise<void> } };
+      };
+      await host.ui.settings.setSettingValue('Comfy.VueNodes.Enabled', true);
+    });
+    const masonry = page.locator('.sugarcubes-workflow-masonry');
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(masonry).toBeVisible();
+    await setting(page, 'Comfy.RightSidePanel.ShowErrorsTab', true);
+    await page.evaluate(() => {
+      const errors = Reflect.get(
+        document.querySelector('#vue-app')!,
+        '__vue_app__',
+      ).config.globalProperties.$pinia._s.get('executionError');
+      const failure = {
+        prompt_id: 'job-751',
+        node_id: '1',
+        node_type: 'CheckpointLoaderSimple',
+        exception_type: 'RuntimeError',
+        exception_message: 'HostBuffer.truncate <b>failed</b>',
+        traceback: ['read_file_slice'],
+        executed: [],
+        current_inputs: {},
+        current_outputs: {},
+      };
+      if (typeof errors.recordExecutionError === 'function') errors.recordExecutionError(failure);
+      else errors.lastExecutionError = failure;
+      errors.showErrorOverlay();
+    });
+    await page.getByTestId('error-overlay-see-errors').click();
+    const details = page.locator('.sugarcubes-confirm-dialog');
+    await expect(details).toContainText('job-751');
+    await expect(details).toContainText('HostBuffer.truncate <b>failed</b>');
+    await expect(details).toContainText('read_file_slice');
+    await expect(details.locator('b')).toHaveCount(0);
+    await details.getByRole('button', { name: 'Close', exact: true }).last().click();
+    await expect(details).toBeHidden();
+    await expect(masonry).toBeVisible();
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(masonry).toBeHidden();
+    await expect(page.locator('#graph-canvas')).toBeVisible();
+  },
+);
 
 test(
   'closing projected masonry keeps the native graph card moving with its saved node',

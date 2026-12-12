@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Call the additive SugarScript authoring endpoint through Comfy's API. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { readSugarScriptAuthoringResponse } from './SugarScriptAuthoringModels.js';
 import { isRecord } from '../types/common.js';
 import { readExactIntegerFields, } from '../workflow/ExactIntegerRelations.js';
@@ -76,7 +77,6 @@ export class SugarScriptAuthoringApi {
 }
 /** Keep expected backend failures useful without trusting arbitrary response data. */
 function readBackendError(value, status, action = 'compilation') {
-    const error = 'error' in value && typeof value.error === 'object' && value.error ? value.error : {};
-    const message = 'message' in error && typeof error.message === 'string' ? error.message.trim() : '';
-    return message || `SugarScript ${action} failed${status ? ` (${String(status)})` : ''}.`;
+    return (backendFailure(value).text ||
+        `SugarScript ${action} failed${status ? ` (${String(status)})` : ''}.`);
 }

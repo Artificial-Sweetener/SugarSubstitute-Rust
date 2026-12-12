@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own authored and local Flavor command workflows. */
 
+import { backendFailure } from '../core/BackendFailure.js';
 import { getGroupSugarcubes, setGroupSugarcubes } from '../graph/GroupMetadata.js';
 import { isRecord } from '../types/common.js';
 import {
@@ -23,7 +24,6 @@ import {
   errorMessage,
   normalizeAuthoredFlavorEntries,
   resolveFlavorNameSeed,
-  responseErrorMessage,
   savedFlavorId,
   type FlavorApi,
   type FlavorDialogs,
@@ -108,7 +108,7 @@ export class FlavorCommands {
       this.options.toast?.push?.(
         'error',
         isDefault ? 'Default save failed' : 'Flavor save failed',
-        responseErrorMessage(data) || response.statusText || fallback,
+        backendFailure(data).text || response.statusText || fallback,
       );
       return false;
     }

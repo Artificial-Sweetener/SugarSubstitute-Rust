@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate backend-owned default review before implementation persistence. */
+import { backendFailure } from '../core/BackendFailure.js';
 import { isRecord } from '../types/common.js';
 /** Own preview transport, response validation, and final decision attachment. */
 export class CubeDefaultReviewService {
@@ -30,7 +31,7 @@ export class CubeDefaultReviewService {
             headers: { 'Content-Type': 'application/json' },
         });
         if (!response.ok || data.error) {
-            throw new Error(readApiError(data) || response.statusText || 'Cube default review failed');
+            throw new Error(backendFailure(data).text || response.statusText || 'Cube default review failed');
         }
         const reviews = readReviews(data.reviews);
         const requiringReview = reviews.filter(({ requiresDefaultDecision }) => requiresDefaultDecision);
@@ -127,11 +128,4 @@ function readDecision(value) {
     return value === 'always' || value === 'overwrite_defaults' || value === 'save_prompt_fields'
         ? value
         : null;
-}
-function readApiError(data) {
-    if (typeof data.error === 'string')
-        return data.error.trim();
-    return isRecord(data.error) && typeof data.error.message === 'string'
-        ? data.error.message.trim()
-        : '';
 }

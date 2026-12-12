@@ -26,6 +26,18 @@ export interface FloatingBounds {
   readonly top: number;
   readonly bottom: number;
 }
+/** Raise an already mounted host surface without reparenting Vue-owned DOM. */
+export function raiseHostSurface(element: HTMLElement): () => void {
+  if (element.hasAttribute('popover') || typeof element.showPopover !== 'function')
+    return () => undefined;
+  element.setAttribute('popover', 'manual');
+  element.showPopover();
+  return () => {
+    if (element.isConnected) element.hidePopover();
+    element.removeAttribute('popover');
+  };
+}
+
 export interface FloatingSurfaceOptions {
   /** Let native editor tooltips retain their own measured positions inside one shared top-layer plane. */
   readonly viewport?: boolean;

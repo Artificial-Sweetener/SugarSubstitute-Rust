@@ -20,6 +20,7 @@ import { queryVueMount, mountedVueApplication } from './ComfyVueMount.js';
 type NativeStore =
   | 'command'
   | 'keybinding'
+  | 'executionError'
   | 'queue'
   | 'nodeData'
   | 'nodeDef'

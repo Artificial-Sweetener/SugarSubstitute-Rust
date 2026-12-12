@@ -222,8 +222,8 @@ repair = "Compare the panel and pane bounding boxes and trace the native splitte
 id = "masonry"
 registered_commands = ["SugarCubes.ToggleMasonry"]
 test = "masonry opens under Nodes 2.0"
-owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts"]
-assumption = "Comfy registers the view command, tracks renderer activation, and supplies the live graph container for a reversible masonry mount."
+owners = ["frontend/comfyui/ui/surface/ComfyMasonryErrors.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts"]
+assumption = "Comfy registers the view command, tracks renderer activation, and supplies the live graph container for a reversible masonry mount. View details shows the current job and execution exception during that mount."
 repair = "Inspect command dispatch, the render mode setting, graph container discovery and the visible masonry root after each toggle."
 
 [[contract]]

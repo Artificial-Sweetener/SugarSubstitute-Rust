@@ -48,6 +48,10 @@ export function ensureCanvasWorkspaceStyles(document) {
        through the page, so a toolbar reaching past the pane's edge is cut off there. */
     ${COMFY_GRAPH_CONTAINER.byId} ${COMFY_SELECTION_TOOLBOX} {
       clip-path:inset(0 max(0px,calc(var(${comfyStyleProperty.tbX},0px) + 50% - var(${CANVAS_PANE_LEFT_PROPERTY},100000px))) 0 0); }
+    [data-sc-masonry-error][popover] {
+      position:fixed; inset:min(96px, 15vh) 12px auto auto; margin:0;
+      min-width:min(20rem, 90vw); max-width:min(30rem, 90vw); max-height:80vh; overflow:auto;
+    }
     .sc-output-workspace-topmenu { height:var(--sc-output-toolbar-height); flex-shrink:0; overflow:visible; }
     .sc-output-workspace-topmenu > * { flex-shrink:0; }
     .sc-output-workspace-content { position:absolute; inset:0; pointer-events:none; }
