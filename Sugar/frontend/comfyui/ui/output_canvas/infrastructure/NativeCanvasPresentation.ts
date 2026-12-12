@@ -46,10 +46,9 @@ import type {
 import {
   nativeCanvasDesired,
   nativeCanvasNavigable,
-  nativeCanvasOverviewKey,
+  updateNativeCanvasDesired,
   nativeCanvasSelection,
   nativeCanvasWipe,
-  nativeCanvasWipeKey,
   type NativeCanvasComparison,
   type NativeCanvasDesired as Desired,
 } from './NativeCanvasDesired.js';
@@ -157,6 +156,7 @@ export class NativeCanvasPresentation {
       this.#desired = null;
     }
     const desired = nativeCanvasDesired(
+      host?.capabilities.imageFormats ?? null,
       geometry,
       item,
       nativeCanvasComparison(host) ? comparison : null,
@@ -168,17 +168,7 @@ export class NativeCanvasPresentation {
     const previewChanged =
       this.#preview?.update(desired.input ? null : preview, desired.input) ?? false;
     if (this.#desired?.key === desired.key) {
-      // Focus and gesture occlusions change routing, never the presented allocation.
-      const routing = JSON.stringify(this.#desired.geometry) !== JSON.stringify(geometry);
-      const divider =
-        nativeCanvasWipeKey(this.#desired.comparison) !== nativeCanvasWipeKey(desired.comparison);
-      const layout =
-        nativeCanvasOverviewKey(this.#desired.overview) !==
-        nativeCanvasOverviewKey(desired.overview);
-      if (routing) this.#desired.geometry = geometry;
-      this.#desired.comparison = desired.comparison;
-      this.#desired.overview = desired.overview;
-      if (routing || divider || layout || previewChanged) this.#wake();
+      if (updateNativeCanvasDesired(this.#desired, desired) || previewChanged) this.#wake();
       return;
     }
     const material = nativeMaterialRetention({

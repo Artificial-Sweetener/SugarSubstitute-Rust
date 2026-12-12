@@ -2047,6 +2047,7 @@ export {
   isCanvasInputTarget,
   isCanvasMaskReference,
   isCanvasPixelRaster,
+  isCanvasSurfaceComparison,
   isCanvasSurfaceGeometry,
   negotiatesCanvasSurfaceBackdrop,
   negotiatesCanvasSurfaceComparison,

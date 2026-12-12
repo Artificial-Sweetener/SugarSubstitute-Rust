@@ -20,6 +20,7 @@ import type { ComfyWorkflowExecutionRuntime } from '../../execution/infrastructu
 import { resolveComfyRendererMode } from '../../core/ComfyRendererMode.js';
 import { HOST_CAPABILITIES } from '../../core/embedded/PanelRuntime.js';
 import type { HostDescriptionSource } from '../../core/embedded/HostDescriptionState.js';
+import { nativeCanvasImage } from './NativeCanvasItemIdentity.js';
 import {
   OutputPresenterSelection,
   canvasRequiresBrowserMedia,
@@ -201,6 +202,8 @@ export class ComfyCanvasHost {
       discovered: () => execution.canvasSurfaceDiscovered,
       browserMedia: () => {
         if (options.route?.read()?.route === 'input') return false;
+        const formats =
+          execution.canvases.surfaceHost('embedded-document')?.capabilities.imageFormats;
         const view = this.#coordinator.active();
         const catalog = view ? this.#coordinator.catalog(view) : null;
         return (
@@ -213,6 +216,7 @@ export class ComfyCanvasHost {
               selection.items(view, catalog),
               selection.preview(view, catalog),
             ),
+            (item, overview) => !formats || nativeCanvasImage(item, formats, overview),
           )
         );
       },

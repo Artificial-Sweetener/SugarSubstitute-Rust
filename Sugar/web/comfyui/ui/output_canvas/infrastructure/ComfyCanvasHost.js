@@ -17,6 +17,7 @@
 import { graphFromComfyApplicationRecord } from '../../core/ComfyApplicationGraph.js';
 import { resolveComfyRendererMode } from '../../core/ComfyRendererMode.js';
 import { HOST_CAPABILITIES } from '../../core/embedded/PanelRuntime.js';
+import { nativeCanvasImage } from './NativeCanvasItemIdentity.js';
 import { OutputPresenterSelection, canvasRequiresBrowserMedia, } from '../application/OutputPresenterSelection.js';
 import { canvasDisplayPlan } from '../application/CanvasDisplayPlan.js';
 import { CanvasViewRegistry } from '../application/CanvasViewRegistry.js';
@@ -134,11 +135,12 @@ export class ComfyCanvasHost {
             browserMedia: () => {
                 if (options.route?.read()?.route === 'input')
                     return false;
+                const formats = execution.canvases.surfaceHost('embedded-document')?.capabilities.imageFormats;
                 const view = this.#coordinator.active();
                 const catalog = view ? this.#coordinator.catalog(view) : null;
                 return (!!view &&
                     !!catalog &&
-                    canvasRequiresBrowserMedia(canvasDisplayPlan(views.read(view), catalog, selection.items(view, catalog), selection.preview(view, catalog))));
+                    canvasRequiresBrowserMedia(canvasDisplayPlan(views.read(view), catalog, selection.items(view, catalog), selection.preview(view, catalog)), (item, overview) => !formats || nativeCanvasImage(item, formats, overview)));
             },
         });
         const nativePresenter = () => presenter.current() !== 'browser';

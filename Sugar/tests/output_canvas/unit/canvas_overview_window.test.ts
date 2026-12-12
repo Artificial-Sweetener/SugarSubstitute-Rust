@@ -175,9 +175,9 @@ test('retains the previous packed topology near a tie and releases it after a us
   const reference = { width: 1920, height: 1080 };
   expect(canvasBatchLayout(2, { width: 1610, height: 900 }, reference, 1).columns).toBe(1);
   expect(canvasBatchLayout(2, { width: 1700, height: 900 }, reference, 1).columns).toBe(2);
-  expect(() => canvasBatchLayout(33, { width: 1700, height: 900 }, reference, null)).toThrow(
-    RangeError,
-  );
+  expect(
+    canvasBatchLayout(33, { width: 1700, height: 900 }, reference, null).columns,
+  ).toBeGreaterThan(2);
   expect(() => canvasBatchLayout(2, { width: 0, height: 900 }, reference, null)).toThrow(
     RangeError,
   );
@@ -276,5 +276,54 @@ test.each([1, 1.25, 1.5, 2])(
         );
       }
     }
+  },
+);
+
+test.each([8, 32])(
+  'packs all 100 positions through a %i-cell window without losing clipped rows',
+  (limit) => {
+    const fixture = canvasCatalogFixture();
+    const entry = fixture.entries[0]!;
+    const catalog = {
+      ...fixture,
+      entries: [{ ...entry, summary: { ...entry.summary, batchCount: 100 } }],
+    };
+    const topologies = new Set<number>();
+    for (const [width, height] of [
+      [380, 950],
+      [1630, 520],
+    ] as const) {
+      const seen = new Set<number>();
+      const read = (scroll: number) =>
+        canvasOverviewWindow(
+          catalog,
+          width,
+          height,
+          scroll,
+          { width: 720, height: 960 },
+          null,
+          1.25,
+          limit,
+        );
+      const first = read(0);
+      topologies.add(first.columns);
+      for (let scroll = 0; scroll < first.totalHeight; scroll += height / 2 + 0.25) {
+        const window = read(scroll);
+        const cells = canvasOverviewPlacements(window);
+        expect(cells.length).toBeLessThanOrEqual(limit);
+        for (const cell of window.cells) seen.add(cell.selection.batchIndex);
+        expect(window.gap * 1.25).toBeCloseTo(3);
+        if (cells.length > 1 && window.columns > 1)
+          expect(cells[1]!.x - cells[0]!.x - cells[0]!.width).toBeCloseTo(window.gap);
+      }
+      const last = read(Number.MAX_SAFE_INTEGER);
+      const placements = canvasOverviewPlacements(last);
+      const left = placements[Math.floor((placements.length - 1) / last.columns) * last.columns]!;
+      const right = placements.at(-1)!;
+      expect(Math.abs(left.x + right.x + right.width - width)).toBeLessThanOrEqual(2);
+      expect(right.y + right.height).toBeCloseTo(height);
+      expect(seen.size).toBe(100);
+    }
+    expect(topologies.size).toBe(2);
   },
 );

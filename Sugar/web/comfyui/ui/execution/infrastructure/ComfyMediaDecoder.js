@@ -58,8 +58,8 @@ export function decodeComfyMedia(value) {
 function media(value, kind) {
     if (!record(value))
         return null;
-    const filename = relativePath(value.filename, false);
-    const subfolder = value.subfolder === undefined ? '' : relativePath(value.subfolder, true);
+    const filename = comfyMediaRelativePath(value.filename, false);
+    const subfolder = value.subfolder === undefined ? '' : comfyMediaRelativePath(value.subfolder, true);
     const type = value.type ?? 'output';
     if (!filename || subfolder === null || (type !== 'input' && type !== 'output' && type !== 'temp'))
         return null;
@@ -80,7 +80,7 @@ function media(value, kind) {
 function modelPreview(value) {
     if (!Array.isArray(value) || value.length !== 3)
         return [];
-    const path = relativePath(value[0], false);
+    const path = comfyMediaRelativePath(value[0], false);
     if (!path || !/\.(glb|gltf|obj|fbx|stl|ply|splat|spz|ksplat)$/i.test(path))
         return [];
     const parts = path.split('/');
@@ -88,7 +88,7 @@ function modelPreview(value) {
     return [media({ filename, subfolder: parts.join('/'), type: 'output' }, 'model')];
 }
 /** Reject traversal, URL/absolute paths and control characters at the host-media adapter boundary. */
-function relativePath(value, allowEmpty) {
+export function comfyMediaRelativePath(value, allowEmpty) {
     if (typeof value !== 'string' || value.length > 4096 || value.includes(':'))
         return null;
     for (const character of value)

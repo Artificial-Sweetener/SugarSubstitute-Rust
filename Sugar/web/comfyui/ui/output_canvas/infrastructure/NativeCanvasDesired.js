@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Derive the native presentation requested by the view owners, independent of host progress. */
-import { nativeCanvasItemId } from './NativeCanvasItemIdentity.js';
+import { nativeCanvasImage, nativeCanvasItemId } from './NativeCanvasItemIdentity.js';
 /**
  * Qualify the selected output, optional B image or overview grid against drawable geometry.
  *
@@ -24,21 +24,17 @@ import { nativeCanvasItemId } from './NativeCanvasItemIdentity.js';
  * Input presents its workflow-owned document under the same geometry without selecting an output.
  * Preparation permits hidden staged geometry.
  */
-export function nativeCanvasDesired(geometry, item, comparison, overview, accepts, preparing, inputShown) {
+export function nativeCanvasDesired(formats, geometry, item, comparison, overview, accepts, preparing, inputShown) {
     const sized = !!geometry && geometry.viewport.width > 0 && geometry.viewport.height > 0;
     const presentable = sized && geometry.visible && geometry.clip.width > 0 && geometry.clip.height > 0;
     const drawable = presentable || (sized && preparing);
-    const eligible = !inputShown &&
-        drawable &&
-        !overview &&
-        item?.mediaKind === 'image' &&
-        item.file.type !== 'input'
-        ? item
-        : null;
+    const supported = (candidate) => candidate !== null &&
+        (formats === null
+            ? candidate.mediaKind === 'image' && candidate.file.type !== 'input'
+            : nativeCanvasImage(candidate, formats, false));
+    const eligible = !inputShown && drawable && !overview && supported(item) ? item : null;
     const grid = inputShown ? null : overview && (drawable ? overview : []);
-    const pair = eligible && comparison?.item.mediaKind === 'image' && comparison.item.file.type !== 'input'
-        ? comparison
-        : null;
+    const pair = eligible && comparison && supported(comparison.item) ? comparison : null;
     const content = JSON.stringify([
         inputShown ? 'input' : 'output',
         !inputShown && item && [item.id, item.file, item.mediaKind],
@@ -59,8 +55,7 @@ export function nativeCanvasDesired(geometry, item, comparison, overview, accept
             content,
         ]),
         presentable,
-        empty: !inputShown &&
-            (grid ? grid.length === 0 : item?.mediaKind !== 'image' || item.file.type === 'input'),
+        empty: !inputShown && (grid ? grid.length === 0 : !supported(item)),
         previewable: !inputShown && !grid && item === null,
         shown: inputShown ? drawable : eligible !== null || (grid?.length ?? 0) > 0,
     };
@@ -136,4 +131,14 @@ export function nativeCanvasWipe(desired) {
             command: { type: 'wipe', orientation: comparison.orientation, split: comparison.split },
         }
         : null;
+}
+/** Update a retained allocation in place and signal changes to routing, dividers or painted cells. */
+export function updateNativeCanvasDesired(current, next) {
+    const changed = JSON.stringify(current.geometry) !== JSON.stringify(next.geometry) ||
+        nativeCanvasWipeKey(current.comparison) !== nativeCanvasWipeKey(next.comparison) ||
+        nativeCanvasOverviewKey(current.overview) !== nativeCanvasOverviewKey(next.overview);
+    current.geometry = next.geometry;
+    current.comparison = next.comparison;
+    current.overview = next.overview;
+    return changed;
 }

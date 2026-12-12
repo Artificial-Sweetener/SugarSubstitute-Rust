@@ -27,6 +27,7 @@ import { NativeCanvasAttachment } from '../../../frontend/comfyui/ui/output_canv
 import { BrowserCanvasMediaDetail } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasMediaDetail.js';
 import { BrowserCanvasMediaSessions } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasMediaSessions.js';
 import { CanvasSurfaceGeometryObserver } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/CanvasSurfaceGeometryObserver.js';
+import { nativeCanvasImage } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasItemIdentity.js';
 import {
   OutputPresenterSelection,
   canvasRequiresBrowserMedia,
@@ -47,7 +48,7 @@ import { WorkflowTestClock } from '../../execution/support/workflow_results.js';
 import { CanvasFrameFixture } from '../support/CanvasFrameFixture.js';
 
 /** Compose actual selection, native and browser-media owners; fake only OS acknowledgements and geometry. */
-function fixture(webp = false) {
+function fixture(webp = false, supportsWebp = false) {
   jest.spyOn(CanvasSurfaceGeometryObserver.prototype, 'read').mockReturnValue(previewGeometry);
   jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   jest.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
@@ -108,6 +109,7 @@ function fixture(webp = false) {
   const root = document.createElement('section');
   document.body.append(root);
   const native = nativePreviewHost(false);
+  if (supportsWebp) Object.assign(native.host.capabilities, { imageFormats: ['png', 'webp'] });
   const clock = new WorkflowTestClock();
   const errors: unknown[] = [];
   const media = new BrowserCanvasMediaSessions();
@@ -117,7 +119,11 @@ function fixture(webp = false) {
     surface: () => native.host,
     discovered: () => true,
     browserMedia: () =>
-      !input && coordinator.active() !== null && canvasRequiresBrowserMedia(read()),
+      !input &&
+      coordinator.active() !== null &&
+      canvasRequiresBrowserMedia(read(), (item, overview) =>
+        nativeCanvasImage(item, native.host.capabilities.imageFormats, overview),
+      ),
   });
   const mounted = { native: 0, browser: 0 };
   const primary = new CanvasPrimarySurface({
@@ -273,8 +279,8 @@ test('Input keeps native ownership and closing while release is pending cannot r
   expect(f.clock.pending).toBe(0);
 });
 
-test('still WebP keeps native ownership through source changes', async () => {
-  const f = fixture(true);
+test('a host advertising WebP keeps native ownership through source changes', async () => {
+  const f = fixture(true, true);
   try {
     await f.drain();
     f.choose(2);
@@ -290,6 +296,27 @@ test('still WebP keeps native ownership through source changes', async () => {
     f.choose(0);
     await f.drain();
     expect(f.mounted).toEqual({ native: 1, browser: 0 });
+    expect(f.errors).toEqual([]);
+  } finally {
+    await f.dispose();
+  }
+});
+
+test('a PNG-only host hands still WebP to the browser and restores native on return', async () => {
+  const f = fixture(true);
+  try {
+    await f.drain();
+    f.choose(2);
+    await f.drain();
+    expect(f.mounted.browser).toBe(1);
+    expect(
+      f.native.calls.some(
+        (call) => call.type === 'surface.select' && call.file.filename === 'retained.webp',
+      ),
+    ).toBe(false);
+    f.choose(0);
+    await f.drain();
+    expect(f.mounted.native).toBe(2);
     expect(f.errors).toEqual([]);
   } finally {
     await f.dispose();

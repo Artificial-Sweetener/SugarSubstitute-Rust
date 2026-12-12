@@ -16,27 +16,11 @@
 /** Lay out the shared overview grid over cells that the native host paints. */
 import { CanvasImageBudget } from '../application/CanvasImageBudget.js';
 import { CANVAS_SURFACE_OVERVIEW_CELLS, LEGACY_CANVAS_OVERVIEW_CELLS, fittingCanvasSurfaceOverviewCells, MAX_CANVAS_IMAGE_BYTES, } from '../../core/embedded/CanvasRuntime.js';
-import { nativeCanvasItemId } from './NativeCanvasItemIdentity.js';
+import { nativeCanvasImage, nativeCanvasItemId } from './NativeCanvasItemIdentity.js';
 import { canvasOverviewCellStatus, } from '../application/CanvasOverviewWindow.js';
 import { canvasBatchGridCatalog } from '../application/CanvasContentSelection.js';
 import { CanvasOverviewGrid, } from '../presentation/CanvasOverviewGrid.js';
 import { CanvasOutputDrag, } from '../presentation/CanvasOutputDrag.js';
-/** The schema's overview-cell result identity ceiling, in Unicode code points. */
-const MAX_OVERVIEW_ITEM_ID = 1024;
-const FORMAT_EXTENSIONS = { png: ['.png'], jpeg: ['.jpg', '.jpeg'], webp: ['.webp'] };
-/**
- * Report whether the native surface can paint a saved or temporary result in a negotiated format.
- *
- * The host admits Comfy result storage independently of editable input documents. Other media
- * stays in the grid as selectable controls instead of failing the whole grid.
- */
-function paintable(item, capabilities) {
-    const filename = item.file.filename.toLowerCase();
-    return (item.mediaKind === 'image' &&
-        (item.file.type === 'output' || item.file.type === 'temp') &&
-        Array.from(nativeCanvasItemId(item.id)).length <= MAX_OVERVIEW_ITEM_ID &&
-        capabilities.imageFormats.some((format) => FORMAT_EXTENSIONS[format].some((extension) => filename.endsWith(extension))));
-}
 /**
  * Express a laid-out cell's full rect relative to the surface origin.
  *
@@ -249,7 +233,7 @@ export class NativeCanvasOverview {
                 item.unavailable ||
                 identities.has(item.id))
                 continue;
-            if (!paintable(item, this.options.host.capabilities))
+            if (!nativeCanvasImage(item, this.options.host.capabilities.imageFormats, true))
                 continue;
             const rect = surfaceRect(placement, bounds, geometry);
             if (!rect)

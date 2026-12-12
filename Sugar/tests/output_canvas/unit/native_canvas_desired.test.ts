@@ -18,6 +18,7 @@ import {
   nativeCanvasDesired,
   nativeCanvasSelection,
 } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasDesired.js';
+import { nativeCanvasImage } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasItemIdentity.js';
 import { desktopOutputResultId } from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
 import { isCanvasMessage } from '../../../integrations/shared/CanvasValidation.generated.js';
 import { canvasCatalogFixture } from '../support/CanvasCatalogFixture.js';
@@ -28,12 +29,22 @@ const output = canvasCatalogFixture().entries[0]!.items[0]!;
 const input = { ...output, file: { ...output.file, type: 'input' as const } };
 
 test('an input thumbnail is not an output selection', () => {
-  const desired = nativeCanvasDesired(previewGeometry, input, null, null, true, false, false);
+  const desired = nativeCanvasDesired(
+    ['png'],
+    previewGeometry,
+    input,
+    null,
+    null,
+    true,
+    false,
+    false,
+  );
   expect(nativeCanvasSelection(desired)).toBeNull();
 });
 
 test('an input thumbnail is not offered as the output comparison', () => {
   const desired = nativeCanvasDesired(
+    ['png'],
     previewGeometry,
     output,
     { item: input, orientation: 'vertical', split: 0.32 },
@@ -51,7 +62,16 @@ test('an input thumbnail is not offered as the output comparison', () => {
 
 test.each(['output', 'temp'] as const)('a genuine %s image remains selectable', (type) => {
   const item = { ...output, file: { ...output.file, type } };
-  const desired = nativeCanvasDesired(previewGeometry, item, null, null, true, false, false);
+  const desired = nativeCanvasDesired(
+    ['png'],
+    previewGeometry,
+    item,
+    null,
+    null,
+    true,
+    false,
+    false,
+  );
   expect(nativeCanvasSelection(desired)?.operation).toEqual({
     type: 'surface.select',
     itemId: item.id,
@@ -61,6 +81,7 @@ test.each(['output', 'temp'] as const)('a genuine %s image remains selectable', 
 
 test('the Input route presents its native document without selecting catalog outputs', () => {
   const desired = nativeCanvasDesired(
+    ['png'],
     previewGeometry,
     output,
     { item: output, orientation: 'vertical', split: 0.32 },
@@ -79,6 +100,7 @@ test('the Input route presents its native document without selecting catalog out
   });
   expect(nativeCanvasSelection(desired)).toBeNull();
   const outputDesired = nativeCanvasDesired(
+    ['png'],
     previewGeometry,
     output,
     null,
@@ -94,6 +116,7 @@ test('a restored desktop result and its comparison are selected under the host c
   const restored = { ...output, id: desktopOutputResultId('3e0f2c6b-7a84-4691-9d4f-9730420bd2ca') };
   const partner = { ...output, id: desktopOutputResultId('f40b2275-22f4-4e44-a199-32a8bba728f2') };
   const desired = nativeCanvasDesired(
+    ['png'],
     previewGeometry,
     restored,
     { item: partner, orientation: 'vertical', split: 0.5 },
@@ -119,4 +142,28 @@ test('a restored desktop result and its comparison are selected under the host c
       ...operation,
     }),
   ).toBe(true);
+});
+
+test.each([
+  ['valid.JpEg', true],
+  ['bad.webp', false],
+  ['clip.mp4', false],
+  ['../bad.png', false],
+  ['.png', false],
+  ['a..b.png', false],
+  ['valid.PNG', true],
+] as const)('qualifies %s for grids and single selections', (filename, expected) => {
+  const item = { ...output, file: { ...output.file, filename } };
+  const desired = nativeCanvasDesired(
+    ['png', 'jpeg'],
+    previewGeometry,
+    item,
+    null,
+    null,
+    true,
+    false,
+    false,
+  );
+  expect(nativeCanvasSelection(desired) !== null).toBe(expected);
+  expect(nativeCanvasImage(item, ['png', 'jpeg'], true)).toBe(expected);
 });

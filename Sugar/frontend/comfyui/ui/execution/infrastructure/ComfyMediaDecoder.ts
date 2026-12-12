@@ -81,8 +81,9 @@ function media(
   kind: WorkflowMediaReference['mediaKind'],
 ): WorkflowMediaReference | null {
   if (!record(value)) return null;
-  const filename = relativePath(value.filename, false);
-  const subfolder = value.subfolder === undefined ? '' : relativePath(value.subfolder, true);
+  const filename = comfyMediaRelativePath(value.filename, false);
+  const subfolder =
+    value.subfolder === undefined ? '' : comfyMediaRelativePath(value.subfolder, true);
   const type = value.type ?? 'output';
   if (!filename || subfolder === null || (type !== 'input' && type !== 'output' && type !== 'temp'))
     return null;
@@ -106,7 +107,7 @@ function media(
 /** Decode Comfy's explicit three-part model preview tuple, preserving safe output-root addressing. */
 function modelPreview(value: unknown): readonly (WorkflowMediaReference | null)[] {
   if (!Array.isArray(value) || value.length !== 3) return [];
-  const path = relativePath(value[0], false);
+  const path = comfyMediaRelativePath(value[0], false);
   if (!path || !/\.(glb|gltf|obj|fbx|stl|ply|splat|spz|ksplat)$/i.test(path)) return [];
   const parts = path.split('/');
   const filename = parts.pop();
@@ -114,7 +115,7 @@ function modelPreview(value: unknown): readonly (WorkflowMediaReference | null)[
 }
 
 /** Reject traversal, URL/absolute paths and control characters at the host-media adapter boundary. */
-function relativePath(value: unknown, allowEmpty: boolean): string | null {
+export function comfyMediaRelativePath(value: unknown, allowEmpty: boolean): string | null {
   if (typeof value !== 'string' || value.length > 4096 || value.includes(':')) return null;
   for (const character of value) if (character.charCodeAt(0) < 32) return null;
   const path = value.replaceAll('\\', '/');

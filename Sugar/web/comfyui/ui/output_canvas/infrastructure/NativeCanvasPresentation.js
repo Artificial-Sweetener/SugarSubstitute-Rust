@@ -20,7 +20,7 @@ import { nativeCanvasDiagnostics } from './NativeCanvasDiagnostics.js';
 import { NativeCanvasViewportIntent, viewportRejection } from './NativeCanvasViewportIntent.js';
 import { nativeCanvasComparison } from './NativeCanvasCapabilities.js';
 import { nativeMaterialGeometry, nativeMaterialReady, nativeMaterialRetention, } from './NativeCanvasMaterial.js';
-import { nativeCanvasDesired, nativeCanvasNavigable, nativeCanvasOverviewKey, nativeCanvasSelection, nativeCanvasWipe, nativeCanvasWipeKey, } from './NativeCanvasDesired.js';
+import { nativeCanvasDesired, nativeCanvasNavigable, updateNativeCanvasDesired, nativeCanvasSelection, nativeCanvasWipe, } from './NativeCanvasDesired.js';
 import { NATIVE_CANVAS_PRESENTATION_FAILURE, NATIVE_CANVAS_RESULT_FAILURE, NativeCanvasBusyRetry, nativeCanvasFailureStatus, nativeCanvasPendingStatus, nativeCanvasSettledStatus, } from './NativeCanvasStatus.js';
 /** Keep one in-flight operation and coalesce newer view or geometry changes. */
 export class NativeCanvasPresentation {
@@ -78,19 +78,10 @@ export class NativeCanvasPresentation {
             }
             this.#desired = null;
         }
-        const desired = nativeCanvasDesired(geometry, item, nativeCanvasComparison(host) ? comparison : null, host?.capabilities.overview ? overview : null, this.options.accepts(), preparing, this.options.inputShown?.() ?? false);
+        const desired = nativeCanvasDesired(host?.capabilities.imageFormats ?? null, geometry, item, nativeCanvasComparison(host) ? comparison : null, host?.capabilities.overview ? overview : null, this.options.accepts(), preparing, this.options.inputShown?.() ?? false);
         const previewChanged = this.#preview?.update(desired.input ? null : preview, desired.input) ?? false;
         if (this.#desired?.key === desired.key) {
-            // Focus and gesture occlusions change routing, never the presented allocation.
-            const routing = JSON.stringify(this.#desired.geometry) !== JSON.stringify(geometry);
-            const divider = nativeCanvasWipeKey(this.#desired.comparison) !== nativeCanvasWipeKey(desired.comparison);
-            const layout = nativeCanvasOverviewKey(this.#desired.overview) !==
-                nativeCanvasOverviewKey(desired.overview);
-            if (routing)
-                this.#desired.geometry = geometry;
-            this.#desired.comparison = desired.comparison;
-            this.#desired.overview = desired.overview;
-            if (routing || divider || layout || previewChanged)
+            if (updateNativeCanvasDesired(this.#desired, desired) || previewChanged)
                 this.#wake();
             return;
         }

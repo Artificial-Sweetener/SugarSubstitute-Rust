@@ -38,11 +38,14 @@ export function canvasBatchLayout(
   reference: ImageDimensions,
   previousColumns: number | null,
   density = 1,
+  limit = CANVAS_OVERVIEW_VISIBLE_LIMIT,
 ): CanvasBatchLayout {
   if (
-    !Number.isInteger(count) ||
+    !Number.isSafeInteger(count) ||
     count < 1 ||
-    count > CANVAS_OVERVIEW_VISIBLE_LIMIT ||
+    !Number.isInteger(limit) ||
+    limit < 2 ||
+    limit > CANVAS_OVERVIEW_VISIBLE_LIMIT ||
     ![viewport.width, viewport.height, reference.width, reference.height, density].every(
       (value) => Number.isFinite(value) && value > 0,
     )
@@ -52,16 +55,23 @@ export function canvasBatchLayout(
   const physicalHeight = Math.floor(viewport.height * density);
   const gutter = Math.max(1, Math.round(CANVAS_OVERVIEW_GUTTER * density));
   const candidates: CanvasBatchLayout[] = [];
-  for (let columns = 1; columns <= count; columns++) {
-    const rows = Math.ceil(count / columns);
+  const scrolling = count > limit;
+  const maxColumns = scrolling ? Math.floor(limit / 2) : count;
+  for (let columns = 1; columns <= maxColumns; columns++) {
+    // A scroll can expose a partial row at each edge. Reserve one extra row of slots.
+    const rows = scrolling ? Math.floor(limit / columns) - 1 : Math.ceil(count / columns);
     const horizontal = physicalWidth - (columns - 1) * gutter;
     const vertical = physicalHeight - (rows - 1) * gutter;
-    const scale = Math.min(
-      horizontal / (columns * reference.width),
-      vertical / (rows * reference.height),
-    );
+    const scale = scrolling
+      ? horizontal / (columns * reference.width)
+      : Math.min(horizontal / (columns * reference.width), vertical / (rows * reference.height));
     const cellWidth = Math.floor(reference.width * scale + 1e-9);
-    const cellHeight = Math.floor(reference.height * scale + 1e-9);
+    const naturalHeight = Math.floor(reference.height * scale + 1e-9);
+    const minimumHeight = scrolling
+      ? Math.max(1, Math.ceil((viewport.height * density) / rows) - gutter)
+      : 1;
+    if (scrolling && columns > 1 && naturalHeight < minimumHeight) continue;
+    const cellHeight = scrolling ? Math.max(minimumHeight, naturalHeight) : naturalHeight;
     if (cellWidth < 1 || cellHeight < 1) continue;
     const width = columns * cellWidth + (columns - 1) * gutter;
     const height = rows * cellHeight + (rows - 1) * gutter;
@@ -72,9 +82,12 @@ export function canvasBatchLayout(
       gap: gutter / density,
       width: width / density,
       left: Math.round((physicalWidth - width) / 2) / density,
-      top: Math.round((physicalHeight - height) / 2) / density,
+      top: scrolling ? 0 : Math.round((physicalHeight - height) / 2) / density,
     });
   }
+  // The densest width-filling arrangement that keeps every intersecting row in budget.
+  const densest = candidates.at(-1);
+  if (scrolling && densest) return Object.freeze(densest);
   let best = candidates[0];
   if (!best)
     return Object.freeze({

@@ -2,7 +2,7 @@
  * Keep desktop image presentation native throughout startup and connection changes.
  *
  * A page whose host presents output waits for discovery, then presents native pixels or native
- * diagnostics, and never falls back to browser images. Until the host describes itself the page
+ * diagnostics, and uses the browser for media outside the negotiated decoder formats. Until the host describes itself the page
  * waits rather than showing browser images it may have to withdraw. Other hosts retain browser
  * presentation until a native surface is negotiated.
  */
@@ -27,11 +27,17 @@ export class OutputPresenterSelection {
     }
 }
 /** Consume the existing display plan rather than introducing a second selection or grid policy. */
-export function canvasRequiresBrowserMedia(plan) {
+export function canvasRequiresBrowserMedia(plan, supportsImage) {
     const media = (item) => {
         if (!item)
             return false;
-        return (item.mediaKind === 'animated' || item.mediaKind === 'video' || item.mediaKind === 'model');
+        return ((item.mediaKind === 'image' &&
+            !item.unavailable &&
+            item.file.type !== 'input' &&
+            !supportsImage(item, plan.view.mode === 'overview')) ||
+            item.mediaKind === 'animated' ||
+            item.mediaKind === 'video' ||
+            item.mediaKind === 'model');
     };
     if (plan.view.mode === 'overview')
         return plan.grid.some((entry) => entry.items.some(media));

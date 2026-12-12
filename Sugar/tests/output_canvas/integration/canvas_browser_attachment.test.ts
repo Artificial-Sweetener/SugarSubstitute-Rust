@@ -1389,9 +1389,11 @@ describe('composed browser canvas attachment', () => {
       gallery.dispatchEvent(new Event('scroll'));
       expect(f.frames.pending).toBeLessThanOrEqual(2);
       f.frames.advance(16);
-      expect(gallery.querySelectorAll('button').length).toBeLessThanOrEqual(8);
+      // Five 158px tiles per row at 800px, including the two partially clipped edges.
+      const rows = Math.ceil((gallery.scrollTop + 600) / 160) - Math.floor(gallery.scrollTop / 160);
+      expect(gallery.querySelectorAll('button')).toHaveLength(rows * 5);
       expect(surface.diagnostics().pendingDecodes).toBeLessThanOrEqual(2);
-      expect(surface.diagnostics().queuedInputs).toBeLessThanOrEqual(8);
+      expect(surface.diagnostics().queuedInputs).toBeLessThanOrEqual(rows * 5);
       expect(surface.diagnostics().estimatedBytes).toBeLessThanOrEqual(128 * 1024 * 1024);
     }
     expect(surface.wants(f.catalog.result.context.sessionId, 0, entry.source.id)).toBe(false);

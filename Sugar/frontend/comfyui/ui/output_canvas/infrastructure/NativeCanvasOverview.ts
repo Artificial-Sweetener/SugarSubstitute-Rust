@@ -18,7 +18,6 @@
 import { CanvasImageBudget } from '../application/CanvasImageBudget.js';
 import type { MemoryBudgetRegistry } from '../../core/memory/MemoryBudgetRegistry.js';
 import type {
-  CanvasSurfaceCapabilities,
   CanvasSurfaceHost,
   CanvasSurfaceOverviewCell,
 } from '../../../../../integrations/contracts/CanvasSurface.js';
@@ -28,7 +27,7 @@ import {
   fittingCanvasSurfaceOverviewCells,
   MAX_CANVAS_IMAGE_BYTES,
 } from '../../core/embedded/CanvasRuntime.js';
-import { nativeCanvasItemId } from './NativeCanvasItemIdentity.js';
+import { nativeCanvasImage, nativeCanvasItemId } from './NativeCanvasItemIdentity.js';
 import type { WorkflowOutputItem } from '../../execution/domain/WorkflowOutput.js';
 import type { WorkflowPreview } from '../../execution/domain/WorkflowPreview.js';
 import type { OutputSourceId } from '../../execution/domain/ExecutionIdentity.js';
@@ -54,12 +53,6 @@ import {
   type CanvasOutputDragSubject,
 } from '../presentation/CanvasOutputDrag.js';
 
-/** The schema's overview-cell result identity ceiling, in Unicode code points. */
-const MAX_OVERVIEW_ITEM_ID = 1024;
-const FORMAT_EXTENSIONS: Readonly<
-  Record<CanvasSurfaceCapabilities['imageFormats'][number], readonly string[]>
-> = { png: ['.png'], jpeg: ['.jpg', '.jpeg'], webp: ['.webp'] };
-
 /** Collaborators supplied by the native attachment that owns this overview. */
 export interface NativeCanvasOverviewOptions {
   readonly frames: CanvasFrameClock;
@@ -78,24 +71,6 @@ export interface NativeCanvasOverviewOptions {
   /** Prepare one painted image for the page's outbound drag. */
   drag?(item: WorkflowOutputItem, signal: AbortSignal): Promise<CanvasOutputDragPayload | null>;
   report(error: unknown): void;
-}
-
-/**
- * Report whether the native surface can paint a saved or temporary result in a negotiated format.
- *
- * The host admits Comfy result storage independently of editable input documents. Other media
- * stays in the grid as selectable controls instead of failing the whole grid.
- */
-function paintable(item: WorkflowOutputItem, capabilities: CanvasSurfaceCapabilities): boolean {
-  const filename = item.file.filename.toLowerCase();
-  return (
-    item.mediaKind === 'image' &&
-    (item.file.type === 'output' || item.file.type === 'temp') &&
-    Array.from(nativeCanvasItemId(item.id)).length <= MAX_OVERVIEW_ITEM_ID &&
-    capabilities.imageFormats.some((format) =>
-      FORMAT_EXTENSIONS[format].some((extension) => filename.endsWith(extension)),
-    )
-  );
 }
 
 /**
@@ -339,7 +314,7 @@ export class NativeCanvasOverview {
         identities.has(item.id)
       )
         continue;
-      if (!paintable(item, this.options.host.capabilities)) continue;
+      if (!nativeCanvasImage(item, this.options.host.capabilities.imageFormats, true)) continue;
       const rect = surfaceRect(placement, bounds, geometry);
       if (!rect) continue;
       identities.add(item.id);

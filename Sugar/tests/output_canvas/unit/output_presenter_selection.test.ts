@@ -90,10 +90,10 @@ test('native image to browser media and back preserves the admitted native prese
 
 test('content routing consumes the existing selection and grid plan', () => {
   const mixed = mixedMediaFixture();
-  expect(canvasRequiresBrowserMedia(mixed.plan(0))).toBe(false);
-  expect(canvasRequiresBrowserMedia(mixed.plan(1))).toBe(true);
-  expect(canvasRequiresBrowserMedia(mixed.plan(3))).toBe(true);
-  expect(canvasRequiresBrowserMedia(mixed.plan(0, true))).toBe(true);
+  expect(canvasRequiresBrowserMedia(mixed.plan(0), () => true)).toBe(false);
+  expect(canvasRequiresBrowserMedia(mixed.plan(1), () => true)).toBe(true);
+  expect(canvasRequiresBrowserMedia(mixed.plan(3), () => true)).toBe(true);
+  expect(canvasRequiresBrowserMedia(mixed.plan(0, true), () => true)).toBe(true);
 });
 
 test('restored still images retain native ownership for every encoded format', () => {
@@ -104,10 +104,10 @@ test('restored still images retain native ownership for every encoded format', (
     ...plan,
     primary: { ...plan.primary, item: { ...plan.primary.item, encodedMime: 'image/webp' } },
   };
-  expect(canvasRequiresBrowserMedia(restoredWebp)).toBe(false);
+  expect(canvasRequiresBrowserMedia(restoredWebp, () => true)).toBe(false);
   const { state, selection } = facts(true);
   state.discovered = true;
-  state.browserMedia = canvasRequiresBrowserMedia(restoredWebp);
+  state.browserMedia = canvasRequiresBrowserMedia(restoredWebp, () => true);
   expect(selection.current()).toBe('native');
 });
 

@@ -20,13 +20,14 @@ import type { CanvasAttachmentAddress } from '../domain/CanvasIdentity.js';
 import type { CanvasSurfaceGeometry } from '../domain/CanvasViewPort.js';
 import type { CanvasComparison } from '../domain/CanvasViewState.js';
 import type {
+  CanvasSurfaceCapabilities,
   CanvasSurfaceCameraChange,
   CanvasSurfaceInspection,
   CanvasSurfaceOverviewCell,
   CanvasSurfaceViewportCommand,
 } from '../../../../../integrations/contracts/CanvasSurface.js';
 import type { NativeCanvasOperation } from './NativeCanvasBinding.js';
-import { nativeCanvasItemId } from './NativeCanvasItemIdentity.js';
+import { nativeCanvasImage, nativeCanvasItemId } from './NativeCanvasItemIdentity.js';
 
 /** Pair the resolved B image with the divider chosen by the selection owner. */
 export interface NativeCanvasComparison {
@@ -70,6 +71,7 @@ export interface NativeCanvasDesired {
  * Preparation permits hidden staged geometry.
  */
 export function nativeCanvasDesired(
+  formats: CanvasSurfaceCapabilities['imageFormats'] | null,
   geometry: CanvasSurfaceGeometry | null,
   item: WorkflowOutputItem | null,
   comparison: NativeCanvasComparison | null,
@@ -82,19 +84,14 @@ export function nativeCanvasDesired(
   const presentable =
     sized && geometry.visible && geometry.clip.width > 0 && geometry.clip.height > 0;
   const drawable = presentable || (sized && preparing);
-  const eligible =
-    !inputShown &&
-    drawable &&
-    !overview &&
-    item?.mediaKind === 'image' &&
-    item.file.type !== 'input'
-      ? item
-      : null;
+  const supported = (candidate: WorkflowOutputItem | null) =>
+    candidate !== null &&
+    (formats === null
+      ? candidate.mediaKind === 'image' && candidate.file.type !== 'input'
+      : nativeCanvasImage(candidate, formats, false));
+  const eligible = !inputShown && drawable && !overview && supported(item) ? item : null;
   const grid = inputShown ? null : overview && (drawable ? overview : []);
-  const pair =
-    eligible && comparison?.item.mediaKind === 'image' && comparison.item.file.type !== 'input'
-      ? comparison
-      : null;
+  const pair = eligible && comparison && supported(comparison.item) ? comparison : null;
   const content = JSON.stringify([
     inputShown ? 'input' : 'output',
     !inputShown && item && [item.id, item.file, item.mediaKind],
@@ -115,9 +112,7 @@ export function nativeCanvasDesired(
       content,
     ]),
     presentable,
-    empty:
-      !inputShown &&
-      (grid ? grid.length === 0 : item?.mediaKind !== 'image' || item.file.type === 'input'),
+    empty: !inputShown && (grid ? grid.length === 0 : !supported(item)),
     previewable: !inputShown && !grid && item === null,
     shown: inputShown ? drawable : eligible !== null || (grid?.length ?? 0) > 0,
   };
@@ -231,4 +226,19 @@ export function nativeCanvasWipe(desired: NativeCanvasDesired): {
         command: { type: 'wipe', orientation: comparison.orientation, split: comparison.split },
       }
     : null;
+}
+
+/** Update a retained allocation in place and signal changes to routing, dividers or painted cells. */
+export function updateNativeCanvasDesired(
+  current: NativeCanvasDesired,
+  next: NativeCanvasDesired,
+): boolean {
+  const changed =
+    JSON.stringify(current.geometry) !== JSON.stringify(next.geometry) ||
+    nativeCanvasWipeKey(current.comparison) !== nativeCanvasWipeKey(next.comparison) ||
+    nativeCanvasOverviewKey(current.overview) !== nativeCanvasOverviewKey(next.overview);
+  current.geometry = next.geometry;
+  current.comparison = next.comparison;
+  current.overview = next.overview;
+  return changed;
 }

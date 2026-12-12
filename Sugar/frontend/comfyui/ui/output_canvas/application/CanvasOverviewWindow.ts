@@ -13,7 +13,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Pack small batches and virtualize larger batches without expanding the complete catalog. */
+/** Project a bounded window of the packed scene or batch catalog. */
 
 import {
   CANVAS_OVERVIEW_VISIBLE_LIMIT,
@@ -22,7 +22,7 @@ import {
 import type { CanvasSelection } from '../domain/CanvasViewState.js';
 import type { WorkflowOutputItem } from '../../execution/domain/WorkflowOutput.js';
 import type { ImageDimensions } from '../../execution/domain/WorkflowOutput.js';
-import { CANVAS_OVERVIEW_GUTTER, canvasBatchLayout } from './CanvasBatchLayout.js';
+import { canvasBatchLayout } from './CanvasBatchLayout.js';
 import type { CanvasCommand } from '../domain/CanvasViewPort.js';
 
 export interface CanvasOverviewCell {
@@ -123,38 +123,40 @@ export function canvasOverviewWindow(
   const dimensions = reference ??
     catalog.entries[0]?.items[0]?.dimensions ??
     catalog.entries[0]?.preview?.dimensions ?? { width: 512, height: 512 };
-  const fitted =
-    count > 0 && count <= packedLimit && width > 0 && height > 0
-      ? canvasBatchLayout(count, { width, height }, dimensions, previousColumns, density)
+  const scrolling = count > packedLimit;
+  const layout =
+    count > 0 && width > 0 && height > 0
+      ? canvasBatchLayout(
+          count,
+          { width, height },
+          dimensions,
+          previousColumns,
+          density,
+          packedLimit,
+        )
       : null;
-  const columns = fitted?.columns ?? (width >= 480 ? 2 : 1);
-  const gap = fitted?.gap ?? Math.max(1, Math.round(CANVAS_OVERVIEW_GUTTER * density)) / density;
-  const cellHeight = fitted?.cellHeight ?? Math.ceil(Math.max(196, height / 3) * density) / density;
-  const available = Math.floor(width * density);
-  const scrollCellWidth = Math.max(
-    0,
-    Math.floor((available - (columns - 1) * gap * density) / columns),
-  );
-  const trackWidth = fitted?.width ?? (columns * scrollCellWidth) / density + (columns - 1) * gap;
+  const { columns = 1, gap = 0, cellHeight = 0 } = layout ?? {};
   const rowHeight = cellHeight + gap;
-  const logicalHeight = Math.ceil(count / columns) * rowHeight;
+  const logicalHeight = Math.max(0, Math.ceil(count / columns) * rowHeight - gap);
   if (!Number.isFinite(logicalHeight) || logicalHeight > Number.MAX_SAFE_INTEGER)
     throw new RangeError('Canvas overview extent is invalid.');
   // Browser scroll extents have finite pixel limits; map large logical catalogs onto a safe track.
   const totalHeight = Math.min(8_000_000, logicalHeight);
-  const scroll = fitted ? 0 : Math.min(scrollTop, Math.max(0, totalHeight - height));
+  const scroll = !scrolling ? 0 : Math.min(scrollTop, Math.max(0, totalHeight - height));
   const track = Math.max(0, totalHeight - height);
   const logicalScroll = track > 0 ? (scroll * Math.max(0, logicalHeight - height)) / track : 0;
-  const firstRow = Math.floor(logicalScroll / rowHeight);
+  const firstRow = rowHeight > 0 ? Math.floor(logicalScroll / rowHeight) : 0;
   const first = firstRow * columns;
   const end =
-    width > 0 && height > 0
-      ? fitted
-        ? fitted.cellWidth > 0 && fitted.cellHeight > 0
-          ? count
-          : first
-        : Math.min(count, Math.ceil((logicalScroll + height) / rowHeight) * columns)
-      : first;
+    !layout?.cellWidth || !cellHeight
+      ? first
+      : scrolling
+        ? Math.min(
+            count,
+            first + packedLimit,
+            Math.ceil((logicalScroll + height) / rowHeight) * columns,
+          )
+        : count;
   const cells: CanvasOverviewCell[] = [];
   let preceding = 0;
   for (const entry of catalog.entries) {
@@ -205,12 +207,12 @@ export function canvasOverviewWindow(
     density,
     columns,
     rowHeight,
-    offset: fitted ? fitted.top : scroll + firstRow * rowHeight - logicalScroll,
-    totalHeight: fitted ? height : totalHeight,
+    offset: scrolling ? scroll + firstRow * rowHeight - logicalScroll : (layout?.top ?? 0),
+    totalHeight: scrolling ? totalHeight : height,
     count,
     cells: Object.freeze(cells),
-    left: fitted?.left ?? 0,
-    width: trackWidth,
+    left: layout?.left ?? 0,
+    width: layout?.width ?? 0,
     cellHeight,
     gap,
     scroll,
