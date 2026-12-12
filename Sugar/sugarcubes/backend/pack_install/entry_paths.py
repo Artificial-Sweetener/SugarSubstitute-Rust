@@ -22,18 +22,15 @@ access, and applies on every platform so a pack is portable to Windows.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 
+from ...windows_names import is_windows_device
 from .errors import PackInstallError, PackInstallErrorCode
 
 TRACKING_FILE_NAME = ".tracking"
 DIGEST_MANIFEST_NAME = ".tracking-digests.json"
 _OWNERSHIP_RECORDS = frozenset({TRACKING_FILE_NAME, DIGEST_MANIFEST_NAME})
 MAX_ENTRY_LENGTH = 512
-_WINDOWS_RESERVED_STEM = re.compile(
-    r"^(?:con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$", re.IGNORECASE
-)
 _FORBIDDEN_CHARACTERS = frozenset('\\:*?"<>|')
 _FORBIDDEN_SEGMENTS = frozenset({".git"})
 
@@ -101,7 +98,7 @@ def _validate_segment(raw: str, segment: str) -> None:
             PackInstallErrorCode.RESERVED_NAME,
             "An archive may not carry Git metadata.",
         )
-    if _WINDOWS_RESERVED_STEM.fullmatch(segment.split(".", 1)[0]):
+    if is_windows_device(segment):
         raise PackInstallError(
             PackInstallErrorCode.RESERVED_NAME,
             "An entry uses a name Windows reserves for devices.",

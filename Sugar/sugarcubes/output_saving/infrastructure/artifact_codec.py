@@ -20,13 +20,14 @@ from typing import Literal
 import re
 import uuid
 
+from ...windows_names import is_windows_device
+
 from ..domain.artifact import ArtifactReceipt, ArtifactUnavailable, ExpectedArtifact
 from ..domain.transfer import OutputFileReference
 from .artifact_registry import MANAGED_SUBFOLDER_PREFIX
 from .transfer_references import decode_output_reference
 
 _INVALID_COMPONENT = re.compile(r'[<>:"/\\|?*\x00-\x1f\x7f]')
-_DEVICE = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)", re.IGNORECASE)
 
 
 def _component(value: str) -> bool:
@@ -36,7 +37,7 @@ def _component(value: str) -> bool:
         and value not in {".", ".."}
         and not _INVALID_COMPONENT.search(value)
         and not value.endswith((".", " "))
-        and not _DEVICE.match(value)
+        and not is_windows_device(value)
     )
 
 

@@ -25,6 +25,7 @@ from sugarcubes.backend.services.dependency_install_plan import (
     build_dependency_install_plan,
 )
 from sugarcubes.backend.services.dependency_requirements import (
+    comfy_runtime_readiness,
     extract_versioned_requirements,
 )
 from sugarcubes.backend.services.dependency_requirement_fingerprint import (
@@ -607,3 +608,24 @@ def _requirement(
         default_base_repo=False,
         version_policy=version_policy,
     )
+
+
+def test_runtime_and_node_plans_agree_on_prerelease_order(tmp_path: Path) -> None:
+    """Use the same ordering for core and node minima, ignoring build labels."""
+    for versions, expected in [
+        (("1.1.0-beta.2", "1.1.0-alpha.12", "1.1.0-beta.10"), "1.1.0-beta.10"),
+        (("1.1.0", "1.1.0-rc.1"), "1.1.0"),
+        (("1.1.0+build.4", "1.0.9"), "1.1.0+build.4"),
+    ]:
+        core = tuple(_requirement("comfy-core", v) for v in versions)
+        nodes = tuple(_requirement("SimpleSyrup", v) for v in versions)
+        plan = dependency_version_readiness(
+            requirements=nodes,
+            custom_nodes_root=tmp_path,
+            repositories=CommandRepository(None),
+        )["dependencyVersionPlan"][0]
+        assert (
+            comfy_runtime_readiness(core)["requiredVersion"]
+            == plan["requiredVersion"]
+            == expected
+        )

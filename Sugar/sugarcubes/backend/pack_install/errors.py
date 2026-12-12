@@ -27,6 +27,7 @@ from enum import Enum
 class PackInstallErrorCode(str, Enum):
     """Name one reason the install format rejects an archive, folder or record."""
 
+    CANCELLED = "cancelled"
     NOT_A_ZIP = "not-a-zip"
     EMPTY_ARCHIVE = "empty-archive"
     ENCRYPTED_MEMBER = "encrypted-member"

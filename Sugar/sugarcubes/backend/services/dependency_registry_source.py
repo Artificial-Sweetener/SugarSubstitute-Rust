@@ -22,6 +22,7 @@ from time import perf_counter
 from typing import Any
 
 from ...instrumentation.logger import log_diagnostic
+from ..pack_install.registry_version import RegistryPurpose, decode_registry_version
 from .cube_metadata import normalize_metadata_string
 from .dependency_requirements import normalize_requirement_key
 from .dependency_versions import classify_version
@@ -100,25 +101,24 @@ class RegistrySourceResolver:
         package_version = ""
         package_status = ""
         if install_payload is not None:
-            observed_install_id = normalize_metadata_string(
-                install_payload.get("node_id")
-            )
+            record = decode_registry_version(install_payload)
+            observed_install_id = record.node_id.strip()
             if normalize_requirement_key(
                 observed_install_id
             ) != normalize_requirement_key(normalized_node_id):
                 raise ValueError(
                     "Registry install identity does not match the requested node."
                 )
-            package_version = normalize_metadata_string(install_payload.get("version"))
-            package_status = normalize_metadata_string(install_payload.get("status"))
+            package_version = record.version.strip()
+            package_status = record.status.strip()
             if (
                 classify_version(required_version) == "semver"
                 and package_version != required_version
             ):
                 raise ValueError("Registry install version does not match the request.")
-            if _package_status_is_active(package_status):
+            if record.offered_for(RegistryPurpose.DEPENDENCY):
                 package_url = _validated_registry_package_url(
-                    normalize_metadata_string(install_payload.get("downloadUrl"))
+                    record.download_url.strip()
                 )
         return RegistrySource(
             node_id=observed_id,
@@ -296,12 +296,6 @@ def _validated_registry_package_url(value: str) -> str:
     ):
         raise ValueError("Registry package URL is not a canonical Comfy CDN archive.")
     return value
-
-
-def _package_status_is_active(value: str) -> bool:
-    """Return whether Registry marks a package release as active."""
-
-    return value.casefold() == "nodeversionstatusactive"
 
 
 __all__ = [

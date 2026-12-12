@@ -25,12 +25,15 @@ from __future__ import annotations
 
 import stat
 import zipfile
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
+from typing import IO
 from pathlib import Path
 
 from .entry_paths import EntryName, parse_entry, validate_entry_set
 from .errors import PackInstallError, PackInstallErrorCode
-from .filesystem import sha256_file
+from .filesystem import remove_tree, sha256_file
 
 _ENCRYPTED_FLAG = 0x1
 _READ_CHUNK_BYTES = 1024 * 1024
@@ -66,13 +69,14 @@ def extract_registry_archive(
     archive_path: Path,
     target: Path,
     limits: ArchiveLimits = ArchiveLimits(),
+    *,
+    cancelled: Callable[[], bool] | None = None,
 ) -> ExtractedArchive:
     """Extract a validated archive into an empty directory this caller owns."""
 
-    target.mkdir(parents=True, exist_ok=False)
-    total_bytes = 0
+    expansion = ArchiveExpansion(limits, cancelled)
     digests: dict[str, str] = {}
-    with _open_zip(archive_path) as archive:
+    with extraction_target(target), _open_zip(archive_path) as archive:
         entries = _validated_entries(archive, limits)
         members = {info.filename: info for info in archive.infolist() if info.filename}
         for entry in entries:
@@ -81,10 +85,9 @@ def extract_registry_archive(
                 destination.mkdir(parents=True, exist_ok=True)
                 continue
             destination.parent.mkdir(parents=True, exist_ok=True)
-            total_bytes = _copy_member(
-                archive, members[entry.text], destination, total_bytes, limits
-            )
+            expansion.member(archive, members[entry.text], destination)
             digests[entry.path] = sha256_file(destination)
+        expansion.check_cancelled()
     return ExtractedArchive(entries=entries, file_digests=digests)
 
 
@@ -156,38 +159,68 @@ def _validate_member_kind(info: zipfile.ZipInfo, entry: EntryName) -> None:
         )
 
 
-def _copy_member(
-    archive: zipfile.ZipFile,
-    info: zipfile.ZipInfo,
-    destination: Path,
-    total_bytes: int,
-    limits: ArchiveLimits,
-) -> int:
-    """Copy one member while counting the bytes actually produced."""
+@contextmanager
+def extraction_target(target: Path) -> Iterator[None]:
+    """Retire only our own unpublished tree on errors and interrupted reads."""
+    target.mkdir(parents=True, exist_ok=False)
+    with ExitStack() as cleanup:
+        cleanup.callback(remove_tree, target)
+        yield
+        cleanup.pop_all()
 
-    written = 0
-    try:
-        with archive.open(info) as source, destination.open("xb") as output:
-            while chunk := source.read(_READ_CHUNK_BYTES):
+
+@dataclass(slots=True)
+class ArchiveExpansion:
+    """Charge every output byte including materialized copies before writing."""
+
+    limits: ArchiveLimits
+    cancelled: Callable[[], bool] | None = None
+    _total: int = 0
+
+    def check_cancelled(self) -> None:
+        """Let a stopped check retire its partial tree before publication."""
+        if self.cancelled and self.cancelled():
+            raise PackInstallError(
+                PackInstallErrorCode.CANCELLED, "Archive extraction stopped."
+            )
+
+    def copy(self, source: IO[bytes], destination: Path) -> None:
+        """Copy a regular member or alias with bounded reads and exclusive creation."""
+        written = 0
+        with destination.open("xb") as output:
+            while True:
+                self.check_cancelled()
+                chunk = source.read(_READ_CHUNK_BYTES)
+                if not chunk:
+                    break
                 written += len(chunk)
-                total_bytes += len(chunk)
+                self._total += len(chunk)
                 if (
-                    written > limits.max_file_bytes
-                    or total_bytes > limits.max_total_bytes
+                    written > self.limits.max_file_bytes
+                    or self._total > self.limits.max_total_bytes
                 ):
                     raise PackInstallError(
                         PackInstallErrorCode.TOO_LARGE,
                         "The archive expands beyond the limit.",
                     )
                 output.write(chunk)
-    except (zipfile.BadZipFile, EOFError, NotImplementedError) as exc:
-        raise PackInstallError(
-            PackInstallErrorCode.NOT_A_ZIP, "An archive member is corrupt."
-        ) from exc
-    return total_bytes
+
+    def member(
+        self, archive: zipfile.ZipFile, info: zipfile.ZipInfo, destination: Path
+    ) -> None:
+        """Translate damaged compressed input at the zip boundary."""
+        try:
+            with archive.open(info) as source:
+                self.copy(source, destination)
+        except (zipfile.BadZipFile, EOFError, NotImplementedError) as exc:
+            raise PackInstallError(
+                PackInstallErrorCode.NOT_A_ZIP, "An archive member is corrupt."
+            ) from exc
 
 
 __all__ = [
+    "ArchiveExpansion",
+    "extraction_target",
     "ArchiveLimits",
     "ExtractedArchive",
     "extract_registry_archive",

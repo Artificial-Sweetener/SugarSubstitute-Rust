@@ -13,6 +13,7 @@ import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from .dependency_semver import semver_key
 from .dependency_version_types import CubeDependencyRequirement
 from .dependency_versions import classify_version
 
@@ -140,7 +141,7 @@ def _strongest_semver_requirement(
         if requirement.version_kind == "semver"
     ]
     if semver_versions:
-        return max(semver_versions, key=_semver_key)
+        return max(semver_versions, key=semver_key)
     versions = [
         requirement.required_version
         for requirement in requirements
@@ -204,15 +205,6 @@ def _definition_modules(definitions: Mapping[str, Any]) -> list[str]:
         if isinstance(module_name, str) and module_name.strip():
             modules.append(module_name.strip())
     return modules
-
-
-def _semver_key(value: str) -> tuple[int, int, int, int, str]:
-    """Return a conservative sortable key for semver-like strings."""
-
-    main, _, suffix = value.partition("-")
-    numeric = [int(part) for part in main.split(".") if part.isdigit()]
-    padded = [*numeric, 0, 0, 0, 0][:4]
-    return (padded[0], padded[1], padded[2], padded[3], suffix)
 
 
 def _normalize_text(value: object) -> str:

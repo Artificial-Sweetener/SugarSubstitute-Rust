@@ -10,8 +10,6 @@
 from __future__ import annotations
 
 import os
-import shutil
-import stat
 import tempfile
 import tomllib
 import urllib.request
@@ -25,13 +23,13 @@ from ..pack_install.entry_paths import EntryName, parse_entry
 from ..pack_install.replacement import ReplacementPlan, TrackedReplacement
 from ..pack_install.tracking import read_tracking
 from .dependency_acquisition_diagnostics import dependency_acquisition_phase
+from ..pack_install.repository_archive import extract_single_root_archive
 from .dependency_registry_source import RegistrySource
 from .dependency_python_requirements import DependencyPythonRequirementsInstaller
 from .dependency_versions import classify_version
 
 _DOWNLOAD_TIMEOUT_SECONDS = 120
 _MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
-_MAX_EXTRACTED_BYTES = 256 * 1024 * 1024
 ArchiveDownloader = Callable[[str, Path], None]
 
 
@@ -269,66 +267,6 @@ def download_archive(archive_url: str, target_path: Path) -> None:
             output.write(chunk)
 
 
-def extract_single_root_archive(*, archive_path: Path, target_path: Path) -> Path:
-    """Extract a bounded zip, materializing safe in-archive file aliases."""
-
-    target_path.mkdir(parents=True, exist_ok=True)
-    resolved_target = target_path.resolve()
-    extracted_bytes = 0
-    roots: set[str] = set()
-    regular_files: set[Path] = set()
-    aliases: list[tuple[Path, str]] = []
-    file_destinations: set[Path] = set()
-    with zipfile.ZipFile(archive_path) as archive:
-        for member in archive.infolist():
-            member_path = Path(member.filename)
-            if not member_path.parts:
-                continue
-            if member_path.is_absolute():
-                raise RuntimeError("Registry source archive contains an unsafe path.")
-            destination = (target_path / member_path).resolve()
-            if not _is_relative_to(destination, resolved_target):
-                raise RuntimeError("Registry source archive contains an unsafe path.")
-            extracted_bytes += member.file_size
-            if extracted_bytes > _MAX_EXTRACTED_BYTES:
-                raise RuntimeError("Registry source archive expands beyond the limit.")
-            roots.add(member_path.parts[0])
-            if member.is_dir():
-                destination.mkdir(parents=True, exist_ok=True)
-                continue
-            if destination in file_destinations:
-                raise RuntimeError("Registry source archive contains an unsafe path.")
-            file_destinations.add(destination)
-            if _zip_member_is_symlink(member):
-                try:
-                    alias_target = archive.read(member).decode("utf-8")
-                except UnicodeDecodeError as exc:
-                    raise RuntimeError(
-                        "Registry source archive contains an unsafe path."
-                    ) from exc
-                aliases.append((destination, alias_target))
-                continue
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            with archive.open(member) as source, destination.open("wb") as output:
-                shutil.copyfileobj(source, output)
-            regular_files.add(destination)
-    for destination, alias_target in aliases:
-        alias_path = Path(alias_target)
-        source_path = (destination.parent / alias_path).resolve()
-        if (
-            alias_path.is_absolute()
-            or not _is_relative_to(source_path, resolved_target)
-            or source_path not in regular_files
-            or not source_path.is_file()
-        ):
-            raise RuntimeError("Registry source archive contains an unsafe path.")
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(source_path, destination)
-    if len(roots) != 1:
-        raise RuntimeError("Registry source archive must contain one root folder.")
-    return target_path / next(iter(roots))
-
-
 def validate_source_identity(
     *,
     source_path: Path,
@@ -438,12 +376,6 @@ def _apply_source_transaction(
     replacement.confirm()
 
 
-def _zip_member_is_symlink(member: zipfile.ZipInfo) -> bool:
-    """Return whether Unix archive attributes describe a symbolic link."""
-
-    return stat.S_ISLNK(member.external_attr >> 16)
-
-
 def _normalized_repository(value: str) -> str:
     """Normalize trusted repository URLs for exact identity comparison."""
 
@@ -464,7 +396,6 @@ __all__ = [
     "SourceArchiveInstallResult",
     "TrustedSourceArchiveInstaller",
     "download_archive",
-    "extract_single_root_archive",
     "tracked_source_files",
     "validate_source_identity",
 ]

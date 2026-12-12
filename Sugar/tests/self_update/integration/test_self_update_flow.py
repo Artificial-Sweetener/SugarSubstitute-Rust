@@ -137,6 +137,7 @@ def _registry_archive(version: str) -> str:
         ("NodeVersionStatusDeleted", False),
         ("NodeVersionStatusBanned", False),
         ("NodeVersionStatusPending", False),
+        ("UnknownFutureStatus", False),
     ],
 )
 def test_registry_status_decides_only_whether_a_release_is_still_offered(

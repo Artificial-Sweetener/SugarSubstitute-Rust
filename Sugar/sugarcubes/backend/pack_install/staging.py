@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import os
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -88,7 +89,9 @@ class StagedStore:
         self._root = updates_root
         self._limits = limits
 
-    def stage(self, request: StagingRequest) -> StagedRelease:
+    def stage(
+        self, request: StagingRequest, *, cancelled: Callable[[], bool] | None = None
+    ) -> StagedRelease:
         """Extract, check and publish one release, replacing any older staged one."""
 
         self.clear_partials()
@@ -96,7 +99,10 @@ class StagedStore:
         partial = self._root / f"{_PARTIAL_PREFIX}{secrets.token_hex(6)}"
         try:
             extracted = extract_registry_archive(
-                request.archive_path, partial / _FILES, self._limits
+                request.archive_path,
+                partial / _FILES,
+                self._limits,
+                cancelled=cancelled,
             )
             require_pack_identity(
                 partial / _FILES,

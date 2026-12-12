@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from sugarcubes.backend.pack_install.archive import extract_registry_archive
 from sugarcubes.backend.services.dependency_acquisition import DependencyAcquirer
 from sugarcubes.backend.services.dependency_registry_source import (
     RegistrySource,
@@ -30,6 +31,8 @@ from sugarcubes.backend.services.dependency_python_requirements import (
 )
 from sugarcubes.backend.services.dependency_source_archive import (
     TrustedSourceArchiveInstaller,
+)
+from sugarcubes.backend.pack_install.repository_archive import (
     extract_single_root_archive,
 )
 from sugarcubes.backend.services.dependency_source_git import (
@@ -664,3 +667,71 @@ def _simple_syrup() -> RegistrySource:
         repository_url="https://github.com/Artificial-Sweetener/SimpleSyrup",
         target_folder_name="SimpleSyrup",
     )
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        "NodeVersionStatusFlagged",
+        "NodeVersionStatusDeleted",
+        "NewStatus",
+        ["NodeVersionStatusActive"],
+    ],
+)
+def test_unapproved_registry_status_retains_repository_fallback(status: object) -> None:
+    """Unapproved packages leave only the original validated repository route."""
+    source = RegistrySourceResolver(
+        loader=lambda node_id: {
+            "id": node_id,
+            "repository": "https://github.com/Example/Node",
+        },
+        install_loader=lambda node_id, version: {
+            "node_id": node_id,
+            "version": version,
+            "status": status,
+            "downloadUrl": "https://cdn.comfy.org/Node/1.0.0/node.zip",
+        },
+    ).resolve("Node", "1.0.0")
+    assert not source.package_url
+    assert source.archive_urls("1.0.0")[0].endswith("/tags/v1.0.0.zip")
+
+
+def test_repository_alias_copies_consume_the_expansion_budget(tmp_path: Path) -> None:
+    """Reject an alias that exceeds the budget before writing its bytes."""
+    archive_path = tmp_path / "source.zip"
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("node/data", "12345678")
+        alias = zipfile.ZipInfo("node/link")
+        alias.external_attr = (stat.S_IFLNK | 0o777) << 16
+        archive.writestr(alias, "data")
+    target = tmp_path / "stage"
+    with pytest.raises(RuntimeError, match="limit"):
+        extract_single_root_archive(
+            archive_path=archive_path, target_path=target, max_bytes=12
+        )
+    assert not target.exists()
+
+
+@pytest.mark.parametrize("repository", [True, False])
+def test_archive_cancellation_retires_only_private_stage(
+    tmp_path: Path, repository: bool
+) -> None:
+    """Stop after the first write and keep the original input available for retry."""
+    archive_path = tmp_path / "archive.zip"
+    target = tmp_path / "stage"
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("node/file", "payload")
+
+    def stopped() -> bool:
+        """Cancel as soon as the destination stream exists."""
+        return (target / "node/file").exists()
+
+    with pytest.raises(RuntimeError, match="cancelled"):
+        if repository:
+            extract_single_root_archive(
+                archive_path=archive_path, target_path=target, cancelled=stopped
+            )
+        else:
+            extract_registry_archive(archive_path, target, cancelled=stopped)
+    assert not target.exists()
+    assert archive_path.exists()

@@ -229,7 +229,8 @@ class ReleaseStager:
                         source=offer.source.value,
                         archive_sha256=digest,
                         installed_digests=installed,
-                    )
+                    ),
+                    cancelled=cancelled,
                 )
             except PackInstallError as exc:
                 raise _StepFailure(FailureStage.VERIFY, exc.code.value) from exc
@@ -343,7 +344,9 @@ class ReleaseStager:
             archive = work / "installed.zip"
             self._download(offer, archive, cancelled)
             try:
-                return extract_registry_archive(archive, work / "files").file_digests
+                return extract_registry_archive(
+                    archive, work / "files", cancelled=cancelled
+                ).file_digests
             except PackInstallError as exc:
                 raise _StepFailure(FailureStage.VERIFY, exc.code.value) from exc
         finally:

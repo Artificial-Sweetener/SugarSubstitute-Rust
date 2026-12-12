@@ -29,6 +29,7 @@ import urllib.parse
 from dataclasses import dataclass
 from enum import Enum
 
+from ..pack_install.registry_version import RegistryPurpose, decode_registry_version
 from ..pack_install.errors import PackInstallError
 from ..pack_install.pack_identity import ReleaseVersion, parse_release_version
 from .http_client import HttpClient, HttpFailure, HttpFailureKind
@@ -36,12 +37,6 @@ from .release_config import GitHubReleaseConfig, RegistrySourceConfig
 
 MAX_ARCHIVE_BYTES = 64 * 1024 * 1024
 _MAX_METADATA_BYTES = 1024 * 1024
-# Flagged means the Registry's scanner raised a concern, not that the release was
-# withdrawn; the maintainer treats it like Active. Deleted, Banned and any other
-# status mean the release is not offered.
-INSTALLABLE_REGISTRY_STATUSES = frozenset(
-    {"NodeVersionStatusActive", "NodeVersionStatusFlagged"}
-)
 _SHA256_DIGEST = re.compile(r"^sha256:([0-9a-f]{64})$")
 _TAG_REF = "refs/tags/"
 _TAGS_PER_PAGE = 100
@@ -143,12 +138,14 @@ class RegistryReleases:
     ) -> ReleaseOffer | None:
         """Validate one version record; a record for another pack is refused."""
 
-        if not isinstance(payload, dict):
-            raise ReleaseMetadataError("A Registry version record is not an object.")
-        if str(payload.get("node_id", "")).casefold() != self._pack_id.casefold():
+        try:
+            record = decode_registry_version(payload)
+        except ValueError as exc:
+            raise ReleaseMetadataError(str(exc)) from exc
+        if record.node_id.casefold() != self._pack_id.casefold():
             raise ReleaseMetadataError("The Registry reply names another pack.")
         try:
-            observed = parse_release_version(payload.get("version"))
+            observed = parse_release_version(record.version)
         except PackInstallError:
             if expected is not None:
                 raise ReleaseMetadataError(
@@ -157,10 +154,10 @@ class RegistryReleases:
             return None
         if expected is not None and observed != expected:
             raise ReleaseMetadataError("The Registry reply names another version.")
-        if installing and payload.get("status") not in INSTALLABLE_REGISTRY_STATUSES:
+        if installing and not record.offered_for(RegistryPurpose.SELF_UPDATE):
             return None
-        archive_url = payload.get("downloadUrl")
-        if not isinstance(archive_url, str) or not archive_url:
+        archive_url = record.download_url
+        if not archive_url:
             return None
         parsed = urllib.parse.urlsplit(archive_url)
         if parsed.hostname != self._config.archive_host or not parsed.path.endswith(
@@ -304,7 +301,6 @@ class GitHubReleases:
 
 __all__ = [
     "GitHubReleases",
-    "INSTALLABLE_REGISTRY_STATUSES",
     "MAX_ARCHIVE_BYTES",
     "RegistryReleases",
     "ReleaseMetadataError",

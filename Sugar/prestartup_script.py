@@ -25,6 +25,7 @@ import importlib
 import importlib.util
 import sys
 from pathlib import Path
+from types import ModuleType
 
 # A pack folder that is a link is the folder it leads to: the update lands where it lives.
 _extension = Path(__file__).resolve().parent
@@ -42,14 +43,18 @@ def _apply_pending_pack_update() -> None:
 
     package = _extension / "sugarcubes" / "backend" / "pack_install"
     spec = importlib.util.spec_from_file_location(
-        _PACK_INSTALL_MODULE,
+        f"{_PACK_INSTALL_MODULE}.backend.pack_install",
         package / "__init__.py",
         submodule_search_locations=[str(package)],
     )
     if spec is None or spec.loader is None:
         raise RuntimeError("SugarCubes' update step could not be loaded.")
     module = importlib.util.module_from_spec(spec)
-    sys.modules[_PACK_INSTALL_MODULE] = module
+    # Resolve shared portable names without executing either product initializer.
+    namespace = ModuleType(_PACK_INSTALL_MODULE)
+    namespace.__path__ = [str(package.parent.parent)]
+    sys.modules[_PACK_INSTALL_MODULE] = namespace
+    sys.modules[spec.name] = module
     try:
         spec.loader.exec_module(module)
         module.apply_pending_update(_installed_folder)

@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from datetime import datetime
 import re
 
+from ...windows_names import is_windows_device
+
 DEFAULT_PATH_PATTERN = r"{date}\{run}_{cube#}_{workflow}_{source}"
 SUPPORTED_TOKENS = (
     "run",
@@ -44,7 +46,6 @@ SUPPORTED_TOKENS = (
 _TOKEN = re.compile(r"\{([^{}]+)\}")
 _SEPARATOR = re.compile(r"[\\/]+")
 _UNSAFE = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
-_DEVICE = re.compile(r"^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)", re.I)
 
 
 def validate_pattern(pattern: str) -> tuple[str, ...]:
@@ -153,6 +154,6 @@ def _safe_component(value: str, *, filename: bool) -> str:
     if filename:
         text = re.sub(r"\s+", "_", text)
     text = re.sub(r"_+", "_", text).strip(" ._")
-    if _DEVICE.match(text):
+    if is_windows_device(text):
         text = f"_{text}"
     return text

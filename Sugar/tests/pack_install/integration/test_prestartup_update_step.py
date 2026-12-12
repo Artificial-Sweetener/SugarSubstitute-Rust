@@ -48,6 +48,9 @@ def _startup_sources() -> dict[str, str]:
         _REPOSITORY / "sugarcubes_model_roots",
     ]
     files = {
+        "sugarcubes/windows_names.py": (
+            _REPOSITORY / "sugarcubes/windows_names.py"
+        ).read_text(encoding="utf-8"),
         "prestartup_script.py": (_REPOSITORY / "prestartup_script.py").read_text(
             encoding="utf-8"
         ),
