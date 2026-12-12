@@ -177,7 +177,7 @@ export class CanvasSessionSnapshots {
         route,
         follow: state.follow,
         mode: state.mode,
-        linked: state.linked,
+        linked: cameras.linked,
         sourcePreview: state.sourcePreview,
         selection,
         comparison: Object.freeze({
@@ -270,7 +270,6 @@ export class CanvasSessionSnapshots {
       follow: entry.view.follow,
       mode: navigation.sceneOverview || navigation.batchOverview ? 'overview' : entry.view.mode,
       scene,
-      linked: entry.view.linked,
       sourcePreview: entry.view.sourcePreview,
       comparison: entry.view.comparison.enabled
         ? {

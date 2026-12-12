@@ -227,6 +227,7 @@ export class NativeCanvasAttachment {
       accepts: () => !this.#disposed && options.accepts(),
       apply: (command, scope) =>
         applyCanvasAction(command, {
+          link: (enabled) => this.#inspection.link(this.#plan, enabled),
           plan: this.#plan,
           catalog: this.#catalog,
           selection: options.selection,
@@ -413,7 +414,6 @@ export class NativeCanvasAttachment {
     this.#catalog = catalog;
     this.#sources = Object.freeze(catalog.entries.map((entry) => entry.summary));
     this.#plan = this.#projection.project(catalog);
-    this.#inspection.link(this.#plan);
     const overview = this.#overview !== null && this.#plan.view.mode === 'overview';
     this.element.classList.toggle('sc-output-overview-mode', overview);
     this.#overview?.reconcile(catalog, this.#plan.view, overview);

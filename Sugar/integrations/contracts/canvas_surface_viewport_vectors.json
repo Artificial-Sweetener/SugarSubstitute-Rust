@@ -1394,5 +1394,43 @@
     "{\"protocol\":\"sugarcubes.canvas\",\"version\":3,\"session\":\"viewport-contract-session\",\"requestId\":7,\"type\":\"surface.viewport.request\",\"address\":{\"sessionId\":\"canvas:workflow\",\"viewId\":\"view:one\",\"windowId\":\"window:one\",\"attachmentId\":\"attachment:one\",\"generation\":1},\"revision\":3,\"command\":{\"type\":\"zoom\",\"factor\":0.01,\"factor\":1}}",
     "{\"protocol\":\"sugarcubes.canvas\",\"version\":3,\"session\":\"viewport-contract-session\",\"requestId\":7,\"type\":\"surface.viewport.request\",\"address\":{\"sessionId\":\"canvas:workflow\",\"viewId\":\"view:one\",\"windowId\":\"window:one\",\"attachmentId\":\"attachment:one\",\"generation\":1},\"revision\":3,\"command\":{\"type\":\"zoom\",\"type\":\"fit\",\"factor\":0.01}}",
     "{\"protocol\":\"sugarcubes.canvas\",\"version\":3,\"session\":\"viewport-contract-session\",\"requestId\":7,\"type\":\"surface.viewport.request\",\"address\":{\"sessionId\":\"canvas:workflow\",\"viewId\":\"view:one\",\"windowId\":\"window:one\",\"attachmentId\":\"attachment:one\",\"generation\":1},\"revision\":3,\"revision\":4,\"command\":{\"type\":\"zoom\",\"factor\":0.01}}"
+  ],
+  "navigation": [
+    {
+      "image": [2000, 1000],
+      "panel": [1000, 500],
+      "fit": 0.5,
+      "minimum": 0.064,
+      "maximum": 10,
+      "wheel": 0.625,
+      "pan": [200, -600]
+    },
+    {
+      "image": [32, 16],
+      "panel": [800, 600],
+      "fit": 25,
+      "minimum": 1,
+      "maximum": 25,
+      "wheel": 25,
+      "pan": [384, 292]
+    },
+    {
+      "image": [16384, 64],
+      "panel": [64, 1024],
+      "fit": 0.00390625,
+      "minimum": 0.00390625,
+      "maximum": 10,
+      "wheel": 0.0048828125,
+      "pan": [12.8, 480]
+    },
+    {
+      "image": [800, 2400],
+      "panel": [1200, 900],
+      "fit": 0.375,
+      "minimum": 0.05333333333333334,
+      "maximum": 10,
+      "wheel": 0.46875,
+      "pan": [200, -1680]
+    }
   ]
 }

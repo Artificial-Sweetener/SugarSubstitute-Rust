@@ -51,9 +51,14 @@ impl Navigation {
     }
     /// The UI navigation ceiling is distinct from the camera's larger numerical safety bounds.
     pub(super) fn wheel_scale(&self, requested: f64) -> f64 {
-        let minimum = self.content.map_or(0.001, |extent| {
-            (128.0 / f64::from(extent.width().max(extent.height()))).max(0.001)
-        });
-        requested.max(minimum).min(10.0)
+        let Some(image) = self.content else {
+            return requested.clamp(0.001, 10.0);
+        };
+        let panel = self.view.surface();
+        let fit = (f64::from(panel.width()) / f64::from(image.width()))
+            .min(f64::from(panel.height()) / f64::from(image.height()));
+        let minimum =
+            (128.0 / f64::from(image.width().max(image.height()))).clamp(0.001, 1.0).min(fit);
+        requested.clamp(minimum, 10.0_f64.max(fit))
     }
 }

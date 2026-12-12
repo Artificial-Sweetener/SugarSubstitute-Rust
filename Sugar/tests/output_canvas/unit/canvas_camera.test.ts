@@ -32,6 +32,7 @@ import {
   projectCanvasInspection,
   resizeCanvasCamera,
 } from '../../../frontend/comfyui/ui/output_canvas/domain/CanvasInspection.js';
+import { readFileSync } from 'node:fs';
 import { CanvasInspectionStore } from '../../../frontend/comfyui/ui/output_canvas/application/CanvasInspectionStore.js';
 import { CanvasCameraTransition } from '../../../frontend/comfyui/ui/output_canvas/application/CanvasCameraTransition.js';
 import { CanvasFrameFixture } from '../support/CanvasFrameFixture.js';
@@ -344,4 +345,63 @@ describe('browser canvas camera', () => {
     ).toBe(true);
     expect(clock.pending).toBe(0);
   });
+});
+
+/** Exercise the same physical navigation destinations as the native session. */
+test('exchanges fitted, bounded, panned and unusual-aspect cameras at multiple densities', () => {
+  const vectors: {
+    navigation: {
+      image: [number, number];
+      panel: [number, number];
+      fit: number;
+      minimum: number;
+      maximum: number;
+      wheel: number;
+      pan: [number, number];
+    }[];
+  } = JSON.parse(
+    readFileSync('integrations/contracts/canvas_surface_viewport_vectors.json', 'utf8'),
+  );
+  for (const vector of vectors.navigation) {
+    const {
+      image: [width, height],
+      panel: [w, h],
+    } = vector;
+    for (const density of [1, 1.25, 2]) {
+      const g = geometry(width, height, density, w / density, h / density);
+      const fit = centeredCanvasCamera(g);
+      const native = centeredCanvasCamera(g, 'native');
+      const anchor = { x: w / (2 * density), y: h / (2 * density) };
+      expect(fit.scale * density).toBeCloseTo(vector.fit, 10);
+      expect(
+        zoomCanvasCamera(fit, canvasWheelFactor(-100, 0, h / density), anchor, g).scale * density,
+      ).toBeCloseTo(vector.wheel, 10);
+      let pan = native;
+      for (let step = 0; step < 16; step++)
+        pan = panCanvasCamera(pan, { x: (10 * w) / density, y: (-10 * h) / density }, g);
+      expect(pan.x * density).toBeCloseTo(vector.pan[0], 9);
+      expect(pan.y * density).toBeCloseTo(vector.pan[1], 9);
+      const min = settleCanvasCamera({ ...fit, scale: 1e-12 }, g);
+      const max = settleCanvasCamera({ ...fit, scale: 1e12 }, g);
+      expect(min.scale * density).toBeCloseTo(vector.minimum, 10);
+      expect(max.scale * density).toBeCloseTo(vector.maximum, 10);
+      for (const camera of [fit, min, max, pan]) {
+        const restored = projectCanvasInspection(captureCanvasInspection(camera, g), g);
+        expect(restored.scale).toBeCloseTo(camera.scale, 10);
+        expect(restored.x).toBeCloseTo(camera.x, 8);
+        expect(restored.y).toBeCloseTo(camera.y, 8);
+      }
+    }
+  }
+});
+
+test('restores off-center custom positions at exactly the fit scale across repeated saves', () => {
+  const g = geometry();
+  const centered = captureCanvasInspection(centeredCanvasCamera(g), g);
+  const camera = projectCanvasInspection(
+    { mode: 'custom', region: { ...centered.region, centerX: 0.4 } },
+    g,
+  );
+  expect(camera.mode).toBe('custom');
+  expect(projectCanvasInspection(captureCanvasInspection(camera, g), g)).toEqual(camera);
 });

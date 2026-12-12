@@ -26,7 +26,6 @@ const MAXIMUM_SPAN = 1_000_000_000;
  */
 export class NativeCanvasInspection {
     options;
-    #linked = true;
     #current = null;
     #link = null;
     /** Bind one view's inspection owner and the presentation's camera command stream. */
@@ -71,11 +70,9 @@ export class NativeCanvasInspection {
      * Reconcile the view's link preference like the browser camera, then show the shown slot's
      * resulting inspection, or Fit when that slot has none.
      */
-    link(plan) {
-        const linked = plan.view.linked;
-        if (!this.options.enabled || linked === this.#linked)
+    link(plan, linked) {
+        if (!this.options.enabled)
             return;
-        this.#linked = linked;
         const shown = plan.primary?.selection;
         const current = shown &&
             this.#current &&
@@ -83,8 +80,7 @@ export class NativeCanvasInspection {
             ? this.#current
             : null;
         const { view, inspections } = this.options;
-        inspections.setLinked(view, linked, current);
-        if (!current)
+        if (!inspections.setLinked(view, linked, current) || !current)
             return;
         const inspection = canvasSurfaceInspection(inspections.inspection(view, current.selection));
         this.#link?.abort();

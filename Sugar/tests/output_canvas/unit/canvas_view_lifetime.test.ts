@@ -91,7 +91,7 @@ describe('canvas view lifetime', () => {
     const other = owner.create(canvasSessionId(workflowSessionId('other')));
     let changed = 0;
     const stop = owner.subscribe(b.viewId, () => ++changed);
-    owner.update(a.viewId, (current) => ({ ...current, follow: 'manual', linked: false }));
+    owner.update(a.viewId, (current) => ({ ...current, follow: 'manual' }));
     expect(owner.read(b.viewId)).toBe(b);
     expect(owner.read(other.viewId)).toBe(other);
     expect(changed).toBe(0);

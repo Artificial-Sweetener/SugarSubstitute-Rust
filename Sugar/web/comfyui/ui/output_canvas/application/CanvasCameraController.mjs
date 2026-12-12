@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate one attachment's displayed camera with durable view-relative inspection. */
-import { centeredCanvasCamera, doubleClickCanvasCamera, panCanvasCamera, zoomCanvasCamera, canvasWheelFactor, } from '../domain/CanvasCamera.js';
+import { anchoredCanvasCamera, centeredCanvasCamera, doubleClickCanvasCamera, panCanvasCamera, zoomCanvasCamera, canvasWheelFactor, } from '../domain/CanvasCamera.js';
 import { resizeCanvasCamera, captureCanvasInspection, projectCanvasInspection, } from '../domain/CanvasInspection.js';
 import { canvasInspectionSlotKey, } from '../domain/CanvasInspection.js';
 import { CanvasCameraTransition } from './CanvasCameraTransition.mjs';
@@ -83,12 +83,13 @@ export class CanvasCameraController {
         if (this.#disposed)
             return;
         const current = this.read();
-        this.options.inspections.setLinked(this.options.view, enabled, current && current.previewLane === null
+        if (!this.options.inspections.setLinked(this.options.view, enabled, current && current.previewLane === null
             ? {
                 selection: current.selection,
                 inspection: captureCanvasInspection(current.camera, current.geometry),
             }
-            : null);
+            : null))
+            return;
         const target = this.#target;
         if (target)
             this.#transition.set(this.options.inspections.camera(this.options.view, target.selection, target.geometry, target.previewLane));
@@ -101,13 +102,15 @@ export class CanvasCameraController {
     native() {
         return this.#move((target) => centeredCanvasCamera(target.geometry, 'native'), null);
     }
-    /** Zoom around a pointer/centroid or viewport center using the sole snap owner. */
+    /** Apply exact command factors and snap wheel steps at crossed Fit and native scales. */
     zoom(factor, anchor = null, wheel = false) {
         const current = this.read();
         if (!current)
             return false;
         const point = anchor ?? center(current.geometry);
-        return this.#move((target) => zoomCanvasCamera(target.camera, factor, point, target.geometry), point, wheel);
+        return this.#move((target) => wheel
+            ? zoomCanvasCamera(target.camera, factor, point, target.geometry)
+            : anchoredCanvasCamera(target.camera, target.camera.scale * factor, point, target.geometry), point, wheel);
     }
     /** Normalize wheel units without truncating fractional trackpad movement. */
     wheel(delta, units, anchor) {

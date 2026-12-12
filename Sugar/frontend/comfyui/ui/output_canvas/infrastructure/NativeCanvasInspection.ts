@@ -59,7 +59,6 @@ export interface NativeCanvasInspectionOptions {
  * previews are never recorded. Link policy follows the shared view state.
  */
 export class NativeCanvasInspection {
-  #linked = true;
   #current: CanvasInspectionSample | null = null;
   #link: AbortController | null = null;
 
@@ -118,10 +117,8 @@ export class NativeCanvasInspection {
    * Reconcile the view's link preference like the browser camera, then show the shown slot's
    * resulting inspection, or Fit when that slot has none.
    */
-  link(plan: CanvasDisplayPlan): void {
-    const linked = plan.view.linked;
-    if (!this.options.enabled || linked === this.#linked) return;
-    this.#linked = linked;
+  link(plan: CanvasDisplayPlan, linked: boolean): void {
+    if (!this.options.enabled) return;
     const shown = plan.primary?.selection;
     const current =
       shown &&
@@ -130,8 +127,7 @@ export class NativeCanvasInspection {
         ? this.#current
         : null;
     const { view, inspections } = this.options;
-    inspections.setLinked(view, linked, current);
-    if (!current) return;
+    if (!inspections.setLinked(view, linked, current) || !current) return;
     const inspection = canvasSurfaceInspection(inspections.inspection(view, current.selection));
     this.#link?.abort();
     const link = new AbortController();

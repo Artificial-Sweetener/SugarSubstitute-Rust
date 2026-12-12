@@ -1,6 +1,6 @@
 import {
   canvasNavigationSnapshot
-} from "../../../chunk-R73MK26O.js";
+} from "../../../chunk-XUQG6GEW.js";
 export {
   canvasNavigationSnapshot
 };

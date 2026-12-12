@@ -44,7 +44,8 @@ function fixture(resources?: CanvasSourcePreparation) {
   const catalog = canvasCatalogFixture();
   const view = views.create(catalog.sessionId).viewId;
   selection.reconcile(view, catalog);
-  const projection = new CanvasViewProjection(view, views, selection, new CanvasInspectionStore());
+  const inspections = new CanvasInspectionStore();
+  const projection = new CanvasViewProjection(view, views, selection, inspections);
   const plan = () => projection.project(catalog);
   const sources = new CanvasSourceNavigation({
     resources: resources ?? { prepareSource: () => null, cancelPreparation: () => {} },
@@ -73,6 +74,7 @@ function fixture(resources?: CanvasSourcePreparation) {
     command: { type: 'fit' },
   });
   const owners = () => ({
+    link: (enabled: boolean) => inspections.setLinked(view, enabled, null),
     plan: plan(),
     catalog,
     selection,
@@ -81,7 +83,7 @@ function fixture(resources?: CanvasSourcePreparation) {
     scope,
     snapshot: { ...snapshot, resource: { ...snapshot.resource, state: 'ready' as const } },
   });
-  return { views, selection, catalog, view, fit, pan, owners };
+  return { views, inspections, selection, catalog, view, fit, pan, owners };
 }
 
 test('routes source selection and comparison through the existing view while awaiting surface commands', async () => {
@@ -240,4 +242,13 @@ test('rejects all preview camera commands before the surface while finals remain
       }),
     ).resolves.toBe(true);
   expect(changed).toHaveBeenCalledTimes(4);
+});
+
+test('link commands update inspection even without a displayed image and leave navigation unchanged', async () => {
+  const f = fixture();
+  const owners = f.owners();
+  const state = f.views.read(f.view);
+  expect(await applyCanvasAction({ type: 'link', enabled: false }, owners)).toBe(true);
+  expect(f.inspections.snapshot(f.view).linked).toBe(false);
+  expect(f.views.read(f.view)).toBe(state);
 });

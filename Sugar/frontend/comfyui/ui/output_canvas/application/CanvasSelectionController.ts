@@ -337,9 +337,6 @@ export class CanvasSelectionController {
           comparison: null,
         }));
         return true;
-      case 'link':
-        this.views.update(viewId, (current) => ({ ...current, linked: command.enabled }));
-        return true;
       case 'comparison':
         this.#compare(viewId, catalog, command.enabled);
         return true;
@@ -408,7 +405,7 @@ export class CanvasSelectionController {
     catalog: CanvasCatalogSnapshot,
     restored: Pick<
       CanvasViewState,
-      'selection' | 'sourcePreview' | 'follow' | 'mode' | 'scene' | 'linked' | 'comparison'
+      'selection' | 'sourcePreview' | 'follow' | 'mode' | 'scene' | 'comparison'
     >,
   ): void {
     const candidate = autoCandidate(canvasOutputCatalog(catalog.result, catalog.sources));

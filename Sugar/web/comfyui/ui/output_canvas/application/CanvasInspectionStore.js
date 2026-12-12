@@ -65,7 +65,7 @@ export class CanvasInspectionStore {
     setLinked(view, linked, current) {
         const record = this.#require(view);
         if (record.linked === linked)
-            return;
+            return false;
         if (current) {
             const key = selectionKey(current.selection);
             if (linked)
@@ -75,6 +75,7 @@ export class CanvasInspectionStore {
         }
         record.linked = linked;
         this.#notify(view);
+        return true;
     }
     /** Save final inspection without allowing preview presentation to replace it. */
     capture(view, slot, camera, geometry, previewLane) {

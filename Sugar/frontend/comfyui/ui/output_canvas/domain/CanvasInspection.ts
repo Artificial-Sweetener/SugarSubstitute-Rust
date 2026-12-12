@@ -104,5 +104,9 @@ function cameraAtInspectionCenter(
     ![x, y].every(Number.isFinite)
   )
     throw new RangeError('Saved canvas inspection cannot be represented by this image geometry.');
-  return Object.freeze({ scale, x, y, mode: canvasCameraMode(scale, geometry) });
+  const mode = canvasCameraMode(scale, geometry);
+  const centered =
+    Math.abs(inspection.region.centerX - 0.5) < 1e-12 &&
+    Math.abs(inspection.region.centerY - 0.5) < 1e-12;
+  return Object.freeze({ scale, x, y, mode: mode === 'fit' && !centered ? 'custom' : mode });
 }

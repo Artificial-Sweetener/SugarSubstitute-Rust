@@ -342,9 +342,8 @@ describe('canvas workflow navigation', () => {
     const f = fixture();
     const other = f.views.create(f.catalog.sessionId);
     f.selection.apply(f.view, f.catalog, { type: 'comparison', enabled: true });
-    f.selection.apply(f.view, f.catalog, { type: 'link', enabled: false });
     f.selection.reconcile(f.view, canvasCatalogFixture(2, 1));
-    expect(f.views.read(f.view)).toMatchObject({ comparison: null, follow: 'auto', linked: false });
+    expect(f.views.read(f.view)).toMatchObject({ comparison: null, follow: 'auto' });
     expect(f.views.read(other.viewId)).toEqual(other);
     expect(() =>
       f.selection.reconcile(f.view, canvasCatalogFixture(1, 0, canvasSources(), 'other')),

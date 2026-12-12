@@ -128,7 +128,9 @@ export function canvasWheelFactor(delta, units, viewportHeight) {
 /** Keep Fit and native reachable when a small image's Fit exceeds physical 1:1. */
 function constrainedScale(scale, geometry) {
     const fit = canvasFitScale(geometry);
-    const minimum = Math.min(fit, 1 / geometry.density);
+    // Keep at least 128 physical pixels along the longer edge whenever Fit and 1:1 allow.
+    const edge = Math.max(geometry.image.width, geometry.image.height);
+    const minimum = Math.min(fit, 1 / geometry.density, Math.max(0.001, 128 / edge) / geometry.density);
     const maximum = Math.max(fit, 10 / geometry.density);
     return Math.max(minimum, Math.min(maximum, scale));
 }

@@ -33,6 +33,9 @@ export async function applyCanvasAction(command, owners) {
     if (!scope.current())
         return false;
     switch (command.type) {
+        case 'link':
+            owners.link(command.enabled);
+            return true;
         case 'fit':
             return surface.fit(scope);
         case 'native':

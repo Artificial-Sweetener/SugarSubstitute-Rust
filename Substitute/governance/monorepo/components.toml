@@ -76,6 +76,7 @@ files = [
   "Sugar/integrations/contracts/ui/icons/window-close.svg",
 ]
 consumers = [
+  "crates/sugarsubstitute/src/native_canvas/session/tests/navigation_contract.rs",
   "crates/sugarsubstitute-application/src/workspace_session/tests.rs",
   "crates/sugarsubstitute-contracts/src/canvas_native/tests/context.rs",
   "crates/sugarsubstitute-contracts/src/canvas_native/tests/edit.rs",

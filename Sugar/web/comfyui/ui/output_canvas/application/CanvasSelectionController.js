@@ -278,9 +278,6 @@ export class CanvasSelectionController {
                     comparison: null,
                 }));
                 return true;
-            case 'link':
-                this.views.update(viewId, (current) => ({ ...current, linked: command.enabled }));
-                return true;
             case 'comparison':
                 this.#compare(viewId, catalog, command.enabled);
                 return true;

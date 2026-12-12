@@ -124,9 +124,8 @@ test('previews, overview grids and another image size never replace the saved ca
 
 test('comparison partners keep the presented camera instead of a slot camera', () => {
   const f = fixture();
-  f.views.update(f.view, (state) => ({ ...state, linked: false }));
   const first = f.show(0);
-  f.bridge.link(first.plan);
+  f.bridge.link(first.plan, false);
   f.bridge.observe(first.plan, zoomed, false);
   const second = f.show(1);
   expect(f.bridge.restore(second.item, false)).toBeNull();
@@ -154,20 +153,17 @@ test('a host without inspection records and restores nothing', () => {
     f.inspections.inspection(f.view, { sourceId: item.provenance.sourceId, batchIndex: 0 }),
   ).toBeNull();
   expect(f.bridge.restore(item, false)).toBeNull();
-  f.views.update(f.view, (state) => ({ ...state, linked: false }));
-  f.bridge.link(f.show(0).plan);
+  f.bridge.link(f.show(0).plan, false);
   expect(f.commands).toEqual([]);
 });
 
 test('link changes re-inspect only a shown final and withdraw a superseded request', () => {
   const f = fixture();
   const first = f.show(0);
-  f.views.update(f.view, (state) => ({ ...state, linked: false }));
-  f.bridge.link(f.show(0).plan);
+  f.bridge.link(f.show(0).plan, false);
   expect(f.commands).toEqual([]);
   f.bridge.observe(first.plan, zoomed, false);
-  f.views.update(f.view, (state) => ({ ...state, linked: true }));
-  f.bridge.link(f.show(0).plan);
+  f.bridge.link(f.show(0).plan, true);
   expect(f.commands).toEqual([{ type: 'inspect', inspection: expected }]);
   f.bridge.dispose();
 });

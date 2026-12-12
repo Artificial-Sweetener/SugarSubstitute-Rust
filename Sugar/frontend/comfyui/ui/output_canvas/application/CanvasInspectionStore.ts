@@ -111,9 +111,9 @@ export class CanvasInspectionStore {
   }
 
   /** Change link policy without overwriting saved independent slot cameras. */
-  setLinked(view: CanvasViewId, linked: boolean, current: CanvasInspectionSample | null): void {
+  setLinked(view: CanvasViewId, linked: boolean, current: CanvasInspectionSample | null): boolean {
     const record = this.#require(view);
-    if (record.linked === linked) return;
+    if (record.linked === linked) return false;
     if (current) {
       const key = selectionKey(current.selection);
       if (linked) record.shared = current.inspection;
@@ -121,6 +121,7 @@ export class CanvasInspectionStore {
     }
     record.linked = linked;
     this.#notify(view);
+    return true;
   }
 
   /** Save final inspection without allowing preview presentation to replace it. */

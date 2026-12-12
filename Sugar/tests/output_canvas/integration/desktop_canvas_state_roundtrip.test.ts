@@ -190,7 +190,13 @@ test('roundtrips scene/source/batch navigation and linked shared inspection with
   if (!catalog) throw new Error('Missing camera scene catalog.');
   f.selection.apply(view, catalog, { type: 'select-scene', scene: original.scene.sceneId });
   const switched = await f.runtime.capture(f.nextId(), 100, new DesktopSessionCancellation());
+  expect(switched.entries[0]?.view.linked).toBe(false);
+  expect(switched.entries[0]?.view.sharedInspection).toEqual(shared);
   expect(switched.entries[0]?.view.cameras).toEqual(cameras);
+  f.inspections.setLinked(view, true, null);
+  const relinked = await f.runtime.capture(f.nextId(), 101, new DesktopSessionCancellation());
+  expect(relinked.entries[0]?.view.linked).toBe(true);
+  expect(relinked.entries[0]?.view.cameras).toEqual(cameras);
   expect(switched.entries[0]?.view.navigation.sceneId).toBe(original.scene.sceneId);
   f.dispose();
   expect(f.errors).toEqual([]);

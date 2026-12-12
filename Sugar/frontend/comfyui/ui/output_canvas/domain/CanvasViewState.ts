@@ -47,7 +47,6 @@ export interface CanvasViewState extends CanvasViewAddress {
   readonly mode: 'image' | 'overview';
   /** The prompt scene shown while results come from a scene run; null shows every scene. */
   readonly scene: string | null;
-  readonly linked: boolean;
   readonly comparison: CanvasComparison | null;
 }
 
@@ -61,7 +60,6 @@ export function initialCanvasViewState(address: CanvasViewAddress): CanvasViewSt
     follow: 'auto',
     mode: 'image',
     scene: null,
-    linked: true,
     comparison: null,
   });
 }
@@ -92,7 +90,6 @@ export function sameCanvasNavigation(previous: CanvasViewState, next: CanvasView
     previous.mode === next.mode &&
     previous.scene === next.scene &&
     previous.sourcePreview === next.sourcePreview &&
-    previous.linked === next.linked &&
     previous.selection?.sourceId === next.selection?.sourceId &&
     previous.selection?.batchIndex === next.selection?.batchIndex &&
     Boolean(previous.comparison) === Boolean(next.comparison) &&

@@ -53,6 +53,8 @@ export interface CanvasActionSurface {
 }
 
 export interface CanvasActionOwners {
+  /** Switch the active camera lane with the current presenter sample. */
+  link(enabled: boolean): void;
   readonly plan: CanvasDisplayPlan;
   readonly catalog: CanvasCatalogSnapshot;
   readonly selection: CanvasSelectionController;
@@ -83,6 +85,9 @@ export async function applyCanvasAction(
   owners.sources.cancel();
   if (!scope.current()) return false;
   switch (command.type) {
+    case 'link':
+      owners.link(command.enabled);
+      return true;
     case 'fit':
       return surface.fit(scope);
     case 'native':

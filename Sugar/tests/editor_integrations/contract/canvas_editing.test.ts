@@ -16,6 +16,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove editing commands, results and pushed state across the shared canvas session. */
 import { jest } from '@jest/globals';
+import { withBrushOption } from '../../../frontend/comfyui/ui/canvas_editing/domain/CanvasCoverageModification.js';
 import { CanvasClient } from '../../../integrations/shared/CanvasClient.js';
 import { CanvasServer } from '../../../integrations/shared/CanvasServer.js';
 import { CanvasCancellation } from '../../../integrations/shared/CanvasCancellation.js';
@@ -255,4 +256,28 @@ test('editor ports answer editing and workflow requests with explicit unsupporte
   ]);
   expect(replies.every(isCanvasMessage)).toBe(true);
   server.dispose();
+});
+
+test('brush editors clamp whole pixels and percentages to the shared eraser boundary', () => {
+  const message = canvasWireMessage(vectors, 'options');
+  if (
+    !isCanvasMessage(message) ||
+    message.type !== 'edit.request' ||
+    message.command.type !== 'options'
+  )
+    throw new Error('Missing brush boundary');
+  const options = message.command.options;
+  for (const [field, value] of [
+    ['size', 1001],
+    ['hardness', -1],
+    ['opacity', 101],
+  ] as const) {
+    expect(withBrushOption(options, field, value)).toEqual(options);
+    expect(
+      isCanvasMessage({
+        ...message,
+        command: { ...message.command, options: { ...options, [field]: value } },
+      }),
+    ).toBe(false);
+  }
 });

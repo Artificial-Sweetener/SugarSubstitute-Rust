@@ -3,7 +3,7 @@ import {
 } from "./chunk-3KUB4OUJ.js";
 import {
   canvasNavigationSnapshot
-} from "./chunk-R73MK26O.js";
+} from "./chunk-XUQG6GEW.js";
 import {
   CanvasComparisonNavigation
 } from "./chunk-PYV5DVYA.js";

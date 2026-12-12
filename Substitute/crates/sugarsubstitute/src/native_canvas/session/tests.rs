@@ -6,6 +6,7 @@ mod display;
 mod edit_damage;
 mod latency;
 mod navigation_backing;
+mod navigation_contract;
 mod refinement;
 mod runtime;
 mod source_io;

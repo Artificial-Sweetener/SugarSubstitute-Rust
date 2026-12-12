@@ -85,7 +85,6 @@ export class BrowserCanvasAttachment {
   #plan: CanvasDisplayPlan;
   #surface: CanvasSurfaceGeometry | null = null;
   #signature = '';
-  #linked = true;
   #ready = false;
   #disposed = false;
 
@@ -265,6 +264,7 @@ export class BrowserCanvasAttachment {
           return true;
         }
         return applyCanvasAction(command, {
+          link: (enabled) => this.#camera.link(enabled),
           plan: this.#plan,
           catalog: this.#catalog,
           selection: options.selection,
@@ -379,11 +379,6 @@ export class BrowserCanvasAttachment {
     }
     this.#plan = this.#viewProjection.project(catalog);
     this.#drag.reconcile();
-    const linked = this.#plan.view.linked;
-    if (linked !== this.#linked) {
-      this.#linked = linked;
-      this.#camera.link(linked);
-    }
     this.#images.wipe(this.#plan.view.comparison);
     this.#camera.comparison(Boolean(this.#plan.view.comparison));
     const overview = this.#plan.view.mode === 'overview';
@@ -398,7 +393,6 @@ export class BrowserCanvasAttachment {
       view.sourcePreview,
       view.follow,
       view.mode,
-      view.linked,
       view.comparison?.secondary,
       view.comparison?.orientation,
       this.#plan.primary?.item?.id,

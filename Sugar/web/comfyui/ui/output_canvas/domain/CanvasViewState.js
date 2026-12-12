@@ -24,7 +24,6 @@ export function initialCanvasViewState(address) {
         follow: 'auto',
         mode: 'image',
         scene: null,
-        linked: true,
         comparison: null,
     });
 }
@@ -52,7 +51,6 @@ export function sameCanvasNavigation(previous, next) {
         previous.mode === next.mode &&
         previous.scene === next.scene &&
         previous.sourcePreview === next.sourcePreview &&
-        previous.linked === next.linked &&
         previous.selection?.sourceId === next.selection?.sourceId &&
         previous.selection?.batchIndex === next.selection?.batchIndex &&
         Boolean(previous.comparison) === Boolean(next.comparison) &&
