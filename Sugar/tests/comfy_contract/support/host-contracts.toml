@@ -268,7 +268,7 @@ repair = "Trace the Invert descriptor from picker_catalog through definition reg
 [[contract]]
 id = "host-browser-members"
 test = "live host members consumed by SugarCubes remain reachable"
-owners = ["types/comfyui/app.d.ts", "frontend/comfyui/ui/types/graph.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"]
+owners = ["types/comfyui/app.d.ts", "frontend/comfyui/ui/types/graph.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts", "frontend/comfyui/ui/core/ComfyWorkflowStore.ts", "frontend/comfyui/ui/surface/masonry/RetainedMasonryViews.ts"]
 assumption = "The running page provides the native objects and members recorded for the representative graph, canvas, workflow store, node, widget, group, input socket, output socket and the live EmptyImage-to-ImageInvert link."
 repair = "Use the missing member in host-dependencies.json to locate each source consumer. Compare its current owner in the installed frontend with the verified control."
 

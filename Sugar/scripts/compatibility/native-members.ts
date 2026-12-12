@@ -20,8 +20,8 @@ import { forwardsNativeData, plainHostDataRead } from './documented-host-data.js
 import {
   fromComfyApp,
   fromComfyField,
-  fromWorkspaceRegistry,
   graphFromCheckedApplication,
+  workspaceMemberKind,
 } from './native-app-receivers.js';
 import {
   nativePortOrigin,
@@ -334,38 +334,8 @@ export function nativeMemberKind(
     )
       return 'host application root graph';
   }
-  if (name === 'extensionManager' && fromComfyApp(checker, receiver, new Set()))
-    return 'host extension registry';
-  if (name === 'sidebarTab' && fromWorkspaceRegistry(checker, receiver, 'extensionManager'))
-    return 'host sidebar registry';
-  if (
-    ['activeSidebarTabId', 'toggleSidebarTab', 'sidebarTabs'].includes(name) &&
-    fromWorkspaceRegistry(checker, receiver, 'sidebarTab')
-  )
-    return 'host sidebar state';
-  if (name === 'workflow' && fromWorkspaceRegistry(checker, receiver, 'extensionManager'))
-    return 'host workflow registry';
-  if (name === '$subscribe') {
-    const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
-    if (
-      type.getSymbol()?.name === 'ComfyObservableStore' ||
-      fromWorkspaceRegistry(checker, receiver, 'workflow') ||
-      fromWorkspaceRegistry(checker, receiver, 'extensionManager') ||
-      (!type.getProperty(name) &&
-        (type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)))
-    )
-      return 'host store subscription';
-  }
-  if (name === 'command' && fromWorkspaceRegistry(checker, receiver, 'extensionManager'))
-    return 'host command service';
-  if (name === 'execute' && fromWorkspaceRegistry(checker, receiver, 'command'))
-    return 'host command executor';
-  if (name === 'reorderWorkflows' && fromWorkspaceRegistry(checker, receiver, 'workflow'))
-    return 'host workflow reorder';
-  if (name === 'openWorkflows' && fromWorkspaceRegistry(checker, receiver, 'workflow'))
-    return 'host open workflows';
-  if (name === 'activeWorkflow' && fromWorkspaceRegistry(checker, receiver, 'workflow'))
-    return 'host selected workflow';
+  const registry = workspaceMemberKind(checker, receiver, name);
+  if (registry) return registry;
   if (name === 'settings')
     return fromComfyField(checker, receiver, 'ui') ? 'host UI registry' : null;
   if (settingOperations.has(name)) {

@@ -70,6 +70,17 @@ test('invalid names and collisions are validated before accepting the prompt', a
   expect(f.store.renameWorkflow).not.toHaveBeenCalled();
 });
 
+test('a native save starting during the prompt prevents a stale rename', async () => {
+  const f = fixture(async () => {
+    f.store.isBusy = true;
+    return 'New';
+  });
+  await expect(f.rename.rename(f.workflow)).rejects.toThrow('changed');
+  expect(f.store.renameWorkflow).not.toHaveBeenCalled();
+  f.store.isBusy = false;
+  expect(f.rename.available(f.workflow)).toBe(true);
+});
+
 test('closing a workflow while the prompt is open prevents a stale rename', async () => {
   const f = fixture(async () => {
     f.open.length = 0;

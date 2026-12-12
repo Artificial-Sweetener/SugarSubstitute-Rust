@@ -81,6 +81,7 @@
     "_groups": "array",
     "_nodes": "array",
     "_subgraphs": "map",
+    "_version": "number",
     "add": "callable",
     "afterChange": "callable",
     "beforeChange": "callable",
@@ -209,6 +210,7 @@
   "workflow": {
     "$subscribe": "callable",
     "activeWorkflow": "object",
+    "isBusy": "boolean",
     "openWorkflows": "array",
     "reorderWorkflows": "callable"
   }

@@ -201,7 +201,7 @@ export function indexedWorkspaceRegistry(checker: ts.TypeChecker, call: ts.CallE
 }
 
 /** Follow a manager or one of its stores through the host field, an owned reader or a local alias. */
-export function fromWorkspaceRegistry(
+function fromWorkspaceRegistry(
   checker: ts.TypeChecker,
   node: ts.Node,
   field: keyof typeof workspaceRegistries,
@@ -299,4 +299,47 @@ export function fromWorkspaceRegistry(
         : fromWorkspaceRegistry(checker, node.expression, 'extensionManager', seen);
   }
   return false;
+}
+
+/** Classify a registry operation only when the receiver resolves to the owning native store. */
+export function workspaceMemberKind(
+  checker: ts.TypeChecker,
+  receiver: ts.Node,
+  name: string,
+): string | null {
+  if (name === 'extensionManager' && fromComfyApp(checker, receiver, new Set()))
+    return 'host extension registry';
+  if (name === 'sidebarTab' && fromWorkspaceRegistry(checker, receiver, 'extensionManager'))
+    return 'host sidebar registry';
+  if (
+    ['activeSidebarTabId', 'toggleSidebarTab', 'sidebarTabs'].includes(name) &&
+    fromWorkspaceRegistry(checker, receiver, 'sidebarTab')
+  )
+    return 'host sidebar state';
+  if (name === 'workflow' && fromWorkspaceRegistry(checker, receiver, 'extensionManager'))
+    return 'host workflow registry';
+  if (name === '$subscribe') {
+    const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
+    if (
+      type.getSymbol()?.name === 'ComfyObservableStore' ||
+      fromWorkspaceRegistry(checker, receiver, 'workflow') ||
+      fromWorkspaceRegistry(checker, receiver, 'extensionManager') ||
+      (!type.getProperty(name) &&
+        (type.getStringIndexType() || type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)))
+    )
+      return 'host store subscription';
+  }
+  if (name === 'command' && fromWorkspaceRegistry(checker, receiver, 'extensionManager'))
+    return 'host command service';
+  if (name === 'execute' && fromWorkspaceRegistry(checker, receiver, 'command'))
+    return 'host command executor';
+  if (name === 'reorderWorkflows' && fromWorkspaceRegistry(checker, receiver, 'workflow'))
+    return 'host workflow reorder';
+  if (name === 'openWorkflows' && fromWorkspaceRegistry(checker, receiver, 'workflow'))
+    return 'host open workflows';
+  if (name === 'isBusy' && fromWorkspaceRegistry(checker, receiver, 'workflow'))
+    return 'host workflow busy state';
+  if (name === 'activeWorkflow' && fromWorkspaceRegistry(checker, receiver, 'workflow'))
+    return 'host selected workflow';
+  return null;
 }

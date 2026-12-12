@@ -22,6 +22,7 @@ interface ComfyExtensionServices extends UnknownRecord {
 
 interface ComfyWorkflowRegistry extends UnknownRecord {
   activeWorkflow?: unknown;
+  isBusy?: unknown;
   openWorkflows?: unknown;
   reorderWorkflows?: unknown;
 }
@@ -55,6 +56,11 @@ export function comfyWorkflowStoreOr<T>(
 /** Read the document once for identity comparisons, tab actions or feature-specific validation. */
 export function activeComfyWorkflow(store: ComfyWorkflowRegistry): unknown {
   return store.activeWorkflow;
+}
+
+/** Native saves and renames can temporarily detach a tab while the store is busy. */
+export function comfyWorkflowStoreBusy(store: ComfyWorkflowRegistry): boolean {
+  return store.isBusy === true;
 }
 
 /** Re-read a validated document when its identity or mode belongs to a live host store. */

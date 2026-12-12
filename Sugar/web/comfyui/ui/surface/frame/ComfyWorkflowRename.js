@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rename temporary workflows through Comfy's store without inventing file persistence or session identity. */
-import { comfyWorkflowFiles } from '../../core/ComfyWorkflowStore.js';
+import { comfyWorkflowFiles, comfyWorkflowStoreBusy } from '../../core/ComfyWorkflowStore.js';
 import { isRecord } from '../../types/common.js';
 /** Adapt the host's draft rename capability while preserving closed-tab, collision and cancellation guards. */
 export class ComfyWorkflowRename {
@@ -31,7 +31,7 @@ export class ComfyWorkflowRename {
     available(workflow) {
         return (workflow.isTemporary === true &&
             workflow.isPersisted === false &&
-            this.store.isBusy !== true &&
+            !comfyWorkflowStoreBusy(this.store) &&
             typeof this.store.renameWorkflow === 'function' &&
             typeof this.store.getWorkflowByPath === 'function' &&
             comfyWorkflowFiles(this.store) !== null);

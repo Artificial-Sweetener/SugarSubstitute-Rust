@@ -25,6 +25,7 @@ import {
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import {
   activeComfyWorkflow,
+  comfyWorkflowStoreBusy,
   rawComfyOpenWorkflows,
   requireComfyOpenWorkflows,
   hasComfyWorkflowStore,
@@ -93,7 +94,7 @@ export class ComfyWorkflowSessionAdapter {
       );
       // Comfy detaches and reattaches a workflow inside rename and save transactions.
       if (
-        this.#workflow.isBusy === true &&
+        comfyWorkflowStoreBusy(this.#workflow) &&
         [...this.#open.values()].some((workflow) => !workflows.includes(workflow))
       )
         return true;

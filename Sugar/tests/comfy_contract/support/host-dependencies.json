@@ -912,6 +912,7 @@
   "frontend/comfyui/ui/core/ComfyWorkflowStore.ts": [
     "host open workflows openWorkflows",
     "host selected workflow activeWorkflow",
+    "host workflow busy state isBusy",
     "host workflow registry workflow",
     "host workflow reorder reorderWorkflows"
   ],
@@ -1365,9 +1366,6 @@
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": [
     "host member app.queuePrompt",
     "host member app?.queuePrompt"
-  ],
-  "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts": [
-    "host adapter member workflow.isBusy"
   ],
   "frontend/comfyui/ui/execution/infrastructure/DocumentCanvasAdapter.ts": [
     "host member context.canvas.capabilities",

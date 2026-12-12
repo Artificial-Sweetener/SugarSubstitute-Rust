@@ -1733,6 +1733,8 @@ def test_workflow_registry_ownership_follows_aliases_and_preserves_workflow_data
         "class Helper { lookup(key:string) { return services ? services[key] : null } }\n"
         "const indirect = new Helper().lookup('sidebarTab'); indirect.toggleSidebarTab('assets');\n"
         "class Other { lookup(key:string) { return localTabs[key] } } new Other().lookup('sidebarTab').sidebarTabs;\n"
+        "const {isBusy: busy} = registry; Reflect.get(otherRegistry, 'isBusy');\n"
+        "const localState = {isBusy: false}; localState.isBusy;\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -1756,6 +1758,7 @@ def test_workflow_registry_ownership_follows_aliases_and_preserves_workflow_data
             "host selected workflow",
             "host open workflows",
             "host workflow reorder",
+            "host workflow busy state",
             "host command executor",
             "host command service",
             "host sidebar registry",
@@ -1773,6 +1776,7 @@ def test_workflow_registry_ownership_follows_aliases_and_preserves_workflow_data
         (9, "host selected workflow", "activeWorkflow"),
         (11, "host open workflows", "openWorkflows"),
         (13, "host workflow reorder", "reorderWorkflows"),
+        (25, "host workflow busy state", "isBusy"),
         (15, "host store subscription", "$subscribe"),
         (17, "host command service", "command"),
         (17, "host command executor", "execute"),

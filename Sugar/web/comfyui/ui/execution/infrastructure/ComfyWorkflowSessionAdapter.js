@@ -18,7 +18,7 @@ import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription
 import { comfyTrackedGraph, storedComfyWorkflowDocument } from '../../core/ComfyTrackedDocument.js';
 import { comfyWorkflowTracker, hasComfyWorkflowTracker, checkedWorkflowTracker, } from '../../core/ComfyTrackedWorkflow.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
-import { activeComfyWorkflow, rawComfyOpenWorkflows, requireComfyOpenWorkflows, hasComfyWorkflowStore, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
+import { activeComfyWorkflow, comfyWorkflowStoreBusy, rawComfyOpenWorkflows, requireComfyOpenWorkflows, hasComfyWorkflowStore, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
 import { isRecord } from '../../types/common.js';
 import { workflowSessionId } from '../domain/ExecutionIdentity.js';
 /** Bind identities to host workflow objects and retire closed browser bindings explicitly. */
@@ -71,7 +71,7 @@ export class ComfyWorkflowSessionAdapter {
         try {
             const workflows = requireComfyOpenWorkflows(this.#workflow, () => new TypeError('Comfy open workflows are malformed.'));
             // Comfy detaches and reattaches a workflow inside rename and save transactions.
-            if (this.#workflow.isBusy === true &&
+            if (comfyWorkflowStoreBusy(this.#workflow) &&
                 [...this.#open.values()].some((workflow) => !workflows.includes(workflow)))
                 return true;
             const bindings = [];

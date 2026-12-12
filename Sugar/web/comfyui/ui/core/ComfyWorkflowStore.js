@@ -31,6 +31,10 @@ export function comfyWorkflowStoreOr(manager, unavailable) {
 export function activeComfyWorkflow(store) {
     return store.activeWorkflow;
 }
+/** Native saves and renames can temporarily detach a tab while the store is busy. */
+export function comfyWorkflowStoreBusy(store) {
+    return store.isBusy === true;
+}
 /** Re-read a validated document when its identity or mode belongs to a live host store. */
 export function activeComfyWorkflowOr(store, unavailable) {
     return isRecord(store.activeWorkflow) ? store.activeWorkflow : unavailable;
