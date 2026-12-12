@@ -127,7 +127,8 @@ export class OverlayScrollbarHost {
     }
     /** Exclude owned layers and policy styles from rediscovery. */
     #owned(element) {
-        return (!!element.closest('.sc-style-scrollbar-layer') ||
+        return (element.matches('.sp-completion-viewport') ||
+            !!element.closest('.sc-style-scrollbar-layer') ||
             element.hasAttribute('data-sc-scrollbar-policy') ||
             element.hasAttribute('data-sc-scrollbar-managed'));
     }

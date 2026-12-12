@@ -46,6 +46,7 @@ test('clears the active host layer while ignoring hidden dialogs and its own con
   child.style.zIndex = '9500';
   overlay.append(child);
   mountModalLayer(document, overlay);
+  expect(overlay.style.pointerEvents).toBe('auto');
   expect(overlay.style.zIndex).toBe('5306');
   expect(host.parentElement).toBe(document.body);
   expect(overlay.parentElement).toBe(document.body);

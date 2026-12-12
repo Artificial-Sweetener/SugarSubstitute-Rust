@@ -303,7 +303,6 @@
     "host selector or token .comfyui-body": 3,
     "host selector or token .comfyui-body-left": 1,
     "host selector or token .comfyui-body-right": 1,
-    "host selector or token .comfyui-body-top": 1,
     "host selector or token [data-testid=\"linear-progress-overall\"]": 1,
     "host selector or token [data-testid=\"queue-inline-progress\"]": 1,
     "host selector or token [data-testid=\"queue-notification-banner\"]": 1

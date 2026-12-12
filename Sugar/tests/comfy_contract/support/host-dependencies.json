@@ -1907,6 +1907,7 @@
   "frontend/comfyui/ui/menus/ContextMenu.ts": [
     "product CSS custom property --sc-border-subtle",
     "product CSS custom property --sc-font-family",
+    "product CSS custom property --sc-menu-separator",
     "product CSS custom property --sc-text-muted"
   ],
   "frontend/comfyui/ui/menus/ContextMenuField.ts": [
@@ -3822,14 +3823,12 @@
     "product CSS custom property --sc-font-family",
     "product CSS custom property --sc-gimp-background",
     "product CSS custom property --sc-gimp-border",
-    "product CSS custom property --sc-gimp-disabled",
     "product CSS custom property --sc-gimp-foreground",
-    "product CSS custom property --sc-gimp-selected",
     "product CSS custom property --sc-gimp-strongBorder",
     "product CSS custom property --sc-gimp-strongerBorder",
     "product CSS custom property --sc-gimp-widget",
+    "product CSS custom property --sc-menu-text",
     "product CSS custom property --sc-node-card-radius",
-    "product CSS custom property --sc-shadow-medium",
     "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/appearance/GimpComboStyles.ts": [
@@ -4320,7 +4319,9 @@
   ],
   "frontend/comfyui/ui/surface/appearance/OverlayScrollbarHost.ts": [
     "DOM lookup '*'",
-    "DOM probe *"
+    "DOM lookup '.sp-completion-viewport'",
+    "DOM probe *",
+    "DOM probe .sp-completion-viewport"
   ],
   "frontend/comfyui/ui/surface/appearance/OwnedColorScheme.ts": [
     "DOM lookup \".light-theme\"",
@@ -4414,8 +4415,9 @@
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts": [
     "host selector or token [data-testid=\"widget-select-default-viewport\"]",
-    "product CSS custom property --sc-border-subtle",
-    "product CSS custom property --sc-font-family"
+    "product CSS custom property --sc-menu-separator",
+    "product CSS custom property --sc-menu-text",
+    "product CSS custom property --sc-menu-text-disabled"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProThemeTokens.ts": [
     "product CSS custom property --sc-accent-color",
@@ -5032,6 +5034,7 @@
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts": [
     "host selector or token .comfyui-body",
+    "host selector or token .comfyui-body-bottom",
     "host selector or token .comfyui-body-left",
     "host selector or token .comfyui-body-right",
     "host selector or token .comfyui-body-top",
@@ -5065,8 +5068,10 @@
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts": [
     "DOM lookup \"[class~=\\\"icon-[comfy--extensions-blocks]\\\"]\"",
     "DOM lookup 'button'",
+    "DOM lookup 'input,textarea,[role=\"slider\"],[role=\"spinbutton\"]'",
     "DOM probe [class~=\"icon-[comfy--extensions-blocks]\"]",
     "DOM probe button",
+    "DOM probe input,textarea,[role=\"slider\"],[role=\"spinbutton\"]",
     "DOM selector declaration [class~=\"icon-[comfy--extensions-blocks]\"]",
     "host extensions icon landmark comfy--extensions-blocks"
   ],
@@ -5338,7 +5343,9 @@
   ],
   "frontend/comfyui/ui/text_assets/presentation/TextAssetStyles.ts": [
     "product CSS custom property --sc-accent-indicator",
-    "product CSS custom property --sc-brand-border"
+    "product CSS custom property --sc-brand-border",
+    "product CSS custom property --sc-subtle-hover",
+    "product CSS custom property --sc-subtle-selected"
   ],
   "frontend/comfyui/ui/types/extension.ts": [
     "frontend type import /scripts/app.js"

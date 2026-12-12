@@ -68,6 +68,39 @@ test(
       page.locator('[data-sc-substitute-toolbar-line]'),
       'native action bar and workflow selector share the Substitute row',
     ).toHaveCSS('height', '44px');
+    const toolbar = page.locator('[data-sc-substitute-toolbar]').first();
+    const actions = await toolbar.evaluateHandle((bar) =>
+      ['Show Image Feed', 'Total: 100%', '75°'].map((label) => {
+        const action = document.createElement('button');
+        action.textContent = label;
+        bar.append(action);
+        return action;
+      }),
+    );
+    try {
+      for (const width of [1540, 1024, 480]) {
+        await page.setViewportSize({ width, height: 760 });
+        await expect
+          .poll(() =>
+            actions.evaluate((items) =>
+              items.every((item) => {
+                item.focus();
+                const rect = item.getBoundingClientRect();
+                return (
+                  rect.height <= 44 &&
+                  rect.left >= -1 &&
+                  rect.right <= innerWidth + 1 &&
+                  item.scrollWidth <= item.clientWidth + 1
+                );
+              }),
+            ),
+          )
+          .toBe(true);
+      }
+    } finally {
+      await actions.evaluate((items) => items.forEach((item) => item.remove()));
+      await actions.dispose();
+    }
   },
 );
 
@@ -77,8 +110,12 @@ test(
   async ({ loaded: page }, info) => {
     await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
     const strip = await page.locator('#comfyui-body-top').evaluateHandle((top) => {
-      const element = document.createElement('div');
+      const element = document.createElement('rgthree-progress-bar');
       element.style.height = '16px';
+      element.style.display = 'block';
+      element.style.position = 'fixed';
+      element.style.top = '0';
+      element.style.width = '100%';
       element.textContent = 'Third-party extension status';
       top.append(element);
       return element;
@@ -117,6 +154,7 @@ test(
       });
       await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
       await expect(page.locator('header.sc-substitute-frame')).toBeVisible();
+      expect(await strip.evaluate((e) => getComputedStyle(e).position)).toBe('relative');
       const docked = await measure();
       await info.attach('measured-host-state', {
         body: JSON.stringify({ native, docked }),
@@ -139,6 +177,7 @@ test(
         await measure(),
         'Closing the frame restores native grid placement and strip visibility',
       ).toEqual(native);
+      expect(await strip.evaluate((e) => getComputedStyle(e).position)).toBe('fixed');
     } finally {
       await strip.evaluate((element) => element.remove());
       await strip.dispose();

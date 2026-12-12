@@ -89,7 +89,7 @@ export class PointerTooltipPlacement {
   place(tooltip: HTMLElement): void {
     const pointer = this.#pointer;
     const view = this.document.defaultView;
-    if (!pointer || !view) return;
+    if (!pointer || !view || tooltip.hasAttribute('data-sugarcubes-toolbox-tooltip')) return;
     const box = tooltip.getBoundingClientRect();
     const { left, top } = pointerTooltipOrigin(pointer.x, pointer.y, box, {
       width: view.innerWidth,

@@ -204,14 +204,16 @@ test('skins action and ordinary choice menus once while preserving model picker 
   expect(css).toContain(
     ':is([data-sc-menu-surface="actions"],[data-sc-menu-surface="choices"][data-sc-style-popup])',
   );
-  expect(css).toContain('border-radius:0; background:#f0f0f0; color:#111; color-scheme:light');
+  expect(css).toContain(
+    'border-radius:var(--sc-menu-radius); background:var(--sc-menu-surface); color:var(--sc-menu-text);',
+  );
   expect(css).toContain(
     '[data-sc-menu-surface="choices"][data-sc-style-popup]) :is([role^="menuitem"],[role="option"])',
   );
   expect(css).toContain('[data-state="checked"]');
   expect(css).toContain('[role="option"] > [aria-hidden="true"] { display:none; }');
   expect(css).toContain(
-    '[role="option"] > :not([aria-hidden="true"]) { color:#111 !important; opacity:1; }',
+    '[role="option"] > :not([aria-hidden="true"]) { color:var(--sc-menu-text) !important; opacity:1; }',
   );
   expect(css).not.toContain('.sc-model-popup');
 });

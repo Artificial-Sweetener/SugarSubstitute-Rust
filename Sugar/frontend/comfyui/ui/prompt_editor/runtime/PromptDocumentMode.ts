@@ -107,7 +107,7 @@ export class PromptLineGutter {
   }
 }
 
-/** The gutter's look: muted numbers, the current one in the theme colour, shaded like its line. */
+/** Keep source shading in the editor and the number strip white on black in every style. */
 export const promptLineGutterCss = [
   '.sc-prompt-document {',
   '  --sugarprompt-line-alternate: light-dark(#0000000c, #ffffff10);',
@@ -118,9 +118,9 @@ export const promptLineGutterCss = [
   '  inset: 0 auto 0 0;',
   '  overflow: hidden;',
   '  pointer-events: none;',
-  '  border-right: 1px solid light-dark(#0000001a, #ffffff1a);',
+  '  background: #000;',
   '  font: 12px/1 ui-monospace, "Cascadia Mono", Consolas, monospace;',
-  '  color: light-dark(rgb(118 118 118), rgb(176 176 176));',
+  '  color: #fff;',
   '  z-index: 1;',
   '}',
   '.sc-prompt-line-gutter__measure { position: absolute; visibility: hidden; }',
@@ -132,10 +132,5 @@ export const promptLineGutterCss = [
   '  justify-content: center;',
   '  padding-top: 3px;',
   '  box-sizing: border-box;',
-  '}',
-  '.sc-prompt-line-gutter__row.is-alternate { background: var(--sugarprompt-line-alternate); }',
-  '.sc-prompt-line-gutter__row.is-current {',
-  '  background: var(--sugarprompt-line-active);',
-  '  color: var(--sc-accent-indicator, var(--sc-brand-border, Highlight));',
   '}',
 ].join('\n');

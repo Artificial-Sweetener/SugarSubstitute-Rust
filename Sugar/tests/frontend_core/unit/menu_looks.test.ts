@@ -21,6 +21,9 @@ import {
   MENU_TOKENS,
   menuTokenDeclarations,
 } from '../../../frontend/comfyui/ui/menus/MenuTokens.js';
+import { gimpAppearanceCss } from '../../../frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.js';
+import { photoProMenuCss } from '../../../frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.js';
+import { ownedMenuCss } from '../../../frontend/comfyui/ui/menus/MenuTokens.js';
 import { contextMenuCss } from '../../../frontend/comfyui/ui/menus/ContextMenuStyles.js';
 import {
   comfyMenuCss,
@@ -113,6 +116,25 @@ test('ComfyUI’s own Reka menus take the same look, token scope and row states 
 
 test('a disabled Fluent menu row stays on the menu surface', () => {
   expect(contextMenuCss.replace(/\s+/g, ' ')).toContain(
-    'html[data-sc-visual-style="fluent"] .sc-context-menu fluent-menu-item:is([disabled],[aria-disabled="true"]) { background-color:transparent; }',
+    'fluent-menu-item:is([aria-disabled="true"],:disabled,[disabled]) { color:var(--sc-menu-text-disabled); background-color:transparent; }',
   );
+});
+
+test.each(STYLES)('one %s token changes both the host and the owned renderer', (style) => {
+  const css = {
+    gimp: gimpAppearanceCss(true),
+    photopro: photoProMenuCss(),
+    fluent: contextMenuCss,
+  }[style];
+  expect(css).toContain(menuTokenDeclarations(style));
+  expect(css).toContain('background:var(--sc-menu-row-hover)');
+  const fixture = MENU_LOOKS[style];
+  const before = fixture['row-hover'];
+  try {
+    Object.assign(fixture, { 'row-hover': 'rebeccapurple' });
+    for (const output of [ownedMenuCss(style, '.menu', '.row'), comfyMenuThemeCss(style, true)])
+      expect(output).toContain('--sc-menu-row-hover:rebeccapurple;');
+  } finally {
+    Object.assign(fixture, { 'row-hover': before });
+  }
 });

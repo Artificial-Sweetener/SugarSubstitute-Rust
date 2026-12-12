@@ -1957,3 +1957,10 @@ owner = "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts"
 dependencies = ["DOM probe [data-testid=\"error-overlay\"]", "DOM selector declaration [data-testid=\"error-overlay\"]", "host selector or token [data-testid=\"error-overlay\"]", "DOM probe [data-testid=\"error-overlay-see-errors\"]", "host selector or token [data-testid=\"error-overlay-see-errors\"]"]
 behavior = "While masonry holds Properties closed, the overlay action presents the executionError store's active job, exception, traceback and validation messages. Leaving masonry releases the action."
 fixtures = ["tests/surface/unit/comfy_properties_panel_adapter.test.ts::masonry routes only live details, releases the button and keeps node failures literal", "tests/comfy_contract/integration/workspace.live.ts::masonry opens under Nodes 2.0 and restores the graph view when closed"]
+
+[[interaction]]
+name = "Keep the rgthree progress strip clear of the Substitute title bar"
+owner = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
+dependencies = ["host selector or token .comfyui-body-top", "host selector or token .comfyui-body-bottom"]
+behavior = "Inside the frame a pinned rgthree progress bar follows the extension slot below the graph. Closing the frame restores the host grid and addon positioning."
+fixtures = ["tests/surface/integration/substitute_frame_plugin_strips.test.ts::rgthree follows the dock only while the frame is mounted", "tests/comfy_contract/integration/host.live.ts::the Substitute frame docks a third-party strip below the live workspace and restores its native position"]

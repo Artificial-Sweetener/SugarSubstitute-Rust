@@ -60,7 +60,9 @@ async function flush(frames: FrameRequestCallback[]): Promise<void> {
 test('keeps the same viewport thumb visible when its positioned scroll owner moves the layer beyond the viewport', async () => {
   const area = scrollArea();
   area.style.position = 'relative';
-  document.body.append(area);
+  const completions = scrollArea();
+  completions.classList.add('sp-completion-viewport');
+  document.body.append(area, completions);
   const style = document.createElement('style');
   style.textContent = scrollbarPresentationCss();
   document.head.append(style);
@@ -73,6 +75,8 @@ test('keeps the same viewport thumb visible when its positioned scroll owner mov
   try {
     host.enable();
     await flush(frames);
+    expect(completions.querySelector('.sc-style-scrollbar-layer')).toBeNull();
+    completions.remove();
     const layer = area.querySelector<HTMLElement>('.sc-style-scrollbar-layer')!;
     const thumb = layer.querySelector<HTMLElement>('[aria-orientation="vertical"]')!;
     jest.spyOn(layer, 'getBoundingClientRect').mockImplementation(() => ({

@@ -101,6 +101,22 @@ test('a wildcard file is numbered, shaded every other line and rendered as promp
           ?.textContent,
     );
     expect(current).toBe('05');
+    for (const scheme of ['dark', 'light']) {
+      const contrast = await page.locator('.sc-prompt-line-gutter').evaluate((strip, mode) => {
+        (strip as HTMLElement).style.colorScheme = mode;
+        const rows = [...strip.querySelectorAll('.sc-prompt-line-gutter__row')];
+        return {
+          strip: getComputedStyle(strip).backgroundColor,
+          numbers: [...new Set(rows.map((row) => getComputedStyle(row).color))],
+          backgrounds: [...new Set(rows.map((row) => getComputedStyle(row).backgroundColor))],
+        };
+      }, scheme);
+      expect(contrast).toEqual({
+        strip: 'rgb(0, 0, 0)',
+        numbers: ['rgb(255, 255, 255)'],
+        backgrounds: ['rgba(0, 0, 0, 0)'],
+      });
+    }
     expect(await page.evaluate(() => window.promptBrowserProof.errors())).toEqual([]);
   } finally {
     await page.close();

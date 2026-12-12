@@ -156,7 +156,8 @@ export class ContextMenu {
         menu.setAttribute('tabindex', '-1');
         menu.setAttribute('aria-label', this.#options?.label ?? 'Actions');
         menu.style.setProperty('width', 'max-content');
-        menu.style.setProperty('font-family', 'var(--sc-font-family)');
+        if (menu.localName === 'sp-menu')
+            menu.style.setProperty('font-family', 'var(--sc-font-family)');
         menu.style.setProperty('max-inline-size', 'calc(100vw - 8px)');
         menu.style.setProperty('overflow', 'auto');
         menu.style.setProperty('scrollbar-width', 'none');
@@ -294,7 +295,8 @@ export class ContextMenu {
             if (entry.separator) {
                 const separator = this.#document.createElement('div');
                 separator.setAttribute('role', 'separator');
-                separator.style.cssText = 'height:1px;margin:4px 8px;background:var(--sc-border-subtle);';
+                separator.style.cssText =
+                    'height:1px;margin:4px 8px;background:var(--sc-menu-separator,var(--sc-border-subtle));';
                 menu.append(separator);
                 continue;
             }

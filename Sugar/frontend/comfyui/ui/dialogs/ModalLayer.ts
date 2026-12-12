@@ -40,6 +40,8 @@ export function mountModalLayer(document: Document, overlay: HTMLElement): void 
         if (Number.isSafeInteger(value) && value >= 0) highest = Math.max(highest, value);
       }
     }
+  // A native settings dialog can suspend pointer input on the body below its portal.
+  overlay.style.pointerEvents = 'auto';
   overlay.style.zIndex = String(Math.min(2147483647, highest + 1));
   document.body.append(overlay);
 }

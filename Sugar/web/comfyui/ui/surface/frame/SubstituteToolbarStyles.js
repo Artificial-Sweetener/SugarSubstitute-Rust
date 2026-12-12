@@ -47,6 +47,9 @@ export const substituteToolbarCss = `
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-column] > div { min-width:0; width:100%; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] { height:44px; min-height:44px; min-width:0; width:100%;
     margin:0; padding:4px 6px 4px 0; border:0; border-radius:0; box-shadow:none; background:transparent; box-sizing:border-box; }
+  :root[data-sc-substitute-frame] [data-sc-substitute-toolbar]:has(> button) {
+    overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain; }
+  :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] > :not(.sc-overrides-dock-slot) { flex-shrink:0; white-space:nowrap; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] .actionbar { position:static!important; transform:none!important;
     margin:0!important; padding:0!important; border:0!important; background:transparent!important; box-shadow:none!important; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] .actionbar .drag-handle { display:none!important; }

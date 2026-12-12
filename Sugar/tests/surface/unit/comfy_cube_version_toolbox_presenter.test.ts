@@ -95,3 +95,31 @@ test.each([
   document.querySelector<HTMLButtonElement>('[data-sugarcubes-version-option="1.0.0"]')?.click();
   expect(select).toHaveBeenCalledWith('1.0.0');
 });
+
+test.each([false, true])(
+  'toolbox pointer placement yields to the keyboard anchor and releases the tooltip (Reka %s)',
+  (reka) => {
+    const target = document.createElement('button');
+    if (reka) target.setAttribute('data-grace-area-trigger', '');
+    document.body.replaceChildren(target);
+    const presenter = new ComfyToolboxTooltipPresenter(document);
+    presenter.bind(target, 'Choose version');
+    target.dispatchEvent(
+      new MouseEvent('pointerenter', {
+        clientX: window.innerWidth - 1,
+        clientY: window.innerHeight - 1,
+      }),
+    );
+    const tooltip = () => document.querySelector<HTMLElement>('[data-sugarcubes-toolbox-tooltip]');
+    expect(tooltip()?.style.left).toBe(String(window.innerWidth - 13) + 'px');
+    expect(tooltip()?.style.top).toBe(String(window.innerHeight - 11) + 'px');
+    target.dispatchEvent(new Event('pointerleave'));
+    expect(tooltip()).toBeNull();
+    target.focus();
+    expect(tooltip()?.style.left).toBe('4px');
+    expect(tooltip()?.style.top).toBe('4px');
+    presenter.dispose();
+    expect(tooltip()).toBeNull();
+    target.remove();
+  },
+);

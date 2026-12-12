@@ -49,11 +49,11 @@ interface Placement {
 }
 
 /** Lay out Comfy's grid with one pack strip in each of its areas, with or without the frame. */
-async function place(root: string): Promise<Placement> {
+async function place(root: string, addon = false): Promise<Placement> {
   const page = await browser.newPage({ viewport: { width: 1000, height: 600 } });
   try {
     await page.setContent(`<!doctype html><html ${root}><body><div class="comfyui-body">
-      <div class="comfyui-body-top"><div id="strip" style="height:16px">Idle</div></div>
+      <div class="comfyui-body-top">${addon ? '<rgthree-progress-bar id="strip" style="position:fixed;top:0;height:16px">Idle</rgthree-progress-bar>' : '<div id="strip" style="height:16px">Idle</div>'}</div>
       <div class="comfyui-body-bottom"><div id="notice" style="height:10px">Notice</div></div>
       <div class="comfyui-body-left"></div><div class="comfyui-body-right"></div>
       <div class="graph-canvas-container" id="workspace"></div></div></body></html>`);
@@ -91,4 +91,11 @@ test("Substitute's frame keeps the workspace first and docks the strip visibly u
     stripHeight: 16,
     noticeTop: 590,
   });
+});
+
+test('rgthree follows the dock only while the frame is mounted', async () => {
+  expect((await place('', true)).stripTop).toBe(0);
+  expect(await place('data-sc-substitute-frame', true)).toEqual(
+    await place('data-sc-substitute-frame'),
+  );
 });

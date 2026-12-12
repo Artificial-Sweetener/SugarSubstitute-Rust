@@ -45,6 +45,7 @@ const CSS = `
   background: light-dark(#00000005, #ffffff06);
 }
 .sc-text-assets__title {
+  flex-shrink: 0;
   margin: 0;
   font-size: 14px;
   font-weight: 700;
@@ -70,18 +71,26 @@ const CSS = `
   gap: 2px;
   width: 100%;
   min-height: 56px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  border-left: 3px solid transparent;
+  position: relative;
+  padding: 8px 14px 8px 16px;
+  border-radius: 5px;
   cursor: pointer;
 }
 .sc-text-assets__row.is-alternate { background: light-dark(#00000005, #ffffff05); }
-.sc-text-assets__row:hover { background: light-dark(#0000000c, #ffffff0c); }
-.sc-text-assets__row[aria-selected="true"] {
-  background: light-dark(#00000011, #ffffff11);
-  border-left-color: var(--sc-accent-indicator, var(--sc-brand-border, Highlight));
+.sc-text-assets__row:hover { background: var(--sc-subtle-hover); }
+.sc-text-assets__row[aria-selected="true"] { background: var(--sc-subtle-selected); }
+.sc-text-assets__row[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 16px;
+  border-radius: 1.5px;
+  background: var(--sc-accent-indicator, var(--sc-brand-border, Highlight));
+  pointer-events: none;
 }
-.sc-text-assets__row[aria-selected="true"]:hover { background: light-dark(#00000019, #ffffff19); }
 .sc-text-assets__row:focus-visible { outline: 2px solid var(--sc-accent-indicator, Highlight); }
 .sc-text-assets__row.is-disabled .sc-text-assets__label { opacity: 0.6; }
 .sc-text-assets__label,

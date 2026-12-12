@@ -40,12 +40,16 @@ export class SubstituteToolbarLayout {
         this.#style = document.createElement('style');
         this.#style.textContent = substituteToolbarCss;
         document.head.append(this.#style);
+        document.addEventListener('focusin', this.#reveal);
+        document.addEventListener('wheel', this.#scroll, { passive: false });
         this.#presence = new HostSurfaceObserver(document.body, `${COMFY_ACTION_BAR},${COMFY_WORKFLOW_ACTIONS},${EXTENSIONS_ICON}`, () => this.#reconcile());
         this.#reconcile();
     }
     /** Restore every native wrapper when Substitute mode or its frame mount is retired. */
     dispose() {
         this.#presence.disconnect();
+        this.document.removeEventListener('focusin', this.#reveal);
+        this.document.removeEventListener('wheel', this.#scroll);
         if (this.progress.parentElement !== this.frame)
             relocateControl(this.progress, this.frame);
         for (const [element, attribute] of this.#marked)
@@ -53,6 +57,31 @@ export class SubstituteToolbarLayout {
         this.#marked.clear();
         this.#style.remove();
     }
+    /** The browser may leave a partially visible action clipped after a keyboard focus change. */
+    #reveal = (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement))
+            return;
+        const bar = target.closest('[data-sc-substitute-toolbar]');
+        if (bar && bar.scrollWidth > bar.clientWidth)
+            target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+    /** Use a vertical wheel only over the overflow row where no field owns it. */
+    #scroll = (event) => {
+        if (event.defaultPrevented ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.deltaX ||
+            !(event.target instanceof Element))
+            return;
+        const bar = event.target.closest('[data-sc-substitute-toolbar]');
+        if (!bar ||
+            bar.scrollWidth <= bar.clientWidth ||
+            event.target.closest('input,textarea,[role="slider"],[role="spinbutton"]'))
+            return;
+        bar.scrollLeft += event.deltaY;
+        event.preventDefault();
+    };
     /** Identify the shared native row structurally and release marks on replaced surfaces. */
     #reconcile() {
         const next = new Map();

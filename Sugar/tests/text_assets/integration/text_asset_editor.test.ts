@@ -152,6 +152,9 @@ test('the first file opens; edits are kept per file and saved one file at a time
   f.row('b.txt').click();
   await settle();
   expect(f.editor().value).toBe('beta');
+  expect(f.row('b.txt').getAttribute('aria-selected')).toBe('true');
+  expect(f.row('a.txt').getAttribute('aria-selected')).toBe('false');
+  expect(getComputedStyle(f.row('b.txt')).borderLeftStyle).not.toBe('solid');
   f.row('a.txt').click();
   await settle();
   // The edit survived opening another file, and the file was read only once.

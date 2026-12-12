@@ -48,6 +48,10 @@ export const substituteFrameCss = `
   :root[data-sc-substitute-frame] .comfyui-body { grid-template-rows:1fr auto auto; }
   :root[data-sc-substitute-frame] .comfyui-body > :is(.comfyui-body-left,.comfyui-body-right,${COMFY_GRAPH_CONTAINER.byClass}) { grid-row:1; }
   :root[data-sc-substitute-frame] .comfyui-body > .comfyui-body-top { grid-row:2; }
+  /* rgthree can pin its strip to the window even when its host slot is already docked. */
+  :root[data-sc-substitute-frame] :is(.comfyui-body-top,.comfyui-body-bottom) > rgthree-progress-bar {
+    position:relative!important; inset:auto!important; }
+  :root[data-sc-substitute-frame] body > rgthree-progress-bar { position:fixed!important; inset:auto 0 0!important; }
   @property --sc-tab-cutout-radius { syntax:'<length>'; inherits:false; initial-value:0px; }
   @property --sc-tab-cutout-x { syntax:'<length>'; inherits:false; initial-value:-17px; }
   .sc-substitute-frame [data-sc-workflow-tab] { transition:--sc-tab-cutout-radius 160ms cubic-bezier(.645,.045,.355,1); }

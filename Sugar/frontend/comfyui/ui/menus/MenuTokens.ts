@@ -116,3 +116,22 @@ export function menuTokenDeclarations(style: MenuLookStyle): string {
   const look = MENU_LOOKS[style];
   return MENU_TOKENS.map((token) => `--sc-menu-${token}:${look[token]};`).join('');
 }
+
+/** Paint a library's surface and rows in the same local token scope as the native menu adapters. */
+export function ownedMenuCss(style: MenuLookStyle, surface: string, row: string): string {
+  return `
+    ${surface} {
+      ${menuTokenDeclarations(style)}
+      box-sizing:border-box; padding:var(--sc-menu-padding); border:1px solid var(--sc-menu-stroke);
+      border-radius:var(--sc-menu-radius); background:var(--sc-menu-surface); color:var(--sc-menu-text);
+      box-shadow:var(--sc-menu-shadow); font:var(--sc-menu-font);
+    }
+    ${row} {
+      box-sizing:border-box; min-height:var(--sc-menu-row-height); padding:var(--sc-menu-row-padding);
+      border-radius:var(--sc-menu-row-radius); color:var(--sc-menu-text); background:transparent; font:inherit;
+    }
+    ${row}:is(:hover,:focus-visible,[data-highlighted]):not([aria-disabled="true"],:disabled,[disabled]) { background:var(--sc-menu-row-hover); }
+    ${row}:active:not([aria-disabled="true"],:disabled,[disabled]) { background:var(--sc-menu-row-pressed); }
+    ${row}:is([aria-disabled="true"],:disabled,[disabled]) { color:var(--sc-menu-text-disabled); background-color:transparent; }
+  `;
+}

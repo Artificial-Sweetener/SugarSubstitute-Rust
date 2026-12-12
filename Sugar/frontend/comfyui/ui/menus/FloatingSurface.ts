@@ -170,6 +170,7 @@ export class FloatingSurface {
       (options.anchor.kind === 'pointer' && typeof this.#document.elementFromPoint === 'function'
         ? this.#document.elementFromPoint(options.anchor.x, options.anchor.y)
         : null);
+    if (!options.viewport) this.element.style.pointerEvents = 'auto';
     this.#document.body.append(this.element);
     applyOwnedTheme(this.element, readOwnedDarkTheme(this.#document));
     if (typeof this.element.showPopover === 'function') this.element.showPopover();

@@ -13,18 +13,17 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/**
- * Bring SugarCubes' menus in the Fluent style in line with WinUI's: Fluent's web menu item paints
- * a disabled row with its disabled background, a near-black box in the dark theme, where WinUI
- * leaves a disabled row on the menu surface and only dims its text and icon.
- */
+/** Use the frame's menu tokens on the owned Fluent components in every host. */
+import { ownedMenuCss } from './MenuTokens.js';
 
 const STYLE_ID = 'sugarcubes-context-menu-styles';
 
 /** The menu rules SugarCubes adds over Fluent's menu components. */
-export const contextMenuCss = `
-  html[data-sc-visual-style="fluent"] .sc-context-menu fluent-menu-item:is([disabled],[aria-disabled="true"]) {
-    background-color:transparent; }`;
+export const contextMenuCss = ownedMenuCss(
+  'fluent',
+  'fluent-menu-list.sc-context-menu',
+  'fluent-menu-list.sc-context-menu fluent-menu-item',
+);
 
 /** Install the rules once per document. */
 export function ensureContextMenuStyles(document: Document): void {

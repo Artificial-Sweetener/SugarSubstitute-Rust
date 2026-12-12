@@ -6,7 +6,7 @@ import {
 } from "./chunk-RVHHJ2O5.js";
 import {
   installSugarPromptStyles
-} from "./chunk-MAYKX5B4.js";
+} from "./chunk-ZFQKAMDS.js";
 import {
   SugarPromptTooltip
 } from "./chunk-5N7RXSME.js";
@@ -27,7 +27,7 @@ import {
   PromptLineGutter,
   promptDocumentKind,
   promptDocumentPreferences
-} from "./chunk-IZJTVNVL.js";
+} from "./chunk-FSMV2EXX.js";
 import {
   PromptLoraScheduling
 } from "./chunk-E4W3ENKT.js";

@@ -20,6 +20,7 @@ import {
   comfyTooltipClass,
   comfyTooltipSelector,
 } from '../core/ComfyTooltipParts.js';
+import { pointerTooltipOrigin } from '../surface/appearance/PointerTooltipPlacement.js';
 import { comfyControlClass } from '../core/ComfyControlClasses.js';
 const TOOLTIP_ATTRIBUTE = 'data-sugarcubes-toolbox-tooltip';
 
@@ -66,7 +67,7 @@ export class ComfyToolboxTooltipPresenter {
   }
 
   /** Mount the same semantic DOM classes used by Comfy's PrimeVue tooltips. */
-  readonly #show = (): void => {
+  readonly #show = (event: Event): void => {
     if (!this.#target || this.#tooltip) return;
     const tooltip = this.#document.createElement('div');
     tooltip.setAttribute(TOOLTIP_ATTRIBUTE, '');
@@ -91,7 +92,23 @@ export class ComfyToolboxTooltipPresenter {
       arrow.remove();
     }
     this.#tooltip = tooltip;
-    this.#position();
+    if (
+      event.type === 'pointerenter' &&
+      event instanceof MouseEvent &&
+      this.#document.defaultView
+    ) {
+      arrow.remove();
+      tooltip.style.padding = tooltip.classList.contains(comfyTooltipClass.root) ? '0' : '';
+      const { innerWidth: width, innerHeight: height } = this.#document.defaultView;
+      const point = pointerTooltipOrigin(
+        event.clientX,
+        event.clientY,
+        tooltip.getBoundingClientRect(),
+        { width, height },
+      );
+      tooltip.style.left = String(point.left) + 'px';
+      tooltip.style.top = String(point.top) + 'px';
+    } else this.#position();
     this.#document.defaultView?.addEventListener('resize', this.#hide);
     this.#document.defaultView?.addEventListener('scroll', this.#hide, true);
   };
