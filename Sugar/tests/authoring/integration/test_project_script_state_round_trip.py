@@ -356,3 +356,69 @@ def test_script_and_page_normalize_the_same_field_names() -> None:
     vectors = Path("tests/relations/support/field_meanings.json")
     for name, expected in json.loads(vectors.read_text(encoding="utf-8")).items():
         assert field_meaning(name) == expected
+
+
+def test_page_edit_round_trips_through_compilation_execution_and_reopen() -> None:
+    """Execute linked values, retain the follower's own text and restore the exact override."""
+
+    from sugarcubes.authoring.native_workflow_normalization import (
+        NativeWorkflowNormalizer,
+        read_library_workflow,
+    )
+    from sugarcubes.execution import CubeExecutionCoordinator, CubeExecutionRequest
+    from sugarcubes.workflow_analysis import CubeStackView
+
+    following = 'set Right."positive prompt" = Left."positive prompt"\n' + _RIGHT
+    source = _script(_CUBES, _SHARED, _LEFT, following)
+    edited = _workflow(source)
+    definitions = edited["definitions"]
+    assert isinstance(definitions, dict)
+    # The live widget is newer than either saved portable value.
+    for graph in definitions["subgraphs"]:
+        graph["extra"]["sugarcubes_document"]["implementation"]["definitions"] = {
+            "PrimitiveStringMultiline": {
+                "input": {"required": {"value": ["STRING", {}]}}
+            }
+        }
+        graph["nodes"] = [
+            {
+                "id": 12,
+                "type": "PrimitiveStringMultiline",
+                "properties": {"sugarcubes_symbol": "prompt"},
+                "inputs": [{"name": "value", "widget": {"name": "value"}}],
+                "widgets_values": ["edited"],
+            }
+        ]
+    order = tuple(_instance_ids(edited))
+    analysis = CubeGraphAnalysisService(NativeWorkflowNormalizer(None)).analyze(
+        edited, CubeStackView((), order)
+    )
+    written = write_substitute_script(project_workflow_script(analysis))
+    assert written == source.replace("left text", "edited")
+    saved = _workflow(written)
+    for _ in range(2):
+        canonical = read_library_workflow(json.loads(json.dumps(saved)))
+        prepared = CubeExecutionCoordinator(
+            workflow_normalizer=NativeWorkflowNormalizer(None)
+        ).prepare(
+            CubeExecutionRequest(workflow=canonical.payload, proximity_connections=())
+        )
+        assert _written(prepared.workflow) == written
+        report = prepared.report
+        assert not report.diagnostics and report.optimization is not None
+        assert len(report.topology_edges) == 1
+        equivalents = {
+            change.duplicate_node_id: change.canonical_node_id
+            for change in report.optimization.replacements
+        }
+        for instance, steps in zip(_instance_ids(saved), (18, 7), strict=True):
+            prompt = f"{instance}:prompt"
+            assert prepared.prompt[equivalents.get(prompt, prompt)]["inputs"] == {
+                "value": "edited"
+            }
+            inputs = prepared.prompt[f"{instance}:sampler"]["inputs"]
+            assert isinstance(inputs, Mapping)
+            assert inputs["seed"] == _WHOLE_SEED
+            assert inputs["steps"] == steps
+        assert _written(canonical.payload) == written
+        saved = _workflow(_written(canonical.payload))

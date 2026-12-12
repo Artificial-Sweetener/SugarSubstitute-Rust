@@ -176,7 +176,9 @@ _MASK_LOADER_INPUTS = {
 """The node classes that load a mask from a file, and the input that names the file."""
 
 
-_PROJECT_MASK_NAME = re.compile(r"^project-[0-9a-f]{8}-(?P<name>.+)$")
+_PROJECT_MASK_NAME = re.compile(
+    r"sugarcubes/sources/project-[0-9a-f]{8}-(?P<name>[^/]+)"
+)
 """The name a project's own mask has in the host's input folder: a mark, then its own name."""
 
 
@@ -215,7 +217,7 @@ def project_mask_files(analysis: CubeGraphAnalysis) -> tuple[ProjectMaskFile, ..
                 if not isinstance(value, str) or not value or value in files:
                     continue
                 leaf = value.replace("\\", "/").rsplit("/", 1)[-1]
-                own = _PROJECT_MASK_NAME.match(leaf)
+                own = _PROJECT_MASK_NAME.fullmatch(value.replace("\\", "/"))
                 suffix = leaf[leaf.rfind(".") :] if "." in leaf else ".png"
                 files[value] = ProjectMaskFile(
                     value,

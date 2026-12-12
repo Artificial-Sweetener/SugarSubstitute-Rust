@@ -36,7 +36,7 @@ export class ProjectMasks {
         let text = script;
         for (const file of await this.files.list()) {
             const name = file.path.startsWith(folder) ? file.path.slice(folder.length) : '';
-            if (!name || name.includes('/') || !name.toLowerCase().endsWith('.png'))
+            if (!name || name.includes('/') || !/\.(?:png|jpe?g|webp|tiff?|bmp)$/iu.test(name))
                 continue;
             if (!quotesToken(text, name))
                 continue;
@@ -62,9 +62,9 @@ export class ProjectMasks {
                 continue;
             let name = mask.name;
             // Two masks of one name from different places stay two files, numbered as before.
-            for (let variant = 2; taken.has(name) && taken.get(name) !== mask.file; variant += 1)
+            for (let variant = 2; taken.has(name.toLowerCase()) && taken.get(name.toLowerCase()) !== mask.file; variant += 1)
                 name = mask.name.replace(/(\.[^.]*)?$/u, `__v${String(variant).padStart(2, '0')}$1`);
-            taken.set(name, mask.file);
+            taken.set(name.toLowerCase(), mask.file);
             await this.files.writeBytes(`${owner}/masks/${name}`, bytes);
             text = replaceQuotedToken(text, mask.file, name);
         }

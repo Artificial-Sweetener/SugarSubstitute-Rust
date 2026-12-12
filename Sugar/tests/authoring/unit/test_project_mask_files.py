@@ -143,3 +143,32 @@ def test_a_projects_own_mask_keeps_its_name_and_any_other_is_named_for_its_node(
         ),
         ProjectMaskFile("loose.jpg", "Inpaint__load_image_as_mask.jpg"),
     )
+
+
+def test_page_paths_and_project_mask_filenames_are_reversible() -> None:
+    """Recognize only the input canvas namespace and preserve each mask leaf exactly."""
+
+    import json
+    from pathlib import Path
+    from sugarcubes.backend.project_folder_routes import PROJECTS_FOLDER
+    from sugarcubes.backend.wildcard_folder_routes import WILDCARD_FOLDER
+
+    vectors = json.loads(
+        Path("tests/authoring/support/project_paths.json").read_text(encoding="utf8")
+    )
+    assert [PROJECTS_FOLDER, WILDCARD_FOLDER] == [
+        vectors["projects"],
+        vectors["wildcards"],
+    ]
+    workflow = _workflow()
+    definitions = workflow["definitions"]
+    assert isinstance(definitions, dict)
+    doc = definitions["subgraphs"][0]["extra"]["sugarcubes_document"]
+    unrelated = "unrelated/project-0123abcd-other.png"
+    doc["implementation"]["nodes"]["load_mask_batch"]["inputs"]["image"] = [
+        item["input"] for item in vectors["masks"]
+    ] + [unrelated]
+    files = project_mask_files(CubeGraphAnalysisService().analyze(workflow))
+    for item in vectors["masks"]:
+        assert ProjectMaskFile(item["input"], item["name"]) in files
+    assert not any(item.name == "other.png" for item in files)

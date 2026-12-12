@@ -137,7 +137,9 @@ export class NativeRelationWorkflowPort implements RelationWorkflowPort {
       JSON.stringify(extra[RELATION_METADATA_KEY]) === JSON.stringify(state)
     )
       return;
-    setComfyGraphExtra(graph, { ...migrated, [RELATION_METADATA_KEY]: parseRelationState(state) });
+    // Ordinary field edits retain the host's shared bag. A migration replaces both records together.
+    migrated[RELATION_METADATA_KEY] = parseRelationState(state);
+    setComfyGraphExtra(graph, migrated);
   }
 
   /** Join an existing native history transaction without opening a second undo entry. */

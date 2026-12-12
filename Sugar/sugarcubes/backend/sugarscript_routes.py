@@ -27,7 +27,7 @@ from ..authoring.workflow_sugarscript_projection import (
     project_workflow_script,
 )
 from ..cube_model import CubeSchemaError
-from ..workflow_analysis import read_cube_stack_view
+from ..workflow_analysis import CubeStackView, read_cube_stack_view
 from ..language.substitute_writer import write_substitute_script
 from .composition import BackendServices
 from .responses import BackendError, json_error_from_exception, json_success
@@ -82,9 +82,19 @@ def build_sugarscript_route_handlers(
                 workflow = payload.get("workflow")
                 payload["analysis"] = (
                     workflow_analysis_response(
-                        services.workflow_analysis.analyze(workflow)
+                        services.workflow_analysis.analyze(
+                            workflow,
+                            # The projection already wired declared and implicit script inputs.
+                            stack=CubeStackView(
+                                (),
+                                tuple(
+                                    instance.instance_id
+                                    for instance in result.plan.instances
+                                ),
+                            ),
+                        )
                     )
-                    if result.is_valid and workflow is not None
+                    if result.plan is not None and workflow is not None
                     else None
                 )
                 if isinstance(payload["analysis"], dict):

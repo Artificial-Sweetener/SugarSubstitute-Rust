@@ -1,0 +1,26 @@
+{
+  "projects": "projects",
+  "wildcards": "sugar/wildcards",
+  "masks": [
+    {
+      "owner": "Bune",
+      "name": "left side.png",
+      "input": "sugarcubes/sources/project-e41fa2ed-left side.png"
+    },
+    {
+      "owner": "夜 🌙",
+      "name": "Teal #1 (å).PNG",
+      "input": "sugarcubes/sources/project-0b4fd45a-Teal #1 (å).PNG"
+    },
+    {
+      "owner": "Night.Sky",
+      "name": "étoile-Ⅱ.jpg",
+      "input": "sugarcubes/sources/project-3b54b4de-étoile-Ⅱ.jpg"
+    },
+    {
+      "owner": "Night.Sky",
+      "name": "project-ff012345-alt.webp",
+      "input": "sugarcubes/sources/project-3b54b4de-project-ff012345-alt.webp"
+    }
+  ]
+}

@@ -114,10 +114,11 @@ export class ComfyProjectMaskInputs implements ProjectMaskInputs {
   constructor(private readonly fetchApi: ProjectApiFetch) {}
 
   async put(inputName: string, bytes: Blob): Promise<void> {
+    const path = inputName.replaceAll('\\', '/');
     const request = comfyInputImageUpload(
       bytes,
-      maskLeaf(inputName),
-      inputName.slice(0, Math.max(0, inputName.lastIndexOf('/'))),
+      maskLeaf(path),
+      path.slice(0, Math.max(0, path.lastIndexOf('/'))),
       'replace-project-mask',
     );
     const response = await this.fetchApi(...request);
@@ -126,10 +127,11 @@ export class ComfyProjectMaskInputs implements ProjectMaskInputs {
   }
 
   async get(inputName: string): Promise<Blob | null> {
+    const path = inputName.replaceAll('\\', '/');
     const response = await this.fetchApi(
       comfyFileViewPath({
-        filename: maskLeaf(inputName),
-        subfolder: inputName.slice(0, Math.max(0, inputName.lastIndexOf('/'))),
+        filename: maskLeaf(path),
+        subfolder: path.slice(0, Math.max(0, path.lastIndexOf('/'))),
         type: 'input',
       }),
     );

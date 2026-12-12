@@ -88,15 +88,17 @@ export class ComfyProjectMaskInputs {
         this.fetchApi = fetchApi;
     }
     async put(inputName, bytes) {
-        const request = comfyInputImageUpload(bytes, maskLeaf(inputName), inputName.slice(0, Math.max(0, inputName.lastIndexOf('/'))), 'replace-project-mask');
+        const path = inputName.replaceAll('\\', '/');
+        const request = comfyInputImageUpload(bytes, maskLeaf(path), path.slice(0, Math.max(0, path.lastIndexOf('/'))), 'replace-project-mask');
         const response = await this.fetchApi(...request);
         if (!response.ok)
             throw new Error(`A project mask could not be made loadable (${String(response.status)}).`);
     }
     async get(inputName) {
+        const path = inputName.replaceAll('\\', '/');
         const response = await this.fetchApi(comfyFileViewPath({
-            filename: maskLeaf(inputName),
-            subfolder: inputName.slice(0, Math.max(0, inputName.lastIndexOf('/'))),
+            filename: maskLeaf(path),
+            subfolder: path.slice(0, Math.max(0, path.lastIndexOf('/'))),
             type: 'input',
         }));
         if (response.status === 404 || response.status === 400)

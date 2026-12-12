@@ -43,7 +43,7 @@ from .native_subgraph_values import identifier as _identifier
 from .native_subgraph_values import missing_output as _missing_output
 from .native_subgraph_values import native_bypass_entry as _native_bypass_entry
 from .native_subgraph_values import native_links as _native_links
-from .native_subgraph_values import native_name as _native_name
+from ..workflow.cube_markers import saved_symbol
 from .native_subgraph_values import native_nodes as _native_nodes
 from ..cube_model.execution_identity import execution_node_id
 from .native_subgraph_values import root_bypass_value as _root_bypass_value
@@ -341,7 +341,7 @@ class _SubgraphScope:
                         f"Native subgraph definition cycle reaches '{class_type}'.",
                     )
                 child = _SubgraphScope(
-                    prefix=execution_node_id(self.prefix, _native_name(node, raw_id)),
+                    prefix=execution_node_id(self.prefix, saved_symbol(node, raw_id)),
                     payload=self.subgraphs[class_type],
                     external_inputs=self._input_values(
                         node,
@@ -409,4 +409,4 @@ class _SubgraphScope:
     def _prompt_id(self, node: Mapping[str, object], raw_id: str) -> str:
         """Build one stable owner-qualified nested execution id."""
 
-        return execution_node_id(self.prefix, _native_name(node, raw_id))
+        return execution_node_id(self.prefix, saved_symbol(node, raw_id))

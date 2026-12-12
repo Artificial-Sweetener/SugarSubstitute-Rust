@@ -14,8 +14,6 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise native annotated input paths and the codecs behind image and mask editing. */
-import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
-import { InputRasterTransforms } from '../../../frontend/comfyui/ui/input_canvas/application/InputRasterTransformCache.js';
 import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { test, expect } from '../support/LiveComfy.js';
 import type { APIRequestContext } from '@playwright/test';
@@ -265,8 +263,16 @@ test('staged image bytes remain immutable when a project mask is overwritten', a
     async ([first, changed]) => {
       if (!first || !changed) throw new Error('Both reference images are required');
       const { api } = await import('/scripts/api.js');
-      const sourceModule =
-        '/extensions/SugarCubes/comfyui/ui/input_canvas/infrastructure/BrowserCanvasSourceAssets.js';
+      const ui = '/extensions/SugarCubes/comfyui/ui/';
+      const sourceModule = ui + 'input_canvas/infrastructure/BrowserCanvasSourceAssets.js';
+      const {
+        MemoryBudgetRegistry,
+      }: typeof import('../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js') =
+        await import(ui + 'core/memory/MemoryBudgetRegistry.js');
+      const {
+        InputRasterTransforms,
+      }: typeof import('../../../frontend/comfyui/ui/input_canvas/application/InputRasterTransformCache.js') =
+        await import(ui + 'input_canvas/application/InputRasterTransformCache.js');
       const maskModule =
         '/extensions/SugarCubes/comfyui/ui/projects/infrastructure/ComfyProjects.js';
       const {

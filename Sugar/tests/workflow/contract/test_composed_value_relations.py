@@ -481,3 +481,56 @@ def test_longer_instance_prefix_is_not_a_descendant_of_a_shorter_owner() -> None
     )
     prompt = {"a:b:inner": {"inputs": {"seed": float(int(digits))}}}
     assert restore_exact_prompt_integers(workflow, prompt) == 0
+
+
+def test_native_link_target_executes_the_edited_source_on_reopen() -> None:
+    """Drive the native execution path with a projected legacy composition, preserving originals."""
+
+    from sugarcubes.authoring.native_workflow_normalization import read_library_workflow
+    from sugarcubes.execution.lowering import NativeCubeWorkflowLowerer
+    from sugarcubes.execution.topology import build_cube_topology
+
+    workflow = _two_prompt_workflow("stale", "stale")
+    definitions = workflow["definitions"]
+    assert isinstance(definitions, dict)
+    for definition, text in zip(
+        definitions["subgraphs"], ("edited", "independent"), strict=True
+    ):
+        definition["nodes"] = [
+            {
+                "id": 4,
+                "type": "Prompt",
+                "properties": {"sugarcubes_symbol": "prompt"},
+                "inputs": [{"name": "text", "widget": {"name": "text"}}],
+                "widgets_values": [text],
+            }
+        ]
+        definition["links"] = [
+            {
+                "id": 1,
+                "origin_id": 4,
+                "origin_slot": 0,
+                "target_id": -20,
+                "target_slot": 0,
+            }
+        ]
+    _set_relations(
+        workflow,
+        [
+            {
+                "kind": "field_link",
+                "source": _endpoint("first", "prompt", "text"),
+                "targets": [_endpoint("second", "prompt", "text")],
+            }
+        ],
+    )
+    original = deepcopy(workflow)
+    canonical = read_library_workflow(workflow)
+    for _ in range(2):
+        assert _prompt_value(canonical.payload, "second") == "edited"
+        lowered = NativeCubeWorkflowLowerer().lower(
+            canonical, build_cube_topology(canonical)
+        )
+        assert lowered.prompt["second:prompt"]["inputs"] == {"text": "edited"}
+        canonical = read_library_workflow(canonical.payload)
+    assert workflow == original

@@ -19,6 +19,9 @@
 
 from __future__ import annotations
 
+from ..cube_model.widget_values import WORKFLOW_WIDGET_VALUES_KEY
+from .cube_markers import saved_symbol
+
 from .cube_markers import instance_id as cube_instance_id
 from ..cube_model.execution_identity import ExecutionInstances
 
@@ -48,6 +51,14 @@ class StableFieldEndpoint:
     instance_id: str
     node_symbol: str
     input_name: str
+
+
+@dataclass(frozen=True)
+class _InstanceFields:
+    """Hold the interchange document and the concrete widgets used by native execution."""
+
+    document: dict[str, object]
+    widgets: Mapping[str, dict[str, object]]
 
 
 class ComposedValueMaterializer:
@@ -85,7 +96,7 @@ class ComposedValueMaterializer:
     def _apply_relation(
         self,
         relation: Mapping[str, object],
-        documents: Mapping[str, dict[str, object]],
+        documents: Mapping[str, _InstanceFields],
     ) -> bool:
         """Apply one recognized relation while leaving invalid metadata inert."""
 
@@ -115,7 +126,7 @@ class ComposedValueMaterializer:
 def _restore_exact_integer(
     digits: object,
     targets: Sequence[StableFieldEndpoint],
-    documents: Mapping[str, dict[str, object]],
+    documents: Mapping[str, _InstanceFields],
 ) -> bool:
     """Give back the digits of a whole number that a browser could not hold.
 
@@ -227,7 +238,7 @@ def _relations(workflow: Mapping[str, object]) -> tuple[Mapping[str, object], ..
 
 def _documents_by_instance(
     workflow: Mapping[str, object],
-) -> dict[str, dict[str, object]]:
+) -> dict[str, _InstanceFields]:
     """Index mutable embedded documents by stable Cube instance identity."""
 
     subgraphs = workflow_subgraphs(workflow)
@@ -236,7 +247,7 @@ def _documents_by_instance(
         for value in _mapping_records(subgraphs)
         if isinstance(value, dict)
     }
-    result: dict[str, dict[str, object]] = {}
+    result: dict[str, _InstanceFields] = {}
     for node in _mapping_records(workflow.get("nodes")):
         instance_id = cube_instance_id(node)
         definition = definitions.get(str(node.get("type")))
@@ -245,7 +256,19 @@ def _documents_by_instance(
             extra.get("sugarcubes_document") if isinstance(extra, Mapping) else None
         )
         if isinstance(instance_id, str) and isinstance(document, dict):
-            result[instance_id] = document
+            widgets = (
+                {
+                    symbol: values
+                    for saved in _mapping_records(definition.get("nodes"))
+                    if (symbol := saved_symbol(saved))
+                    and isinstance(
+                        (values := saved.get(WORKFLOW_WIDGET_VALUES_KEY)), dict
+                    )
+                }
+                if isinstance(definition, Mapping)
+                else {}
+            )
+            result[instance_id] = _InstanceFields(document, widgets)
     return result
 
 
@@ -274,7 +297,7 @@ def _endpoints(value: object) -> tuple[StableFieldEndpoint, ...]:
 
 
 def _read_value(
-    documents: Mapping[str, dict[str, object]],
+    documents: Mapping[str, _InstanceFields],
     endpoint: StableFieldEndpoint,
 ) -> StableDocumentFieldValue:
     """Read one authoritative instance input by stable field identity."""
@@ -283,26 +306,30 @@ def _read_value(
     if document is None:
         return StableDocumentFieldValue(False)
     return read_stable_document_field(
-        document,
+        document.document,
         endpoint.node_symbol,
         endpoint.input_name,
     )
 
 
 def _write_value(
-    documents: Mapping[str, dict[str, object]],
+    documents: Mapping[str, _InstanceFields],
     endpoint: StableFieldEndpoint,
     value: object,
 ) -> bool:
     """Write one detached execution input without changing authored presets."""
 
-    document = documents[endpoint.instance_id]
-    return write_stable_document_field(
-        document,
+    instance = documents[endpoint.instance_id]
+    written = write_stable_document_field(
+        instance.document,
         endpoint.node_symbol,
         endpoint.input_name,
         value,
     )
+    widgets = instance.widgets.get(endpoint.node_symbol)
+    if written and widgets is not None and endpoint.input_name in widgets:
+        widgets[endpoint.input_name] = deepcopy(value)
+    return written
 
 
 def _mapping_records(value: object) -> tuple[Mapping[str, object], ...]:

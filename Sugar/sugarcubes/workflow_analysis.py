@@ -63,9 +63,8 @@ class CubeGraphAnalysis:
 class CubeStackView:
     """What the SugarCubes page knows about a workflow's stack and sends with it.
 
-    The page's proximity matcher is the one that decides which Cubes link by proximity, and its
-    Cube chain is the one stack order. A client that sends neither (the Python SugarSubstitute
-    app) gets the backend's own matcher and order, kept for it and planned for removal.
+    Page workflows supply their interactive matches and chain order. Compiled scripts provide
+    explicit wiring and authored order. Public requests without a stack use serialized geometry.
     """
 
     proximity_connections: tuple[ProximityConnection, ...]

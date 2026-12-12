@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from unittest.mock import patch
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -333,3 +334,31 @@ def test_compile_route_reads_a_stored_script_and_names_numbers_a_page_would_roun
     assert 'set Native.sampler.note = """first\nsecond"""\n' in rendered
     assert _mapping(decode_json_response(written))["mask_files"] == []
     assert "set Native.sampler.Steps = 12345678901234567890\n" in rendered
+
+
+def test_script_compilation_uses_declared_order_without_proximity(
+    tmp_path: Path, backend_services_factory: BackendServicesFactory
+) -> None:
+    """Use the script plan even when the serialized matcher would invent extra edges."""
+
+    services = backend_services_factory(
+        tmp_path, load_cube_artifact=load_cube, prepare_cube_import=prepare_import
+    )
+    _write_cube(ensure_tracked_repo(services) / "contract.cube")
+    source = f'use "{CUBE_ID}" as Zebra\nuse "{CUBE_ID}" as Alpha\n'
+    with patch(
+        "sugarcubes.workflow_analysis.SerializedCubeProximityMatcher",
+        side_effect=AssertionError("interactive geometry used"),
+    ):
+        response = asyncio.run(
+            build_route_handlers(services).compile_sugarscript(
+                FakeRequest(body={"source": source})
+            )
+        )
+    assert response.status == 200
+    result = decode_json_response(response)
+    analysis = _mapping(result["analysis"])
+    instances = analysis["instances"]
+    assert isinstance(instances, list)
+    assert [instance["instance_alias"] for instance in instances] == ["Zebra", "Alpha"]
+    assert analysis["proximity_connections"] == []

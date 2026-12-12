@@ -198,3 +198,20 @@ test('migrates legacy state once, retaining exact integers, then respects edited
   expect(readImportedNodeLinks(dual)?.some((link) => link.target === second)).toBe(false);
   expect(readImportedScriptRelations(dual).overrides).toEqual([]);
 });
+
+test('a relation edit keeps the shared graph extra and detaches its saved values', () => {
+  const shared = { custom_pack: { label: 'keep' } };
+  const graph = { extra: shared };
+  const port = new NativeRelationWorkflowPort(
+    () => graph,
+    document,
+    console,
+    () => null,
+  );
+  const state = port.load();
+  state.localNodeModes['active-node'] = 4;
+  port.save(state);
+  state.localNodeModes['active-node'] = 0;
+  expect(graph.extra).toBe(shared);
+  expect(port.load().localNodeModes['active-node']).toBe(4);
+});

@@ -55,3 +55,13 @@ def instance_id(node: Mapping[str, object], *, history: bool = False) -> str | N
     metadata = cube_metadata(node, history=history)
     value = metadata.get("instance_id") if metadata else None
     return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def saved_symbol(node: Mapping[str, object], fallback: str = "") -> str:
+    """Resolve a stable authored symbol before falling back to the local node id."""
+
+    properties = node.get("properties")
+    value = (
+        properties.get("sugarcubes_symbol") if isinstance(properties, Mapping) else None
+    )
+    return value.strip() if isinstance(value, str) and value.strip() else fallback

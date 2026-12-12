@@ -19,6 +19,8 @@
 
 from __future__ import annotations
 
+from ..workflow.cube_markers import saved_symbol
+
 from ..workflow.cube_markers import is_cube_node
 
 from collections.abc import Mapping, Sequence
@@ -40,7 +42,6 @@ from ..workflow import (
 from .legacy_workflow_values import (
     LegacyWorkflowImportError,
     reconcile_saved_node_values,
-    saved_symbol,
     surface_widget_names,
 )
 

@@ -19,6 +19,8 @@
 
 from __future__ import annotations
 
+from ..workflow.cube_markers import saved_symbol
+
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from typing import cast
@@ -113,17 +115,6 @@ def surface_widget_names(payload: Mapping[str, object]) -> dict[str, list[str]]:
         if symbol and input_name and input_name not in result.setdefault(symbol, []):
             result[symbol].append(input_name)
     return result
-
-
-def saved_symbol(node: Mapping[str, object]) -> str:
-    """Read the stable Cube node symbol from a saved workflow node."""
-
-    properties = node.get("properties")
-    return (
-        _text(properties.get("sugarcubes_symbol"))
-        if isinstance(properties, Mapping)
-        else ""
-    )
 
 
 def _subgraph_boundary_definition(

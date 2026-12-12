@@ -54,7 +54,8 @@ export function maskInputName(owner, name) {
 }
 /** The file name of a mask a loader names by a path. */
 export function maskLeaf(inputName) {
-    return inputName.slice(inputName.lastIndexOf('/') + 1);
+    const path = inputName.replaceAll('\\', '/');
+    return path.slice(path.lastIndexOf('/') + 1);
 }
 /** Find a value written as one quoted token; a quote inside another text is preceded by `\`. */
 function quotedToken(token) {

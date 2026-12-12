@@ -206,17 +206,6 @@ def definition(
     return deepcopy(dict(value)) if isinstance(value, Mapping) else {}
 
 
-def native_name(node: Mapping[str, object], fallback: str) -> str:
-    """Prefer a stable SugarCubes symbol over a native numeric id."""
-
-    properties = node.get("properties")
-    if isinstance(properties, Mapping):
-        symbol = properties.get("sugarcubes_symbol")
-        if isinstance(symbol, str) and symbol.strip():
-            return symbol.strip()
-    return fallback
-
-
 def sequence(value: object, label: str) -> Sequence[object]:
     """Return one untrusted native array or fail with stable context."""
 

@@ -14,9 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove projects are opened and saved with the files, names and backups SugarSubstitute used. */
+import { readFileSync } from 'node:fs';
+import { WILDCARD_FOLDER } from '../../../frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.js';
 import { expect, jest, test } from '@jest/globals';
 import {
   isProjectScript,
+  PROJECTS_FOLDER,
   namedScriptPath,
   projectDocument,
   projectNameError,
@@ -597,6 +600,8 @@ test('masks travel through Comfy’s input folder and the project folder as byte
     '/view?filename=project-0000abcd-m1.png&subfolder=sugarcubes%2Fsources&type=input',
   );
   expect(await inputs.get('absent.png')).toBeNull();
+  await inputs.put('sugarcubes\\sources\\project-0000abcd-m1.png', bytes);
+  expect((requests.at(-1)?.body as FormData).get('subfolder')).toBe('sugarcubes/sources');
 
   const files = new ComfyProjectFiles(fetchApi);
   await files.writeBytes('Bune/masks/m1.png', bytes);
@@ -648,4 +653,43 @@ test('project naming reads each native service once and observes the next store 
     'store',
     'document',
   ]);
+});
+
+test('project mask names preserve individual files, case and uncommon characters through reopen', async () => {
+  const vectors = JSON.parse(
+    readFileSync('tests/authoring/support/project_paths.json', 'utf8'),
+  ) as {
+    projects: string;
+    wildcards: string;
+    masks: { owner: string; name: string; input: string }[];
+  };
+  expect([PROJECTS_FOLDER, WILDCARD_FOLDER]).toEqual([vectors.projects, vectors.wildcards]);
+  const f = folder({});
+  const inputs = new Map<string, Blob>();
+  const masks = new ProjectMasks(f.store, {
+    put: async (key, bytes) => {
+      inputs.set(key, bytes);
+    },
+    get: async (key) => inputs.get(key) ?? null,
+  });
+  for (const { owner, name, input } of vectors.masks) {
+    expect(maskInputName(owner, name)).toBe(input);
+    const original = new Blob([input]);
+    inputs.set(input, original);
+    const script = 'set A.L.image = ' + JSON.stringify(input);
+    const stored = await masks.keep(owner, script, [{ file: input, name }]);
+    expect(stored).toBe('set A.L.image = ' + JSON.stringify(name));
+    inputs.clear();
+    expect(await masks.bring(owner, stored)).toBe(script);
+    expect(inputs.get(input)).toBe(original);
+  }
+  const owner = 'Night.Sky';
+  f.bytes.set(owner + '/masks/other.txt', new Blob(['unrelated']));
+  const names = ['Face.png', 'face.PNG'];
+  const files = names.map((name, index) => ({ file: 'mask-' + index + '.png', name }));
+  for (const { file } of files) inputs.set(file, new Blob([file]));
+  const script = await masks.keep(owner, JSON.stringify(files.map((item) => item.file)), files);
+  expect(JSON.parse(script)).toEqual(['Face.png', 'face__v02.PNG']);
+  const unrelated = 'set A.P.value = "other.txt"';
+  expect(await masks.bring(owner, unrelated)).toBe(unrelated);
 });
