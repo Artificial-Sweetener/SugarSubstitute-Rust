@@ -69,12 +69,19 @@ fn multiple_windows_preserve_the_first_report_per_backend_generation() -> Result
         generation: ResourceGeneration::new(6)?,
     };
     let other = ResourceKey { generation: ResourceGeneration::new(7)?, ..key };
-    leave_backend(root.path(), key, "first")?;
-    leave_backend(root.path(), key, "later")?;
-    leave_backend(root.path(), other, "next")?;
+    use sugarsubstitute_configuration::layout::InstallationLayout;
+    let layout = InstallationLayout::for_image_directory(
+        &root.path().join("releases/0123456789abcdef0123456789abcdef"),
+    );
+    let direct = InstallationLayout::for_image_directory(root.path());
+    assert_eq!(layout.root(), root.path());
+    leave_backend(&layout, key, "first")?;
+    leave_backend(&direct, key, "later")?;
+    leave_backend(&layout, other, "next")?;
+    assert!(!root.path().join("user/user").exists());
     let folder = root.path().join("user/runtime/backend-incidents-v1");
     assert_eq!(std::fs::read_to_string(folder.join(backend_leaf(key)))?, "first");
     assert_eq!(std::fs::read_to_string(folder.join(backend_leaf(other)))?, "next");
-    assert!(leave_backend(root.path(), other, &"x".repeat(REPORT_BYTES + 1)).is_err());
+    assert!(leave_backend(&layout, other, &"x".repeat(REPORT_BYTES + 1)).is_err());
     Ok(())
 }

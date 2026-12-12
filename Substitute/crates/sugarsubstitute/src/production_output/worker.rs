@@ -47,14 +47,13 @@ pub(super) fn parse(
             *reported = true;
             let resource = transcript.resource();
             let report = backend_report(transcript, status, affected_clients);
-            let result =
-                crate::diagnostics::RecordsBase::RunningImage.resolve().and_then(|installation| {
-                    sugarsubstitute_supervision::coordinator_report::leave_backend(
-                        &installation,
-                        resource,
-                        &report,
-                    )
-                });
+            let result = crate::diagnostics::running_layout().and_then(|installation| {
+                sugarsubstitute_supervision::coordinator_report::leave_backend(
+                    &installation,
+                    resource,
+                    &report,
+                )
+            });
             if let Err(cause) = result {
                 tracing::error!(operation="backend_incident_write",?resource,status,%cause,"Could not retain the ComfyUI exit report");
             }

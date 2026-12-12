@@ -5061,7 +5061,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Dis
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/coordinator_report/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:8473008df1b6a1bec15d3ae84bffdd7193443e8255dcc607c949ce7a0752bfd4"
+source_sha256 = "sha256:c492c97605fbbf9dc5f95f4d28506c7a7ac70c28345b80265fe9c8c9b4d9e93c"
 capabilities = ["std::fs::read_to_string", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Hand a coordinator's own report of its death to the custody helper that outlives it. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."

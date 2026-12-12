@@ -188,22 +188,21 @@ pub(crate) enum RecordsBase {
     #[cfg(all(windows, feature = "windows-native-host"))]
     Explicit(std::path::PathBuf),
 }
+/// Resolve the supervising image to the installation that owns its runtime records.
+pub(crate) fn running_layout()
+-> std::io::Result<sugarsubstitute_configuration::layout::InstallationLayout> {
+    let image = sugarsubstitute_contracts::windows_long_paths::alias::own_image()?;
+    let directory =
+        image.parent().ok_or_else(|| std::io::Error::other("Running image has no directory"))?;
+    Ok(sugarsubstitute_configuration::layout::InstallationLayout::for_image_directory(directory))
+}
+
 impl RecordsBase {
-    pub(crate) fn resolve(self) -> std::io::Result<std::path::PathBuf> {
+    fn resolve(self) -> std::io::Result<std::path::PathBuf> {
         match self {
             #[cfg(all(windows, feature = "windows-native-host"))]
             Self::Explicit(base) => Ok(base),
-            Self::RunningImage => {
-                let image = sugarsubstitute_contracts::windows_long_paths::alias::own_image()?;
-                let directory = image
-                    .parent()
-                    .ok_or_else(|| std::io::Error::other("Running image has no directory"))?;
-                Ok(sugarsubstitute_configuration::layout::InstallationLayout::for_image_directory(
-                    directory,
-                )
-                .runtime_base()
-                .to_path_buf())
-            }
+            Self::RunningImage => Ok(running_layout()?.runtime_base()),
         }
     }
 }

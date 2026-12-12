@@ -72,7 +72,7 @@ rationale = "Native boundary input or configuration contract regression fixture;
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:e556761faacb63cec76f931bb5067b863cebffd78c8b45afce839d372e79abaf"
+source_sha256 = "sha256:d719cb1fa856ccf128e07226599ebc9844149e7da837e06f0d43f17bd091a5a4"
 capabilities = ["environment"]
 rationale = "Reads only USERPROFILE, once per process, so report and log text can replace the person's profile folder with <user-home>. It selects no setting and overrides no configuration."
 

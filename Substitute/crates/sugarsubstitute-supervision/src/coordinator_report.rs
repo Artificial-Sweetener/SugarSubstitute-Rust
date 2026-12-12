@@ -50,11 +50,18 @@ fn backend_leaf(key: ResourceKey) -> String {
 /// same failure, but none can replace the evidence another window already left.
 /// # Errors
 /// Rejects oversized reports, unavailable storage and failures to flush the report.
-pub fn leave_backend(installation: &Path, key: ResourceKey, report: &str) -> io::Result<()> {
+pub fn leave_backend(
+    installation: &sugarsubstitute_configuration::layout::InstallationLayout,
+    key: ResourceKey,
+    report: &str,
+) -> io::Result<()> {
     if report.is_empty() || report.len() > REPORT_BYTES {
         return Err(io::Error::other("Invalid backend report length"));
     }
-    let folder = installation.join("user").join("runtime").join("backend-incidents-v1");
+    let folder = installation
+        .runtime_base()
+        .join(sugarsubstitute_configuration::layout::RUNTIME)
+        .join("backend-incidents-v1");
     let _folder = Directory::open(&folder, true)?;
     match files::write_new(&folder.join(backend_leaf(key)), report.as_bytes()) {
         Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
