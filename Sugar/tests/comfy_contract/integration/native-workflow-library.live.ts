@@ -356,6 +356,7 @@ test(
       reopenedId: name,
       reopenedHeight: [37],
     });
+    await expect(await page.request.delete('/sugarcubes', { params: { cube_id: name } })).toBeOK();
   },
 );
 

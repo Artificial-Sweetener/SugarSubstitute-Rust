@@ -51,15 +51,21 @@ test('saving two unidentified native Cube instances persists independent identit
   loaded: page,
 }, info) => {
   await waitForWorkflowRestore(page);
-  const seen = await page.evaluate(async () => {
+  const aliases = ['North', 'South'];
+  const ids = aliases.map((name) => 'local/personal/Any/' + name + '.cube');
+  const seen = await page.evaluate(async (aliases) => {
+    const ids = aliases.map((name) => 'local/personal/Any/' + name + '.cube');
     const { app } = await import('/scripts/app.js'),
       h = app as unknown as Host;
     const uri = '/extensions/SugarCubes/comfyui/ui/index.js';
     const { getSugarCubesUI }: typeof import('../../../frontend/comfyui/ui/index.js') =
       await import(uri);
     const ui = getSugarCubesUI();
+    await ui.libraryCatalog.refresh();
+    if (ui.libraryCatalog.getCubes().some((cube) => ids.includes(cube.cube_id))) {
+      throw new Error('The isolated catalog already contains a save fixture.');
+    }
     h.graph.clear();
-    const aliases = ['North', 'South'];
     for (const [i, alias] of aliases.entries()) {
       const nodes = ['SugarCubes.CubeInput', 'ImageInvert', 'SugarCubes.CubeOutput'].map(
         (type, j) => {
@@ -144,14 +150,11 @@ test('saving two unidentified native Cube instances persists independent identit
         properties: Reflect.get(n, 'properties'),
       })),
       response,
-      catalog: aliases.map((alias) => catalog.includes('local/personal/Any/' + alias + '.cube')),
+      catalog: ids.map((id) => catalog.includes(id)),
     };
-  });
-  const expected = ['North', 'South'].map((name) =>
-    ['SugarCubes.CubeInput', 'SugarCubes.CubeOutput'].map((kind) => [
-      kind,
-      'local/personal/Any/' + name + '.cube',
-    ]),
+  }, aliases);
+  const expected = ids.map((id) =>
+    ['SugarCubes.CubeInput', 'SugarCubes.CubeOutput'].map((kind) => [kind, id]),
   );
   const got = {
     before: seen.before,
@@ -170,6 +173,9 @@ test('saving two unidentified native Cube instances persists independent identit
     status: 'saved',
     catalog: [true, true],
   });
+  for (const cube_id of ids) {
+    await expect(await page.request.delete('/sugarcubes', { params: { cube_id } })).toBeOK();
+  }
 });
 test(
   'saving output preferences uses the newly active native canvas and only its chosen source',

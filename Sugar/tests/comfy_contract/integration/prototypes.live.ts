@@ -141,6 +141,7 @@ test('group metadata round-trips through native configuration and reopening reco
       const managed = groups.find((group) => group.title === 'Paint study');
       const normal = groups.find((group) => group.title === 'Notes');
       if (!managed || !normal) throw new Error('Comfy did not configure both graph groups.');
+      const firstLoad = getGroupSugarcubes(normal);
       setGroupSugarcubes(managed, expected);
       setGroupSugarcubes(normal, ordinary);
       const saved = JSON.parse(JSON.stringify(host.graph.serialize())) as {
@@ -156,6 +157,7 @@ test('group metadata round-trips through native configuration and reopening reco
       await host.loadGraphData(saved);
       const retained = getGraphGroups(host.graph).find((group) => group.title === 'Notes');
       return {
+        firstLoad,
         serialized,
         assigned,
         ordinary: retained && { id: retained.id, metadata: getGroupSugarcubes(retained) },
@@ -166,7 +168,7 @@ test('group metadata round-trips through native configuration and reopening reco
         ...LINKED_IMAGES_WORKFLOW,
         groups: [
           { id: 7, title: 'Paint study', bounding: [50, 50, 640, 300], flags: {} },
-          { id: 8, title: 'Notes', bounding: [750, 50, 180, 100], flags: {} },
+          { id: 8, title: 'Notes', bounding: [750, 50, 180, 100], flags: {}, sugarcubes: ordinary },
         ],
       },
       expected,
@@ -177,6 +179,7 @@ test('group metadata round-trips through native configuration and reopening reco
     body: JSON.stringify(observed),
     contentType: 'application/json',
   });
+  expect.soft(observed.firstLoad).toEqual(ordinary);
   expect.soft(observed.serialized).toMatchObject({
     id: 7,
     title: 'Paint study',

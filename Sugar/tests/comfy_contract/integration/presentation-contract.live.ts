@@ -139,8 +139,15 @@ test(
       .click();
     await expect(page.getByRole('menuitem', { name: 'Open workflow', exact: true })).toBeVisible();
     const menu = page.getByRole('menu', { name: 'Application menu', exact: true });
+    await expect(
+      menu.getByRole('menuitem', { name: 'Workflow start page', exact: true }),
+    ).toBeVisible();
     await expectAppearance(menu, 'application-menu');
-    const bindings = await matchedRules(page);
+    const { 'sugarcubes-context-menu-styles': menuStyles, ...bindings } = await matchedRules(page);
+    expect(menuStyles).toEqual([
+      'fluent-menu-list.sc-context-menu',
+      'fluent-menu-list.sc-context-menu fluent-menu-item',
+    ]);
     expect(bindings).toHaveProperty(['sugarcubes-accent-theme']);
     expect(bindings).toHaveProperty(['sugarcubes-substitute-frame']);
     expect(JSON.stringify(bindings, null, 2)).toMatchSnapshot('native-style-selectors.json');

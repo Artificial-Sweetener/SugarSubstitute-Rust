@@ -18,7 +18,7 @@
 import { optionallyRemoveNativeGraphItem } from './ComfyGraphTopology.js';
 import { allocateGraphInstanceAliases } from './AliasAllocator.js';
 import { getGraphGroups } from './GraphQuery.js';
-import { getGroupSugarcubes, ensureGroupSerialization } from './GroupMetadata.js';
+import { getGroupSugarcubes } from './GroupMetadata.js';
 import { InstanceBuilder } from './InstanceBuilder.js';
 import { InstanceGroupPresenter } from './InstanceGroupPresenter.js';
 import { InstanceGroupReconciler } from './InstanceGroupReconciler.js';
@@ -72,11 +72,6 @@ export class InstanceManager {
       events,
       requestDirtyRefresh: typeof requestDirtyRefresh === 'function' ? requestDirtyRefresh : null,
     });
-  }
-
-  /** Install group serialization support required by managed instances. */
-  setup(): void {
-    ensureGroupSerialization(this.adapter);
   }
 
   /**

@@ -32,6 +32,7 @@ import { ConfirmDialog } from './dialogs/ConfirmDialog.js';
 import { ModalService } from './dialogs/ModalService.js';
 import { VersionDialog } from './dialogs/VersionDialog.js';
 import { LegacyMarkerWorkspace } from './graph/LegacyMarkerWorkspace.js';
+import { ensureGroupSerialization } from './graph/GroupMetadata.js';
 import { CubeSaveService } from './save/CubeSaveService.js';
 import { CubeSavePreflightService } from './save/CubeSavePreflightService.js';
 import { CubeDefaultReviewService } from './save/CubeDefaultReviewService.js';
@@ -271,6 +272,8 @@ export class SugarCubesUI {
         if (this._setupDone) {
             return;
         }
+        // Native configuration must restore metadata before we can detect a managed group.
+        ensureGroupSerialization(this.adapter);
         const metadataResult = await this.api.getStatus();
         if (!metadataResult.response.ok) {
             throw new Error('SugarCubes workflow node-pack metadata could not be loaded.');

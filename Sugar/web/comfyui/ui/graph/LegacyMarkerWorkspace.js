@@ -49,7 +49,6 @@ export class LegacyMarkerWorkspace {
             ...this.options,
             requestDirtyRefresh: (options) => dirty.requestRefresh(options),
         });
-        instances.setup();
         dirty.setup();
         this.#active = { graph, dirty, instances };
         return this.#active;
