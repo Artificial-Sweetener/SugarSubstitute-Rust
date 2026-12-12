@@ -253,9 +253,7 @@ impl NativePort for SystemPort {
 fn check_close_context(
     context: &sugarsubstitute_contracts::execution::JobContext,
 ) -> Result<(), ClaimError> {
-    if context.cancellation_requested()
-        || context.deadline().is_none_or(|until| context.now() >= until)
-    {
+    if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
         Err(ClaimError::invalid("claim_close_expired"))
     } else {
         Ok(())

@@ -17,7 +17,8 @@ pub(super) fn resumes(cause: &update_http::Failure, advanced: bool, context: &Jo
     if !advanced || context.cancellation_requested() || !transfer(cause) {
         return false;
     }
-    if context.deadline().is_some_and(|deadline| context.now() >= deadline) {
+    if context.deadline_expired(sugarsubstitute_contracts::execution::DeadlineRequirement::Optional)
+    {
         return true;
     }
     !stalled(cause)

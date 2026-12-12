@@ -194,7 +194,8 @@ fn check(context: &JobContext) -> io::Result<()> {
     if context.cancellation_requested() {
         return Err(io::ErrorKind::Interrupted.into());
     }
-    if context.deadline().is_none_or(|deadline| context.now() >= deadline) {
+    if context.deadline_expired(sugarsubstitute_contracts::execution::DeadlineRequirement::Required)
+    {
         return Err(io::ErrorKind::TimedOut.into());
     }
     Ok(())

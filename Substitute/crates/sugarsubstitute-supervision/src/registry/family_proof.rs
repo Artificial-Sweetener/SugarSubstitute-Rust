@@ -188,8 +188,7 @@ impl RetainedFamilyProof {
                 context.spec().operation,
                 Operation::NativeLifecycle | Operation::Readiness
             )
-            || context.cancellation_requested()
-            || context.deadline().is_none_or(|limit| context.now() >= limit)
+            || context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required)
             || self.shared.admission.load(Ordering::Acquire) == CLOSED
         {
             Err(RegistryError::invalid("family_qualification_context"))

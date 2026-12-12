@@ -207,9 +207,7 @@ pub(crate) fn close_recovery_input(
     slot: &mut Option<usize>,
     context: &JobContext,
 ) -> Result<(), RegistryError> {
-    if context.cancellation_requested()
-        || context.deadline().is_none_or(|until| context.now() >= until)
-    {
+    if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
         return Err(RegistryError::invalid("recovery_child_input_close_expired"));
     }
     close_slot(slot, "recovery_child_input_close")

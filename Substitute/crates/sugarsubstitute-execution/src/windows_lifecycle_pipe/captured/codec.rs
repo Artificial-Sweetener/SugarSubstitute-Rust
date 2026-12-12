@@ -13,7 +13,8 @@ use sugarsubstitute_contracts::{
 
 pub(in crate::windows_lifecycle_pipe) const BASE_BYTES: usize = 2048;
 pub(in crate::windows_lifecycle_pipe) const PREFIX_BYTES: usize = 16;
-pub(in crate::windows_lifecycle_pipe) const MAX_PAYLOAD_BYTES: usize = 65416;
+pub(in crate::windows_lifecycle_pipe) const MAX_PAYLOAD_BYTES: usize =
+    sugarsubstitute_contracts::coordinator_entry::MAX_LAUNCH_BODY_BYTES;
 pub(in crate::windows_lifecycle_pipe) const MAX_LOGICAL_BYTES: usize =
     BASE_BYTES + PREFIX_BYTES + MAX_PAYLOAD_BYTES;
 

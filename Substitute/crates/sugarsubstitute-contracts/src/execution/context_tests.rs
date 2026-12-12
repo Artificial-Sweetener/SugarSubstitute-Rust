@@ -115,6 +115,9 @@ fn context_preserves_identity_deadline_and_owned_waits_without_scheduler_access(
             None,
         ),
     );
+    for policy in [super::DeadlineRequirement::Optional, super::DeadlineRequirement::Required] {
+        assert!(!context.stopped(policy));
+    }
     let retained = context.clone();
     assert_eq!(retained.owner_id(), owner_id);
     assert_eq!(retained.scope_id(), scope_id);
@@ -145,6 +148,8 @@ fn context_preserves_identity_deadline_and_owned_waits_without_scheduler_access(
     drop(context);
     let result_guard = retained.memory().clone();
     cancel_state.advance(1);
+    assert!(retained.stopped(super::DeadlineRequirement::Optional));
+    assert!(retained.stopped(super::DeadlineRequirement::Required));
     assert!(retained.cancellation_requested());
     assert!(bounded.cancellation_requested());
     clock_state.advance(60);
@@ -185,6 +190,12 @@ fn command_lifetime_can_bound_an_operation_without_extending_that_bound()
     );
     let operation = context.bounded_until(Moment::from_nanos(30));
     assert_eq!(context.deadline(), None);
+    assert!(!context.stopped(super::DeadlineRequirement::Optional));
+    assert!(context.stopped(super::DeadlineRequirement::Required));
+    for policy in [super::DeadlineRequirement::Optional, super::DeadlineRequirement::Required] {
+        assert!(!operation.stopped(policy));
+        assert!(operation.bounded_until(context.now()).stopped(policy));
+    }
     assert_eq!(operation.deadline(), Some(Moment::from_nanos(30)));
     assert_eq!(operation.bounded_until(Moment::from_nanos(90)).deadline(), operation.deadline());
     assert_eq!(operation.bounded_until(Moment::from_nanos(0)).deadline(), Some(context.now()));

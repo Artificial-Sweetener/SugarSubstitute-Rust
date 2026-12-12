@@ -159,11 +159,11 @@ impl ElectionInitializationGuard<'_> {
             .namespace
             .as_ref()
             .ok_or_else(|| ClaimError::invalid("entry_namespace_missing"))?;
-        let expected = namespace
-            .directory
-            .join("coordinators")
-            .join(crate::durable_storage::protected::record_file::hex(self.proof.namespace.bytes()))
-            .with_extension("record");
+        let expected = crate::durable_storage::protected::account::CoordinatorFiles::new(
+            &namespace.directory,
+            self.proof.namespace,
+        )
+        .record;
         if !file.is_locked()
             || file.record_path.path()? != expected
             || file.account_sid.bytes()? != self.proof.account_sid

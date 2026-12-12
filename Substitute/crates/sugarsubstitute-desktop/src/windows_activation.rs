@@ -143,7 +143,38 @@ pub fn probe_process_responsiveness(
     Ok(ProcessResponsiveness::Responsive)
 }
 
-/// End an authenticated process outright after the user chose to close an unresponsive copy.
+/// Ask the verified process's ordinary top-level windows to close. The retained
+/// handle keeps its process ID bound during enumeration. An empty set grants no force.
+/// # Errors
+/// Preserve process query, enumeration and window posting failures.
+pub fn close_process_windows(pid: u32, creation_time_100ns: u64) -> Result<bool, ProcessError> {
+    let Some(_process) = open_verified(pid, creation_time_100ns, PROCESS_SYNCHRONIZE)? else {
+        return Ok(false);
+    };
+    let mut windows = Windows { pid, found: [None; MAX_PROBED_WINDOWS], count: 0 };
+    // SAFETY: The stack value remains exclusively borrowed during synchronous enumeration.
+    unsafe { EnumWindows(Some(collect), LPARAM((&raw mut windows) as isize)) }
+        .map_err(|cause| ProcessError::new("close_process_windows", cause))?;
+    for window in windows.found.into_iter().flatten() {
+        let mut owner = 0;
+        // SAFETY: The owner is checked again before posting a pointer-free asynchronous close.
+        unsafe {
+            if GetAncestor(window, GA_ROOTOWNER) == window
+                && GetWindowTextLengthW(window) > 0
+                && GetWindowLongPtrW(window, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0 == 0
+                && GetWindowThreadProcessId(window, Some(&mut owner)) != 0
+                && owner == pid
+                && let Err(cause) = PostMessageW(Some(window), WM_CLOSE, WPARAM(0), LPARAM(0))
+                && IsWindow(Some(window)).as_bool()
+            {
+                return Err(ProcessError::new("close_process_window", cause));
+            }
+        }
+    }
+    Ok(true)
+}
+
+/// End an authenticated process after a separate force choice.
 /// Returns false when it had already exited. Its kill-on-close job ends its children with it.
 /// # Errors
 /// Access or termination failures preserve their native cause.
@@ -293,6 +324,7 @@ mod tests {
     fn a_reused_identity_is_never_probed_ended_or_awaited() -> Result<(), ProcessError> {
         let pid = std::process::id();
         assert_eq!(probe_process_responsiveness(pid, 0)?, ProcessResponsiveness::Exited);
+        assert!(!close_process_windows(pid, 0)?);
         assert!(!end_process(pid, 0)?);
         Ok(())
     }

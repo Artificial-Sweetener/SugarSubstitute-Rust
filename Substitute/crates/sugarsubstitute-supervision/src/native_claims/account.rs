@@ -35,9 +35,8 @@ pub(crate) fn initialize(
     .map_err(|e| ClaimError::new("coordinator_epoch", e))?;
     let key = CoordinatorKey { namespace, epoch };
     root.key = Some(key);
-    let stem = directory
-        .join("coordinators")
-        .join(crate::durable_storage::protected::record_file::hex(namespace.bytes()));
+    let paths =
+        crate::durable_storage::protected::account::CoordinatorFiles::new(directory, namespace);
     if let Some(guard) = guard.as_mut()
         && matches!(
             guard.proof.origin,
@@ -49,12 +48,8 @@ pub(crate) fn initialize(
         HeldFile::acquire_into(
             crate::durable_storage::protected::exclusion::ExclusionOpen::CreateOrOpen,
             &mut root.coordinator,
-            crate::durable_storage::protected::native_name::NativeName::Ordinary(
-                stem.with_extension("claim"),
-            ),
-            crate::durable_storage::protected::native_name::NativeName::Ordinary(
-                stem.with_extension("record"),
-            ),
+            crate::durable_storage::protected::native_name::NativeName::Ordinary(paths.claim),
+            crate::durable_storage::protected::native_name::NativeName::Ordinary(paths.record),
             crate::durable_storage::protected::native_name::NativeSid::Ordinary(root.sid.clone()),
             budget.clone(),
             &mut crate::durable_storage::protected::native_phase::NativePhase::ordinary(&budget)?,

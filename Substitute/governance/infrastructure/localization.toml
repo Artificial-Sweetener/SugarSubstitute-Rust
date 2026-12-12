@@ -132,7 +132,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/lib.rs"
-source_sha256 = "sha256:81d56c562b6e90fcccf4f9fb3dcbf6b75b2a3ffad0685f76e895ed575e16dc5a"
+source_sha256 = "sha256:d3adc0a3caeff6dd993c86a32e72bcaef9e034d60f2227b57cfcd0a939985986"
 kind = "native"
 rationale = "Native boundary: Own native window lifetime and CPU frame presentation independently of UI content.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -198,7 +198,7 @@ rationale = "Native boundary: Own accepted splash presentation independently of 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/windows_activation.rs"
-source_sha256 = "sha256:c0ef688619d07b29c4998af5d1ea2b05285eb1a71d6900245270b0a4fc4787b9"
+source_sha256 = "sha256:26d5a706706ba7393853022b66965733770a00116f5978fc175306fd4236e300"
 kind = "native"
 rationale = "Native boundary: Restore an authenticated desktop process's existing top-level window.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 

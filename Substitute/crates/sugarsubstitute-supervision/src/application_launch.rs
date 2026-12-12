@@ -150,8 +150,7 @@ impl ApplicationLaunch {
     ) -> Result<(), ClaimError> {
         let mut state = crate::native_claims::lock(&self.0);
         if state.issued
-            || context.cancellation_requested()
-            || context.deadline().is_none_or(|until| context.now() >= until)
+            || context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required)
         {
             return Err(ClaimError::invalid("application_launch_admission"));
         }

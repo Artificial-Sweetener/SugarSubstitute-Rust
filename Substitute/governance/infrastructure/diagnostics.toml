@@ -422,7 +422,7 @@ rationale = "Isolated behavioral or native qualification captures test output to
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/native_process/recovery_child.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:d356b3eff16d466cf51ab8ea7c7f124c8d4cf2ed0f303fbb3f681f5ceadab8dc"
+source_sha256 = "sha256:b95fcbbbc9b8e990317cd00834d6bc3c39ddf44ce9c96f68503ba34f601cc3a7"
 disposition = "capture"
 rationale = "Recovery child validates borrowed standard-handle identities for authenticated process handoff without constructing a logger."
 

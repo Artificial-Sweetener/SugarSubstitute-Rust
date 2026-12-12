@@ -100,11 +100,14 @@ fn responsive(_: u32, _: u64) -> std::result::Result<ProcessResponsiveness, Proc
 fn hung(_: u32, _: u64) -> std::result::Result<ProcessResponsiveness, ProcessError> {
     Ok(ProcessResponsiveness::Unresponsive)
 }
+fn request_close(pid: u32, birth: u64) -> std::result::Result<bool, ProcessError> {
+    Ok((pid, birth) == (COPY.pid, COPY.birth))
+}
 fn never_ends(_: u32, _: u64) -> std::result::Result<bool, ProcessError> {
     Ok(false)
 }
 fn port(probe: ProbeProcess) -> ProcessPort {
-    ProcessPort { probe, end: never_ends }
+    ProcessPort { probe, close: never_ends, end: never_ends }
 }
 
 fn phase(surface: &mut WaitSurface) -> ConflictPhase {
@@ -163,7 +166,7 @@ fn ends_silent(pid: u32, birth: u64) -> std::result::Result<bool, ProcessError> 
 }
 
 /// A copy whose pipe stays silent shows the waiting line at two seconds; only when the probe
-/// finds its windows hung does the surface ask, and "Close it and start" ends exactly that copy.
+/// finds its windows hung does the surface ask, and force requires a second choice.
 #[test]
 fn a_silent_pipe_whose_probe_finds_it_hung_gets_the_question() -> Result {
     let rig = Rig::new()?;
@@ -172,15 +175,24 @@ fn a_silent_pipe_whose_probe_finds_it_hung_gets_the_question() -> Result {
     rig.advance_to(2_000)?;
     let mut surface = wait.take_surface(rig.now()).ok_or("no surface at two seconds")?;
     assert_eq!(phase(&mut surface), ConflictPhase::Checking, "the timer alone never asks");
-    let hung_port = ProcessPort { probe: hung, end: ends_silent };
+    let hung_port = ProcessPort { probe: hung, close: request_close, end: ends_silent };
     rig.until(&mut wait, hung_port, None, |wait| wait.unresponsive)?;
     let asked = surface.poll();
     assert_eq!(asked.phase, ConflictPhase::AwaitingDecision);
     assert!(asked.close_enabled());
     surface.choose(ConflictAction::Close);
+    rig.until(&mut wait, hung_port, None, |wait| matches!(wait.ending, Some(Ending::Waiting)))?;
+    assert_eq!(phase(&mut surface), ConflictPhase::Closing);
+    assert_eq!(wait.wake_at(), Some(at(17000)));
+    surface.choose(ConflictAction::Force);
+    rig.advance_to(17000)?;
+    rig.step(&mut wait, hung_port, None)?;
+    assert_eq!(ENDED_SILENT.load(Ordering::Acquire), 0);
+    assert!(surface.poll().force_enabled());
+    surface.choose(ConflictAction::Force);
     rig.until(&mut wait, hung_port, None, |wait| matches!(wait.ending, Some(Ending::Ended)))?;
     assert_eq!(ENDED_SILENT.load(Ordering::Acquire), 1);
-    assert_eq!(phase(&mut surface), ConflictPhase::Forcing);
+    assert_eq!(phase(&mut surface), ConflictPhase::AwaitingExit);
     wait.resolve();
     assert!(surface.poll().done());
     assert_eq!(wait.wake_at(), None);
@@ -237,7 +249,7 @@ fn ends(pid: u32, birth: u64) -> std::result::Result<bool, ProcessError> {
 }
 
 /// Without a handshake, once the claims owner names the holder, a probe that finds it hung
-/// turns the closing line into the question; "Close it and start" ends exactly that copy, and
+/// turns the closing line into the question; only a later force choice ends that copy, and
 /// this launch winning election afterwards dismisses the surface.
 #[test]
 fn a_hung_claim_holder_gets_the_question_and_closing_it_ends_only_that_copy() -> Result {
@@ -247,15 +259,24 @@ fn a_hung_claim_holder_gets_the_question_and_closing_it_ends_only_that_copy() ->
     rig.advance_to(2_000)?;
     let mut surface = wait.take_surface(rig.now()).ok_or("no surface at two seconds")?;
     let holder = Some(COPY);
-    let hung_port = ProcessPort { probe: hung, end: ends };
+    let hung_port = ProcessPort { probe: hung, close: request_close, end: ends };
     rig.until(&mut wait, hung_port, holder, |wait| wait.unresponsive)?;
     let asked = surface.poll();
     assert_eq!(asked.phase, ConflictPhase::AwaitingDecision);
     assert!(asked.close_enabled());
     surface.choose(ConflictAction::Close);
+    rig.until(&mut wait, hung_port, holder, |wait| matches!(wait.ending, Some(Ending::Waiting)))?;
+    assert_eq!(phase(&mut surface), ConflictPhase::Closing);
+    assert_eq!(wait.wake_at(), Some(at(17000)));
+    surface.choose(ConflictAction::Force);
+    rig.advance_to(17000)?;
+    rig.step(&mut wait, hung_port, holder)?;
+    assert_eq!(ENDED.load(Ordering::Acquire), 0);
+    assert!(surface.poll().force_enabled());
+    surface.choose(ConflictAction::Force);
     rig.until(&mut wait, hung_port, holder, |wait| matches!(wait.ending, Some(Ending::Ended)))?;
     assert_eq!(ENDED.load(Ordering::Acquire), 1);
-    assert_eq!(phase(&mut surface), ConflictPhase::Forcing);
+    assert_eq!(phase(&mut surface), ConflictPhase::AwaitingExit);
     wait.resolve();
     assert!(surface.poll().done());
     Ok(())
@@ -348,5 +369,38 @@ fn a_failed_probe_is_retried_and_never_ends_the_launch() -> Result {
     assert_eq!(FAILED_PROBES.load(Ordering::Acquire), 1);
     assert!(!wait.unresponsive);
     assert_eq!(phase(&mut surface), ConflictPhase::Checking);
+    Ok(())
+}
+
+#[test]
+fn a_reused_pid_does_not_inherit_a_pending_close_or_force() -> Result {
+    let rig = Rig::new()?;
+    let mut wait = ForwardWait::new(rig.now())?;
+    rig.advance_to(2000)?;
+    let mut surface = wait.take_surface(rig.now()).ok_or("surface missing")?;
+    let process = ProcessPort { probe: hung, close: request_close, end: never_ends };
+    rig.until(&mut wait, process, Some(COPY), |wait| wait.unresponsive)?;
+    surface.choose(ConflictAction::Close);
+    let other = PreviousCopy { birth: COPY.birth + 1, ..COPY };
+    rig.step(&mut wait, process, Some(other))?;
+    assert!(wait.ending.is_none());
+    assert!(!surface.poll().force_enabled());
+    Ok(())
+}
+
+#[test]
+fn a_gone_process_is_never_offered_for_force() -> Result {
+    let rig = Rig::new()?;
+    let mut wait = ForwardWait::new(rig.now())?;
+    rig.advance_to(2000)?;
+    let mut surface = wait.take_surface(rig.now()).ok_or("surface missing")?;
+    rig.until(&mut wait, port(hung), Some(COPY), |wait| wait.unresponsive)?;
+    surface.choose(ConflictAction::Close);
+    rig.until(&mut wait, port(hung), Some(COPY), |wait| {
+        matches!(wait.ending, Some(Ending::Ended))
+    })?;
+    rig.advance_to(18000)?;
+    rig.step(&mut wait, port(hung), Some(COPY))?;
+    assert_eq!(surface.poll().phase, ConflictPhase::AwaitingExit);
     Ok(())
 }

@@ -293,9 +293,7 @@ impl Drop for ProtectedStorageRoot {
     }
 }
 fn check(context: &JobContext) -> Result<(), ClaimError> {
-    if context.cancellation_requested()
-        || context.deadline().is_none_or(|limit| context.now() >= limit)
-    {
+    if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
         Err(ClaimError::invalid("storage_context_expired"))
     } else {
         Ok(())

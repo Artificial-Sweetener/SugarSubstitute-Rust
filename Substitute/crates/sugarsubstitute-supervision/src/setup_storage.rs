@@ -133,7 +133,8 @@ fn check(context: &JobContext) -> io::Result<()> {
     if context.cancellation_requested() {
         return Err(io::Error::new(io::ErrorKind::Interrupted, "Installation cancelled"));
     }
-    if context.deadline().is_some_and(|until| context.now() >= until) {
+    if context.deadline_expired(sugarsubstitute_contracts::execution::DeadlineRequirement::Optional)
+    {
         return Err(io::Error::new(io::ErrorKind::TimedOut, "Installation operation expired"));
     }
     Ok(())

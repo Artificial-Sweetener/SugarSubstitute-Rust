@@ -15,8 +15,8 @@ mod windows_activation;
 mod windows_handoff;
 #[cfg(target_os = "windows")]
 pub use windows_activation::{
-    ProcessError, ProcessResponsiveness, activate_desktop_process, end_process,
-    probe_process_responsiveness,
+    ProcessError, ProcessResponsiveness, activate_desktop_process, close_process_windows,
+    end_process, probe_process_responsiveness,
 };
 #[cfg(target_os = "windows")]
 pub use windows_handoff::{application_window_shown_since, system_time_100ns};

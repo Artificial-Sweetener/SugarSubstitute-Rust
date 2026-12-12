@@ -198,11 +198,11 @@ impl Native {
             if actual_sid.bytes()? != namespace.account_sid || session != namespace.session_id {
                 return Err(ClaimError::invalid("profile_conflict_account"));
             }
-            let stem = namespace
-                .directory
-                .join("coordinators")
-                .join(record_file::hex(namespace.namespace.bytes()));
-            let claim = stem.with_extension("claim");
+            let paths = crate::durable_storage::protected::account::CoordinatorFiles::new(
+                &namespace.directory,
+                namespace.namespace,
+            );
+            let claim = paths.claim;
             let users = self.resources.users(&claim)?;
             if !users.iter().any(|user| self.processes[index].matches(user)) {
                 return Err(ClaimError::invalid("profile_conflict_coordinator_owner"));
@@ -211,7 +211,7 @@ impl Native {
                 ExclusionOpen::InspectExisting,
                 &mut self.coordinator,
                 NativeName::Ordinary(claim),
-                NativeName::Ordinary(stem.with_extension("record")),
+                NativeName::Ordinary(paths.record),
                 NativeSid::Ordinary(sid.clone()),
                 budget.clone(),
                 &mut NativePhase::ordinary(&budget)?,

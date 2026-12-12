@@ -253,9 +253,7 @@ pub(super) fn close_unstarted(
     origin: &AuthenticatedRecoveryOrigin,
     context: &JobContext,
 ) -> Result<(), RegistryError> {
-    if context.cancellation_requested()
-        || context.deadline().is_none_or(|until| context.now() >= until)
-    {
+    if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
         return Err(RegistryError::invalid("recovery_child_unstarted_expired"));
     }
     origin

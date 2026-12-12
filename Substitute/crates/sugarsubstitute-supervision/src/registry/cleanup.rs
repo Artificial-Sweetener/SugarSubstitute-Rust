@@ -265,9 +265,7 @@ fn retire_custody_metadata(
     if state.custody_destination.is_none() && state.establishment.is_none() {
         return Ok(());
     }
-    if context.cancellation_requested()
-        || context.deadline().is_none_or(|until| context.now() >= until)
-    {
+    if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
         return Err(RegistryError::invalid("custody_retirement_cutoff"));
     }
     if let Some(destination) = &mut state.custody_destination {

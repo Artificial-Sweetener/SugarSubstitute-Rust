@@ -19,7 +19,9 @@ mod outcome;
 mod ports;
 mod spec;
 
-pub use context::{AdmittedJobResources, CancelControl, Clock, JobContext, WaitFuture};
+pub use context::{
+    AdmittedJobResources, CancelControl, Clock, DeadlineRequirement, JobContext, WaitFuture,
+};
 pub use counter_deadline::{CounterDeadline, CounterDeadlineError};
 pub use errors::{AdmissionError, ExecutionError};
 pub use fork_join::{ForkJoin, ForkJoinItem};

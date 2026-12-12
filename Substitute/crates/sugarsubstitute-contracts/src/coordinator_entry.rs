@@ -5,6 +5,15 @@
 //! These inert values describe requests and protocol observations. Actual native
 //! peer verification and retained election/claim admission belong to adapters.
 
+/// Complete coordinator entry envelope, including its versioned header.
+pub const MAX_ENTRY_FRAME_BYTES: usize = 65_536;
+/// Coordinator entry envelope version.
+pub const ENTRY_VERSION: u16 = 4;
+/// Fixed coordinator header before the launch body.
+pub const ENTRY_HEADER_BYTES: usize = 120;
+/// Launch body reused by startup recovery and captured bootstrap.
+pub const MAX_LAUNCH_BODY_BYTES: usize = MAX_ENTRY_FRAME_BYTES - ENTRY_HEADER_BYTES;
+
 mod deadline;
 mod errors;
 mod identity;

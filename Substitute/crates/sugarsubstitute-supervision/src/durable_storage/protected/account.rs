@@ -313,6 +313,46 @@ pub(crate) fn diagnostic_account_layout() -> Result<
     Ok(NativeRoleLayout { retained: 0, peak })
 }
 
+/// Names only. The caller still pins the directory, verifies the SID and holds each lock.
+pub(crate) struct CoordinatorFiles {
+    pub(crate) claim: PathBuf,
+    pub(crate) election: PathBuf,
+    pub(crate) record: PathBuf,
+}
+impl CoordinatorFiles {
+    pub(crate) fn new(directory: &Path, namespace: NamespaceId) -> Self {
+        let stem = directory.join("coordinators").join(Self::stem(namespace));
+        Self {
+            claim: stem.with_extension("claim"),
+            election: stem.with_extension("entry.claim"),
+            record: stem.with_extension("record"),
+        }
+    }
+    pub(crate) fn stem(namespace: NamespaceId) -> String {
+        super::record_file::hex(namespace.bytes())
+    }
+}
+
+/// One coordinator namespace per account and installation, independent election custody.
+#[test]
+fn coordinator_paths_preserve_the_namespace_and_separate_exclusions() {
+    let root = Path::new(r"C:ccount");
+    let namespace = namespace_identity(b"alice", &[4; 24]);
+    let paths = CoordinatorFiles::new(root, namespace);
+    let stem = root.join("coordinators").join(super::record_file::hex(namespace.bytes()));
+    assert_eq!(paths.claim, stem.with_extension("claim"));
+    assert_eq!(paths.record, stem.with_extension("record"));
+    assert_eq!(paths.election, stem.with_extension("entry.claim"));
+    assert_ne!(
+        paths.claim,
+        CoordinatorFiles::new(root, namespace_identity(b"bob", &[4; 24])).claim
+    );
+    assert_ne!(
+        paths.claim,
+        CoordinatorFiles::new(root, namespace_identity(b"alice", &[5; 24])).claim
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

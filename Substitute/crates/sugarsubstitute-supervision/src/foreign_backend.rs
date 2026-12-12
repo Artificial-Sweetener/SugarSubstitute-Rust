@@ -136,9 +136,7 @@ impl ForeignBackend {
 
 /// A finite operation checks cancellation before every externally visible action.
 fn check(context: &JobContext) -> Result<(), ClaimError> {
-    if context.cancellation_requested()
-        || context.deadline().is_none_or(|until| context.now() >= until)
-    {
+    if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
         Err(ClaimError::invalid("foreign_backend_operation_expired"))
     } else {
         Ok(())

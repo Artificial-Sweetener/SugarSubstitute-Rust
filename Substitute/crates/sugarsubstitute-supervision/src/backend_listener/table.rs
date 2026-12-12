@@ -89,8 +89,7 @@ pub(super) fn check(context: &JobContext) -> Result<(), RegistryError> {
     use sugarsubstitute_contracts::execution::{JobClass, Operation};
     if context.spec().class != JobClass::InfrastructureLifecycle
         || !matches!(context.spec().operation, Operation::Readiness | Operation::NativeLifecycle)
-        || context.cancellation_requested()
-        || context.deadline().is_none_or(|deadline| context.now() >= deadline)
+        || context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required)
     {
         return Err(RegistryError::invalid("listener_context"));
     }
@@ -101,8 +100,7 @@ pub(super) fn check_output(context: &JobContext) -> Result<(), RegistryError> {
     use sugarsubstitute_contracts::execution::{JobClass, Operation};
     if context.spec().class != JobClass::InfrastructureOrdinary
         || context.spec().operation != Operation::Infrastructure
-        || context.cancellation_requested()
-        || context.deadline().is_none_or(|deadline| context.now() >= deadline)
+        || context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required)
     {
         return Err(RegistryError::invalid("listener_output_context"));
     }

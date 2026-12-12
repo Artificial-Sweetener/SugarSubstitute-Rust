@@ -277,7 +277,8 @@ pub(super) fn checkpoint(context: &JobContext) -> Result<(), FrontendSourceError
     if context.cancellation_requested() {
         return Err(FrontendSourceError::invalid("source_cancelled"));
     }
-    if context.deadline().is_none_or(|deadline| context.now() >= deadline) {
+    if context.deadline_expired(sugarsubstitute_contracts::execution::DeadlineRequirement::Required)
+    {
         return Err(FrontendSourceError::invalid("source_deadline"));
     }
     Ok(())

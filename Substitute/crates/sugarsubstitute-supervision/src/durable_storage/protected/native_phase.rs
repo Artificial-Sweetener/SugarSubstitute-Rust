@@ -427,9 +427,7 @@ impl<'origin> NativePhase<'origin> {
         if matches!(self, Self::Selected { .. }) {
             return Ok(());
         }
-        if context.cancellation_requested()
-            || context.deadline().is_none_or(|limit| context.now() >= limit)
-        {
+        if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
             return Err(self.invalid("storage_context_expired"));
         }
         Ok(())

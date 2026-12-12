@@ -274,9 +274,7 @@ impl ProfilePort for WindowsProfilePort {
     }
 }
 pub(super) fn check(context: &JobContext) -> Result<(), ClaimError> {
-    if context.cancellation_requested()
-        || context.deadline().is_none_or(|limit| context.now() >= limit)
-    {
+    if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
         Err(ClaimError::invalid("profile_context_expired"))
     } else {
         Ok(())

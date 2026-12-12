@@ -51,7 +51,7 @@ pub(crate) fn released(
         let mut pins = Vec::new();
         for namespace in namespaces {
             let stem =
-                super::super::durable_storage::protected::record_file::hex(namespace.bytes());
+                crate::durable_storage::protected::account::CoordinatorFiles::stem(*namespace);
             let record = optional_record(&coordinators, &stem, owner, context)?;
             match record {
                 Some((record, file)) => {

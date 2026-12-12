@@ -8,7 +8,7 @@ use sugarsubstitute_contracts::instance_conflict::{
 };
 
 /// Ordinary shutdown is given this long before ending the previous copy outright is offered.
-const FORCE_OFFER_DELAY: Duration = Duration::from_secs(15);
+pub const FORCE_OFFER_DELAY: Duration = Duration::from_secs(15);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 /// Current conflict-resolution phase; elapsed time alone never authorizes termination.

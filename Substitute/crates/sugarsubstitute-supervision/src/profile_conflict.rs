@@ -80,11 +80,56 @@ impl ConflictBackend for ConflictSession {
 
 /// A finite operation checks cancellation before every externally visible action.
 fn check(context: &JobContext) -> Result<(), ClaimError> {
-    if context.cancellation_requested()
-        || context.deadline().is_none_or(|until| context.now() >= until)
-    {
+    if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
         Err(ClaimError::invalid("profile_conflict_operation_expired"))
     } else {
         Ok(())
+    }
+}
+
+/// The command lifetime may do ordinary storage, but cannot enter conflict effects
+/// until it supplies a finite operation deadline on the same execution clock.
+#[test]
+fn conflict_requires_a_live_deadline_while_storage_accepts_a_command_lifetime()
+-> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    use crate::setup_storage::test_worker;
+    use sugarsubstitute_contracts::execution::{
+        ExecutionPort, JobClass, JobOutcome, JobSpec, Operation,
+    };
+    type Failure = Box<dyn std::error::Error + Send + Sync>;
+    let mut pipeline = test_worker::pipeline::Pipeline::new()?;
+    let mut job = pipeline.admit(|client, scope, id| {
+        Ok(client.submit_blocking(
+            scope,
+            JobSpec {
+                id,
+                operation: Operation::Infrastructure,
+                class: JobClass::InfrastructureOrdinary,
+                deadline: None,
+                reservation_bytes: 16 * 1024 * 1024,
+                replacement: None,
+            },
+            |context| -> Result<(), Failure> {
+                assert!(context.deadline().is_none());
+                crate::durable_storage::check(&context)?;
+                assert!(check(&context).is_err());
+                let valid = context
+                    .bounded_until(context.now().checked_add(std::time::Duration::from_secs(1))?);
+                crate::durable_storage::check(&valid)?;
+                check(&valid)?;
+                let elapsed = valid.bounded_until(context.now());
+                assert!(check(&elapsed).is_err());
+                assert!(
+                    crate::durable_storage::check(&elapsed)
+                        .is_err_and(|cause| cause.kind() == std::io::ErrorKind::TimedOut)
+                );
+                Ok(())
+            },
+        )?)
+    })?;
+    match pipeline.observe(|| job.try_take_completion())?.outcome {
+        JobOutcome::Success(()) => Ok(()),
+        JobOutcome::Failure(cause) => Err(cause),
+        other => Err(format!("Installation job ended without its result: {other:?}").into()),
     }
 }

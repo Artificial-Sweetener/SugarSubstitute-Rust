@@ -19,8 +19,7 @@ use sugarsubstitute_contracts::{
 pub const MAX_ENTRY_CONNECTIONS: usize = 64;
 /// Fixed maximum number of pending entry observations.
 pub const MAX_ENTRY_OBSERVATIONS: usize = 512;
-/// Maximum complete entry frame, including the 120-byte protocol header.
-pub const MAX_ENTRY_FRAME_BYTES: usize = 65_536;
+pub use sugarsubstitute_contracts::coordinator_entry::MAX_ENTRY_FRAME_BYTES;
 /// Known server storage charged before allocating duplex buffers and replay records.
 /// Native operating-system allocations remain outside this measured storage.
 pub const MIN_ENTRY_SERVER_BYTES: u64 = 16 * 1024 * 1024;

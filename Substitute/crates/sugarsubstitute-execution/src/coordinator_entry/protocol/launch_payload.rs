@@ -5,10 +5,9 @@ mod decode;
 mod encode;
 mod profile;
 use super::{
-    EntryLaunchRequest, EntryLaunchRequestView, EntryTransportError, HEADER_BYTES,
-    MAX_ENTRY_FRAME_BYTES, Reader, Writer, raw_windows,
+    EntryLaunchRequest, EntryLaunchRequestView, EntryTransportError, Reader, Writer, raw_windows,
 };
 pub(crate) use decode::decode;
 pub(crate) use encode::{encode, encoded_length};
 pub(crate) use profile::{profile_length, project_profile};
-const MAX_BODY_BYTES: usize = MAX_ENTRY_FRAME_BYTES - HEADER_BYTES;
+use sugarsubstitute_contracts::coordinator_entry::MAX_LAUNCH_BODY_BYTES as MAX_BODY_BYTES;

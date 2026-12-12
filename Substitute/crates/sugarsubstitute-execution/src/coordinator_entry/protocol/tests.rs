@@ -289,3 +289,11 @@ fn exact_maximum_combined_frame_decodes_and_one_more_unit_preserves_output()
     assert!(output.iter().all(|byte| *byte == 0xa5));
     Ok(())
 }
+
+/// The v4 header, transfer payload and Complete Launch are independently bounded.
+#[test]
+fn launch_capacity_tracks_the_versioned_header() {
+    use sugarsubstitute_contracts::coordinator_entry::MAX_LAUNCH_BODY_BYTES;
+    assert_eq!((VERSION, HEADER_BYTES, MAX_ENTRY_FRAME_BYTES), (4, 120, 65536));
+    assert_eq!(MAX_LAUNCH_BODY_BYTES + HEADER_BYTES, MAX_ENTRY_FRAME_BYTES);
+}

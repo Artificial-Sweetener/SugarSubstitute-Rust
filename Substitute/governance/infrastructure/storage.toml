@@ -2900,7 +2900,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/update_http.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:138c312cf7430d6a99440feccf5c08bd78d0af2a4fda0d37a37cb16ee3787196"
+source_sha256 = "sha256:c682b24dafb0b778a19ba7b4247314875d240a9ca5e2866c2efa80056d6ee7c5"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Decode bounded HTTP metadata framing from the received response headers."
@@ -4792,7 +4792,7 @@ disposition = "fixture"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/native_claims/historical.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:5cac760b8aeef065af4b8709911c45757c8fdd941a7dad2b75a36b7ca263f6a8"
+source_sha256 = "sha256:f2a4eb67e8473bbdf2de7d928f48197a157e824f78ecddd251ab21ca10985926"
 capabilities = ["std::fs::File"]
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Read terminal historical claims under their original writer and independent witness exclusions without admitting any as a live ownership claim. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
 disposition = "boundary"

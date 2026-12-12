@@ -112,8 +112,7 @@ pub(super) fn bind(permit: ProcessWatchPermit, input: WatchInput) -> Option<Watc
 }
 /// Check the original job's cancellation and absolute cutoff at effect boundaries.
 fn stopped(context: &JobContext) -> bool {
-    context.cancellation_requested()
-        || context.deadline().is_some_and(|deadline| context.now() >= deadline)
+    context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Optional)
 }
 /// Close adopted output admission if a native boundary unwinds before returning its result.
 struct CreationOutputGuard {

@@ -135,7 +135,7 @@ rationale = "SugarCubes owns its package manifest. Read only its supported packa
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/profile_conflict.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:7da6d6d19eda1913e1b6a52267a8cd8bed4bb0144e6ec7beec9e0563844d5891"
+source_sha256 = "sha256:2d1bcecbbdebcd50ba34a4070e22e7f2fa2138ea86e5d0a23f30e488930759b3"
 capabilities = ["arguments"]
 rationale = "Native boundary input or configuration contract regression fixture; actual acquisition retains its existing execution/storage owner."
 

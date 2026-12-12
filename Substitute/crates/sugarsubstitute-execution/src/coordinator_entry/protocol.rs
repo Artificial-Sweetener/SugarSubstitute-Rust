@@ -13,6 +13,7 @@ pub(super) use encode::encode;
 #[cfg(test)]
 pub(super) use encode::encoded_length;
 pub(super) use encode::{bind_staged_launch, stage_launch};
+pub(super) use sugarsubstitute_contracts::coordinator_entry::ENTRY_HEADER_BYTES as HEADER_BYTES;
 use sugarsubstitute_contracts::{
     coordinator_entry::{
         EntryLaunchRequest, EntryLaunchRequestView, EntryRejection, EntryRequestId,
@@ -20,11 +21,10 @@ use sugarsubstitute_contracts::{
     execution::CounterDeadline,
     lifecycle::{CoordinatorEpoch, NamespaceId, RunKey},
 };
-pub(super) const HEADER_BYTES: usize = 120;
 const MAGIC: &[u8; 4] = b"SSCE";
 /// Version 4 adds the Unresponsive outcome and lets Closing answer an issued Launch.
 /// Earlier peers reject the envelope before decoding a changed body or invoking native effects.
-const VERSION: u16 = 4;
+use sugarsubstitute_contracts::coordinator_entry::ENTRY_VERSION as VERSION;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Kind {

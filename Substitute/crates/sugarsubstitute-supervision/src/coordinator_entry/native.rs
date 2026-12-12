@@ -68,9 +68,7 @@ pub(super) trait NativePort: Send + Sync {
 }
 pub(super) struct SystemPort;
 pub(super) fn check(context: &JobContext) -> Result<(), ClaimError> {
-    if context.cancellation_requested()
-        || context.deadline().is_none_or(|until| context.now() >= until)
-    {
+    if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
         Err(ClaimError::invalid("entry_context_expired"))
     } else {
         Ok(())

@@ -16,7 +16,7 @@ pub const RECOVERY_WIRE_BYTES: usize = 65536;
 /// Fixed schema1 correlation envelope, in bytes.
 pub const RECOVERY_HEADER_BYTES: usize = 192;
 /// Largest immutable original Launch body from the existing supported Entry producer.
-pub const RECOVERY_STARTUP_BYTES: usize = 65416;
+pub const RECOVERY_STARTUP_BYTES: usize = crate::coordinator_entry::MAX_LAUNCH_BODY_BYTES;
 /// Largest configured local capture-root path in little-endian UTF16 bytes, without NUL.
 pub const RECOVERY_ROOT_BYTES: usize = 32766 * 2;
 /// Root path fragment bound after its exact identity and total/offset fields.

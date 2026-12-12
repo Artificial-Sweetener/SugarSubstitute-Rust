@@ -82,7 +82,29 @@ struct JobPorts {
     fork_join: Option<Arc<dyn ForkJoin>>,
 }
 
+/// Whether the operation can run without an effective deadline.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum DeadlineRequirement {
+    /// Long-lived services may run until cancellation.
+    Optional,
+    /// Admission must carry a finite cutoff.
+    Required,
+}
+
 impl JobContext {
+    /// A reached cutoff always expires, including the exact clock tick.
+    pub fn deadline_expired(&self, requirement: DeadlineRequirement) -> bool {
+        match self.deadline() {
+            Some(until) => self.now() >= until,
+            None => requirement == DeadlineRequirement::Required,
+        }
+    }
+
+    /// A shared guard for callers that have one refusal for both causes.
+    pub fn stopped(&self, requirement: DeadlineRequirement) -> bool {
+        self.cancellation_requested() || self.deadline_expired(requirement)
+    }
+
     /// Construct admitted context from real execution-owned capability ports.
     ///
     /// The adapter computes `deadline` from the job and all ancestor scopes and

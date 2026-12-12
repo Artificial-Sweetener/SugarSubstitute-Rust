@@ -180,9 +180,7 @@ impl PreparedDesktop {
         ack: &crate::BackendCustodyAcknowledgement,
         context: &JobContext,
     ) -> Result<(), RegistryError> {
-        if context.cancellation_requested()
-            || context.deadline().is_none_or(|until| context.now() >= until)
-        {
+        if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
             return Err(RegistryError::invalid("profile_prepared_cleanup_expired"));
         }
         if let Some(family) = &mut self.family {
@@ -200,9 +198,7 @@ impl PreparedDesktop {
         if self.prepared_nonce.is_some() || self.queued_prepare.is_some() {
             return Err(RegistryError::invalid("profile_prepared_remote_outputs"));
         }
-        if context.cancellation_requested()
-            || context.deadline().is_none_or(|until| context.now() >= until)
-        {
+        if context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required) {
             return Err(RegistryError::invalid("profile_prepared_cleanup_expired"));
         }
         if let Some(family) = &mut self.family {

@@ -10,21 +10,24 @@
 //! the checking line, and only Cancel is offered. That includes a copy that verified itself on
 //! its pipe and has not answered yet: elapsed time alone never asks the user anything. Only an
 //! owned probe finding the copy's windows hung, or the copy's own Unresponsive answer, turns the
-//! surface into the question "Close it and start" / "Cancel", and only that choice ends the
-//! verified copy.
+//! surface into the question "Close it and start" / "Cancel", and requests ordinary shutdown first.
+//! Force is a later, separate decision bound to that same verified copy.
 use crate::production::entry_activation::{ProbeProcess, ResponsivenessProbe};
 use std::{
     error::Error,
     sync::{Arc, Mutex, PoisonError},
     time::Duration,
 };
+use sugarsubstitute_application::instance_conflict::{FORCE_OFFER_DELAY, Phase};
 use sugarsubstitute_contracts::{
     coordinator_entry::{EntryDiscoveryPhase, EntryOutcome},
     execution::{
         CompletionWake, ExecutionPort, JobClass, JobOutcome, JobSpec, Moment, Operation, OwnedJob,
         Scope,
     },
-    instance_conflict::{ConflictAction, ConflictController, ConflictPhase, ConflictView},
+    instance_conflict::{
+        ConflictAction, ConflictController, ConflictOperation, ConflictPhase, ConflictView,
+    },
 };
 use sugarsubstitute_desktop::{ProcessError, ProcessResponsiveness};
 use sugarsubstitute_execution::{EntryTransportObservation, ExecutionClient};
@@ -48,12 +51,15 @@ pub(crate) struct PreviousCopy {
 pub(crate) struct ProcessPort {
     /// Ask every window of the process to answer, at most one second each.
     pub(crate) probe: ProbeProcess,
+    /// Ask the original windows to close, with no termination access.
+    pub(crate) close: fn(u32, u64) -> Result<bool, ProcessError>,
     /// End the process outright; false when it had already exited.
     pub(crate) end: fn(u32, u64) -> Result<bool, ProcessError>,
 }
 /// The desktop adapter's process operations.
 pub(crate) const NATIVE_PROCESS: ProcessPort = ProcessPort {
     probe: sugarsubstitute_desktop::probe_process_responsiveness,
+    close: sugarsubstitute_desktop::close_process_windows,
     end: sugarsubstitute_desktop::end_process,
 };
 
@@ -86,7 +92,7 @@ impl ConflictController for WaitSurface {
         let admitted = match action {
             ConflictAction::Cancel => shared.phase != ConflictPhase::Done,
             ConflictAction::Close => shared.phase == ConflictPhase::AwaitingDecision,
-            ConflictAction::Force => false,
+            ConflictAction::Force => shared.phase == ConflictPhase::ForceOffered,
         };
         if admitted && shared.choice.is_none() {
             shared.choice = Some(action);
@@ -111,11 +117,15 @@ pub(crate) struct ForwardWait {
     shared: Option<Arc<Mutex<Shared>>>,
     /// The copy the user chose to close, while that is in progress or failed.
     ending: Option<Ending>,
+    selected: Option<PreviousCopy>,
+    policy: Phase,
+    force_at: Option<Moment>,
     resolved: bool,
     native_wake: Option<std::time::Instant>,
 }
 enum Ending {
     Running(OwnedJob<bool, ProcessError>),
+    Waiting,
     Ended,
     Failed,
 }
@@ -139,6 +149,9 @@ impl ForwardWait {
             next_probe_at: present_at,
             shared: None,
             ending: None,
+            selected: None,
+            policy: Phase::Checking,
+            force_at: None,
             resolved: false,
             native_wake: None,
         })
@@ -170,9 +183,7 @@ impl ForwardWait {
             self.unresponsive = false;
             self.closing = false;
             self.serving = false;
-            if matches!(self.ending, Some(Ending::Ended | Ending::Failed)) {
-                self.ending = None;
-            }
+            self.clear_decision();
         }
         self.peer = Some(copy);
     }
@@ -204,18 +215,29 @@ impl ForwardWait {
         if !self.presentation_due(now) {
             return None;
         }
-        let shared = Arc::new(Mutex::new(Shared { phase: self.phase(), choice: None }));
+        let shared = Arc::new(Mutex::new(Shared { phase: self.phase(now), choice: None }));
+        if self.unresponsive
+            && let Some(copy) = self.peer
+        {
+            self.selected = Some(copy);
+            self.policy = Phase::Ready;
+        }
         self.shared = Some(shared.clone());
         Some(WaitSurface(shared))
     }
     /// The phase the surface shows now.
-    fn phase(&self) -> ConflictPhase {
+    fn phase(&self, now: Moment) -> ConflictPhase {
         if self.resolved {
             return ConflictPhase::Done;
         }
         match self.ending {
             Some(Ending::Failed) => return ConflictPhase::Failed,
-            Some(Ending::Running(_) | Ending::Ended) => return ConflictPhase::Forcing,
+            Some(Ending::Waiting) => return self.policy.view(now).phase,
+            Some(Ending::Running(_)) if matches!(self.policy, Phase::Closing(_)) => {
+                return ConflictPhase::Closing;
+            }
+            Some(Ending::Running(_)) => return ConflictPhase::Forcing,
+            Some(Ending::Ended) => return ConflictPhase::AwaitingExit,
             None => {}
         }
         if self.unresponsive {
@@ -252,20 +274,30 @@ impl ForwardWait {
         if self.resolved {
             return Ok(WaitStep::Continue);
         }
-        let choice = self.shared.as_ref().and_then(|shared| lock(shared).choice.take());
-        match choice {
-            Some(ConflictAction::Cancel) => {
-                self.resolve();
-                return Ok(WaitStep::Cancel);
-            }
-            Some(ConflictAction::Close) if self.ending.is_none() => {
-                if let Some(copy) = self.target(holder) {
-                    self.ending = Some(Ending::Running(submit_end(copy, jobs, port)?));
-                }
-            }
-            _ => {}
+        let current = self.target(holder);
+        if self.selected.is_some() && self.selected != current {
+            self.clear_decision();
+            self.unresponsive = false;
         }
-        self.collect_ending();
+        let choice = self.shared.as_ref().and_then(|shared| lock(shared).choice.take());
+        if choice == Some(ConflictAction::Cancel) {
+            self.resolve();
+            return Ok(WaitStep::Cancel);
+        }
+        if let (Some(action), Some(copy)) = (choice, self.selected)
+            && let Some(operation) = self.policy.choose(action, now)
+        {
+            let request = match operation {
+                ConflictOperation::Close => port.close,
+                ConflictOperation::Force => port.end,
+                _ => return Err("Invalid forwarded shutdown operation".into()),
+            };
+            self.ending = Some(Ending::Running(submit_end(copy, jobs, request)?));
+        }
+        self.collect_ending(now)?;
+        if self.policy.can_force(now) {
+            self.force_at = None;
+        }
         if self.ending.is_none()
             && !self.unresponsive
             && now >= self.next_probe_at
@@ -287,13 +319,39 @@ impl ForwardWait {
                 }
             }
         }
-        self.set_phase(self.phase());
+        if self.unresponsive
+            && self.selected.is_none()
+            && let Some(copy) = current
+        {
+            self.selected = Some(copy);
+            self.policy = Phase::Ready;
+        }
+        self.set_phase(self.phase(now));
         Ok(WaitStep::Continue)
     }
-    fn collect_ending(&mut self) {
-        let Some(Ending::Running(job)) = &mut self.ending else { return };
-        let Some(completion) = job.try_take_completion() else { return };
+    fn clear_decision(&mut self) {
+        self.ending = None;
+        self.force_at = None;
+        self.selected = None;
+        self.policy = Phase::Checking;
+        self.probe.release();
+        if let Some(shared) = &self.shared {
+            let mut shared = lock(shared);
+            if shared.choice != Some(ConflictAction::Cancel) {
+                shared.choice = None;
+            }
+            shared.phase = ConflictPhase::Checking;
+        }
+    }
+    fn collect_ending(&mut self, now: Moment) -> Result<(), Box<dyn Error>> {
+        let Some(Ending::Running(job)) = &mut self.ending else { return Ok(()) };
+        let Some(completion) = job.try_take_completion() else { return Ok(()) };
         self.ending = Some(match completion.outcome {
+            JobOutcome::Success(true) if matches!(self.policy, Phase::Closing(_)) => {
+                self.policy = Phase::Closing(now);
+                self.force_at = Some(now.checked_add(FORCE_OFFER_DELAY)?);
+                Ending::Waiting
+            }
             JobOutcome::Success(_) => Ending::Ended,
             JobOutcome::Failure(cause) => {
                 tracing::error!(operation = "entry_end_previous_copy", cause = %cause,
@@ -308,6 +366,7 @@ impl ForwardWait {
                 Ending::Failed
             }
         });
+        Ok(())
     }
     /// The next moment this owner must be consulted, on the execution clock. Probe and ending
     /// jobs wake the runner when they complete, so they need no moment here.
@@ -317,7 +376,7 @@ impl ForwardWait {
         }
         let present = self.shared.is_none().then_some(self.present_at);
         let probe = (self.ending.is_none() && !self.unresponsive).then_some(self.next_probe_at);
-        present.into_iter().chain(probe).min()
+        present.into_iter().chain(probe).chain(self.force_at).min()
     }
     /// Anchor the next consultation on the native pump's clock, sampled with `now`.
     pub(crate) fn schedule_native(&mut self, now: Moment, native_now: std::time::Instant) {
@@ -339,7 +398,7 @@ fn copy_of(peer: &sugarsubstitute_execution::VerifiedEntryPeer) -> PreviousCopy 
 fn submit_end(
     copy: PreviousCopy,
     (client, scope, sequence): Jobs<'_>,
-    port: ProcessPort,
+    request: fn(u32, u64) -> Result<bool, ProcessError>,
 ) -> Result<OwnedJob<bool, ProcessError>, Box<dyn Error>> {
     tracing::warn!(
         operation = "entry_end_previous_copy",
@@ -356,7 +415,7 @@ fn submit_end(
             reservation_bytes: 4096,
             replacement: None,
         },
-        move |_| (port.end)(copy.pid, copy.birth),
+        move |_| request(copy.pid, copy.birth),
     )?)
 }
 

@@ -39,10 +39,10 @@ impl NativeBoundary<'_> {
             .as_ref()
             .ok_or_else(|| ClaimError::invalid("entry_memory_missing"))?
             .clone();
-        let stem = resolved
-            .directory
-            .join("coordinators")
-            .join(record_file::hex(resolved.namespace.bytes()));
+        let paths = crate::durable_storage::protected::account::CoordinatorFiles::new(
+            &resolved.directory,
+            resolved.namespace,
+        );
         let slot =
             if entry { &mut self.state.election } else { &mut self.state.recovery_coordinator };
         if let Some(held) = slot.as_ref() {
@@ -75,12 +75,12 @@ impl NativeBoundary<'_> {
         let acquired = HeldFile::acquire_into(
             crate::durable_storage::protected::exclusion::ExclusionOpen::CreateOrOpen,
             slot,
-            crate::durable_storage::protected::native_name::NativeName::Ordinary(
-                stem.with_extension(if entry { "entry.claim" } else { "claim" }),
-            ),
-            crate::durable_storage::protected::native_name::NativeName::Ordinary(
-                stem.with_extension("record"),
-            ),
+            crate::durable_storage::protected::native_name::NativeName::Ordinary(if entry {
+                paths.election
+            } else {
+                paths.claim
+            }),
+            crate::durable_storage::protected::native_name::NativeName::Ordinary(paths.record),
             crate::durable_storage::protected::native_name::NativeSid::Ordinary(
                 resolved.account_sid.clone(),
             ),
