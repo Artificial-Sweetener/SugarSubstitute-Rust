@@ -24,6 +24,7 @@ import {
 } from '../../../integrations/shared/BackendValidation.generated.js';
 import { HOST_PROTOCOLS } from '../../../integrations/contracts/HostDescription.js';
 
+import { isBackendControlMessage } from '../../../integrations/shared/BackendControlsValidation.generated.js';
 const SCHEMA = 'integrations/contracts/backend.schema.json';
 const envelope = {
   protocol: 'sugarcubes.backend',
@@ -67,4 +68,28 @@ test('the closed wire contract admits the state a host sends and the two request
   for (const value of invalid) expect([value, isBackendMessage(value)]).toEqual([value, false]);
   expect(isBackendStateMessage(valid[0])).toBe(true);
   expect(isBackendStateMessage(valid[2])).toBe(false);
+});
+
+test('running recovery commands have separate versioned bindings and a required revision', async () => {
+  const source = readFileSync('integrations/contracts/backend-v2.schema.json', 'utf8');
+  const bindings = await backendBindings(source, 2);
+  for (const [file, text] of Object.entries(bindings))
+    expect(readFileSync(file, 'utf8').replaceAll('\r\n', '\n')).toBe(text);
+  for (const type of ['reload', 'restart']) {
+    const input = {
+      ...envelope,
+      version: 2,
+      type,
+      revision: 0,
+      ...(type === 'restart' ? { scope: 'owned' } : {}),
+    };
+    expect(isBackendControlMessage(input)).toBe(true);
+    for (const invalid of [
+      { ...input, version: 1 },
+      { ...input, revision: -1 },
+      { ...input, revision: undefined },
+      { ...input, force: true },
+    ])
+      expect(isBackendControlMessage(invalid)).toBe(false);
+  }
 });

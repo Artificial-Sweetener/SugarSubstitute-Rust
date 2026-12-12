@@ -138,6 +138,13 @@ pub enum WirePayload<'a> {
         /// Original unavailable lease, never a new target or process privilege.
         failed: LeaseReference,
     },
+    /// Tag26: request graceful shutdown of this exact managed backend.
+    RestartBackend {
+        /// Authenticated mounted Main.
+        identity: MainIdentity,
+        /// Current running lease.
+        current: LeaseReference,
+    },
     /// Tag22: the coordinator's update status snapshot; the child keeps the newest revision.
     UpdateStatus {
         /// Positive revision of the coordinator's last status change.
@@ -183,6 +190,7 @@ impl WirePayload<'_> {
             Self::RestartToApply => 23,
             Self::CheckForUpdates => 24,
             Self::CloseRequest => 25,
+            Self::RestartBackend { .. } => 26,
         }
     }
 }
@@ -279,6 +287,13 @@ pub enum DecodedPayload<'a> {
         identity: MainIdentity,
         /// Original unavailable lease, never a new target or process privilege.
         failed: LeaseReference,
+    },
+    /// Tag26: request graceful shutdown of this exact managed backend.
+    RestartBackend {
+        /// Authenticated mounted Main.
+        identity: MainIdentity,
+        /// Current running lease.
+        current: LeaseReference,
     },
     /// Tag22: the coordinator's update status snapshot; the child keeps the newest revision.
     UpdateStatus {

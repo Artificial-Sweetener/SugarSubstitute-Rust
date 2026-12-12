@@ -80,13 +80,20 @@ pub(super) fn write(
             writer.u8(14)?;
             main_fields::write_stage_failure(value, run, writer)
         }
-        ReplyOutcome::BackendUnavailable { failed, status, affected_clients, retry_ready } => {
+        ReplyOutcome::BackendUnavailable {
+            failed,
+            status,
+            affected_clients,
+            retry_ready,
+            requested,
+        } => {
             check_affected_clients(affected_clients)?;
             writer.u8(15)?;
             encode::lease(failed, writer)?;
             writer.u32(status)?;
             writer.u16(affected_clients)?;
-            writer.u8(u8::from(retry_ready))
+            writer.u8(u8::from(retry_ready))?;
+            writer.u8(u8::from(requested))
         }
         ReplyOutcome::BackendReplaced { identity, previous, current } => {
             writer.u8(16)?;
@@ -158,7 +165,18 @@ pub(super) fn read<'a>(
                 1 => true,
                 _ => return Err(ProtocolError::UnsupportedTag),
             };
-            ReplyOutcome::BackendUnavailable { failed, status, affected_clients, retry_ready }
+            let requested = match input.u8()? {
+                0 => false,
+                1 => true,
+                _ => return Err(ProtocolError::UnsupportedTag),
+            };
+            ReplyOutcome::BackendUnavailable {
+                failed,
+                status,
+                affected_clients,
+                retry_ready,
+                requested,
+            }
         }
         16 => ReplyOutcome::BackendReplaced {
             identity: main_fields::read_identity(input, run)?,

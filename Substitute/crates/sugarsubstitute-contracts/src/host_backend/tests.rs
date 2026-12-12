@@ -85,3 +85,38 @@ fn the_generated_shapes_identify_their_schema() -> TestResult {
     assert_eq!(recorded, format!("{:x}", Sha256::digest(schema.as_bytes())));
     Ok(())
 }
+
+#[test]
+fn recovery_commands_are_session_and_revision_bound_and_have_no_force_mode() -> TestResult {
+    assert!(
+        include_str!("../../../../../Sugar/integrations/contracts/backend-v2.schema.json")
+            .contains("sugarcubes.backend")
+    );
+    let reload = json!({"type":"reload","revision":0,"version":2});
+    let restart = json!({"type":"restart","revision":2,"scope":"owned","version":2});
+    assert_eq!(
+        BackendClientMessage::decode(&envelope(reload.clone())?)?,
+        BackendClientMessage::Reload { session: session()?, revision: 0 }
+    );
+    assert_eq!(
+        BackendClientMessage::decode(&envelope(restart.clone())?)?,
+        BackendClientMessage::Restart { session: session()?, revision: 2 }
+    );
+    for mut command in [reload, restart] {
+        for (field, value) in [
+            ("revision", json!(-1)),
+            ("revision", json!(MAX_BACKEND_REVISION + 1)),
+            ("session", json!("x")),
+            ("scope", json!("attached")),
+            ("force", json!(true)),
+            ("version", json!(1)),
+        ] {
+            let mut altered = command.clone();
+            altered[field] = value;
+            assert!(BackendClientMessage::decode(&envelope(altered)?).is_err());
+        }
+        command["revision"] = Value::Null;
+        assert!(BackendClientMessage::decode(&envelope(command)?).is_err());
+    }
+    Ok(())
+}

@@ -1,3 +1,4 @@
+var _a;
 //    SugarCubes - composable workflow units for ComfyUI
 //    Copyright (C) 2026  Artificial Sweetener and contributors
 //
@@ -63,6 +64,14 @@ function currentDetails(store) {
 /** Lease the native details button only for the lifetime of the panel constraint. */
 export class ComfyMasonryErrors {
     document;
+    static #details = new WeakMap();
+    /** Let the user finish reading the job error before asking about a backend outage. */
+    static async afterDetails(document, withdrawn, ask) {
+        let current;
+        while (!withdrawn.aborted && (current = this.#details.get(document)))
+            await current;
+        return !withdrawn.aborted && ask();
+    }
     #observer = null;
     #release;
     #dialog = null;
@@ -117,13 +126,19 @@ export class ComfyMasonryErrors {
         event.preventDefault();
         event.stopImmediatePropagation();
         this.#dialog ??= new ConfirmDialog({ adapter: { getDocument: () => this.document } });
-        void this.#dialog.open({
+        const details = this.#dialog.open({
             title: 'Error details',
             message,
             showCancel: false,
             confirmLabel: 'Close',
         });
+        _a.#details.set(this.document, details);
+        void details.finally(() => {
+            if (_a.#details.get(this.document) === details)
+                _a.#details.delete(this.document);
+        });
         if (typeof store.dismissErrorOverlay === 'function')
             store.dismissErrorOverlay();
     };
 }
+_a = ComfyMasonryErrors;

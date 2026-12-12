@@ -87,6 +87,7 @@ pub(super) struct Retry {
 #[derive(Clone, Copy, Default)]
 pub(super) struct Recovery {
     pub(super) running: Option<RunningBackendBinding>,
+    pub(super) restart: Option<LeaseKey>,
     pub(super) outage: Option<Outage>,
     pub(super) handoff: Option<Handoff>,
     pub(super) retry: Option<Retry>,

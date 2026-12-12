@@ -97,6 +97,7 @@ impl ParentLifecycle {
             status: outage.status,
             affected_clients,
             retry_ready,
+            requested: self.recovery.restart == Some(outage.failed),
         });
         Ok(true)
     }

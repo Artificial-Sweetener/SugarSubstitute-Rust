@@ -259,3 +259,36 @@ fn retained_outage_keeps_exact_target_through_unrelated_settled_record_eviction(
     assert!(original.source().is_some());
     Ok(())
 }
+
+#[test]
+fn restart_requires_an_exclusive_current_ready_managed_lease() -> TestResult {
+    for managed in [true, false] {
+        let mut policy = ResourceCoordinator::new(owner()?);
+        register(&mut policy, 1, "current")?;
+        register(&mut policy, 2, "other")?;
+        let first = lease(&submit(
+            &mut policy,
+            request(1, 1, ResourceCommand::Acquire(target(8188, managed)?))?,
+        )?)?;
+        assert!(!policy.admits_restart(binding(1)?, first));
+        ready(&mut policy, first, 8188, managed)?;
+        assert_eq!(policy.admits_restart(binding(1)?, first), managed);
+        assert!(!policy.admits_restart(binding(2)?, first));
+        assert!(
+            !policy.admits_restart(binding(1)?, LeaseKey { connection: connection(99)?, ..first })
+        );
+        let other = lease(&submit(
+            &mut policy,
+            request(2, 1, ResourceCommand::Acquire(target(8188, managed)?))?,
+        )?)?;
+        assert!(!policy.admits_restart(binding(1)?, first));
+        assert!(!policy.admits_restart(binding(2)?, other));
+        policy.disconnect_run(run(2)?, connection(2)?)?;
+        assert_eq!(policy.admits_restart(binding(1)?, first), managed);
+        if managed {
+            observe(&mut policy, death(first, 0)?)?;
+            assert!(!policy.admits_restart(binding(1)?, first));
+        }
+    }
+    Ok(())
+}

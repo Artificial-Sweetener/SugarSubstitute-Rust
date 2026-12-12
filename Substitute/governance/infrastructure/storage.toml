@@ -3194,7 +3194,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Giv
 [[records]]
 path = "crates/sugarsubstitute/src/production/entry_runner/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:4458ddbbe0964acb83358e1553cdacddaa6fc35e95543affd9b0da21634bf7db"
+source_sha256 = "sha256:3f422af81eb516765c9645c806e120edf6a78b0abf2ffc993ffda67c5129d5a3"
 capabilities = ["std::fs::create_dir", "std::fs::remove_dir", "std::fs::remove_file", "std::fs::write"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Fail configuration before any environment capture and observe real runner joins. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -3202,7 +3202,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Fai
 [[records]]
 path = "crates/sugarsubstitute/src/production/parent_lifecycle/recovery.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:a5d3d70507d3075effc08a6fcbdfc0afbfaf2b002eb672703ab0bd9c91b2f087"
+source_sha256 = "sha256:f4ed4ddd0063088401ce132b8755df6d9739c0b366c54a9ea7b13a4742cf4508"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Retain one mounted Main's actual backend lineage independently of its creation authorization. This receiver does not inspect filesystem state."

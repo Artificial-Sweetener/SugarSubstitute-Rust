@@ -41,6 +41,12 @@
           },
           {
             "name": "session.checkpoint-scroll"
+          },
+          {
+            "name": "frontend.reload"
+          },
+          {
+            "name": "backend.restart"
           }
         ],
         "protocol": "sugarcubes.host",

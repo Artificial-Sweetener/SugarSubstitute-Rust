@@ -15,7 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bundle the portable backend contract for browser consumers. */
 export { isBackendStateMessage } from '../../../../../integrations/shared/BackendValidation.generated.js';
-export type {
-  BackendClientMessage,
-  BackendStatus,
-} from '../../../../../integrations/contracts/BackendProtocol.generated.js';
+export type { BackendStatus } from '../../../../../integrations/contracts/BackendProtocol.generated.js';
+
+import type { BackendClientMessage as V1 } from '../../../../../integrations/contracts/BackendProtocol.generated.js';
+import type { BackendControlMessage } from '../../../../../integrations/contracts/BackendControlsProtocol.generated.js';
+/** Watch and retry on v1, optional running controls on v2. */
+export type BackendClientMessage = V1 | BackendControlMessage;

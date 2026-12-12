@@ -250,6 +250,7 @@ impl StartupPolicy {
             | DesktopStartupObservation::MainRevealed(identity)
             | DesktopStartupObservation::MainRetired(identity)
             | DesktopStartupObservation::MainAbsent(identity)
+            | DesktopStartupObservation::BackendRestartRequested { identity }
             | DesktopStartupObservation::BackendRetryRequested { identity, .. }
             | DesktopStartupObservation::MainReloadRequested { identity, .. } => {
                 session.is_some_and(|session| *identity == self.identity(session))

@@ -67,7 +67,17 @@ impl ProductionChild {
         }
         let now = self.client()?.now()?;
         if self.panel.is_none() {
-            let Some(panel) = PanelOwner::new(identity, lease, now, self.system_accent, hosting)?
+            let Some(panel) = PanelOwner::new(
+                identity,
+                lease,
+                now,
+                self.system_accent,
+                hosting,
+                self.connection_budget.as_ref().is_some_and(|budget| {
+                    budget.kind()
+                        == sugarsubstitute_application::startup::ConnectionBudgetKind::Managed
+                }),
+            )?
             else {
                 if !self.panel_owner_admission_warned {
                     tracing::warn!(

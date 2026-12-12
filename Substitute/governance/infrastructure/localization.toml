@@ -426,7 +426,7 @@ rationale = "Validate existing control labels for emptiness/NUL and unique ident
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/host_contract.rs"
-source_sha256 = "sha256:b827a48ee640240dd5fcdcc4cd89cab693f48e8c17333dd1b9548c57c2c4f33a"
+source_sha256 = "sha256:1d1d6cc1c2c7687dcb6818215ff0d17d8f565fdb846ec824fb2fc15f57b55ef9"
 kind = "native"
 rationale = "Main caption/recovery contracts borrow localized labels from the host. They define presentation data and no catalog or fallback policy."
 

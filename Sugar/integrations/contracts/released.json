@@ -89,6 +89,11 @@
       "file": "updates.schema.json",
       "id": "https://artificialsweetener.ai/schemas/sugarcubes/updates/v1",
       "sha256": "ef20c40afebe2ed098bc5ba83461a568dce40b1451d6b3fcbcb38ba28ef9f562"
+    },
+    {
+      "file": "backend-v2.schema.json",
+      "id": "https://artificialsweetener.ai/schemas/sugarcubes/backend/v2",
+      "sha256": "f5259191daae5ebe84c404a3da0bd1e0658a2ef2b6a97116369e09518248122e"
     }
   ],
   "capabilities": [
@@ -127,6 +132,14 @@
     {
       "name": "session.checkpoint-scroll",
       "meaning": "Besides desktop-session checkpoint version 1, the host takes and keeps checkpoint version 2, whose entries also name where each workflow's masonry is scrolled; it gives a checkpoint back as version 1 when no entry names a scroll."
+    },
+    {
+      "name": "frontend.reload",
+      "meaning": "The host accepts a version 2 reload command on the backend channel to replace the frontend and retain the running backend."
+    },
+    {
+      "name": "backend.restart",
+      "meaning": "The host accepts a version 2 restart command on the backend channel for a running ComfyUI process it owns."
     }
   ]
 }

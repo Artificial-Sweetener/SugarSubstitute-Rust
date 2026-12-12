@@ -40,6 +40,7 @@ fn authenticated_notice_codec_rejects_pre_main_foreign_header_and_wrong_old_leas
     let h = header(binding, 2)?;
     owner.prepare_pull(h, Moment::from_nanos(100))?;
     let reply = ReplyOutcome::BackendUnavailable {
+        requested: false,
         failed: binding.lease,
         status: 259,
         affected_clients: 1,
@@ -64,6 +65,7 @@ fn authenticated_notice_codec_rejects_pre_main_foreign_header_and_wrong_old_leas
             &owner,
             h,
             ReplyOutcome::BackendUnavailable {
+                requested: false,
                 failed: wrong,
                 status: 0,
                 affected_clients: 1,

@@ -92,6 +92,10 @@ impl HostCapability {
     /// 2, whose entries also name where each workflow's masonry is scrolled; it gives a
     /// checkpoint back as version 1 when no entry names a scroll.
     pub const CHECKPOINT_SCROLL: Self = Self("session.checkpoint-scroll");
+    /// Replace the frontend while retaining the current backend.
+    pub const RELOAD_FRONTEND: Self = Self("frontend.reload");
+    /// Request a controlled restart of a backend the host owns.
+    pub const RESTART_BACKEND: Self = Self("backend.restart");
     /// The host takes up to 64 acrylic regions in one canvas geometry message, where a host
     /// without this takes two.
     pub const BACKDROP_REGIONS: Self = Self("canvas.backdrop-regions");

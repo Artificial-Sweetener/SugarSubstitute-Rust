@@ -569,6 +569,11 @@ pub enum DesktopStartupObservation {
     /// constructor, callback or handle custody. This is distinct from retiring a created actor.
     MainAbsent(MainIdentity),
     /// One native retry click consumed from the exact currently enabled outage control.
+    /// The current running page asked to restart the managed backend.
+    BackendRestartRequested {
+        /// Current mounted navigation.
+        identity: MainIdentity,
+    },
     /// This pair is observational input; Parent independently authenticates and admits retry.
     BackendRetryRequested {
         /// Exact retained Main; the document/navigation remain unchanged.

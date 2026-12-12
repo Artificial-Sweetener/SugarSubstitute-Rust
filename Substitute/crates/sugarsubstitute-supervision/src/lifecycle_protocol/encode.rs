@@ -109,7 +109,8 @@ fn payload(
                 Some(sugarsubstitute_contracts::startup::PageFailure::Unattributed) => 2,
             })
         }
-        WirePayload::RetryBackend { identity, failed } => {
+        WirePayload::RestartBackend { identity, current: failed }
+        | WirePayload::RetryBackend { identity, failed } => {
             main_fields::write_identity(*identity, run, writer)?;
             lease(*failed, writer)
         }

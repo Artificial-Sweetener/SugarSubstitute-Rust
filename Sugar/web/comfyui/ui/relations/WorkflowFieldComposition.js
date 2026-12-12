@@ -26,6 +26,7 @@ import { HostAccent } from '../core/embedded/HostAccent.js';
 import { HostDescriptionState } from '../core/embedded/HostDescriptionState.js';
 import { UpdateSourceSlot } from '../core/updates/UpdateSource.js';
 import { DraggedFiles } from '../core/file_drag/DraggedFiles.js';
+import { ComfyMasonryErrors } from '../surface/ComfyMasonryErrors.js';
 import { BackendOutageNotice } from '../core/backend/BackendOutageNotice.js';
 import { HostUpdateReport } from '../core/update_report/HostUpdateReportLink.js';
 import { HostFileChoice } from '../core/file_choice/HostFileChoiceLink.js';
@@ -62,7 +63,7 @@ export function createWorkflowFieldHost(options) {
         return answer;
     };
     const backend = new BackendOutageNotice({
-        confirm,
+        confirm: (title, message, label, withdrawn) => ComfyMasonryErrors.afterDetails(options.document, withdrawn, () => confirm(title, message, label, withdrawn)),
         toast: (severity, summary, detail) => options.hostNotices.pushToast(severity, summary, detail),
         standingToast: (severity, summary, detail) => options.hostNotices.pushStandingToast(severity, summary, detail),
         report: options.reportPresentationError,

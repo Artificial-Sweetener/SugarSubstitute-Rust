@@ -70,6 +70,7 @@ fn handshake_failure_preserves_an_already_queued_surface_refusal() -> Result<()>
         Moment::from_nanos(0),
         None,
         MainHosting::Composition,
+        true,
     )?
     .ok_or("Panel owner was not admitted")?;
     panel.tick(Moment::from_nanos(30_000_000_000))?;

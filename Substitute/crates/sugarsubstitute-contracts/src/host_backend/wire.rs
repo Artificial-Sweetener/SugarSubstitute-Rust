@@ -41,3 +41,28 @@ pub(super) fn decode(
         },
     })
 }
+
+mod controls {
+    include!("../../../../../Sugar/integrations/contracts/BackendControlsProtocol.generated.rs");
+}
+
+/// The two versioned schemas validate independently before either may affect a session.
+pub(super) fn control(bytes: &[u8]) -> Result<super::BackendClientMessage, BackendError> {
+    use controls::BackendControlMessage;
+    let message: BackendControlMessage =
+        serde_json::from_slice(bytes).map_err(BackendError::Malformed)?;
+    if !message.valid() {
+        return Err(BackendError::Invalid);
+    }
+    let session = |value| crate::panel::PanelSession::new(value).map_err(BackendError::Session);
+    Ok(match message {
+        BackendControlMessage::Reload(message) => super::BackendClientMessage::Reload {
+            session: session(message.session)?,
+            revision: message.revision,
+        },
+        BackendControlMessage::Restart(message) => super::BackendClientMessage::Restart {
+            session: session(message.session)?,
+            revision: message.revision,
+        },
+    })
+}

@@ -130,8 +130,29 @@ impl MainActor {
         let receipt = crate::PanelIngressReceipt::control(self.identity(), claim)
             .map_err(|cause| DesktopError::new("acknowledge_backend_message", cause))?;
         self.complete_panel_ingress(receipt)?;
+        let current = |revision| {
+            self.revealed
+                && !self.retired
+                && !self.admission.closing()
+                && !self.reload.pending()
+                && self.recovery.page_state()
+                    == (revision, sugarsubstitute_contracts::host_backend::BackendStatus::Running)
+        };
         match message {
-            BackendClientMessage::Watch { .. } => self.tell_backend_page().map(|()| None),
+            BackendClientMessage::Reload { revision, .. } if current(revision) => {
+                let identity = self.identity();
+                Ok(self.reload.request(true, crate::MainReloadReason::Navigation).map(|reason| {
+                    DesktopStartupObservation::MainReloadRequested { identity, reason }
+                }))
+            }
+            BackendClientMessage::Restart { revision, .. } if current(revision) => {
+                Ok(Some(DesktopStartupObservation::BackendRestartRequested {
+                    identity: self.identity(),
+                }))
+            }
+            BackendClientMessage::Reload { .. }
+            | BackendClientMessage::Restart { .. }
+            | BackendClientMessage::Watch { .. } => self.tell_backend_page().map(|()| None),
             BackendClientMessage::Retry { revision, .. } => {
                 match self.recovery.action_at(revision) {
                     Some(action) => self.retry_backend(action),

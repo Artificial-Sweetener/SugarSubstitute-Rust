@@ -48,6 +48,26 @@ impl ProductionChild {
                 self.panel_deliveries.clear();
                 self.request_reload(*identity, prepared)?;
             }
+            Some(DesktopStartupObservation::BackendRestartRequested { identity }) => {
+                if !self.shutdown.closing()
+                    && self.reload.is_none()
+                    && !self
+                        .shutdown
+                        .queued
+                        .iter()
+                        .flatten()
+                        .any(|entry| matches!(entry, Control::RestartBackend(..)))
+                    && !self
+                        .shutdown
+                        .pending
+                        .is_some_and(|p| matches!(p.control, Control::RestartBackend(..)))
+                    && let Some(running) = self.running_backend.as_ref()
+                    && let Ok(current) = running.reload_lease(*identity)
+                    && self.lease == Some(current)
+                {
+                    self.shutdown.queue(Control::RestartBackend(*identity, current))?;
+                }
+            }
             Some(DesktopStartupObservation::BackendRetryRequested { identity, failed }) => {
                 self.backend_retry_requested(*identity, *failed)?;
             }

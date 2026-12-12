@@ -14,6 +14,31 @@ pub(crate) enum RecoverableBackendFailure {
 }
 
 impl CoordinatorBackend {
+    /// Request EOF on the retained private input. Only the registry may observe death,
+    /// and normal settlement must finish before a successor can be admitted.
+    pub(crate) fn request_restart(&self, binding: ClientBinding, lease: LeaseKey) -> bool {
+        if !self.policy.admits_restart(binding, lease) {
+            return false;
+        }
+        let Ok(record) = self.record(lease.resource) else {
+            return false;
+        };
+        if !matches!(record.target, BackendTarget::Managed(_))
+            || !record.started
+            || record.launch.is_none()
+            || record.shutdown.is_some()
+            || record.managed_exit.is_some()
+            || record.readiness.as_ref().is_none_or(|proof| proof.validate_current().is_err())
+        {
+            return false;
+        }
+        let Some(output) = record.output.as_ref() else {
+            return false;
+        };
+        output.control.request_backend_shutdown();
+        true
+    }
+
     /// Consume only the matching retained registry ContainedStarted observation.
     /// This admits a live wait, never Ready, listener ownership or native settlement.
     pub(super) fn managed_started_observation(

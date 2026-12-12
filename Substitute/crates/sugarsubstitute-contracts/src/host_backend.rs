@@ -75,6 +75,20 @@ pub enum BackendClientMessage {
         /// The current panel navigation.
         session: PanelSession,
     },
+    /// Replace the current frontend while retaining the running lease.
+    Reload {
+        /// Current panel navigation.
+        session: PanelSession,
+        /// Observed running state.
+        revision: u64,
+    },
+    /// Request a controlled restart of a host-owned backend.
+    Restart {
+        /// Current panel navigation.
+        session: PanelSession,
+        /// Observed running state.
+        revision: u64,
+    },
     /// The user asked for the backend to be started again.
     Retry {
         /// The current panel navigation.
@@ -88,7 +102,10 @@ impl BackendClientMessage {
     /// Borrow the identifier addressed by this message.
     pub fn session(&self) -> &PanelSession {
         match self {
-            Self::Watch { session } | Self::Retry { session, .. } => session,
+            Self::Watch { session }
+            | Self::Reload { session, .. }
+            | Self::Restart { session, .. }
+            | Self::Retry { session, .. } => session,
         }
     }
 
@@ -100,12 +117,12 @@ impl BackendClientMessage {
         if bytes.len() > MAX_BACKEND_MESSAGE_BYTES {
             return Err(BackendError::TooLarge);
         }
-        let message: wire::BackendClientMessage =
-            serde_json::from_slice(bytes).map_err(BackendError::Malformed)?;
-        if !message.valid() {
-            return Err(BackendError::Invalid);
+        if let Ok(message) = serde_json::from_slice::<wire::BackendClientMessage>(bytes)
+            && message.valid()
+        {
+            return wire::decode(message);
         }
-        wire::decode(message)
+        wire::control(bytes)
     }
 }
 

@@ -156,6 +156,7 @@ impl Host {
             Moment::from_nanos(0),
             accent,
             MainHosting::Composition,
+            true,
         )?
         .ok_or("Panel owner was not admitted")?;
         let mut deliveries = Deliveries::new();

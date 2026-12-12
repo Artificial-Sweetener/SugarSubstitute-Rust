@@ -48,9 +48,15 @@ export interface BackendLinkTransport {
   subscribe(receive: (value: unknown) => void): () => void;
 }
 
-/** Hears each backend state; `retry` asks the host to restart the backend that state describes. */
+/** Actions advertised for the current running lease. */
+export interface RunningControls {
+  readonly reload: (() => boolean) | null;
+  readonly restart: (() => boolean) | null;
+}
+
 export interface BackendWatcher {
-  state(state: BackendState, retry: () => void): void;
+  state(state: BackendState, retry: () => boolean, controls: RunningControls): void;
+  disconnected?(): void;
 }
 
 /** Keep one watcher informed of the host's backend, newest state only. */
@@ -71,6 +77,10 @@ export class HostBackendLink {
     private readonly transport: BackendLinkTransport,
     private readonly watcher: BackendWatcher,
     private readonly report: (error: unknown) => void,
+    private readonly capabilities: { readonly reload: boolean; readonly restart: boolean } = {
+      reload: false,
+      restart: false,
+    },
   ) {}
 
   /** Listen before asking the host to watch, so its synchronous answer cannot be lost. */
@@ -86,6 +96,7 @@ export class HostBackendLink {
     this.#disposed = true;
     this.#stop?.();
     this.#stop = null;
+    this.watcher.disconnected?.();
   }
 
   #envelope() {
@@ -99,27 +110,52 @@ export class HostBackendLink {
     this.#revision = value.revision;
     const { revision, status } = value;
     try {
-      this.watcher.state({ status, revision }, () => {
-        if (revision > 0) this.#send({ ...this.#envelope(), type: 'retry', revision });
-      });
+      const command = (type: 'reload' | 'restart') => {
+        if (status !== 'running' || !this.capabilities[type]) return null;
+        return () => {
+          return (
+            revision === this.#revision &&
+            this.#send(
+              type === 'restart'
+                ? { ...this.#envelope(), version: 2, type, revision, scope: 'owned' }
+                : { ...this.#envelope(), version: 2, type, revision },
+            )
+          );
+        };
+      };
+      this.watcher.state(
+        { status, revision },
+        () => {
+          return (
+            revision === this.#revision &&
+            status === 'retry-ready' &&
+            revision > 0 &&
+            this.#send({ ...this.#envelope(), type: 'retry', revision })
+          );
+        },
+        { reload: command('reload'), restart: command('restart') },
+      );
     } catch (error: unknown) {
       this.report(error);
     }
   }
 
   /** Send one message; a transport failure retires the link and is reported once. */
-  #send(message: BackendClientMessage): void {
-    if (this.#disposed) return;
+  #send(message: BackendClientMessage): boolean {
+    if (this.#disposed) return false;
     if (message.type === 'watch') {
       this.#announcements.publish('watch', message);
-      return;
+      return true;
     }
     try {
       this.transport.send(message);
+      return true;
     } catch (error: unknown) {
-      if (nativePanelCapacityRefused(error)) return;
-      this.report(error);
-      this.dispose();
+      if (!nativePanelCapacityRefused(error)) {
+        this.report(error);
+        this.dispose();
+      }
+      return false;
     }
   }
 }

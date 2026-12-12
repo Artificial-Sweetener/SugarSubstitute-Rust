@@ -133,7 +133,7 @@ reason = "The diagnostics execution owner sleeps on a real clock; the test jumps
 
 [[real_time]]
 path = "crates/sugarsubstitute/src/production/entry_runner/tests.rs"
-source_sha256 = "sha256:4458ddbbe0964acb83358e1553cdacddaa6fc35e95543affd9b0da21634bf7db"
+source_sha256 = "sha256:3f422af81eb516765c9645c806e120edf6a78b0abf2ffc993ffda67c5129d5a3"
 reason = "The entry runner's execution owner requires the real monotonic clock; these tests construct it only for that signature, read native time through the frozen anchor and wait for observed runner joins."
 
 [[real_time]]

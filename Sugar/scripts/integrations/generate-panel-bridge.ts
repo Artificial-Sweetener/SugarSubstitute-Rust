@@ -34,6 +34,7 @@ const directions = [
   ['session-notice-v2', ['SessionNoticeClientMessage'], ['SessionNoticeHostMessage']],
   ['file-drag', [], ['FileDragHostMessage']],
   ['backend', ['BackendClientMessage'], ['BackendStateMessage']],
+  ['backend-v2', ['BackendControlMessage'], []],
   ['update-report', ['UpdateReportClientMessage'], ['UpdateReportStateMessage']],
   ['file-choice', ['FileChoiceClientMessage'], ['FileChoiceHostMessage']],
   ['canvas-renderer', ['CanvasRendererClientMessage'], ['CanvasRendererStateMessage']],

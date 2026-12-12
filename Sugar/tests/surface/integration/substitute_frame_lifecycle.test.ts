@@ -108,7 +108,12 @@ test('mode restores host presentation and preserves native controls, graph, and 
   const hostColorScheme = { follow: jest.fn(), release: jest.fn() };
   const host = new SubstituteFrameHost({
     draggedFiles: new DraggedFiles(),
-    backend: { canRestart: false, restart: () => undefined },
+    backend: {
+      canReload: true,
+      reload: () => undefined,
+      canRestart: true,
+      restart: () => undefined,
+    },
     document,
     app,
     sessions,
@@ -153,6 +158,8 @@ test('mode restores host presentation and preserves native controls, graph, and 
     'Save Sugar Script',
     'Save Sugar Script As...',
     'Export to Comfy Workflow...',
+    'Reload frontend',
+    'Restart ComfyUI',
     'Console',
     'Extensions',
     'Settings',
@@ -428,7 +435,12 @@ test('frame actions retain stack policy, settings access, override anchor and un
   });
   const stop = jest.fn();
   const view = new SubstituteFrameView(document, {
-    backend: { canRestart: false, restart: () => undefined },
+    backend: {
+      canReload: false,
+      reload: () => undefined,
+      canRestart: false,
+      restart: () => undefined,
+    },
     sidebar: { tabs: () => [], toggle: jest.fn() },
     workflows: {
       activate: jest.fn(),
@@ -571,7 +583,12 @@ test('new-workflow control follows the tabs and overflow appears only when the s
   const create = jest.fn();
   const activate = jest.fn();
   const view = new SubstituteFrameView(document, {
-    backend: { canRestart: false, restart: () => undefined },
+    backend: {
+      canReload: false,
+      reload: () => undefined,
+      canRestart: false,
+      restart: () => undefined,
+    },
     sidebar: { tabs: () => [], toggle: jest.fn() },
     workflows: {
       activate,
@@ -805,7 +822,12 @@ test('a tab row that holds the native strip directly keeps the row, hides the st
   };
   const host = new SubstituteFrameHost({
     draggedFiles: new DraggedFiles(),
-    backend: { canRestart: false, restart: () => undefined },
+    backend: {
+      canReload: false,
+      reload: () => undefined,
+      canRestart: false,
+      restart: () => undefined,
+    },
     document,
     app: {
       graph: {},

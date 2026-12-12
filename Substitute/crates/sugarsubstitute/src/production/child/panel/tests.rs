@@ -38,6 +38,7 @@ fn current_panel_coalesces_pending_messages_and_keeps_memory_until_the_command_r
         Moment::from_nanos(0),
         None,
         MainHosting::Composition,
+        true,
     )?
     .ok_or("Panel owner was not admitted")?;
     panel.receive(PanelMessage::Ready(session.clone()), Moment::from_nanos(1))?;
@@ -67,8 +68,9 @@ fn ready_is_answered_with_the_description_of_what_this_browser_is_served() -> Re
             Box::new(Release(Arc::default())),
         );
         let identity = identity()?;
-        let mut panel = PanelOwner::new(identity, lease, Moment::from_nanos(0), None, hosting)?
-            .ok_or("Panel owner was not admitted")?;
+        let mut panel =
+            PanelOwner::new(identity, lease, Moment::from_nanos(0), None, hosting, true)?
+                .ok_or("Panel owner was not admitted")?;
         panel.receive(
             PanelMessage::Ready(PanelSession::for_main(identity)?),
             Moment::from_nanos(1),
@@ -101,9 +103,15 @@ fn insufficient_command_admission_does_not_advance_panel_policy() -> Result<()> 
         Box::new(Release(Arc::default())),
     );
     let identity = identity()?;
-    let mut panel =
-        PanelOwner::new(identity, lease, Moment::from_nanos(0), None, MainHosting::Composition)?
-            .ok_or("Panel owner was not admitted")?;
+    let mut panel = PanelOwner::new(
+        identity,
+        lease,
+        Moment::from_nanos(0),
+        None,
+        MainHosting::Composition,
+        true,
+    )?
+    .ok_or("Panel owner was not admitted")?;
     panel.receive(PanelMessage::Ready(PanelSession::for_main(identity)?), Moment::from_nanos(1))?;
     assert!(panel.take_command().is_none());
     assert_eq!(panel.deadline(), Some(Moment::from_nanos(30_000_000_000)));
@@ -114,8 +122,15 @@ fn insufficient_command_admission_does_not_advance_panel_policy() -> Result<()> 
 fn unavailable_owner_admission_is_a_recoverable_rejection() -> Result<()> {
     let lease = MemoryLease::new(OWNER_BYTES - 1, Box::new(Release(Arc::default())));
     assert!(
-        PanelOwner::new(identity()?, lease, Moment::from_nanos(0), None, MainHosting::Composition)?
-            .is_none()
+        PanelOwner::new(
+            identity()?,
+            lease,
+            Moment::from_nanos(0),
+            None,
+            MainHosting::Composition,
+            true
+        )?
+        .is_none()
     );
     Ok(())
 }
@@ -128,9 +143,15 @@ fn delayed_applied_message_retries_without_requiring_the_page_to_repeat_it() -> 
     );
     let identity = identity()?;
     let session = PanelSession::for_main(identity)?;
-    let mut panel =
-        PanelOwner::new(identity, lease, Moment::from_nanos(0), None, MainHosting::Composition)?
-            .ok_or("Panel owner was not admitted")?;
+    let mut panel = PanelOwner::new(
+        identity,
+        lease,
+        Moment::from_nanos(0),
+        None,
+        MainHosting::Composition,
+        true,
+    )?
+    .ok_or("Panel owner was not admitted")?;
     panel.receive(PanelMessage::Ready(session.clone()), Moment::from_nanos(1))?;
     let held = panel.take_command().ok_or("Configuration missing")?;
     panel.receive(PanelMessage::Applied(session.clone()), Moment::from_nanos(2))?;
@@ -157,6 +178,7 @@ fn pong_needs_no_command_capacity_and_overloaded_timers_keep_the_original_cutoff
         Moment::from_nanos(0),
         None,
         MainHosting::Composition,
+        true,
     )?
     .ok_or("Panel owner was not admitted")?;
     panel.receive(PanelMessage::Ready(session.clone()), Moment::from_nanos(1))?;
@@ -172,6 +194,7 @@ fn pong_needs_no_command_capacity_and_overloaded_timers_keep_the_original_cutoff
         Moment::from_nanos(0),
         None,
         MainHosting::Composition,
+        true,
     )?
     .ok_or("Panel owner was not admitted")?;
     let session = PanelSession::for_main(identity)?;
@@ -195,9 +218,15 @@ fn reply_expiration_is_observed_even_when_heartbeat_admission_remains_full() -> 
     );
     let identity = identity()?;
     let session = PanelSession::for_main(identity)?;
-    let mut panel =
-        PanelOwner::new(identity, lease, Moment::from_nanos(0), None, MainHosting::Composition)?
-            .ok_or("Panel owner was not admitted")?;
+    let mut panel = PanelOwner::new(
+        identity,
+        lease,
+        Moment::from_nanos(0),
+        None,
+        MainHosting::Composition,
+        true,
+    )?
+    .ok_or("Panel owner was not admitted")?;
     panel.receive(PanelMessage::Ready(session.clone()), Moment::from_nanos(1))?;
     drop(panel.take_command().ok_or("Configuration missing")?);
     panel.receive(PanelMessage::Applied(session.clone()), Moment::from_nanos(2))?;
@@ -226,9 +255,15 @@ fn handshake_expiration_retires_its_undelivered_configuration() -> Result<()> {
         Box::new(Release(Arc::default())),
     );
     let identity = identity()?;
-    let mut panel =
-        PanelOwner::new(identity, lease, Moment::from_nanos(0), None, MainHosting::Composition)?
-            .ok_or("Panel owner was not admitted")?;
+    let mut panel = PanelOwner::new(
+        identity,
+        lease,
+        Moment::from_nanos(0),
+        None,
+        MainHosting::Composition,
+        true,
+    )?
+    .ok_or("Panel owner was not admitted")?;
     panel.receive(PanelMessage::Ready(PanelSession::for_main(identity)?), Moment::from_nanos(1))?;
     assert!(panel.configuration.is_some());
     panel.tick(Moment::from_nanos(30_000_000_000))?;
@@ -261,6 +296,7 @@ fn system_accent_configures_the_page_and_reconfigures_it_on_change() -> Result<(
         Moment::from_nanos(0),
         Some(blue),
         MainHosting::Composition,
+        true,
     )?
     .ok_or("Panel owner was not admitted")?;
     panel.receive(PanelMessage::Ready(session.clone()), Moment::from_nanos(1))?;
@@ -288,9 +324,15 @@ fn system_accent_change_waits_for_command_admission() -> Result<()> {
     );
     let identity = identity()?;
     let session = PanelSession::for_main(identity)?;
-    let mut panel =
-        PanelOwner::new(identity, lease, Moment::from_nanos(0), None, MainHosting::Composition)?
-            .ok_or("Panel owner was not admitted")?;
+    let mut panel = PanelOwner::new(
+        identity,
+        lease,
+        Moment::from_nanos(0),
+        None,
+        MainHosting::Composition,
+        true,
+    )?
+    .ok_or("Panel owner was not admitted")?;
     panel.receive(PanelMessage::Ready(session.clone()), Moment::from_nanos(1))?;
     drop(panel.take_command().ok_or("Configuration missing")?);
     panel.receive(PanelMessage::Applied(session), Moment::from_nanos(2))?;

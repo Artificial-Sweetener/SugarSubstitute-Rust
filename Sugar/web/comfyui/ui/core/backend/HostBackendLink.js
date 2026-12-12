@@ -31,6 +31,7 @@ export class HostBackendLink {
     transport;
     watcher;
     report;
+    capabilities;
     #stop = null;
     #revision = -1;
     #disposed = false;
@@ -38,10 +39,14 @@ export class HostBackendLink {
         this.report(error);
         this.dispose();
     });
-    constructor(transport, watcher, report) {
+    constructor(transport, watcher, report, capabilities = {
+        reload: false,
+        restart: false,
+    }) {
         this.transport = transport;
         this.watcher = watcher;
         this.report = report;
+        this.capabilities = capabilities;
     }
     /** Listen before asking the host to watch, so its synchronous answer cannot be lost. */
     start() {
@@ -56,6 +61,7 @@ export class HostBackendLink {
         this.#disposed = true;
         this.#stop?.();
         this.#stop = null;
+        this.watcher.disconnected?.();
     }
     #envelope() {
         return { protocol: BACKEND_PROTOCOL, version: 1, session: this.transport.session };
@@ -69,10 +75,22 @@ export class HostBackendLink {
         this.#revision = value.revision;
         const { revision, status } = value;
         try {
+            const command = (type) => {
+                if (status !== 'running' || !this.capabilities[type])
+                    return null;
+                return () => {
+                    return (revision === this.#revision &&
+                        this.#send(type === 'restart'
+                            ? { ...this.#envelope(), version: 2, type, revision, scope: 'owned' }
+                            : { ...this.#envelope(), version: 2, type, revision }));
+                };
+            };
             this.watcher.state({ status, revision }, () => {
-                if (revision > 0)
-                    this.#send({ ...this.#envelope(), type: 'retry', revision });
-            });
+                return (revision === this.#revision &&
+                    status === 'retry-ready' &&
+                    revision > 0 &&
+                    this.#send({ ...this.#envelope(), type: 'retry', revision }));
+            }, { reload: command('reload'), restart: command('restart') });
         }
         catch (error) {
             this.report(error);
@@ -81,19 +99,21 @@ export class HostBackendLink {
     /** Send one message; a transport failure retires the link and is reported once. */
     #send(message) {
         if (this.#disposed)
-            return;
+            return false;
         if (message.type === 'watch') {
             this.#announcements.publish('watch', message);
-            return;
+            return true;
         }
         try {
             this.transport.send(message);
+            return true;
         }
         catch (error) {
-            if (nativePanelCapacityRefused(error))
-                return;
-            this.report(error);
-            this.dispose();
+            if (!nativePanelCapacityRefused(error)) {
+                this.report(error);
+                this.dispose();
+            }
+            return false;
         }
     }
 }

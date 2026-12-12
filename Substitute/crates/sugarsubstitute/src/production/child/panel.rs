@@ -73,6 +73,7 @@ impl PanelOwner {
         now: Moment,
         accent: Option<AccentColor>,
         hosting: MainHosting,
+        managed: bool,
     ) -> Result<Option<Self>> {
         let claim = match lease.claim(OWNER_BYTES) {
             Ok(claim) => claim,
@@ -81,7 +82,7 @@ impl PanelOwner {
         let session = PanelSession::for_main(identity)?;
         let policy = PanelHostSession::new(
             session,
-            crate::panel_host::description(hosting)?,
+            crate::panel_host::description(hosting, managed)?,
             crate::panel_host::presentation(accent)?,
             now,
         )?;

@@ -37,10 +37,11 @@ pub(super) fn notice(
         return Err(OutputError::identity("notice_header"));
     }
     let result = match reply {
-        ReplyOutcome::BackendUnavailable { failed, status, affected_clients, retry_ready }
-            if matches!(pending.kind, RequestKind::Pull(Some(_)))
-                && failed == binding.lease
-                && (1..=64).contains(&affected_clients) =>
+        ReplyOutcome::BackendUnavailable {
+            failed, status, affected_clients, retry_ready, ..
+        } if matches!(pending.kind, RequestKind::Pull(Some(_)))
+            && failed == binding.lease
+            && (1..=64).contains(&affected_clients) =>
         {
             BackendNotice::Unavailable { failed, status, affected_clients, retry_ready }
         }

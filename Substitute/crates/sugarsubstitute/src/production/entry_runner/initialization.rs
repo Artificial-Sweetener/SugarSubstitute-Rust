@@ -19,21 +19,30 @@ impl<C: EntryActivation> EntryRunner<C> {
         );
         Ok(())
     }
-    /// Construct the coordinator's execution owner with its settled launch data funded.
-    ///
-    /// That data stays charged for the whole run, so it is declared beside the standing
-    /// capacity instead of taking capacity from the readiness and lifecycle jobs that run
-    /// beside it.
+    /// Fund one independent frontend refresh alongside the settled launch data.
+    /// The current managed backend retains its source and readiness proof until the
+    /// replacement has its own verified source and probe, even after a restart.
     /// # Errors
     /// Preserves runtime and thread creation failures from the execution owner.
     pub(super) fn execution_owner(
         clock: Arc<dyn sugarsubstitute_contracts::execution::Clock>,
         wake: Arc<dyn CompletionWake>,
     ) -> Result<ExecutionOwner, Box<dyn Error>> {
+        use sugarsubstitute_comfy::readiness_transport::{
+            READINESS_CLOSE_BYTES, READINESS_TRANSPORT_BYTES,
+        };
+        use sugarsubstitute_supervision::{
+            installed_frontend::{FRONTEND_SOURCE_BYTES, FRONTEND_SOURCE_CLOSE_BYTES},
+            setup_storage::LAUNCH_DATA_LIFETIME_BYTES,
+        };
+        const REFRESH_BYTES: u64 = FRONTEND_SOURCE_BYTES
+            + READINESS_TRANSPORT_BYTES
+            + FRONTEND_SOURCE_CLOSE_BYTES
+            + READINESS_CLOSE_BYTES;
         Ok(ExecutionOwner::with_additional_memory(
             clock,
             wake,
-            sugarsubstitute_supervision::setup_storage::LAUNCH_DATA_LIFETIME_BYTES,
+            LAUNCH_DATA_LIFETIME_BYTES + REFRESH_BYTES,
         )?)
     }
     /// Begin the original setup budget and actual entry pipeline without waiting for a presentation round trip.

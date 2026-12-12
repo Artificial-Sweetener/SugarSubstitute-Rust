@@ -23,6 +23,7 @@ enum Control {
     ExitIntent,
     RestartToApply,
     CheckForUpdates,
+    RestartBackend(MainIdentity, LeaseReference),
     ExitCompleted,
 }
 #[derive(Clone, Copy)]
@@ -50,7 +51,7 @@ pub(super) struct ChildShutdown {
     intent_deadline: Option<Moment>,
     pending: Option<Pending>,
     // Five finite requests plus one replaceable activity revision.
-    queued: [Option<Control>; 6],
+    queued: [Option<Control>; 7],
     restart_requested: bool,
 }
 impl ChildShutdown {
@@ -92,7 +93,7 @@ impl ChildShutdown {
             intent: None,
             intent_deadline: None,
             pending: None,
-            queued: [None; 6],
+            queued: [None; 7],
             restart_requested: false,
         }
     }
@@ -204,7 +205,10 @@ impl ChildShutdown {
         }
         let reserve_activity = !matches!(control, Control::Activity { .. })
             && !self.queued.iter().any(|entry| matches!(entry, Some(Control::Activity { .. })));
-        let capacity = self.queued.len() - usize::from(reserve_activity);
+        let reserve_restart = !matches!(control, Control::RestartBackend(..))
+            && !self.queued.iter().any(|entry| matches!(entry, Some(Control::RestartBackend(..))));
+        let capacity =
+            self.queued.len() - usize::from(reserve_activity) - usize::from(reserve_restart);
         let Some(slot) = self.queued[..capacity].iter_mut().find(|p| p.is_none()) else {
             tracing::warn!(operation="native_control_capacity",control=?control.diagnostic_label(),update_check=matches!(control,Control::CheckForUpdates),activity=matches!(control,Control::Activity{..}),"Bounded native lifecycle messages full");
             return Err("Bounded native lifecycle messages full".into());

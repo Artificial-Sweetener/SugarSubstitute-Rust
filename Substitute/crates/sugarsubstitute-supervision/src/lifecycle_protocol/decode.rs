@@ -150,6 +150,10 @@ pub(super) fn frame(source: &[u8]) -> Result<DecodedFrame<'_>, ProtocolError> {
         23 => DecodedPayload::RestartToApply,
         24 => DecodedPayload::CheckForUpdates,
         25 => DecodedPayload::CloseRequest,
+        26 => DecodedPayload::RestartBackend {
+            identity: main_fields::read_identity(&mut input, run)?,
+            current: lease(&mut input)?,
+        },
         _ => return Err(ProtocolError::UnsupportedTag),
     };
     input.finish()?;

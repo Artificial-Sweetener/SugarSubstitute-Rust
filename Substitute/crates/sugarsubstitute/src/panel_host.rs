@@ -52,7 +52,10 @@ const PROTOCOLS: [HostProtocol; 9] = [
 ///
 /// # Errors
 /// Rejects a description the shared schema bounds refuse, which would be a defect here.
-pub(crate) fn description(hosting: MainHosting) -> Result<HostDescription, PanelError> {
+pub(crate) fn description(
+    hosting: MainHosting,
+    managed: bool,
+) -> Result<HostDescription, PanelError> {
     let mut capabilities = vec![HostCapability::SYSTEM_ACCENT];
     if hosting.presents_native_canvas() {
         capabilities.push(HostCapability::HOST_OUTPUT_SURFACE);
@@ -63,6 +66,10 @@ pub(crate) fn description(hosting: MainHosting) -> Result<HostDescription, Panel
     capabilities.push(HostCapability::NOTICE_LINES);
     capabilities.push(HostCapability::TEXT_MENUS);
     capabilities.push(HostCapability::CHECKPOINT_SCROLL);
+    capabilities.push(HostCapability::RELOAD_FRONTEND);
+    if managed {
+        capabilities.push(HostCapability::RESTART_BACKEND);
+    }
     let mut protocols = PROTOCOLS.to_vec();
     if hosting == MainHosting::Composition {
         protocols.push(HostProtocol::FILE_DRAG);

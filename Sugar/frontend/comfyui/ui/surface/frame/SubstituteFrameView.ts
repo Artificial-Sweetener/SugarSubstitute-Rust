@@ -38,7 +38,12 @@ export interface SubstituteFrameViewActions {
   readonly stack: CubeStackFrameControls;
   command(id: string): void;
   /** The host's ComfyUI: whether it can be started again now, and the request to do so. */
-  readonly backend: { readonly canRestart: boolean; restart(): void };
+  readonly backend: {
+    readonly canRestart: boolean;
+    restart(): void;
+    readonly canReload: boolean;
+    reload(): void;
+  };
   /** ComfyUI's registered sidebar tabs, offered where its hidden strip would offer them. */
   readonly sidebar: {
     tabs(): readonly {
@@ -139,10 +144,20 @@ export class SubstituteFrameView {
           icon: fluent('arrow-export'),
           select: () => actions.command('SugarCubes.ExportComfyWorkflow'),
         },
-        // Offered only while the host says ComfyUI is stopped and can be started again.
+        ...(actions.backend.canReload || actions.backend.canRestart
+          ? [{ label: '', separator: true }]
+          : []),
+        ...(actions.backend.canReload
+          ? [
+              {
+                label: 'Reload frontend',
+                icon: fluent('arrow-clockwise'),
+                select: () => actions.backend.reload(),
+              },
+            ]
+          : []),
         ...(actions.backend.canRestart
           ? [
-              { label: '', separator: true },
               {
                 label: 'Restart ComfyUI',
                 icon: fluent('arrow-clockwise'),

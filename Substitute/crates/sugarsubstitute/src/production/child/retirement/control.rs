@@ -13,7 +13,7 @@ impl Control {
             Self::Release(_) => Some(CloseControl::Release),
             Self::ExitIntent => Some(CloseControl::ExitIntent),
             Self::RestartToApply => Some(CloseControl::RestartToApply),
-            Self::CheckForUpdates => None,
+            Self::CheckForUpdates | Self::RestartBackend(..) => None,
             Self::ExitCompleted => Some(CloseControl::ExitCompleted),
             Self::Activity { .. } => None,
         }
@@ -61,6 +61,7 @@ impl ProductionChild {
                 self.failed_frame.as_ref().ok_or("Retained lifecycle reply absent")?.as_bytes(),
             )?;
             let acknowledged = match pending.control {
+                Control::RestartBackend(..)=>matches!(decoded.payload,DecodedPayload::Reply(ReplyOutcome::Acknowledged|ReplyOutcome::Rejected(sugarsubstitute_contracts::lifecycle::LifecycleRejection::WrongPhase))),
                 Control::Release(_) => {
                     matches!(decoded.payload, DecodedPayload::Reply(ReplyOutcome::Released))
                 }
@@ -117,6 +118,9 @@ impl ProductionChild {
                 Control::ExitIntent => self.shutdown.exit_intent_payload()?,
                 Control::RestartToApply => WirePayload::RestartToApply,
                 Control::CheckForUpdates => WirePayload::CheckForUpdates,
+                Control::RestartBackend(identity, current) => {
+                    WirePayload::RestartBackend { identity, current }
+                }
                 Control::ExitCompleted => WirePayload::ExitCompleted(
                     self.shutdown.shutdown.ok_or("Actual shutdown identity absent")?,
                 ),

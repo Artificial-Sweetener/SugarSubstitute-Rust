@@ -357,18 +357,30 @@ impl sugarsubstitute_contracts::execution::CompletionWake for IdleWake {
 }
 
 #[test]
-fn coordinator_execution_keeps_its_standing_capacity_beside_the_retained_launch_data()
--> Result<(), Box<dyn Error>> {
+fn coordinator_funds_a_live_backend_and_independent_frontend_reload() -> Result<(), Box<dyn Error>>
+{
     const STANDING_BYTES: u64 = 256 * 1024 * 1024;
     let owner = EntryRunner::<NoChild>::execution_owner(
         MonotonicClock::new(),
         std::sync::Arc::new(IdleWake),
     )?;
+    use sugarsubstitute_comfy::readiness_transport::{
+        READINESS_CLOSE_BYTES, READINESS_TRANSPORT_BYTES,
+    };
+    use sugarsubstitute_supervision::{
+        installed_frontend::{FRONTEND_SOURCE_BYTES, FRONTEND_SOURCE_CLOSE_BYTES},
+        setup_storage::LAUNCH_DATA_LIFETIME_BYTES,
+    };
+    let standing = STANDING_BYTES + LAUNCH_DATA_LIFETIME_BYTES;
+    let refresh = FRONTEND_SOURCE_BYTES + READINESS_TRANSPORT_BYTES;
+    let available = owner.limits().memory_bytes.saturating_sub(standing);
     assert!(
-        owner.limits().memory_bytes
-            >= STANDING_BYTES
-                + sugarsubstitute_supervision::setup_storage::LAUNCH_DATA_LIFETIME_BYTES,
-        "settled launch data stays charged for the whole run and needs its own capacity"
+        available >= refresh + FRONTEND_SOURCE_CLOSE_BYTES + READINESS_CLOSE_BYTES,
+        "a reload must inspect, probe and retire while the current backend retains all its proofs"
     );
+    // The live coordinator after a managed restart had this many bytes still charged.
+    let after_restart = 257_966_384;
+    assert!(owner.limits().memory_bytes.saturating_sub(after_restart) >= refresh);
+
     Ok(())
 }

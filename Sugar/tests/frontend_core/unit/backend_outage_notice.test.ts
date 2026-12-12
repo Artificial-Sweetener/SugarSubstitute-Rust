@@ -20,7 +20,10 @@ import { HostBackendLink } from '../../../frontend/comfyui/ui/core/backend/HostB
 
 const SESSION = 'session-0123456789abcdef';
 
-function fixture(answer: boolean | Promise<boolean> = true) {
+function fixture(
+  answer: boolean | Promise<boolean> = true,
+  capabilities = { reload: false, restart: false },
+) {
   const shown: string[] = [];
   const confirm = jest.fn(async (title: string, _message: string, agree: string) => {
     shown.push(`ask ${title} / ${agree}`);
@@ -48,6 +51,7 @@ function fixture(answer: boolean | Promise<boolean> = true) {
     },
     notice,
     (error) => void shown.push(`error ${String(error)}`),
+    capabilities,
   );
   link.start();
   const envelope = { protocol: 'sugarcubes.backend', version: 1, session: SESSION };
@@ -142,29 +146,96 @@ test('only the newest state stands: an earlier notice or open question is withdr
     },
     report: (error) => void shown.push(`error ${String(error)}`),
   });
-  const retry = jest.fn();
-  notice.state({ status: 'stopped', revision: 1 }, retry);
-  notice.state({ status: 'retry-ready', revision: 2 }, retry);
+  const retry = jest.fn(() => true);
+  notice.state({ status: 'stopped', revision: 1 }, retry, { reload: null, restart: null });
+  notice.state({ status: 'retry-ready', revision: 2 }, retry, { reload: null, restart: null });
   expect(shown).toEqual([
     'standing It cannot be restarted yet.',
     'withdrawn It cannot be restarted yet.',
     'ask ComfyUI stopped',
   ]);
   // ComfyUI comes back by another road while the question is still open.
-  notice.state({ status: 'running', revision: 3 }, retry);
+  notice.state({ status: 'running', revision: 3 }, retry, { reload: null, restart: null });
   for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
   expect(shown.slice(3)).toEqual(['question withdrawn', 'success ComfyUI is running again']);
   expect(retry).not.toHaveBeenCalled();
   expect(ask).not.toBeNull();
   // A declined offer leaves its reminder standing until the state moves on.
-  notice.state({ status: 'retry-ready', revision: 4 }, retry);
+  notice.state({ status: 'retry-ready', revision: 4 }, retry, { reload: null, restart: null });
   (ask as unknown as { resolve(value: boolean): void }).resolve(false);
   for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
-  notice.state({ status: 'retrying', revision: 5 }, retry);
+  notice.state({ status: 'retrying', revision: 5 }, retry, { reload: null, restart: null });
   expect(shown.slice(5)).toEqual([
     'ask ComfyUI stopped',
     'standing Choose Restart ComfyUI in the application menu when you want it back.',
     'withdrawn Choose Restart ComfyUI in the application menu when you want it back.',
     'info Restarting ComfyUI…',
   ]);
+});
+
+test('a running attached backend only offers frontend reload, tied to session and revision', () => {
+  const f = fixture(true, { reload: true, restart: false });
+  f.host(0, 'running');
+  expect(f.notice.canReload).toBe(true);
+  expect(f.notice.canRestart).toBe(false);
+  f.notice.reload();
+  expect(f.sent.at(-1)).toEqual({ ...f.envelope, version: 2, type: 'reload', revision: 0 });
+  f.host(1, 'stopped');
+  expect(f.notice.canReload).toBe(false);
+  f.notice.reload();
+  f.notice.restart();
+  expect(f.sent).toHaveLength(2);
+});
+test('a confirmed owned restart sends one command and reuses recovery without asking twice', async () => {
+  const f = fixture(true, { reload: true, restart: true });
+  f.host(1, 'running');
+  f.notice.restart();
+  f.notice.restart();
+  await f.settle();
+  expect(f.sent.slice(1)).toEqual([
+    { ...f.envelope, version: 2, type: 'restart', revision: 1, scope: 'owned' },
+  ]);
+  expect(f.notice.canRestart).toBe(false);
+  f.host(2, 'stopped');
+  f.host(3, 'retry-ready');
+  await f.settle();
+  expect(f.confirm).toHaveBeenCalledTimes(1);
+  expect(f.sent.at(-1)).toEqual({ ...f.envelope, type: 'retry', revision: 3 });
+  f.host(4, 'retrying');
+  f.host(5, 'running');
+  expect(f.notice.canRestart).toBe(true);
+  expect(f.shown.join(' ')).not.toContain('ComfyUI stopped');
+  f.link.dispose();
+  expect(f.notice.canRestart).toBe(false);
+  expect(f.notice.canReload).toBe(false);
+});
+test('declining or retiring a running restart confirmation never authorizes shutdown', async () => {
+  for (const outcome of ['declined', 'closed', 'changed']) {
+    const f = fixture(outcome !== 'declined', { reload: false, restart: true });
+    f.host(2, 'running');
+    f.notice.restart();
+    if (outcome === 'closed') f.link.dispose();
+    if (outcome === 'changed') f.host(3, 'stopped');
+    await f.settle();
+    expect(f.sent).toHaveLength(1);
+    expect(f.notice.canReload).toBe(false);
+  }
+});
+
+test('an unacknowledged restart releases its menu and cannot authorize a later outage', async () => {
+  jest.useFakeTimers();
+  try {
+    const f = fixture(true, { reload: true, restart: true });
+    f.host(1, 'running');
+    f.notice.restart();
+    await f.settle();
+    jest.advanceTimersByTime(15000);
+    expect(f.notice.canRestart).toBe(true);
+    expect(f.shown.at(-1)).toContain('has not stopped');
+    f.host(2, 'retry-ready');
+    await f.settle();
+    expect(f.confirm).toHaveBeenCalledTimes(2);
+  } finally {
+    jest.useRealTimers();
+  }
 });

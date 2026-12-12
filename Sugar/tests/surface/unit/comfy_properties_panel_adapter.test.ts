@@ -172,13 +172,19 @@ test.each([false, true])(
   },
 );
 
-test('masonry routes only live details, releases the button and keeps node failures literal', () => {
+test('masonry routes only live details, releases the button and keeps node failures literal', async () => {
   const root = document.createElement('div');
   root.id = 'vue-app';
   const dismissErrorOverlay = jest.fn();
   const store = {
     dismissErrorOverlay,
-    lastExecutionError: null,
+    lastExecutionError: {
+      prompt_id: 'job-751',
+      exception_type: 'IndexError',
+      exception_message: 'HostBuffer.truncate',
+      traceback: ['read_file_slice', 'unregister_inactive_pins'],
+      current_inputs: { secret: 'sensitive-workflow-input' },
+    },
     lastNodeErrors: {
       '7': { class_type: 'Loader', errors: [{ message: 'Invalid', details: '<img>' }] },
     },
@@ -201,7 +207,25 @@ test('masonry routes only live details, releases the button and keeps node failu
     expect(document.body.textContent).toContain('<img>');
     expect(document.querySelector('img')).toBeNull();
     expect(dismissErrorOverlay).toHaveBeenCalledTimes(1);
+    for (const part of [
+      'job-751',
+      'IndexError',
+      'HostBuffer.truncate',
+      'read_file_slice',
+      'unregister_inactive_pins',
+    ])
+      expect(document.body.textContent).toContain(part);
+    expect(document.body.textContent).not.toContain('sensitive-workflow-input');
+    const ask = jest.fn(async () => true);
+    const old = new AbortController();
+    const retired = ComfyMasonryErrors.afterDetails(document, old.signal, ask);
+    old.abort();
+    const current = ComfyMasonryErrors.afterDetails(document, new AbortController().signal, ask);
+    expect(ask).not.toHaveBeenCalled();
     adapter.update(false);
+    expect(await retired).toBe(false);
+    expect(await current).toBe(true);
+    expect(ask).toHaveBeenCalledTimes(1);
     expect(click()).toBe(true);
   } finally {
     adapter.update(false);

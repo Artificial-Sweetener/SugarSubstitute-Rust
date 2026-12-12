@@ -18,6 +18,7 @@ fn frames() -> Result<[Vec<u8>; 3], Box<dyn Error>> {
             status: 259,
             affected_clients: 2,
             retry_ready: true,
+            requested: false,
         }))?,
         encoded(WirePayload::Reply(ReplyOutcome::BackendReplaced {
             identity: main()?,
@@ -36,7 +37,7 @@ fn retry_backend_kind20_has_exact40_byte_payload_and_preserves_large_ids() -> Te
     let failed = replacement()?;
     let source = encoded(WirePayload::RetryBackend { identity, failed })?;
     assert_eq!(source.len(), HEADER_BYTES + 40);
-    assert_eq!(&source[4..6], &19u16.to_le_bytes());
+    assert_eq!(&source[4..6], &20u16.to_le_bytes());
     assert_eq!(&source[12..14], &20u16.to_le_bytes());
     let mut golden = Vec::new();
     for value in [u64::MAX, u64::MAX, 17, u64::MAX, u64::MAX] {
@@ -51,7 +52,7 @@ fn retry_backend_kind20_has_exact40_byte_payload_and_preserves_large_ids() -> Te
     Ok(())
 }
 #[test]
-fn backend_unavailable_tag15_has_exact32_byte_payload_and_unsigned_status() -> TestResult {
+fn backend_unavailable_tag15_has_exact33_byte_payload_and_unsigned_status() -> TestResult {
     let failed = lease()?;
     for status in [0u32, 259, u32::MAX] {
         for affected_clients in [1u16, 64] {
@@ -61,9 +62,10 @@ fn backend_unavailable_tag15_has_exact32_byte_payload_and_unsigned_status() -> T
                     status,
                     affected_clients,
                     retry_ready,
+                    requested: status == 0,
                 };
                 let source = encoded(WirePayload::Reply(reply))?;
-                assert_eq!(source.len(), HEADER_BYTES + 32);
+                assert_eq!(source.len(), HEADER_BYTES + 33);
                 let mut golden = vec![15];
                 for value in [17u64, 19, 23] {
                     golden.extend(value.to_le_bytes());
@@ -71,6 +73,7 @@ fn backend_unavailable_tag15_has_exact32_byte_payload_and_unsigned_status() -> T
                 golden.extend(status.to_le_bytes());
                 golden.extend(affected_clients.to_le_bytes());
                 golden.push(u8::from(retry_ready));
+                golden.push(u8::from(status == 0));
                 assert_eq!(&source[HEADER_BYTES..], golden);
                 assert!(matches!(FrameCodec::decode(&source)?.payload,
                     DecodedPayload::Reply(actual) if actual == reply));
@@ -102,7 +105,7 @@ fn backend_replaced_tag16_has_exact65_byte_payload_and_both_bindings() -> TestRe
 fn recovery_frames_reject_prior_future_schema_and_unknown_operation_or_reply_tag() -> TestResult {
     for source in frames()? {
         for version in
-            [0u16, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, u16::MAX]
+            [0u16, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, u16::MAX]
         {
             let mut invalid = source.clone();
             invalid[4..6].copy_from_slice(&version.to_le_bytes());
@@ -110,7 +113,7 @@ fn recovery_frames_reject_prior_future_schema_and_unknown_operation_or_reply_tag
         }
     }
     let [mut request, mut unavailable, mut replaced] = frames()?;
-    request[12..14].copy_from_slice(&26u16.to_le_bytes());
+    request[12..14].copy_from_slice(&27u16.to_le_bytes());
     assert!(matches!(FrameCodec::decode(&request), Err(ProtocolError::UnsupportedTag)));
     for source in [&mut unavailable, &mut replaced] {
         source[104] = 18;
@@ -193,23 +196,27 @@ fn unavailable_client_count_and_boolean_are_closed_and_encode_preflight_is_atomi
         let mut invalid = source.clone();
         invalid[133..135].copy_from_slice(&count.to_le_bytes());
         assert!(matches!(FrameCodec::decode(&invalid), Err(ProtocolError::Length)));
-        let mut output = [0x72; 136];
+        let mut output = [0x72; 137];
         let payload = WirePayload::Reply(ReplyOutcome::BackendUnavailable {
             failed: lease()?,
             status: 259,
             affected_clients: count,
             retry_ready: false,
+            requested: false,
         });
         assert!(matches!(
             FrameCodec::encode(&WireMessage { header: header(11)?, payload }, &mut output),
             Err(ProtocolError::Length)
         ));
-        assert_eq!(output, [0x72; 136]);
+        assert_eq!(output, [0x72; 137]);
     }
     for flag in 2u8..=u8::MAX {
         let mut invalid = source.clone();
-        invalid[135] = flag;
-        assert!(matches!(FrameCodec::decode(&invalid), Err(ProtocolError::UnsupportedTag)));
+        for offset in [135, 136] {
+            invalid[offset] = flag;
+            assert!(matches!(FrameCodec::decode(&invalid), Err(ProtocolError::UnsupportedTag)));
+            invalid[offset] = source[offset];
+        }
     }
     Ok(())
 }
@@ -224,6 +231,7 @@ fn recovery_main_full_run_mismatch_rejects_before_output_mutation() -> TestResul
             _ => identity.run.generation = RunGeneration::new(99)?,
         }
         for payload in [
+            WirePayload::RestartBackend { identity, current: lease()? },
             WirePayload::RetryBackend { identity, failed: lease()? },
             WirePayload::Reply(ReplyOutcome::BackendReplaced {
                 identity,
@@ -253,6 +261,7 @@ fn recovery_output_capacity_and_original_frame_cap_remain_exact() -> TestResult 
             status: 259,
             affected_clients: 1,
             retry_ready: false,
+            requested: false,
         }),
         WirePayload::Reply(ReplyOutcome::BackendReplaced {
             identity: main()?,
@@ -260,7 +269,7 @@ fn recovery_output_capacity_and_original_frame_cap_remain_exact() -> TestResult 
             current: replacement()?,
         }),
     ];
-    for (payload, required) in payloads.into_iter().zip([144usize, 136, 169]) {
+    for (payload, required) in payloads.into_iter().zip([144usize, 137, 169]) {
         let mut output = vec![0x6A; required - 1];
         assert!(matches!(FrameCodec::encode(&WireMessage {
             header: header(payload.kind())?, payload,
@@ -274,5 +283,20 @@ fn recovery_output_capacity_and_original_frame_cap_remain_exact() -> TestResult 
     oversized.resize(MAX_FRAME_BYTES + 1, 0);
     set_length(&mut oversized);
     assert!(matches!(FrameCodec::decode(&oversized), Err(ProtocolError::FrameTooLarge)));
+    Ok(())
+}
+
+#[test]
+fn restart_backend_is_distinct_from_an_outage_retry_and_needs_the_live_lease() -> TestResult {
+    let identity = main()?;
+    let current = lease()?;
+    let mut bytes = encoded(WirePayload::RestartBackend { identity, current })?;
+    assert_eq!(bytes.len(), HEADER_BYTES + 40);
+    assert_eq!(&bytes[12..14], &26u16.to_le_bytes());
+    assert!(
+        matches!(FrameCodec::decode(&bytes)?.payload,DecodedPayload::RestartBackend{identity:i,current:c} if i==identity && c==current)
+    );
+    bytes[HEADER_BYTES + 16..].fill(0);
+    assert!(FrameCodec::decode(&bytes).is_err());
     Ok(())
 }

@@ -45,6 +45,7 @@ fn current_unready_and_failed_policies_both_return_correlated_ordinary_refusals(
                 Moment::from_nanos(0),
                 None,
                 MainHosting::Composition,
+                true,
             )?
             .ok_or("Panel owner was not admitted")?;
             panel.tick(Moment::from_nanos(30_000_000_000))?;
@@ -220,6 +221,7 @@ fn failed_panel(identity: MainIdentity, lease: &MemoryLease) -> Result<PanelOwne
         Moment::from_nanos(0),
         None,
         MainHosting::Composition,
+        true,
     )?
     .ok_or("Panel owner was not admitted")?;
     panel.tick(Moment::from_nanos(30_000_000_000))?;
@@ -273,6 +275,7 @@ fn canvas_admission_names_the_first_fact_that_fails() -> Result<()> {
             Moment::from_nanos(0),
             None,
             MainHosting::Composition,
+            true,
         )?
         .ok_or("Panel owner was not admitted")?,
     );

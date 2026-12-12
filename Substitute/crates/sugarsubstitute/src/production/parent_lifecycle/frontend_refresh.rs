@@ -123,7 +123,7 @@ impl FrontendRefresh {
         match admitted {
             Ok(_) => Ok(false),
             Err(cause) if cause.awaits_capacity() => {
-                tracing::info!(
+                tracing::debug!(
                     operation = "frontend_refresh_capacity",
                     cause = %cause,
                     "Frontend refresh waits for execution capacity"
@@ -143,7 +143,7 @@ impl FrontendRefresh {
         match admitted {
             Ok(_) => Ok(()),
             Err(cause) if cause.awaits_capacity() => {
-                tracing::info!(
+                tracing::debug!(
                     operation = "frontend_refresh_capacity",
                     cause = %cause,
                     "Frontend refresh waits for execution capacity"

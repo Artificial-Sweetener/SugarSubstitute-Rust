@@ -450,9 +450,14 @@ mod tests {
     -> Result<(), Box<dyn Error>> {
         let session = PanelSession::new("session-12345678".into())?;
         let other = PanelSession::new("session-87654321".into())?;
-        for (kind, extra) in [("watch", ""), ("retry", r#","revision":4"#)] {
+        for (kind, version, extra) in [
+            ("watch", 1, ""),
+            ("retry", 1, r#","revision":4"#),
+            ("reload", 2, r#","revision":0"#),
+            ("restart", 2, r#","revision":4,"scope":"owned""#),
+        ] {
             let request = format!(
-                r#"{{"protocol":"sugarcubes.backend","version":1,"session":"session-12345678","type":"{kind}"{extra}}}"#
+                r#"{{"protocol":"sugarcubes.backend","version":{version},"session":"session-12345678","type":"{kind}"{extra}}}"#
             );
             let message = decode_payload(&request, &session).ok_or("Backend request was inert")?;
             assert!(matches!(&message, ClientMessage::Backend(_)));

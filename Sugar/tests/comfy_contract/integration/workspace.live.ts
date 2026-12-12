@@ -239,7 +239,7 @@ test(
         node_type: 'CheckpointLoaderSimple',
         exception_type: 'RuntimeError',
         exception_message: 'HostBuffer.truncate <b>failed</b>',
-        traceback: ['read_file_slice'],
+        traceback: ['read_file_slice', 'unregister_inactive_pins'],
         executed: [],
         current_inputs: {},
         current_outputs: {},
@@ -253,6 +253,7 @@ test(
     await expect(details).toContainText('job-751');
     await expect(details).toContainText('HostBuffer.truncate <b>failed</b>');
     await expect(details).toContainText('read_file_slice');
+    await expect(details).toContainText('unregister_inactive_pins');
     await expect(details.locator('b')).toHaveCount(0);
     await details.getByRole('button', { name: 'Close', exact: true }).last().click();
     await expect(details).toBeHidden();

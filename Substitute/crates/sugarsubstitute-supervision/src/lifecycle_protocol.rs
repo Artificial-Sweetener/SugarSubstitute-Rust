@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Encode bounded, untrusted lifecycle messages independently of native authentication.
 //!
-//! Wire version 19 uses little-endian integers and a fixed 104-byte header. Kind21
+//! Wire version 20 uses little-endian integers and a fixed 104-byte header. Kind21
 //! reports the policy-accepted native main reveal after frontend readiness. The parent
 //! rechecks its retained profile/browser authorization before accepting that observation.
 //! Registration reply tag17 carries explicit parent-derived backend execution policy before
@@ -73,7 +73,7 @@
 //! and acknowledges only real cleanup settlement. Kind20 RetryBackend carries the
 //! exact Main identity and failed lease reference (40 payload bytes). Reply tag15
 //! BackendUnavailable carries failed lease/u32 status/u16 affected clients/u8 retry
-//! readiness (32 bytes including tag); client count is 1..64 and readiness is 0/1.
+//! readiness/u8 shutdown requested (33 bytes including tag); count 1..64, flags 0/1.
 //! Tag16 BackendReplaced carries Main identity/previous lease/current lease (65
 //! bytes including tag). Replacement may answer an exact pending RetryBackend or
 //! the existing OutputPull; the authenticated request owner issues one reply only.
@@ -103,7 +103,8 @@
 //! the window to close through its ordinary close; it grants no process authority, and the
 //! coordinator retires the desktop only after the ExitIntent/ExitCompleted handshake or the
 //! original shutdown grace.
-//! Only schema19 is accepted; parent and captured child deploy together.
+//! Kind26 RestartBackend carries the mounted identity and current lease (40 bytes).
+//! Only schema20 is accepted; parent and captured child deploy together.
 //! Unknown tags and trailing bytes reject; no future operation is implied.
 mod binary;
 mod decode;
@@ -135,7 +136,7 @@ pub use target::{BorrowedBackendTarget, DecodedTarget, ManagedTargetRef};
 pub use utf16::{ArgumentRefs, Utf16Text};
 
 /// Exact supported wire version; unknown versions reject without negotiation.
-pub const WIRE_VERSION: u16 = 19;
+pub const WIRE_VERSION: u16 = 20;
 /// Exact header byte count, including the whole claimed run and deadline.
 pub const HEADER_BYTES: usize = 104;
 /// Maximum complete control frame, including header and payload.

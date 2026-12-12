@@ -97,6 +97,7 @@ pub(super) enum Reply {
         status: u32,
         affected_clients: u16,
         retry_ready: bool,
+        requested: bool,
     },
     BackendReplaced {
         identity: MainIdentity,

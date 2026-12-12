@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://artificialsweetener.ai/schemas/sugarcubes/backend/v2",
+  "title": "SugarCubes backend recovery commands version 2",
+  "description": "Optional commands on the version-one backend state channel. Each command requires its own advertised capability, a running backend and the observed state revision in the current session. Reload retains the backend. Restart requires a host-owned backend and initiates ordinary shutdown and recovery.",
+  "$defs": {
+    "BackendReloadMessage": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "sugarcubes.backend"
+        },
+        "version": {
+          "const": 2
+        },
+        "session": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9-]{16,80}$"
+        },
+        "type": {
+          "const": "reload"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["protocol", "version", "session", "type", "revision"],
+      "additionalProperties": false
+    },
+    "BackendRestartMessage": {
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "const": "sugarcubes.backend"
+        },
+        "version": {
+          "const": 2
+        },
+        "session": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9-]{16,80}$"
+        },
+        "type": {
+          "const": "restart"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "scope": {
+          "const": "owned"
+        }
+      },
+      "required": ["protocol", "version", "session", "type", "revision", "scope"],
+      "additionalProperties": false
+    },
+    "BackendControlMessage": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/BackendReloadMessage"
+        },
+        {
+          "$ref": "#/$defs/BackendRestartMessage"
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/BackendReloadMessage"
+    },
+    {
+      "$ref": "#/$defs/BackendRestartMessage"
+    }
+  ]
+}

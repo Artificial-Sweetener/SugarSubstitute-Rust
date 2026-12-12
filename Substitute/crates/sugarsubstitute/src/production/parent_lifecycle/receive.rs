@@ -167,6 +167,7 @@ fn received_payload_kind(bytes: &[u8]) -> &'static str {
         Payload::OutputPull { .. } => "OutputPull",
         Payload::MainFailed(_) => "MainFailed",
         Payload::SettleAttempt { .. } => "SettleAttempt",
+        Payload::RestartBackend { .. } => "RestartBackend",
         Payload::RetryBackend { .. } => "RetryBackend",
         Payload::MainRevealed(_) => "MainRevealed",
         Payload::UpdateStatus { .. } => "UpdateStatus",

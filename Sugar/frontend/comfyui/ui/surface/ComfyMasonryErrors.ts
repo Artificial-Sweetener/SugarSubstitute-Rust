@@ -59,6 +59,17 @@ function currentDetails(store: Record<string, unknown>): string[] {
 
 /** Lease the native details button only for the lifetime of the panel constraint. */
 export class ComfyMasonryErrors {
+  static readonly #details = new WeakMap<Document, Promise<boolean>>();
+  /** Let the user finish reading the job error before asking about a backend outage. */
+  static async afterDetails(
+    document: Document,
+    withdrawn: AbortSignal,
+    ask: () => Promise<boolean>,
+  ): Promise<boolean> {
+    let current;
+    while (!withdrawn.aborted && (current = this.#details.get(document))) await current;
+    return !withdrawn.aborted && ask();
+  }
   #observer: HostSurfaceObserver | null = null;
   #release: (() => void) | undefined;
   #dialog: ConfirmDialog | null = null;
@@ -109,11 +120,16 @@ export class ComfyMasonryErrors {
     event.preventDefault();
     event.stopImmediatePropagation();
     this.#dialog ??= new ConfirmDialog({ adapter: { getDocument: () => this.document } });
-    void this.#dialog.open({
+    const details = this.#dialog.open({
       title: 'Error details',
       message,
       showCancel: false,
       confirmLabel: 'Close',
+    });
+    ComfyMasonryErrors.#details.set(this.document, details);
+    void details.finally(() => {
+      if (ComfyMasonryErrors.#details.get(this.document) === details)
+        ComfyMasonryErrors.#details.delete(this.document);
     });
     if (typeof store.dismissErrorOverlay === 'function') store.dismissErrorOverlay();
   };

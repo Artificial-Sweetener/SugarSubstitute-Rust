@@ -9,6 +9,8 @@ root = "Sugar/integrations/contracts"
 owner = "SugarCubes integrations/contracts: portable editor schemas, generated bindings and shared wire vectors"
 files = [
   "Sugar/integrations/contracts/backend.schema.json",
+  "Sugar/integrations/contracts/backend-v2.schema.json",
+  "Sugar/integrations/contracts/BackendControlsProtocol.generated.rs",
   "Sugar/integrations/contracts/BackendProtocol.generated.rs",
   "Sugar/integrations/contracts/BridgeAdmission.generated.json",
   "Sugar/integrations/contracts/canvas_capability_vectors.json",

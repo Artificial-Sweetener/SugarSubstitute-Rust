@@ -167,6 +167,33 @@ impl ParentLifecycle {
                 )?;
                 self.advance_backend_commands(resources)?;
             }
+            DecodedPayload::RestartBackend { identity, current } => {
+                let accepted = resources.backend_commands_open
+                    && matches!(resources.target, BackendTarget::Managed(_))
+                    && super::recovery::Recovery::main_identity(self, identity).is_ok()
+                    && self.recovery.retry.is_none()
+                    && self.recovery.handoff.is_none()
+                    && self.recovery.live_lease().is_some_and(|lease| {
+                        super::replies::reference(lease) == current
+                            && (self.recovery.restart == Some(lease)
+                                || resources.backend.request_restart(binding, lease))
+                    });
+                tracing::info!(
+                    operation = "managed_backend_restart",
+                    ?identity,
+                    ?current,
+                    accepted,
+                    "Checked graceful backend restart"
+                );
+                self.requests.get_mut(index)?.reply = Some(if accepted {
+                    self.recovery.restart = self.recovery.live_lease();
+                    Reply::Acknowledged
+                } else {
+                    Reply::Rejected(
+                        sugarsubstitute_contracts::lifecycle::LifecycleRejection::WrongPhase,
+                    )
+                });
+            }
             DecodedPayload::RetryBackend { identity, failed } => {
                 super::recovery::Recovery::main_identity(self, identity)?;
                 if self

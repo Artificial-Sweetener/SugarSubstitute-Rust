@@ -140,6 +140,19 @@ impl ResourceCoordinator {
             .ok_or(LifecycleRejection::StaleIdentity)
     }
 
+    /// Authorize a graceful restart only for the sole authenticated live managed lease.
+    /// Concurrent clients must retain their backend until they disconnect.
+    #[must_use]
+    pub fn admits_restart(&self, binding: ClientBinding, lease: LeaseKey) -> bool {
+        self.check_run(binding.run, binding.connection).is_ok()
+            && binding.run == lease.run
+            && binding.connection == lease.connection
+            && self.live_lease(lease)
+            && self.resource_phase(lease.resource) == Some(ResourcePhase::Ready)
+            && self.resources.get(&lease.resource.id).is_some_and(|resource| {
+                matches!(resource.target, BackendTarget::Managed(_)) && resource.leases.len() == 1
+            })
+    }
     fn live_lease(&self, lease: LeaseKey) -> bool {
         self.resources.get(&lease.resource.id).is_some_and(|resource| {
             resource.key == lease.resource && resource.leases.get(&lease.id) == Some(&lease)

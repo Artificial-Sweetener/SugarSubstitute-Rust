@@ -148,6 +148,8 @@ pub enum StartupObservationKind {
     MainAbsent,
     /// The user asked to retry the backend.
     BackendRetryRequested,
+    /// A running managed backend restart was requested.
+    BackendRestartRequested,
     /// The user asked to close.
     CloseRequested,
     /// An owned native failure.
@@ -198,6 +200,7 @@ closed_tokens!(StartupObservationKind {
     MainRetired,
     MainAbsent,
     BackendRetryRequested,
+    BackendRestartRequested,
     CloseRequested,
     Failed,
 });

@@ -205,14 +205,19 @@ impl ParentLifecycle {
             }),
             Reply::OutputIdle(lease) => ReplyOutcome::OutputIdle(reference(lease)),
             Reply::MainFailed(failure) => ReplyOutcome::MainStageFailed(failure),
-            Reply::BackendUnavailable { failed, status, affected_clients, retry_ready } => {
-                ReplyOutcome::BackendUnavailable {
-                    failed: reference(failed),
-                    status,
-                    affected_clients,
-                    retry_ready,
-                }
-            }
+            Reply::BackendUnavailable {
+                failed,
+                status,
+                affected_clients,
+                retry_ready,
+                requested,
+            } => ReplyOutcome::BackendUnavailable {
+                failed: reference(failed),
+                status,
+                affected_clients,
+                retry_ready,
+                requested,
+            },
             Reply::BackendReplaced { identity, pair } => ReplyOutcome::BackendReplaced {
                 identity,
                 previous: reference(pair.previous),

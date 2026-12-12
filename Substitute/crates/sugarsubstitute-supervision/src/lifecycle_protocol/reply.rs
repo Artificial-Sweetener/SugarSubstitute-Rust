@@ -69,6 +69,8 @@ pub enum ReplyOutcome<'a> {
         affected_clients: u16,
         /// Copied actual cleanup/cause-transfer eligibility, never retry authority.
         retry_ready: bool,
+        /// The authenticated owner requested this shutdown before the observed exit.
+        requested: bool,
     },
     /// Tag16: one actual historical Ready event answering pending RetryBackend or OutputPull.
     /// Changes only backend binding; a successor may already have an exact retained managed death.

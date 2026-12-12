@@ -73,6 +73,7 @@ pub(crate) fn observation_kind(observation: &DesktopStartupObservation) -> Start
         DesktopStartupObservation::MainPreviewFailed { .. } => Kind::MainPreviewFailed,
         DesktopStartupObservation::MainRetired(_) => Kind::MainRetired,
         DesktopStartupObservation::MainAbsent(_) => Kind::MainAbsent,
+        DesktopStartupObservation::BackendRestartRequested { .. } => Kind::BackendRestartRequested,
         DesktopStartupObservation::BackendRetryRequested { .. } => Kind::BackendRetryRequested,
         DesktopStartupObservation::CloseRequested => Kind::CloseRequested,
         DesktopStartupObservation::Failed { .. } => Kind::Failed,

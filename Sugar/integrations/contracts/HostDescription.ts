@@ -64,6 +64,10 @@ export const HOST_CAPABILITIES = Object.freeze({
   textMenus: 'editing.text-menus',
   /** Besides desktop-session checkpoint version 1, the host takes and keeps checkpoint version 2, whose entries also name where each workflow's masonry is scrolled; it gives a checkpoint back as version 1 when no entry names a scroll. */
   checkpointScroll: 'session.checkpoint-scroll',
+  /** The host accepts a version 2 reload command on the backend channel to replace the frontend and retain the running backend. */
+  reloadFrontend: 'frontend.reload',
+  /** The host accepts a version 2 restart command on the backend channel for a running ComfyUI process it owns. */
+  restartBackend: 'backend.restart',
 } as const);
 
 /** One capability name SugarCubes reads. */

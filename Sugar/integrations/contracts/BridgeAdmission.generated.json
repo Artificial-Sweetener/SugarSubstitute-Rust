@@ -21,7 +21,10 @@
     "2": { "control": ["watch", "shown"], "notification": ["not-saved", "line", "none"] }
   },
   "sugarcubes.file-drag": { "1": { "notification": ["entered", "left"] } },
-  "sugarcubes.backend": { "1": { "control": ["watch", "retry"], "notification": ["state"] } },
+  "sugarcubes.backend": {
+    "1": { "control": ["watch", "retry"], "notification": ["state"] },
+    "2": { "control": ["reload", "restart"] }
+  },
   "sugarcubes.update-report": { "1": { "control": ["watch", "open"], "notification": ["state"] } },
   "sugarcubes.file-choice": {
     "1": { "control": ["open", "save"], "notification": ["chosen", "dismissed", "failed"] }

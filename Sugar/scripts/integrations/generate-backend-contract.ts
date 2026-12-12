@@ -23,24 +23,28 @@ import { rustContractBindings } from './RustContractBindings.js';
 /** Compile TypeScript types, guards and Rust decoders from the one backend schema. */
 export async function backendBindings(
   schemaText: string,
+  version: 1 | 2 = 1,
 ): Promise<Readonly<Record<string, string>>> {
+  const name = version === 1 ? 'Backend' : 'BackendControls';
+  const source = version === 1 ? 'backend.schema.json' : 'backend-v2.schema.json';
   const typescript = await contractBindings(schemaText, {
-    union: 'BackendMessage',
-    schema: 'backend.schema.json',
+    union: version === 1 ? 'BackendMessage' : 'BackendCommands',
+    schema: source,
     generator: 'scripts/integrations/generate-backend-contract.ts',
-    types: 'integrations/contracts/BackendProtocol.generated.ts',
-    validation: 'integrations/shared/BackendValidation.generated.ts',
-    importPath: '../contracts/BackendProtocol.generated.js',
-    description: 'every version-one backend message',
+    types: 'integrations/contracts/' + name + 'Protocol.generated.ts',
+    validation: 'integrations/shared/' + name + 'Validation.generated.ts',
+    importPath: '../contracts/' + name + 'Protocol.generated.js',
+    description:
+      version === 1 ? 'every version-one backend message' : 'every version-two backend command',
   });
   const schema = JSON.parse(schemaText) as { $defs: Record<string, unknown> };
   return {
     ...typescript,
-    'integrations/contracts/BackendProtocol.generated.rs': rustContractBindings(
+    ['integrations/contracts/' + name + 'Protocol.generated.rs']: rustContractBindings(
       schema.$defs,
       schemaText,
       {
-        schema: 'backend.schema.json',
+        schema: source,
         generator: 'scripts/integrations/generate-backend-contract.ts',
         prefix: 'Backend',
       },
@@ -51,9 +55,15 @@ export async function backendBindings(
 /** Generate or check bindings without modifying application or host state. */
 async function main(): Promise<void> {
   const root = path.resolve(import.meta.dirname, '../..');
-  const sources = await backendBindings(
-    readFileSync(path.join(root, 'integrations/contracts/backend.schema.json'), 'utf8'),
-  );
+  const sources = {
+    ...(await backendBindings(
+      readFileSync(path.join(root, 'integrations/contracts/backend.schema.json'), 'utf8'),
+    )),
+    ...(await backendBindings(
+      readFileSync(path.join(root, 'integrations/contracts/backend-v2.schema.json'), 'utf8'),
+      2,
+    )),
+  };
   for (const [relative, source] of Object.entries(sources)) {
     const file = path.join(root, relative);
     if (process.argv.includes('--check')) {

@@ -40,6 +40,8 @@ pub(super) fn parse(
     };
     if let Some(notice) = recovery::notice(binding, pending, decoded.header, reply)? {
         if let BackendNotice::Unavailable { status, affected_clients, .. } = notice
+            && !(status == 0
+                && matches!(reply, ReplyOutcome::BackendUnavailable { requested: true, .. }))
             && !*reported
         {
             *reported = true;

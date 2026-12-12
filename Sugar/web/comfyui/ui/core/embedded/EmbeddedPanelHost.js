@@ -175,11 +175,13 @@ export class EmbeddedPanelHost {
     }
     /** Follow the ComfyUI the host runs once the host declares that it reports it. */
     #watchHostBackend() {
-        if (this.#backend ||
-            !this.options.backend ||
-            !this.options.host.read()?.serves(HOST_PROTOCOLS.backend))
+        const host = this.options.host.read();
+        if (this.#backend || !this.options.backend || !host?.serves(HOST_PROTOCOLS.backend))
             return;
-        this.#backend = new HostBackendLink(this.transport, this.options.backend, this.options.report);
+        this.#backend = new HostBackendLink(this.transport, this.options.backend, this.options.report, {
+            reload: host.declares(HOST_CAPABILITIES.reloadFrontend),
+            restart: host.declares(HOST_CAPABILITIES.restartBackend),
+        });
         this.#backend.start();
     }
     /** Learn what a dragged file is called once the host declares that it says so. */

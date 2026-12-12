@@ -59,7 +59,12 @@ export interface SubstituteFrameHostOptions {
   readonly activity: WorkflowOutputActivity;
   readonly progress: Pick<WorkflowProgressStore, 'read' | 'readActive' | 'subscribe'>;
   /** The host's ComfyUI: whether it can be started again now, and the request to do so. */
-  readonly backend: { readonly canRestart: boolean; restart(): void };
+  readonly backend: {
+    readonly canRestart: boolean;
+    restart(): void;
+    readonly canReload: boolean;
+    reload(): void;
+  };
   /** The names of files dragged over the window, when the host supplies them. */
   readonly draggedFiles: DraggedFiles;
   stackControls(): CubeStackFrameControls;
