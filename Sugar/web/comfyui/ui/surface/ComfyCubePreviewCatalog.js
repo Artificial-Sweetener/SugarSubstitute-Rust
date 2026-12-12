@@ -18,10 +18,11 @@ import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { comfySubgraphOutputs, comfySubgraphPortName } from '../graph/ComfySubgraphPorts.js';
 import { isComfyFileViewPath } from '../core/ComfyFileView.js';
 import { comfyLinkTargetId, comfyLinkOriginSlot } from '../graph/ComfyLinkEndpoints.js';
-import { comfyNodeId, comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
-import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { liveExecutionPaths } from '../graph/WorkflowExecutionPaths.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { buildCubeOutputExecutionId } from '../cube/execution/CubeOutputExecutionIdentity.js';
-import { buildLinkIndex, hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
+import { buildLinkIndex } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import { upstreamPreviewLocatorLayers } from './CubeOutputPreviewAncestry.js';
 import { canvasRevealTarget } from '../output_canvas/domain/CanvasReveal.js';
@@ -160,7 +161,10 @@ export class ComfyCubePreviewCatalog {
 /** Locate internal nodes by the frontend identities used by Comfy's output store. */
 function locateInternalNodes(cube) {
     const located = [];
-    appendLocatedNodes(nativeNodeSubgraph(cube), [comfyNodeId(cube)], located);
+    const prefix = String(comfyNodeId(cube));
+    for (const { node, path } of liveExecutionPaths(nativeNodeSubgraph(cube), 'native')) {
+        located.push({ node, locator: prefix + ':' + path });
+    }
     return located;
 }
 /** Resolve one Cube output through Comfy's native subgraph boundary objects. */
@@ -181,26 +185,6 @@ function resolveOutputNode(cube, slot) {
     return isRecord(resolved) && isRecord(resolved.outputNode)
         ? resolved.outputNode
         : undefined;
-}
-/**
- * Traverse nested graphs using Comfy's flattened SubgraphNode instance path.
- *
- * Backend execution IDs and frontend output-map keys both retain the complete
- * root-to-leaf SubgraphNode path.
- */
-function appendLocatedNodes(graph, executionPath, located) {
-    for (const node of nativeGraphNodes(graph)) {
-        const localNodeId = comfyNodeIdText(node);
-        if (!localNodeId)
-            continue;
-        const nodePath = [...executionPath, localNodeId];
-        const locator = nodePath.map(String).join(':');
-        located.push({ node, locator });
-        const subgraph = hasNativeNodeSubgraph(node) ? nativeNodeSubgraph(node) : null;
-        if (subgraph && hasNativeGraphNodes(subgraph)) {
-            appendLocatedNodes(subgraph, nodePath, located);
-        }
-    }
 }
 /** Read one trimmed external string. */
 function readString(value) {

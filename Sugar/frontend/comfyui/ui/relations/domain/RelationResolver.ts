@@ -52,7 +52,7 @@ export function discoverOverrides(
   const result: OverrideGroup[] = [];
   for (const [semantic, groups] of buckets)
     for (const [index, members] of groups.entries()) {
-      if (!labels[semantic]) continue;
+      if (!Object.hasOwn(labels, semantic)) continue;
       const domain = commonFieldDomain(members),
         first = members[0];
       if (!domain || !first) continue;

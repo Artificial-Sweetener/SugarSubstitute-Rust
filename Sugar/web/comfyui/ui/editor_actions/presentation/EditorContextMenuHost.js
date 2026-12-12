@@ -20,7 +20,7 @@ import { plainTextField, textFieldEditEntries } from '../../menus/TextFieldEditM
 import { SystemClipboard } from '../../core/SystemClipboard.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
-import { inferDimensionPairs } from '../domain/DimensionPolicy.js';
+import { inferDimensionPairs } from '../domain/DimensionFields.js';
 import { readNativeEditorCard, projectedEditorCardMount, } from '../infrastructure/NativeEditorCardAdapter.js';
 import { SaveNodePresetDialog } from './SaveNodePresetDialog.js';
 import { nodeActionEntries } from './NodeActionMenu.js';

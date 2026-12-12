@@ -22,13 +22,17 @@ import { notifyComfyGraphFieldChange } from '../../graph/ComfyGraphHistory.js';
 import { commitComfyRecordWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeWidgets, findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
 import { canonicalLinkTargetId, comfyLinkTargetSlot, hasNumericLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
+import { semanticFieldName } from '../../relations/domain/FieldMeaning.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativePromotedInputLinks, hasNativeGraphNodes, nativeGraphNodes, } from '../../graph/GraphQuery.js';
 import { nativeSubgraphDefinitions } from '../../graph/ComfySubgraphDefinitions.js';
 import { isRecord } from '../../types/common.js';
 import { isSeedMode, isComfySeedModeControl } from '../../graph/ComfySeedMode.js';
-const seedNames = new Set(['seed', 'noise_seed', 'variation_seed']);
+function hasSeedControl(name) {
+    const meaning = semanticFieldName(name);
+    return meaning === 'seed' || meaning === 'variation_seed';
+}
 /** Resolve native numeric owners by scoped locator, retaining subgraph identity. */
 export class ComfyNativeSeedControlAdapter {
     reuse;
@@ -103,7 +107,7 @@ export function readNativeSeedControl(node, name, allowFallback = false) {
     const linked = owner.widget.linkedWidgets;
     const candidates = Array.isArray(linked) ? linked : [];
     let control = candidates.find(isComfySeedModeControl);
-    if (!control && (seedNames.has(name) || allowFallback)) {
+    if (!control && (hasSeedControl(name) || allowFallback)) {
         const widgets = comfyNodeWidgets(owner.node);
         if (Array.isArray(widgets)) {
             const index = widgets.indexOf(owner.widget);

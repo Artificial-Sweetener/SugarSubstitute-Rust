@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep the exact digits of the seeds a workflow shows, where its runs read them. */
+import { readCubeRelationNode } from '../domain/RelationKeys.js';
 import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../types/common.js';
 import { readExactDigits, recordExactIntegers, } from '../../workflow/ExactIntegerRelations.js';
@@ -62,7 +63,8 @@ export class NativeExactSeeds {
     #text(fieldIds) {
         const targets = () => fieldIds().flatMap((id) => {
             const owner = this.inventory.owners.get(id);
-            const symbol = owner ? nodeSymbol(owner.nodeId) : null;
+            const key = owner ? readCubeRelationNode(owner.nodeId) : null;
+            const symbol = key && key.instance === owner?.cubeId ? key.symbol : null;
             return owner?.cubeId && symbol !== null
                 ? [{ instanceId: owner.cubeId, nodeSymbol: symbol, inputName: owner.inputName }]
                 : [];
@@ -85,17 +87,5 @@ export class NativeExactSeeds {
                 recordExactIntegers(graph, inputs.map((input) => ({ ...input, digits })));
             },
         };
-    }
-}
-/** Read the Cube node symbol from a relation node identity. */
-function nodeSymbol(nodeId) {
-    try {
-        const parts = JSON.parse(nodeId);
-        return Array.isArray(parts) && parts[0] === 'cube' && typeof parts[2] === 'string'
-            ? parts[2]
-            : null;
-    }
-    catch {
-        return null;
     }
 }

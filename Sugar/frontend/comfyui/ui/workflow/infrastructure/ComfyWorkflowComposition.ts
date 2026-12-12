@@ -22,18 +22,18 @@ import {
 import { isRecord } from '../../types/common.js';
 
 type Metadata = Record<string, unknown>;
-const key = 'sugarcubes_composition';
+const COMPOSITION_KEY = 'sugarcubes_composition';
 
 /** Read composition from a serialized import before decoding its writer-specific fields. */
 export function importedComposition(workflow: Metadata): Metadata | null {
-  const value = comfyGraphExtraField(workflow, key, null);
+  const value = comfyGraphExtraField(workflow, COMPOSITION_KEY, null);
   return isRecord(value) ? value : null;
 }
 
 /** Read the current live graph extra once when resolving an exact input value. */
 export function graphComposition(root: object): Metadata | null {
   const extra: unknown = reflectedComfyGraphExtra(root);
-  const value = isRecord(extra) ? extra[key] : null;
+  const value = isRecord(extra) ? extra[COMPOSITION_KEY] : null;
   return isRecord(value) ? value : null;
 }
 
@@ -44,10 +44,20 @@ export function updateGraphComposition(
 ): void {
   const held: unknown = reflectedComfyGraphExtra(root);
   const extra = isRecord(held) ? held : {};
-  const current = isRecord(extra[key]) ? extra[key] : {};
+  trySetComfyGraphExtra(root, withComposition(extra, update));
+}
+
+/** Prepare composition alongside other metadata for a single native graph write. */
+export function withComposition(
+  extra: Metadata,
+  update: (current: Metadata) => Metadata | null,
+): Metadata {
+  const current = isRecord(extra[COMPOSITION_KEY]) ? extra[COMPOSITION_KEY] : {};
   const changes = update(current);
-  trySetComfyGraphExtra(root, {
-    ...extra,
-    [key]: { ...current, schema_version: 1, ...changes },
-  });
+  return changes
+    ? {
+        ...extra,
+        [COMPOSITION_KEY]: { ...current, schema_version: 1, ...changes },
+      }
+    : extra;
 }

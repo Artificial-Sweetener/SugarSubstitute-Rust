@@ -73,6 +73,7 @@ export class DirtyManager {
   private readonly libraryCatalog: DirtyLibraryCatalog | null;
   private readonly savedIds: Set<string>;
   private unsubscribe: (() => boolean | void) | null;
+  private unsubscribeInstances: (() => void) | void = undefined;
   private lastGraph: ComfyGraph | null;
   private readonly baselineStore: BaselineStore;
   private readonly baselineResolver: BaselineResolver;
@@ -103,7 +104,9 @@ export class DirtyManager {
     this.definitionStore = definitionStore;
     this.refreshScheduler = new DirtyRefreshScheduler({
       scheduler: this.scheduler,
-      onRefresh: (options) => this.refresh(options),
+      onRefresh: (options) => {
+        if (this.unsubscribe) this.refresh(options);
+      },
     });
   }
 
@@ -114,13 +117,15 @@ export class DirtyManager {
     this.unsubscribe = this.tracker.onChange((dirtyIds) => {
       this.events?.emit?.('cube:dirty:changed', { dirtyIds });
     });
-    this.events?.on?.('cube:instances:updated', (payload) => {
+    this.unsubscribeInstances = this.events?.on?.('cube:instances:updated', (payload) => {
       const graph = isRecord(payload.graph) ? (payload.graph as ComfyGraph) : null;
       this.requestRefresh({ graph, reason: 'instances-updated' });
     });
   }
 
   dispose(): void {
+    this.unsubscribeInstances?.();
+    this.unsubscribeInstances = undefined;
     if (this.unsubscribe) {
       this.unsubscribe();
       this.unsubscribe = null;

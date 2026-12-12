@@ -30,7 +30,7 @@ from sugarcubes.exporter.authored_value_validation import (
     validate_authored_values_against_definitions,
 )
 from sugarcubes.exporter.layout_values import coerce_float, coerce_int_value
-from sugarcubes.exporter.serializer import BINDING_SENTINEL
+from sugarcubes.cube_model.runtime_references import BINDING_SENTINEL
 
 
 def _walk_json(value: Any) -> Iterator[Any]:

@@ -88,3 +88,14 @@ function createMatch(promptTargets: ProximityMatch['promptTargets']): ProximityM
     distance: 10,
   };
 }
+
+test.each([[[512, 768]], [['blue', 'green']], [['source', -1]], [['source', true]]])(
+  'a two-item literal %j does not occupy a prompt socket',
+  (image) => {
+    const result = new ProximityPromptPatcher().apply(
+      { output: { target: { inputs: { image } } } },
+      [createMatch([{ nodeId: 'target', inputSlot: 0, inputName: 'image' }])],
+    );
+    expect(result.applied).toHaveLength(1);
+  },
+);

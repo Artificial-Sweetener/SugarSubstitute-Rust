@@ -15,25 +15,28 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the editor state a project script's compiled workflow records beside its values. */
 import { importedComposition, updateGraphComposition, } from './infrastructure/ComfyWorkflowComposition.js';
+import { importedRelationField } from '../relations/domain/RelationKeys.js';
+import { pageRelationState } from '../relations/infrastructure/RelationWorkflowMetadata.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 /** Composition entries a script's workflow carries for its writer, which no page owner edits. */
 const CARRIED = ['field_annotations', 'script_state'];
-/** Name one Cube input the way workflow relations identify a field. */
-function fieldIdentity(endpoint) {
-    if (!isRecord(endpoint))
-        return null;
-    const { instance_id: instance, node_symbol: symbol, input_name: input } = endpoint;
-    return typeof instance === 'string' && typeof symbol === 'string' && typeof input === 'string'
-        ? JSON.stringify([JSON.stringify(['cube', instance, symbol]), input])
-        : null;
-}
 /** Tell whether a value is one a relation field can hold. */
 function isValue(value) {
     return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 /** Read the overrides, own values and fixed seeds one compiled script records. */
 export function readImportedScriptRelations(workflow) {
+    const page = pageRelationState(workflow);
+    if (page) {
+        const enabled = Object.entries(page.overrides).filter(([, item]) => item.enabled);
+        return {
+            overrides: enabled.map(([key, { value }]) => ({ key, value })),
+            fixedSeedOverrides: enabled.flatMap(([key, item]) => item.seedMode === 'fixed' && key === 'seed' ? [key] : []),
+            fixedSeedFields: Object.entries(page.localSeedModes).flatMap(([key, mode]) => mode === 'fixed' ? [key] : []),
+            ownValues: Object.entries(page.locals).map(([field, value]) => ({ field, value })),
+        };
+    }
     const held = importedComposition(workflow);
     const relations = Array.isArray(held?.value_relations) ? held.value_relations : [];
     const overrides = [];
@@ -47,7 +50,7 @@ export function readImportedScriptRelations(workflow) {
         }
         else if (relation.kind === 'field_link' && Array.isArray(relation.targets)) {
             for (const endpoint of relation.targets) {
-                const field = fieldIdentity(endpoint);
+                const field = importedRelationField(endpoint);
                 if (field && isValue(relation.own_value))
                     ownValues.push({ field, value: relation.own_value });
             }
@@ -63,7 +66,7 @@ export function readImportedScriptRelations(workflow) {
     return {
         overrides,
         fixedSeedOverrides: fixedOverrides.filter((key) => typeof key === 'string'),
-        fixedSeedFields: fixedFields.flatMap((endpoint) => fieldIdentity(endpoint) ?? []),
+        fixedSeedFields: fixedFields.flatMap((endpoint) => importedRelationField(endpoint) ?? []),
         ownValues,
     };
 }

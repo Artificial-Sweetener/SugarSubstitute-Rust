@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/DirtySnapshotter.js`.
  */
+import { isDocumentReference } from './ExecutionLink.js';
 import { optionalComfySocketName } from './ComfySocketName.js';
 import { snapshotGroupTitle } from './ComfyGroupTitle.js';
 import { authoredExecutionMode, comfyNodeMode } from './ComfyNodeExecutionMode.js';
@@ -128,13 +129,6 @@ function normalizeFlags(value) {
     }
     return value;
 }
-function isLinkValue(value) {
-    if (!Array.isArray(value) || value.length !== 2) {
-        return false;
-    }
-    const source = value[0];
-    return typeof source === 'string' || typeof source === 'number';
-}
 function extractWidgetEntries(inputs) {
     if (!isRecord(inputs)) {
         return [];
@@ -147,10 +141,10 @@ function extractWidgetEntries(inputs) {
         if (name === BINDING_SENTINEL) {
             continue;
         }
-        if (isLinkValue(value)) {
+        if (isDocumentReference(value)) {
             continue;
         }
-        if (Array.isArray(value) && value.some(isLinkValue)) {
+        if (Array.isArray(value) && value.some(isDocumentReference)) {
             continue;
         }
         entries.push({

@@ -16,7 +16,6 @@
 /** Project live graph and catalog state into save-source metadata. */
 import { defaultSupportedModelsForTarget, deriveRouteFromCubeId, deriveTargetModelFromCubeId, normalizeSupportedModels, normalizeTargetModel, } from '../core/ModelTargets.js';
 import { buildCubeDefinitionKey, isCurrentRevisionRef, normalizeCubeVersion, normalizeRevisionRef, } from '../core/CubeDefinitionKey.js';
-import { InstanceBuilder } from '../graph/InstanceBuilder.js';
 import { encodeModelRequirement } from '../cube/ModelRequirement.js';
 import { getGraphGroups } from '../graph/GraphQuery.js';
 import { getGroupSugarcubes } from '../graph/GroupMetadata.js';
@@ -27,7 +26,7 @@ export class CubeSaveSourceCatalog {
         this.options = options;
     }
     /** Index native and legacy Cube instances by persisted identity. */
-    buildIndex(graph) {
+    buildIndex(graph, markers) {
         const byCubeId = new Map();
         const addEntry = (entry) => {
             const cubeId = typeof entry.cubeId === 'string' ? entry.cubeId.trim() : '';
@@ -67,9 +66,13 @@ export class CubeSaveSourceCatalog {
                 modelRequirements: instance.modelRequirements ?? null,
             });
         }
+        if (!markers)
+            return byCubeId;
+        const nativeIds = new Set([...byCubeId.values()].flatMap((entries) => entries.map((entry) => entry.instanceId)));
         for (const group of getGraphGroups(graph)) {
             const metadata = getGroupSugarcubes(group);
-            if (!metadata?.managed)
+            if (!metadata?.managed ||
+                (typeof metadata.instance_id === 'string' && nativeIds.has(metadata.instance_id.trim())))
                 continue;
             const cubeId = typeof metadata.cube_id === 'string' ? metadata.cube_id.trim() : '';
             if (!cubeId)
@@ -107,9 +110,9 @@ export class CubeSaveSourceCatalog {
                 surfaceState: null,
             });
         }
-        const builder = this.options.instanceManager?.instanceBuilder ||
-            new InstanceBuilder({ logger: this.options.adapter.getConsole?.() ?? null });
-        for (const instance of builder.build(graph)) {
+        for (const instance of markers) {
+            if (nativeIds.has(instance.instanceId))
+                continue;
             if (!instance.cubeId)
                 continue;
             const sourceRevisionRef = normalizeRevisionRef(instance.cubeRevisionRef);

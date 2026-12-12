@@ -36,7 +36,10 @@ export const CUBE_MARKER_KINDS = Object.freeze({
 });
 /** Resolve the marker role from the workflow type on a live node. */
 export function cubeMarkerKind(node) {
-    return hasComfyNodeType(node) ? CUBE_MARKER_KINDS[comfyNodeType(node)] : undefined;
+    if (!hasComfyNodeType(node))
+        return undefined;
+    const type = comfyNodeType(node);
+    return Object.hasOwn(CUBE_MARKER_KINDS, type) ? CUBE_MARKER_KINDS[type] : undefined;
 }
 /** Return whether the live node participates as a Cube marker. */
 export function isCubeMarkerType(node) {

@@ -22,6 +22,9 @@
 export class ProximityGraphMutationTracker {
     #proximity;
     #scheduler;
+    #attachments = new WeakMap();
+    #graphs = new Set();
+    #disposed = false;
     #pendingOwnershipRefresh = new WeakSet();
     /**
      * Create a graph mutation tracker.
@@ -33,62 +36,87 @@ export class ProximityGraphMutationTracker {
     /**
      * Attach idempotent mutation hooks to one LiteGraph graph.
      */
-    attach(graphValue) {
+    attach(graphValue, notify, report) {
         const graph = graphValue;
-        if (!graph || graph.__sugarcubes_proximity_mutation_wrapped) {
+        if (!graph || this.#disposed)
+            return;
+        const existing = this.#attachments.get(graph);
+        if (existing) {
+            if (notify !== undefined)
+                existing.notify = notify;
+            if (report && !existing.report) {
+                existing.report = report;
+                report(true);
+            }
             return;
         }
+        // These installation flags are observable on the host graph across extension loads.
+        if (graph.__sugarcubes_proximity_mutation_wrapped)
+            return;
         graph.__sugarcubes_proximity_mutation_wrapped = true;
-        this.#wrapInventoryCallback(graph, 'onNodeAdded');
-        this.#wrapInventoryCallback(graph, 'onNodeRemoved');
-        this.#wrapOwnershipCallback(graph, 'onConnectionChange');
-        this.#wrapOwnershipCallback(graph, 'onNodeConnectionChange');
-        this.#wrapRemoveLink(graph);
-    }
-    /**
-     * Refresh immediately after node inventory changes.
-     */
-    #wrapInventoryCallback(graph, key) {
-        const original = graph[key];
-        const tracker = this;
-        graph[key] = function trackedInventoryMutation(...args) {
-            const result = original?.call(this, ...args);
-            tracker.#refreshNow(this);
-            return result;
+        report?.(true);
+        const restore = [
+            () => {
+                graph.__sugarcubes_proximity_mutation_wrapped = false;
+                binding.report?.(false);
+            },
+        ];
+        const binding = {
+            notify: notify ?? null,
+            report,
+            restore: () => restore.forEach((remove) => remove()),
         };
-    }
-    /**
-     * Refresh after LiteGraph finishes updating both ends of a link.
-     */
-    #wrapOwnershipCallback(graph, key) {
-        const original = graph[key];
+        this.#attachments.set(graph, binding);
+        this.#graphs.add(new WeakRef(graph));
         const tracker = this;
-        graph[key] = function trackedOwnershipMutation(...args) {
-            const result = original?.call(this, ...args);
-            tracker.#refreshAfterGraphSettles(this);
-            return result;
+        const wrap = (key) => {
+            const original = key === 'removeLink' ? graph.removeLink : graph[key];
+            if (key === 'removeLink' && typeof original !== 'function')
+                return;
+            const own = Object.hasOwn(graph, key);
+            const wrapped = function (...args) {
+                const result = original?.call(this, ...args);
+                if (!tracker.#disposed) {
+                    if (key === 'onNodeAdded' || key === 'onNodeRemoved')
+                        tracker.#refreshNow(this);
+                    else
+                        tracker.#refreshAfterGraphSettles(this);
+                    if (key !== 'removeLink')
+                        binding.notify?.({ graph: this, reason: key });
+                }
+                return result;
+            };
+            graph[key] = wrapped;
+            restore.push(() => {
+                if (graph[key] !== wrapped)
+                    return;
+                if (own)
+                    Reflect.set(graph, key, original);
+                else
+                    Reflect.deleteProperty(graph, key);
+            });
         };
+        wrap('onNodeAdded');
+        wrap('onNodeRemoved');
+        wrap('onConnectionChange');
+        wrap('onNodeConnectionChange');
+        wrap('removeLink');
     }
-    /**
-     * Observe the authoritative context-menu and programmatic link-removal boundary.
-     */
-    #wrapRemoveLink(graph) {
-        const original = graph.removeLink;
-        if (typeof original !== 'function') {
-            return;
+    /** Release only callbacks we still own and suppress pending frame work after teardown. */
+    dispose() {
+        this.#disposed = true;
+        for (const reference of this.#graphs) {
+            const graph = reference.deref();
+            if (graph)
+                this.#attachments.get(graph)?.restore();
         }
-        const tracker = this;
-        graph.removeLink = function trackedRemoveLink(...args) {
-            const result = original.call(this, ...args);
-            tracker.#refreshAfterGraphSettles(this);
-            return result;
-        };
+        this.#graphs.clear();
     }
     /**
      * Request a candidate refresh without creating work while proximity is disabled.
      */
     #refreshNow(graph) {
-        if (this.#proximity.isProximityEnabled()) {
+        if (!this.#disposed && this.#proximity.isProximityEnabled()) {
             this.#proximity.schedulePreview({ graph });
         }
     }

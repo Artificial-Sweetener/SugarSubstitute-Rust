@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ..cube_model.runtime_references import is_document_link
+
 from collections import defaultdict, deque
 
 
@@ -598,24 +600,11 @@ def _iter_links(value: Any) -> Iterator[Tuple[str, int]]:
     """Yield every serialized node link embedded inside an input value."""
 
     if isinstance(value, list):
-        if len(value) == 2 and _looks_like_link(value):
+        if is_document_link(value):
             yield str(value[0]), int(value[1])
         else:
             for item in value:
                 yield from _iter_links(item)
-
-
-def _looks_like_link(value: Sequence[Any]) -> bool:
-    """Return whether the value matches ComfyUI's `[node_id, slot]` link shape."""
-
-    if len(value) != 2:
-        return False
-    node_id, slot = value
-    if not isinstance(node_id, (str, int)):
-        return False
-    if not isinstance(slot, int):
-        return False
-    return True
 
 
 def _merge_workflow_nodes(

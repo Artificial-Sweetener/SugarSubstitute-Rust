@@ -19,6 +19,8 @@
 
 from __future__ import annotations
 
+from ..cube_model.execution_identity import execution_node_id
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -130,7 +132,9 @@ def _bindings(
     for entry in _entries(instance, "inputs"):
         targets = _marker_targets(active_prompt, entry.name)
         if not targets:
-            targets = [(f"{instance_id}:@input:{entry.slot}", entry.name)]
+            targets = [
+                (execution_node_id(instance_id, f"@input:{entry.slot}"), entry.name)
+            ]
         names = _aliases(entry.name, document_inputs, entry.slot)
         for binding_name in names:
             result.extend(
@@ -156,7 +160,7 @@ def _bindings(
         node_id, output_index = (
             endpoint
             if endpoint is not None
-            else (f"{instance_id}:@output:{entry.slot}", entry.slot)
+            else (execution_node_id(instance_id, f"@output:{entry.slot}"), entry.slot)
         )
         for binding_name in _aliases(entry.name, document_outputs, entry.slot):
             result.append(

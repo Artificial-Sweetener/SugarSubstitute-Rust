@@ -14,9 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Specify semantic matching and the common editable domain of related fields. */
+import { semanticFieldName } from '../../../frontend/comfyui/ui/relations/domain/FieldMeaning.js';
 import { expect, test } from '@jest/globals';
 import {
-  semanticFieldName,
   commonFieldDomain,
   acceptsFieldValue,
   choiceRestrictions,
@@ -101,4 +101,14 @@ test('rejects incompatible numeric offsets and admits ordinary text and booleans
   ).toBeNull();
   expect(acceptsFieldValue({ kind: 'string' }, 'hello')).toBe(true);
   expect(acceptsFieldValue({ kind: 'boolean' }, 'true')).toBe(false);
+});
+
+import { readFileSync } from 'node:fs';
+
+test('agrees with SugarScript on the persisted field vocabulary', () => {
+  const vectors: Record<string, string> = JSON.parse(
+    readFileSync('tests/relations/support/field_meanings.json', 'utf8'),
+  ) as Record<string, string>;
+  for (const [name, expected] of Object.entries(vectors))
+    expect(semanticFieldName(name)).toBe(expected);
 });

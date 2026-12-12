@@ -14,24 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Find the authored width and height that size a mask with no paired image. */
+import { inferDimensionPairs } from '../../editor_actions/domain/DimensionFields.js';
 const SPATIAL_TYPES = new Set(['IMAGE', 'LATENT', 'MASK']);
 const SOURCE_TYPES = new Set(['IMAGE', 'LATENT']);
 /** Pick exactly one `width`/`height` or `<stem>_width`/`<stem>_height` pair from field names. */
 export function inferDimensionFieldPair(fields) {
-    const widths = new Map(), heights = new Map();
-    for (const field of fields) {
-        const match = /^(?:(.+)_)?(width|height)$/.exec(field);
-        if (!match)
-            continue;
-        const stem = match[1] ?? '', side = match[2] === 'width' ? widths : heights;
-        if (!side.has(stem))
-            side.set(stem, field);
-    }
-    const pairs = [...widths].flatMap(([stem, width]) => {
-        const height = heights.get(stem);
-        return height ? [{ width, height }] : [];
-    });
-    return pairs.length === 1 ? (pairs[0] ?? null) : null;
+    const pairs = inferDimensionPairs(fields);
+    const pair = pairs[0];
+    return pairs.length === 1 && pair ? { width: pair.width, height: pair.height } : null;
 }
 /**
  * Resolve the spatial root that sizes a mask.

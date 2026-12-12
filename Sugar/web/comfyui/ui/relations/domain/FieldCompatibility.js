@@ -1,21 +1,3 @@
-const aliases = {
-    noise_seed: 'seed',
-    sampler: 'sampler_name',
-    sampling_method: 'sampler_name',
-    cfg_scale: 'cfg',
-    guidance_scale: 'cfg',
-    encode_style: 'encode_style',
-};
-/** Normalize field names while retaining distinct meanings such as variation seed. */
-export function semanticFieldName(name) {
-    const normalized = name
-        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_|_$/g, '');
-    return aliases[normalized] ?? normalized;
-}
 /** Require shared semantics and at least one value valid in every member. */
 export function commonFieldDomain(fields) {
     const first = fields[0];

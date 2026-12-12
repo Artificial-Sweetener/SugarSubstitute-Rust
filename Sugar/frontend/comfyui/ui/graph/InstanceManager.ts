@@ -43,6 +43,12 @@ export class InstanceManager {
   private readonly reconciler: InstanceGroupReconciler;
   private readonly presenter: InstanceGroupPresenter;
   private scheduled = false;
+  private disposed = false;
+
+  /** Discard a queued refresh if a native workflow replaces this marker graph. */
+  dispose(): void {
+    this.disposed = true;
+  }
   private pendingForce = false;
   private pendingGraph: InstanceRefreshOptions['graph'];
   /** The last reconciled signature of each graph; a newly loaded graph has none yet. */
@@ -83,6 +89,7 @@ export class InstanceManager {
     if (this.scheduled) return;
     this.scheduled = true;
     this.scheduler?.raf?.(() => {
+      if (this.disposed) return;
       const shouldForce = this.pendingForce;
       const pendingGraph = this.pendingGraph;
       this.scheduled = false;

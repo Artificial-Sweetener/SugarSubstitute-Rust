@@ -17,9 +17,7 @@
 import { comfyWidgetType } from '../../graph/ComfyWidgetType.js';
 import { comfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
-import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
-import { preferredGraphNodes } from '../../graph/GraphQuery.js';
+import { liveExecutionPaths } from '../../graph/WorkflowExecutionPaths.js';
 import { isRecord } from '../../types/common.js';
 import { cubeFacePromptRole } from '../../surface/CubeFacePromptPolicy.js';
 import { planWorkflowScenes, } from '../application/WorkflowScenePlan.js';
@@ -101,25 +99,14 @@ export class ComfyWorkflowScenePrompts {
 export function queuedPromptFields(root, output) {
     const fields = [];
     const stacks = [];
-    const visit = (graph, prefix, seen) => {
-        if (prefix.length > 32 || seen.has(graph))
-            return;
-        for (const node of preferredGraphNodes(graph) ?? []) {
-            if (comfyNodeId(node) === undefined || comfyNodeId(node) === null)
-                continue;
-            const segments = [...prefix, String(comfyNodeId(node))];
-            const stack = segments[0] ?? '';
-            if (!prefix.length)
-                stacks.push(stack);
-            const field = promptField(node, segments.join(':'), stack, output);
-            if (field)
-                fields.push(field);
-            const subgraph = nativeNodeSubgraph(node);
-            if (isRecord(subgraph))
-                visit(subgraph, segments, new Set([...seen, graph]));
-        }
-    };
-    visit(root, [], new Set());
+    for (const { node, path, segments } of liveExecutionPaths(root)) {
+        const stack = segments[0] ?? '';
+        if (segments.length === 1)
+            stacks.push(stack);
+        const field = promptField(node, path, stack, output);
+        if (field)
+            fields.push(field);
+    }
     return { fields, stacks };
 }
 /** Describe one node's multiline prompt text field as the queued prompt carries it, or null. */

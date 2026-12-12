@@ -2432,10 +2432,10 @@ repair = "Inspect both native definition maps, the outer graph ID and nested ins
 
 [[contract]]
 id = "native-root-fallback-configure"
-test = "configured Cube widgets and instance refresh"
+test = "configured Cube widgets use the real root"
 owners = ["frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts"]
-assumption = "With the canvas graph temporarily absent, the installed configure hook restores the active root Cube and schedules exactly one configure refresh for it."
-repair = "Compare the app root identity with the graph passed to widget restoration and instance manager refresh while the canvas has no graph."
+assumption = "With the canvas graph temporarily absent, the installed configure hook restores the active root Cube once and schedules zero legacy configure refreshes."
+repair = "Compare the restored graph with the application root and inspect any marker scheduling while the canvas has no graph."
 
 [[contract]]
 id = "native-draft-connected-face"

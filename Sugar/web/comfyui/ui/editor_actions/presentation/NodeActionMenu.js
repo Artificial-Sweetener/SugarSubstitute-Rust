@@ -1,4 +1,4 @@
-import { inferDimensionPairs } from '../domain/DimensionPolicy.js';
+import { inferDimensionPairs } from '../domain/DimensionFields.js';
 import { GLOBAL_ASSOCIATION } from '../domain/UserPreset.js';
 import { captureEditorInputs, applyEditorInputs } from '../application/EditorField.js';
 import { dimensionMenuEntries } from './DimensionMenu.js';

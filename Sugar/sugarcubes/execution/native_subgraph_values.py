@@ -237,12 +237,6 @@ def identifier(value: object) -> str | None:
     return normalized or None
 
 
-def node_id(instance_id: str, symbol: str) -> str:
-    """Build one deterministic outer Cube execution node id."""
-
-    return f"{instance_id}:{symbol}"
-
-
 def cycle(identity: str) -> CubeLoweringError:
     """Create one stable recursive subgraph diagnostic."""
 

@@ -16,6 +16,7 @@
 /** Project rail rows from the mounted masonry inventory and canonical graph permissions. */
 import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { readInstanceId } from '../../cube/node/CubeNodeCatalog.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { resolveCubeIdentityPresentation, } from '../../cube/CubeIdentityPresentation.js';
 import { cubeStackRowIdentity } from './CubeStackRowIdentity.js';
@@ -26,9 +27,7 @@ export function projectCubeStackRows(sections, selectedId, resolveSource, availa
         if (!node)
             return [];
         const metadata = requireCubeIdentity(node);
-        const id = typeof metadata.instance_id === 'string' ? metadata.instance_id.trim() : '';
-        if (!id)
-            throw new Error('Mounted Cube stack section has no stable instance identity.');
+        const id = readInstanceId(node);
         const identity = resolveCubeIdentityPresentation({
             metadata,
             instanceTitle: node.title ?? '',

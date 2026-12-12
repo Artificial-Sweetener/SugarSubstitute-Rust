@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ..cube_model.execution_identity import execution_node_id
+
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, MutableMapping, Sequence
@@ -207,7 +209,7 @@ def _project_definition(
         internal_id = read_serialized_graph_id(raw_node.get("id"))
         if internal_id is None:
             continue
-        projected_id = f"{instance_id}:{internal_id}"
+        projected_id = execution_node_id(instance_id, internal_id)
         if projected_id in allocated_projected_ids:
             raise ValueError(
                 f"Native Cube '{cube_id}' has colliding serialized body-node ids"

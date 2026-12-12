@@ -39,7 +39,7 @@ from .limits import (
 )
 from .semantic_hash import semantic_hash
 
-_CUBE_KINDS = frozenset({"cube", "cube_draft"})
+from .cube_markers import is_cube_kind
 
 
 class CanonicalWorkflowError(ValueError):
@@ -111,9 +111,8 @@ def _read_definitions(
             raw_definition, path, "workflow.invalid_definition"
         )
         extra = definition.get("extra")
-        if (
-            not isinstance(extra, Mapping)
-            or extra.get("sugarcubes_kind") not in _CUBE_KINDS
+        if not isinstance(extra, Mapping) or not is_cube_kind(
+            extra.get("sugarcubes_kind")
         ):
             continue
         definition_id = _require_string(
@@ -259,7 +258,7 @@ def _read_instances(
         if not isinstance(properties_value, Mapping):
             continue
         kind = properties_value.get("sugarcubes_kind")
-        if kind not in _CUBE_KINDS:
+        if not is_cube_kind(kind):
             continue
         metadata = _require_mapping(
             properties_value.get("sugarcubes_cube"),

@@ -76,9 +76,8 @@ describe('CubeSaveReconciler', () => {
     };
     const reconciler = new CubeSaveReconciler({
       definitionStore,
-      instanceManager,
+      legacyFor: () => ({ instances: instanceManager, dirty: dirtyManager }),
       flavorService,
-      dirtyManager,
     });
 
     const result = await reconciler.reconcile({

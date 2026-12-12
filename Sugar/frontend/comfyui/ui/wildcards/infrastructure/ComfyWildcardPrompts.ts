@@ -14,9 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve the wildcards of a run Comfy is about to queue. */
-import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
-import { preferredGraphNodes } from '../../graph/GraphQuery.js';
+import { liveExecutionPaths } from '../../graph/WorkflowExecutionPaths.js';
 import { workflowWithPromptTexts } from '../../execution/application/WorkflowPromptTexts.js';
 import {
   queuedPromptFields,
@@ -29,8 +27,7 @@ import {
   type WildcardCandidates,
 } from '../application/WildcardPromptResolution.js';
 
-/** Seed inputs, in the order a node is searched for its seed. */
-const SEED_INPUTS = ['seed', 'noise_seed'] as const;
+import { primarySeedInputs } from '../../relations/domain/FieldMeaning.js';
 
 /**
  * Give a queued run its prompt texts with every wildcard resolved.
@@ -103,28 +100,13 @@ export function queuedPromptSeed(
   root: ComfyGraph,
   output: Readonly<Record<string, unknown>>,
 ): string | null {
-  const visit = (
-    graph: ComfyGraph,
-    prefix: readonly string[],
-    seen: ReadonlySet<ComfyGraph>,
-  ): string | null => {
-    if (prefix.length > 32 || seen.has(graph)) return null;
-    for (const node of preferredGraphNodes(graph) ?? []) {
-      if (comfyNodeId(node) === undefined || comfyNodeId(node) === null) continue;
-      const segments = [...prefix, String(comfyNodeId(node))];
-      const queued = output[segments.join(':')];
-      const inputs = isRecord(queued) && isRecord(queued.inputs) ? queued.inputs : null;
-      for (const name of inputs ? SEED_INPUTS : []) {
-        const value = inputs?.[name];
-        if (typeof value === 'number' && Number.isInteger(value)) return BigInt(value).toString();
-      }
-      const subgraph = nativeNodeSubgraph(node);
-      const nested = isRecord(subgraph)
-        ? visit(subgraph as ComfyGraph, segments, new Set([...seen, graph]))
-        : null;
-      if (nested !== null) return nested;
+  for (const { path } of liveExecutionPaths(root)) {
+    const queued = output[path];
+    const inputs = isRecord(queued) && isRecord(queued.inputs) ? queued.inputs : null;
+    for (const name of inputs ? primarySeedInputs(inputs) : []) {
+      const value = inputs?.[name];
+      if (typeof value === 'number' && Number.isInteger(value)) return BigInt(value).toString();
     }
-    return null;
-  };
-  return visit(root, [], new Set());
+  }
+  return null;
 }

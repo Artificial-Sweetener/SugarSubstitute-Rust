@@ -19,11 +19,12 @@ import { comfySubgraphOutputs, comfySubgraphPortName } from '../graph/ComfySubgr
 import { isComfyFileViewPath } from '../core/ComfyFileView.js';
 
 import { comfyLinkTargetId, comfyLinkOriginSlot } from '../graph/ComfyLinkEndpoints.js';
-import { comfyNodeId, comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
-import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { liveExecutionPaths } from '../graph/WorkflowExecutionPaths.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { buildCubeOutputExecutionId } from '../cube/execution/CubeOutputExecutionIdentity.js';
-import { buildLinkIndex, hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
+import { buildLinkIndex } from '../graph/GraphQuery.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyGraph, ComfyNode } from '../types/graph.js';
 import type {
@@ -53,11 +54,6 @@ export interface CubePreviewLink {
 interface LocatedPreviewNode {
   node: ComfyNode;
   locator: string;
-}
-
-interface PreviewGraph {
-  id: unknown;
-  _nodes: readonly ComfyNode[];
 }
 
 /** Own Comfy media lookup while leaving preview composition to the surface. */
@@ -211,7 +207,10 @@ export class ComfyCubePreviewCatalog implements CubePreviewCatalog {
 /** Locate internal nodes by the frontend identities used by Comfy's output store. */
 function locateInternalNodes(cube: CubeNode): LocatedPreviewNode[] {
   const located: LocatedPreviewNode[] = [];
-  appendLocatedNodes(nativeNodeSubgraph(cube), [comfyNodeId(cube)], located);
+  const prefix = String(comfyNodeId(cube));
+  for (const { node, path } of liveExecutionPaths(nativeNodeSubgraph(cube), 'native')) {
+    located.push({ node, locator: prefix + ':' + path });
+  }
   return located;
 }
 
@@ -231,30 +230,6 @@ function resolveOutputNode(cube: CubeNode, slot: number): ComfyNode | undefined 
   return isRecord(resolved) && isRecord(resolved.outputNode)
     ? (resolved.outputNode as ComfyNode)
     : undefined;
-}
-
-/**
- * Traverse nested graphs using Comfy's flattened SubgraphNode instance path.
- *
- * Backend execution IDs and frontend output-map keys both retain the complete
- * root-to-leaf SubgraphNode path.
- */
-function appendLocatedNodes(
-  graph: PreviewGraph,
-  executionPath: readonly (string | number)[],
-  located: LocatedPreviewNode[],
-): void {
-  for (const node of nativeGraphNodes(graph)) {
-    const localNodeId = comfyNodeIdText(node);
-    if (!localNodeId) continue;
-    const nodePath = [...executionPath, localNodeId];
-    const locator = nodePath.map(String).join(':');
-    located.push({ node, locator });
-    const subgraph = hasNativeNodeSubgraph(node) ? nativeNodeSubgraph(node) : null;
-    if (subgraph && hasNativeGraphNodes(subgraph)) {
-      appendLocatedNodes(subgraph as unknown as PreviewGraph, nodePath, located);
-    }
-  }
 }
 
 /** Read one trimmed external string. */

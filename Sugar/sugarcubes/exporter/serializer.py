@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ..cube_model.runtime_references import BINDING_SENTINEL, is_document_link
+
 import hashlib
 from dataclasses import dataclass
 from typing import (
@@ -62,7 +64,6 @@ from .value_validation import (
 )
 
 BindingResolver = Callable[[str], Mapping[str, Any]]
-BINDING_SENTINEL = "@binding"
 
 
 @dataclass
@@ -372,7 +373,7 @@ def _remap_value(
     """Rewrite node references into serialized symbols and binding aliases."""
 
     if isinstance(value, list):
-        if len(value) == 2 and _looks_like_link(value):
+        if is_document_link(value):
             source = str(value[0])
             slot = value[1]
             if source in symbols:
@@ -406,12 +407,3 @@ def _dedupe(base: str, used: MutableMapping[str, int]) -> str:
     count += 1
     used[base] = count
     return f"{base}_{count}"
-
-
-def _looks_like_link(value: Sequence[Any]) -> bool:
-    """Return whether the value matches ComfyUI's serialized link shape."""
-
-    if len(value) != 2:
-        return False
-    node_id, slot = value
-    return isinstance(node_id, (str, int)) and isinstance(slot, int)

@@ -14,11 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate native projected field ownership and numeric constraints into portable dimension inputs. */
+import { liveExecutionPaths } from '../../graph/WorkflowExecutionPaths.js';
 import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
-import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { nativeNodeSubgraph, optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
+import { optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
 import { isRecord } from '../../types/common.js';
-import { getGraphNodes } from '../../graph/GraphQuery.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
 /** Read the native integer field grid, preferring actual step2 over LiteGraph's tenfold drag step. */
 export function nativeDimensionLimits(widget) {
@@ -40,38 +39,27 @@ export function nativeDimensionTargets(widget, graph) {
     const source = owner();
     if (!isRecord(source) || typeof source.name !== 'string')
         return [];
-    const visited = new Set();
-    const find = (current, prefix) => {
-        if (!isRecord(current) || visited.has(current))
-            return null;
-        visited.add(current);
-        for (const node of getGraphNodes(current)) {
-            if (comfyNodeId(node) == null)
-                continue;
-            if (node === source.node)
-                return { node, prefix };
-            if (nativeNodeSubgraph(node)) {
-                const result = find(nativeNodeSubgraph(node), [...prefix, String(comfyNodeId(node))]);
-                if (result)
-                    return result;
-            }
-        }
-        return null;
-    };
-    const found = find(graph, []);
+    const found = findOwner(graph, source.node);
     if (!found)
         return [];
     if (optionalNativeSubgraphFlag(found.node) === true) {
         const resolver = new NativeSubgraphBoundaryResolver(console);
         return resolver.resolveWidgetTargets(found.node, source.name).map((target) => ({
-            nodeId: [...found.prefix, String(target.nodeId)].join(':'),
+            nodeId: [...found.segments.slice(0, -1), String(target.nodeId)].join(':'),
             inputName: target.inputName,
         }));
     }
     return [
         {
-            nodeId: [...found.prefix, String(comfyNodeId(found.node))].join(':'),
+            nodeId: found.path,
             inputName: source.name,
         },
     ];
+}
+/** Resolve the first mounted occurrence of the promoted widget's owner. */
+function findOwner(graph, owner) {
+    for (const visit of liveExecutionPaths(graph, 'mounted'))
+        if (visit.node === owner)
+            return visit;
+    return null;
 }

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate Add Cube candidates, menu presentation, and insert-after selection. */
 
+import { instanceIdentity } from '../cube/node/CubeNodeCatalog.js';
 import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import type {
   CubeFaceActionAnchor,
@@ -89,7 +90,7 @@ export class CubeAddMenuController {
 
 /** Require the stable instance identity carried by every Cube face. */
 function readInstanceId(metadata: CubeFaceChromeMetadata): string {
-  const instanceId = typeof metadata.instance_id === 'string' ? metadata.instance_id.trim() : '';
+  const instanceId = instanceIdentity(metadata.instance_id);
   if (!instanceId) throw new TypeError('Cube face has no stable instance identity.');
   return instanceId;
 }

@@ -45,7 +45,7 @@ from .native_subgraph_values import native_bypass_entry as _native_bypass_entry
 from .native_subgraph_values import native_links as _native_links
 from .native_subgraph_values import native_name as _native_name
 from .native_subgraph_values import native_nodes as _native_nodes
-from .native_subgraph_values import node_id as _node_id
+from ..cube_model.execution_identity import execution_node_id
 from .native_subgraph_values import root_bypass_value as _root_bypass_value
 from .native_subgraph_values import sequence as _sequence
 from .native_subgraph_values import string_mapping as _mapping
@@ -139,7 +139,7 @@ class _DocumentContext:
         if class_type in self.subgraphs:
             self._expand_wrapper(symbol, node, class_type)
             return
-        node_id = _node_id(self.instance_id, symbol)
+        node_id = execution_node_id(self.instance_id, symbol)
         if node_id in self.prompt:
             return
         inputs = _mapping(node.get("inputs", {}), f"{symbol}.inputs")
@@ -167,7 +167,7 @@ class _DocumentContext:
             for name, value in outer_inputs.items()
         }
         scope = _SubgraphScope(
-            prefix=_node_id(self.instance_id, symbol),
+            prefix=execution_node_id(self.instance_id, symbol),
             payload=self.subgraphs[class_type],
             external_inputs=resolved_inputs,
             subgraphs=self.subgraphs,
@@ -209,7 +209,7 @@ class _DocumentContext:
                     raise _missing_output(class_type, output_index)
                 return deepcopy(self.wrapper_outputs[key])
             self._ensure_node(symbol)
-            return [_node_id(self.instance_id, symbol), output_index]
+            return [execution_node_id(self.instance_id, symbol), output_index]
         finally:
             self.resolving.discard(key)
 
@@ -341,7 +341,7 @@ class _SubgraphScope:
                         f"Native subgraph definition cycle reaches '{class_type}'.",
                     )
                 child = _SubgraphScope(
-                    prefix=f"{self.prefix}:{_native_name(node, raw_id)}",
+                    prefix=execution_node_id(self.prefix, _native_name(node, raw_id)),
                     payload=self.subgraphs[class_type],
                     external_inputs=self._input_values(
                         node,
@@ -409,4 +409,4 @@ class _SubgraphScope:
     def _prompt_id(self, node: Mapping[str, object], raw_id: str) -> str:
         """Build one stable owner-qualified nested execution id."""
 
-        return f"{self.prefix}:{_native_name(node, raw_id)}"
+        return execution_node_id(self.prefix, _native_name(node, raw_id))

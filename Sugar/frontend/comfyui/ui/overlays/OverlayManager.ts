@@ -224,6 +224,7 @@ export class OverlayManager {
   }
 
   dispose(): void {
+    this.proximityGraphMutations.dispose();
     this.drawHooks.dispose();
     this.chrome?.dispose?.();
   }

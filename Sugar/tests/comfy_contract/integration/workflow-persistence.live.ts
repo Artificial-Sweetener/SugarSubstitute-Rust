@@ -471,8 +471,14 @@ test('workflow composition preserves exact seed digits and imported links after 
   loaded: page,
 }, info) => {
   await waitForWorkflowRestore(page);
-  await loadWorkflow(page);
-  const result = await page.evaluate(async () => {
+  const imported = (await importIntoBlank(
+    page,
+    ['First', 'Second']
+      .map((alias) => 'use "Artificial-Sweetener/Base-Cubes/PromptStudio.cube" as ' + alias)
+      .join('\n'),
+  )) as { instanceIds: [string, string] };
+  const [first, second] = imported.instanceIds;
+  const result = await page.evaluate(async ([first, second]) => {
     const { app } = await import('/scripts/app.js');
     type Workflow = Record<string, unknown> & { extra: Record<string, unknown> };
     const host = app as unknown as {
@@ -499,11 +505,13 @@ test('workflow composition preserves exact seed digits and imported links after 
     const digits = '18446744073709551615';
     const fieldLink = {
       kind: 'field_link',
-      source: { instance_id: 'A', node_symbol: 'Noise' },
-      targets: [{ instance_id: 'B', node_symbol: 'Noise' }],
+      source: { instance_id: first, node_symbol: 'text' },
+      targets: [{ instance_id: second, node_symbol: 'text' }],
     };
     const prior = { value_relations: [fieldLink], foreign: 'preserved' };
-    const original = { ...host.graph.extra, sugarcubes_composition: prior, fixture: 'retained' };
+    const legacy = { ...host.graph.extra };
+    Reflect.deleteProperty(legacy, 'sugarcubes_relations');
+    const original = { ...legacy, sugarcubes_composition: prior, fixture: 'retained' };
     host.graph.extra = original;
     const attached = host.graph.extra;
     recordExactIntegers(host.graph, [{ ...target, digits }]);
@@ -540,7 +548,7 @@ test('workflow composition preserves exact seed digits and imported links after 
       composition: reopened.extra.sugarcubes_composition,
       fixture: reopened.extra.fixture,
     };
-  });
+  }, imported.instanceIds);
   await info.attach('measured-host-state', {
     body: JSON.stringify(result),
     contentType: 'application/json',
@@ -549,7 +557,12 @@ test('workflow composition preserves exact seed digits and imported links after 
     expect.soft(fields, 'Workflow composition during ' + phase).toEqual({
       digits: '18446744073709551615',
       sibling: 'retained',
-      links: [{ target: '["cube","B","Noise"]', source: '["cube","A","Noise"]' }],
+      links: [
+        {
+          target: JSON.stringify(['cube', second, 'text']),
+          source: JSON.stringify(['cube', first, 'text']),
+        },
+      ],
     });
   }
   expect(result).toMatchObject({
@@ -561,17 +574,17 @@ test('workflow composition preserves exact seed digits and imported links after 
     empty: [],
     digits: '18446744073709551615',
     fixture: 'retained',
-    links: [{ target: '["cube","B","Noise"]', source: '["cube","A","Noise"]' }],
+    links: [
+      {
+        target: JSON.stringify(['cube', second, 'text']),
+        source: JSON.stringify(['cube', first, 'text']),
+      },
+    ],
     composition: {
       schema_version: 1,
       foreign: 'preserved',
       field_annotations: { model: 'hash' },
       value_relations: [
-        {
-          kind: 'field_link',
-          source: { instance_id: 'A', node_symbol: 'Noise' },
-          targets: [{ instance_id: 'B', node_symbol: 'Noise' }],
-        },
         {
           kind: 'exact_integer',
           digits: '18446744073709551615',

@@ -19,7 +19,8 @@ import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import type { ComfyGraph, ComfyNode, GraphId } from '../types/graph.js';
 import { orderNodesUpstreamFirst } from './CubeFaceCardPolicy.js';
-import { isCubeNode, requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
+import { displayInstanceId } from '../cube/node/CubeNodeCatalog.js';
+import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 
 /** Describe accepted implicit edges alongside native graph connections. */
 export interface WorkflowNodeConnection {
@@ -48,9 +49,7 @@ export function orderWorkflowNodes(
   });
   if (!cubeOrder) return ordered;
   const byInstance = new Map(
-    nodes
-      .filter(isCubeNode)
-      .map((cube) => [String(requireCubeIdentity(cube).instance_id ?? comfyNodeId(cube)), cube]),
+    nodes.filter(isCubeNode).map((cube) => [displayInstanceId(cube), cube]),
   );
   const stack = cubeOrder.flatMap((id) => {
     const cube = byInstance.get(id);

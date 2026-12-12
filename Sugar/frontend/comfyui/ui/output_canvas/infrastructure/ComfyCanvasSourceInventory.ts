@@ -23,7 +23,7 @@ import {
   hasNativeNodeSubgraph,
   nativeNodeSubgraph,
 } from '../../graph/ComfyNodeSubgraph.js';
-import { getGraphNodes } from '../../graph/GraphQuery.js';
+import { liveExecutionPaths } from '../../graph/WorkflowExecutionPaths.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { WorkflowSessionStore } from '../../execution/application/WorkflowSessionStore.js';
 import type { WorkflowSessionContext } from '../../execution/domain/WorkflowSession.js';
@@ -164,44 +164,29 @@ export class ComfyCanvasSourceInventory {
       const sources = decodeComfyWorkflowSources(root.serialize.call(root));
       const declared = new Map(sources.map((source) => [source.executionPath, source]));
       const graphs = new Set<UnknownRecord>();
-      const visit = (
-        graph: UnknownRecord,
-        prefix: readonly string[],
-        ancestors: ReadonlySet<UnknownRecord>,
-        chain: readonly UnknownRecord[],
-      ): void => {
-        if (prefix.length > 32 || ancestors.has(graph)) return;
-        graphs.add(graph);
-        const nodes = getGraphNodes(graph);
-        for (const node of nodes) {
-          if (
-            !isRecord(node) ||
-            (typeof comfyNodeId(node) !== 'string' && typeof comfyNodeId(node) !== 'number')
-          )
-            continue;
-          const segments = [...prefix, String(comfyNodeId(node))];
-          const path = segments.join(':');
-          const nodes = [...chain, node];
-          const source = declared.get(path);
-          if (source) this.#authored.set(path, { source, nodes, output: null });
-          if (!hasNativeNodeSubgraph(node)) continue;
-          const outputs = hasNativeSubgraphOutputs(node)
-            ? comfySubgraphOutputs(nativeNodeSubgraph(node))
-            : [];
-          outputs.forEach((output: unknown, slot: number) => {
-            const marker = buildCubeOutputExecutionId(path, slot);
-            const source = declared.get(marker);
-            if (source)
-              this.#authored.set(marker, {
-                source,
-                nodes,
-                output: { port: isRecord(output) ? output : null, slot },
-              });
-          });
-          visit(nativeNodeSubgraph(node), segments, new Set([...ancestors, graph]), nodes);
-        }
-      };
-      visit(root, [], new Set(), []);
+      for (const { node, path, chain: nodes } of liveExecutionPaths(
+        root,
+        'mounted',
+        false,
+        graphs,
+      )) {
+        const source = declared.get(path);
+        if (source) this.#authored.set(path, { source, nodes, output: null });
+        if (!hasNativeNodeSubgraph(node)) continue;
+        const outputs = hasNativeSubgraphOutputs(node)
+          ? comfySubgraphOutputs(nativeNodeSubgraph(node))
+          : [];
+        outputs.forEach((output: unknown, slot: number) => {
+          const marker = buildCubeOutputExecutionId(path, slot);
+          const source = declared.get(marker);
+          if (source)
+            this.#authored.set(marker, {
+              source,
+              nodes,
+              output: { port: isRecord(output) ? output : null, slot },
+            });
+        });
+      }
       const preferences = readWorkflowSourceSavingPreferences(root);
       // A source with no live node yet is still named by the Cube rule, from its saved facts.
       const presented = presentCanvasSources(sources).map((source) => {

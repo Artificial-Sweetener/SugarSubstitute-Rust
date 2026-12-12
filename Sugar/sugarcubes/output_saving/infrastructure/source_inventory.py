@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ...cube_model.field_semantics import primary_seed_inputs
+
 from collections import Counter, deque
 from collections.abc import Mapping, Callable
 
@@ -210,7 +212,7 @@ def _upstream_seed(prompt: ApiPrompt, source_id: str) -> str:
         inputs = node.get("inputs")
         if not isinstance(inputs, Mapping):
             continue
-        for name in ("seed", "noise_seed"):
+        for name in primary_seed_inputs(inputs):
             value = inputs.get(name)
             if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
                 return str(value)

@@ -194,6 +194,8 @@ export class InstanceBuilder {
     }
     build(graph) {
         const nodes = getGraphNodes(graph);
+        if (!nodes.some(isCubeMarkerType))
+            return [];
         const nodeById = new Map(nodes.filter(Boolean).map((node) => [String(comfyNodeId(node)), node]));
         const { outgoing, incoming, links } = buildLinkIndex(graph);
         const markerMetadataById = buildMarkerMetadataLookup(graph);

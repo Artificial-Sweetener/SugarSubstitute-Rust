@@ -72,7 +72,7 @@ export class RelationHostLifecycle {
     /** Compose explicit collaborators against the root workflow rather than the navigated canvas graph. */
     constructor(options) {
         this.options = options;
-        this.#port = new NativeRelationWorkflowPort(() => options.app?.graph, options.document, options.logger, options.getCardState, options.getConnections);
+        this.#port = new NativeRelationWorkflowPort(() => options.app?.graph, options.document, options.logger, options.getCardState, options.getConnections, options.getCubeOrder);
         this.relations = new WorkflowRelations(this.#port);
         this.seedReuse = new NativeWorkflowSeedReuse(options.app, options.sessions, options.seeds, this.relations, this.#port.inventorySource, options.document, options.reportError);
         this.exactSeeds = new NativeExactSeeds(() => options.app?.graph, this.relations, this.#port.inventorySource);

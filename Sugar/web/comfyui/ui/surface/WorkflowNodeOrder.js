@@ -18,7 +18,8 @@ import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { orderNodesUpstreamFirst } from './CubeFaceCardPolicy.js';
-import { isCubeNode, requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
+import { displayInstanceId } from '../cube/node/CubeNodeCatalog.js';
+import { isCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 /**
  * Read nodes upstream first and fill the Cube places with the stack order, so masonry, the stack
  * and every inventory list Cubes the way the Cube chain reads them.
@@ -33,9 +34,7 @@ export function orderWorkflowNodes(graph, connections = [], cubeOrder = null) {
     });
     if (!cubeOrder)
         return ordered;
-    const byInstance = new Map(nodes
-        .filter(isCubeNode)
-        .map((cube) => [String(requireCubeIdentity(cube).instance_id ?? comfyNodeId(cube)), cube]));
+    const byInstance = new Map(nodes.filter(isCubeNode).map((cube) => [displayInstanceId(cube), cube]));
     const stack = cubeOrder.flatMap((id) => {
         const cube = byInstance.get(id);
         return cube ? [cube] : [];

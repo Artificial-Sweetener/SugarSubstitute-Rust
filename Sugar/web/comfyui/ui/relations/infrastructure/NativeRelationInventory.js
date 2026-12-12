@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Inventory editing surfaces without enrolling hidden native subgraph implementation fields. */
+import { semanticFieldName } from '../domain/FieldMeaning.js';
 import { uppercaseComfySocketType } from '../../graph/ComfySocketType.js';
 import { comfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
 import { activeComfyRelationMode, numericComfyNodeMode, comfyExecutionMode, } from '../../graph/ComfyNodeExecutionMode.js';
@@ -27,7 +28,9 @@ import { comfyWidgetName, findComfyNodeWidget } from '../../graph/ComfyNodeWidge
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph, optionalNativeSubgraphFlag } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
-import { isCubeNode, requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
+import { cubeRelationNode, rootRelationNode, relationField } from '../domain/RelationKeys.js';
+import { displayInstanceId } from '../../cube/node/CubeNodeCatalog.js';
+import { isCubeNode } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { NativeSubgraphBoundaryResolver } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
 import { cubeFaceRevealableWidgets } from '../../surface/CubeFaceWidgetPolicy.js';
 import { projectNodeCards } from '../../surface/NodeCardProjection.js';
@@ -37,7 +40,7 @@ import { cubeFacePromptRole, findCubeFacePromptWidget, } from '../../surface/Cub
 import { orderWorkflowNodes, } from '../../surface/WorkflowNodeOrder.js';
 import { resolveCubeFaceRevealDecision } from '../../surface/CubeFaceRevealPolicy.js';
 import { readNativeSeedControl } from '../../surface/appearance/ComfyNativeSeedControl.js';
-import { intersectFieldDomains, semanticFieldName } from '../domain/FieldCompatibility.js';
+import { intersectFieldDomains } from '../domain/FieldCompatibility.js';
 import { isFieldValue, nativeFieldDomain } from './NativeFieldContract.js';
 import { NativeRelationIdentity } from './NativeRelationIdentity.js';
 /** Retain native owners alongside a validated renderer-independent candidate inventory. */
@@ -51,18 +54,15 @@ export class NativeRelationInventory {
         this.#boundary = new NativeSubgraphBoundaryResolver(logger);
     }
     /** Read root fields and Cube-face capabilities regardless of renderer or viewport state. */
-    read(graph, connections = []) {
+    read(graph, connections = [], cubeOrder = null) {
         this.owners.clear();
         const fields = [], nodes = [];
         const configurationIdentities = new NativeRelationIdentity();
         const editableNodes = [];
         const cubeIds = new Set();
-        for (const root of graph ? orderWorkflowNodes(graph, connections) : []) {
+        for (const root of graph ? orderWorkflowNodes(graph, connections, cubeOrder) : []) {
             if (isCubeNode(root)) {
-                const identity = requireCubeIdentity(root);
-                const cubeId = typeof identity.instance_id === 'string'
-                    ? identity.instance_id
-                    : String(comfyNodeId(root));
+                const cubeId = displayInstanceId(root);
                 // A pasted Cube carries the identity it was copied with until the node lifecycle gives
                 // it its own; until then it has no relations to read.
                 if (cubeIds.has(cubeId))
@@ -75,7 +75,7 @@ export class NativeRelationInventory {
                     const symbol = typeof comfyNodeProperties(face)?.sugarcubes_symbol === 'string'
                         ? rereadComfyNodeText(face, 'sugarcubes_symbol')
                         : String(comfyNodeId(face));
-                    const nodeId = JSON.stringify(['cube', cubeId, symbol]);
+                    const nodeId = cubeRelationNode(cubeId, symbol);
                     const label = `${root.title ?? 'Cube'} · ${card.label}`;
                     const owned = cubeFaceRevealableWidgets(face).map((widget) => ({
                         node: face,
@@ -125,7 +125,7 @@ export class NativeRelationInventory {
                 }
             }
             else {
-                const nodeId = JSON.stringify(['node', String(comfyNodeId(root))]);
+                const nodeId = rootRelationNode(String(comfyNodeId(root)));
                 for (const widget of cubeFaceRevealableWidgets(root))
                     fields.push(...this.#field(nodeId, null, root.title ?? comfyNodeType(root) ?? 'Node', root, root, widget, comfyWidgetName(widget), String(comfyNodeId(root))));
             }
@@ -172,7 +172,7 @@ export class NativeRelationInventory {
         ]);
         if (!domain)
             return [];
-        const id = JSON.stringify([nodeId, name]);
+        const id = relationField(nodeId, name);
         if (this.owners.has(id))
             return [];
         const inputName = origins[0]?.inputName ?? name;

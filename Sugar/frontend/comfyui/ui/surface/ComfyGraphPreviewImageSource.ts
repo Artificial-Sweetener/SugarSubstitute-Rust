@@ -15,11 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve Comfy-owned decoded preview images across renderer modes. */
 
-import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
-import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
+import { liveExecutionPaths } from '../graph/WorkflowExecutionPaths.js';
 import { nativeNodePreviewImages } from '../graph/ComfyNodePreviewMedia.js';
-import { getGraphNodes } from '../graph/GraphQuery.js';
-import { isRecord } from '../types/common.js';
 
 interface LocatedImage {
   image: HTMLImageElement;
@@ -79,37 +76,12 @@ export class ComfyGraphPreviewImageSource {
     }));
     const imageConstructor = this.#document.defaultView?.HTMLImageElement;
     if (!imageConstructor) return images;
-    const pending: Array<{ graph: object; executionPath: readonly string[] }> = [
-      { graph: this.#rootGraph, executionPath: [] },
-    ];
-    const visited = new Set<object>();
-    while (pending.length > 0) {
-      const next = pending.pop();
-      if (!next || visited.has(next.graph)) continue;
-      const { graph, executionPath } = next;
-      visited.add(graph);
-      const nodes = getGraphNodes(graph);
-      for (const value of nodes) {
-        if (!isRecord(value)) continue;
-        const nodeId = readNonEmptyString(comfyNodeId(value));
-        const nodePath = nodeId ? [...executionPath, nodeId] : executionPath;
-        const locator = nodePath.length > 0 ? nodePath.join(':') : null;
-        for (const image of nativeNodePreviewImages(value)) {
-          if (image instanceof imageConstructor) images.push({ image, locator });
-        }
-        if (hasNativeNodeSubgraph(value)) {
-          pending.push({ graph: nativeNodeSubgraph(value), executionPath: nodePath });
-        }
-      }
+    for (const { node, path } of liveExecutionPaths(this.#rootGraph, 'images')) {
+      for (const image of nativeNodePreviewImages(node))
+        if (image instanceof imageConstructor) images.push({ image, locator: path || null });
     }
     return images;
   }
-}
-
-/** Read one stable external graph identity. */
-function readNonEmptyString(value: unknown): string | null {
-  if (typeof value === 'string') return value.trim() || null;
-  return typeof value === 'number' && Number.isFinite(value) ? String(value) : null;
 }
 
 /** Parse one host-provided image URL without leaking invalid values outward. */

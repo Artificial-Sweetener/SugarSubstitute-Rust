@@ -140,3 +140,61 @@ test('script output flags consult public nodes only when the native collection i
     expect(properties.sugarcubes_save_outputs).toBe(!usesPublic);
   }
 });
+
+import { readImportedNodeLinks } from '../../../frontend/comfyui/ui/workflow/ImportedNodeLinks.js';
+import { NativeRelationWorkflowPort } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.js';
+import {
+  cubeRelationNode,
+  readCubeRelationNode,
+} from '../../../frontend/comfyui/ui/relations/domain/RelationKeys.js';
+
+test('accepts old JSON ids containing punctuation and rejects incomplete or extra segments', () => {
+  expect(readCubeRelationNode(cubeRelationNode('a:b', 'n,"[]'))).toEqual({
+    instance: 'a:b',
+    symbol: 'n,"[]',
+  });
+  for (const id of [
+    'bad',
+    '[]',
+    '["cube","","node"]',
+    '["cube",3,"node"]',
+    '["cube","instance"," "]',
+    '["cube","instance","node",1]',
+  ])
+    expect(readCubeRelationNode(id)).toBeNull();
+});
+
+test('migrates legacy state once, retaining exact integers, then respects edited independence', () => {
+  const exact = {
+    kind: 'exact_integer',
+    digits: '9007199254740993',
+    targets: [endpoint('first', 'ksampler', 'seed')],
+  };
+  const graph = {
+    extra: {
+      sugarcubes_composition: {
+        ...compiled.extra.sugarcubes_composition,
+        value_relations: [...compiled.extra.sugarcubes_composition.value_relations, exact],
+      },
+    },
+  };
+  const port = new NativeRelationWorkflowPort(
+    () => graph,
+    document,
+    console,
+    () => null,
+  );
+  const state = port.load();
+  const second = cubeRelationNode('second', 'prompt');
+  expect(state.nodeLinks[second]).toBe(cubeRelationNode('first', 'prompt'));
+  expect(state.locals[field('second', 'prompt', 'value')]).toBe('kept text');
+  expect(state.overrides.seed).toEqual({ enabled: true, seedMode: 'fixed', value: 7 });
+  state.nodeLinks[second] = null;
+  state.overrides.seed!.enabled = false;
+  port.save(state);
+  expect(graph.extra.sugarcubes_composition.value_relations).toEqual([exact]);
+  expect(port.load()).toEqual(state);
+  const dual = { extra: { ...compiled.extra, sugarcubes_relations: state } };
+  expect(readImportedNodeLinks(dual)?.some((link) => link.target === second)).toBe(false);
+  expect(readImportedScriptRelations(dual).overrides).toEqual([]);
+});

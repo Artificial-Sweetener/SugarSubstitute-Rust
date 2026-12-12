@@ -14,22 +14,20 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the node links a workflow saved by the Python application records for its Cubes. */
+import { importedRelationNode, readCubeRelationNode } from '../relations/domain/RelationKeys.js';
+import { pageRelationState } from '../relations/infrastructure/RelationWorkflowMetadata.js';
 import { importedComposition } from './infrastructure/ComfyWorkflowComposition.js';
 import { isRecord } from '../types/common.js';
-/** Name one Cube node the way workflow relations identify it. */
-function nodeIdentity(endpoint) {
-    if (!isRecord(endpoint))
-        return null;
-    const { instance_id: instance, node_symbol: symbol } = endpoint;
-    return typeof instance === 'string' && typeof symbol === 'string'
-        ? JSON.stringify(['cube', instance, symbol])
-        : null;
-}
 /**
  * Return the links the workflow records, or `null` for a workflow that records none of its own.
  * A workflow with a composition and no link in it records that every node is independent.
  */
 export function readImportedNodeLinks(workflow) {
+    const page = pageRelationState(workflow);
+    if (page)
+        return Object.entries(page.nodeLinks).flatMap(([target, source]) => source && target !== source && readCubeRelationNode(target) && readCubeRelationNode(source)
+            ? [{ target, source }]
+            : []);
     const composition = importedComposition(workflow);
     if (!composition)
         return null;
@@ -38,11 +36,11 @@ export function readImportedNodeLinks(workflow) {
     for (const relation of relations) {
         if (!isRecord(relation) || relation.kind !== 'field_link')
             continue;
-        const source = nodeIdentity(relation.source);
+        const source = importedRelationNode(relation.source);
         if (!source || !Array.isArray(relation.targets))
             continue;
         for (const endpoint of relation.targets) {
-            const target = nodeIdentity(endpoint);
+            const target = importedRelationNode(endpoint);
             if (target && target !== source)
                 links.set(target, source);
         }

@@ -14,8 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Take the seeds one job ran with into the workflow on screen. */
+import { semanticFieldName } from '../domain/FieldMeaning.js';
+import { readCubeRelationNode } from '../domain/RelationKeys.js';
 import { recordExactIntegers } from '../../workflow/ExactIntegerRelations.js';
-import { semanticFieldName } from '../domain/FieldCompatibility.js';
 import type { WorkflowRelations } from '../application/WorkflowRelations.js';
 import type { NativeRelationInventory } from './NativeRelationInventory.js';
 
@@ -53,7 +54,8 @@ export class NativeJobSeedAdoption {
     for (const field of snapshot.fields) {
       if (field.semantic !== 'seed') continue;
       const owner = this.inventory.owners.get(field.id);
-      const symbol = owner ? nodeSymbol(owner.nodeId) : null;
+      const key = owner ? readCubeRelationNode(owner.nodeId) : null;
+      const symbol = key && key.instance === owner?.cubeId ? key.symbol : null;
       const alias = snapshot.nodes.find((node) => node.id === field.nodeId)?.cubeLabel;
       const seed = seeds.find(
         (candidate) =>
@@ -83,17 +85,5 @@ export class NativeJobSeedAdoption {
     if (exact.length && typeof graph === 'object' && graph !== null)
       recordExactIntegers(graph, exact);
     return adopted;
-  }
-}
-
-/** Read the Cube node symbol from a relation node identity. */
-function nodeSymbol(nodeId: string): string | null {
-  try {
-    const parts: unknown = JSON.parse(nodeId);
-    return Array.isArray(parts) && parts[0] === 'cube' && typeof parts[2] === 'string'
-      ? parts[2]
-      : null;
-  } catch {
-    return null;
   }
 }

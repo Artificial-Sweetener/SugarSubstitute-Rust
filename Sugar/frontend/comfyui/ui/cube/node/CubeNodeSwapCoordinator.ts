@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native face arrows to the Cube chain. */
+import { instanceIdentity } from './CubeNodeCatalog.js';
 import type {
   CubeFaceChromeMetadata,
   CubeSwapDirection,
@@ -36,13 +37,13 @@ export class CubeNodeSwapCoordinator {
 
   /** Whether this Cube can move that way, wiring included. */
   canSwap(metadata: CubeFaceChromeMetadata, direction: CubeSwapDirection): boolean {
-    const instanceId = readInstanceId(metadata);
-    return instanceId !== null && this.#options.chain.canMove(instanceId, delta(direction));
+    const instanceId = instanceIdentity(metadata.instance_id);
+    return !!instanceId && this.#options.chain.canMove(instanceId, delta(direction));
   }
 
   /** Report a refused move through the existing SugarCubes feedback owner. */
   swap(metadata: CubeFaceChromeMetadata, direction: CubeSwapDirection): void {
-    const instanceId = readInstanceId(metadata);
+    const instanceId = instanceIdentity(metadata.instance_id);
     if (!instanceId || !this.canSwap(metadata, direction)) return;
     try {
       this.#options.chain.move(instanceId, delta(direction));
@@ -50,11 +51,6 @@ export class CubeNodeSwapCoordinator {
       this.#options.reportError(error);
     }
   }
-}
-
-/** Narrow native chrome identity without inventing an instance from an obsolete group marker. */
-function readInstanceId(metadata: CubeFaceChromeMetadata): string | null {
-  return typeof metadata.instance_id === 'string' ? metadata.instance_id.trim() || null : null;
 }
 
 /** Translate native horizontal arrows into canonical adjacent movement. */

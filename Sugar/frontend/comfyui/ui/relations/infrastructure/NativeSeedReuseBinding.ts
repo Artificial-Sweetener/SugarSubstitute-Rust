@@ -17,9 +17,7 @@
 import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
 import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { commitComfyRecordWidgetEdit } from '../../graph/ComfyWidgetChange.js';
-import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
-import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
-import { hasNativeGraphNodes, nativeGraphNodes } from '../../graph/GraphQuery.js';
+import { liveExecutionPaths } from '../../graph/WorkflowExecutionPaths.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import { findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyGraph } from '../../types/graph.js';
@@ -34,29 +32,9 @@ export function nativeSeedPath(
   graph: unknown,
   target: UnknownRecord,
   compiled = false,
-  prefix: readonly string[] = [],
-  ancestors: ReadonlySet<object> = new Set(),
 ): string | null {
-  if (!isRecord(graph) || !hasNativeGraphNodes(graph) || ancestors.has(graph) || prefix.length > 32)
-    return null;
-  const visited = new Set([...ancestors, graph]);
-  for (const node of nativeGraphNodes(graph)) {
-    if (
-      !isRecord(node) ||
-      (typeof comfyNodeId(node) !== 'string' && typeof comfyNodeId(node) !== 'number')
-    )
-      continue;
-    const properties = isRecord(node.properties) ? node.properties : {};
-    const identity = isRecord(properties.sugarcubes_cube) ? properties.sugarcubes_cube : {};
-    const symbol = prefix.length ? properties.sugarcubes_symbol : identity.instance_id;
-    const segment =
-      compiled && typeof symbol === 'string' && symbol.trim()
-        ? symbol.trim()
-        : String(comfyNodeId(node));
-    const path = [...prefix, segment];
-    if (node === target) return path.join(':');
-    const nested = nativeSeedPath(nativeNodeSubgraph(node), target, compiled, path, visited);
-    if (nested) return nested;
+  for (const { node, path } of liveExecutionPaths(graph, 'native', compiled)) {
+    if (node === target) return path;
   }
   return null;
 }

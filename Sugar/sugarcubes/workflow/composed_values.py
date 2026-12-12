@@ -19,6 +19,9 @@
 
 from __future__ import annotations
 
+from .cube_markers import instance_id as cube_instance_id
+from ..cube_model.execution_identity import ExecutionInstances
+
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
@@ -154,7 +157,22 @@ def restore_exact_prompt_integers(
     """
 
     restored = 0
-    for relation in _relations(workflow):
+    relations = _relations(workflow)
+    instances = ExecutionInstances(
+        [
+            *(
+                identity
+                for node in _mapping_records(workflow.get("nodes"))
+                if (identity := cube_instance_id(node))
+            ),
+            *(
+                target.instance_id
+                for relation in relations
+                for target in _endpoints(relation.get("targets"))
+            ),
+        ]
+    )
+    for relation in relations:
         digits = relation.get("digits")
         if (
             relation.get("kind") != "exact_integer"
@@ -164,10 +182,10 @@ def restore_exact_prompt_integers(
             continue
         exact = int(digits)
         for target in _endpoints(relation.get("targets")):
-            owner = f"{target.instance_id}:{target.node_symbol}"
+            owner = (target.instance_id, target.node_symbol)
             for node_id, node in prompt.items():
                 # A node kept as a nested native graph lowers beneath its symbol.
-                if node_id != owner and not node_id.startswith(f"{owner}:"):
+                if instances.locate(node_id) != owner:
                     continue
                 inputs = node.get("inputs")
                 value = (
@@ -188,13 +206,23 @@ def restore_exact_prompt_integers(
 def _relations(workflow: Mapping[str, object]) -> tuple[Mapping[str, object], ...]:
     """Return schema-one relation records without rejecting unrelated workflows."""
 
-    composition = read_composition(workflow.get("extra"))
+    extra = workflow.get("extra")
+    page = extra.get("sugarcubes_relations") if isinstance(extra, Mapping) else None
+    # Live edits already project their effective values onto native widgets.
+    # Replaying a legacy link here would resurrect an explicitly unlinked field.
+    edited = isinstance(page, Mapping) and page.get("schema") == 1
+    composition = read_composition(extra)
     if composition.get("schema_version") != 1:
         return ()
     values = composition.get("value_relations")
     if not isinstance(values, Sequence) or isinstance(values, (str, bytes, bytearray)):
         return ()
-    return tuple(value for value in values if isinstance(value, Mapping))
+    return tuple(
+        value
+        for value in values
+        if isinstance(value, Mapping)
+        and (not edited or value.get("kind") == "exact_integer")
+    )
 
 
 def _documents_by_instance(
@@ -210,13 +238,7 @@ def _documents_by_instance(
     }
     result: dict[str, dict[str, object]] = {}
     for node in _mapping_records(workflow.get("nodes")):
-        properties = node.get("properties")
-        cube = (
-            properties.get("sugarcubes_cube")
-            if isinstance(properties, Mapping)
-            else None
-        )
-        instance_id = cube.get("instance_id") if isinstance(cube, Mapping) else None
+        instance_id = cube_instance_id(node)
         definition = definitions.get(str(node.get("type")))
         extra = definition.get("extra") if isinstance(definition, Mapping) else None
         document = (

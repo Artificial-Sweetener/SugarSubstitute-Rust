@@ -14,11 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native workflow transactions and metadata to typed relation use cases. */
-import {
-  checkedComfyGraphExtra,
-  comfyGraphExtraField,
-  setComfyGraphExtra,
-} from '../../graph/ComfyGraphExtra.js';
+import { checkedComfyGraphExtra, setComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
 import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
 import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import type { ComfyGraph, ComfyNode } from '../../types/graph.js';
@@ -28,7 +24,21 @@ import type { CubeFaceCardStateService } from '../../surface/CubeFaceCardStateSe
 import type { RelationWorkflowPort, RelationInventory } from '../application/RelationPorts.js';
 import type { RelationState } from '../domain/RelationContracts.js';
 import { NativeRelationInventory } from './NativeRelationInventory.js';
-import { parseRelationState, RELATION_METADATA_KEY } from './RelationWorkflowMetadata.js';
+import { readImportedScriptRelations } from '../../workflow/ImportedScriptState.js';
+import { readImportedNodeLinks } from '../../workflow/ImportedNodeLinks.js';
+import {
+  graphComposition,
+  withComposition,
+} from '../../workflow/infrastructure/ComfyWorkflowComposition.js';
+import { isRecord } from '../../types/common.js';
+import { discoverOverrides } from '../domain/RelationResolver.js';
+import { semanticFieldName } from '../domain/FieldMeaning.js';
+import { emptyRelationState } from '../domain/RelationContracts.js';
+import {
+  pageRelationState,
+  parseRelationState,
+  RELATION_METADATA_KEY,
+} from './RelationWorkflowMetadata.js';
 
 /** Keep native history and durable workflow state under one integration owner. */
 export class NativeRelationWorkflowPort implements RelationWorkflowPort {
@@ -45,6 +55,7 @@ export class NativeRelationWorkflowPort implements RelationWorkflowPort {
     private readonly getConnections: (
       graph: ComfyGraph,
     ) => readonly WorkflowNodeConnection[] = () => [],
+    private readonly getCubeOrder: () => readonly string[] | null = () => null,
   ) {
     this.inventorySource = new NativeRelationInventory(logger, getCardState);
   }
@@ -52,7 +63,11 @@ export class NativeRelationWorkflowPort implements RelationWorkflowPort {
   /** Read live exposed field capabilities through the shared inventory adapter. */
   inventory(): RelationInventory {
     const graph = this.getGraph();
-    return this.inventorySource.read(graph, graph ? this.getConnections(graph) : []);
+    return this.inventorySource.read(
+      graph,
+      graph ? this.getConnections(graph) : [],
+      graph ? this.getCubeOrder() : null,
+    );
   }
 
   /** Identify value transactions whose effects have already been reconciled by the application owner. */
@@ -61,11 +76,45 @@ export class NativeRelationWorkflowPort implements RelationWorkflowPort {
   }
 
   /** Parse fresh metadata on each reconciliation so native undo and workflow switching remain authoritative. */
-  load(): RelationState {
+  load(inventory?: RelationInventory): RelationState {
     const graph = this.getGraph();
-    return parseRelationState(
-      graph == null ? null : comfyGraphExtraField(graph, RELATION_METADATA_KEY, null),
-    );
+    if (!graph) return emptyRelationState();
+    const page = pageRelationState(graph);
+    if (page) return page;
+    const state = emptyRelationState();
+    const composition = graphComposition(graph);
+    if (
+      !composition ||
+      composition.schema_version !== 1 ||
+      (!Array.isArray(composition.value_relations) && !isRecord(composition.script_state))
+    )
+      return state;
+    if (inventory) {
+      for (const node of inventory.nodes) if (node.linkable) state.nodeLinks[node.id] = null;
+      if (isRecord(composition.script_state)) {
+        const fields = inventory.fields.map((field) => field.contract);
+        for (const group of discoverOverrides(fields, state))
+          if (group.members.every((field) => field.cubeId))
+            state.overrides[group.key] = {
+              enabled: false,
+              value: group.value,
+              seedMode: group.seedMode,
+            };
+      }
+    }
+    const workflow = graph as Record<string, unknown>;
+    for (const { target, source } of readImportedNodeLinks(workflow) ?? [])
+      state.nodeLinks[target] = source;
+    const imported = readImportedScriptRelations(workflow);
+    for (const { key, value } of imported.overrides)
+      state.overrides[semanticFieldName(key)] = {
+        enabled: true,
+        value,
+        seedMode: imported.fixedSeedOverrides.includes(key) ? 'fixed' : 'randomize',
+      };
+    for (const { field, value } of imported.ownValues) state.locals[field] = value;
+    for (const field of imported.fixedSeedFields) state.localSeedModes[field] = 'fixed';
+    return state;
   }
 
   /** Save a detached validated snapshot without modifying Cube definitions or flavors. */
@@ -73,9 +122,22 @@ export class NativeRelationWorkflowPort implements RelationWorkflowPort {
     const graph = this.getGraph();
     if (!graph) return;
     const extra = checkedComfyGraphExtra(graph, {});
-    if (JSON.stringify(extra[RELATION_METADATA_KEY]) === JSON.stringify(state)) return;
-    extra[RELATION_METADATA_KEY] = parseRelationState(state);
-    setComfyGraphExtra(graph, extra);
+    const migrated = withComposition(extra, (composition) => {
+      if (composition.schema_version === 1 && Array.isArray(composition.value_relations)) {
+        const kept = composition.value_relations.filter(
+          (entry: unknown) =>
+            !isRecord(entry) || (entry.kind !== 'field_link' && entry.kind !== 'global_override'),
+        );
+        if (kept.length !== composition.value_relations.length) return { value_relations: kept };
+      }
+      return null;
+    });
+    if (
+      migrated === extra &&
+      JSON.stringify(extra[RELATION_METADATA_KEY]) === JSON.stringify(state)
+    )
+      return;
+    setComfyGraphExtra(graph, { ...migrated, [RELATION_METADATA_KEY]: parseRelationState(state) });
   }
 
   /** Join an existing native history transaction without opening a second undo entry. */

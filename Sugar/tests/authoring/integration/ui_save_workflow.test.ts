@@ -447,12 +447,12 @@ describe('save workflow payload', () => {
           instanceId: 'workflow-payload-instance',
         }),
       ];
-      ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
+
       ui.libraryCatalog.getCubes = () => [];
       const pickerRequestsBeforeSave = pickerCatalogRequests;
       const browserRequestsBeforeSave = browserCatalogRequests;
 
-      await ui.cubeSave.save();
+      await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
       await flushPromises();
 
       expect(saveBody).not.toBeNull();
@@ -481,7 +481,7 @@ describe('save workflow payload', () => {
       await setupRegisteredExtension();
 
       const ui = getLoadedUi();
-      ui.dirtyManager.getDirtyCubeIds = () => new Set([targetCubeId]);
+
       ui.libraryCatalog.getCubes = () => [
         {
           cube_id: targetCubeId,
@@ -491,7 +491,7 @@ describe('save workflow payload', () => {
         },
       ];
 
-      await ui.cubeSave.save();
+      await ui.cubeSave.save({ cubeIds: [targetCubeId] });
       await flushPromises();
 
       expect(requireSavedCube(saveBody).metadata).toEqual({
@@ -583,10 +583,10 @@ describe('save workflow payload', () => {
       await setupRegisteredExtension();
 
       const ui = getLoadedUi();
-      ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
+
       ui.libraryCatalog.getCubes = () => [];
 
-      await ui.cubeSave.save();
+      await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
       await flushPromises();
 
       const subgraphs = requireSavedSubgraphs(saveBody);
@@ -666,10 +666,10 @@ describe('save workflow payload', () => {
       await setupRegisteredExtension();
 
       const ui = getLoadedUi();
-      ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
+
       ui.libraryCatalog.getCubes = () => [];
 
-      await ui.cubeSave.save();
+      await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
       await flushPromises();
 
       const subgraphIds = (requireSavePayload(saveBody).workflow?.definitions?.subgraphs || []).map(
@@ -754,7 +754,7 @@ describe('save workflow payload', () => {
       await setupRegisteredExtension();
 
       const ui = getLoadedUi();
-      ui.dirtyManager.getDirtyCubeIds = () => new Set();
+
       ui.libraryCatalog.getCubes = () => [];
       await ui.cubeSave.save();
 
@@ -813,7 +813,7 @@ describe('save workflow payload', () => {
       await setupRegisteredExtension();
 
       const ui = getLoadedUi();
-      ui.dirtyManager.getDirtyCubeIds = () => new Set();
+
       ui.libraryCatalog.getCubes = () => [];
       await ui.cubeSave.save();
 
@@ -835,10 +835,10 @@ describe('save workflow payload', () => {
       await setupRegisteredExtension();
 
       const ui = getLoadedUi();
-      ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
+
       ui.libraryCatalog.getCubes = () => [];
 
-      await ui.cubeSave.save();
+      await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
       await flushPromises();
 
       expect(errorSpy).toHaveBeenCalled();
@@ -876,13 +876,13 @@ describe('save workflow payload', () => {
       await setupRegisteredExtension();
 
       const ui = getLoadedUi();
-      ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
+
       ui.libraryCatalog.getCubes = () => [];
       const reconcileSpy = jest
         .spyOn(ui.saveReconciler, 'reconcile')
         .mockResolvedValue({ cubeIds: [], entries: [] });
 
-      await ui.cubeSave.save();
+      await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
       await flushPromises();
 
       expect(reconcileSpy).toHaveBeenCalledWith(
@@ -928,10 +928,10 @@ describe('save workflow payload', () => {
       await setupRegisteredExtension();
 
       const ui = getLoadedUi();
-      ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
+
       ui.libraryCatalog.getCubes = () => [];
 
-      await ui.cubeSave.save();
+      await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
       await flushPromises();
 
       expect(toastAdd).toHaveBeenCalledWith(
@@ -1035,13 +1035,12 @@ describe('save workflow payload', () => {
         app.graph._nodes = [savedInput, savedOutput, untouchedInput, untouchedOutput];
         app.graph._groups = [savedGroup, untouchedGroup];
 
-        ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
         ui.libraryCatalog.getCubes = () => [
           { cube_id: CANONICAL_DEMO_ID, name: 'Demo', version: '1.1.0', is_writable: true },
         ];
-        ui.instanceManager.scheduleRefresh = jest.fn();
+        ui.legacyMarkers.forGraph(app.graph)!.instances.scheduleRefresh = jest.fn();
 
-        await ui.cubeSave.save();
+        await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
 
         expect(savedGroup.properties.sugarcubes).toEqual(
           expect.objectContaining({
@@ -1065,7 +1064,9 @@ describe('save workflow payload', () => {
         expect(untouchedInput.properties.sugarcubes_cube_revision_ref).toBe(CURRENT_REVISION_REF);
         expect(untouchedOutput.properties.sugarcubes_cube_version).toBe('1.1.0');
         expect(untouchedOutput.properties.sugarcubes_cube_revision_ref).toBe(CURRENT_REVISION_REF);
-        expect(ui.instanceManager.scheduleRefresh).not.toHaveBeenCalled();
+        expect(
+          ui.legacyMarkers.forGraph(app.graph)!.instances.scheduleRefresh,
+        ).not.toHaveBeenCalled();
       };
     },
   );
@@ -1128,13 +1129,12 @@ describe('save workflow payload', () => {
       app.graph._nodes = [inputMarker, outputMarker];
       app.graph._groups = [group];
 
-      ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
       ui.libraryCatalog.getCubes = () => [
         { cube_id: CANONICAL_DEMO_ID, name: 'Demo', version: '1.1.0', is_writable: true },
       ];
-      ui.instanceManager.scheduleRefresh = jest.fn();
+      ui.legacyMarkers.forGraph(app.graph)!.instances.scheduleRefresh = jest.fn();
 
-      await ui.cubeSave.save();
+      await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
 
       expect(group.properties.sugarcubes).toEqual(
         expect.objectContaining({
@@ -1147,7 +1147,9 @@ describe('save workflow payload', () => {
       expect(inputMarker.properties.sugarcubes_cube_revision_ref).toBe(CURRENT_REVISION_REF);
       expect(outputMarker.properties.sugarcubes_cube_version).toBe('1.1.0');
       expect(outputMarker.properties.sugarcubes_cube_revision_ref).toBe(CURRENT_REVISION_REF);
-      expect(ui.instanceManager.scheduleRefresh).not.toHaveBeenCalledWith({
+      expect(
+        ui.legacyMarkers.forGraph(app.graph)!.instances.scheduleRefresh,
+      ).not.toHaveBeenCalledWith({
         graph: app.graph,
         reason: 'save-version-metadata',
       });
@@ -1201,7 +1203,7 @@ describe('save workflow payload', () => {
           graph: app.graph,
         };
         app.graph._nodes = [inputMarker, outputMarker];
-        ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
+
         ui.libraryCatalog.getCubes = () => [
           {
             cube_id: CANONICAL_DEMO_ID,
@@ -1213,7 +1215,7 @@ describe('save workflow payload', () => {
               'Tracked GitHub repos are read-only until you claim one GitHub owner.',
           },
         ];
-        await ui.cubeSave.save();
+        await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
         await flushPromises();
 
         expect(requireSavePayload(saveBody).cubes).toEqual([
@@ -1255,13 +1257,13 @@ describe('save workflow payload', () => {
       await setupRegisteredExtension();
 
       const ui = getLoadedUi();
-      ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
+
       ui.libraryCatalog.getCubes = () => [
         { cube_id: CANONICAL_DEMO_ID, name: 'Demo', version: '1.2.1', is_writable: true },
       ];
       ui.dialogs.chooseHistoricalVersionSaveAction = jest.fn(async () => 'latest');
 
-      await ui.cubeSave.save();
+      await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
 
       expect(ui.dialogs.chooseHistoricalVersionSaveAction).not.toHaveBeenCalled();
     };
@@ -1330,13 +1332,12 @@ describe('save workflow payload', () => {
         app.graph._nodes = [inputMarker, outputMarker];
         app.graph._groups = [group];
 
-        ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
         ui.libraryCatalog.getCubes = () => [
           { cube_id: CANONICAL_DEMO_ID, name: 'Demo', version: '1.2.1', is_writable: true },
         ];
         ui.dialogs.chooseHistoricalVersionSaveAction = jest.fn(async () => 'latest');
 
-        await ui.cubeSave.save();
+        await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
 
         expect(ui.dialogs.chooseHistoricalVersionSaveAction).toHaveBeenCalledWith({
           entries: [
@@ -1421,17 +1422,16 @@ describe('save workflow payload', () => {
         app.graph._nodes = [inputMarker, outputMarker];
         app.graph._groups = [group];
 
-        ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
         ui.libraryCatalog.getCubes = () => [
           { cube_id: CANONICAL_DEMO_ID, name: 'Demo', version: '1.2.1', is_writable: true },
         ];
         ui.dialogs.chooseHistoricalVersionSaveAction = jest.fn(async () => null);
-        ui.dirtyManager.markClean = jest.fn();
+        ui.legacyMarkers.forGraph(app.graph)!.dirty.markClean = jest.fn();
 
-        await ui.cubeSave.save();
+        await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
 
         expect(saveCalls).toBe(0);
-        expect(ui.dirtyManager.markClean).not.toHaveBeenCalled();
+        expect(ui.legacyMarkers.forGraph(app.graph)!.dirty.markClean).not.toHaveBeenCalled();
         expect(group.properties.sugarcubes.cube_version).toBe('1.0.1');
         expect(group.properties.sugarcubes.cube_revision_ref).toBe(HISTORICAL_REVISION_REF);
         expect(inputMarker.properties.sugarcubes_cube_version).toBe('1.0.1');
@@ -1502,13 +1502,12 @@ describe('save workflow payload', () => {
         app.graph._nodes = [inputMarker, outputMarker];
         app.graph._groups = [group];
 
-        ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
         ui.libraryCatalog.getCubes = () => [
           { cube_id: CANONICAL_DEMO_ID, name: 'Demo', version: '1.2.1', is_writable: true },
         ];
         ui.dialogs.chooseHistoricalVersionSaveAction = jest.fn(async () => 'latest');
 
-        await ui.cubeSave.save();
+        await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
 
         expect(group.properties.sugarcubes).toEqual(
           expect.objectContaining({
@@ -1597,7 +1596,6 @@ describe('save workflow payload', () => {
         app.graph._nodes = [staleInput, staleOutput, currentInput, currentOutput];
         app.graph._groups = [staleGroup, currentGroup];
 
-        ui.dirtyManager.getDirtyCubeIds = () => new Set([CANONICAL_DEMO_ID]);
         ui.libraryCatalog.getCubes = () => [
           {
             cube_id: CANONICAL_DEMO_ID,
@@ -1609,7 +1607,7 @@ describe('save workflow payload', () => {
           },
         ];
         ui.dialogs.chooseHistoricalVersionSaveAction = jest.fn(async () => 'fork');
-        await ui.cubeSave.save();
+        await ui.cubeSave.save({ cubeIds: [CANONICAL_DEMO_ID] });
 
         expect(requireSavedCube(saveBody)).toEqual(
           expect.objectContaining({

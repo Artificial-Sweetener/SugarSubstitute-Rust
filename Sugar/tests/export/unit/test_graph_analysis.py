@@ -233,3 +233,22 @@ def test_export_filters_cube_ids() -> None:
 
     assert len(exported) == 1
     assert exported[0].default_alias == "Alpha"
+
+
+def test_reference_grammar_distinguishes_prompt_links_from_portable_bindings() -> None:
+    """Only portable records permit numeric node IDs and named bindings."""
+
+    from sugarcubes.cube_model.runtime_references import is_runtime_reference
+    from sugarcubes.execution.lowering_values import connection
+    from sugarcubes.exporter.graph import _iter_links
+    from sugarcubes.importer.connection_projection import _iter_links as imported_links
+
+    for literal in (["a", "b"], ["a", True], [False, 1], ["a", -1], ["a", 0.5]):
+        assert not is_runtime_reference(literal)
+        assert connection(literal) is None
+        assert not list(_iter_links(literal))
+        assert not list(imported_links(literal))
+    assert list(imported_links(["@binding", "source"])) == [("binding", "source", 0)]
+    assert list(_iter_links([42, 0])) == [("42", 0)]
+    assert connection([42, 0]) is None
+    assert connection(["42", 0]) == ("42", 0)

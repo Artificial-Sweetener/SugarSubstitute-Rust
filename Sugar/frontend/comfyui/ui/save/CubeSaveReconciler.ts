@@ -76,9 +76,10 @@ interface CubeNodeIdentityPort {
 
 interface CubeSaveReconcilerDependencies {
   definitionStore: DefinitionStore;
-  instanceManager?: InstanceRefresher | null;
+  legacyFor?: (
+    graph: ComfyGraph,
+  ) => { instances: InstanceRefresher; dirty: DirtyStateCoordinator } | null;
   flavorService?: FlavorHydrator | null;
-  dirtyManager?: DirtyStateCoordinator | null;
   cubeNodeSave?: CubeNodeIdentityPort | null;
 }
 
@@ -132,22 +133,19 @@ interface PreparedSavedDefinition {
 /** Coordinate post-save definition, instance, preset, and dirty-state updates. */
 export class CubeSaveReconciler {
   private readonly definitionStore: DefinitionStore;
-  private readonly instanceManager: InstanceRefresher | null;
+  private readonly legacyFor: CubeSaveReconcilerDependencies['legacyFor'];
   private readonly flavorService: FlavorHydrator | null;
-  private readonly dirtyManager: DirtyStateCoordinator | null;
   private readonly cubeNodeSave: CubeNodeIdentityPort | null;
 
   constructor({
     definitionStore,
-    instanceManager = null,
+    legacyFor,
     flavorService = null,
-    dirtyManager = null,
     cubeNodeSave = null,
   }: CubeSaveReconcilerDependencies) {
     this.definitionStore = definitionStore;
-    this.instanceManager = instanceManager;
+    this.legacyFor = legacyFor;
     this.flavorService = flavorService;
-    this.dirtyManager = dirtyManager;
     this.cubeNodeSave = cubeNodeSave;
   }
 
@@ -172,7 +170,8 @@ export class CubeSaveReconciler {
       throw new Error('Cube save response is missing finalized definitions');
     }
 
-    this.instanceManager?.refresh?.({ graph, reason });
+    const legacy = this.legacyFor?.(graph);
+    legacy?.instances.refresh?.({ graph, reason });
     for (const result of finalized) {
       await this.flavorService?.hydrateFromDefinition?.({
         cubeId: result.cubeId,
@@ -182,9 +181,9 @@ export class CubeSaveReconciler {
         forceApply: true,
       });
     }
-    this.dirtyManager?.acceptFinalizedDefinitions?.({ graph, entries: finalized });
-    this.dirtyManager?.addSavedIds?.(cubeIds);
-    this.dirtyManager?.markClean?.({ graph, cubeIds });
+    legacy?.dirty.acceptFinalizedDefinitions?.({ graph, entries: finalized });
+    legacy?.dirty.addSavedIds?.(cubeIds);
+    legacy?.dirty.markClean?.({ graph, cubeIds });
     return { cubeIds, entries: finalized };
   }
 

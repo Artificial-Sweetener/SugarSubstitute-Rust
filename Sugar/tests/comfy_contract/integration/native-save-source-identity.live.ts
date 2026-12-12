@@ -96,8 +96,6 @@ test('saving two unidentified native Cube instances persists independent identit
     const assigner = new CubeSaveIdentityAssigner({
       adapter: ui.adapter,
       libraryCatalog: ui.libraryCatalog,
-      instanceManager: null,
-      dirtyManager: null,
     });
     await assigner.ensureCubeIds({ nodes: historicalMarkers });
     const publicCollection = historicalMarkers.map(

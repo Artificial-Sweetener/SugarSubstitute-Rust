@@ -18,6 +18,7 @@ import { routeMenus } from '../../../menus/MenuDispatcher.js';
 import { graphFromComfyApplicationRecord } from '../../../core/ComfyApplicationGraph.js';
 import type { WorkflowProgressStore } from '../../../execution/application/WorkflowProgressStore.js';
 import type { HostSurfaceObserver } from '../../../core/HostSurfaceObserver.js';
+import { nestedExecutionNode } from '../../../graph/WorkflowExecutionPaths.js';
 import { captureGraphNodeReader } from '../../../graph/GraphQuery.js';
 import { ContextMenu } from '../../../menus/ContextMenu.js';
 import { isRecord } from '../../../types/common.js';
@@ -286,11 +287,11 @@ export class GenerationQueueController {
   /** Read a node's title from the graph on the page, which is the one that was queued. */
   #nodeName(id: string): string | null {
     const graph = graphFromComfyApplicationRecord(() => this.options.app);
-    const find = captureGraphNodeReader(isRecord(graph) ? graph : null);
-    if (!find) return null;
-    // A node inside a subgraph is addressed by a path; its own id is the last part.
-    const own = id.split(':').pop() ?? id;
-    const node: unknown = find(Number.isNaN(Number(own)) ? own : Number(own));
+    const node: unknown = id.includes(':')
+      ? nestedExecutionNode(graph, id)
+      : captureGraphNodeReader(isRecord(graph) ? graph : null)?.(
+          Number.isNaN(Number(id)) ? id : Number(id),
+        );
     const title = isRecord(node) ? (node.title ?? node.type) : null;
     return typeof title === 'string' && title.trim() ? title.trim() : null;
   }

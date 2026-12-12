@@ -56,7 +56,9 @@ export const CUBE_MARKER_KINDS: Readonly<Record<string, 'input' | 'output'>> = O
 
 /** Resolve the marker role from the workflow type on a live node. */
 export function cubeMarkerKind(node: ComfyNode | null | undefined): 'input' | 'output' | undefined {
-  return hasComfyNodeType(node) ? CUBE_MARKER_KINDS[comfyNodeType(node)] : undefined;
+  if (!hasComfyNodeType(node)) return undefined;
+  const type = comfyNodeType(node);
+  return Object.hasOwn(CUBE_MARKER_KINDS, type) ? CUBE_MARKER_KINDS[type] : undefined;
 }
 
 /** Return whether the live node participates as a Cube marker. */

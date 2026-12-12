@@ -266,3 +266,29 @@ def test_managed_result_labels_match_the_live_and_reopened_canvas_vectors() -> N
         assert (
             labels.cube("5", slot, "Literal filename alias", 2, None) == output["label"]
         )
+
+
+def test_only_primary_seed_aliases_supply_output_names() -> None:
+    """Follow aliases after canonical spellings and skip variation parameters."""
+
+    inventory = ComfySavingSourceInventory(
+        qualified_class=lambda name: (
+            ImageSaverContract(name, "images", SourceKind.SAVE)
+            if name == "SaveImage"
+            else None
+        ),
+        image_output_class=lambda _: False,
+    )
+    for names, expected in (
+        ({"variation_seed": 1, "customSeed": 2}, ""),
+        ({"noiseSeed": 47}, "47"),
+        ({"noise_seed": 3, "seed": 4}, "4"),
+    ):
+        prompt: ApiPrompt = {
+            "save": {"class_type": "SaveImage", "inputs": {"images": ["source", 0]}},
+            "source": {"class_type": "KSampler", "inputs": dict(names)},
+        }
+        assert (
+            inventory.collect(prompt, workflow={"nodes": []}).sources[0].seed
+            == expected
+        )

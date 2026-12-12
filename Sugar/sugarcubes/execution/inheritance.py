@@ -31,7 +31,7 @@ from .models import (
     InheritedBinding,
     LoweringResult,
 )
-from .inheritance_prompt import connection as _connection
+from .lowering_values import connection as _connection
 from .inheritance_prompt import copy_prompt as _copy_prompt
 from .inheritance_prompt import mutable_inputs as _mutable_inputs
 from .inheritance_prompt import selector_input as _selector_input

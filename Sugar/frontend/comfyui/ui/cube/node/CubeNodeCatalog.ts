@@ -129,10 +129,19 @@ function sameEntries(
   });
 }
 
+/** Project a live node during adoption, before it has durable identity. */
+export function displayInstanceId(node: CubeNode): string {
+  return instanceIdentity(requireCubeIdentity(node).instance_id) || String(comfyNodeId(node));
+}
+
+/** Restrict durable instance identifiers to nonblank text. */
+export function instanceIdentity(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 /** Require the stable extension instance identity stored on one native node. */
 export function readInstanceId(node: CubeNode): string {
-  const value = requireCubeIdentity(node).instance_id;
-  const instanceId = typeof value === 'string' ? value.trim() : '';
+  const instanceId = instanceIdentity(requireCubeIdentity(node).instance_id);
   if (!instanceId) {
     throw new TypeError(
       `Cube node '${String(comfyNodeId(node))}' has no stable instance identity.`,

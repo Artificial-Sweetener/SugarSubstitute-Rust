@@ -20,7 +20,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Mapping, MutableMapping, Sequence, cast
+from typing import Mapping, MutableMapping, cast
 
 from .errors import CubeInheritanceError
 
@@ -47,21 +47,6 @@ def mutable_inputs(
             slot="",
         )
     return cast(MutableMapping[str, object], inputs)
-
-
-def connection(value: object) -> tuple[str, int] | None:
-    """Recognize one execution prompt connection tuple."""
-
-    if (
-        isinstance(value, Sequence)
-        and not isinstance(value, (str, bytes, bytearray))
-        and len(value) == 2
-        and isinstance(value[0], str)
-        and isinstance(value[1], int)
-        and not isinstance(value[1], bool)
-    ):
-        return value[0], value[1]
-    return None
 
 
 def selector_input(name: str) -> bool:

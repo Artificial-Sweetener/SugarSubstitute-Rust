@@ -222,7 +222,7 @@ test('nested promoted values resolve through both installed registry views after
     })),
   });
 });
-test('configured Cube widgets and instance refresh use the real root while the native canvas graph is unavailable', async ({
+test('configured Cube widgets use the real root without marker refresh while the native canvas graph is unavailable', async ({
   loaded: page,
 }, info) => {
   await waitForWorkflowRestore(page);
@@ -285,11 +285,11 @@ test('configured Cube widgets and instance refresh use the real root while the n
   await observeInstalledBehavior(info, state, state);
   expect(
     state,
-    'S35: the registered native configure hook hydrates the original root Cube and schedules exactly one configure refresh while its canvas has no graph',
+    'S35: the registered native configure hook hydrates the original root Cube and skips legacy configure refreshes while its canvas has no graph',
   ).toEqual({
     absent: true,
     restored: [true],
-    scheduled: [true],
+    scheduled: [],
     issue: '',
     cube: 'Swatch',
     active: true,

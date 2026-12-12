@@ -13,13 +13,8 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Own exact dimension inference and reference-compatible integer ratio arithmetic. */
-export type DimensionSide = 'width' | 'height';
-export interface DimensionPair {
-  readonly stem: string;
-  readonly width: string;
-  readonly height: string;
-}
+/** Own anchor-preserving integer dimension arithmetic. */
+import type { DimensionSide } from './DimensionFields.js';
 export interface DimensionShape {
   readonly short_edge: number;
   readonly long_edge: number;
@@ -44,23 +39,6 @@ export const PORTRAIT_RATIOS = [
   [1, 2],
   [9, 21],
 ] as const;
-
-/** Match exact width/height suffixes without joining unrelated source and target fields. */
-export function inferDimensionPairs(names: readonly string[]): DimensionPair[] {
-  const candidates = new Map<string, Partial<Record<DimensionSide, string>>>();
-  for (const name of names) {
-    const match = /^(?:(.+)_)?(width|height)$/.exec(name);
-    if (!match) continue;
-    const stem = match[1] ?? '';
-    const side = match[2] === 'width' ? 'width' : 'height';
-    const candidate = candidates.get(stem) ?? {};
-    candidate[side] ??= name;
-    candidates.set(stem, candidate);
-  }
-  return [...candidates].flatMap(([stem, pair]) =>
-    pair.width && pair.height ? [{ stem, width: pair.width, height: pair.height }] : [],
-  );
-}
 
 /** Match Python's ties-to-even rounding used by Substitute's dimension commands. */
 export function roundDimension(value: number): number {

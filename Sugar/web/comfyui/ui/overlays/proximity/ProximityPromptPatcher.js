@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Apply transient Cube proximity links to Comfy's flattened execution prompt. */
+import { isPromptLink } from '../../graph/ExecutionLink.js';
 import { isRecord } from '../../types/common.js';
 /** Own immutable prompt-only application of resolved proximity routes. */
 export class ProximityPromptPatcher {
@@ -32,7 +33,7 @@ export class ProximityPromptPatcher {
                 if (!nodeEntry)
                     continue;
                 if (Array.isArray(nodeEntry.inputs)) {
-                    if (isConnection(nodeEntry.inputs[target.inputSlot]))
+                    if (isPromptLink(nodeEntry.inputs[target.inputSlot]))
                         continue;
                     nodeEntry.inputs[target.inputSlot] = originTuple;
                     matchApplied = true;
@@ -45,7 +46,7 @@ export class ProximityPromptPatcher {
                     Object.keys(nodeEntry.inputs)[target.inputSlot] ||
                     match.inputName ||
                     'value';
-                if (isConnection(nodeEntry.inputs[inputKey]))
+                if (isPromptLink(nodeEntry.inputs[inputKey]))
                     continue;
                 nodeEntry.inputs[inputKey] = originTuple;
                 matchApplied = true;
@@ -79,8 +80,4 @@ function clonePromptOutput(output) {
         result[key] = entry;
     }
     return result;
-}
-/** Identify Comfy's two-element execution connection tuple. */
-function isConnection(value) {
-    return Array.isArray(value) && value.length === 2;
 }

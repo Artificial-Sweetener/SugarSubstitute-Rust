@@ -233,24 +233,12 @@ export class OverlayGraphHookLifecycle {
             this.proximity.schedulePreview({ immediate: true, verbose: true, graph: canvas.graph });
         }
     }
-    /** Follow one graph's own change callbacks; a graph already followed is left as it is. */
+    /** Deliver legacy dirty notifications from the same callbacks as proximity changes. */
     wrapGraphCallbacks(graph) {
-        const lifecycle = this;
-        this.proximityGraphMutations.attach(graph);
-        if (!graph || graph.__sugarcubes_dirty_wrapped)
+        if (!graph)
             return;
-        graph.__sugarcubes_dirty_wrapped = true;
-        const wrapGraphHook = (key) => {
-            const original = graph[key];
-            graph[key] = function wrappedGraphHook(...args) {
-                const result = typeof original === 'function' ? original.call(this, ...args) : undefined;
-                lifecycle.requestDirtyRefresh?.({ graph: this, reason: key });
-                return result;
-            };
-        };
-        wrapGraphHook('onNodeAdded');
-        wrapGraphHook('onNodeRemoved');
-        wrapGraphHook('onConnectionChange');
-        wrapGraphHook('onNodeConnectionChange');
+        this.proximityGraphMutations.attach(graph, this.requestDirtyRefresh, (active) => {
+            graph.__sugarcubes_dirty_wrapped = active;
+        });
     }
 }

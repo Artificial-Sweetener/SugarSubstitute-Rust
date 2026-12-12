@@ -126,6 +126,11 @@ export interface SaveDirtyCoordinator {
   getDirtyCubeIds?(): Iterable<string>;
 }
 
+export interface LegacySaveOwners {
+  instances: SaveRefreshCoordinator;
+  dirty: SaveDirtyCoordinator;
+}
+
 export interface SaveLibraryCatalog {
   getCubes?(): SaveLibraryEntry[];
   refresh?(options: { force: boolean }): Promise<unknown>;
@@ -170,8 +175,7 @@ export interface CubeSaveDependencies {
   adapter: SaveAdapter;
   api: SaveApi;
   toast?: SaveToast | null;
-  instanceManager?: SaveRefreshCoordinator | null;
-  dirtyManager?: SaveDirtyCoordinator | null;
+  legacyFor?: (graph: ComfyGraph) => LegacySaveOwners | null;
   libraryCatalog?: SaveLibraryCatalog | null;
   versionDialog?: SaveVersionDialog | null;
   dialogs?: SaveDialogs | null;

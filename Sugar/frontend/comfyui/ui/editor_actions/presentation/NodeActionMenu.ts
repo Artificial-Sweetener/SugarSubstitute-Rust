@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose node presets, dimension contributions and advanced visibility in reference order. */
 import type { ContextMenuEntry } from '../../menus/ContextMenu.js';
-import { inferDimensionPairs } from '../domain/DimensionPolicy.js';
+import { inferDimensionPairs } from '../domain/DimensionFields.js';
 import { GLOBAL_ASSOCIATION } from '../domain/UserPreset.js';
 import type { PresetAssociation } from '../domain/UserPreset.js';
 import { captureEditorInputs, applyEditorInputs } from '../application/EditorField.js';

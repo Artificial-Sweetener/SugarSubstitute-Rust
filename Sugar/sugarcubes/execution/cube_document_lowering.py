@@ -19,6 +19,8 @@
 
 from __future__ import annotations
 
+from ..cube_model.execution_identity import execution_node_id
+
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Mapping
@@ -37,7 +39,6 @@ from .native_cube_definition_lowering import NativeCubeDefinitionLowerer
 from .native_subgraph_lowering import NativeSubgraphDocumentLowerer
 from .portable_boundary_lowering import (
     describe_document_bindings,
-    execution_node_id,
 )
 
 

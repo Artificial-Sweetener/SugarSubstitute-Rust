@@ -280,7 +280,7 @@ describe('ui hooks and scheduling', () => {
     expect(app.canvas.onAfterChange).toBe(wrapped);
   });
 
-  test('scheduleCubeInstanceRefresh coalesces raf', async () => {
+  test('only raw markers schedule a coalesced instance refresh', async () => {
     const rafCalls: FrameRequestCallback[] = [];
     globalThis.requestAnimationFrame = (callback) => {
       rafCalls.push(callback);
@@ -289,9 +289,22 @@ describe('ui hooks and scheduling', () => {
     globalThis.window.requestAnimationFrame = globalThis.requestAnimationFrame;
 
     await loadUi();
-    window.SugarCubes.scheduleCubeInstanceRefresh();
-    window.SugarCubes.scheduleCubeInstanceRefresh();
-
+    rafCalls.length = 0;
+    const native = {
+      _nodes: [
+        {
+          id: 1,
+          type: 'definition',
+          properties: { sugarcubes_kind: 'cube', sugarcubes_cube: { instance_id: 'stable' } },
+        },
+      ],
+    };
+    window.SugarCubes.scheduleCubeInstanceRefresh({ graph: native });
+    window.SugarCubes.scheduleCubeDirtyRefresh({ graph: native });
+    expect(rafCalls).toHaveLength(0);
+    const graph = { _nodes: [{ id: 2, type: 'SugarCubes.CubeInput' }] };
+    window.SugarCubes.scheduleCubeInstanceRefresh({ graph });
+    window.SugarCubes.scheduleCubeInstanceRefresh({ graph });
     expect(rafCalls).toHaveLength(1);
   });
 
@@ -307,9 +320,12 @@ describe('ui hooks and scheduling', () => {
 
     await loadUi();
     app.graph = null;
-    const graph = { _nodes: [], _groups: [] };
+    const graph = { _nodes: [{ id: 1, type: 'SugarCubes.CubeInput' }], _groups: [] };
     const ui = await getRuntimeSugarCubesUI();
-    const refreshSpy = jest.spyOn(ui.dirtyManager, 'refresh');
+    expect(
+      ui.legacyMarkers.forGraph({ _nodes: [{ type: 'constructor' }], _groups: [] }),
+    ).toBeNull();
+    const refreshSpy = jest.spyOn(ui.legacyMarkers.forGraph(graph)!.dirty, 'refresh');
 
     window.SugarCubes.scheduleCubeDirtyRefresh({ graph });
     window.SugarCubes.scheduleCubeDirtyRefresh({ graph });

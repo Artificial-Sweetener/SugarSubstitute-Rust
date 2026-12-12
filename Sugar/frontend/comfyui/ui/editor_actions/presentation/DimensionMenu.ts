@@ -21,7 +21,7 @@ import {
   ratioDimension,
   canonicalDimensions,
 } from '../domain/DimensionPolicy.js';
-import type { DimensionSide } from '../domain/DimensionPolicy.js';
+import type { DimensionSide } from '../domain/DimensionFields.js';
 import { GLOBAL_ASSOCIATION } from '../domain/UserPreset.js';
 import type { PresetAssociation } from '../domain/UserPreset.js';
 import type { UserPresetLibrary } from '../application/UserPresetLibrary.js';

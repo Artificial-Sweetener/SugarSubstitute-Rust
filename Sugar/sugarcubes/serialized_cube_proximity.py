@@ -19,6 +19,8 @@
 
 from __future__ import annotations
 
+from .workflow.cube_markers import instance_id as _instance_id
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from math import inf
@@ -196,20 +198,6 @@ def _nodes_by_id(workflow: Mapping[str, object]) -> dict[str, Mapping[str, objec
         and not isinstance(node["id"], bool)
         and isinstance(node["id"], str | int)
     }
-
-
-def _instance_id(node: Mapping[str, object]) -> str | None:
-    """Read durable Cube identity without classifying ordinary nodes."""
-
-    properties = node.get("properties")
-    if not isinstance(properties, Mapping) or properties.get("sugarcubes_kind") not in {
-        "cube",
-        "cube_draft",
-    }:
-        return None
-    metadata = properties.get("sugarcubes_cube")
-    value = metadata.get("instance_id") if isinstance(metadata, Mapping) else None
-    return value.strip() if isinstance(value, str) and value.strip() else None
 
 
 def _ports(

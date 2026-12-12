@@ -30,6 +30,11 @@ export class InstanceManager {
     reconciler;
     presenter;
     scheduled = false;
+    disposed = false;
+    /** Discard a queued refresh if a native workflow replaces this marker graph. */
+    dispose() {
+        this.disposed = true;
+    }
     pendingForce = false;
     pendingGraph;
     /** The last reconciled signature of each graph; a newly loaded graph has none yet. */
@@ -63,6 +68,8 @@ export class InstanceManager {
             return;
         this.scheduled = true;
         this.scheduler?.raf?.(() => {
+            if (this.disposed)
+                return;
             const shouldForce = this.pendingForce;
             const pendingGraph = this.pendingGraph;
             this.scheduled = false;

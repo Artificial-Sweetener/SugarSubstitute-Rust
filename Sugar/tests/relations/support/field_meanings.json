@@ -1,0 +1,15 @@
+{
+  "noise_seed": "seed",
+  " Noise SEED! ": "seed",
+  "noiseSeed": "seed",
+  "seed": "seed",
+  "variation seed": "variation_seed",
+  "customSeed": "custom_seed",
+  "Sampler": "sampler_name",
+  "sampling-method": "sampler_name",
+  "CFG Scale": "cfg",
+  "guidanceScale": "cfg",
+  "encode_style": "encode_style",
+  "constructor": "constructor",
+  "sampler_name": "sampler_name"
+}

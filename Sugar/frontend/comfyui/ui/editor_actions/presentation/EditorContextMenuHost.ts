@@ -21,7 +21,7 @@ import { SystemClipboard } from '../../core/SystemClipboard.js';
 import { ContextMenu } from '../../menus/ContextMenu.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import type { ContextMenuEntry } from '../../menus/ContextMenu.js';
-import { inferDimensionPairs } from '../domain/DimensionPolicy.js';
+import { inferDimensionPairs } from '../domain/DimensionFields.js';
 import type { PresetAssociation } from '../domain/UserPreset.js';
 import type { UserPresetLibrary } from '../application/UserPresetLibrary.js';
 import {

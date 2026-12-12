@@ -25,13 +25,9 @@ export class CubeSaveService {
     constructor(dependencies) {
         const identities = new CubeSaveIdentityAssigner({
             adapter: dependencies.adapter,
-            instanceManager: dependencies.instanceManager ?? null,
-            dirtyManager: dependencies.dirtyManager ?? null,
             libraryCatalog: dependencies.libraryCatalog ?? null,
         });
         const sources = new CubeSaveSourceCatalog({
-            adapter: dependencies.adapter,
-            instanceManager: dependencies.instanceManager ?? null,
             cubeNodeSave: dependencies.cubeNodeSave ?? null,
         });
         const forks = new CubeSaveForkCoordinator({

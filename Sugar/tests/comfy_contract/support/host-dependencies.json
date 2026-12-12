@@ -1369,9 +1369,6 @@
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts": [
     "host adapter member workflow.isBusy"
   ],
-  "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.ts": [
-    "host member graph.nodes"
-  ],
   "frontend/comfyui/ui/execution/infrastructure/DocumentCanvasAdapter.ts": [
     "host member context.canvas.capabilities",
     "host member context.canvas.id",
@@ -1759,6 +1756,9 @@
     "host member widget.serialize",
     "typed host member ComfyWidget.serialize"
   ],
+  "frontend/comfyui/ui/graph/WorkflowExecutionPaths.ts": [
+    "host member graph.nodes"
+  ],
   "frontend/comfyui/ui/graph/WorkflowPayloadBuilder.ts": [
     "host member rawEntry.graph.asSerialisable",
     "host member rawEntry.graph.serialize"
@@ -1872,9 +1872,6 @@
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/GeneratedMaskSources.ts": [
     "host member node[WORKFLOW_WIDGET_VALUES_KEY]"
-  ],
-  "frontend/comfyui/ui/input_canvas/infrastructure/InputWorkflowProjection.ts": [
-    "host member graph.nodes"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/MasonryInputHost.ts": [
     "DOM lookup '.sugarcubes-workflow-masonry__card .sugarcubes-cube-face__node-card,.sugarcubes-workflow-masonry__card.sugarcubes-cube-face__node-card'",
@@ -2388,7 +2385,6 @@
     "host member canvas.processMouseDown",
     "host member canvas.processMouseUp",
     "host member graph.__sugarcubes_dirty_wrapped",
-    "host member graph[key]",
     "host member liteGraph?.LGraphNode",
     "host member liteGraph?.LGraphNode?.prototype",
     "host prototype member LGraphNode.collapse",

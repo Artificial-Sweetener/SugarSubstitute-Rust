@@ -135,3 +135,20 @@ test('exactly one width and height pair is inferred from field names', () => {
   expect(inferDimensionFieldPair(['width', 'height', 'crop_width', 'crop_height'])).toBeNull();
   expect(inferDimensionFieldPair(['width', 'crop_height'])).toBeNull();
 });
+
+import { inferDimensionPairs } from '../../../frontend/comfyui/ui/editor_actions/domain/DimensionFields.js';
+
+test('size actions offer every complete family while a mask needs exactly one', () => {
+  for (const [names, count] of [
+    [['target_width', 'target_height'], 1],
+    [['image_width', 'target_height', 'w', 'h'], 0],
+    [['image_width', 'image_height', 'width', 'height'], 2],
+    [['Width', 'height', 'w', 'h'], 0],
+  ] as const) {
+    const pairs = inferDimensionPairs(names);
+    expect(pairs).toHaveLength(count);
+    expect(inferDimensionFieldPair(names)).toEqual(
+      count === 1 ? { width: pairs[0]!.width, height: pairs[0]!.height } : null,
+    );
+  }
+});

@@ -16,6 +16,7 @@
 /** Present ComfyUI's queue as the generation queue: a fly-out from its button, or a pinned panel. */
 import { routeMenus } from '../../../menus/MenuDispatcher.js';
 import { graphFromComfyApplicationRecord } from '../../../core/ComfyApplicationGraph.js';
+import { nestedExecutionNode } from '../../../graph/WorkflowExecutionPaths.js';
 import { captureGraphNodeReader } from '../../../graph/GraphQuery.js';
 import { ContextMenu } from '../../../menus/ContextMenu.js';
 import { isRecord } from '../../../types/common.js';
@@ -241,12 +242,9 @@ export class GenerationQueueController {
     /** Read a node's title from the graph on the page, which is the one that was queued. */
     #nodeName(id) {
         const graph = graphFromComfyApplicationRecord(() => this.options.app);
-        const find = captureGraphNodeReader(isRecord(graph) ? graph : null);
-        if (!find)
-            return null;
-        // A node inside a subgraph is addressed by a path; its own id is the last part.
-        const own = id.split(':').pop() ?? id;
-        const node = find(Number.isNaN(Number(own)) ? own : Number(own));
+        const node = id.includes(':')
+            ? nestedExecutionNode(graph, id)
+            : captureGraphNodeReader(isRecord(graph) ? graph : null)?.(Number.isNaN(Number(id)) ? id : Number(id));
         const title = isRecord(node) ? (node.title ?? node.type) : null;
         return typeof title === 'string' && title.trim() ? title.trim() : null;
     }

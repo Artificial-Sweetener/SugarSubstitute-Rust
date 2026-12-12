@@ -16,6 +16,7 @@
 /** Capture exact existing workflow and catalog artifacts through their established authoritative adapters. */
 import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { readInstanceId } from '../../cube/node/CubeNodeCatalog.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import { CubeStackCartSession } from '../application/CubeStackCartSession.js';
 import { CubeStackCartCatalog } from './CubeStackCartCatalog.js';
@@ -39,9 +40,7 @@ export class CubeStackCartFactory {
         const payloads = new Map(initial.payloads);
         let catalogGeneration = 0;
         let refreshing = false;
-        const existingRows = new Map(runtime.nodes
-            .list()
-            .map((node) => [String(requireCubeIdentity(node).instance_id), existingRow(node)]));
+        const existingRows = new Map(runtime.nodes.list().map((node) => [readInstanceId(node), existingRow(node)]));
         const session = new CubeStackCartSession({
             order: runtime.chain.order(),
             artifacts: initial.artifacts,
@@ -88,5 +87,5 @@ export class CubeStackCartFactory {
 /** Read shared native identity once before the cart opens without retaining live metadata references. */
 function existingRow(node) {
     const metadata = requireCubeIdentity(node);
-    return cubeStackCartRow(String(metadata.instance_id), metadata, node.title || nativeNodeSubgraph(node).name, isComfyNodeBypassed(node));
+    return cubeStackCartRow(readInstanceId(node), metadata, node.title || nativeNodeSubgraph(node).name, isComfyNodeBypassed(node));
 }

@@ -18,6 +18,7 @@ import { comfySocketType } from '../../graph/ComfySocketType.js';
 import { comfyProximitySocketName } from '../../graph/ComfySocketName.js';
 import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import { comfySocketLink, comfySocketLinks, hasComfySocketLinkArray, } from '../../graph/ComfySocketLinks.js';
+import { displayInstanceId } from '../node/CubeNodeCatalog.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
@@ -130,7 +131,7 @@ function readEndpointIdentity(node) {
     const cube = readString(identity.cube_id) ??
         readString(identity.definition_id) ??
         readString(nativeNodeSubgraph(node).id);
-    const instanceId = readString(identity.instance_id) ?? String(comfyNodeId(node));
+    const instanceId = displayInstanceId(node);
     return { cube, instanceId };
 }
 /** Exclude slots already owned by ordinary persisted Comfy links. */

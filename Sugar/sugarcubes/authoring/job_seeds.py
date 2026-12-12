@@ -23,11 +23,14 @@ be taken into another workflow that holds Cubes of the same names.
 
 from __future__ import annotations
 
+from ..workflow.cube_markers import cube_metadata, instance_id
+from ..cube_model.execution_identity import ExecutionInstances
+
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from ..comfy.queue_entries import EXTRA_DATA_SLOT, PROMPT_ID_SLOT, PROMPT_SLOT
-from .workflow_script_state import field_meaning
+from ..cube_model.field_semantics import field_meaning
 
 _SEED = "seed"
 
@@ -67,19 +70,16 @@ def read_job_seeds(history: object) -> tuple[JobSeed, ...]:
     if not isinstance(nodes, Mapping) or not aliases:
         return ()
     # A longer identity is tried first, so one instance's identity never claims another's node.
-    ordered = sorted(aliases, key=len, reverse=True)
+    instances = ExecutionInstances(aliases)
     seeds: dict[tuple[str, str, str], JobSeed] = {}
     for node_id, node in nodes.items():
         inputs = node.get("inputs") if isinstance(node, Mapping) else None
         if not isinstance(node_id, str) or not isinstance(inputs, Mapping):
             continue
-        instance = next(
-            (candidate for candidate in ordered if node_id.startswith(f"{candidate}:")),
-            None,
-        )
-        if instance is None:
+        located = instances.locate(node_id)
+        if located is None:
             continue
-        symbol = node_id[len(instance) + 1 :].split(":", 1)[0]
+        instance, symbol = located
         for name, value in inputs.items():
             if (
                 isinstance(name, str)
@@ -144,15 +144,11 @@ def _instance_aliases(extra: object) -> dict[str, str]:
     if not isinstance(nodes, Sequence) or isinstance(nodes, (str, bytes)):
         return aliases
     for node in nodes:
-        properties = node.get("properties") if isinstance(node, Mapping) else None
-        cube = (
-            properties.get("sugarcubes_cube")
-            if isinstance(properties, Mapping)
-            else None
-        )
-        if not isinstance(cube, Mapping):
+        if not isinstance(node, Mapping):
             continue
-        instance, alias = cube.get("instance_id"), cube.get("instance_alias")
+        cube = cube_metadata(node, history=True)
+        instance = instance_id(node, history=True)
+        alias = cube.get("instance_alias") if cube else None
         if isinstance(instance, str) and instance and isinstance(alias, str) and alias:
             aliases[instance] = alias
     return aliases

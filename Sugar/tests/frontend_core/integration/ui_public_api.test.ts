@@ -87,7 +87,7 @@ describe('ui public api', () => {
     logSpy.mockRestore();
   });
 
-  test('schedule refresh calls requestAnimationFrame', async () => {
+  test('schedule refresh requests frames for a marker graph only', async () => {
     const rafCalls: FrameRequestCallback[] = [];
     globalThis.requestAnimationFrame = (callback) => {
       rafCalls.push(callback);
@@ -97,10 +97,15 @@ describe('ui public api', () => {
     globalThis.window.requestAnimationFrame = globalThis.requestAnimationFrame;
 
     await loadUi();
+    rafCalls.length = 0;
     window.SugarCubes.scheduleCubeInstanceRefresh();
     window.SugarCubes.scheduleCubeDirtyRefresh();
     expect(typeof window.SugarCubesDebug?.getDirtyState).toBe('function');
 
-    expect(rafCalls.length).toBe(2);
+    expect(rafCalls).toHaveLength(0);
+    const graph = { _nodes: [{ id: 1, type: 'SugarCubes.CubeInput' }] };
+    window.SugarCubes.scheduleCubeInstanceRefresh({ graph });
+    window.SugarCubes.scheduleCubeDirtyRefresh({ graph });
+    expect(rafCalls).toHaveLength(2);
   });
 });

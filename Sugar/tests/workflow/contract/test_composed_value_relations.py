@@ -436,3 +436,48 @@ def _node_input(
     nodes = cast(Mapping[str, Mapping[str, object]], implementation["nodes"])
     inputs = cast(Mapping[str, object], nodes[node_symbol]["inputs"])
     return inputs[input_name]
+
+
+def test_page_state_supersedes_stale_composition_even_after_unlink() -> None:
+    """Leave the page's edited value alone after it removes a legacy link."""
+
+    workflow = _two_prompt_workflow("anchor", "edited")
+    _set_relations(
+        workflow,
+        [
+            {
+                "kind": "field_link",
+                "source": _endpoint("first", "prompt", "text"),
+                "targets": [_endpoint("second", "prompt", "text")],
+            }
+        ],
+    )
+    cast(dict[str, object], workflow["extra"])["sugarcubes_relations"] = {
+        "schema": 1,
+        "nodeLinks": {},
+    }
+    assert (
+        _prompt_value(ComposedValueMaterializer().materialize(workflow), "second")
+        == "edited"
+    )
+
+
+def test_longer_instance_prefix_is_not_a_descendant_of_a_shorter_owner() -> None:
+    """Two seeds with the same browser rounding must retain distinct owners."""
+
+    digits = "17066688399168319613"
+    workflow = cube_workflow(
+        {"a": _sampler_document("First"), "a:b": _sampler_document("Second")}
+    )
+    _set_relations(
+        workflow,
+        [
+            {
+                "kind": "exact_integer",
+                "digits": digits,
+                "targets": [_endpoint("a", "b", "seed")],
+            }
+        ],
+    )
+    prompt = {"a:b:inner": {"inputs": {"seed": float(int(digits))}}}
+    assert restore_exact_prompt_integers(workflow, prompt) == 0

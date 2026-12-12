@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve dimension-row gestures independently of theme annotations and native value ownership. */
 import type { NativeEditorField } from '../infrastructure/NativeEditorCardAdapter.js';
-import { inferDimensionPairs } from '../domain/DimensionPolicy.js';
+import { inferDimensionPairs } from '../domain/DimensionFields.js';
 
 /** Include each field's label and padding, using the nearest column only within a real shared row. */
 export function dimensionFieldTarget(

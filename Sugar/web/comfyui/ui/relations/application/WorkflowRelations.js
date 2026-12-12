@@ -1,4 +1,21 @@
-import { acceptsFieldValue, commonFieldDomain, semanticFieldName, } from '../domain/FieldCompatibility.js';
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Own relation edits, reconciliation, and effective values for one workflow. */
+import { semanticFieldName } from '../domain/FieldMeaning.js';
+import { acceptsFieldValue, commonFieldDomain } from '../domain/FieldCompatibility.js';
 import { advanceSharedSeeds } from '../domain/SharedSeedAdvancement.js';
 import { resolveLinkedNodeModes } from '../domain/LinkedNodeState.js';
 import { reconcileRelationMembership } from '../domain/RelationMembership.js';
@@ -25,7 +42,7 @@ export class WorkflowRelations {
             return this.#snapshot;
         this.#reconciling = true;
         try {
-            const bindings = discover || !this.#inventory ? this.port.inventory() : this.#inventory, state = this.port.load();
+            const bindings = discover || !this.#inventory ? this.port.inventory() : this.#inventory, state = this.port.load(bindings);
             this.#inventory = bindings;
             const fields = bindings.fields.map((field) => ({ ...field.contract, value: field.read() }));
             const inventory = {

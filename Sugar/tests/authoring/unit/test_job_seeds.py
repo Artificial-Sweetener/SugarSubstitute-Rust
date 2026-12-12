@@ -144,3 +144,34 @@ def test_the_route_reads_a_queued_job_from_the_queue_text() -> None:
     assert body["seeds"][0]["digits"] == str(_WHOLE_SEED)
     for bad in ({"queue_text": text}, {"queue_text": "{", "job_id": "job"}):
         assert asyncio.run(read_job_seeds_route(FakeRequest(body=bad))).status == 400
+
+
+def test_history_permits_unmarked_legacy_but_never_explicit_foreign_kinds() -> None:
+    """Classify native and draft markers before matching overlapping aliases."""
+
+    for kind in ("cube", "cube_draft", "foreign", None):
+        nodes = [
+            {
+                "properties": {
+                    "sugarcubes_kind": kind,
+                    "sugarcubes_cube": {
+                        "instance_id": " a:b ",
+                        "instance_alias": "Long",
+                    },
+                }
+            }
+        ]
+        history = {
+            "prompt": [
+                1,
+                "job",
+                {"a:b:sampler:inner": {"inputs": {"noiseSeed": 44}}},
+                {"extra_pnginfo": {"workflow": {"nodes": nodes}}},
+            ]
+        }
+        expected = (
+            (JobSeed("Long", "sampler", "noiseSeed", "44"),)
+            if kind in ("cube", "cube_draft")
+            else ()
+        )
+        assert read_job_seeds(history) == expected

@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeGuard
 
+from ..cube_model.runtime_references import is_runtime_reference
 from ..cube_model.document import CubeDocument, CubeSchemaError
 from ..cube_model.input_persistence import should_store_authored_value
 from ..cube_model.picker_fields import find_input_field_spec
@@ -206,7 +207,7 @@ class CubePackAuditor:
             if not isinstance(raw_inputs, Mapping):
                 continue
             for input_name, value in raw_inputs.items():
-                if _is_node_reference(value):
+                if is_runtime_reference(value):
                     continue
                 findings.extend(
                     _named_value_findings(
@@ -400,12 +401,6 @@ def _valid_slot(entries: object, slot: object) -> bool:
     """Return whether a numeric slot addresses a serialized node entry."""
 
     return _is_sequence(entries) and isinstance(slot, int) and 0 <= slot < len(entries)
-
-
-def _is_node_reference(value: object) -> bool:
-    """Return whether a canonical input is a graph or cube binding reference."""
-
-    return _is_sequence(value) and len(value) == 2
 
 
 def _is_uuid(value: str) -> bool:

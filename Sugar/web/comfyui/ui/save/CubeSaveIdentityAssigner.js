@@ -16,11 +16,12 @@
 /** Assign durable personal identities before Cube saves. */
 import { comfyNodeId, hasComfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
+import { buildCubeDefinitionKey } from '../core/CubeDefinitionKey.js';
 import { isCanonicalCubeId } from '../core/CubeId.js';
 import { ANY_TARGET_MODEL, deriveTargetModelFromCubeId, normalizeTargetModel, } from '../core/ModelTargets.js';
-import { isCubeMarkerType, updateMarkersForIds } from '../graph/CubeMarkers.js';
+import { isCubeMarkerType, readCubeMarkerId, readCubeMarkerDefaultAlias, updateMarkersForIds, } from '../graph/CubeMarkers.js';
 import { InstanceBuilder } from '../graph/InstanceBuilder.js';
-import { readWidgetValue } from '../graph/Markers.js';
+import { hasLegacyMarkers } from '../graph/LegacyMarkerWorkspace.js';
 import { suggestPersonalCubeIdentity } from '../create/PersonalCubeIdentity.js';
 /** Own canonical identity assignment for unsaved Cube instances. */
 export class CubeSaveIdentityAssigner {
@@ -28,48 +29,29 @@ export class CubeSaveIdentityAssigner {
     constructor(options) {
         this.options = options;
     }
-    /** Assign canonical ids to native and legacy Cube instances. */
-    async ensureCubeIds(graph) {
-        if (!graph)
-            return { assigned: [], replacements: new Map() };
-        const builder = this.options.instanceManager?.instanceBuilder ||
+    /** Assign marker identities once before building the save index. */
+    async ensureCubeIds(graph, legacy = null) {
+        if (!graph || (!legacy && !hasLegacyMarkers(graph)))
+            return { assigned: [], replacements: new Map(), markers: null };
+        const builder = legacy?.instances?.instanceBuilder ||
             new InstanceBuilder({ logger: this.options.adapter.getConsole?.() ?? null });
-        const instances = builder.build(graph);
         const assigned = [];
         const replacements = new Map();
         const assignedIds = new Set();
         const reservedCubeIds = new Set((this.options.libraryCatalog?.getCubes?.() || [])
             .map((cube) => (typeof cube.cube_id === 'string' ? cube.cube_id.trim() : ''))
             .filter(Boolean));
-        for (const instance of instances) {
-            if (instance.cubeId && isCanonicalCubeId(instance.cubeId)) {
-                reservedCubeIds.add(instance.cubeId);
-            }
-        }
-        for (const instance of instances) {
-            if (instance.cubeId && isCanonicalCubeId(instance.cubeId))
-                continue;
-            const defaultAlias = instance.defaultAlias || 'SugarCube';
-            const cubeId = suggestPersonalCubeIdentity(defaultAlias, this.resolveTargetModel(instance.targetModel, instance.cubeId), Array.from(reservedCubeIds)).cubeId;
-            reservedCubeIds.add(cubeId);
-            if (instance.cubeId)
-                replacements.set(instance.cubeId, cubeId);
-            if (updateMarkersForIds(graph, instance.markerIds, { cubeId })) {
-                assigned.push({ cubeId, instanceId: instance.instanceId });
-                assignedIds.add(cubeId);
-            }
-        }
         const nodes = hasNativeGraphNodes(graph) ? nativeGraphNodes(graph) : graph.nodes || [];
         const fallbackByName = new Map();
         for (const node of nodes) {
             if (!isCubeMarkerType(node))
                 continue;
-            const defaultAliasValue = readWidgetValue(node, 'default_alias');
-            const defaultAlias = typeof defaultAliasValue === 'string' ? defaultAliasValue : '';
+            const defaultAlias = readCubeMarkerDefaultAlias(node);
             if (!defaultAlias)
                 continue;
-            const cubeIdValue = readWidgetValue(node, 'cube_id');
-            const cubeId = typeof cubeIdValue === 'string' ? cubeIdValue : '';
+            const cubeId = readCubeMarkerId(node);
+            if (cubeId && isCanonicalCubeId(cubeId))
+                reservedCubeIds.add(cubeId);
             const entry = fallbackByName.get(defaultAlias) || {
                 defaultAlias,
                 cubeId: cubeId || '',
@@ -84,31 +66,34 @@ export class CubeSaveIdentityAssigner {
         for (const entry of fallbackByName.values()) {
             if (!entry.markerIds.length)
                 continue;
-            const shouldReplace = Boolean(entry.cubeId && !isCanonicalCubeId(entry.cubeId));
-            const cubeId = shouldReplace
-                ? suggestPersonalCubeIdentity(entry.defaultAlias, this.resolveTargetModel(entry.cubeId), Array.from(reservedCubeIds)).cubeId
-                : entry.cubeId;
-            if (shouldReplace) {
-                replacements.set(entry.cubeId, cubeId);
-                reservedCubeIds.add(cubeId);
-            }
-            if (!cubeId) {
-                const personalId = suggestPersonalCubeIdentity(entry.defaultAlias, this.resolveTargetModel(entry.cubeId), Array.from(reservedCubeIds)).cubeId;
-                reservedCubeIds.add(personalId);
-                if (updateMarkersForIds(graph, entry.markerIds, { cubeId: personalId })) {
-                    this.recordAssignment(assigned, assignedIds, personalId);
-                }
-                continue;
-            }
-            if (updateMarkersForIds(graph, entry.markerIds, { cubeId })) {
+            const cubeId = entry.cubeId ||
+                suggestPersonalCubeIdentity(entry.defaultAlias, ANY_TARGET_MODEL, Array.from(reservedCubeIds)).cubeId;
+            reservedCubeIds.add(cubeId);
+            if (updateMarkersForIds(graph, entry.markerIds, { cubeId }) && isCanonicalCubeId(cubeId))
                 this.recordAssignment(assigned, assignedIds, cubeId);
+        }
+        // The marker builder requires a nonempty identity even for disconnected inputs.
+        const instances = builder.build(graph);
+        for (const instance of instances) {
+            if (instance.cubeId && isCanonicalCubeId(instance.cubeId))
+                continue;
+            const defaultAlias = instance.defaultAlias || 'SugarCube';
+            const cubeId = suggestPersonalCubeIdentity(defaultAlias, this.resolveTargetModel(instance.targetModel, instance.cubeId), Array.from(reservedCubeIds)).cubeId;
+            reservedCubeIds.add(cubeId);
+            if (instance.cubeId)
+                replacements.set(instance.cubeId, cubeId);
+            if (updateMarkersForIds(graph, instance.markerIds, { cubeId })) {
+                instance.cubeId = cubeId;
+                instance.cubeDefinitionKey = buildCubeDefinitionKey(cubeId, instance.cubeVersion);
+                assigned.push({ cubeId, instanceId: instance.instanceId });
+                assignedIds.add(cubeId);
             }
         }
         if (assigned.length) {
-            this.options.instanceManager?.scheduleRefresh?.({ graph, reason: 'cube-id-assigned' });
-            this.options.dirtyManager?.scheduleRefresh?.({ graph, reason: 'cube-id-assigned' });
+            legacy?.instances?.scheduleRefresh?.({ graph, reason: 'cube-id-assigned' });
+            legacy?.dirty?.scheduleRefresh?.({ graph, reason: 'cube-id-assigned' });
         }
-        return { assigned, replacements };
+        return { assigned, replacements, markers: instances };
     }
     /** Resolve the first usable target model or the universal model. */
     resolveTargetModel(...candidates) {

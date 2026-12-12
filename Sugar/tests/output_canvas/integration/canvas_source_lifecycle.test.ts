@@ -352,3 +352,51 @@ describe('canvas source and workflow lifetimes', () => {
     f.coordinator.dispose();
   });
 });
+
+import { inputWorkflowProjection } from '../../../frontend/comfyui/ui/input_canvas/infrastructure/InputWorkflowProjection.js';
+import { ComfyInputLoaders } from '../../../frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputLoaders.js';
+import { decodeComfyWorkflowSources } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSourceDecoder.js';
+
+test('source, input and live inventories visit each sibling, stop cycles and share the depth bound', async () => {
+  const leaf = { id: 8, type: 'LoadImage', sugarcubes_widget_values: { image: 'test.png' } };
+  const definitions = Array.from({ length: 34 }, (_, index) => ({
+    id: 'd' + String(index),
+    nodes: [leaf, { id: 1, type: 'd' + String(index + 1) }, { id: 2, type: 'd' + String(index) }],
+  }));
+  const workflow = {
+    nodes: [
+      { id: 4, type: 'd0' },
+      { id: 5, type: 'd0' },
+      { id: '4:8', type: 'LoadImage' },
+    ],
+    definitions: { subgraphs: definitions },
+  };
+  const expected = decodeComfyWorkflowSources(workflow).map((source) => source.executionPath);
+  expect(expected.filter((path) => path.endsWith(':8'))).toHaveLength(64);
+  const loaders = new ComfyInputLoaders();
+  loaders.define({ LoadImage: {} });
+  const calls: string[][] = [];
+  await inputWorkflowProjection({ workflow }, loaders, async (_properties, _loader, files) => {
+    calls.push([...files]);
+    return null;
+  });
+  expect(calls).toHaveLength(64);
+  expect(calls.every((files) => files[0] === 'test.png')).toBe(true);
+  const live = definitions.map(() => new CanvasGraphFixture());
+  for (const [index, graph] of live.entries()) {
+    graph.add({ id: 8, type: 'LoadImage', title: 'Loaded' });
+    if (live[index + 1])
+      graph.add({ id: 1, type: 'Nested', title: 'Child', subgraph: live[index + 1]! });
+    graph.add({ id: 2, type: 'Nested', title: 'Cycle', subgraph: graph });
+  }
+  const f = fixture();
+  f.graph._nodes.length = 0;
+  for (const id of [4, 5]) f.graph.add({ id, type: 'Nested', title: 'Start', subgraph: live[0]! });
+  f.graph.serialize = () => workflow;
+  f.adapter.topologyChanged();
+  expect(f.adapter.nativeSources().map((source) => source.path)).toEqual(expected);
+  expect(f.errors).toEqual([]);
+  expect(f.inventory.read(f.a).map((source) => source.executionPath)).toEqual(expected);
+  f.adapter.dispose();
+  f.coordinator.dispose();
+});

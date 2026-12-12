@@ -15,8 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project one authoritative set of native cards for Cube faces and workflow masonry. */
 import { findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
-import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
-import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
+import { displayInstanceId } from '../cube/node/CubeNodeCatalog.js';
 import { resolveCubeFaceCardPresentation, } from './CubeFaceCardPolicy.js';
 import { presentCubeCardNode, resolveCubeCardWidgetSources } from './CubeCardWidgetSources.js';
 import { cubeFaceCardColumnSpan, findCubeFacePromptWidget } from './CubeFacePromptPolicy.js';
@@ -37,9 +36,7 @@ export function projectNodeCards(nodes, state, graph, cube) {
         const presentedNode = presentCubeCardNode(card.node, widgetSources);
         return {
             ...card,
-            ...(cube
-                ? { cubeId: String(requireCubeIdentity(cube).instance_id ?? comfyNodeId(cube)) }
-                : {}),
+            ...(cube ? { cubeId: displayInstanceId(cube) } : {}),
             widgetSources,
             prompt: findCubeFacePromptWidget(presentedNode) !== null,
             columnSpan: cubeFaceCardColumnSpan(presentedNode),

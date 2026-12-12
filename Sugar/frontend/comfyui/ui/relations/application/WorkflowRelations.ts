@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own relation edits, reconciliation, and effective values for one workflow. */
+import { semanticFieldName } from '../domain/FieldMeaning.js';
 import type {
   FieldContract,
   FieldValue,
@@ -23,11 +24,7 @@ import type {
   RelationState,
   ResolvedField,
 } from '../domain/RelationContracts.js';
-import {
-  acceptsFieldValue,
-  commonFieldDomain,
-  semanticFieldName,
-} from '../domain/FieldCompatibility.js';
+import { acceptsFieldValue, commonFieldDomain } from '../domain/FieldCompatibility.js';
 import { advanceSharedSeeds, type SeedStep } from '../domain/SharedSeedAdvancement.js';
 import { resolveLinkedNodeModes } from '../domain/LinkedNodeState.js';
 import { reconcileRelationMembership } from '../domain/RelationMembership.js';
@@ -88,7 +85,7 @@ export class WorkflowRelations {
     this.#reconciling = true;
     try {
       const bindings = discover || !this.#inventory ? this.port.inventory() : this.#inventory,
-        state = this.port.load();
+        state = this.port.load(bindings);
       this.#inventory = bindings;
       const fields = bindings.fields.map((field) => ({ ...field.contract, value: field.read() }));
       const inventory: RelationInventory = {

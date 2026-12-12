@@ -19,6 +19,8 @@
 
 from __future__ import annotations
 
+from .workflow.cube_markers import is_cube_node
+
 from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass
@@ -347,22 +349,12 @@ def _next_cube_position(nodes: Sequence[Mapping[str, object]]) -> tuple[float, f
     geometries = [
         geometry
         for node in nodes
-        if _is_cube_node(node) and (geometry := _optional_geometry(node)) is not None
+        if is_cube_node(node) and (geometry := _optional_geometry(node)) is not None
     ]
     if not geometries:
         return 0.0, 0.0
     left, top, width = max(geometries, key=lambda value: value[0] + value[2])
     return chain_position_after(left, width), top
-
-
-def _is_cube_node(node: Mapping[str, object]) -> bool:
-    """Recognize only explicit SugarCubes root markers."""
-
-    properties = node.get("properties")
-    return isinstance(properties, Mapping) and properties.get("sugarcubes_kind") in {
-        "cube",
-        "cube_draft",
-    }
 
 
 def _optional_geometry(

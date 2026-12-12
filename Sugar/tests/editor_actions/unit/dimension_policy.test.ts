@@ -15,8 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Characterize Substitute's exact dimension pairing and anchor-preserving arithmetic. */
 import { expect, test } from '@jest/globals';
+import { inferDimensionPairs } from '../../../frontend/comfyui/ui/editor_actions/domain/DimensionFields.js';
 import {
-  inferDimensionPairs,
   ratioDimension,
   canonicalDimensions,
 } from '../../../frontend/comfyui/ui/editor_actions/domain/DimensionPolicy.js';

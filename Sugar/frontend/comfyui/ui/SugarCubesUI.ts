@@ -33,8 +33,9 @@ import { CubeModelSuggestions } from './core/CubeModelSuggestions.js';
 import { ConfirmDialog } from './dialogs/ConfirmDialog.js';
 import { ModalService } from './dialogs/ModalService.js';
 import { VersionDialog } from './dialogs/VersionDialog.js';
-import { InstanceManager } from './graph/InstanceManager.js';
-import { DirtyManager } from './graph/DirtyManager.js';
+import { LegacyMarkerWorkspace } from './graph/LegacyMarkerWorkspace.js';
+import type { InstanceRefreshOptions } from './graph/InstanceManagerContracts.js';
+import type { DirtyRefreshOptions } from './graph/DirtyRefreshScheduler.js';
 import { CubeSaveService } from './save/CubeSaveService.js';
 import { CubeSavePreflightService } from './save/CubeSavePreflightService.js';
 import { CubeDefaultReviewService } from './save/CubeDefaultReviewService.js';
@@ -80,9 +81,6 @@ interface SugarCubesUIOptions extends UnknownRecord {
   invalidateCubeCatalogs?: () => Promise<void>;
 }
 
-type InstanceRefreshOptions = Parameters<InstanceManager['scheduleRefresh']>[0];
-type DirtyRefreshOptions = Parameters<DirtyManager['requestRefresh']>[0];
-
 /**
  * Coordinate sugar cubes ui behavior for the SugarCubes UI.
  */
@@ -99,8 +97,7 @@ export class SugarCubesUI {
   readonly libraryCatalog: CubeLibraryCatalog;
   readonly modelSuggestions: CubeModelSuggestions;
   readonly definitionStore: CubeDefinitionStore;
-  readonly instanceManager: InstanceManager;
-  readonly dirtyManager: DirtyManager;
+  readonly legacyMarkers: LegacyMarkerWorkspace;
   readonly flavorService: FlavorService;
   readonly saveReconciler: CubeSaveReconciler;
   readonly packService: CubePackService;
@@ -158,7 +155,10 @@ export class SugarCubesUI {
     this.libraryCatalog = new CubeLibraryCatalog({
       api: this.api,
       logger: this.adapter.getConsole() ?? console,
-      onUpdated: (entries) => this.dirtyManager.updateKnownCubes(entries),
+      onUpdated: (entries) =>
+        this.legacyMarkers
+          .forGraph(availableComfyApplicationGraph(this.adapter.getApp?.()))
+          ?.dirty.updateKnownCubes(entries),
     });
     this.modelSuggestions = new CubeModelSuggestions(
       this.adapter.getFetch(),
@@ -179,20 +179,18 @@ export class SugarCubesUI {
       ),
     );
 
-    this.instanceManager = new InstanceManager({
-      adapter: this.adapter,
-      events: this.events,
-      scheduler: this.scheduler,
-      requestDirtyRefresh: (opts: DirtyRefreshOptions) => this.dirtyManager.requestRefresh(opts),
-    });
-
-    this.dirtyManager = new DirtyManager({
+    this.legacyMarkers = new LegacyMarkerWorkspace({
       adapter: this.adapter,
       events: this.events,
       scheduler: this.scheduler,
       libraryCatalog: this.libraryCatalog,
       definitionStore: this.definitionStore,
     });
+    const legacyFor = (graph: import('./types/graph.js').ComfyGraph) =>
+      this.legacyMarkers.forGraph(graph);
+    const markerChanges = {
+      requestRefresh: (options: DirtyRefreshOptions) => this.scheduleCubeDirtyRefresh(options),
+    };
 
     const invalidateCatalogs =
       options.invalidateCubeCatalogs ??
@@ -206,7 +204,7 @@ export class SugarCubesUI {
       storage: this.storage,
       toast: this.toast,
       api: this.api,
-      dirtyManager: this.dirtyManager,
+      dirtyManager: markerChanges,
       invalidateCatalogs,
     });
 
@@ -215,8 +213,7 @@ export class SugarCubesUI {
 
     this.saveReconciler = new CubeSaveReconciler({
       definitionStore: this.definitionStore,
-      instanceManager: this.instanceManager,
-      dirtyManager: this.dirtyManager,
+      legacyFor,
       flavorService: this.flavorService,
       cubeNodeSave,
     });
@@ -235,8 +232,7 @@ export class SugarCubesUI {
       adapter: this.adapter,
       api: this.api,
       toast: this.toast,
-      instanceManager: this.instanceManager,
-      dirtyManager: this.dirtyManager,
+      legacyFor,
       libraryCatalog: this.libraryCatalog,
       versionDialog: this.versionDialog,
       dialogs: this.dialogs,
@@ -282,8 +278,8 @@ export class SugarCubesUI {
 
     this.layoutService = new CubeLayoutService({
       adapter: this.adapter,
-      instanceManager: this.instanceManager,
-      dirtyManager: this.dirtyManager,
+      instanceManager: { scheduleRefresh: (options) => this.scheduleCubeInstanceRefresh(options) },
+      dirtyManager: markerChanges,
     });
 
     this.containmentService = new CubeContainmentService();
@@ -293,8 +289,10 @@ export class SugarCubesUI {
       adapter: this.adapter,
       scheduler: this.scheduler,
       onStabilized: (graph) => {
-        this.instanceManager.refresh({ graph, reason: 'renderer-geometry', force: true });
-        this.dirtyManager.requestRefresh({ graph, reason: 'renderer-geometry' });
+        this.legacyMarkers
+          .forGraph(graph)
+          ?.instances.refresh({ graph, reason: 'renderer-geometry', force: true });
+        this.scheduleCubeDirtyRefresh({ graph, reason: 'renderer-geometry' });
       },
     });
 
@@ -308,7 +306,7 @@ export class SugarCubesUI {
       saveDraft: (instanceId, graphSummary) =>
         this.cubeCreation.saveDraft(instanceId, graphSummary ?? {}),
       toast: this.toast,
-      requestDirtyRefresh: (opts: DirtyRefreshOptions) => this.dirtyManager.requestRefresh(opts),
+      requestDirtyRefresh: (opts: DirtyRefreshOptions) => this.scheduleCubeDirtyRefresh(opts),
       layoutService: this.layoutService,
       containmentService: this.containmentService,
       collisionService: this.collisionService,
@@ -331,7 +329,7 @@ export class SugarCubesUI {
       });
     }
     if (graph) {
-      this.dirtyManager?.requestRefresh?.({ graph, reason: 'definition-update' });
+      this.scheduleCubeDirtyRefresh({ graph, reason: 'definition-update' });
     }
   }
 
@@ -345,15 +343,13 @@ export class SugarCubesUI {
     }
     this.workflowNodePackMetadata.updateFromStatus(metadataResult.data);
     await Promise.all([this.modelSuggestions.setup(), this.libraryCatalog.refresh()]);
-    this.instanceManager.setup();
-    this.dirtyManager.setup();
     await this.flavorService.setup();
     this.rendererGeometry.setup();
     this.events.on('cube:instances:refresh', (options: unknown) => {
       if (!options || typeof options !== 'object') {
         return;
       }
-      this.instanceManager.scheduleRefresh(options as InstanceRefreshOptions);
+      this.scheduleCubeInstanceRefresh(options as InstanceRefreshOptions);
     });
     this.overlayManager.setup();
     this._setupDone = true;
@@ -370,7 +366,7 @@ export class SugarCubesUI {
     this.rendererGeometry.dispose();
     this.overlayManager.dispose();
     this.libraryCatalog.dispose();
-    this.dirtyManager.dispose();
+    this.legacyMarkers.dispose();
     this.flavorService.dispose();
   }
 
@@ -385,10 +381,10 @@ export class SugarCubesUI {
   }
 
   scheduleCubeInstanceRefresh(options: InstanceRefreshOptions = {}): void {
-    this.instanceManager.scheduleRefresh(options);
+    this.legacyMarkers.forGraph(options.graph)?.instances.scheduleRefresh(options);
   }
 
   scheduleCubeDirtyRefresh(options: DirtyRefreshOptions = {}): void {
-    this.dirtyManager.requestRefresh(options);
+    this.legacyMarkers.forGraph(options.graph)?.dirty.requestRefresh(options);
   }
 }

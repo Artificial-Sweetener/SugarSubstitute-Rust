@@ -17,6 +17,7 @@
 import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import type { ComfyCubeRuntime } from '../../cube/ComfyCubeRuntimeContract.js';
+import { readInstanceId } from '../../cube/node/CubeNodeCatalog.js';
 import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNode } from '../../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeStackRowModel } from '../../surface/stack/CubeStackView.js';
@@ -74,9 +75,7 @@ export class CubeStackCartFactory {
     let catalogGeneration = 0;
     let refreshing = false;
     const existingRows = new Map(
-      runtime.nodes
-        .list()
-        .map((node) => [String(requireCubeIdentity(node).instance_id), existingRow(node)]),
+      runtime.nodes.list().map((node) => [readInstanceId(node), existingRow(node)]),
     );
     const session = new CubeStackCartSession({
       order: runtime.chain.order(),
@@ -123,7 +122,7 @@ export class CubeStackCartFactory {
 function existingRow(node: CubeNode): CubeStackRowModel {
   const metadata = requireCubeIdentity(node);
   return cubeStackCartRow(
-    String(metadata.instance_id),
+    readInstanceId(node),
     metadata,
     node.title || nativeNodeSubgraph(node).name,
     isComfyNodeBypassed(node),

@@ -22,7 +22,7 @@ from typing import Any, Dict, Iterator, List, Mapping, Tuple
 from .coercion import _coerce_str
 from .models import CubeNode, CubeOutputSpec
 
-BINDING_SENTINEL = "@binding"
+from ..cube_model.runtime_references import BINDING_SENTINEL, is_runtime_reference
 
 
 def _collect_node_connections(nodes: Mapping[str, CubeNode]) -> List[Dict[str, Any]]:
@@ -75,7 +75,7 @@ def _iter_links(value: Any) -> Iterator[Tuple[str, str, Any]]:
     """Yield binding and node links embedded inside serialized values."""
 
     if isinstance(value, list):
-        if len(value) == 2 and isinstance(value[0], (str, int)):
+        if is_runtime_reference(value):
             source = value[0]
             slot = value[1]
             if isinstance(source, str) and source == BINDING_SENTINEL:

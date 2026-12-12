@@ -136,7 +136,7 @@
     "typed host member LiteGraphHost.LGraphCanvas": 2
   },
   "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": {
-    "typed host member ComfyGraph.__sugarcubes_dirty_wrapped": 2,
+    "typed host member ComfyGraph.__sugarcubes_dirty_wrapped": 1,
     "typed host member LiteGraphHost.LGraphNode": 1
   },
   "frontend/comfyui/ui/overlays/ProximityOverlay.ts": {

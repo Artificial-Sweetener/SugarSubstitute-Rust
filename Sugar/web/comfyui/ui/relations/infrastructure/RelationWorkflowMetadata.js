@@ -14,11 +14,17 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own versioned relation persistence in root workflow metadata. */
+import { comfyGraphExtraField } from '../../graph/ComfyGraphExtra.js';
 import { isRecord } from '../../types/common.js';
 import { emptyRelationState } from '../domain/RelationContracts.js';
 import { isFieldValue } from './NativeFieldContract.js';
 /** Identify root workflow relation metadata independently from reusable Cube data. */
 export const RELATION_METADATA_KEY = 'sugarcubes_relations';
+/** A present schema-one record wins even when the user cleared every relation. */
+export function pageRelationState(graph) {
+    const value = comfyGraphExtraField(graph, RELATION_METADATA_KEY, null);
+    return isRecord(value) && value.schema === 1 ? parseRelationState(value) : null;
+}
 /** Validate every untrusted persisted relation without leaking dynamic values into policy. */
 export function parseRelationState(value) {
     const state = emptyRelationState();

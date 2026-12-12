@@ -28,7 +28,6 @@ import {
   normalizeCubeVersion,
   normalizeRevisionRef,
 } from '../core/CubeDefinitionKey.js';
-import { InstanceBuilder } from '../graph/InstanceBuilder.js';
 import { encodeModelRequirement } from '../cube/ModelRequirement.js';
 import { getGraphGroups } from '../graph/GraphQuery.js';
 import { getGroupSugarcubes } from '../graph/GroupMetadata.js';
@@ -37,9 +36,7 @@ import type { CubeGroupMetadataRecord } from '../graph/GroupMetadata.js';
 import type {
   SaveLibraryEntry,
   CubeNodeSavePort,
-  SaveAdapter,
   SaveEntryMetadata,
-  SaveRefreshCoordinator,
   SaveSourceEntry,
   SaveSourceSelection,
 } from './CubeSaveContracts.js';
@@ -47,8 +44,6 @@ import type { UnknownRecord, Vec2 } from '../types/common.js';
 import type { ComfyGraph, GraphId } from '../types/graph.js';
 
 interface CubeSaveSourceCatalogOptions {
-  adapter: SaveAdapter;
-  instanceManager: SaveRefreshCoordinator | null;
   cubeNodeSave: CubeNodeSavePort | null;
 }
 
@@ -57,7 +52,10 @@ export class CubeSaveSourceCatalog {
   constructor(private readonly options: CubeSaveSourceCatalogOptions) {}
 
   /** Index native and legacy Cube instances by persisted identity. */
-  buildIndex(graph: ComfyGraph): Map<string, SaveSourceEntry[]> {
+  buildIndex(
+    graph: ComfyGraph,
+    markers: readonly CubeInstance[] | null,
+  ): Map<string, SaveSourceEntry[]> {
     const byCubeId = new Map<string, SaveSourceEntry[]>();
     const addEntry = (entry: SaveSourceEntry): void => {
       const cubeId = typeof entry.cubeId === 'string' ? entry.cubeId.trim() : '';
@@ -104,9 +102,17 @@ export class CubeSaveSourceCatalog {
       });
     }
 
+    if (!markers) return byCubeId;
+    const nativeIds = new Set(
+      [...byCubeId.values()].flatMap((entries) => entries.map((entry) => entry.instanceId)),
+    );
     for (const group of getGraphGroups(graph)) {
       const metadata = getGroupSugarcubes(group);
-      if (!metadata?.managed) continue;
+      if (
+        !metadata?.managed ||
+        (typeof metadata.instance_id === 'string' && nativeIds.has(metadata.instance_id.trim()))
+      )
+        continue;
       const cubeId = typeof metadata.cube_id === 'string' ? metadata.cube_id.trim() : '';
       if (!cubeId) continue;
       const sourceVersion = normalizeCubeVersion(metadata.cube_version);
@@ -147,10 +153,8 @@ export class CubeSaveSourceCatalog {
       });
     }
 
-    const builder =
-      this.options.instanceManager?.instanceBuilder ||
-      new InstanceBuilder({ logger: this.options.adapter.getConsole?.() ?? null });
-    for (const instance of builder.build(graph)) {
+    for (const instance of markers) {
+      if (nativeIds.has(instance.instanceId)) continue;
       if (!instance.cubeId) continue;
       const sourceRevisionRef = normalizeRevisionRef(instance.cubeRevisionRef);
       const sourceVersion = normalizeCubeVersion(instance.cubeVersion);

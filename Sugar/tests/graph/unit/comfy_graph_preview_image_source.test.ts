@@ -132,3 +132,20 @@ describe('ComfyGraphPreviewImageSource', () => {
     ).toBe(image);
   });
 });
+
+test('a repeated definition keeps each preview locator even with a cyclic child', () => {
+  const image = document.createElement('img');
+  Object.defineProperties(image, { naturalWidth: { value: 1 }, naturalHeight: { value: 1 } });
+  const leaf = { id: 1, imgs: [image] };
+  const shared = { nodes: [leaf] };
+  const root = {
+    nodes: [
+      { id: 'a', subgraph: shared },
+      { id: 'b', subgraph: shared },
+    ],
+  };
+  Object.assign(leaf, { subgraph: root });
+  const source = new ComfyGraphPreviewImageSource(document, root);
+  for (const id of ['a:1', 'b:1']) expect(source.find('blob:transient', id)).toBe(image);
+  expect(source.find('blob:transient', 'b:1:a:1')).toBeNull();
+});

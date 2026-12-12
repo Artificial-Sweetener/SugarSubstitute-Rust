@@ -45,8 +45,8 @@ export class CubeExtensionSetupLifecycle {
                 ...(graph ? { graph } : {}),
             });
             options.settings.refreshUi();
-            options.ui.instanceManager.scheduleRefresh({ ...(graph ? { graph } : {}), reason: 'setup' });
-            options.ui.dirtyManager.requestRefresh({ ...(graph ? { graph } : {}), reason: 'setup' });
+            options.ui.scheduleCubeInstanceRefresh({ ...(graph ? { graph } : {}), reason: 'setup' });
+            options.ui.scheduleCubeDirtyRefresh({ ...(graph ? { graph } : {}), reason: 'setup' });
         }
         catch (error) {
             options.logger.error('SugarCubes: setup failed', error);

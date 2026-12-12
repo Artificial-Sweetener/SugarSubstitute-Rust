@@ -44,6 +44,7 @@ export class CubeGraphConfigurationLifecycle {
         try {
             const runtime = options.requireRuntime();
             runtime.hostPlacementGuard.completeHydration();
+            options.ui.legacyMarkers.dispose();
             runtime.restoreLegacy(options.preconfiguration.takeLegacyBatch());
             runtime.detectLegacyBlueprints();
             const nestedCubes = runtime.graphInventory.snapshot().nestedCubes;
@@ -59,11 +60,11 @@ export class CubeGraphConfigurationLifecycle {
                 recompute: true,
                 ...(graph ? { graph } : {}),
             });
-            options.ui.instanceManager.scheduleRefresh({
+            options.ui.scheduleCubeInstanceRefresh({
                 ...(graph ? { graph } : {}),
                 reason: 'configure',
             });
-            options.ui.dirtyManager.requestRefresh({ ...(graph ? { graph } : {}), reason: 'configure' });
+            options.ui.scheduleCubeDirtyRefresh({ ...(graph ? { graph } : {}), reason: 'configure' });
         }
         catch (error) {
             options.logger.error(`SugarCubes: Cube postconfiguration failed: ${options.feedback.readErrorMessage(error)}`, error);

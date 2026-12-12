@@ -19,6 +19,8 @@
 
 from __future__ import annotations
 
+from ..workflow.cube_markers import is_cube_node
+
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from typing import Protocol
@@ -214,10 +216,7 @@ def _reconcile_instance_boundaries(
     for node in _records(workflow.get("nodes")):
         if not isinstance(node, dict):
             continue
-        properties = node.get("properties")
-        if not isinstance(properties, Mapping) or properties.get(
-            "sugarcubes_kind"
-        ) not in {"cube", "cube_draft"}:
+        if not is_cube_node(node):
             continue
         definition_id = node.get("type")
         document = (

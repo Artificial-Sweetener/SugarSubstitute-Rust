@@ -262,6 +262,7 @@ export class InstanceBuilder {
 
   build(graph: ComfyGraph | null | undefined): CubeInstance[] {
     const nodes = getGraphNodes(graph);
+    if (!nodes.some(isCubeMarkerType)) return [];
     const nodeById = new Map(
       nodes.filter(Boolean).map((node) => [String(comfyNodeId(node)), node]),
     );

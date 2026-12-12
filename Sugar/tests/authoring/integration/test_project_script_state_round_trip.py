@@ -345,3 +345,14 @@ def test_a_connection_the_script_states_is_stated_again() -> None:
 
     assert len(cast(list[object], workflow["links"])) == 1
     assert _written(workflow) == source
+
+
+def test_script_and_page_normalize_the_same_field_names() -> None:
+    """Preserve punctuation aliases and distinct variation seeds across languages."""
+
+    from pathlib import Path
+    from sugarcubes.cube_model.field_semantics import field_meaning
+
+    vectors = Path("tests/relations/support/field_meanings.json")
+    for name, expected in json.loads(vectors.read_text(encoding="utf-8")).items():
+        assert field_meaning(name) == expected

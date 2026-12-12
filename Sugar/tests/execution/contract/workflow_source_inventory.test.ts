@@ -176,3 +176,44 @@ test('generates distinct opaque session identities without the secure-context UU
   expect(keys.every((key) => /^[0-9a-f]{32}$/.test(key))).toBe(true);
   expect(new Set(keys).size).toBe(100);
 });
+
+test('attributes an internal preview to the longest declared instance prefix', () => {
+  const short = buildCubeOutputExecutionId(1, 0);
+  const long = buildCubeOutputExecutionId(2, 0);
+  const sources = decodeComfyPromptSources({
+    output: {
+      'a:b:sampler:inner': { class_type: 'KSampler' },
+      [short]: {
+        class_type: 'SugarCubes.CubeOutput',
+        inputs: { instance_id: 'a', value: ['a:decode', 0] },
+      },
+      [long]: {
+        class_type: 'SugarCubes.CubeOutput',
+        inputs: { instance_id: 'a:b', value: ['a:b:decode', 0] },
+      },
+    },
+  });
+  expect(sources.find((source) => source.executionPath === 'a:b:sampler:inner')?.id).toBe(
+    outputSourceId(long),
+  );
+});
+
+test('a running path never aliases an unrelated root node with the same final id', async () => {
+  const { nestedExecutionNode } = await import(
+    '../../../frontend/comfyui/ui/graph/WorkflowExecutionPaths.js'
+  );
+  const nested = { id: 1, title: 'Nested', properties: { sugarcubes_symbol: 'sample' } };
+  const graph = {
+    nodes: [
+      { id: 1, title: 'Other' },
+      {
+        id: 2,
+        properties: { sugarcubes_cube: { instance_id: 'a:b' } },
+        subgraph: { nodes: [nested] },
+      },
+    ],
+  };
+  expect(nestedExecutionNode(graph, '2:1')).toBe(nested);
+  expect(nestedExecutionNode(graph, 'a:b:sample')).toBe(nested);
+  expect(nestedExecutionNode(graph, '9:1')).toBeNull();
+});

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decode explicit compiled Cube bindings into stable stage routes independent of renderer state. */
 
+import { isPromptLink } from '../../graph/ExecutionLink.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import { isCubeOutputExecutionId } from '../../cube/execution/CubeOutputExecutionIdentity.js';
 
@@ -26,6 +27,7 @@ interface CubeStageRoute {
 
 /** Index only declared Cube sinks, refusing ambiguous shared-instance preview attribution. */
 export class ComfyCubeStageRoutes {
+  readonly #owners: readonly string[];
   readonly #routes: readonly CubeStageRoute[];
 
   /** Validate transport-owned values before indexing the explicitly bound image producer. */
@@ -41,25 +43,27 @@ export class ComfyCubeStageRoutes {
         typeof instanceId !== 'string' ||
         !instanceId.trim() ||
         instanceId.length > 4096 ||
-        !Array.isArray(value) ||
-        value.length !== 2 ||
-        typeof value[0] !== 'string' ||
-        !value[0].startsWith(`${instanceId}:`) ||
-        typeof value[1] !== 'number' ||
-        !Number.isSafeInteger(value[1]) ||
-        value[1] < 0
+        !isPromptLink(value)
       )
         continue;
       routes.push({ outputPath, boundPath: value[0], instanceId });
     }
-    this.#routes = Object.freeze(routes);
+    this.#owners = [...new Set(routes.map((route) => route.instanceId))].sort(
+      (a, b) => b.length - a.length,
+    );
+    this.#routes = routes.filter((route) => this.#owner(route.boundPath) === route.instanceId);
+  }
+
+  /** A nested producer belongs to the longest complete instance prefix. */
+  #owner(path: string): string | undefined {
+    return this.#owners.find((id) => path.startsWith(id + ':') && path.length > id.length + 1);
   }
 
   /** Select a unique exposed stage; multiple outputs require an exact bound producer. */
   resolve(executionPath: string): CubeStageRoute | null {
-    const candidates = this.#routes.filter((route) =>
-      executionPath.startsWith(`${route.instanceId}:`),
-    );
+    const owner = this.#owner(executionPath);
+    if (!owner) return null;
+    const candidates = this.#routes.filter((route) => route.instanceId === owner);
     if (candidates.length === 1) return candidates[0] ?? null;
     const exact = candidates.filter((route) => route.boundPath === executionPath);
     return exact.length === 1 ? (exact[0] ?? null) : null;

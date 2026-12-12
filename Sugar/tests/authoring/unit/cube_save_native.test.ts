@@ -20,6 +20,7 @@ import { CubeSaveService } from '../../../frontend/comfyui/ui/save/CubeSaveServi
 import type { NativeCubeSubgraph } from '../../../frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.js';
 import { ComfyCubeSaveAdapter } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeSaveAdapter.js';
 import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
+import { CubeSaveSourceCatalog } from '../../../frontend/comfyui/ui/save/CubeSaveSourceCatalog.js';
 import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNodeCatalog.js';
 import type { ComfyApplication, ComfyGraph } from '../../../frontend/comfyui/ui/types/graph.js';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
@@ -31,6 +32,8 @@ test('saves one semantic Cube through its native definition and real node', asyn
     id: definitionId,
     name: 'Cube: Detailer',
     _nodes: [],
+    inputs: [],
+    outputs: [],
     inputNode: {},
     outputNode: {},
   } as unknown as NativeCubeSubgraph;
@@ -67,6 +70,14 @@ test('saves one semantic Cube through its native definition and real node', asyn
   };
   nodes.add(cubeNode);
   const graph: ComfyGraph = { _nodes: [cubeNode], _groups: [], links: {} };
+  const sources = new CubeSaveSourceCatalog({
+    cubeNodeSave: new ComfyCubeSaveAdapter({ getCatalog: () => nodes }),
+  });
+  expect(sources.buildIndex(graph, null).get(cubeId)).toHaveLength(1);
+  nodes.remove('instance-1');
+  expect(sources.buildIndex(graph, null).size).toBe(0);
+  nodes.replace([cubeNode]);
+  expect(sources.buildIndex(graph, null).get(cubeId)).toHaveLength(1);
   const workflow: UnknownRecord = {
     version: 1,
     nodes: [{ id: 'root-node-1', type: definitionId }],
@@ -110,9 +121,7 @@ test('saves one semantic Cube through its native definition and real node', asyn
   const service = new CubeSaveService({
     adapter: { getApp: () => app, getConsole: () => console },
     api: { saveImplementation },
-    dirtyManager: {
-      getImplementationDirtyCubeIds: () => new Set([cubeId]),
-    },
+
     libraryCatalog: {
       getCubes: () => [{ cube_id: cubeId, name: 'Detailer', is_writable: true }],
     },
@@ -120,7 +129,7 @@ test('saves one semantic Cube through its native definition and real node', asyn
     saveReconciler: { reconcile: jest.fn(async () => ({ cubeIds: [cubeId], entries: [] })) },
   });
 
-  const outcome = await service.save();
+  const outcome = await service.save({ cubeIds: [cubeId] });
 
   expect(saveImplementation).toHaveBeenCalledTimes(1);
   expect(outcome).toEqual({ status: 'saved', savedCubeIds: [cubeId] });

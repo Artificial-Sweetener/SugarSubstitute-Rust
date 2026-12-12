@@ -26,6 +26,7 @@ import { isRecord } from '../types/common.js';
 import {
   STALE_SAVE_MODE_LATEST,
   type SaveLibraryEntry,
+  type SaveDirtyCoordinator,
   type CubeSaveDependencies,
   type CubeSaveOutcome,
   type SavePlanEntry,
@@ -70,15 +71,19 @@ export class CubeSaveCommandCoordinator {
       const graph = appRef?.graph;
       if (!graph) throw new Error('Unable to access the current graph');
 
-      const { assigned, replacements } = await this.options.identities.ensureCubeIds(graph);
+      const legacy = this.dependencies.legacyFor?.(graph) ?? null;
+      const { assigned, replacements, markers } = await this.options.identities.ensureCubeIds(
+        graph,
+        legacy,
+      );
       const assignedIds = assigned.map((entry) => entry.cubeId);
-      const targetCubeIds = this.resolveCubeIds(cubeIds);
+      const targetCubeIds = this.resolveCubeIds(cubeIds, legacy?.dirty);
       const replacementIds = Array.from(replacements.values());
       const cubeEntries = Array.isArray(this.dependencies.libraryCatalog?.getCubes?.())
         ? this.dependencies.libraryCatalog.getCubes()
         : [];
       const cubeIndex = this.options.sources.indexLibraryEntries(cubeEntries);
-      const sourceMetadataIndex = this.options.sources.buildIndex(graph);
+      const sourceMetadataIndex = this.options.sources.buildIndex(graph, markers);
       const usedNames = new Set(
         cubeEntries
           .map((entry) => (typeof entry.name === 'string' ? entry.name : ''))
@@ -109,8 +114,8 @@ export class CubeSaveCommandCoordinator {
         }
       }
       if (savePlan.some((entry) => entry.forked)) {
-        this.dependencies.instanceManager?.scheduleRefresh?.({ graph, reason: 'fork' });
-        this.dependencies.dirtyManager?.scheduleRefresh?.({ graph, reason: 'fork' });
+        legacy?.instances?.scheduleRefresh?.({ graph, reason: 'fork' });
+        legacy?.dirty?.scheduleRefresh?.({ graph, reason: 'fork' });
       }
 
       const promptResult = appRef.graphToPrompt?.();
@@ -315,9 +320,11 @@ export class CubeSaveCommandCoordinator {
     };
   }
 
-  private resolveCubeIds(cubeIds: readonly string[] | null): string[] {
+  private resolveCubeIds(
+    cubeIds: readonly string[] | null,
+    dirtyManager?: SaveDirtyCoordinator,
+  ): string[] {
     if (Array.isArray(cubeIds) && cubeIds.length) return cubeIds.filter(Boolean);
-    const dirtyManager = this.dependencies.dirtyManager;
     const implementationDirty =
       typeof dirtyManager?.getImplementationDirtyCubeIds === 'function'
         ? Array.from(dirtyManager.getImplementationDirtyCubeIds() || [])

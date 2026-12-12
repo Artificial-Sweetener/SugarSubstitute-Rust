@@ -26,15 +26,13 @@ const WORKTREE_REVISION = 'WORKTREE';
 /** Coordinate post-save definition, instance, preset, and dirty-state updates. */
 export class CubeSaveReconciler {
     definitionStore;
-    instanceManager;
+    legacyFor;
     flavorService;
-    dirtyManager;
     cubeNodeSave;
-    constructor({ definitionStore, instanceManager = null, flavorService = null, dirtyManager = null, cubeNodeSave = null, }) {
+    constructor({ definitionStore, legacyFor, flavorService = null, cubeNodeSave = null, }) {
         this.definitionStore = definitionStore;
-        this.instanceManager = instanceManager;
+        this.legacyFor = legacyFor;
         this.flavorService = flavorService;
-        this.dirtyManager = dirtyManager;
         this.cubeNodeSave = cubeNodeSave;
     }
     /** Reconcile successful save results before control returns to the caller. */
@@ -45,7 +43,8 @@ export class CubeSaveReconciler {
         if (!finalized.length && cubeIds.length) {
             throw new Error('Cube save response is missing finalized definitions');
         }
-        this.instanceManager?.refresh?.({ graph, reason });
+        const legacy = this.legacyFor?.(graph);
+        legacy?.instances.refresh?.({ graph, reason });
         for (const result of finalized) {
             await this.flavorService?.hydrateFromDefinition?.({
                 cubeId: result.cubeId,
@@ -55,9 +54,9 @@ export class CubeSaveReconciler {
                 forceApply: true,
             });
         }
-        this.dirtyManager?.acceptFinalizedDefinitions?.({ graph, entries: finalized });
-        this.dirtyManager?.addSavedIds?.(cubeIds);
-        this.dirtyManager?.markClean?.({ graph, cubeIds });
+        legacy?.dirty.acceptFinalizedDefinitions?.({ graph, entries: finalized });
+        legacy?.dirty.addSavedIds?.(cubeIds);
+        legacy?.dirty.markClean?.({ graph, cubeIds });
         return { cubeIds, entries: finalized };
     }
     /** Publish each persisted definition and align marker definition identity. */

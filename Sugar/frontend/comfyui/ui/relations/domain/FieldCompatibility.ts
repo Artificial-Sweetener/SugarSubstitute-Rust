@@ -16,26 +16,6 @@
 /** Infer field meaning and intersect valid domains without per-member coercion. */
 import type { FieldContract, FieldDomain, FieldValue } from './RelationContracts.js';
 
-const aliases: Readonly<Record<string, string>> = {
-  noise_seed: 'seed',
-  sampler: 'sampler_name',
-  sampling_method: 'sampler_name',
-  cfg_scale: 'cfg',
-  guidance_scale: 'cfg',
-  encode_style: 'encode_style',
-};
-
-/** Normalize field names while retaining distinct meanings such as variation seed. */
-export function semanticFieldName(name: string): string {
-  const normalized = name
-    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_|_$/g, '');
-  return aliases[normalized] ?? normalized;
-}
-
 /** Require shared semantics and at least one value valid in every member. */
 export function commonFieldDomain(fields: readonly FieldContract[]): FieldDomain | null {
   const first = fields[0];

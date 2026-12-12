@@ -36,7 +36,11 @@ export function createSugarCubesDebugApi({ ui, app, canvas }: DebugApiOptions) {
       return readInputDiagnostics(document);
     },
     getDirtyState(instanceId: unknown) {
-      return ui.dirtyManager.getDebugState(instanceId);
+      return (
+        ui.legacyMarkers
+          .forGraph(availableComfyApplicationGraph(app))
+          ?.dirty.getDebugState(instanceId) ?? null
+      );
     },
     workflow: {
       classification(instanceId: unknown) {

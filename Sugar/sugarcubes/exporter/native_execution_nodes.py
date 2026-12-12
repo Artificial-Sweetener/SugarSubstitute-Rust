@@ -17,6 +17,8 @@
 
 from __future__ import annotations
 
+from ..cube_model.execution_identity import descendant_path
+
 from typing import Any, Iterable, MutableMapping
 
 
@@ -34,12 +36,12 @@ def remove_nested_execution_nodes(
     root ``implementation.nodes`` entries.
     """
 
-    prefix = f"{instance_id}:"
     retained = set(immediate_node_ids)
     descendants = [
         node_id
         for raw_node_id in prompt
-        if (node_id := str(raw_node_id)).startswith(prefix) and node_id not in retained
+        if descendant_path((node_id := str(raw_node_id)), instance_id)
+        and node_id not in retained
     ]
     for node_id in descendants:
         prompt.pop(node_id, None)

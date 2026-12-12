@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Apply transient Cube proximity links to Comfy's flattened execution prompt. */
 
+import { isPromptLink } from '../../graph/ExecutionLink.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import type { ProximityMatch } from './ProximityModel.js';
@@ -48,7 +49,7 @@ export class ProximityPromptPatcher {
         const nodeEntry = clonedOutput[String(target.nodeId)];
         if (!nodeEntry) continue;
         if (Array.isArray(nodeEntry.inputs)) {
-          if (isConnection(nodeEntry.inputs[target.inputSlot])) continue;
+          if (isPromptLink(nodeEntry.inputs[target.inputSlot])) continue;
           nodeEntry.inputs[target.inputSlot] = originTuple;
           matchApplied = true;
           continue;
@@ -60,7 +61,7 @@ export class ProximityPromptPatcher {
           Object.keys(nodeEntry.inputs)[target.inputSlot] ||
           match.inputName ||
           'value';
-        if (isConnection(nodeEntry.inputs[inputKey])) continue;
+        if (isPromptLink(nodeEntry.inputs[inputKey])) continue;
         nodeEntry.inputs[inputKey] = originTuple;
         matchApplied = true;
       }
@@ -95,9 +96,4 @@ function clonePromptOutput(output: Record<string, PromptNode>): Record<string, P
     result[key] = entry;
   }
   return result;
-}
-
-/** Identify Comfy's two-element execution connection tuple. */
-function isConnection(value: unknown): boolean {
-  return Array.isArray(value) && value.length === 2;
 }

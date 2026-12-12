@@ -18,12 +18,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
 
 BINDING_SENTINEL = "@binding"
 
 
-def contains_runtime_reference(value: Any) -> bool:
+def contains_runtime_reference(value: object) -> bool:
     """Return whether one value contains a node link or Cube binding reference."""
 
     if is_runtime_reference(value):
@@ -35,12 +34,29 @@ def contains_runtime_reference(value: Any) -> bool:
     return False
 
 
-def is_runtime_reference(value: Any) -> bool:
+def is_runtime_reference(value: object) -> bool:
     """Return whether one value is a direct node link or Cube binding reference."""
+
+    return is_document_link(value) or (
+        isinstance(value, list)
+        and len(value) == 2
+        and value[0] == BINDING_SENTINEL
+        and isinstance(value[1], str)
+        and bool(value[1])
+    )
+
+
+def is_document_link(value: object) -> bool:
+    """Accept numeric node ids in portable files and exclude boolean or invalid slots."""
 
     if not isinstance(value, list) or len(value) != 2:
         return False
     source, slot = value
-    if source == BINDING_SENTINEL and isinstance(slot, str):
-        return True
-    return isinstance(source, (str, int)) and isinstance(slot, int)
+    return (
+        isinstance(source, (str, int))
+        and not isinstance(source, bool)
+        and source != BINDING_SENTINEL
+        and isinstance(slot, int)
+        and not isinstance(slot, bool)
+        and slot >= 0
+    )

@@ -17,7 +17,7 @@
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
-import { requireCubeIdentity } from '../../cube/node/ComfyCubeNodeFactory.js';
+import { displayInstanceId } from '../../cube/node/CubeNodeCatalog.js';
 import { orderWorkflowNodes } from '../WorkflowNodeOrder.js';
 import { readCubeFaceCardState } from '../CubeFaceCardStateService.js';
 import { projectNodeCards } from '../NodeCardProjection.js';
@@ -34,9 +34,8 @@ export function projectWorkflowMasonry(graph, cubes, connections = [], cubeOrder
         const cube = cubeSet.has(node) ? cubes.find((candidate) => candidate === node) : undefined;
         if (cube) {
             loose = null;
-            const identity = requireCubeIdentity(cube);
             sections.push({
-                id: `cube:${String(identity.instance_id ?? comfyNodeId(cube))}`,
+                id: `cube:${displayInstanceId(cube)}`,
                 label: cube.title?.trim() || 'SugarCube',
                 cube,
                 target: cube,

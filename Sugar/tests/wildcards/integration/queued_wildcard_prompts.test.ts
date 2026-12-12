@@ -221,3 +221,11 @@ test('with resolution turned off a run is sent as written and reads no wildcard'
   const queued = (await wildcards.prompt(payload)) as typeof payload;
   expect(queued.output['9'].inputs.value).toBe('a blue sky');
 });
+
+test('uses primary seed aliases in canonical order, independently of variation and custom seeds', () => {
+  const graph: ComfyGraph = { _nodes: [{ id: 7 }] };
+  const seed = (inputs: Record<string, number>) => queuedPromptSeed(graph, { '7': { inputs } });
+  expect(seed({ variation_seed: 3, custom_seed: 4 })).toBeNull();
+  expect(seed({ variation_seed: 3, noiseSeed: 7 })).toBe('7');
+  expect(seed({ noiseSeed: 7, noise_seed: 6, seed: 5 })).toBe('5');
+});

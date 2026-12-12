@@ -1,4 +1,4 @@
-import { inferDimensionPairs } from '../domain/DimensionPolicy.js';
+import { inferDimensionPairs } from '../domain/DimensionFields.js';
 /** Include each field's label and padding, using the nearest column only within a real shared row. */
 export function dimensionFieldTarget(root, fields, target, x, y) {
     const direct = fields.find((field) => field.element !== root && field.element.contains(target));

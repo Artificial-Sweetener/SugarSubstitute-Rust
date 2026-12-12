@@ -105,6 +105,7 @@ const { workflowExecution, workflowFields, canvasInputs, editorDimensions, promp
     document: documentRef ?? document,
     getLiteGraph: () => adapter.getLiteGraph?.(),
     stackControls: () => workflowWorkspace.masonry.stackControls(),
+    getCubeOrder: () => cubeRuntimeLifecycle.current()?.chain.order() ?? null,
     getCardState: () => cubeRuntimeLifecycle.current()?.cardState ?? null,
     getConnections: (graph) => proximityWorkflowConnections(overlayManager.proximity, graph),
     logger,
@@ -187,7 +188,7 @@ const cubeAffordanceController = new CubeHostAffordanceController({
     markGraphDirty: () => {
         redrawAttachedComfyCanvas(appRef?.canvas);
         const graph = activeComfyGraph(appRef);
-        ui.dirtyManager.requestRefresh({ ...(graph ? { graph } : {}), reason: 'cube-affordance' });
+        ui.scheduleCubeDirtyRefresh({ ...(graph ? { graph } : {}), reason: 'cube-affordance' });
     },
     announceGraphCleared: () => notifyComfyGraphCleared(api, logger),
 });

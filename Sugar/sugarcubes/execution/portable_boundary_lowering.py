@@ -19,6 +19,8 @@
 
 from __future__ import annotations
 
+from ..cube_model.execution_identity import execution_node_id
+
 from collections.abc import Mapping
 
 from ..cube_model import CubeDocument
@@ -123,12 +125,6 @@ def describe_document_bindings(
             )
         )
     return tuple(result)
-
-
-def execution_node_id(instance_id: str, symbol: str) -> str:
-    """Build a stable readable execution identity from canonical owners."""
-
-    return f"{instance_id}:{symbol}"
 
 
 def _marker_targets(

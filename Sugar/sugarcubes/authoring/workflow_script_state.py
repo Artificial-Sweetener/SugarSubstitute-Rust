@@ -22,7 +22,7 @@ and node links; what the page has no place for is still read from the compositio
 
 from __future__ import annotations
 
-import re
+from ..cube_model.field_semantics import field_meaning
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 import json
@@ -32,14 +32,6 @@ from ..workflow.composition_metadata import read_composition
 
 _RELATIONS_KEY = "sugarcubes_relations"
 _SCRIPT_STATE_KEY = "script_state"
-_SEMANTIC_ALIASES = {
-    "noise_seed": "seed",
-    "sampler": "sampler_name",
-    "sampling_method": "sampler_name",
-    "cfg_scale": "cfg",
-    "guidance_scale": "cfg",
-}
-
 FieldIdentity = tuple[str, str, str]
 """A Cube instance, a node symbol inside it, and an input of that node."""
 
@@ -86,14 +78,6 @@ class WorkflowScriptState:
     fixed_seed_overrides: tuple[str, ...] = ()
     authored_fields: frozenset[FieldIdentity] = frozenset()
     declared_connections: frozenset[tuple[str, str, str, str]] = frozenset()
-
-
-def field_meaning(input_name: str) -> str:
-    """Name what an input means across Cubes, as the page groups fields into overrides."""
-
-    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", input_name).strip().lower()
-    normalized = re.sub(r"[^a-z0-9]+", "_", spaced).strip("_")
-    return _SEMANTIC_ALIASES.get(normalized, normalized)
 
 
 def script_state_metadata(state: CompiledScriptState) -> dict[str, object]:
@@ -293,7 +277,7 @@ def _page_own_values(value: object) -> dict[FieldIdentity, object]:
         if not isinstance(parts, list) or len(parts) != 2:
             continue
         node = _page_node(parts[0])
-        if node is not None and isinstance(parts[1], str):
+        if node is not None and isinstance(parts[1], str) and parts[1].strip():
             own[(*node, parts[1])] = held
     return own
 
@@ -313,6 +297,8 @@ def _page_node(value: object) -> NodeIdentity | None:
         and parts[0] == "cube"
         and isinstance(parts[1], str)
         and isinstance(parts[2], str)
+        and parts[1].strip()
+        and parts[2].strip()
     ):
         return parts[1], parts[2]
     return None
@@ -398,7 +384,6 @@ __all__ = [
     "NodeIdentity",
     "WorkflowOverride",
     "WorkflowScriptState",
-    "field_meaning",
     "read_workflow_script_state",
     "script_state_metadata",
 ]

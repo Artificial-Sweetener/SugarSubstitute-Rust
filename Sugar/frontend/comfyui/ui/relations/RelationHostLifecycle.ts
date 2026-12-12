@@ -59,6 +59,7 @@ export interface RelationHostOptions {
   getLiteGraph?(): unknown;
   reportError(error: unknown): void;
   getCardState(): CubeFaceCardStateService | null;
+  getCubeOrder?(): readonly string[] | null;
   getConnections?(graph: ComfyGraph): readonly WorkflowNodeConnection[];
 }
 
@@ -99,6 +100,7 @@ export class RelationHostLifecycle {
       options.logger,
       options.getCardState,
       options.getConnections,
+      options.getCubeOrder,
     );
     this.relations = new WorkflowRelations(this.#port);
     this.seedReuse = new NativeWorkflowSeedReuse(

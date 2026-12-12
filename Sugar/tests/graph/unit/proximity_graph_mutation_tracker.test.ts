@@ -145,4 +145,32 @@ describe('ProximityGraphMutationTracker', () => {
 
     expect(schedulePreview).not.toHaveBeenCalled();
   });
+  test('shares callbacks with marker tracking and restores only owned hooks on teardown', () => {
+    const original = jest.fn(() => 19),
+      dirty = jest.fn();
+    const graph: MutableTestGraph = { onNodeAdded: original };
+    const { tracker, schedulePreview, frames } = createHarness(graph);
+    const installed = graph.onNodeAdded;
+    const report = jest.fn();
+    tracker.attach(graph, dirty, report);
+    expect(report).toHaveBeenCalledWith(true);
+    expect(graph.__sugarcubes_proximity_mutation_wrapped).toBe(true);
+    tracker.attach(graph);
+    expect(graph.onNodeAdded).toBe(installed);
+    expect(graph.onNodeAdded?.(42)).toBe(19);
+    expect(dirty).toHaveBeenCalledWith({ graph, reason: 'onNodeAdded' });
+    expect(schedulePreview).toHaveBeenCalledTimes(1);
+    graph.onConnectionChange?.(42);
+    const replacement = jest.fn();
+    graph.onNodeRemoved = replacement;
+    tracker.dispose();
+    expect(report).toHaveBeenLastCalledWith(false);
+    expect(graph.__sugarcubes_proximity_mutation_wrapped).toBe(false);
+    while (frames.length) frames.shift()?.(0);
+    expect(graph.onNodeAdded).toBe(original);
+    expect(graph.onNodeRemoved).toBe(replacement);
+    expect(graph.onConnectionChange).toBeUndefined();
+    expect(schedulePreview).toHaveBeenCalledTimes(1);
+    expect(dirty).toHaveBeenCalledTimes(2);
+  });
 });

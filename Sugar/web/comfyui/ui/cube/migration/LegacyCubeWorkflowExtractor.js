@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Extract persisted group-era Cubes before Comfy configures their runtime objects. */
+import { getGroupSugarcubes } from '../../graph/GroupMetadata.js';
 import { declaredWorkflowSubgraphs } from '../../graph/ComfyWorkflowDefinitions.js';
 import { linkTupleField } from '../../graph/ComfyLinkTuple.js';
 import { canonicalLinkOriginId, canonicalLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
@@ -89,7 +90,7 @@ export class LegacyCubeWorkflowExtractor {
     }
     /** Parse one authoritative managed-group record and its owned node identities. */
     #readManagedGroup(group, nodeById, embeddedSubgraphDefinitions, warnings, fallbackKey) {
-        const metadata = isRecord(group.sugarcubes) ? group.sugarcubes : null;
+        const metadata = isRecord(group.sugarcubes) ? group.sugarcubes : getGroupSugarcubes(group);
         if (!metadata || metadata.managed === false)
             return null;
         const definition = readRecord(metadata.definition);
@@ -149,7 +150,7 @@ export class LegacyCubeWorkflowExtractor {
     #assignInnerGroups(managed, groups) {
         const extracted = new Set();
         for (const candidate of groups) {
-            if (isRecord(candidate.sugarcubes))
+            if (isRecord(candidate.sugarcubes) || getGroupSugarcubes(candidate))
                 continue;
             const bounds = readBounds(candidate.bounding);
             const owners = managed

@@ -39,7 +39,7 @@ export interface RelationInventory {
 }
 export interface RelationWorkflowPort {
   inventory(): RelationInventory;
-  load(): RelationState;
+  load(inventory?: RelationInventory): RelationState;
   save(state: RelationState): void;
   transaction(operation: () => void): void;
   refresh(nodeIds: readonly string[]): void;

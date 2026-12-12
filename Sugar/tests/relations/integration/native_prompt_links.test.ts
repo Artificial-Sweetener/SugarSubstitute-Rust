@@ -511,3 +511,60 @@ test('nested relation writes resolve one live finish hook on the original graph 
   port.transaction(write);
   expect(write).toHaveBeenCalledTimes(1);
 });
+
+test('the supplied chain order decides the first master for disconnected tied Cubes', () => {
+  const a = nativeCube('a', [prompt('positive', 'Positive', 'a')], 0);
+  const b = nativeCube('b', [prompt('positive', 'Positive', 'b')], 0);
+  const graph: ComfyGraph = { _nodes: [a, b], extra: {} };
+  let order = ['b', 'a'];
+  const port = new NativeRelationWorkflowPort(
+    () => graph,
+    document,
+    console,
+    () => null,
+    () => [],
+    () => order,
+  );
+  const relations = new WorkflowRelations(port);
+  const snapshot = relations.reconcile();
+  expect(snapshot.nodes.map((node) => node.cubeId)).toEqual(['b', 'a']);
+  expect(snapshot.state.nodeLinks[snapshot.nodes[1]!.id]).toBe(snapshot.nodes[0]!.id);
+  order = ['a', 'b'];
+  expect(relations.reconcile().nodes.map((node) => node.cubeId)).toEqual(order);
+});
+
+test('live presentation joins on trimmed IDs but the durable catalog rejects missing identity', () => {
+  const cube = nativeCube('host', [prompt('positive', 'Positive', 'a')], 0);
+  const graph: ComfyGraph = { _nodes: [cube] };
+  for (const [raw, expected] of [
+    [' a ', 'a'],
+    [' ', 'host'],
+    [null, 'host'],
+    [7, 'host'],
+  ] as const) {
+    Object.assign(cube.properties!.sugarcubes_cube as object, { instance_id: raw });
+    expect(projectWorkflowMasonry(graph, [cube])[0]?.id).toBe('cube:' + expected);
+    expect(new NativeRelationInventory(console).read(graph).nodes[0]?.cubeId).toBe(expected);
+    if (expected === 'host') expect(() => new CubeNodeCatalog().add(cube)).toThrow();
+  }
+});
+
+test('opening an independent legacy script does not auto-link its matching prompts', () => {
+  const a = nativeCube('a', [prompt('positive', 'Positive', 'a')], 0);
+  const b = nativeCube('b', [prompt('positive', 'Positive', 'b')], 0);
+  const graph: ComfyGraph = {
+    _nodes: [a, b],
+    extra: { sugarcubes_composition: { schema_version: 1, script_state: {}, value_relations: [] } },
+  };
+  const port = new NativeRelationWorkflowPort(
+    () => graph,
+    document,
+    console,
+    () => null,
+  );
+  for (const step of [1, 2]) {
+    const snapshot = new WorkflowRelations(port).reconcile();
+    expect(snapshot.nodes).toHaveLength(2);
+    expect(snapshot.state.nodeLinks[snapshot.nodes[step - 1]!.id]).toBeNull();
+  }
+});
