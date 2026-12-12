@@ -13,7 +13,7 @@ use outbound::Outbound;
 pub use restoration::RestoreFailure;
 use std::{collections::VecDeque, sync::Arc, time::Duration};
 use sugarsubstitute_application::workspace_session::{
-    CaptureTicket, DurableCheckpoint, WorkspaceSession,
+    CaptureTicket, DurableCheckpoint, PublicationFailure, WorkspaceSession, close_save::SaveFailure,
 };
 use sugarsubstitute_contracts::{
     desktop_session::{
@@ -299,7 +299,9 @@ impl WorkspaceDriver {
     /// Preserves the application's exact active-ticket transition.
     pub fn abandon_capture(&mut self, now: Moment) -> Result<(), StoreError> {
         if let Some(capture) = self.capture.take() {
-            self.policy.finished(&capture.ticket, false, now).map_err(application)?;
+            self.policy
+                .finished(&capture.ticket, Err(PublicationFailure::Interrupted), now)
+                .map_err(application)?;
         }
         Ok(())
     }

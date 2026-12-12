@@ -12,7 +12,7 @@ mod schedule;
 #[cfg(test)]
 mod tests;
 
-pub use capture::{CaptureTicket, DurableCheckpoint};
+pub use capture::{CaptureTicket, DurableCheckpoint, PublicationFailure};
 pub use schedule::AutosavePolicy;
 use schedule::Schedule;
 use std::{error::Error, fmt};
@@ -77,7 +77,7 @@ pub struct WorkspaceSession {
     active: Option<CaptureTicket>,
     publishing: bool,
     closing: Option<Moment>,
-    close_failed: bool,
+    close_failure: Option<PublicationFailure>,
     /// Oldest change carried by the running capture, until its publication is durable.
     unsaved_since: Option<Moment>,
     /// The frontend/native peer is gone, so no further capture can be taken from it.
@@ -131,7 +131,7 @@ impl WorkspaceSession {
             active: None,
             publishing: false,
             closing: None,
-            close_failed: false,
+            close_failure: None,
             unsaved_since: None,
             peer_retired: false,
         })
@@ -273,7 +273,7 @@ impl WorkspaceSession {
     pub fn close_ready(&self, now: Moment) -> bool {
         self.closing.is_some_and(|cutoff| {
             now >= cutoff
-                || self.close_failed
+                || self.close_failure.is_some()
                 || !(self.live() && self.frontend.committed)
                 || (self.active.is_none() && (self.peer_retired || !self.schedule.dirty()))
         })
@@ -296,8 +296,8 @@ impl WorkspaceSession {
         if !self.close_ready(now) {
             return None;
         }
-        if self.close_failed {
-            return Some(SaveVerdict::Failed(SaveFailure::Storage));
+        if let Some(PublicationFailure::Failed(failure)) = self.close_failure {
+            return Some(SaveVerdict::Failed(failure));
         }
         let unsaved = self.schedule.dirty() || self.active.is_some();
         if !unsaved || !self.live() || !self.committed() {

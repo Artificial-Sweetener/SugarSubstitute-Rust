@@ -7,6 +7,7 @@ use sugarsubstitute_application::transcript::TranscriptStore;
 use sugarsubstitute_contracts::execution::JobContext;
 pub(super) struct State {
     pub(super) transcript: TranscriptStore,
+    pub(super) reported: bool,
     pub(super) frame: Option<ReceivedLifecycleFrame>,
 }
 #[derive(Clone)]
@@ -29,6 +30,7 @@ impl Source {
         let custody = snapshot::SourceCustody::new(claim, context.memory().clone());
         let state = Arc::new(Mutex::new(State {
             transcript: TranscriptStore::new(binding.resource),
+            reported: false,
             frame: None,
         }));
         Ok(Self { state, custody, owner: context.owner_id(), scope: context.scope_id() })

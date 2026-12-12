@@ -71,7 +71,7 @@ impl WorkspaceDriver {
         if receipt.set_aside.is_some() {
             self.set_aside_original = false;
         }
-        self.policy.finished(ticket, true, now).map_err(application)?;
+        self.policy.finished(ticket, Ok(()), now).map_err(application)?;
         let capture = self.capture.take().ok_or(SessionError::Stale)?;
         self.published = Some(Arc::new(captured));
         self.restored = None;
@@ -98,19 +98,27 @@ impl WorkspaceDriver {
     pub fn publication_failed(
         &mut self,
         ticket: &CaptureTicket,
+        reason: PublicationFailure,
         now: Moment,
     ) -> Result<(), StoreError> {
         let capture = self.capture.as_ref().ok_or(SessionError::Stale)?;
         if capture.ticket != *ticket {
             return Err(SessionError::Stale.into());
         }
-        self.policy.finished(ticket, false, now).map_err(application)?;
+        self.policy.finished(ticket, Err(reason), now).map_err(application)?;
         let capture = self.capture.take().ok_or(SessionError::Stale)?;
         self.queue(
             capture.request,
             SessionOperation::Error {
                 failure: SessionFailure {
-                    code: "storage".into(),
+                    code: match reason {
+                        PublicationFailure::Interrupted => "stale",
+                        PublicationFailure::Failed(SaveFailure::Capacity) => "capacity",
+                        PublicationFailure::Failed(SaveFailure::Capture) => "capture",
+                        PublicationFailure::Failed(SaveFailure::Protected) => "protected",
+                        PublicationFailure::Failed(SaveFailure::Storage) => "storage",
+                    }
+                    .into(),
                     retryable: true,
                     entry_id: None,
                     output_id: None,

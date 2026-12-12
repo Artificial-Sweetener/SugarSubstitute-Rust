@@ -89,7 +89,7 @@ fn a_capture_decode_no_executor_can_admit_fails_the_final_save() -> TestResult {
     work.advance(now)?;
     assert!(work.pending.is_none() && work.active.is_none(), "nothing waits for admission");
     let verdict = work.driver.as_ref().ok_or("Driver")?.close_verdict(now);
-    assert_eq!(verdict, Some(SaveVerdict::Failed(SaveFailure::Storage)));
+    assert_eq!(verdict, Some(SaveVerdict::Failed(SaveFailure::Capacity)));
     Ok(())
 }
 
@@ -120,7 +120,7 @@ fn a_publication_no_executor_can_admit_fails_the_final_save() -> TestResult {
     work.submit_publication(now)?;
     assert!(work.publish_input.is_none() && work.active.is_none(), "nothing waits for admission");
     let verdict = work.driver.as_ref().ok_or("Driver")?.close_verdict(now);
-    assert_eq!(verdict, Some(SaveVerdict::Failed(SaveFailure::Storage)));
+    assert_eq!(verdict, Some(SaveVerdict::Failed(SaveFailure::Capacity)));
     Ok(())
 }
 

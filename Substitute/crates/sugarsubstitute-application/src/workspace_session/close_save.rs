@@ -18,6 +18,8 @@ pub enum SaveFailure {
     Storage,
     /// The state could not be captured from its live owner.
     Capture,
+    /// The executor could never fit this job. The store was never called.
+    Capacity,
     /// Unsupported originals on disk are protected, so nothing may replace them.
     Protected,
 }

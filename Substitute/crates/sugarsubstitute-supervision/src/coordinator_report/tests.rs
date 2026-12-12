@@ -58,3 +58,23 @@ fn an_oversized_report_is_refused() -> Result {
     assert_eq!(take(installation.path(), &owner(1)?)?, None);
     Ok(())
 }
+
+#[test]
+fn multiple_windows_preserve_the_first_report_per_backend_generation() -> Result {
+    use sugarsubstitute_contracts::lifecycle::{ResourceGeneration, ResourceId};
+    let root = tempfile::tempdir()?;
+    let key = ResourceKey {
+        owner: owner(4)?,
+        id: ResourceId::new(5)?,
+        generation: ResourceGeneration::new(6)?,
+    };
+    let other = ResourceKey { generation: ResourceGeneration::new(7)?, ..key };
+    leave_backend(root.path(), key, "first")?;
+    leave_backend(root.path(), key, "later")?;
+    leave_backend(root.path(), other, "next")?;
+    let folder = root.path().join("user/runtime/backend-incidents-v1");
+    assert_eq!(std::fs::read_to_string(folder.join(backend_leaf(key)))?, "first");
+    assert_eq!(std::fs::read_to_string(folder.join(backend_leaf(other)))?, "next");
+    assert!(leave_backend(root.path(), other, &"x".repeat(REPORT_BYTES + 1)).is_err());
+    Ok(())
+}

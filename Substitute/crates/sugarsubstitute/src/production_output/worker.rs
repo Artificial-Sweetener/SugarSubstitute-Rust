@@ -32,13 +32,31 @@ pub(super) fn parse(
     source.check(context)?;
     let _scratch = context.memory().claim(TRANSFER_BYTES).map_err(OutputError::Claim)?;
     let mut state = source.state.lock().map_err(|_| OutputError::Poisoned)?;
-    let state::State { transcript, frame } = &mut *state;
+    let state::State { transcript, frame, reported } = &mut *state;
     let frame = frame.as_ref().ok_or(OutputError::Order)?;
     let decoded = FrameCodec::decode(frame.as_bytes())?;
     let DecodedPayload::Reply(reply) = decoded.payload else {
         return Err(OutputError::identity("frame_payload"));
     };
     if let Some(notice) = recovery::notice(binding, pending, decoded.header, reply)? {
+        if let BackendNotice::Unavailable { status, affected_clients, .. } = notice
+            && !*reported
+        {
+            *reported = true;
+            let resource = transcript.resource();
+            let report = backend_report(transcript, status, affected_clients);
+            let result =
+                crate::diagnostics::RecordsBase::RunningImage.resolve().and_then(|installation| {
+                    sugarsubstitute_supervision::coordinator_report::leave_backend(
+                        &installation,
+                        resource,
+                        &report,
+                    )
+                });
+            if let Err(cause) = result {
+                tracing::error!(operation="backend_incident_write",?resource,status,%cause,"Could not retain the ComfyUI exit report");
+            }
+        }
         return Ok(Parsed { delivery: None, change: None, snapshot: None, notice: Some(notice) });
     }
     match reply {
@@ -88,4 +106,46 @@ pub(super) fn apply_delivery(
         snapshot: Some(OutputSnapshot::new(view, custody.clone())),
         notice: None,
     })
+}
+
+/// A Python process exit has no Rust panic convention. Only known Windows faults
+/// acquire a name here. The report stays useful after the old source has retired.
+pub(super) fn backend_report(
+    transcript: &sugarsubstitute_application::transcript::TranscriptStore,
+    status: u32,
+    clients: u16,
+) -> String {
+    use std::fmt::Write as _;
+    use sugarsubstitute_contracts::{incident::FailureCause, update::attempt::sanitize};
+    let resource = transcript.resource();
+    let mut report = format!(
+        "ComfyUI stopped\nBackend {} generation {}\nExit 0x{status:08X} ({status})\nAffected sessions {clients}\n",
+        resource.id.get(),
+        resource.generation.get()
+    );
+    if let Some(cause) = FailureCause::from_exception(status) {
+        let _ = writeln!(report, "Windows exception {cause:?}");
+    }
+    let _ = writeln!(
+        report,
+        "Console revision {}. {:?}\n",
+        transcript.revision(),
+        transcript.diagnostics()
+    );
+    let mut retained = false;
+    for record in transcript.recent(24) {
+        retained = true;
+        let text = record.text();
+        let clean = if text.len() > 1024 {
+            "[long console line omitted]".to_owned()
+        } else {
+            sanitize(&crate::diagnostics::scrubber().scrub(text))
+        };
+        let _ = writeln!(report, "{:?} {clean}", record.stream());
+    }
+    if !retained {
+        report.push_str("No console output reached this session.\n");
+    }
+    report.push_str("\nUse Restart ComfyUI in the application menu when available.\n");
+    report
 }

@@ -49,7 +49,8 @@ pub(super) struct ChildShutdown {
     intent: Option<CompletionIntent>,
     intent_deadline: Option<Moment>,
     pending: Option<Pending>,
-    queued: [Option<Control>; 5],
+    // Five finite requests plus one replaceable activity revision.
+    queued: [Option<Control>; 6],
     restart_requested: bool,
 }
 impl ChildShutdown {
@@ -91,7 +92,7 @@ impl ChildShutdown {
             intent: None,
             intent_deadline: None,
             pending: None,
-            queued: [None; 5],
+            queued: [None; 6],
             restart_requested: false,
         }
     }
@@ -187,11 +188,27 @@ impl ChildShutdown {
                 .is_some_and(|pending| matches!(pending.control, Control::CheckForUpdates))
     }
     fn queue(&mut self, control: Control) -> Result<()> {
-        let slot = self
-            .queued
-            .iter_mut()
-            .find(|p| p.is_none())
-            .ok_or("Bounded native lifecycle messages full")?;
+        // Only unsent activity is a replaceable snapshot. Keep the prepared request and
+        // every finite control in order, including controls between successive snapshots.
+        if let Control::Activity { revision, .. } = control
+            && let Some(index) =
+                self.queued.iter().position(|entry| matches!(entry, Some(Control::Activity { .. })))
+        {
+            if matches!(self.queued[index], Some(Control::Activity { revision: current, .. }) if current >= revision)
+            {
+                tracing::warn!(operation="native_activity_stale",%revision,"Rejected a superseded activity observation");
+                return Err("Stale native activity revision".into());
+            }
+            self.queued[index] = None;
+            self.queued[index..].rotate_left(1);
+        }
+        let reserve_activity = !matches!(control, Control::Activity { .. })
+            && !self.queued.iter().any(|entry| matches!(entry, Some(Control::Activity { .. })));
+        let capacity = self.queued.len() - usize::from(reserve_activity);
+        let Some(slot) = self.queued[..capacity].iter_mut().find(|p| p.is_none()) else {
+            tracing::warn!(operation="native_control_capacity",control=?control.diagnostic_label(),update_check=matches!(control,Control::CheckForUpdates),activity=matches!(control,Control::Activity{..}),"Bounded native lifecycle messages full");
+            return Err("Bounded native lifecycle messages full".into());
+        };
         *slot = Some(control);
         Ok(())
     }
@@ -382,3 +399,7 @@ mod absence_tests;
 #[cfg(test)]
 #[path = "retirement/notification_tests.rs"]
 mod notification_tests;
+
+#[cfg(test)]
+#[path = "retirement/activity_tests.rs"]
+mod activity_tests;

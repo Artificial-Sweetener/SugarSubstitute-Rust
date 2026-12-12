@@ -105,12 +105,12 @@ fn capture_is_not_saved_until_matching_publication_terminal() -> Result {
     let content = fixture.content(&ticket);
     fixture.owner.admit_capture(&ticket, &content)?;
     assert!(fixture.owner.durable().is_none());
-    assert!(fixture.owner.finished(&ticket, true, at(260)).is_err());
+    assert!(fixture.owner.finished(&ticket, Ok(()), at(260)).is_err());
     fixture.owner.publish(&ticket, &content)?;
     let receipt =
-        fixture.owner.finished(&ticket, true, at(260))?.ok_or("Missing durable receipt")?;
+        fixture.owner.finished(&ticket, Ok(()), at(260))?.ok_or("Missing durable receipt")?;
     assert_eq!(fixture.owner.durable(), Some(&receipt));
-    assert!(fixture.owner.finished(&ticket, true, at(270)).is_err());
+    assert!(fixture.owner.finished(&ticket, Ok(()), at(270)).is_err());
     Ok(())
 }
 #[test]
@@ -121,7 +121,7 @@ fn superseded_capture_cannot_publish_and_newest_observation_coalesces() -> Resul
     fixture.advance(270)?;
     assert!(fixture.owner.capture(at(520), id(101)?)?.is_none());
     assert!(fixture.owner.publish(&first, &fixture.content(&first)).is_err());
-    fixture.owner.finished(&first, false, at(520))?;
+    fixture.owner.finished(&first, Err(PublicationFailure::Interrupted), at(520))?;
     let newest = fixture.capture(770, 101)?;
     assert_eq!(newest.fence.revision, 11);
     assert_eq!(newest.revision, 2);
@@ -188,7 +188,7 @@ fn final_capture_precedes_close_and_keeps_original_cutoff() -> Result {
     assert!(ticket.closing);
     fixture.owner.publish(&ticket, &fixture.content(&ticket))?;
     assert!(!fixture.owner.close_ready(at(13)));
-    fixture.owner.finished(&ticket, true, at(14))?;
+    fixture.owner.finished(&ticket, Ok(()), at(14))?;
     assert!(fixture.owner.close_ready(at(14)));
     let mut timed = Fixture::new(false, false)?;
     timed.owner.begin_close(at(10), at(1000))?;
@@ -204,7 +204,7 @@ fn close_during_old_save_captures_final_once_after_terminal_ack() -> Result {
     fixture.advance(260)?;
     fixture.owner.begin_close(at(270), at(1000))?;
     assert!(fixture.owner.capture(at(270), id(101)?)?.is_none());
-    fixture.owner.finished(&first, true, at(280))?;
+    fixture.owner.finished(&first, Ok(()), at(280))?;
     assert!(!fixture.owner.close_ready(at(280)));
     let final_ticket = fixture.capture(280, 101)?;
     assert_eq!(final_ticket.fence.revision, 10);
@@ -258,7 +258,7 @@ fn a_close_after_the_peer_retired_does_not_wait_for_a_capture() -> Result {
     let mut clean = Fixture::new(false, false)?;
     let saved = clean.capture(250, 100)?;
     clean.owner.publish(&saved, &clean.content(&saved))?;
-    clean.owner.finished(&saved, true, at(260))?;
+    clean.owner.finished(&saved, Ok(()), at(260))?;
     clean.owner.retire_peer();
     clean.owner.begin_close(at(270), at(1000))?;
     assert!(clean.owner.close_ready(at(270)));
@@ -279,7 +279,7 @@ fn a_close_after_the_peer_retired_does_not_wait_for_a_capture() -> Result {
     running.owner.retire_peer();
     running.owner.begin_close(at(260), at(1000))?;
     assert!(!running.owner.close_ready(at(260)));
-    running.owner.finished(&ticket, false, at(270))?;
+    running.owner.finished(&ticket, Err(PublicationFailure::Interrupted), at(270))?;
     assert!(running.owner.close_ready(at(270)));
     Ok(())
 }
@@ -299,5 +299,33 @@ fn a_kept_entry_may_lag_its_binding_but_never_run_ahead_of_it() -> Result {
     let entry = ahead.entries.iter_mut().find(|entry| entry.id == bound.entry_id).ok_or("entry")?;
     entry.document.graph_revision = bound.graph_revision + 1;
     assert!(fixture.owner.admit_capture_identity(&ticket, &ahead).is_err());
+    Ok(())
+}
+
+#[test]
+fn close_keeps_publication_and_capture_failures_distinct_from_interruption() -> Result {
+    use close_save::{SaveFailure, SaveVerdict};
+    for failure in [
+        PublicationFailure::Interrupted,
+        PublicationFailure::Failed(SaveFailure::Capture),
+        PublicationFailure::Failed(SaveFailure::Storage),
+        PublicationFailure::Failed(SaveFailure::Protected),
+    ] {
+        let mut fixture = Fixture::new(false, false)?;
+        let ticket = fixture.capture(250, 100)?;
+        fixture.owner.begin_close(at(260), at(1000))?;
+        assert!(fixture.owner.close_verdict(at(261)).is_none());
+        fixture.owner.finished(&ticket, Err(failure), at(270))?;
+        let verdict = fixture.owner.close_verdict(at(271));
+        match failure {
+            PublicationFailure::Interrupted => {
+                assert!(matches!(verdict, Some(SaveVerdict::Stale { .. })))
+            }
+            PublicationFailure::Failed(reason) => {
+                assert_eq!(verdict, Some(SaveVerdict::Failed(reason)))
+            }
+        }
+        assert!(fixture.owner.finished(&ticket, Ok(()), at(280)).is_err());
+    }
     Ok(())
 }

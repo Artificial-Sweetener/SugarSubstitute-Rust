@@ -38,13 +38,11 @@ fn overlapping_system_menu_and_move_facts_cannot_clear_each_other() {
     assert_eq!(signals.take(), Some(UiWatchdogActivity::VisibleActive));
 }
 #[test]
-fn pending_native_enter_exit_is_preserved_even_before_ui_drain() {
+fn pending_move_ends_before_ui_drain_publish_the_latest_state() {
     let mut signals = Signals::new();
     signals.surface(0, SurfaceFacts::observed(true, false, true));
     signals.suspend(0, Suspension::Move(true));
     signals.suspend(0, Suspension::Move(false));
-    assert_eq!(signals.take(), Some(UiWatchdogActivity::VisibleActive));
-    assert_eq!(signals.take(), Some(UiWatchdogActivity::Suspended));
     assert_eq!(signals.take(), Some(UiWatchdogActivity::VisibleActive));
     assert!(signals.take().is_none());
 }
@@ -58,27 +56,14 @@ fn closing_discards_queued_activity_and_blocks_further_native_renewals() {
     assert!(signals.take().is_none());
 }
 #[test]
-fn bounded_history_exhaustion_retains_first_cause_and_existing_order() {
+fn a_sustained_move_burst_still_reports_an_open_move_and_its_end() {
     let mut signals = Signals::new();
-    for index in 0..18 {
-        signals.surface(0, SurfaceFacts::observed(true, false, index % 2 == 0));
+    signals.surface(0, SurfaceFacts::observed(true, false, true));
+    for index in 0..10_001 {
+        signals.suspend(0, Suspension::Move(index % 2 == 0));
     }
-    assert_eq!(signals.count, 16);
-    assert!(
-        signals
-            .failure
-            .as_ref()
-            .is_some_and(|cause| cause.to_string().contains("history exhausted"))
-    );
-    for index in 0..16 {
-        assert_eq!(
-            signals.take(),
-            Some(if index % 2 == 0 {
-                UiWatchdogActivity::VisibleActive
-            } else {
-                UiWatchdogActivity::Inactive
-            })
-        );
-    }
+    assert_eq!(signals.take(), Some(UiWatchdogActivity::Suspended));
+    signals.suspend(0, Suspension::Move(false));
+    assert_eq!(signals.take(), Some(UiWatchdogActivity::VisibleActive));
     assert!(signals.take().is_none());
 }

@@ -458,3 +458,42 @@ fn the_dialog_says_what_happened_with_the_reports_plain_sentence() {
     let bare = ReportPresentation::crash(copy, "heading only\n".to_owned());
     assert_eq!(bare.content.message, copy.report.explanation);
 }
+
+#[test]
+fn a_caption_close_during_replacement_waits_for_exactly_one_current_dismissal() -> TestResult {
+    let Fixture { mut owner, session, .. } = fixture(ReportRestartAvailability::Available)?;
+    let lease = MemoryLease::new(4096, Box::new(Release));
+    let mut turn = Turn::new();
+    session.borrow_mut().updates.push_back(ReportSurfaceUpdate::ReplaceView {
+        old: binding(2)?,
+        current: binding(3)?,
+        view: view(&lease, 3, ReportRestartAvailability::Unavailable)?,
+    });
+    turn.run(|report| owner.poll(report))?;
+    for _ in 0..2 {
+        turn.run(|report| owner.command(ReportCommand::Action(ReportAction::Close), report))?;
+    }
+    assert!(seen(&session).is_empty());
+    owner.presented(2)?;
+    turn.run(|report| owner.poll(report))?;
+    turn.run(|report| owner.poll(report))?;
+    assert_eq!(seen(&session), [Seen::Replaced(3), Seen::Action(SessionAction::Dismiss)]);
+    session.borrow_mut().updates.push_back(ReportSurfaceUpdate::CloseAfterDurableAck {
+        binding: binding(3)?,
+        acknowledgement: DurableAcknowledgement::new(
+            binding(3)?.incident(),
+            IncidentRevision::new(4)?,
+            IncidentUtc::from_unix_seconds(1)?,
+        ),
+    });
+    turn.run(|report| owner.poll(report))?;
+    assert!(turn.closed);
+    owner.close()?;
+    owner.window_retired()?;
+    session.borrow_mut().settles = true;
+    assert!(owner.settled()?);
+    owner.finish()?;
+    assert_eq!(seen(&session), [Seen::Shutdown, Seen::Retired, Seen::Finished]);
+    assert!(owner.receipt(Ok(()))?.presented());
+    Ok(())
+}

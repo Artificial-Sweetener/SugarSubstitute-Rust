@@ -98,13 +98,14 @@ fn parse_reason(text: &str) -> Option<CloseReason> {
 const fn failure_text(failure: SaveFailure) -> &'static str {
     match failure {
         SaveFailure::Storage => "storage",
+        SaveFailure::Capacity => "capacity",
         SaveFailure::Capture => "capture",
         SaveFailure::Protected => "protected",
     }
 }
 
 fn parse_failure(text: &str) -> Option<SaveFailure> {
-    [SaveFailure::Storage, SaveFailure::Capture, SaveFailure::Protected]
+    [SaveFailure::Storage, SaveFailure::Capture, SaveFailure::Capacity, SaveFailure::Protected]
         .into_iter()
         .find(|failure| failure_text(*failure) == text)
 }
@@ -219,7 +220,12 @@ mod tests {
         for reason in reasons {
             assert_eq!(parse_reason(reason_text(reason)), Some(reason));
         }
-        for failure in [SaveFailure::Storage, SaveFailure::Capture, SaveFailure::Protected] {
+        for failure in [
+            SaveFailure::Storage,
+            SaveFailure::Capture,
+            SaveFailure::Capacity,
+            SaveFailure::Protected,
+        ] {
             assert_eq!(parse_failure(failure_text(failure)), Some(failure));
         }
         assert_eq!(parse_reason("closed"), None);

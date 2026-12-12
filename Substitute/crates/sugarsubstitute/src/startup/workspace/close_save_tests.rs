@@ -4,6 +4,7 @@
 use super::closing_tests::Fixture;
 use super::*;
 use sha2::{Digest, Sha256};
+use sugarsubstitute_application::workspace_session::PublicationFailure;
 use sugarsubstitute_contracts::lifecycle::ShutdownBudget;
 
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
@@ -163,7 +164,7 @@ fn a_failed_final_workspace_publication_is_recorded_before_the_exit_intent() -> 
         .as_mut()
         .and_then(|work| work.driver.as_mut())
         .ok_or("Driver")?
-        .publication_failed(&ticket, now)?;
+        .publication_failed(&ticket, PublicationFailure::Failed(SaveFailure::Storage), now)?;
     fixture.exit_intent()?;
     let outcome = fixture.host.close_save_outcome().ok_or("Outcome")?;
     assert_eq!(outcome.workspace, SaveVerdict::Failed(SaveFailure::Storage));

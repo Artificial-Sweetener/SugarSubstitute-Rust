@@ -31,8 +31,7 @@ fn duplicate_native_flood_has_one_outstanding_wake_even_after_unrelated_drain()
 }
 
 #[test]
-fn transition_flood_preserves_fixed_history_and_first_failure_with_one_wake()
--> Result<(), Box<dyn std::error::Error>> {
+fn transition_flood_delivers_latest_fact_with_one_wake() -> Result<(), Box<dyn std::error::Error>> {
     let mailbox = Mailbox::new();
     let sends = Cell::new(0);
     for index in 0..10_000 {
@@ -43,19 +42,8 @@ fn transition_flood_preserves_fixed_history_and_first_failure_with_one_wake()
     }
     assert_eq!(sends.get(), 1);
     let mut signals = mailbox.signals.try_borrow_mut()?;
-    assert!(
-        mailbox.failure.take().is_some_and(|cause| cause.to_string().contains("history exhausted"))
-    );
-    for index in 0..16 {
-        assert_eq!(
-            signals.take(),
-            Some(if index % 2 == 0 {
-                UiWatchdogActivity::VisibleActive
-            } else {
-                UiWatchdogActivity::Inactive
-            })
-        );
-    }
+    assert!(mailbox.failure.take().is_none());
+    assert_eq!(signals.take(), Some(UiWatchdogActivity::Inactive));
     assert!(signals.take().is_none());
     Ok(())
 }
@@ -79,8 +67,8 @@ fn actual_wake_consumption_allows_one_causal_reentrant_wake()
     mailbox.change(|signals| signals.suspend(0, Suspension::Move(false)));
     mailbox.wake(|| sent(&sends));
     assert_eq!(sends.get(), 2);
-    assert_eq!(mailbox.signals.try_borrow_mut()?.take(), Some(UiWatchdogActivity::Suspended));
     assert_eq!(mailbox.signals.try_borrow_mut()?.take(), Some(UiWatchdogActivity::VisibleActive));
+    assert!(mailbox.signals.try_borrow_mut()?.take().is_none());
     mailbox.wake(|| sent(&sends));
     assert_eq!(sends.get(), 2);
     Ok(())
@@ -108,7 +96,7 @@ fn send_failure_fences_flood_and_retains_original_cause() {
 }
 
 #[test]
-fn history_failure_precedes_subsequent_transport_failure() {
+fn coalescing_keeps_the_actual_transport_failure() {
     let mailbox = Mailbox::new();
     for index in 0..18 {
         mailbox.change(|signals| {
@@ -116,9 +104,7 @@ fn history_failure_precedes_subsequent_transport_failure() {
         });
     }
     mailbox.wake(|| Err(DesktopError::message("send", "closed queue")));
-    assert!(
-        mailbox.failure.take().is_some_and(|cause| cause.to_string().contains("history exhausted"))
-    );
+    assert!(mailbox.failure.take().is_some_and(|cause| cause.to_string().contains("closed queue")));
     assert!(!mailbox.admitting.get());
 }
 

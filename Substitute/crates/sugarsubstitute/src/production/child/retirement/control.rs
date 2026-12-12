@@ -7,7 +7,7 @@ use crate::close_diagnostic::{
 };
 impl Control {
     /// Name only finite lifecycle controls; normal activity never floods close diagnostics.
-    fn diagnostic_label(self) -> Option<CloseControl> {
+    pub(super) fn diagnostic_label(self) -> Option<CloseControl> {
         match self {
             Self::MainRetired(_) => Some(CloseControl::MainRetired),
             Self::Release(_) => Some(CloseControl::Release),

@@ -359,3 +359,32 @@ fn finite_domain_ingestion_preserves_independent_stream_gap_utf8_and_sequence() 
 }
 
 mod pregrant;
+
+#[test]
+fn a_backend_incident_keeps_the_exact_fault_and_scrubbed_current_console_only() -> TestResult {
+    let key = binding()?.resource;
+    let mut store = sugarsubstitute_application::transcript::TranscriptStore::new(key);
+    let initial = worker::backend_report(&store, 101, 1);
+    assert!(initial.contains("No console output") && !initial.contains("panic"));
+    for (stream,bytes) in [
+        (OutputStream::Stdout,b"job-751 apikey=private\n".as_slice()),
+        (OutputStream::Stderr,b"unregister_inactive_pins IndexError access_token=secret-value\nHostBuffer.truncate failed\n".as_slice())
+    ] {
+        store.apply(&OutputBatch::new(key,stream,StreamSequence::new(1)?,bytes,None,true)?)?;
+    }
+    let report = worker::backend_report(&store, 0xc000_0005, 2);
+    drop(store);
+    for expected in [
+        "job-751",
+        "unregister_inactive_pins",
+        "IndexError",
+        "HostBuffer.truncate failed",
+        "0xC0000005",
+        "AccessViolation",
+    ] {
+        assert!(report.contains(expected), "{report}");
+    }
+    assert!(!report.contains("private") && !report.contains("secret-value"));
+    assert!(report.len() < sugarsubstitute_supervision::coordinator_report::REPORT_BYTES);
+    Ok(())
+}

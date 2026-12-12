@@ -189,7 +189,7 @@ pub(crate) enum RecordsBase {
     Explicit(std::path::PathBuf),
 }
 impl RecordsBase {
-    fn resolve(self) -> std::io::Result<std::path::PathBuf> {
+    pub(crate) fn resolve(self) -> std::io::Result<std::path::PathBuf> {
         match self {
             #[cfg(all(windows, feature = "windows-native-host"))]
             Self::Explicit(base) => Ok(base),

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Observe every owned worker terminal before admitting its successor.
 use super::*;
+use sugarsubstitute_application::workspace_session::{PublicationFailure, close_save::SaveFailure};
 use sugarsubstitute_execution::OwnedInputError;
 
 impl WorkspaceWork {
@@ -210,17 +211,26 @@ impl WorkspaceWork {
                         tracing::warn!(operation="workspace_capture_decode",cause_chain=%crate::diagnostics::CauseChain(&cause),"Workspace capture rejected; durable checkpoint retained");
                         let protected = matches!(cause, StoreError::Protected);
                         let driver = self.driver.as_mut().ok_or("Workspace driver absent")?;
-                        driver.publication_failed(&ticket, now)?;
+                        driver.publication_failed(
+                            &ticket,
+                            PublicationFailure::Failed(if protected {
+                                SaveFailure::Protected
+                            } else {
+                                SaveFailure::Capture
+                            }),
+                            now,
+                        )?;
                         if protected {
                             driver.protect_originals();
                         }
                     }
                     outcome => {
                         tracing::warn!(operation="workspace_capture_decode",outcome=?outcome.kind(),"Workspace capture stopped; durable checkpoint retained");
-                        self.driver
-                            .as_mut()
-                            .ok_or("Workspace driver absent")?
-                            .publication_failed(&ticket, now)?;
+                        self.driver.as_mut().ok_or("Workspace driver absent")?.publication_failed(
+                            &ticket,
+                            PublicationFailure::Interrupted,
+                            now,
+                        )?;
                     }
                 }
             }
@@ -237,11 +247,11 @@ impl WorkspaceWork {
                     }
                     JobOutcome::Failure(cause) => {
                         tracing::warn!(operation="workspace_publish",cause_chain=%crate::diagnostics::CauseChain(&cause),"Workspace publication failed; previous checkpoint retained");
-                        driver.publication_failed(&ticket, now)?;
+                        driver.publication_failed(&ticket, publication_failure(&cause), now)?;
                     }
                     outcome => {
                         tracing::warn!(operation="workspace_publish",outcome=?outcome.kind(),"Workspace publication stopped; previous checkpoint retained");
-                        driver.publication_failed(&ticket, now)?;
+                        driver.publication_failed(&ticket, PublicationFailure::Interrupted, now)?;
                     }
                 }
             }
@@ -357,7 +367,11 @@ impl WorkspaceWork {
                         driver.restore_failed(&request_id, &RestoreFailure::Encoding)?;
                     }
                     Some(DriverEvent::DecodeCapture { ticket, .. }) => {
-                        driver.publication_failed(&ticket, now)?;
+                        driver.publication_failed(
+                            &ticket,
+                            PublicationFailure::Failed(SaveFailure::Capacity),
+                            now,
+                        )?;
                     }
                     None => {}
                 }
@@ -365,5 +379,23 @@ impl WorkspaceWork {
             Err(cause) => return Err(cause.into()),
         }
         Ok(())
+    }
+}
+
+fn publication_failure(cause: &StoreError) -> PublicationFailure {
+    match cause {
+        StoreError::Storage(error)
+            if matches!(
+                error.kind(),
+                std::io::ErrorKind::Interrupted | std::io::ErrorKind::TimedOut
+            ) =>
+        {
+            PublicationFailure::Interrupted
+        }
+        StoreError::Storage(_) => PublicationFailure::Failed(SaveFailure::Storage),
+        StoreError::Contract(_) => PublicationFailure::Failed(SaveFailure::Capture),
+        StoreError::Protected | StoreError::Changed => {
+            PublicationFailure::Failed(SaveFailure::Protected)
+        }
     }
 }

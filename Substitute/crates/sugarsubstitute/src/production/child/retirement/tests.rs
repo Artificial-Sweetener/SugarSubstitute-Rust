@@ -73,20 +73,23 @@ fn earlier_native_budget_keeps_complete_start_grace_and_total() -> Result<()> {
     Ok(())
 }
 #[test]
-fn five_control_slots_reject_overload_without_erasing_original_fifo() -> Result<()> {
+fn five_control_slots_reject_finite_overload_without_erasing_original_fifo() -> Result<()> {
     let mut state = ChildShutdown::new();
-    for value in 1..=5 {
-        state.queue(Control::Activity {
-            revision: NonZeroU64::new(value).ok_or("Revision missing")?,
-            activity: UiWatchdogActivity::VisibleActive,
-        })?;
+    for control in [
+        Control::CheckForUpdates,
+        Control::RestartToApply,
+        Control::ExitIntent,
+        Control::CheckForUpdates,
+        Control::ExitCompleted,
+    ] {
+        state.queue(control)?;
     }
     assert!(state.queue(Control::ExitCompleted).is_err());
-    for value in 1..=5 {
-        assert!(
-            matches!(take_first(&mut state.queued),Some(Control::Activity{revision,..}) if revision.get()==value)
-        );
-    }
+    assert!(matches!(take_first(&mut state.queued), Some(Control::CheckForUpdates)));
+    assert!(matches!(take_first(&mut state.queued), Some(Control::RestartToApply)));
+    assert!(matches!(take_first(&mut state.queued), Some(Control::ExitIntent)));
+    assert!(matches!(take_first(&mut state.queued), Some(Control::CheckForUpdates)));
+    assert!(matches!(take_first(&mut state.queued), Some(Control::ExitCompleted)));
     assert!(take_first(&mut state.queued).is_none());
     assert!(!state.native_retired);
     Ok(())
@@ -228,22 +231,15 @@ fn bounded_early_intent_rejection_keeps_queue_and_unassigned_identity_for_actual
 -> Result<()> {
     let mut state = ChildShutdown::new();
     state.intent = Some(CompletionIntent::Normal);
-    for value in 1..=5 {
-        state.queue(Control::Activity {
-            revision: NonZeroU64::new(value).ok_or("Revision absent")?,
-            activity: UiWatchdogActivity::VisibleActive,
-        })?;
+    for _ in 1..=5 {
+        state.queue(Control::CheckForUpdates)?;
     }
     assert!(state.request_exit_intent(true, || Ok(Moment::from_nanos(0))).is_err());
     assert!(state.shutdown.is_none());
-    assert!(
-        matches!(take_first(&mut state.queued),Some(Control::Activity{revision,..}) if revision.get()==1)
-    );
+    assert!(matches!(take_first(&mut state.queued), Some(Control::CheckForUpdates)));
     state.request_exit_intent(true, || Ok(Moment::from_nanos(0)))?;
-    for value in 2..=5 {
-        assert!(
-            matches!(take_first(&mut state.queued),Some(Control::Activity{revision,..}) if revision.get()==value)
-        );
+    for _ in 2..=5 {
+        assert!(matches!(take_first(&mut state.queued), Some(Control::CheckForUpdates)));
     }
     assert!(matches!(take_first(&mut state.queued), Some(Control::ExitIntent)));
     assert!(state.budget.is_none());
@@ -396,11 +392,8 @@ fn first_whole_close_intent_survives_phase_failure_registration_and_queue_delay_
         child.begin_shutdown()?;
         assert_eq!(child.shutdown.intent, Some(expected));
         // These copied boundary facts exercise the real bounded queue, without a native peer.
-        for value in 1..=5 {
-            child.shutdown.queue(Control::Activity {
-                revision: NonZeroU64::new(value).ok_or("Revision absent")?,
-                activity: UiWatchdogActivity::VisibleActive,
-            })?;
+        for _ in 1..=5 {
+            child.shutdown.queue(Control::CheckForUpdates)?;
         }
         assert!(child.shutdown.request_exit_intent(true, || Ok(Moment::from_nanos(0))).is_err());
         assert_eq!(child.shutdown.intent, Some(expected));

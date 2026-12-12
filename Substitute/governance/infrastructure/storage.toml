@@ -4949,7 +4949,7 @@ rationale = "Stage the Python export and its image in a temporary native profile
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/admission_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:6e98a59b9ded0ef8187699ed55ea844b918898d66c9b825ee359b8b08acc465e"
+source_sha256 = "sha256:72db3dabd45e4a2a94287a07c85397c114170722c86b6f2078adb1b72b76393e"
 capabilities = ["std::fs::create_dir_all", "std::fs::write"]
 disposition = "fixture"
 rationale = "An owned temporary workspace is seeded with a previous run's checkpoint so a real restore begins, proving inadmissible restore encoding ends instead of waiting."
@@ -4957,7 +4957,7 @@ rationale = "An owned temporary workspace is seeded with a previous run's checkp
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/close_save_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:900df2dded6edd0b7129665a1e66026b0c9e7ff955b08f4aceac6667d7d851b7"
+source_sha256 = "sha256:6b816546fb812af58656e583f74a2c808d244b40e7918680e45d20a7741d9749"
 capabilities = ["std::fs::remove_dir_all", "std::fs::write"]
 disposition = "fixture"
 rationale = "The owned temporary workspace's checkpoint folder is replaced by a file to inject a failed final publication, which the close save must record before the exit intent."
@@ -5061,8 +5061,8 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Dis
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/coordinator_report/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:f39e4f0439ead57f71952de2d4ee5eb280a662211622252ad70e1e6f1b1365d4"
-capabilities = ["tempfile::tempdir"]
+source_sha256 = "sha256:8473008df1b6a1bec15d3ae84bffdd7193443e8255dcc607c949ce7a0752bfd4"
+capabilities = ["std::fs::read_to_string", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Hand a coordinator's own report of its death to the custody helper that outlives it. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
 

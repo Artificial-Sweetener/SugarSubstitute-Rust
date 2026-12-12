@@ -62,6 +62,11 @@ impl TranscriptStore {
     pub const fn resource(&self) -> ResourceKey {
         self.resource
     }
+    /// Borrow the newest records for immediate reporting on the source worker. This
+    /// neither claims another rendering snapshot nor hands ownership to a subscriber.
+    pub fn recent(&self, maximum: usize) -> impl Iterator<Item = &TranscriptRecord> {
+        self.records.iter().skip(self.records.len().saturating_sub(maximum)).map(AsRef::as_ref)
+    }
     /// Return accepted-turn revision; rejected batches never advance it.
     pub const fn revision(&self) -> u64 {
         self.revision

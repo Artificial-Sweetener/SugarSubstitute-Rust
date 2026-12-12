@@ -193,7 +193,13 @@ impl WorkspaceDriver {
             }
             SessionOperation::Error { .. } if !capture.processing => {
                 let capture = self.capture.take().ok_or(SessionError::Stale)?;
-                self.policy.finished(&capture.ticket, false, now).map_err(application)?;
+                self.policy
+                    .finished(
+                        &capture.ticket,
+                        Err(PublicationFailure::Failed(SaveFailure::Capture)),
+                        now,
+                    )
+                    .map_err(application)?;
                 Ok(None)
             }
             _ => Err(SessionError::Invalid.into()),
@@ -254,7 +260,9 @@ impl WorkspaceDriver {
             && now >= capture.deadline
         {
             let capture = self.capture.take().ok_or(SessionError::Stale)?;
-            self.policy.finished(&capture.ticket, false, now).map_err(application)?;
+            self.policy
+                .finished(&capture.ticket, Err(PublicationFailure::Interrupted), now)
+                .map_err(application)?;
             let request = self.identities.next()?;
             self.queue(request, SessionOperation::Cancel { target_request_id: capture.request })?;
         }

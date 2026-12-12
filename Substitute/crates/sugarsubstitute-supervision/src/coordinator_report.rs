@@ -16,7 +16,7 @@ use std::{
     io,
     path::{Path, PathBuf},
 };
-use sugarsubstitute_contracts::lifecycle::CoordinatorKey;
+use sugarsubstitute_contracts::lifecycle::{CoordinatorKey, ResourceKey};
 
 /// Largest report left: a whole report fits a GitHub issue body, which is smaller.
 pub const REPORT_BYTES: usize = 65_536;
@@ -39,6 +39,27 @@ fn presented_leaf(owner: &CoordinatorKey) -> String {
 fn stem(owner: &CoordinatorKey) -> String {
     let hex = |bytes: &[u8]| bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
     format!("{}-{}", hex(owner.namespace.bytes()), hex(owner.epoch.bytes()))
+}
+
+/// The readable report for one failed managed backend generation.
+fn backend_leaf(key: ResourceKey) -> String {
+    format!("{}-{}-{}.txt", stem(&key.owner), key.id.get(), key.generation.get())
+}
+
+/// Flush the first scrubbed report of this generation. Several windows can witness the
+/// same failure, but none can replace the evidence another window already left.
+/// # Errors
+/// Rejects oversized reports, unavailable storage and failures to flush the report.
+pub fn leave_backend(installation: &Path, key: ResourceKey, report: &str) -> io::Result<()> {
+    if report.is_empty() || report.len() > REPORT_BYTES {
+        return Err(io::Error::other("Invalid backend report length"));
+    }
+    let folder = installation.join("user").join("runtime").join("backend-incidents-v1");
+    let _folder = Directory::open(&folder, true)?;
+    match files::write_new(&folder.join(backend_leaf(key)), report.as_bytes()) {
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        result => result,
+    }
 }
 
 /// Record that the death of coordinator `owner` of `installation` was shown to the user, before

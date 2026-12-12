@@ -3,6 +3,7 @@
 //! Publish only after native archive receipts and every temporary final's exact original exist.
 use super::*;
 use crate::input_documents::{InputDocumentStore, workspace::WorkspaceInputs};
+use sugarsubstitute_application::workspace_session::{PublicationFailure, close_save::SaveFailure};
 use sugarsubstitute_comfy::output_media::{
     ComfyOutputTransfer, ComfyViewTarget, OutputArtifactIdentity,
 };
@@ -104,10 +105,11 @@ impl WorkspaceWork {
         if until.is_some_and(|until| now >= until) {
             let input =
                 self.publish_input.take().ok_or("Workspace publication input disappeared")?;
-            self.driver
-                .as_mut()
-                .ok_or("Workspace driver absent")?
-                .publication_failed(&input.ticket, now)?;
+            self.driver.as_mut().ok_or("Workspace driver absent")?.publication_failed(
+                &input.ticket,
+                PublicationFailure::Interrupted,
+                now,
+            )?;
             return Ok(());
         }
         let bytes = WorkspaceStore::reservation_bytes()
@@ -181,7 +183,7 @@ impl WorkspaceWork {
             Err(OwnedInputError::Admission(cause @ AdmissionError::ExceedsCapacity { .. })) => {
                 tracing::warn!(operation="workspace_publish",cause=%cause,"Workspace publication can never be admitted; previous checkpoint retained");
                 let input = self.publish_input.take().ok_or("Workspace publication input disappeared")?;
-                self.driver.as_mut().ok_or("Workspace driver absent")?.publication_failed(&input.ticket, now)?;
+                self.driver.as_mut().ok_or("Workspace driver absent")?.publication_failed(&input.ticket, PublicationFailure::Failed(SaveFailure::Capacity),now)?;
             }
             Err(cause) => return Err(cause.into()),
         }

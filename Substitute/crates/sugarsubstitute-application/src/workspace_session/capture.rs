@@ -8,6 +8,15 @@ use sugarsubstitute_contracts::desktop_session::{
 
 pub(super) const MAX_REVISION: u64 = 9_007_199_254_740_991;
 
+/// How an attempted checkpoint ended without a durable receipt.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PublicationFailure {
+    /// The page retired, time ran out or the worker was cancelled.
+    Interrupted,
+    /// An owner actually rejected capture or publication.
+    Failed(close_save::SaveFailure),
+}
+
 /// Host-assigned capture identity and frozen complete page-generation set.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CaptureTicket {
@@ -154,22 +163,28 @@ impl WorkspaceSession {
         Ok(())
     }
 
-    /// Observe the actual store terminal result. `saved` may only describe a validated atomic
+    /// Observe the actual store terminal result. Success may only describe a validated atomic
     /// publication, after its referenced authoritative assets and input archive were durable.
     /// # Errors
     /// Refuses foreign/duplicate terminal observations without changing acknowledged state.
     pub fn finished(
         &mut self,
         ticket: &CaptureTicket,
-        saved: bool,
+        outcome: Result<(), PublicationFailure>,
         now: Moment,
     ) -> Result<Option<DurableCheckpoint>, WorkspaceError> {
-        if self.active.as_ref() != Some(ticket) || (saved && !self.publishing) {
+        if self.active.as_ref() != Some(ticket) || (outcome.is_ok() && !self.publishing) {
             return Err(SessionError::Stale.into());
         }
         self.active = None;
         self.publishing = false;
-        if saved {
+        if let Err(failure) = outcome {
+            self.schedule.changed(now)?;
+            if self.closing.is_some() {
+                self.close_failure = Some(failure);
+            }
+            Ok(None)
+        } else {
             let receipt =
                 DurableCheckpoint { id: ticket.checkpoint.clone(), revision: ticket.revision };
             self.durable = Some(receipt.clone());
@@ -178,12 +193,6 @@ impl WorkspaceSession {
                 self.schedule.force(now);
             }
             Ok(Some(receipt))
-        } else {
-            self.schedule.changed(now)?;
-            if self.closing.is_some() {
-                self.close_failed = true;
-            }
-            Ok(None)
         }
     }
 }

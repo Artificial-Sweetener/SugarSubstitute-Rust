@@ -159,4 +159,23 @@ mod tests {
         assert!(shown);
         Ok(())
     }
+
+    #[test]
+    fn a_failed_fallback_keeps_the_original_native_failure_as_its_source()
+    -> Result<(), Box<dyn Error>> {
+        let cause = std::io::Error::other("native activity rejected");
+        let returned = crate::production::entry_failure::report_failure::<NoChild, std::io::Error>(
+            Box::new(cause),
+            |_, _, _, details| {
+                assert!(details.to_string().contains("native activity rejected"));
+                Err(std::io::Error::from_raw_os_error(1400))
+            },
+            |_, _, _, _| Err(std::io::Error::other("unexpected running report")),
+        );
+        assert_eq!(
+            returned.source().ok_or("primary missing")?.to_string(),
+            "native activity rejected"
+        );
+        Ok(())
+    }
 }

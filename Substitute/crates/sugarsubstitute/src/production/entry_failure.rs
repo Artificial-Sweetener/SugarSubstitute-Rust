@@ -82,8 +82,10 @@ pub(super) fn report_failure<C: EntryActivation + 'static, E: Error + 'static>(
         }
     };
     if let Err(secondary) = shown {
-        tracing::error!(operation="startup_failure_presentation",cause=?secondary,
-            "Native startup failure presentation failed while its original application cause remains retained");
+        tracing::error!(operation="application_failure_presentation",running,
+            primary=%crate::diagnostics::CauseChain(cause.as_ref()),
+            secondary=%crate::diagnostics::CauseChain(&secondary),
+            "The application failed and the native failure report could not be shown");
         return crate::failure_details::retain_presentation(cause, secondary);
     }
     cause

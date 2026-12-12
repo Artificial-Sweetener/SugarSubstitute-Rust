@@ -58,9 +58,6 @@ impl Mailbox {
         match self.signals.try_borrow_mut() {
             Ok(mut signals) => {
                 effect(&mut signals);
-                if let Some(cause) = signals.failure.take() {
-                    self.retain(cause);
-                }
             }
             Err(cause) => self.retain(DesktopError::new("native_activity_borrow", cause)),
         }
@@ -213,18 +210,7 @@ impl Observers {
             .map_err(|cause| DesktopError::new("native_activity_drain", cause))
     }
     fn take_failure(&self) -> Result<(), DesktopError> {
-        if let Some(cause) = self.mailbox.failure.take() {
-            return Err(cause);
-        }
-        let mut signals = self
-            .mailbox
-            .signals
-            .try_borrow_mut()
-            .map_err(|cause| DesktopError::new("native_activity_failure", cause))?;
-        if let Some(cause) = signals.failure.take() {
-            return Err(cause);
-        }
-        Ok(())
+        self.mailbox.failure.take().map_or(Ok(()), Err)
     }
     pub(super) fn close(&mut self) {
         self.closing = true;
