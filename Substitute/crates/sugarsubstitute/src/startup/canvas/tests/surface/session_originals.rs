@@ -24,7 +24,15 @@ fn unavailable(memory: &MemoryLease) -> Result<SessionSource, Box<dyn Error>> {
 
 /// A receipt for the real encoded fixture original, independent of its authored document.
 fn retained(fixture: &Fixture, memory: &MemoryLease) -> Result<SessionSource, Box<dyn Error>> {
-    let path = fixture.output("wide.png");
+    Ok(SessionSource::new(
+        vec![original(fixture, "wide.png")?],
+        memory.claim(SOURCE_METADATA_BYTES)?,
+    ))
+}
+
+/// Qualify each member of a comparison independently, including any deliberately bad receipt.
+fn original(fixture: &Fixture, name: &str) -> Result<OriginalSpec, Box<dyn Error>> {
+    let path = fixture.output(name);
     let bytes = std::fs::read(&path)?;
     let digest: String = Sha256::digest(&bytes).iter().map(|byte| format!("{byte:02x}")).collect();
     let asset = sugarsubstitute_contracts::desktop_session::wire::SessionAsset {
@@ -34,10 +42,55 @@ fn retained(fixture: &Fixture, memory: &MemoryLease) -> Result<SessionSource, Bo
         extension: "png".into(),
         media: "image".into(),
     };
+    Ok(OriginalSpec::Retained { path, asset })
+}
+
+/// Prepare the same pair for initial selection and a subsequent Output route.
+fn pair(
+    fixture: &Fixture,
+    memory: &MemoryLease,
+    secondary: &str,
+) -> Result<SessionSource, Box<dyn Error>> {
     Ok(SessionSource::new(
-        vec![OriginalSpec::Retained { path, asset }],
+        vec![original(fixture, "wide.png")?, original(fixture, secondary)?],
         memory.claim(SOURCE_METADATA_BYTES)?,
     ))
+}
+
+#[test]
+fn compared_selection_and_replay_refuse_the_same_changed_partner() -> Result<(), Box<dyn Error>> {
+    let mut fixture = Fixture::empty()?;
+    let memory = source_memory(&fixture);
+    let select = |fixture: &mut Fixture, id| {
+        fixture.send(id,"surface.select",json!({
+   "itemId":"result:wide.png","file":{"filename":"wide.png","subfolder":"","type":"output"},
+   "comparison":{"itemId":"result:tall.png","file":{"filename":"tall.png","subfolder":"","type":"output"}}
+ }))
+    };
+    fixture.canvas.set_session_source(Some(pair(&fixture, &memory, "tall.png")?));
+    select(&mut fixture, 3)?;
+    fixture.canvas.set_session_source(None);
+    fixture.wait_reply(3, "applied")?;
+    fixture.commit(4)?;
+    fixture.settle()?;
+    let previous = fixture.accepted()?;
+    fixture.canvas.set_session_source(Some(pair(&fixture, &memory, "wide.png")?));
+    select(&mut fixture, 5)?;
+    fixture.canvas.set_session_source(None);
+    fixture.wait_reply(5, "unavailable")?;
+    assert_eq!(fixture.accepted()?, previous);
+    for (id, secondary) in [(100, "wide.png"), (101, "tall.png")] {
+        activate(&mut fixture, id)?;
+        let replay = fixture.canvas.output_replay().ok_or("Missing comparison replay")?;
+        fixture.canvas.resume_output_replay(replay, Some(pair(&fixture, &memory, secondary)?))?;
+        if id == 100 {
+            refused(&mut fixture, id)?;
+        } else {
+            activated(&mut fixture, id)?;
+        }
+        assert_eq!(fixture.accepted()?, previous);
+    }
+    fixture.finish_resident(memory)
 }
 
 /// Establish an actual selected document and host-owned selection correlation.

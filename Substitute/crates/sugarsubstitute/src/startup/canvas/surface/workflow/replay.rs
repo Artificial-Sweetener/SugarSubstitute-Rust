@@ -115,28 +115,8 @@ impl NativeSurface {
                 failure(CanvasFailureStatus::Unavailable, "The selected output is unavailable");
             return self.answer(held.identity, held.request.failure_reply(&failure)?, held.claim);
         }
-        let key = source.as_ref().and_then(|source| source.retention_key());
-        let hashes = source.as_ref().and_then(|source| source.original_hashes());
         self.session_source = source;
-        let result = match key {
-            Some(key) => {
-                let qualified = hashes
-                    .as_deref()
-                    .ok_or_else(|| "Verified original hashes absent".into())
-                    .and_then(|hashes| session.retain_output_original(&key, hashes));
-                let offered = match qualified {
-                    Ok(true) => Ok(()),
-                    Ok(false) => self.offer_output_again(replay.identity, session),
-                    Err(cause) => Err(cause),
-                };
-                if offered.is_ok() {
-                    session.show_output_original(key);
-                }
-                offered
-            }
-            None if session.show_output() => Ok(()),
-            None => self.offer_output_again(replay.identity, session),
-        };
+        let result = self.offer_output_again(replay.identity, session);
         self.session_source = None;
         match result {
             Ok(()) => self.answer(held.identity, held.request.activated_reply()?, held.claim),
@@ -159,40 +139,18 @@ impl NativeSurface {
         session: &mut Session,
     ) -> Result<(), Box<dyn Error>> {
         let Some(output) = self.offered_output().cloned() else { return Ok(()) };
-        let (Some(target), Ok(compared_target)) = (
-            super::super::operations::admitted_output(&output.file),
-            output
-                .compared
-                .as_ref()
-                .map(|file| super::super::operations::admitted_output(file).ok_or(()))
-                .transpose(),
-        ) else {
-            return Ok(());
-        };
-        let verified =
-            self.session_source.as_ref().is_some_and(|source| source.retention_key().is_some());
-        let retention = (output.compared.is_none() || verified)
-            .then(|| self.retention_key(identity, &target))
-            .flatten();
-        if let Some(key) = &retention
-            && session.reselect_retained(key)?
-        {
-            return Ok(());
-        }
-        let offered = self.offer_selection(
+        use super::super::operations::{OfferIntent, OfferResult};
+        match self.offer_output(
             identity,
             &output.file,
             output.compared.as_ref(),
-            target,
-            compared_target,
+            OfferIntent::Replay,
             session,
-        )?;
-        if offered != Some(true) {
-            return Err("Native output source admission refused".into());
+        )? {
+            OfferResult::Accepted => Ok(()),
+            OfferResult::Invalid(reason) => Err(reason.into()),
+            OfferResult::Busy => Err("Native output source admission busy".into()),
+            OfferResult::Unavailable => Err("Native output original unavailable".into()),
         }
-        if let Some(key) = retention {
-            session.retain_selection(key);
-        }
-        Ok(())
     }
 }

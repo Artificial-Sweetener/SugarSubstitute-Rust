@@ -18,6 +18,20 @@ const COMPARISON_NOT_OUTPUT: &str = "The compared file is not a saved or tempora
 const SELECTION_MISSING: &str = "The selected image was not found in its output folder.";
 const COMMIT_UNPLACED: &str = "The canvas cannot be shown before its geometry is placed.";
 
+/// A selection changes content. A replay may activate the same verified parked document.
+pub(super) enum OfferIntent {
+    Select { same_originals: bool },
+    Replay,
+}
+
+/// Admission ends before either the workflow reply or the page's presentation wait.
+pub(super) enum OfferResult {
+    Accepted,
+    Busy,
+    Unavailable,
+    Invalid(&'static str),
+}
+
 impl NativeSurface {
     /// Mark temporary admission pressure without changing the version-three reply shape.
     pub(super) fn reply_busy(
@@ -154,73 +168,21 @@ impl NativeSurface {
                     self.session_source.as_ref().map(|source| source.correlation_memory());
                 let compared = comparison.as_ref().map(|comparison| &comparison.file);
                 let drag_name = compared.is_none().then(|| output_leaf(&file));
-                let Some(target) = admitted_output(&file) else {
-                    return self.reply_error(identity, &request, SELECTION_NOT_OUTPUT, claim);
-                };
-                let Ok(compared_target) =
-                    compared.map(|file| admitted_output(file).ok_or(())).transpose()
-                else {
-                    return self.reply_error(identity, &request, COMPARISON_NOT_OUTPUT, claim);
-                };
-                self.fence_previews(session)?;
-                // Verified keys also identify a comparison parked behind an input document;
-                // the document owner excludes comparisons from its evictable retention.
-                let verified = self
-                    .session_source
-                    .as_ref()
-                    .is_some_and(|source| source.retention_key().is_some());
-                let retention =
-                    (compared.is_none() || verified).then(|| self.retention_key(identity, &target));
-                if self.same_originals(&request)
-                    && let (Some(key), Some(hashes)) = (
-                        retention.as_ref().and_then(Option::as_ref),
-                        self.session_source.as_ref().and_then(|source| source.original_hashes()),
-                    )
-                    && let Err(cause) = session.retain_output_original(key, &hashes)
-                {
-                    tracing::warn!(operation="canvas_original_promotion_refused",request_id=request.request_id(),cause_chain = %crate::diagnostics::CauseChain(cause.as_ref()),"Authored output retained after original mismatch");
-                    return self.reply(
-                        identity,
-                        &request,
-                        CanvasSurfaceReplyStatus::Unavailable,
-                        claim,
-                    );
-                }
-                match retention.flatten() {
-                    Some(key) if session.reselect_retained(&key)? => {
-                        tracing::debug!(
-                            operation = "canvas_selection_retained",
-                            request_id = request.request_id(),
-                            source_intent = session.source_intent_revision(),
-                            "Reselected a retained canvas output without acquiring it"
+                let intent = OfferIntent::Select { same_originals: self.same_originals(&request) };
+                match self.offer_output(identity, &file, compared, intent, session)? {
+                    OfferResult::Accepted => {}
+                    OfferResult::Unavailable => {
+                        return self.reply(
+                            identity,
+                            &request,
+                            CanvasSurfaceReplyStatus::Unavailable,
+                            claim,
                         );
                     }
-                    retention => {
-                        match self.offer_selection(
-                            identity,
-                            &file,
-                            compared,
-                            target,
-                            compared_target,
-                            session,
-                        )? {
-                            Some(true) => {}
-                            Some(false) => {
-                                return self.reply_busy(identity, &request, claim);
-                            }
-                            None => {
-                                return self.reply_error(
-                                    identity,
-                                    &request,
-                                    SELECTION_MISSING,
-                                    claim,
-                                );
-                            }
-                        }
-                        if let Some(key) = retention {
-                            session.retain_selection(key);
-                        }
+                    OfferResult::Invalid(message) => {
+                        return self.reply_error(identity, &request, message, claim);
                     }
+                    OfferResult::Busy => return self.reply_busy(identity, &request, claim),
                 }
                 self.binding.as_mut().ok_or("Canvas binding disappeared")?.offered =
                     Some(workflow::OfferedOutput::new(
@@ -261,10 +223,81 @@ impl NativeSurface {
 }
 
 impl NativeSurface {
+    /// Qualify original custody once, fence previews and select a retained or acquired document.
+    pub(super) fn offer_output(
+        &mut self,
+        identity: MainIdentity,
+        file: &CanvasFileReference,
+        compared: Option<&CanvasFileReference>,
+        intent: OfferIntent,
+        session: &mut Session,
+    ) -> Result<OfferResult, Box<dyn Error>> {
+        let Some(target) = admitted_output(file) else {
+            return Ok(OfferResult::Invalid(SELECTION_NOT_OUTPUT));
+        };
+        let Ok(partner) = compared.map(|file| admitted_output(file).ok_or(())).transpose() else {
+            return Ok(OfferResult::Invalid(COMPARISON_NOT_OUTPUT));
+        };
+        self.fence_previews(session)?;
+        let verified = self.session_source.as_ref().and_then(|source| source.retention_key());
+        let replay = matches!(intent, OfferIntent::Replay);
+        let retention = if let Some(key) = verified {
+            if !matches!(intent, OfferIntent::Select { same_originals: false }) {
+                let hashes = self
+                    .session_source
+                    .as_ref()
+                    .and_then(|source| source.original_hashes())
+                    .ok_or("Verified original hashes absent")?;
+                match session.retain_output_original(&key, &hashes) {
+                    Ok(true) if replay => {
+                        session.show_output_original(key);
+                        return Ok(OfferResult::Accepted);
+                    }
+                    Ok(_) => {}
+                    Err(cause) => {
+                        tracing::warn!(operation="canvas_original_promotion_refused",replay,cause_chain=%crate::diagnostics::CauseChain(cause.as_ref()),"Authored output retained after original mismatch");
+                        return Ok(OfferResult::Unavailable);
+                    }
+                }
+            }
+            Some(key)
+        } else {
+            if replay && session.show_output() {
+                return Ok(OfferResult::Accepted);
+            }
+            compared.is_none().then(|| self.retention_key(identity, &target)).flatten()
+        };
+        let retained = match &retention {
+            Some(key) => session.reselect_retained(key)?,
+            None => false,
+        };
+        if retained {
+            tracing::debug!(
+                operation = "canvas_selection_retained",
+                replay,
+                source_intent = session.source_intent_revision(),
+                "Reselected a retained canvas output without acquiring it"
+            );
+        } else {
+            match self.offer_selection(identity, file, compared, target, partner, session)? {
+                Some(true) => {}
+                Some(false) => return Ok(OfferResult::Busy),
+                None => return Ok(OfferResult::Invalid(SELECTION_MISSING)),
+            }
+            if let Some(key) = &retention {
+                session.retain_selection(key.clone());
+            }
+        }
+        if replay && let Some(key) = retention {
+            session.show_output_original(key);
+        }
+        Ok(OfferResult::Accepted)
+    }
+
     /// Offer the selected output, with any comparison output, as the session's next source.
     /// Returns `Some(false)` while the session cannot accept a source and `None` when a
     /// qualification fixture reference does not resolve inside its output folder.
-    pub(super) fn offer_selection(
+    fn offer_selection(
         &mut self,
         identity: MainIdentity,
         file: &CanvasFileReference,

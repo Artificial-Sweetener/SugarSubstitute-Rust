@@ -4917,7 +4917,7 @@ rationale = "Owned temporary native archives qualify exact graph metadata associ
 [[records]]
 path = "crates/sugarsubstitute/src/startup/canvas/tests/surface/session_originals.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:2b8f164851a1c742f8bd6152a379474e6fe441e6053698ff488d07ed50fe9b6f"
+source_sha256 = "sha256:3893952860d9d05710b330f350488072b98d0e440442bb9abbaacd12543a9144"
 capabilities = ["std::fs::read"]
 disposition = "fixture"
 rationale = "Owned execution fixtures inspect exact retained originals while exercising current surface selection and revocable session bindings."
