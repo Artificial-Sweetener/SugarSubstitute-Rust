@@ -69,6 +69,19 @@ test(
       'native action bar and workflow selector share the Substitute row',
     ).toHaveCSS('height', '44px');
     const toolbar = page.locator('[data-sc-substitute-toolbar]').first();
+    await expect
+      .poll(
+        () =>
+          toolbar.evaluate((bar) => {
+            const row = bar.closest('[data-sc-substitute-toolbar-line]')?.getBoundingClientRect();
+            const bounds = bar.getBoundingClientRect();
+            return (
+              row && [Math.round(bounds.top - row.top), Math.round(bounds.bottom - row.bottom)]
+            );
+          }),
+        { message: 'the native action bar fills the row without a workflow breadcrumb offset' },
+      )
+      .toEqual([0, 0]);
     const actions = await toolbar.evaluateHandle((bar) =>
       ['Show Image Feed', 'Total: 100%', '75°'].map((label) => {
         const action = document.createElement('button');

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Align Substitute toolbar controls with the surrounding native chrome. */
+import { comfyBreadcrumb } from '../../core/ComfyBreadcrumbLandmarks.js';
 import { COMFY_SPLITTER_PANEL, comfySplitter } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 
@@ -32,7 +33,9 @@ export const substituteToolbarClusterButtons =
 export const substituteToolbarCss = `
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-menu] { margin-left:0; margin-right:0; padding-top:0; gap:0;
     background:var(--sc-substitute-toolbar-fill,var(${comfyStyleProperty.menuBackground},#202020)); }
+  /* Older hosts wrap the workflow selector in a breadcrumb with its own vertical padding. */
   :root[data-sc-substitute-frame] [data-sc-workflow-selector],
+  :root[data-sc-substitute-frame] [data-sc-substitute-workflow-column] > ${comfyBreadcrumb.root}:only-child,
   :root[data-sc-substitute-frame] [data-sc-substitute-extensions],
   :root[data-sc-substitute-frame] [data-sc-substitute-extensions-wrapper]:has(> [data-sc-substitute-extensions]:only-child),
   :root[data-sc-substitute-frame] [data-sc-substitute-workflow-column]:has(> [data-sc-workflow-selector]:only-child) { display:none!important; }
