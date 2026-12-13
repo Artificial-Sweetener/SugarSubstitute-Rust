@@ -128,6 +128,35 @@ describe('release workflow', () => {
     assert.ok('workflow_call' in compatibility.on);
   });
 
+  it('requires the planned pack to ship before tagging and packaging the desktop release', () => {
+    const pack = release.jobs.sugarcubes;
+    const desktop = release.jobs.substitute;
+    const targets = release.jobs['substitute-update-targets'];
+    assert.ok(desktop.needs.includes('sugarcubes'));
+    assert.equal(pack.outputs.version, '${{ steps.release.outputs.version }}');
+    assert.equal(pack.outputs.released, '${{ steps.release.outputs.released }}');
+    const condition = desktop.if.replace(/\s+/g, ' ');
+    assert.ok(condition.includes("needs.tooling.outputs.sugarcubes_blocked == ''"));
+    assert.ok(
+      condition.endsWith(
+        "((needs.tooling.outputs.sugarcubes_release == 'false' && needs.sugarcubes.result == 'skipped') || " +
+          "(needs.tooling.outputs.sugarcubes_release == 'true' && needs.sugarcubes.result == 'success' && " +
+          "needs.sugarcubes.outputs.released == 'true' && needs.sugarcubes.outputs.version != '' && " +
+          'needs.sugarcubes.outputs.version == needs.tooling.outputs.sugarcubes_version))',
+      ),
+    );
+    const check = desktop.steps.find((step) => step.id === 'pack');
+    assert.ok(
+      desktop.steps.indexOf(check) < desktop.steps.findIndex((step) => step.id === 'release'),
+    );
+    assert.equal(check.env.PLANNED, '${{ needs.tooling.outputs.sugarcubes_version }}');
+    assert.match(check.run, /bundled_sugarcubes\.py Sugar\/pyproject\.toml "\$PLANNED"/);
+    assert.equal(desktop.outputs.pack_version, '${{ steps.pack.outputs.version }}');
+    const download = targets.steps.find((step) => step.env?.PACK_VERSION);
+    assert.equal(download.env.PACK_VERSION, '${{ needs.substitute.outputs.pack_version }}');
+    assert.match(download.run, /bundled_sugarcubes\.py Sugar\/pyproject\.toml "\$PACK_VERSION"/);
+  });
+
   it('passes the publication switch to every real release, which checks it again', () => {
     for (const name of ['sugarcubes', 'substitute']) {
       const step = release.jobs[name].steps.find((entry) => entry.name === 'Release');

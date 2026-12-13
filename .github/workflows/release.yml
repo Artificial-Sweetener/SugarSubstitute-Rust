@@ -106,6 +106,9 @@ jobs:
     defaults:
       run:
         working-directory: Sugar
+    outputs:
+      released: ${{ steps.release.outputs.released }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - name: Stop when the release has no baseline
         if: needs.tooling.outputs.sugarcubes_blocked != ''
@@ -194,13 +197,18 @@ jobs:
   substitute:
     name: Release SugarSubstitute
     needs: [authorize, tooling, sugarcubes, substitute-verify]
+    # A failed qualification also skips SugarCubes. Only a desktop-only plan may skip it.
     if: >-
-      always() &&
+      always() && !cancelled() &&
       needs.authorize.outputs.publish == 'true' &&
       needs.tooling.result == 'success' &&
       (needs.tooling.outputs.substitute_release == 'true' || needs.tooling.outputs.substitute_blocked != '') &&
       (needs.substitute-verify.result == 'success' || needs.tooling.outputs.substitute_blocked != '') &&
-      (needs.sugarcubes.result == 'success' || needs.sugarcubes.result == 'skipped')
+      needs.tooling.outputs.sugarcubes_blocked == '' &&
+      ((needs.tooling.outputs.sugarcubes_release == 'false' && needs.sugarcubes.result == 'skipped') ||
+       (needs.tooling.outputs.sugarcubes_release == 'true' && needs.sugarcubes.result == 'success' &&
+        needs.sugarcubes.outputs.released == 'true' && needs.sugarcubes.outputs.version != '' &&
+        needs.sugarcubes.outputs.version == needs.tooling.outputs.sugarcubes_version))
     runs-on: ubuntu-24.04
     environment: release
     permissions:
@@ -209,6 +217,7 @@ jobs:
       released: ${{ steps.release.outputs.released }}
       version: ${{ steps.release.outputs.version }}
       tag: ${{ steps.release.outputs.tag }}
+      pack_version: ${{ steps.pack.outputs.version }}
     steps:
       - name: Stop when the release has no baseline
         if: needs.tooling.outputs.substitute_blocked != ''
@@ -235,6 +244,14 @@ jobs:
             exit 1
           fi
 
+      - name: Verify the bundled SugarCubes version before tagging SugarSubstitute
+        id: pack
+        env:
+          PLANNED: ${{ needs.tooling.outputs.sugarcubes_version }}
+        run: |
+          version="$(python3 Substitute/installer/release/bundled_sugarcubes.py Sugar/pyproject.toml "$PLANNED")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
@@ -257,7 +274,7 @@ jobs:
     name: Build, sign and package SugarSubstitute's release
     needs: [authorize, substitute]
     if: >-
-      always() &&
+      always() && !cancelled() &&
       needs.authorize.outputs.publish == 'true' &&
       needs.substitute.result == 'success' &&
       needs.substitute.outputs.released == 'true'
@@ -337,8 +354,10 @@ jobs:
       - name: Download the released SugarCubes archive the package carries
         env:
           GH_TOKEN: ${{ github.token }}
+          PACK_VERSION: ${{ needs.substitute.outputs.pack_version }}
         run: |
-          version="$(python -c "import tomllib; print(tomllib.load(open('Sugar/pyproject.toml', 'rb'))['project']['version'])")"
+          test -n "$PACK_VERSION"
+          version="$(python Substitute/installer/release/bundled_sugarcubes.py Sugar/pyproject.toml "$PACK_VERSION")"
           mkdir "$RUNNER_TEMP/sugarcubes"
           if ! gh release download "sugarcubes-v$version" --repo "$GITHUB_REPOSITORY" \
             --dir "$RUNNER_TEMP/sugarcubes" --pattern "SugarCubes-$version.zip"; then
@@ -445,7 +464,7 @@ jobs:
     name: Sign SugarSubstitute's release into the update repository
     needs: [authorize, substitute-update-targets]
     if: >-
-      always() &&
+      always() && !cancelled() &&
       needs.authorize.outputs.publish == 'true' &&
       needs.substitute-update-targets.result == 'success'
     permissions:
@@ -460,7 +479,7 @@ jobs:
     name: Build and attach SugarSubstitute's installer
     needs: [authorize, substitute, substitute-update-repository]
     if: >-
-      always() &&
+      always() && !cancelled() &&
       needs.authorize.outputs.publish == 'true' &&
       needs.substitute-update-repository.result == 'success'
     permissions:

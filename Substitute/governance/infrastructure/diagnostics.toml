@@ -1063,6 +1063,13 @@ disposition = "developer"
 rationale = "Repository build or verification diagnostics remain developer output and never participate in the runtime route."
 
 [[records]]
+path = "installer/release/bundled_sugarcubes.py"
+owner = "sugarsubstitute-xtask"
+source_sha256 = "sha256:12bc81e9c336283eb866f063476e974f34429c210ea5c40df7af784f7316d642"
+disposition = "developer"
+rationale = "Report the verified pack version or a mismatched release checkout to the release workflow."
+
+[[records]]
 path = "installer/release/update-distribution.mjs"
 owner = "sugarsubstitute-xtask"
 source_sha256 = "sha256:ea849f15cfcb45144b2c5cf19e90c1de2d35019ae2ff9777a00a775613e530c0"
