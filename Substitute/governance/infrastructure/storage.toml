@@ -5173,7 +5173,7 @@ rationale = "Repository tooling release-signature.mjs: writes a new release mani
 [[records]]
 path = "installer/release/update-distribution.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:4810389972b22c456edadf7531eee587c3b1aecac2dec057e36e7cb1dac30462"
+source_sha256 = "sha256:ea849f15cfcb45144b2c5cf19e90c1de2d35019ae2ff9777a00a775613e530c0"
 capabilities = ["fs", "node:fs/promises", "readFile"]
 disposition = "tooling"
 rationale = "Repository tooling update-distribution.mjs: update-distribution Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -5181,7 +5181,7 @@ rationale = "Repository tooling update-distribution.mjs: update-distribution Rea
 [[records]]
 path = "installer/release/update-distribution.test.mjs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:bb4b2f559df5912e0c4bc4110c83b9b1837bf2b38e499b6724b63d9dddf9ee93"
+source_sha256 = "sha256:93313b9de83e1d71ed2860c329b642eb12e1f9a808fba7776093a6de0e9219dc"
 capabilities = ["fs", "mkdtemp", "node:fs/promises", "readFile", "writeFile"]
 disposition = "tooling"
 rationale = "Repository tooling update-distribution.test.mjs: update-distribution.test Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."

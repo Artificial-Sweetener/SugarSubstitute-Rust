@@ -34,7 +34,7 @@ test('the committed release distribution names its repository, feed, update poli
   assert.equal(distribution.trusted_root, await fs.readFile(repositoryRoot, 'utf8'))
   assert.equal(distribution.update_policy, 'beta_eager')
   assert.equal(distribution.feed.transport, 'https')
-  const repository = 'github.com/Artificial-Sweetener/SugarSubstitute'
+  const repository = 'github.com/Artificial-Sweetener/SugarSubstitute-Rust'
   assert.equal(distribution.feed.base, `https://${repository}/releases/download/substitute-updates/`)
   const identity = createHash('sha256').update(`sugarsubstitute-update-repository:${repository}/substitute-updates`).digest()
   assert.deepEqual(distribution.repository, [...identity])

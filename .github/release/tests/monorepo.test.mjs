@@ -20,7 +20,7 @@ import { git } from './support/repository.mjs';
 
 const MONOREPO = fileURLToPath(new URL('../../../', import.meta.url));
 const RUNNER = fileURLToPath(new URL('./support/run-release.mjs', import.meta.url));
-const PUBLIC = 'https://github.com/Artificial-Sweetener/SugarSubstitute';
+const PUBLIC = 'https://github.com/Artificial-Sweetener/SugarSubstitute-Rust';
 
 describe('this repository', () => {
   let folder;
@@ -81,7 +81,7 @@ describe('this repository', () => {
           root: MONOREPO,
           component: name,
           dryRun: true,
-          env: { GITHUB_REPOSITORY: 'Artificial-Sweetener/SugarSubstitute' },
+          env: { GITHUB_REPOSITORY: 'Artificial-Sweetener/SugarSubstitute-Rust' },
           publicRepositoryUrl: PUBLIC,
         }),
         'utf8',
