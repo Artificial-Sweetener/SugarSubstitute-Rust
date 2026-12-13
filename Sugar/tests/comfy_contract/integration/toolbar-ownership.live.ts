@@ -309,9 +309,10 @@ async function locateField(page: Page, field: Locator, crowdedWeb: boolean) {
   expect(overflow.width).toBeGreaterThan(0);
   expect(overflow.extra).toBeGreaterThan(0);
   await strip.hover();
-  const direction = await field.evaluate((element) => {
-    const left = element.parentElement?.getBoundingClientRect().left ?? 0;
-    return element.getBoundingClientRect().left < left ? -1 : 1;
+  const distance = await field.evaluate((element) => {
+    const viewport = element.closest('.sc-overrides-fields')!.getBoundingClientRect();
+    const target = element.getBoundingClientRect();
+    return target.left + target.width / 2 - (viewport.left + viewport.width / 2);
   });
-  await page.mouse.wheel(direction * overflow.extra, 0);
+  await page.mouse.wheel(Math.round(distance), 0);
 }
