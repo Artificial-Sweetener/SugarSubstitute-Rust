@@ -14,9 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native editor breadcrumbs without inventing a second navigation stack. */
+import { toolbarSurface } from '../core/ToolbarSurface.js';
 import { comfyBreadcrumb, findComfyBreadcrumbLabel } from '../core/ComfyBreadcrumbLandmarks.js';
 import { isInsideComfyEditor } from './ComfyEditorGraph.js';
-import { COMFY_ACTION_BAR, findComfyActionBar } from '../core/ComfyToolbarLandmarks.js';
+import { COMFY_ACTION_BAR } from '../core/ComfyToolbarLandmarks.js';
 import { resolveCubeModelTitle } from '../cube/CubeModelTitlePresentation.js';
 import type { ComfyApplication } from '../types/graph.js';
 import { workflowEditorNavigationCss } from './WorkflowEditorNavigationStyles.js';
@@ -103,10 +104,10 @@ export class WorkflowEditorNavigationHost {
         ? document.querySelector<HTMLElement>('.sc-orb-actions [aria-label="Set Global Override"]')
         : null,
     );
-    const bar = findComfyActionBar(document);
+    const surface = toolbarSurface(document);
     const native = document.querySelector<HTMLElement>(comfyBreadcrumb.root);
     const back = native?.querySelector<HTMLElement>(comfyBreadcrumb.back);
-    if (!nested || !bar || !native || !back) {
+    if (!nested || !surface || !native || !back) {
       this.#restoreNative();
       this.#view.clear();
       return;
@@ -144,7 +145,7 @@ export class WorkflowEditorNavigationHost {
       };
     });
     this.#view.update(items, this.options.appearance.appearance.dark);
-    if (this.#view.element.parentElement !== bar) bar.prepend(this.#view.element);
+    surface.leading(this.#view.element);
     const marked = new Set<HTMLElement>([back]);
     const nativeTrail = native.querySelector<HTMLElement>('nav');
     if (nativeTrail) marked.add(nativeTrail);

@@ -284,6 +284,13 @@ test('Extensions stays off the override row through late mounts and restores on 
   expect(getComputedStyle(bar).display).not.toBe('none');
   expect(getComputedStyle(overrides).display).not.toBe('none');
   expect(extensions.parentElement).toBe(wrapper);
+  const late = document.createElement('button');
+  late.setAttribute('aria-label', 'Cloud');
+  wrapper.append(late);
+  expect(getComputedStyle(wrapper).display).not.toBe('none');
+  expect(getComputedStyle(extensions).display).toBe('none');
+  expect(getComputedStyle(late).display).not.toBe('none');
+  late.remove();
   const replacement = wrapper.cloneNode(true);
   if (!(replacement instanceof HTMLElement)) throw new Error('Expected a native manager wrapper');
   wrapper.replaceWith(replacement);

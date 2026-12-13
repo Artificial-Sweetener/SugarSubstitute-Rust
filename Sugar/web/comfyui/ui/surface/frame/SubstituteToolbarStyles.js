@@ -31,7 +31,8 @@ export const substituteToolbarCss = `
     background:var(--sc-substitute-toolbar-fill,var(${comfyStyleProperty.menuBackground},#202020)); }
   :root[data-sc-substitute-frame] [data-sc-workflow-selector],
   :root[data-sc-substitute-frame] [data-sc-substitute-extensions],
-  :root[data-sc-substitute-frame] [data-sc-substitute-workflow-column] { display:none!important; }
+  :root[data-sc-substitute-frame] [data-sc-substitute-extensions-wrapper]:has(> [data-sc-substitute-extensions]:only-child),
+  :root[data-sc-substitute-frame] [data-sc-substitute-workflow-column]:has(> [data-sc-workflow-selector]:only-child) { display:none!important; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-line] { position:relative; display:block; min-width:0; height:44px; min-height:44px;
     flex-shrink:0; overflow:visible; padding-left:62px; background:var(--sc-substitute-toolbar-fill,var(${comfyStyleProperty.menuBackground},#202020)); }
   /* A translucent fill must cover the row once, so a filled menu owns it for its nested line. */
@@ -47,14 +48,14 @@ export const substituteToolbarCss = `
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar-column] > div { min-width:0; width:100%; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] { height:44px; min-height:44px; min-width:0; width:100%;
     margin:0; padding:4px 6px 4px 0; border:0; border-radius:0; box-shadow:none; background:transparent; box-sizing:border-box; }
-  :root[data-sc-substitute-frame] [data-sc-substitute-toolbar]:has(> button) {
+  :root[data-sc-substitute-frame] [data-sc-substitute-toolbar]:has(> .sc-overrides-dock-slot) {
     overflow-x:auto; scrollbar-width:none; overscroll-behavior-x:contain; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] > :not(.sc-overrides-dock-slot) { flex-shrink:0; white-space:nowrap; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] .actionbar { position:static!important; transform:none!important;
     margin:0!important; padding:0!important; border:0!important; background:transparent!important; box-shadow:none!important; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] .actionbar .drag-handle { display:none!important; }
   :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] .p-panel-content { padding:0!important; }
-  :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] > .sc-overrides-dock-slot { flex:1 1 auto; min-width:0; }
+  :root[data-sc-substitute-frame] [data-sc-substitute-toolbar] > .sc-overrides-dock-slot { flex:1 1 0%; min-width:min(100%, 144px); }
   /* The row's cluster buttons share one shape and are flat until pointed at; each keeps its own
      hover fill. The shape carries no specificity of its own, so it outranks ComfyUI's utility classes
      while a visual style's own tool shape still applies. */
@@ -69,7 +70,7 @@ export const substituteToolbarCss = `
   :root[data-sc-substitute-frame] ${comfySplitter.root}:has(> * > [data-sc-substitute-toolbar-menu])
     > :not(:has(> [data-sc-substitute-toolbar-menu])) { margin-top:44px; }
   .sc-overrides-toolbar[data-presentation="substitute"] { position:static; min-height:36px; align-self:center;
-    width:100%; padding:0; margin:0; border:0; border-radius:0; background:transparent; transition:none; }
+    width:100%; max-width:100%; padding:0; margin:0; border:0; border-radius:0; background:transparent; transition:none; }
   .sc-overrides-toolbar[data-presentation="substitute"] > :is(.sc-overrides-grip,.sc-overrides-menu,.sc-overrides-disclosure) { display:none!important; }
   .sc-overrides-toolbar[data-presentation="substitute"] .sc-overrides-fields { margin-right:0; flex:1 1 auto; }
 `;

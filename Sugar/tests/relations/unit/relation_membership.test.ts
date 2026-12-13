@@ -44,6 +44,8 @@ function fixture(choice = false) {
       domain: choice ? { kind: 'choice', values: ['euler', 'heun'] } : { kind: 'string' },
       linkable: !excluded.has(id),
     }));
+  let transactions = 0;
+  const refreshes: string[][] = [];
   const relations = new WorkflowRelations({
     inventory: () => {
       const contracts = fields();
@@ -81,11 +83,18 @@ function fixture(choice = false) {
     save: (next) => {
       state = parseRelationState(next);
     },
-    transaction: (operation) => operation(),
-    refresh: () => undefined,
+    transaction: (operation) => {
+      transactions++;
+      operation();
+    },
+    refresh: (ids) => {
+      refreshes.push([...ids]);
+    },
   });
   return {
     relations,
+    transactions: () => transactions,
+    refreshes,
     values,
     modes,
     excluded,
@@ -227,4 +236,20 @@ test('restored workflow snapshots retain dormant values through repeated undo an
     expect(f.values.get('c')).toBe('c local');
     expect(f.modes.get('c')).toBe(0);
   }
+});
+
+test('an independently committed field refreshes the card without opening another graph transaction', () => {
+  const f = fixture(true);
+  f.relations.reconcile();
+  const initial = f.transactions();
+  f.values.set('a', 'heun');
+  f.relations.reconcile(false);
+  expect(f.refreshes.at(-1)).toContain('a');
+  expect(f.transactions()).toBe(initial);
+  f.relations.linkField('b', 'a');
+  const linked = f.transactions();
+  f.values.set('a', 'euler');
+  f.relations.reconcile(false);
+  expect(f.transactions()).toBe(linked + 1);
+  expect(f.values.get('b')).toBe('euler');
 });

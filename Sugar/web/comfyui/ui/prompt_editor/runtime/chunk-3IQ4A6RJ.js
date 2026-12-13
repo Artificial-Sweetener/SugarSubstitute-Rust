@@ -1,6 +1,6 @@
 import {
   featureDefinitions
-} from "./chunk-AKVTDTND.js";
+} from "./chunk-XII7LH4B.js";
 
 // frontend/comfyui/ui/prompt_editor/runtime/PromptDocumentMode.ts
 function promptDocumentKind(document) {

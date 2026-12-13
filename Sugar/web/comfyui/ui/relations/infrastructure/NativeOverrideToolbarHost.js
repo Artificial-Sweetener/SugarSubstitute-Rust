@@ -16,7 +16,7 @@
 /** Adapt Comfy's Run strip and workflow panel without moving native controls. */
 import { COMFY_GRAPH_CANVAS_PANEL } from '../../core/ComfyGraphChromeLayer.js';
 import { COMFY_SPLITTER_PANEL, findComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
-import { findComfyActionBar, findComfyWorkflowActions } from '../../core/ComfyToolbarLandmarks.js';
+import { toolbarSurface } from '../../core/ToolbarSurface.js';
 import { NativeRunStripContentVisibility } from './NativeRunStripContentVisibility.js';
 import { NativeOverrideToolbarLayout } from './NativeOverrideToolbarLayout.js';
 import { relocateControl } from '../../core/ControlPlacement.js';
@@ -66,21 +66,22 @@ export class NativeOverrideToolbarHost {
             return false;
         }
         this.graphSurface?.detach();
-        this.#surfaces = this.#read();
+        const inline = element.dataset.presentation === 'substitute';
+        const surface = toolbarSurface(inline ? this.document : findComfyGraphContainer(this.document));
+        this.#surfaces = surface && !inline ? this.#read(surface) : null;
         const surfaces = this.#surfaces;
         this.#layout.mount(surfaces?.actionbar ?? null);
-        if (!surfaces) {
+        if (!surface || (!inline && !surfaces)) {
             this.#emptyContent.mount(null);
             element.remove();
             this.#removeSlot();
             this.#removeTarget();
             return false;
         }
-        const inline = element.dataset.presentation === 'substitute';
-        this.#emptyContent.mount(docked ? surfaces.actionbar : null);
+        this.#emptyContent.mount(docked || inline ? surface.bar : null);
         if (!inline && docked && !this.canDock())
             return false;
-        const nativeGrip = inline ? null : surfaces.grip;
+        const nativeGrip = surfaces?.grip;
         const fontFamily = nativeGrip
             ? this.document.defaultView?.getComputedStyle(nativeGrip).fontFamily
             : undefined;
@@ -88,21 +89,13 @@ export class NativeOverrideToolbarHost {
             element.style.setProperty('--sc-native-grip-font-family', fontFamily);
         const focused = this.document.activeElement;
         if (docked || inline) {
-            if (this.#slot?.parentElement !== surfaces.actionbar) {
-                const old = this.#slot;
+            if (!this.#slot) {
                 this.#slot = this.document.createElement('div');
                 this.#slot.className = 'sc-overrides-dock-slot';
-                surfaces.actionbar.prepend(this.#slot);
-                this.#slot.append(element);
-                old?.remove();
             }
-            else if (element.parentElement !== this.#slot)
-                this.#slot.append(element);
-            const width = `${inline ? this.#inlineBudget(surfaces.actionbar) : this.#budget()}px`;
-            if (element.style.maxWidth !== width)
-                element.style.maxWidth = width;
+            surface.overrides(this.#slot, element, inline ? null : this.#budget());
         }
-        else {
+        else if (surfaces) {
             if (element.parentElement !== surfaces.panel ||
                 element.previousElementSibling !== surfaces.runRow)
                 surfaces.panel.insertBefore(element, surfaces.runRow.nextSibling);
@@ -169,26 +162,17 @@ export class NativeOverrideToolbarHost {
         this.#surfaces = null;
     }
     /** Identify the shared top row and native actionbar through Comfy's mounted surface contract. */
-    #read() {
-        const canvas = findComfyGraphContainer(this.document);
-        const actionbar = findComfyActionBar(canvas);
+    #read(surface) {
+        const { bar: actionbar } = surface;
         const panel = actionbar?.closest(COMFY_SPLITTER_PANEL);
-        if (!actionbar || !panel?.querySelector(COMFY_GRAPH_CANVAS_PANEL))
+        if (!panel?.querySelector(COMFY_GRAPH_CANVAS_PANEL))
             return null;
         let runRow = actionbar;
         while (runRow.parentElement && runRow.parentElement !== panel)
             runRow = runRow.parentElement;
         if (runRow.parentElement !== panel)
             return null;
-        let line = runRow;
-        let ancestor = actionbar.parentElement;
-        while (ancestor && ancestor !== runRow) {
-            if (findComfyWorkflowActions(ancestor)) {
-                line = ancestor;
-                break;
-            }
-            ancestor = ancestor.parentElement;
-        }
+        const line = surface.row(runRow) ?? runRow;
         let runColumn = actionbar;
         while (runColumn !== line && runColumn.parentElement && runColumn.parentElement !== line)
             runColumn = runColumn.parentElement;
@@ -217,17 +201,6 @@ export class NativeOverrideToolbarHost {
                 Math.min(...bounds.map((bound) => bound.left))
             : 0;
         return Math.max(0, Math.floor(surfaces.line.getBoundingClientRect().width - nativeWidth - otherWidth - 24));
-    }
-    /** Allocate the inline bar after its retained native view controls without floating-width feedback. */
-    #inlineBudget(bar) {
-        const children = [...bar.children].filter((child) => child instanceof HTMLElement && child !== this.#slot && child !== this.#target);
-        const widths = children
-            .map((child) => child.getBoundingClientRect().width)
-            .filter((width) => width > 0);
-        const gap = Number.parseFloat(this.document.defaultView?.getComputedStyle(bar).columnGap ?? '') || 0;
-        return Math.max(0, Math.floor(bar.getBoundingClientRect().width -
-            widths.reduce((sum, width) => sum + width, 0) -
-            gap * widths.length));
     }
     /** Release an empty owned slot after its toolbar has been moved elsewhere. */
     #removeSlot() {

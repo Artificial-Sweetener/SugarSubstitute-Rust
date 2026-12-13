@@ -1496,6 +1496,35 @@ assumption = "S87. The revealed side panel moves from the right over 200ms, and 
 repair = "Compare the actual Web Animations effect and native panel selection with PanelReveal and GenerationQueueDock, including reduced-motion mode."
 
 [[contract]]
+id = "desktop-edit-isolation"
+case_prefixes = ["LiteGraph", "Vue"]
+test = "desktop editing a native field leaves other workflows out of graph delivery"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSnapshots.ts", "frontend/comfyui/ui/workflow/application/DesktopSessionTransfer.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionRuntime.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopCapture.ts", "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts", "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts"]
+assumption = "Only the active native document changes revision. Graph notifications and unrelated input do not serialize workflows. A checkpoint captures the edited document once."
+repair = "Compare graph delivery, the active field in the transferred document and background tab revisions and bytes. Inspect graph observer delivery and checkpoint sampling."
+
+[[contract]]
+id = "desktop-prompt-capture"
+test = "desktop prompt typing preserves the last character without graph captures per key"
+owners = ["frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionRuntime.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts", "frontend/comfyui/ui/workflow/application/DesktopWorkspaceBindings.ts"]
+assumption = "A mounted Cube prompt commits through native history, preserves its latest text in the desktop checkpoint and avoids per-character document capture."
+repair = "Compare native editor text, graph notification and the nested prompt in the transferred checkpoint in workflow masonry."
+
+[[contract]]
+id = "desktop-edit-history"
+test = "desktop history and immediate switch recover the final edit after a page replacement"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSnapshots.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionRuntime.ts", "frontend/comfyui/ui/workflow/application/DesktopSessionClient.ts"]
+assumption = "Native undo and redo preserve document identity. An immediate switch checkpoints the edited tab as an inactive document and the desktop can reopen it with its last edit."
+repair = "Inspect the tracker after each history operation, then compare the recorded occurrence, graph revision, inactive graph and active title after materialization."
+
+[[contract]]
+id = "desktop-edit-disabled"
+test = "desktop opt out keeps native edits out of recovery capture"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts", "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionRuntime.ts"]
+assumption = "With native workflow persistence disabled, editing a nested prompt through the installed editor leaves recovery sampling idle even after the input settles."
+repair = "Check the Ready preference and the number of document samples during and after typing."
+
+[[contract]]
 id = "desktop-committed-persistence"
 test = "committed desktop readiness honors the native workflow persistence preference"
 owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts"]
@@ -2657,8 +2686,8 @@ repair = "Inspect the native widget margin, actual textarea allocation and CSS-p
 [[contract]]
 id = "native-gallery-reveal-identity"
 test = "the second installed gallery image retains"
-owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"]
-assumption = "The button and context menu on the second native image both reveal that exact saved file at batch index 1. Selecting the first image reveals its distinct file at index 0."
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts", "frontend/comfyui/ui/output_canvas/application/CanvasImageResources.ts", "frontend/comfyui/ui/output_canvas/application/CanvasImageSlot.ts", "frontend/comfyui/ui/output_canvas/application/CanvasImageBudget.ts", "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasAttachment.ts", "frontend/comfyui/ui/output_canvas/presentation/browser/BrowserCanvasImages.ts", "frontend/comfyui/ui/output_canvas/domain/CanvasImageHandoff.ts"]
+assumption = "The button and context menu on the second native image both reveal that exact saved file at batch index 1. Selecting the first image reveals its distinct file at index 0. Batch changes retain one visible image through delayed delivery and reuse the original decoded element on return."
 repair = "Compare source button, native menu target, batch index, item ID and filename with the two executed outputs."
 
 [[contract]]
@@ -3151,3 +3180,47 @@ registered_commands = ["SugarCubes.WorkflowStart"]
 owners = ["frontend/comfyui/ui/SugarCubesCommands.ts", "frontend/comfyui/ui/surface/WorkflowStartPage.ts", "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts", "frontend/comfyui/ui/core/ComfyWorkflowStore.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowPreviewIndex.ts", "frontend/comfyui/ui/workflow/application/WorkflowThumbnails.ts"]
 assumption = "Comfy lists a file saved under a nested workflow folder. Its start card activates that exact document without a previous generation."
 repair = "Check the user folder write, native workflow inventory and selected workflow after activation."
+
+[[contract]]
+id = "toolbar-substitute-input"
+required_outcomes = ["graph", "masonry"]
+environment = true
+test = "Substitute inline overrides receive input in graph and masonry"
+owners = ["frontend/comfyui/ui/core/ToolbarSurface.ts", "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts", "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts", "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts", "frontend/comfyui/ui/relations/presentation/RelationStyles.ts", "frontend/comfyui/ui/relations/application/WorkflowRelations.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts", "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts"]
+assumption = "On desktop startup with the frame restored, the inline strip accepts pointer and keyboard edits, propagates the chosen sampler and seed to KSampler, restores local values on release and remains usable in masonry."
+repair = "Compare toolbar and field bounds, hit targets, actual graph values and native action availability on the same host. Check the mounted slot after remount and the affected presentation separately."
+
+[[contract]]
+id = "toolbar-native-input"
+required_outcomes = ["web", "floating"]
+environment = true
+test = "Comfy Web overrides receive input independently of the sampler card"
+owners = ["frontend/comfyui/ui/core/ToolbarSurface.ts", "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts", "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts", "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts", "frontend/comfyui/ui/relations/presentation/RelationStyles.ts", "frontend/comfyui/ui/relations/application/WorkflowRelations.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts", "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts"]
+assumption = "Native docked and floating overrides accept real pointer and keyboard input and edit KSampler. Releasing the seed restores the local value."
+repair = "Compare toolbar and field bounds, hit targets, actual graph values and native action availability on the same host. Check the mounted slot after remount and the affected presentation separately."
+
+[[contract]]
+id = "toolbar-native-actions"
+required_outcomes = ["retained", "lateAction", "overflow"]
+environment = true
+test = "Native actions survive frame transitions, late extensions and toolbar overflow"
+owners = ["frontend/comfyui/ui/core/ToolbarSurface.ts", "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts", "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts", "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts", "frontend/comfyui/ui/relations/presentation/RelationStyles.ts", "frontend/comfyui/ui/relations/application/WorkflowRelations.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts", "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts"]
+assumption = "Buttons registered through Comfy before and during frame ownership can be operated after resizing and repeated transitions. A native Cloud action offered before activation remains reachable."
+repair = "Compare toolbar and field bounds, hit targets, actual graph values and native action availability on the same host. Check the mounted slot after remount and the affected presentation separately."
+
+[[contract]]
+id = "toolbar-litegraph-replay"
+required_outcomes = ["restored"]
+environment = true
+test = "LiteGraph retains working overrides across workflow replay and frame changes"
+owners = ["frontend/comfyui/ui/core/ToolbarSurface.ts", "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts", "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts", "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts", "frontend/comfyui/ui/relations/presentation/RelationStyles.ts", "frontend/comfyui/ui/relations/application/WorkflowRelations.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts", "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts"]
+assumption = "LiteGraph keeps the enabled override set scoped to the active workflow through serialization, replay and both frame transitions."
+repair = "Compare toolbar and field bounds, hit targets, actual graph values and native action availability on the same host. Check the mounted slot after remount and the affected presentation separately."
+
+[[contract]]
+id = "native-denoise-width"
+test = "Denoise keeps its label and spinbox when a native card narrows and widens"
+owners = ["frontend/comfyui/ui/surface/appearance/ControlGeometry.ts", "frontend/comfyui/ui/surface/appearance/NativeNumericControls.ts", "frontend/comfyui/ui/surface/appearance/OwnedControlAppearanceStyles.ts", "frontend/comfyui/ui/surface/appearance/PhotoProAppearanceStyles.ts", "frontend/comfyui/ui/surface/appearance/GimpNumericStyles.ts", "frontend/comfyui/ui/surface/appearance/NativeFieldLayoutStyles.ts"]
+required_outcomes = ["readable", "compact", "restored"]
+assumption = "Denoise keeps its caption, gives up track width before hiding the slider, accepts spinbox edits in compact mode and restores the selected value on expansion."
+repair = "Compare the caption content width, spinbox edge and slider width as the native KSampler changes size in Fluent, PhotoPro and GIMP."

@@ -328,7 +328,7 @@ describe('browser resource composition', () => {
     f.browser.dispose();
   });
 
-  test('releases an outgoing image before displaying controls for another source', async () => {
+  test('retains outgoing pixels until replacement but withdraws a deleted source immediately', async () => {
     const f = fixture();
     f.browser.reconcile(f.plan());
     await f.ready(0);
@@ -337,8 +337,8 @@ describe('browser resource composition', () => {
       selection: { sourceId: f.catalog.entries[1]!.source.id, batchIndex: 0 },
     });
     f.browser.reconcile(f.plan());
-    expect(f.resources.read()[0]?.frame).toBeNull();
-    expect(f.loads[0]?.released).toBe(true);
+    expect(f.resources.read()[0]?.frame).not.toBeNull();
+    expect(f.loads[0]?.released).toBe(false);
     const deleted = { ...f.catalog, entries: f.catalog.entries.slice(1) };
     f.browser.reconcile(f.plan(deleted));
     expect(f.resources.read()[0]?.frame).toBeNull();

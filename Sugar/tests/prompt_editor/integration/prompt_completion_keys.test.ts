@@ -215,6 +215,36 @@ test.each(['nodes-1', 'nodes-2'] as const)(
   },
 );
 
+test('scheduling a LoRA keeps model filtering in the picker and out of prompt actions', async () => {
+  const page = await mountPrompt(fixture, 'nodes-2', 'a girl, ', 1, true);
+  try {
+    const content = page.locator('.cm-content');
+    await page.evaluate(() =>
+      window.promptBrowserProof.preferences({ filterLoraCompletions: false }),
+    );
+    for (const target of ['', 'Anima', 'Anima']) {
+      await page.evaluate((value) => window.promptBrowserProof.targetModel(value), target);
+      await content.click({ button: 'right', position: { x: 300, y: 8 } });
+      const schedule = page.getByRole('menuitem', { name: 'Schedule LoRA' }).first();
+      await schedule.waitFor();
+      expect(await page.locator('[data-sc-prompt-menu]').innerText()).not.toMatch(
+        /Show only Anima|Show all LoRAs/,
+      );
+      await schedule.click();
+      const picker = page.locator('.sc-model-popup:not(.sc-model-popup-inline)');
+      await picker.locator('input').first().waitFor();
+      if (target) {
+        await picker.getByRole('button', { name: 'Show all', exact: true }).click();
+        await picker.getByRole('button', { name: 'Show only Anima' }).waitFor();
+      }
+      await page.keyboard.press('Escape');
+      await picker.waitFor({ state: 'detached' });
+    }
+  } finally {
+    await page.close();
+  }
+});
+
 test.each(['nodes-1', 'nodes-2'] as const)(
   '%s schedules a LoRA from the prompt menu and offers its trigger words while typing',
   async (renderer) => {
@@ -279,3 +309,37 @@ test.each(['nodes-1', 'nodes-2'] as const)(
     }
   },
 );
+
+test('inline LoRA suggestions follow the current model and live preference without affecting the picker', async () => {
+  const page = await mountPrompt(fixture, 'nodes-2', '', 1, true);
+  try {
+    const content = page.locator('.cm-content');
+    const tile = page.locator('.sp-model-completions .sc-model-tile.sc-model-active');
+    const target = async (value: string) =>
+      page.evaluate((value) => window.promptBrowserProof.targetModel(value), value);
+    const filter = async (enabled: boolean) =>
+      page.evaluate(
+        (enabled) => window.promptBrowserProof.preferences({ filterLoraCompletions: enabled }),
+        enabled,
+      );
+    await target('Anima');
+    await content.focus();
+    await page.keyboard.type('<lora:ex');
+    await expectSource(page, '<lora:ex');
+    await filter(false);
+    await page.keyboard.type('a');
+    await tile.waitFor();
+    await filter(true);
+    await tile.waitFor({ state: 'detached' });
+    await target('SDXL');
+    await page.keyboard.type('m');
+    await tile.waitFor();
+    await page.keyboard.press('Tab');
+    await expectSource(page, '<lora:folder/example:1.00>');
+    await target('');
+    await page.keyboard.type(', <lora:ex');
+    await tile.waitFor();
+  } finally {
+    await page.close();
+  }
+});

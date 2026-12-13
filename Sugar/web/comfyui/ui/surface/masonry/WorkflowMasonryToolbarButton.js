@@ -14,12 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the icon-only view affordance and its position in Comfy's action bar. */
-import { COMFY_QUEUE_TOGGLE, COMFY_ACTION_BAR, findComfyActionBar, } from '../../core/ComfyToolbarLandmarks.js';
-import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
+import { mountToolbarAction } from '../../core/ToolbarSurface.js';
 import { WorkflowViewIcon } from './WorkflowViewIcon.js';
 /** Retain the native toolbar affordance across identified action-bar mounts. */
 export class WorkflowMasonryToolbarButton {
-    #document;
     #button;
     #icon;
     #presence = null;
@@ -27,7 +25,6 @@ export class WorkflowMasonryToolbarButton {
     #disposed = false;
     /** Create one accessible button and reuse it across native toolbar replacements. */
     constructor(documentRef, toggle) {
-        this.#document = documentRef;
         this.#toggle = toggle;
         this.#button = documentRef.createElement('button');
         this.#button.className = 'sugarcubes-masonry-toggle';
@@ -42,10 +39,9 @@ export class WorkflowMasonryToolbarButton {
     }
     /** Observe native toolbar mounts after Comfy setup. */
     setup() {
-        if (this.#disposed)
+        if (this.#disposed || this.#presence)
             return;
-        this.#presence = new HostSurfaceObserver(this.#document.body, COMFY_ACTION_BAR, () => this.#attach(), { content: true });
-        this.#attach();
+        this.#presence = mountToolbarAction('masonry', this.#button);
     }
     /**
      * Show the destination view while exposing current state to assistive technology. A change of
@@ -71,25 +67,9 @@ export class WorkflowMasonryToolbarButton {
     /** Release the toolbar observer and click handler with the owning host. */
     dispose() {
         this.#disposed = true;
-        this.#presence?.disconnect();
+        this.#presence?.();
         this.#icon.dispose();
         this.#button.removeEventListener('click', this.#toggle);
         this.#button.remove();
-    }
-    /** Insert after the native queue slot without moving host DOM or depending on panel state. */
-    #attach() {
-        if (this.#disposed)
-            return;
-        const bar = findComfyActionBar(this.#document);
-        const queue = bar?.querySelector(COMFY_QUEUE_TOGGLE);
-        let slot = queue?.parentElement ?? null;
-        while (slot && slot.parentElement !== bar)
-            slot = slot.parentElement;
-        if (!bar || !queue || !slot) {
-            this.#button.remove();
-            return;
-        }
-        if (this.#button.previousElementSibling !== slot || this.#button.parentElement !== bar)
-            bar.insertBefore(this.#button, slot.nextSibling);
     }
 }

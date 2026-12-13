@@ -44,6 +44,7 @@ export interface FeatureDefinition {
 export interface FeaturePreferences {
   readonly allowed: Readonly<Record<FeatureId, boolean>>;
   readonly wheelMode: 'hover_dwell' | 'focus_required';
+  readonly filterLoraCompletions: boolean;
   readonly resolveOnGeneration: boolean;
 }
 
@@ -51,6 +52,7 @@ export interface FeaturePreferences {
 export interface PreferencePatch {
   readonly allowed?: Readonly<Partial<Record<FeatureId, boolean>>>;
   readonly wheelMode?: FeaturePreferences['wheelMode'];
+  readonly filterLoraCompletions?: boolean;
   readonly resolveOnGeneration?: boolean;
 }
 

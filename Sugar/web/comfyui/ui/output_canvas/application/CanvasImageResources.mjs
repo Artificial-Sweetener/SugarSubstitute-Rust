@@ -210,6 +210,13 @@ export class CanvasImageResources {
         }
         this.#notify();
     }
+    /** Outgoing pixels must never receive actions for their replacement. */
+    get replacing() {
+        for (const slot of this.#slots.values())
+            if (slot.retained)
+                return true;
+        return false;
+    }
     /** Read immutable display/status values without exposing release authority to presentation. */
     read() {
         return Object.freeze([...this.#slots].map(([name, slot]) => Object.freeze({ slot: name, frame: slot.displayed?.frame ?? null, status: slot.status })));
@@ -250,6 +257,7 @@ export class CanvasImageResources {
             return;
         let delay = Infinity;
         const slots = [...this.#slots].sort(([, a], [, b]) => priority(a.wanted) - priority(b.wanted));
+        this.options.budget.outgoing(slots.flatMap(([, slot]) => slot.retained && slot.displayed ? [slot.displayed.reservation] : []));
         for (const [name, slot] of slots) {
             const input = slot.queued;
             if (!input || slot.pending || this.options.decodes.pending >= 2)
@@ -263,10 +271,10 @@ export class CanvasImageResources {
                 (input.preview ? this.#previewDimensions.get(input.lane) : null) ??
                 input.dimensions;
             // An approved oversized outgoing image is released before staging its replacement.
-            if (slot.displayed && this.options.budget.oversized)
+            if (!slot.retained && slot.displayed && this.options.budget.oversized)
                 slot.dropDisplay();
             let reservation = this.options.budget.reserve(size, input.role === 'thumbnail');
-            if (!reservation && size && slot.displayed) {
+            if (!reservation && size && !slot.retained && slot.displayed) {
                 slot.dropDisplay();
                 reservation = this.options.budget.reserve(size, input.role === 'thumbnail');
             }
@@ -333,8 +341,7 @@ export class CanvasImageResources {
             slot.status = canvasMemoryAdmissionStatus(dimensions, this.options.budget.estimatedBytes, requested.role === 'main');
         }
         else {
-            slot.dropDisplay();
-            slot.displayed = {
+            slot.staged = {
                 lane: requested.lane,
                 image,
                 reservation,
@@ -350,7 +357,6 @@ export class CanvasImageResources {
             };
             if (requested.preview)
                 slot.lastPreview = this.options.clock.now();
-            slot.status = canvasResourceStatus('ready', requested.preview ? 'Source preview' : '');
         }
         this.#prune();
         this.#pump();
@@ -364,8 +370,8 @@ export class CanvasImageResources {
             return;
         const displayed = slot.displayed;
         if (displayed &&
-            displayed.frame.key !== requested.fallbackKey &&
-            displayed.lane !== requested.lane)
+            (slot.retained ||
+                (displayed.frame.key !== requested.fallbackKey && displayed.lane !== requested.lane)))
             slot.dropDisplay();
         slot.status = canvasResourceStatus('error', 'The image could not be loaded. Retry to request it again.', true);
         this.options.logger.error('SugarCubes canvas image loading failed.', {
@@ -397,6 +403,14 @@ export class CanvasImageResources {
     }
     /** Contain presentation listener failures without corrupting admitted image ownership. */
     #notify() {
+        const slots = [...this.#slots.values()];
+        const waiting = slots.some((slot) => slot.retained && !slot.staged && slot.status.state === 'loading');
+        const outgoing = slots.flatMap((slot) => {
+            if (!slot.staged || (waiting && slot.retained))
+                return [];
+            const prior = slot.commit();
+            return prior ? [prior] : [];
+        });
         try {
             this.options.changed();
         }
@@ -406,6 +420,12 @@ export class CanvasImageResources {
                 key: 'snapshot',
                 error,
             });
+        }
+        finally {
+            for (const prior of outgoing) {
+                prior.image.release();
+                this.options.budget.release(prior.reservation);
+            }
         }
         for (const listener of this.#listeners) {
             try {

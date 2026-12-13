@@ -23,6 +23,7 @@ export function registerPromptEditingSettings(app, preferences) {
     const toggle = (id, value) => catalog.contribute(id, { controls: [{ kind: 'switch', value }] });
     const withdrawals = [
         toggle('prompt_editing.interaction.wheel_hover', preferences.wheelHover()),
+        toggle('prompt_editing.features.filter_lora_completions', preferences.filterLoraCompletions()),
         toggle('prompt_editing.wildcards.resolve', preferences.resolveOnGeneration()),
         ...featureDefinitions.map(({ id }) => toggle(promptFeatureSetting(id), preferences.feature(id))),
     ];

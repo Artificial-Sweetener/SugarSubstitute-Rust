@@ -21,154 +21,25 @@ import path from 'node:path';
 import type { Page } from '@playwright/test';
 import type {
   SessionCheckpoint,
-  SessionMessage,
   SessionOperation,
 } from '../../../integrations/contracts/SessionProtocol.generated.js';
 import { expect, test } from '../support/LiveComfy.js';
-import { loadWorkflow, setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
+import {
+  command,
+  importIntoBlank,
+  loadWorkflow,
+  setting,
+  waitForWorkflowRestore,
+} from '../support/NativeWorkflow.js';
 
-interface ReadyObservation {
-  message: SessionMessage;
-  spinner: boolean | null;
-  active: string | null;
-  title: string | null;
-}
-interface Peer {
-  observations: ReadyObservation[];
-  requestCapture(): string;
-  restore(checkpoint: SessionCheckpoint): Promise<string>;
-}
-declare global {
-  interface Window {
-    compatibilitySessionPeer: Peer;
-  }
-}
-
-async function connect(page: Page, persist: boolean) {
-  await setting(page, 'Comfy.Workflow.Persist', persist);
-  await page.addInitScript(() => {
-    const scope = {
-      installation: '1'.repeat(32),
-      profile: 'compatibility',
-      workspace: '98a4a63e-8aee-4167-b5cb-c9bd1dcaf017',
-      backend: '045f84ad-74fb-4214-a52c-a2f122b0ee84',
-    };
-    const observations: ReadyObservation[] = [];
-    let receive: ((m: SessionMessage) => void) | null = null;
-    let revision = 0;
-    const peer: Peer = {
-      observations,
-      async restore(checkpoint) {
-        const text = JSON.stringify(checkpoint);
-        const bytes = new TextEncoder().encode(text);
-        const hash = await crypto.subtle.digest('SHA-256', bytes);
-        const digest = Array.from(new Uint8Array(hash), (byte) =>
-          byte.toString(16).padStart(2, '0'),
-        ).join('');
-        const ready = observations
-          .map((row) => row.message)
-          .reverse()
-          .find((m) => m.operation.kind === 'ready');
-        if (!receive || ready?.operation.kind !== 'ready')
-          throw new Error('Missing native ready fence during restore');
-        const requestId = crypto.randomUUID();
-        const transferId = crypto.randomUUID();
-        const operations: SessionOperation[] = [
-          {
-            kind: 'begin',
-            transfer: {
-              id: transferId,
-              checkpointId: checkpoint.id,
-              revision: checkpoint.revision,
-              bytes: bytes.length,
-              chunks: 1,
-              digest,
-              direction: 'materialize',
-            },
-          },
-          { kind: 'chunk', transferId, index: 0, text },
-          { kind: 'commit', transferId },
-          { kind: 'materialize', transferId, fence: ready.operation.fence },
-        ];
-        for (const operation of operations) receive({ ...ready, requestId, operation });
-        return requestId;
-      },
-      requestCapture() {
-        const ready = observations
-          .map((r) => r.message)
-          .reverse()
-          .find((m) => m.operation.kind === 'ready');
-        if (!receive || !ready || ready.operation.kind !== 'ready')
-          throw new Error('The installed workspace has not announced readiness.');
-        const requestId = crypto.randomUUID();
-        receive({
-          ...ready,
-          requestId,
-          operation: {
-            kind: 'capture',
-            fence: ready.operation.fence,
-            checkpointId: crypto.randomUUID(),
-            revision: ++revision,
-          },
-        });
-        return requestId;
-      },
-    };
-    Object.assign(window, {
-      compatibilitySessionPeer: peer,
-      sugarcubesSessionHost: {
-        origin: location.origin,
-        scope,
-        webview: crypto.randomUUID(),
-        send(message: SessionMessage) {
-          const host = Reflect.get(window, 'app') as
-            | {
-                graph?: { getNodeById(id: number): { title?: string } | null };
-                extensionManager?: {
-                  spinner?: boolean;
-                  workflow?: { activeWorkflow?: { filename?: string } };
-                };
-              }
-            | undefined;
-          if (
-            message.operation.kind === 'acknowledged' &&
-            (message.operation.phase === 'captured' || message.operation.phase === 'materialized')
-          ) {
-            const acknowledgement: SessionMessage = {
-              ...message,
-              operation: {
-                ...message.operation,
-                phase: message.operation.phase === 'captured' ? 'durable' : 'restored',
-              },
-            };
-            queueMicrotask(() => receive?.(acknowledgement));
-          }
-          observations.push({
-            message,
-            spinner: host?.extensionManager?.spinner ?? null,
-            active: host?.extensionManager?.workflow?.activeWorkflow?.filename ?? null,
-            title: host?.graph?.getNodeById(1)?.title ?? null,
-          });
-        },
-        subscribe(callback: (m: SessionMessage) => void) {
-          receive = callback;
-          return () => {
-            receive = null;
-          };
-        },
-      },
-    });
-  });
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await waitForWorkflowRestore(page, 30_000);
-}
+import { connectDesktop as connect } from '../support/DesktopPeer.js';
 async function observations(page: Page) {
   return page.evaluate(() => window.compatibilitySessionPeer.observations);
 }
 async function ready(page: Page) {
   return (await observations(page)).filter((row) => row.message.operation.kind === 'ready');
 }
-async function capture(page: Page) {
+async function capture(page: Page, staleRetries = 0): Promise<SessionCheckpoint> {
   await expect
     .poll(async () => (await ready(page)).at(-1)?.message.operation)
     .toMatchObject({ kind: 'ready', committed: true, workflowPersistence: true });
@@ -178,12 +49,19 @@ async function capture(page: Page) {
       .map((row) => row.message)
       .filter((m) => m.requestId === id)
       .map((m) => m.operation);
+  const terminal = async () =>
+    (await messages()).find((op) => op.kind === 'error' || op.kind === 'commit');
   await expect
-    .poll(
-      async () => (await messages()).find((op) => op.kind === 'error' || op.kind === 'commit'),
-      { message: 'The desktop capture must finish with a committed checkpoint transfer' },
-    )
-    .toMatchObject({ kind: 'commit' });
+    .poll(terminal, { message: 'The desktop must answer a capture request' })
+    .toBeDefined();
+  const reply = await terminal();
+  // As in the desktop, a sample that discovered a silent edit requires a new Ready fence.
+  if (reply?.kind === 'error' && reply.failure.code === 'stale' && staleRetries > 0)
+    return capture(page, staleRetries - 1);
+  expect(
+    reply,
+    'The desktop capture must finish with a committed checkpoint transfer',
+  ).toMatchObject({ kind: 'commit' });
   const chunks = (await messages())
     .filter((m): m is Extract<SessionOperation, { kind: 'chunk' }> => m.kind === 'chunk')
     .sort((a, b) => a.index - b.index);
@@ -827,3 +705,213 @@ for (const newest of ['native', 'desktop'] as const) {
     },
   );
 }
+
+/** Count calls to the installed document owner without replacing graph serialization or history. */
+async function watchCaptures(page: Page) {
+  await page.evaluate(async () => {
+    const path =
+      '/extensions/SugarCubes/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.js';
+    const {
+      ComfyDesktopDocuments,
+    }: typeof import('../../../frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.js') =
+      await import(path);
+    const proto = ComfyDesktopDocuments.prototype;
+    const capture = proto.capture;
+    window.compatibilityCaptures = [];
+    proto.capture = function (context, revision) {
+      window.compatibilityCaptures.push(context.sessionId);
+      return capture.call(this, context, revision);
+    };
+  });
+}
+
+for (const renderer of [false, true])
+  test(
+    (renderer ? 'Vue' : 'LiteGraph') +
+      ' desktop editing a native field leaves other workflows out of graph delivery',
+    { tag: '@browser' },
+    async ({ loaded: page }, info) => {
+      await connect(page, true);
+      await setting(page, 'Comfy.VueNodes.Enabled', renderer);
+      await openNamedDocuments(page, ['Untouched', 'Editing']);
+      const original = await capture(page, 2);
+      const active = original.entries.find((entry) => entry.id === original.activeEntry);
+      if (!active || original.entries.length < 2)
+        throw new Error('Expected multiple committed native tabs');
+      await watchCaptures(page);
+      const counts = await page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const host = app as unknown as {
+          graph: {
+            beforeChange(): void;
+            afterChange(): void;
+            getNodeById(id: number): { widgets: { value: number }[] };
+          };
+        };
+        const graph = host.graph;
+        const field = graph.getNodeById(1).widgets[0];
+        for (const width of [48, 64, 80]) {
+          graph.beforeChange();
+          field.value = width;
+          graph.afterChange();
+          await Promise.resolve();
+        }
+        return window.compatibilityCaptures.length;
+      });
+      expect(counts, 'A graph commit must leave document capture to the checkpoint').toBe(0);
+      const next = await capture(page, 2);
+      const changed = next.entries.find((entry) => entry.id === active.id);
+      const saved = JSON.parse(changed?.document.graphJson ?? '{}') as {
+        nodes: { id: number; widgets_values: number[] }[];
+      };
+      const width = saved.nodes.find((n) => n.id === 1)?.widgets_values[0];
+      const peers = original.entries
+        .filter((e) => e.id !== active.id)
+        .every((e) =>
+          next.entries.some(
+            (n) =>
+              n.id === e.id &&
+              n.document.graphRevision === e.document.graphRevision &&
+              n.document.graphJson === e.document.graphJson,
+          ),
+        );
+      const calls = await page.evaluate(() => window.compatibilityCaptures.splice(0));
+      await observeInstalledBehavior(
+        info,
+        { counts, calls, peers, width },
+        { counts, peers, width },
+      );
+      expect(width).toBe(80);
+      expect(peers).toBe(true);
+      expect(changed?.document.graphRevision).toBeGreaterThan(active.document.graphRevision);
+      expect(calls).toHaveLength(1);
+      await page.evaluate(() => {
+        const field = document.createElement('input');
+        document.body.append(field);
+        for (const name of ['pointerup', 'keyup', 'input', 'change'])
+          field.dispatchEvent(new Event(name, { bubbles: true }));
+        field.remove();
+      });
+      await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 400)));
+      expect(await page.evaluate(() => window.compatibilityCaptures)).toEqual([]);
+    },
+  );
+
+test(
+  'desktop prompt typing preserves the last character without graph captures per key',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await connect(page, true);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/PromptStudio.cube" as Scene');
+    await command(page, 'SugarCubes.ToggleMasonry');
+    const editor = page.locator('.sugarcubes-workflow-masonry .cm-content');
+    await expect(editor).toHaveText('sunlit garden');
+    await editor.locator('.cm-line').click();
+    await editor.press('End');
+    await capture(page, 2);
+    await watchCaptures(page);
+    await page.keyboard.type('blue');
+    await expect(editor).toHaveText('sunlit gardenblue');
+    const count = await page.evaluate(() => window.compatibilityCaptures.length);
+    const run = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as {
+        graphToPrompt(): Promise<{ workflow: unknown; output: unknown }>;
+      };
+      const payload = await host.graphToPrompt();
+      return JSON.stringify(payload.workflow).includes('sunlit gardenblue');
+    });
+    expect(run, 'Run sees the last character before the fallback timer').toBe(true);
+    const checkpoint = await capture(page, 2);
+    const retained = checkpoint.entries
+      .find((entry) => entry.id === checkpoint.activeEntry)
+      ?.document.graphJson.includes('sunlit gardenblue');
+    await observeInstalledBehavior(
+      info,
+      { count, retained, run },
+      { retained, run, perKey: count >= 4 },
+    );
+    expect(count).toBeLessThanOrEqual(1);
+    expect(retained).toBe(true);
+  },
+);
+
+test(
+  'desktop history and immediate switch recover the final edit after a page replacement',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await connect(page, true);
+    await openNamedDocuments(page, ['Peer', 'History']);
+    const baseline = await capture(page, 2);
+    const edited = baseline.entries.find((entry) => entry.id === baseline.activeEntry);
+    if (!edited) throw new Error('Missing desktop document before native history');
+    const history = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as {
+        graph: {
+          getNodeById(id: number): { title: string };
+          beforeChange(): void;
+          afterChange(): void;
+        };
+        extensionManager: {
+          workflow: {
+            activeWorkflow: {
+              changeTracker: { checkState(): void; undo(): Promise<void>; redo(): Promise<void> };
+            };
+          };
+        };
+      };
+      const tracker = host.extensionManager.workflow.activeWorkflow.changeTracker;
+      const node = () => host.graph.getNodeById(1);
+      tracker.checkState();
+      const before = node().title;
+      host.graph.beforeChange();
+      node().title = 'Final edit!';
+      host.graph.afterChange();
+      tracker.checkState();
+      await tracker.undo();
+      const undone = node().title;
+      await tracker.redo();
+      return { before, undone, redone: node().title };
+    });
+    expect(history.undone).toBe(history.before);
+    expect(history.redone).toBe('Final edit!');
+    await command(page, 'Workspace.PreviousOpenedWorkflow');
+    const checkpoint = await capture(page, 2);
+    const entry = checkpoint.entries.find((candidate) => candidate.id === edited.id);
+    expect(checkpoint.activeEntry).not.toBe(edited.id);
+    expect(entry?.document.graphJson).toContain('Final edit!');
+    expect(entry?.document.graphRevision).toBeGreaterThan(edited.document.graphRevision);
+    await reopenDesktop(page);
+    await materialize(page, { ...checkpoint, activeEntry: edited.id });
+    const restored = await nativeTabs(page);
+    await observeInstalledBehavior(info, { history, restored }, { history, title: restored.title });
+    expect(restored.title).toBe('Final edit!');
+  },
+);
+
+test(
+  'desktop opt out keeps native edits out of recovery capture',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await connect(page, false);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/PromptStudio.cube" as Scene');
+    await command(page, 'SugarCubes.ToggleMasonry');
+    const editor = page.locator('.sugarcubes-workflow-masonry .cm-content');
+    await expect(editor).toHaveText('sunlit garden');
+    await editor.locator('.cm-line').click();
+    await editor.press('End');
+    await expect
+      .poll(async () => (await ready(page)).at(-1)?.message.operation)
+      .toMatchObject({ committed: true, workflowPersistence: false });
+    await watchCaptures(page);
+    await page.keyboard.type('green');
+    await expect(editor).toHaveText('sunlit gardengreen');
+    await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 400)));
+    const captures = await page.evaluate(() => window.compatibilityCaptures);
+    await observeInstalledBehavior(info, { captures }, { count: captures.length });
+    expect(captures).toEqual([]);
+  },
+);

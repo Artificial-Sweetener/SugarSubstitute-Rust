@@ -33,6 +33,7 @@ export function promptCatalogFixture(): ModelCatalogSnapshot {
         title: 'Example <b>model</b>',
         version: 'v2',
         baseModel: 'SDXL',
+        architecture: { base: 'SDXL', comfyClass: 'SDXL', source: 'lora_tensor_shapes' },
         provider: '',
         providerUrl: '',
         providerModelId: '',

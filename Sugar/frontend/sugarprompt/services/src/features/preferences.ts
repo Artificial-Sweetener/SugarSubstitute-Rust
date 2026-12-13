@@ -26,6 +26,7 @@ export const defaultPreferences: FeaturePreferences = Object.freeze({
     >,
   ),
   wheelMode: 'hover_dwell',
+  filterLoraCompletions: true,
   resolveOnGeneration: true,
 });
 
@@ -41,12 +42,15 @@ function record(value: unknown, keys: readonly string[]): value is Record<string
 
 /** Validate partial data without truthiness coercion or writing over invalid persisted values. */
 export function validatePreferencePatch(value: unknown): PreferencePatch | null {
-  if (!record(value, ['allowed', 'wheelMode', 'resolveOnGeneration'])) return null;
+  if (!record(value, ['allowed', 'wheelMode', 'filterLoraCompletions', 'resolveOnGeneration']))
+    return null;
   if (
     'wheelMode' in value &&
     value.wheelMode !== 'hover_dwell' &&
     value.wheelMode !== 'focus_required'
   )
+    return null;
+  if ('filterLoraCompletions' in value && typeof value.filterLoraCompletions !== 'boolean')
     return null;
   if ('resolveOnGeneration' in value && typeof value.resolveOnGeneration !== 'boolean') return null;
   if ('allowed' in value) {
@@ -77,6 +81,7 @@ export function applyPreferencePatch(
   return Object.freeze({
     allowed: Object.freeze({ ...current.allowed, ...validated.allowed }),
     wheelMode: validated.wheelMode ?? current.wheelMode,
+    filterLoraCompletions: validated.filterLoraCompletions ?? current.filterLoraCompletions,
     resolveOnGeneration: validated.resolveOnGeneration ?? current.resolveOnGeneration,
   });
 }

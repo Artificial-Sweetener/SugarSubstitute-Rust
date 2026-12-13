@@ -53,6 +53,7 @@ export class CanvasCameraController {
   #target: Omit<CanvasInspectionTarget, 'camera'> | null = null;
   #disposed = false;
   #comparison = false;
+  #held = false;
 
   /** Bind an enrolled view's inspection owner and this attachment's cancellable frame clock. */
   constructor(private readonly options: CanvasCameraControllerOptions) {
@@ -78,7 +79,7 @@ export class CanvasCameraController {
 
   /** Only decoded final images admit user camera changes. */
   navigable(): boolean {
-    return !this.#disposed && this.#target?.previewLane === null;
+    return !this.#disposed && !this.#held && this.#target?.previewLane === null;
   }
 
   /** Fit fresh preview compositions and new Runs; preserve inspection within one asset's updates. */
@@ -89,6 +90,7 @@ export class CanvasCameraController {
     previewLane: string | null,
   ): void {
     if (this.#disposed) return;
+    this.#held = false;
     const freshRun =
       previewLane === null &&
       this.options.inspections.presentRun(
@@ -135,7 +137,7 @@ export class CanvasCameraController {
 
   /** Reconcile a link preference through the existing inspection owner, preserving independent slot state. */
   link(enabled: boolean): void {
-    if (this.#disposed) return;
+    if (this.#disposed || this.#held) return;
     const current = this.read();
     if (
       !this.options.inspections.setLinked(
@@ -225,6 +227,12 @@ export class CanvasCameraController {
       (current) => doubleClickCanvasCamera(current.camera, anchor, current.geometry),
       target.camera.mode === 'fit' ? anchor : null,
     );
+  }
+
+  /** Freeze the outgoing transform while retaining the inspection needed for the next frame. */
+  hold(): void {
+    this.#held = true;
+    this.#transition.cancel();
   }
 
   /** Stop an interrupted gesture/animation without moving to its obsolete destination. */

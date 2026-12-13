@@ -187,6 +187,24 @@ test('starts in the preferred dock and retains that preference through temporary
   }
 });
 
+test('inline flow ignores native overlays and clears the previous docking cap', () => {
+  const f = fixture();
+  try {
+    const overlay = document.createElement('div');
+    overlay.style.position = 'absolute';
+    overlay.getBoundingClientRect = () => bounds(0, 0, 1500, 44);
+    f.bar.append(overlay);
+    f.root.style.maxWidth = '0px';
+    f.root.dataset.presentation = 'substitute';
+    expect(f.host.attach(f.root, true)).toBe(true);
+    expect(f.root.style.maxWidth).toBe('');
+    expect(f.root.parentElement?.parentElement).toBe(f.bar);
+    expect(f.bar.contains(overlay)).toBe(true);
+  } finally {
+    f.dispose();
+  }
+});
+
 test('measures dock target geometry only while a drag needs the target', () => {
   const f = fixture();
   try {
@@ -194,6 +212,9 @@ test('measures dock target geometry only while a drag needs the target', () => {
     const lineBounds = jest.spyOn(f.line, 'getBoundingClientRect');
     f.host.attach(f.root, true);
     expect(lineBounds).not.toHaveBeenCalled();
+    f.root.dataset.presentation = 'comfy';
+    f.host.attach(f.root, false);
+    lineBounds.mockClear();
     f.host.dragging(true);
     expect(lineBounds).toHaveBeenCalled();
     expect(f.bar.querySelector('.sc-overrides-dock-target')).not.toBeNull();

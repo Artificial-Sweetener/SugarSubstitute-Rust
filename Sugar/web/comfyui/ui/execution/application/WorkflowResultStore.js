@@ -257,14 +257,14 @@ export class WorkflowResultStore {
             runOrder: preview.runOrder,
             presentedRunOrder: Math.max(session.snapshot.presentedRunOrder, preview.runOrder),
             runStatus: 'running',
-        });
+        }, 'preview');
         return true;
     }
     /** Release transient preview metadata when its owning surface stops displaying it. */
     clearPreview(sessionId) {
         const session = this.#sessions.get(sessionId);
         if (session?.snapshot.preview)
-            this.#publish(session, { ...session.snapshot, preview: null });
+            this.#publish(session, { ...session.snapshot, preview: null }, 'preview');
     }
     /** Subscribe to affected workflow identities rather than unscoped card or graph refresh requests. */
     subscribe(listener) {

@@ -15,20 +15,17 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the accessible Output Canvas affordance across identified native action-bar mounts. */
 
-import {
-  COMFY_QUEUE_TOGGLE,
-  COMFY_ACTION_BAR,
-  findComfyActionBar,
-} from '../../core/ComfyToolbarLandmarks.js';
+import { mountToolbarAction } from '../../core/ToolbarSurface.js';
+
 import { sharedIconUrl } from '../../core/SharedElements.js';
-import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
+
 import { readPluginMode, subscribePluginMode } from '../../core/PluginMode.js';
 
 /** Reuse one toolbar button without moving Comfy controls or acquiring image resources. */
 export class ComfyCanvasToolbar {
   readonly #icon: HTMLSpanElement;
   readonly #button: HTMLButtonElement;
-  #observer: HostSurfaceObserver | null = null;
+  #observer: (() => void) | null = null;
   #disposed = false;
   #available = false;
   #stopMode: (() => void) | null = null;
@@ -54,10 +51,7 @@ export class ComfyCanvasToolbar {
     if (this.#observer || this.#disposed) return;
     this.#stopMode = subscribePluginMode(this.document, () => this.#mode());
     this.#mode();
-    this.#observer = new HostSurfaceObserver(this.document.body, COMFY_ACTION_BAR, this.#attach, {
-      content: true,
-    });
-    this.#attach();
+    this.#observer = mountToolbarAction('canvas', this.#button);
   }
 
   /** Reflect actual drawer/workspace availability rather than merely stored desktop visibility. */
@@ -72,7 +66,7 @@ export class ComfyCanvasToolbar {
   /** Release toolbar observation and the owned control with the canvas host. */
   dispose(): void {
     this.#disposed = true;
-    this.#observer?.disconnect();
+    this.#observer?.();
     this.#stopMode?.();
     this.#button.removeEventListener('click', this.toggle);
     this.#button.remove();
@@ -92,21 +86,4 @@ export class ComfyCanvasToolbar {
     this.#button.hidden = plugin;
     this.#button.disabled = !this.#available || plugin;
   }
-
-  /** Insert alongside existing SugarCubes view controls, retaining all native node identity. */
-  readonly #attach = (): void => {
-    if (this.#disposed) return;
-    const bar = findComfyActionBar(this.document);
-    const queue = bar?.querySelector(COMFY_QUEUE_TOGGLE);
-    let slot = queue?.parentElement ?? null;
-    while (slot && slot.parentElement !== bar) slot = slot.parentElement;
-    if (!bar || !slot) {
-      this.#button.remove();
-      return;
-    }
-    const masonry = bar.querySelector('.sugarcubes-masonry-toggle');
-    const anchor = masonry?.parentElement === bar ? masonry : slot;
-    if (this.#button.parentElement !== bar || this.#button.previousElementSibling !== anchor)
-      bar.insertBefore(this.#button, anchor.nextSibling);
-  };
 }

@@ -58,9 +58,8 @@ export function gimpNumericCss(): string {
     ${pair} > sc-gimp-scale { position:absolute; inset:0 var(--sc-spinner-stepper-width) 0 0; width:calc(100% - var(--sc-spinner-stepper-width)); height:100%; min-width:0; max-width:none; }
     ${pair} [data-sc-number-increment] { border-radius:0 5px 5px 0; }
     ${pair} :is([data-sc-number-increment],[data-sc-number-decrement]) { border-color:var(--sc-gimp-border); box-shadow:0 .5px var(--sc-gimp-strongerBorder); }
-    ${sliderPair} { display:grid; grid-template-columns:minmax(40px,1fr) ${SPINNER_WIDTH}; grid-template-rows:minmax(0,1fr); align-items:stretch; height:${CONTROL_HEIGHT}; gap:${NUMERIC_PAIR_GAP}; }
+    ${sliderPair} { display:grid; grid-template-columns:minmax(0,1fr) ${SPINNER_WIDTH}; grid-template-rows:minmax(0,1fr); align-items:stretch; height:${CONTROL_HEIGHT}; gap:${NUMERIC_PAIR_GAP}; }
     ${fieldLayout(scope, `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > [data-sc-number-pair]:has(> sc-gimp-slider) { flex:0 1 ${NUMERIC_PAIR_WIDTH}; max-width:${NUMERIC_PAIR_WIDTH}; }
-    ${scope} [data-sc-style-layout]:has(> [data-sc-number-pair] > sc-gimp-slider) > [data-sc-style-caption] { flex:0 0 auto; max-width:35%; }
     ${sliderPair} > :first-child { grid-column:2; grid-row:1; height:100%; }
     ${sliderPair} [data-sc-number-spinner] { height:100%; }
     ${sliderPair} > sc-gimp-slider { grid-column:1; grid-row:1; width:100%; height:100%; min-width:40px; max-width:none; }

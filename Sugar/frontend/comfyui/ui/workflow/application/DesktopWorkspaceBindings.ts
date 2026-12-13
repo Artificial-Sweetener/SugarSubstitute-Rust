@@ -27,7 +27,7 @@ import type {
 } from '../../execution/domain/WorkflowSession.js';
 
 /** The semantic owners whose revisions a complete fence reports for each occurrence. */
-const OBSERVED_OWNERS = 3;
+const SIGNATURE_OWNERS = 2;
 
 interface Occurrence {
   readonly entryId: string;
@@ -35,7 +35,8 @@ interface Occurrence {
   graphRevision: number;
   sourceRevision: number;
   navigationRevision: number;
-  readonly signatures: Map<'graph' | 'source' | 'navigation', string>;
+  sampled: boolean;
+  readonly signatures: Map<'source' | 'navigation', string>;
 }
 
 /** Keep document identity independent of paths, labels, graph IDs, and browser object lifetimes. */
@@ -81,6 +82,7 @@ export class DesktopWorkspaceBindings {
           graphRevision: 0,
           sourceRevision: 0,
           navigationRevision: 0,
+          sampled: false,
           signatures: new Map(),
         };
         changed = true;
@@ -92,6 +94,7 @@ export class DesktopWorkspaceBindings {
         entry = {
           ...entry,
           context,
+          sampled: entry.context.generation === context.generation && entry.sampled,
           signatures:
             entry.context.generation !== context.generation ? new Map() : entry.signatures,
         };
@@ -99,8 +102,8 @@ export class DesktopWorkspaceBindings {
       }
       ordered.set(context.sessionId, entry);
     }
-    if ([...ordered.keys()].some((id, index) => [...this.#entries.keys()][index] !== id))
-      changed = true;
+    const previousOrder = [...this.#entries.keys()];
+    if ([...ordered.keys()].some((id, index) => previousOrder[index] !== id)) changed = true;
     this.#entries.clear();
     for (const [id, entry] of ordered) this.#entries.set(id, entry);
     this.#active = snapshot.active?.sessionId ?? null;
@@ -127,27 +130,35 @@ export class DesktopWorkspaceBindings {
     this.changed();
   }
 
+  /** Fence a native mutation immediately, before sampling any graph or preparing recovery bytes. */
+  edit(session: WorkflowSessionId): void {
+    const entry = this.#require(session);
+    entry.graphRevision++;
+    this.changed();
+  }
+
+  /** Only a successfully admitted sample satisfies the initial graph observation. */
+  sampled(session: WorkflowSessionId): void {
+    this.#require(session).sampled = true;
+  }
+
+  /** Check identity before accepting events delivered during tab synchronisation. */
+  owns(context: WorkflowSessionContext): boolean {
+    return this.#entries.get(context.sessionId)?.context.generation === context.generation;
+  }
+
   /** Advance only the owner whose immutable semantic snapshot actually changed. */
-  observe(
-    session: WorkflowSessionId,
-    owner: 'graph' | 'source' | 'navigation',
-    signature: string,
-  ): void {
+  observe(session: WorkflowSessionId, owner: 'source' | 'navigation', signature: string): void {
     const entry = this.#require(session);
     if (entry.signatures.get(owner) === signature) return;
     entry.signatures.set(owner, signature);
-    if (owner === 'graph') entry.graphRevision++;
-    else if (owner === 'source') entry.sourceRevision++;
+    if (owner === 'source') entry.sourceRevision++;
     else entry.navigationRevision++;
     this.changed();
   }
 
   /** Establish imported semantic baselines without treating the restore itself as a new authored edit. */
-  prime(
-    session: WorkflowSessionId,
-    owner: 'graph' | 'source' | 'navigation',
-    signature: string,
-  ): void {
+  prime(session: WorkflowSessionId, owner: 'source' | 'navigation', signature: string): void {
     this.#require(session).signatures.set(owner, signature);
   }
 
@@ -157,9 +168,14 @@ export class DesktopWorkspaceBindings {
    * never be published as committed.
    */
   observes(snapshot: WorkflowSessionSnapshot): boolean {
-    return snapshot.open.every(
-      (context) => this.#entries.get(context.sessionId)?.signatures.size === OBSERVED_OWNERS,
-    );
+    return snapshot.open.every((context) => {
+      const entry = this.#entries.get(context.sessionId);
+      return (
+        entry?.sampled &&
+        entry.context.generation === context.generation &&
+        entry.signatures.size === SIGNATURE_OWNERS
+      );
+    });
   }
 
   /** Return a detached binding; consumers cannot mutate accepted runtime or revision facts. */
@@ -206,7 +222,7 @@ export class DesktopWorkspaceBindings {
 
   /** Refuse missing/closed occurrences; a string from a checkpoint cannot create a live binding. */
   #require(session: string): Occurrence {
-    const entry = [...this.#entries.values()].find((e) => e.context.sessionId === session);
+    const entry = this.#entries.get(session as WorkflowSessionId);
     if (!entry) throw new Error('Desktop workflow occurrence is unavailable.');
     return entry;
   }

@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture an admitted portable checkpoint from the current Comfy document and result owners. */
-import { desktopCheckpointError, utf8Bytes } from '../../core/embedded/SessionRuntime.js';
+import { utf8Bytes } from '../../core/embedded/SessionRuntime.js';
 import type {
   SessionAsset,
   SessionBinding,
@@ -39,13 +39,13 @@ import {
   DesktopSessionRefusal,
   type DesktopSessionCancellation,
 } from '../domain/DesktopSession.js';
-import type { ComfyDesktopDocuments } from './ComfyDesktopDocuments.js';
+import type { ComfyDesktopSnapshots } from './ComfyDesktopSnapshots.js';
 import type { WorkflowSessionContext } from '../../execution/domain/WorkflowSession.js';
 import type { ComfyWorkflowViewPreferences } from './ComfyWorkflowViewPreferences.js';
 
 export interface ComfyDesktopCaptureOptions {
   readonly execution: ComfyWorkflowExecutionRuntime;
-  readonly documents: ComfyDesktopDocuments;
+  readonly documents: ComfyDesktopSnapshots;
   readonly bindings: DesktopWorkspaceBindings;
   readonly outputs: WorkflowDesktopOutputs;
   readonly identities: WorkflowOutputIdentities;
@@ -104,10 +104,15 @@ export class ComfyDesktopCapture {
     revision: number,
     cancellation: DesktopSessionCancellation,
   ): Promise<SessionCheckpoint> {
+    const fence = this.options.bindings.fence();
     const versions = await this.options.versions();
     this.options.assertCurrent(cancellation);
     const snapshot = this.options.execution.sessions.read();
-    const fence = this.options.bindings.fence();
+    if (this.options.bindings.fence().revision !== fence.revision)
+      throw new DesktopSessionRefusal(
+        'stale',
+        'The workspace changed while reading producer versions.',
+      );
     const bindings = new Map(fence.bindings.map((binding) => [binding.runtimeSession, binding]));
     for (const session of this.#retry.keys())
       if (!bindings.has(session)) this.#retry.delete(session);
@@ -225,12 +230,6 @@ export class ComfyDesktopCapture {
       placement: null,
       assets: Object.freeze([...assets.values()]),
     });
-    const rule = desktopCheckpointError(checkpoint);
-    if (rule !== null)
-      throw new DesktopSessionRefusal(
-        'invalid',
-        `Desktop checkpoint failed semantic admission: ${rule}.`,
-      );
     this.#candidate = checkpoint;
     this.#retry.clear();
     return checkpoint;
@@ -294,9 +293,15 @@ function sameOccurrenceRevision(before: SessionBinding, after: SessionBinding): 
   );
 }
 
+const sizes = new WeakMap<SessionEntry['document'], number>();
+
 /** Account for both graph snapshots, including a retained fallback entry. */
 function documentBytes(document: SessionEntry['document']): number {
-  return utf8Bytes(document.graphJson) + utf8Bytes(document.baselineGraphJson ?? '');
+  const known = sizes.get(document);
+  if (known !== undefined) return known;
+  const bytes = utf8Bytes(document.graphJson) + utf8Bytes(document.baselineGraphJson ?? '');
+  if (Object.isFrozen(document)) sizes.set(document, bytes);
+  return bytes;
 }
 
 /** Describe exact temporary bytes the native publisher must verify and retain before durable acknowledgement. */

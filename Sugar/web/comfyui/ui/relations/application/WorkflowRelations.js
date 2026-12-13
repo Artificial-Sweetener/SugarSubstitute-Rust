@@ -91,16 +91,21 @@ export class WorkflowRelations {
             const nodeModes = resolveLinkedNodeModes(inventory.nodes, state);
             this.#snapshot = { fields, nodes: inventory.nodes, groups, resolved, state };
             const changedNodes = new Set();
+            let writes = false;
             for (const item of resolved) {
                 const previous = previousSnapshot?.resolved.find((field) => field.field.id === item.field.id);
+                if (item.value !== item.field.value)
+                    writes = true;
                 if (item.value !== item.field.value || (previous && previous.value !== item.value))
                     changedNodes.add(item.field.nodeId);
             }
             for (const node of inventory.nodes)
-                if (nodeModes.get(node.id) !== (node.mode ?? 0))
+                if (nodeModes.get(node.id) !== (node.mode ?? 0)) {
+                    writes = true;
                     changedNodes.add(node.id);
-            const changed = changedNodes.size > 0;
-            if (changed)
+                }
+            // Native edits already own their history entry. Only dependent writes need a new transaction.
+            if (writes)
                 this.port.transaction(() => {
                     this.#apply(inventory, resolved);
                     for (const node of inventory.editableNodes ?? []) {
@@ -113,7 +118,7 @@ export class WorkflowRelations {
                 });
             else
                 this.port.save(state);
-            if (changed)
+            if (changedNodes.size)
                 this.port.refresh([...changedNodes]);
             for (const listener of this.#listeners)
                 listener();

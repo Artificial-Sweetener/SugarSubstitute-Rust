@@ -42,7 +42,7 @@ import type {
   WorkflowOutputItem,
 } from '../domain/WorkflowOutput.js';
 
-export type WorkflowResultChange = 'state' | 'output' | 'restore';
+export type WorkflowResultChange = 'state' | 'preview' | 'output' | 'restore';
 
 interface ResultSession {
   snapshot: WorkflowResultSession;
@@ -347,23 +347,28 @@ export class WorkflowResultStore {
     )
       return false;
     session.timeline.previewed(preview.promptId, preview.runOrder);
-    this.#publish(session, {
-      ...session.snapshot,
-      preview: Object.freeze({
-        ...preview,
-        dimensions: preview.dimensions ? Object.freeze({ ...preview.dimensions }) : null,
-      }),
-      runOrder: preview.runOrder,
-      presentedRunOrder: Math.max(session.snapshot.presentedRunOrder, preview.runOrder),
-      runStatus: 'running',
-    });
+    this.#publish(
+      session,
+      {
+        ...session.snapshot,
+        preview: Object.freeze({
+          ...preview,
+          dimensions: preview.dimensions ? Object.freeze({ ...preview.dimensions }) : null,
+        }),
+        runOrder: preview.runOrder,
+        presentedRunOrder: Math.max(session.snapshot.presentedRunOrder, preview.runOrder),
+        runStatus: 'running',
+      },
+      'preview',
+    );
     return true;
   }
 
   /** Release transient preview metadata when its owning surface stops displaying it. */
   clearPreview(sessionId: WorkflowSessionId): void {
     const session = this.#sessions.get(sessionId);
-    if (session?.snapshot.preview) this.#publish(session, { ...session.snapshot, preview: null });
+    if (session?.snapshot.preview)
+      this.#publish(session, { ...session.snapshot, preview: null }, 'preview');
   }
 
   /** Subscribe to affected workflow identities rather than unscoped card or graph refresh requests. */

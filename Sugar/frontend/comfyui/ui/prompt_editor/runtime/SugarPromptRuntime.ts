@@ -178,7 +178,11 @@ export class SugarPromptEditor {
     installSugarPromptStyles(document);
     this.#options = options;
     this.#promptControl = this.#supportsScheduling();
-    this.#completion = new PromptCompletionCatalog(options.loraCompatibility);
+    this.#completion = new PromptCompletionCatalog(() =>
+      options.preferences.current().filterLoraCompletions
+        ? (options.loraCompatibility?.() ?? null)
+        : null,
+    );
     this.#committedSource = options.source;
     this.element = document.createElement('div');
     this.element.className = 'sugarprompt-editor sc-cube-prompt-editor';
@@ -217,7 +221,6 @@ export class SugarPromptEditor {
           options.menuFailed,
           options.loraMenu,
           (open) => this.#admission.menuPresented(open),
-          () => this.#completionFilter(),
           this.element,
           (left, top) => {
             this.#menuPoint = { left, top, width: 1, height: 1 };
@@ -267,11 +270,16 @@ export class SugarPromptEditor {
         this.#api.setTagLexicon(catalog.lexicon);
       });
     });
+    let filterLoras = preferences.filterLoraCompletions;
     this.#stopPreferences = options.preferences.subscribe((changed) => {
       if (this.#disposed) return;
       this.#admission.offerUpdate('preferences', () => {
         this.#api.setFeatureProfile(this.#profile(changed));
         this.#api.setWheelMode(changed.wheelMode);
+        if (filterLoras !== changed.filterLoraCompletions) {
+          filterLoras = changed.filterLoraCompletions;
+          this.#api.refreshLoraCompletions();
+        }
       });
     });
     this.#scheduling = new PromptLoraScheduling(
@@ -393,23 +401,6 @@ export class SugarPromptEditor {
   #supportsScheduling(): boolean {
     const support = this.#options.promptControl;
     return typeof support === 'function' ? support() : support;
-  }
-
-  #completionFilter(): ContextMenuEntry | null {
-    const context = this.#completion.compatibility();
-    if (!context || !this.#options.modelCompletions || this.#options.readOnly) return null;
-    return {
-      label: this.#completion.unfiltered ? `Show only ${context.label}` : 'Show all LoRAs',
-      select: () => {
-        this.#completion.unfiltered = !this.#completion.unfiltered;
-        void this.#api
-          .focus()
-          .then((focused) => {
-            if (focused && !this.#disposed) this.#api.refreshLoraCompletions(true);
-          })
-          .catch(this.#options.report);
-      },
-    };
   }
 
   /** Insert the LoRA a person picks from the model picker, or hand the caret back unchanged. */

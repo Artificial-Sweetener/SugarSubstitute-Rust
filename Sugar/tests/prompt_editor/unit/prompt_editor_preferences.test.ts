@@ -50,6 +50,7 @@ function comfyApp(stored: unknown) {
 const ROWS = [
   'prompt_editing.interaction.wheel_hover',
   'prompt_editing.wildcards.resolve',
+  'prompt_editing.features.filter_lora_completions',
   'prompt_editing.features.emphasis',
   'prompt_editing.features.spellcheck',
   'prompt_editing.danbooru.danbooru_url_import',
@@ -65,6 +66,7 @@ test('first use reads every feature on, spellcheck included, and writes nothing'
   expect(current.allowed.spellcheck).toBe(true);
   expect(current.allowed.danbooru_url_import).toBe(true);
   expect(current.wheelMode).toBe('hover_dwell');
+  expect(current.filterLoraCompletions).toBe(true);
   expect(current.resolveOnGeneration).toBe(true);
   expect(comfy.registered).toEqual([
     expect.objectContaining({ id: PROMPT_EDITOR_PREFERENCES_SETTING, type: 'hidden' }),
@@ -87,6 +89,7 @@ test('the switches save to ComfyUI and every follower hears each change', async 
     for (let turn = 0; turn < 5; turn++) await settle();
   };
 
+  await toggle('prompt_editing.features.filter_lora_completions');
   await toggle('prompt_editing.features.emphasis');
   await toggle('prompt_editing.interaction.wheel_hover');
   await toggle('prompt_editing.wildcards.resolve');
@@ -98,7 +101,8 @@ test('the switches save to ComfyUI and every follower hears each change', async 
   expect(saved.allowed.spellcheck).toBe(true);
   expect(saved.wheelMode).toBe('focus_required');
   expect(saved.resolveOnGeneration).toBe(false);
-  expect(heard).toHaveLength(4);
+  expect(saved.filterLoraCompletions).toBe(false);
+  expect(heard).toHaveLength(5);
   expect(heard.at(-1)).toEqual(saved);
   expect(report).not.toHaveBeenCalled();
 
@@ -108,6 +112,13 @@ test('the switches save to ComfyUI and every follower hears each change', async 
   const reloaded = new PromptEditorPreferences(later.app, report);
   reloaded.setup();
   await settle();
+  expect(reloaded.current().filterLoraCompletions).toBe(false);
+  const { filterLoraCompletions: _new, ...older } = saved;
+  const migrated = new PromptEditorPreferences(comfyApp(older).app, report);
+  migrated.setup();
+  await settle();
+  expect(migrated.current().filterLoraCompletions).toBe(true);
+  expect(migrated.current().allowed.emphasis).toBe(false);
   expect(reloaded.current().allowed.emphasis).toBe(false);
   expect(reloaded.current().allowed.duplicate_segment_diagnostics).toBe(true);
   expect(reloaded.current().wheelMode).toBe('focus_required');

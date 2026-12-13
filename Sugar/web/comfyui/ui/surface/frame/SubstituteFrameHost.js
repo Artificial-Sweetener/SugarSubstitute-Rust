@@ -210,15 +210,15 @@ export class SubstituteFrameHost {
         }
     }
     /**
-     * Capture every open workflow, then run an action that may close some of them. A capture that
+     * Capture the requested tab, or all open tabs for a native menu command with unknown targets. A capture that
      * fails is reported and the action still runs: the person asked for it.
      */
-    #afterCapture(action) {
+    #afterCapture(action, target) {
         const adapter = this.#adapter;
         if (!adapter)
             return;
         void adapter
-            .snapshots(this.options.sessions.read().open)
+            .snapshots(this.options.sessions.read().open, target)
             .then((open) => this.#closed.capture(open), (error) => this.options.report(error))
             .then(() => {
             if (this.#adapter !== adapter)
@@ -279,7 +279,7 @@ export class SubstituteFrameHost {
             sidebar,
             workflows: {
                 activate: (id) => this.#adapter?.activate(id, this.options.sessions.read().open),
-                close: (id) => this.#afterCapture(() => this.#adapter?.close(id, this.options.sessions.read().open)),
+                close: (id) => this.#afterCapture(() => this.#adapter?.close(id, this.options.sessions.read().open), id),
                 menu: async (id) => {
                     if (!this.#adapter)
                         throw new Error('Comfy workflow controls are unavailable.');

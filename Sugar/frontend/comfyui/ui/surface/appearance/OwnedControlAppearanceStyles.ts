@@ -18,8 +18,14 @@ import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { nativeSeedCss } from './NativeSeedStyles.js';
 import { fluentHostBorderCss } from './FluentHostBorderStyles.js';
-import { CONTROL_HEIGHT, SPINNER_WIDTH } from './ControlGeometry.js';
-import { fieldLayoutSelectors } from './NativeFieldLayoutStyles.js';
+import {
+  CONTROL_HEIGHT,
+  SPINNER_WIDTH,
+  NUMERIC_PAIR_WIDTH,
+  PHOTO_PRO_THUMB_WIDTH,
+  numericSliderCutoff,
+} from './ControlGeometry.js';
+import { fieldLayoutSelectors, FIELD_SOCKET_INSET } from './NativeFieldLayoutStyles.js';
 import { CARD_FIELD_SCOPE } from './NativeFieldRowStyles.js';
 
 /** Keep borrowed native controls aligned with their actual owned surface palette. */
@@ -50,8 +56,29 @@ export function ensureOwnedControlAppearanceStyles(document: Document): void {
     [data-sc-number-pair] > :first-child { width:${SPINNER_WIDTH}; min-width:${SPINNER_WIDTH}; flex:0 0 ${SPINNER_WIDTH}; }
     [data-sc-number-slider] { width:120px; min-width:40px; max-width:120px; flex:1 1 120px; }
     ${fieldLayoutSelectors(CARD_FIELD_SCOPE, `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`, ' > [data-sc-number-pair]')} {
-      flex:0 0 calc(${SPINNER_WIDTH} + 126px); max-width:calc(${SPINNER_WIDTH} + 126px);
+      flex:0 1 ${NUMERIC_PAIR_WIDTH}; max-width:${NUMERIC_PAIR_WIDTH};
+    }
+    /* Let the caption keep its intrinsic width. Only the track consumes spare space. */
+    ${CARD_FIELD_SCOPE} [data-sc-style-layout]:has(> [data-sc-number-pair] > [data-sc-number-slider]:not(sc-gimp-scale)) > [data-sc-style-caption] {
+      flex:1 0 max-content; max-width:calc(100% - var(${FIELD_SOCKET_INSET},0px) - ${SPINNER_WIDTH} - 6px);
+    }
+    ${CARD_FIELD_SCOPE} [data-sc-style-layout] > [data-sc-number-pair]:has(> [data-sc-number-slider]:not(sc-gimp-scale)) {
+      container:sc-number-pair / inline-size; min-width:${SPINNER_WIDTH}; justify-content:flex-end;
     }
   `;
+  if (document.defaultView?.CSS?.supports('container-type: inline-size')) {
+    style.textContent += `
+      @container sc-number-pair (width < ${numericSliderCutoff('20px')}) {
+        [data-sc-number-pair] > :is(fluent-slider,sc-spectrum-slider)[data-sc-number-slider] { display:none; }
+      }
+      @container sc-number-pair (width < ${numericSliderCutoff('2 * 22px')}) {
+        [data-sc-number-pair] > sc-gimp-slider[data-sc-number-slider] { display:none; }
+      }
+      /* Account for the pair gap, leading margin and thumb outside the painted track. */
+      @container sc-number-pair (width < ${numericSliderCutoff('0px', `10px + 10px + ${PHOTO_PRO_THUMB_WIDTH}`)}) {
+        [data-sc-number-pair] > input[data-sc-number-slider] { display:none; }
+      }
+    `;
+  }
   document.head.append(style);
 }

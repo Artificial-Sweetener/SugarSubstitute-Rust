@@ -19,6 +19,7 @@ import { NativeOverrideToolbarLayout } from '../../../frontend/comfyui/ui/relati
 
 test('retains native geometry observation without rereading styles on every unrelated refresh', async () => {
   const bar = document.createElement('div');
+  bar.className = 'actionbar-container';
   const native = document.createElement('div');
   native.className = 'actionbar';
   native.style.position = 'fixed';
@@ -42,6 +43,15 @@ test('retains native geometry observation without rereading styles on every unre
   await Promise.resolve();
   expect(read).toHaveBeenCalled();
   expect(changed).toHaveBeenCalledTimes(2);
+  read.mockClear();
+  const extension = document.createElement('button');
+  bar.append(extension);
+  await Promise.resolve();
+  expect(changed).toHaveBeenCalledTimes(3);
+  extension.remove();
+  await Promise.resolve();
+  expect(changed).toHaveBeenCalledTimes(4);
+  expect(read).not.toHaveBeenCalled();
   layout.dispose();
   bar.remove();
   read.mockRestore();

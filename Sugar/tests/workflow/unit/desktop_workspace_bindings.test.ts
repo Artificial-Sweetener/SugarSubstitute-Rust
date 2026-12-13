@@ -53,7 +53,10 @@ test('graph source navigation and load commitment each invalidate a captured imm
   const bindings = new DesktopWorkspaceBindings(webview, identities());
   sessions.synchronize([a], a.sessionId);
   bindings.synchronize(sessions.read());
-  for (const owner of ['graph', 'source', 'navigation'] as const) {
+  const beforeEdit = bindings.fence();
+  bindings.edit(a.sessionId);
+  expect(sameSessionFence(beforeEdit, bindings.fence())).toBe(false);
+  for (const owner of ['source', 'navigation'] as const) {
     const previous = bindings.fence();
     bindings.observe(a.sessionId, owner, 'changed');
     expect(sameSessionFence(previous, bindings.fence())).toBe(false);
@@ -106,10 +109,11 @@ test('a fence describes a complete workspace only once every occurrence has ever
   sessions.synchronize([a, b], a.sessionId);
   bindings.synchronize(sessions.read());
   expect(bindings.observes(sessions.read())).toBe(false);
-  for (const owner of ['graph', 'source', 'navigation'] as const)
+  bindings.sampled(a.sessionId);
+  for (const owner of ['source', 'navigation'] as const)
     bindings.observe(a.sessionId, owner, 'seen');
   expect(bindings.observes(sessions.read())).toBe(false);
-  bindings.prime(b.sessionId, 'graph', 'seen');
+  bindings.sampled(b.sessionId);
   bindings.prime(b.sessionId, 'source', 'seen');
   expect(bindings.observes(sessions.read())).toBe(false);
   bindings.prime(b.sessionId, 'navigation', 'seen');

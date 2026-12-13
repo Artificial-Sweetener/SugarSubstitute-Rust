@@ -7000,7 +7000,8 @@ var GimpSpinScaleComponent = defineComponent({
 
 // frontend/comfyui/ui/surface/appearance/ControlGeometry.ts
 var CONTROL_HEIGHT = "var(--sc-control-height,33px)";
-var SPINNER_WIDTH = "calc(5ch + 18px + var(--sc-spinner-stepper-width,20px))";
+var SPINNER_CONTENT = "5ch + 18px";
+var SPINNER_WIDTH = `calc(${SPINNER_CONTENT} + var(--sc-spinner-stepper-width,20px))`;
 var NUMERIC_SLIDER_WIDTH = "120px";
 var NUMERIC_PAIR_GAP = "6px";
 var NUMERIC_PAIR_WIDTH = `calc(${SPINNER_WIDTH} + ${NUMERIC_SLIDER_WIDTH} + ${NUMERIC_PAIR_GAP})`;

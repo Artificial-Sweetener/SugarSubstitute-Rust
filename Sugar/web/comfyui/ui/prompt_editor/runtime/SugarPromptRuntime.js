@@ -1,19 +1,19 @@
 import {
   spellcheckSessionFor
-} from "./chunk-TD3AIGEF.js";
+} from "./chunk-RDBEFD6F.js";
 import {
   SugarPromptMenu
-} from "./chunk-KSCBJGZN.js";
+} from "./chunk-CHP3IUC5.js";
 import {
   installSugarPromptStyles
-} from "./chunk-ZFQKAMDS.js";
+} from "./chunk-C2ZELPIU.js";
 import {
   SugarPromptTooltip
 } from "./chunk-5N7RXSME.js";
 import {
   promptTagCatalog
-} from "./chunk-ZHOWZE6E.js";
-import "./chunk-REQCHFDN.js";
+} from "./chunk-HMA5TEW3.js";
+import "./chunk-U4FINBR2.js";
 import {
   clipboardRefusalObserver
 } from "./chunk-BHDD52XD.js";
@@ -27,13 +27,13 @@ import {
   PromptLineGutter,
   promptDocumentKind,
   promptDocumentPreferences
-} from "./chunk-FSMV2EXX.js";
+} from "./chunk-3IQ4A6RJ.js";
 import {
   PromptLoraScheduling
-} from "./chunk-WXSENNC7.js";
+} from "./chunk-S4LFXEP2.js";
 import {
   PromptCompletionCatalog
-} from "./chunk-DUQQUZIO.js";
+} from "./chunk-A2ZPJRCG.js";
 import {
   ClipboardSession,
   ConditioningTopology,
@@ -144,7 +144,7 @@ import {
   wildcardDelimiters,
   wildcardGhostText,
   wildcardReplacement
-} from "./chunk-AKVTDTND.js";
+} from "./chunk-XII7LH4B.js";
 import {
   PromptSearchPainter
 } from "./chunk-3Y3NCOJU.js";
@@ -47917,7 +47917,9 @@ var SugarPromptEditor = class {
     installSugarPromptStyles(document2);
     this.#options = options;
     this.#promptControl = this.#supportsScheduling();
-    this.#completion = new PromptCompletionCatalog(options.loraCompatibility);
+    this.#completion = new PromptCompletionCatalog(
+      () => options.preferences.current().filterLoraCompletions ? options.loraCompatibility?.() ?? null : null
+    );
     this.#committedSource = options.source;
     this.element = document2.createElement("div");
     this.element.className = "sugarprompt-editor sc-cube-prompt-editor";
@@ -47953,7 +47955,6 @@ var SugarPromptEditor = class {
         options.menuFailed,
         options.loraMenu,
         (open) => this.#admission.menuPresented(open),
-        () => this.#completionFilter(),
         this.element,
         (left, top2) => {
           this.#menuPoint = { left, top: top2, width: 1, height: 1 };
@@ -47999,11 +48000,16 @@ var SugarPromptEditor = class {
         this.#api.setTagLexicon(catalog.lexicon);
       });
     });
+    let filterLoras = preferences.filterLoraCompletions;
     this.#stopPreferences = options.preferences.subscribe((changed) => {
       if (this.#disposed) return;
       this.#admission.offerUpdate("preferences", () => {
         this.#api.setFeatureProfile(this.#profile(changed));
         this.#api.setWheelMode(changed.wheelMode);
+        if (filterLoras !== changed.filterLoraCompletions) {
+          filterLoras = changed.filterLoraCompletions;
+          this.#api.refreshLoraCompletions();
+        }
       });
     });
     this.#scheduling = new PromptLoraScheduling(
@@ -48115,19 +48121,6 @@ var SugarPromptEditor = class {
   #supportsScheduling() {
     const support = this.#options.promptControl;
     return typeof support === "function" ? support() : support;
-  }
-  #completionFilter() {
-    const context = this.#completion.compatibility();
-    if (!context || !this.#options.modelCompletions || this.#options.readOnly) return null;
-    return {
-      label: this.#completion.unfiltered ? `Show only ${context.label}` : "Show all LoRAs",
-      select: () => {
-        this.#completion.unfiltered = !this.#completion.unfiltered;
-        void this.#api.focus().then((focused) => {
-          if (focused && !this.#disposed) this.#api.refreshLoraCompletions(true);
-        }).catch(this.#options.report);
-      }
-    };
   }
   /** Insert the LoRA a person picks from the model picker, or hand the caret back unchanged. */
   async #scheduleLora(handoff) {

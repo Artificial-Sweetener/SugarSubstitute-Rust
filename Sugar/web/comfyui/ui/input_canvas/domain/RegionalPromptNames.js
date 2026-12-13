@@ -84,6 +84,7 @@ var defaultPreferences = Object.freeze({
     Object.fromEntries(featureDefinitions.map(({ id }) => [id, true]))
   ),
   wheelMode: "hover_dwell",
+  filterLoraCompletions: true,
   resolveOnGeneration: true
 });
 

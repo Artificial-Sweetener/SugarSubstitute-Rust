@@ -15,11 +15,18 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share field geometry across control implementations. */
 export const CONTROL_HEIGHT = 'var(--sc-control-height,33px)';
-/** Reserve five digit cells for four-digit values, signs or decimals, plus field chrome. */
-export const SPINNER_WIDTH = 'calc(5ch + 18px + var(--sc-spinner-stepper-width,20px))';
+const SPINNER_CONTENT = '5ch + 18px';
+/** Reserve five digit cells, field chrome and the current theme's steppers. */
+export const SPINNER_WIDTH = `calc(${SPINNER_CONTENT} + var(--sc-spinner-stepper-width,20px))`;
 /** Retain the established slider width beside native number spinners. */
 export const NUMERIC_SLIDER_WIDTH = '120px';
 /** Share spacing and total width for the existing slider-and-spinner composition. */
 export const NUMERIC_PAIR_GAP = '6px';
 /** Derive pair width from its shared slider, spinner, and spacing dimensions. */
 export const NUMERIC_PAIR_WIDTH = `calc(${SPINNER_WIDTH} + ${NUMERIC_SLIDER_WIDTH} + ${NUMERIC_PAIR_GAP})`;
+/** PhotoPro excludes the pin from the drawable track. */
+export const PHOTO_PRO_THUMB_WIDTH = '11px';
+/** A size query cannot use a custom property, so use each theme's reserved stepper and gap. */
+export function numericSliderCutoff(steppers, spacing = NUMERIC_PAIR_GAP) {
+    return `calc(${SPINNER_CONTENT} + ${steppers} + ${spacing} + 40px)`;
+}

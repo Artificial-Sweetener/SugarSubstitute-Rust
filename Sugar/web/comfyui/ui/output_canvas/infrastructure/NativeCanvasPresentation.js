@@ -14,14 +14,15 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Hand an existing view's selected result to a negotiated native surface. */
+import { NativeCanvasVisibility, } from './NativeCanvasVisibility.js';
 import { sendNativeCanvasOperation, NativeCanvasRetirement, createNativeCanvasBinding, } from './NativeCanvasBinding.js';
 import { NativeCanvasPreview } from './NativeCanvasPreview.js';
 import { nativeCanvasDiagnostics } from './NativeCanvasDiagnostics.js';
 import { NativeCanvasViewportIntent, viewportRejection } from './NativeCanvasViewportIntent.js';
 import { nativeCanvasComparison } from './NativeCanvasCapabilities.js';
-import { nativeMaterialGeometry, nativeMaterialReady, nativeMaterialRetention, } from './NativeCanvasMaterial.js';
+import { nativeMaterialGeometry, nativeMaterialReady } from './NativeCanvasMaterial.js';
 import { nativeCanvasDesired, nativeCanvasNavigable, updateNativeCanvasDesired, nativeCanvasSelection, nativeCanvasWipe, } from './NativeCanvasDesired.js';
-import { NATIVE_CANVAS_PRESENTATION_FAILURE, NATIVE_CANVAS_RESULT_FAILURE, NativeCanvasBusyRetry, nativeCanvasFailureStatus, nativeCanvasPendingStatus, nativeCanvasSettledStatus, } from './NativeCanvasStatus.js';
+import { NATIVE_CANVAS_PRESENTATION_FAILURE, NATIVE_CANVAS_RESULT_FAILURE, NativeCanvasBusyRetry, nativeCanvasFailureStatus, } from './NativeCanvasStatus.js';
 /** Keep one in-flight operation and coalesce newer view or geometry changes. */
 export class NativeCanvasPresentation {
     options;
@@ -30,7 +31,7 @@ export class NativeCanvasPresentation {
     #desired = null;
     #running = false;
     #dirty = false;
-    #visible = false;
+    #visibility;
     #disposed = false;
     #retirement = new NativeCanvasRetirement();
     #preview = null;
@@ -38,11 +39,12 @@ export class NativeCanvasPresentation {
     /** Bind native presentation to the existing qualified view address. */
     constructor(options) {
         this.options = options;
+        this.#visibility = new NativeCanvasVisibility(options);
     }
     /** Permit translucent chrome only over the current shown frame and its exact geometry ACK. */
     backdropReady(geometry) {
         const binding = this.#binding && this.#owns(this.#binding) ? this.#binding : null;
-        return nativeMaterialReady(binding, this.#visible, geometry);
+        return nativeMaterialReady(binding, this.#visibility.visible, geometry);
     }
     /**
      * Reconcile only the selection, comparison, overview and geometry chosen by the view owners.
@@ -85,16 +87,7 @@ export class NativeCanvasPresentation {
                 this.#wake();
             return;
         }
-        const material = nativeMaterialRetention({
-            binding: this.#binding,
-            previousContent: this.#desired?.content,
-            desired,
-            observing: this.#preview?.observing ?? false,
-            shown: this.#visible,
-        });
-        const retiredImage = this.options.manualSelection?.() &&
-            !!this.#desired?.item &&
-            this.#desired.item.id !== desired.item?.id;
+        const material = this.#visibility.retention(this.#binding, this.#desired, desired, !!this.#preview?.observing);
         this.#busy.reset();
         this.#desired = desired;
         // A key changes with its content, so the preview sees every new choice here.
@@ -108,13 +101,7 @@ export class NativeCanvasPresentation {
         // Cancel its acknowledgement wait so the current geometry can reach the host.
         if (this.#binding?.active?.dependsOnView && !material.retainedFinal)
             this.#binding.active.cancellation.cancel();
-        if (material.resized) {
-            this.#wake();
-            return;
-        }
-        if (retiredImage || !material.retainPixels)
-            this.#show(false);
-        this.options.status(nativeCanvasPendingStatus(desired, host !== null, () => !!this.options.surfacePending?.()));
+        this.#visibility.pending(desired, material, !!host);
         this.#wake();
     }
     /** Refuse preview bytes until a committed, observed binding owns the logical interest. */
@@ -129,7 +116,7 @@ export class NativeCanvasPresentation {
     }
     /** Expose only local encoded custody; native decoded pixels remain host-owned. */
     diagnostics() {
-        return nativeCanvasDiagnostics(this.#preview, this.#binding, this.#desired, this.#visible);
+        return nativeCanvasDiagnostics(this.#preview, this.#binding, this.#desired, this.#visibility.visible);
     }
     /** Whether the host committed this presentation; before that it holds the host's staging slot. */
     get committed() {
@@ -139,10 +126,15 @@ export class NativeCanvasPresentation {
     get previewAvailable() {
         return this.#preview?.observing ?? false;
     }
+    /** Only acknowledged output pixels of this attachment can bridge two final selections. */
+    get replacing() {
+        return this.#visibility.replacing(this.#desired);
+    }
     /** Admit one discrete intent into the existing presentation stream, replacing only older intent. */
     viewport(command, scope) {
         const binding = this.#binding;
         if (!binding ||
+            this.replacing ||
             !(this.options.inputShown?.() ||
                 nativeCanvasNavigable(this.#desired, this.#preview, binding.selectionRevision)) ||
             !binding.host.capabilities.viewportState ||
@@ -256,7 +248,7 @@ export class NativeCanvasPresentation {
                             continue;
                         // Pixels kept shown through a resize cannot present at a rejected allocation.
                         if (this.#current(binding, desired))
-                            this.#show(false);
+                            this.#visibility.hide();
                         this.#failed(desired, result);
                         continue;
                     }
@@ -286,11 +278,13 @@ export class NativeCanvasPresentation {
                         preview?.selectionRefused();
                     if (!this.#owns(binding))
                         return;
+                    if (!this.#current(binding, desired))
+                        continue;
                     if (result.status === 'error') {
                         // The host could not present this result, e.g. an undecodable file. The prepared
                         // surface stays usable: complete readiness, hide stale pixels, show the load error.
                         this.options.prepared();
-                        this.#show(false);
+                        this.#visibility.hide();
                         this.#failed(desired, result, NATIVE_CANVAS_RESULT_FAILURE);
                         continue;
                     }
@@ -320,6 +314,10 @@ export class NativeCanvasPresentation {
                 }
                 if (!this.#current(binding, desired))
                     continue;
+                // A committed selection owns the pixels before the separate camera read completes.
+                if (desired.item && binding.selection === selection?.key && !covered) {
+                    this.#visibility.present(desired);
+                }
                 const wipe = nativeCanvasWipe(desired);
                 if (wipe && wipe.key !== binding.wipe) {
                     const result = await this.#send(binding, {
@@ -424,12 +422,13 @@ export class NativeCanvasPresentation {
                 }
                 if (this.#current(binding, desired)) {
                     this.#busy.reset();
-                    this.#show(true);
-                    this.options.status(nativeCanvasSettledStatus(desired, this.#preview, binding.selectionRevision));
+                    this.#visibility.settle(desired, this.#preview, binding.selectionRevision);
                 }
             }
             catch (error) {
                 if (this.#current(binding, desired)) {
+                    if (this.replacing)
+                        this.#visibility.hide();
                     this.#failedIntent();
                     this.options.status({ state: 'error', message: NATIVE_CANVAS_PRESENTATION_FAILURE });
                 }
@@ -457,8 +456,7 @@ export class NativeCanvasPresentation {
         this.options.viewport(display && 'viewport' in display ? display.viewport : null);
         if (display) {
             binding.viewportKey = this.#desired?.key ?? null;
-            this.#show(binding.committed && this.#desired?.geometry?.visible === true);
-            this.options.status({ state: display.type === 'empty' ? 'empty' : 'ready', message: '' });
+            this.#visibility.observed(binding, this.#desired, display.type);
         }
     }
     #owns(binding) {
@@ -477,6 +475,8 @@ export class NativeCanvasPresentation {
             this.options.status({ state: 'loading', message: 'Waiting for the native canvas.' });
             return;
         }
+        if (this.replacing)
+            this.#visibility.hide();
         this.#failedIntent();
         // A staged sibling temporarily owns native mutation. Its release explicitly refreshes
         // the retained attachment; permit that refresh to reconcile previously rejected geometry.
@@ -494,17 +494,10 @@ export class NativeCanvasPresentation {
         if (this.#viewport && !this.#viewport.running)
             this.#viewport.complete(false);
     }
-    #show(visible) {
-        if (visible === this.#visible)
-            return;
-        this.#visible = visible;
-        this.options.visible(visible);
-        this.options.backdropChanged?.();
-    }
     /** Observe the host's release acknowledgement before allowing another binding to prepare. */
     #retire() {
         this.#busy.reset();
-        this.#show(false);
+        this.#visibility.hide();
         this.options.viewport(null);
         this.options.preview(false);
         this.#preview?.dispose();

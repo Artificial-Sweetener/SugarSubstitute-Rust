@@ -340,9 +340,6 @@
     "typed host member ComfyApplication.graph": 2,
     "typed host member ComfyApplication.graphToPrompt": 1
   },
-  "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionRuntime.ts": {
-    "host adapter member graph.dispose": 1
-  },
   "sugarcubes/output_saving/infrastructure/queue_lifecycle.py": {
     "host protocol RunRetirement.discard(self, prompt_id: str)": 1
   }

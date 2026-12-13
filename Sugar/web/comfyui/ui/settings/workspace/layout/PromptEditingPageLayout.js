@@ -32,6 +32,7 @@ export const promptEditingPage = {
                 featureRow('autocomplete_ghost_text', 'Preview the selected autocomplete suffix inline while editing prompts.', 'text-field'),
                 featureRow('lora_syntax', 'Parse and decorate Prompt Control LoRA schedule tokens in prompts.', 'tag-multiple'),
                 featureRow('lora_autocomplete', 'Suggest LoRA names from the model catalog while editing prompts.', 'tag-search'),
+                row('prompt_editing.features.filter_lora_completions', 'Filter LoRA autocomplete by model compatibility', 'While typing, suggest LoRAs compatible with the current model. Show all when the model is unknown.', 'tag-search', undefined, ['prompt', 'autocomplete', 'LoRA', 'compatibility']),
                 featureRow('lora_picker', 'Insert Prompt Control LoRA schedule tokens from the prompt menu.', 'panel-right-cursor'),
                 featureRow('lora_trigger_words', 'Suggest trigger words for LoRAs that affect this prompt.', 'text-asterisk'),
                 featureRow('segment_reorder', 'Reorder prompt lines and comma-separated prompt segments.', 'reorder'),

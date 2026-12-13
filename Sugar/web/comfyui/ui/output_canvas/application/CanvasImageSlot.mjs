@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own one visible lane's queued payload, pending lease and releasable displayed frame. */
+import { canvasImageHandoff } from '../domain/CanvasImageHandoff.js';
 import { canvasInspectionSlotKey, } from '../domain/CanvasInspection.js';
 import { canvasImageBytes } from '../domain/CanvasImageResource.js';
 /** Keep exact cancellation and release transitions separate from multi-slot scheduling. */
@@ -23,6 +24,7 @@ export class CanvasImageSlot {
     queued = null;
     pending = null;
     displayed = null;
+    staged = null;
     status = canvasResourceStatus('empty', '');
     lastPreview = -Infinity;
     /** Bind the shared accounting authority without taking ownership of another lane. */
@@ -31,24 +33,35 @@ export class CanvasImageSlot {
         this.wanted = canvasImageIntent(input);
         this.status = canvasResourceStatus('loading', 'Loading image…');
     }
-    /** Replace interest without presenting another scene, source or batch beneath the incoming controls. */
+    /** Keep one outgoing final pinned separately from the requested selection. */
+    get retained() {
+        const frame = this.displayed?.frame;
+        return (!!frame &&
+            !frame.preview &&
+            !this.wanted.preview &&
+            this.wanted.role === 'main' &&
+            canvasImageHandoff(frame.key, this.wanted.key) === 'retained');
+    }
+    /** Replace interest while preserving only eligible final pixels and same-lane previews. */
     update(input, retry) {
         if (this.wanted.key === input.key &&
             (!retry || !['budget', 'error', 'empty'].includes(this.status.state)))
             return 0;
+        this.discardStaged();
         if (this.wanted.lane !== input.lane)
             this.lastPreview = -Infinity;
         let drops = this.queued?.preview && this.queued.key !== input.key ? 1 : 0;
         if (this.pending &&
             (!input.preview || !this.pending.intent.preview || this.pending.intent.lane !== input.lane))
             drops += this.cancel();
+        this.wanted = canvasImageIntent(input);
         const displayed = this.displayed;
         if (displayed &&
+            !this.retained &&
             (canvasInspectionSlotKey(displayed.frame.selection) !==
                 canvasInspectionSlotKey(input.selection) ||
                 (displayed.frame.preview && (!input.preview || displayed.lane !== input.lane))))
             this.dropDisplay();
-        this.wanted = canvasImageIntent(input);
         if (!input.preview && this.displayed?.frame.key === input.key) {
             this.queued = null;
             this.status = canvasResourceStatus('ready', '');
@@ -68,6 +81,7 @@ export class CanvasImageSlot {
     /** Adopt a transferred frame after dropping this lane's obsolete displayed ownership. */
     adopt(displayed) {
         const drops = this.cancel();
+        this.discardStaged();
         this.dropDisplay();
         this.displayed = displayed;
         this.status = canvasResourceStatus('ready', '');
@@ -83,6 +97,25 @@ export class CanvasImageSlot {
         this.budget.release(pending.reservation);
         return pending.intent.preview ? 1 : 0;
     }
+    /** Return the old pixels for retirement only after the presenter has replaced them. */
+    commit() {
+        const next = this.staged;
+        if (!next)
+            return null;
+        this.staged = null;
+        const prior = this.takeDisplay();
+        this.displayed = next;
+        this.status = canvasResourceStatus('ready', next.frame.preview ? 'Source preview' : '');
+        return prior;
+    }
+    /** Discard a decoded partner superseded before its comparison was ready. */
+    discardStaged() {
+        if (!this.staged)
+            return;
+        this.staged.image.release();
+        this.budget.release(this.staged.reservation);
+        this.staged = null;
+    }
     /** Release a decoded handle and its reservation exactly once. */
     dropDisplay() {
         const displayed = this.takeDisplay();
@@ -96,6 +129,7 @@ export class CanvasImageSlot {
         let drops = this.queued?.preview ? 1 : 0;
         this.queued = null;
         drops += this.cancel();
+        this.discardStaged();
         this.dropDisplay();
         return drops;
     }

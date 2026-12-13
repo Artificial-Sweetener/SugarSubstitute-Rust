@@ -38,7 +38,6 @@ export class SugarPromptMenu implements PromptMenuPresentation {
     private readonly failed: (cause: unknown, detail: string) => void,
     private readonly loraMenu: (backendValue: string) => readonly ContextMenuEntry[],
     private readonly presented: (open: boolean) => void = () => undefined,
-    private readonly loraFilter: () => ContextMenuEntry | null = () => null,
     private readonly surface: HTMLElement = root,
     private readonly anchor: (x: number, y: number) => void = () => undefined,
   ) {
@@ -114,11 +113,9 @@ export class SugarPromptMenu implements PromptMenuPresentation {
         ? this.loraMenu(menu.actions.resource.model.backendValue)
         : [];
     const own = entries(menu.items);
-    const filter = this.loraFilter();
-    const models = filter ? [filter, ...lora] : lora;
     this.#menu.open({
       label: 'Prompt actions',
-      entries: models.length ? [...own, { label: '', separator: true }, ...models] : own,
+      entries: lora.length ? [...own, { label: '', separator: true }, ...lora] : own,
       anchor: { kind: 'pointer', x: menu.anchor.left, y: menu.anchor.bottom },
       focusReturn: this.#root.querySelector<HTMLElement>('.cm-content'),
       returnFocusOnSelect: false,

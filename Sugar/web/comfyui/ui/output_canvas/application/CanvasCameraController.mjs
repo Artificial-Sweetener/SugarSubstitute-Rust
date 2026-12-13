@@ -25,6 +25,7 @@ export class CanvasCameraController {
     #target = null;
     #disposed = false;
     #comparison = false;
+    #held = false;
     /** Bind an enrolled view's inspection owner and this attachment's cancellable frame clock. */
     constructor(options) {
         this.options = options;
@@ -43,12 +44,13 @@ export class CanvasCameraController {
     }
     /** Only decoded final images admit user camera changes. */
     navigable() {
-        return !this.#disposed && this.#target?.previewLane === null;
+        return !this.#disposed && !this.#held && this.#target?.previewLane === null;
     }
     /** Fit fresh preview compositions and new Runs; preserve inspection within one asset's updates. */
     show(selection, geometry, runOrder, previewLane) {
         if (this.#disposed)
             return;
+        this.#held = false;
         const freshRun = previewLane === null &&
             this.options.inspections.presentRun(this.options.view, runOrder, selection.scene?.[0] ?? null);
         const displayed = this.read();
@@ -80,7 +82,7 @@ export class CanvasCameraController {
     }
     /** Reconcile a link preference through the existing inspection owner, preserving independent slot state. */
     link(enabled) {
-        if (this.#disposed)
+        if (this.#disposed || this.#held)
             return;
         const current = this.read();
         if (!this.options.inspections.setLinked(this.options.view, enabled, current && current.previewLane === null
@@ -142,6 +144,11 @@ export class CanvasCameraController {
         if (!target)
             return false;
         return this.#move((current) => doubleClickCanvasCamera(current.camera, anchor, current.geometry), target.camera.mode === 'fit' ? anchor : null);
+    }
+    /** Freeze the outgoing transform while retaining the inspection needed for the next frame. */
+    hold() {
+        this.#held = true;
+        this.#transition.cancel();
     }
     /** Stop an interrupted gesture/animation without moving to its obsolete destination. */
     interrupt() {

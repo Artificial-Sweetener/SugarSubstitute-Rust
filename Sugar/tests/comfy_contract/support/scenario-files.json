@@ -48,9 +48,13 @@
   ],
   "desktop-checkpoint-host.live.ts": [
     "desktop-committed-persistence",
+    "desktop-edit-disabled",
+    "desktop-edit-history",
+    "desktop-edit-isolation",
     "desktop-multi-workspace-drafts",
     "desktop-native-front-version",
     "desktop-native-workflow-commit",
+    "desktop-prompt-capture",
     "desktop-recorded-tab-order",
     "desktop-saved-file-freshness"
   ],
@@ -582,6 +586,7 @@
   "projected-field-models.live.ts": [
     "mounted-edit-frame-ownership",
     "native-denoise-range-paint",
+    "native-denoise-width",
     "native-implicit-toggle-row",
     "native-named-toggle-segments",
     "native-projected-number-steps",
@@ -630,6 +635,12 @@
     "model-library-native-architecture",
     "model-root-startup",
     "output-capabilities"
+  ],
+  "toolbar-ownership.live.ts": [
+    "toolbar-litegraph-replay",
+    "toolbar-native-actions",
+    "toolbar-native-input",
+    "toolbar-substitute-input"
   ],
   "widget-select.live.ts": [
     "fluent-native-sampler-search"

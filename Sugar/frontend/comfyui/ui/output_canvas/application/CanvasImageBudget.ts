@@ -35,6 +35,7 @@ interface Admission {
 
 /** Account every displayed and incoming image through one reservation authority. */
 export class CanvasImageBudget {
+  readonly #outgoing = new Set<CanvasImageReservation>();
   readonly #reservations = new Map<CanvasImageReservation, Admission>();
   #next = 0;
   #allowance = CANVAS_IMAGE_BYTE_LIMIT;
@@ -54,6 +55,15 @@ export class CanvasImageBudget {
     this.#allowance = Math.max(CANVAS_IMAGE_BYTE_LIMIT, bytes);
     this.#unknownAllowance = unknownLoads;
     this.#epoch++;
+  }
+
+  /**
+   * Charge the last displayed selection to the page until cutover. Only its already
+   * admitted main frames may overlap a replacement, never another queued decode.
+   */
+  outgoing(reservations: readonly CanvasImageReservation[]): void {
+    this.#outgoing.clear();
+    for (const reservation of reservations) this.#outgoing.add(reservation);
   }
 
   /** Reserve known estimates or the single provisional unknown-size load before decoding. */
@@ -108,6 +118,7 @@ export class CanvasImageBudget {
     const admission = this.#reservations.get(reservation);
     if (admission?.bytes === null && admission.approvedUnknown && admission.epoch === this.#epoch)
       this.#unknownAllowance++;
+    this.#outgoing.delete(reservation);
     this.#reservations.delete(reservation);
   }
 
@@ -128,8 +139,8 @@ export class CanvasImageBudget {
   /** Only main lanes participate in selection-scoped large-image consent. */
   get #mainBytes(): number {
     let bytes = 0;
-    for (const admission of this.#reservations.values())
-      if (!admission.thumbnail) bytes += admission.bytes ?? 0;
+    for (const [reservation, admission] of this.#reservations)
+      if (!admission.thumbnail && !this.#outgoing.has(reservation)) bytes += admission.bytes ?? 0;
     return bytes;
   }
 
@@ -161,6 +172,7 @@ export class CanvasImageBudget {
   /** Release the integration's reservations and explicit selection allowance. */
   dispose(): void {
     this.#reservations.clear();
+    this.#outgoing.clear();
     this.#allowance = CANVAS_IMAGE_BYTE_LIMIT;
     this.#unknownAllowance = 0;
     this.#epoch++;

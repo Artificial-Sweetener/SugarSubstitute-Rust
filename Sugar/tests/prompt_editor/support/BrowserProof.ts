@@ -54,6 +54,7 @@ export interface PromptBrowserProof {
     promoted?: boolean,
     promptControl?: boolean,
   ): void;
+  targetModel(architecture: string): void;
   switchRenderer(renderer: 'nodes-1' | 'nodes-2', scale: number): void;
   replace(source: string): void;
   refresh(): void;
@@ -148,7 +149,11 @@ let preferences: FeaturePreferences = applyPreferencePatch(defaultPreferences, {
 const spellingWords: string[] = [];
 let booruAnswer: ((reply: unknown) => void) | null = null;
 host.setup(null, {
-  app: null,
+  app: {
+    get graph() {
+      return node?.graph;
+    },
+  },
   logger: { error: () => undefined },
   booruPostLookup: () =>
     new Promise((resolve) => {
@@ -192,7 +197,7 @@ host.setup(null, {
       };
     },
     modelMenu: () => [],
-    chooseModel: (kind, label, anchor) =>
+    chooseModel: (kind, label, anchor, compatibility) =>
       new Promise((resolve) => {
         const items = promptCatalogFixture().items.filter((item) => item.kind === kind);
         openModelChooser(
@@ -201,6 +206,7 @@ host.setup(null, {
             items: { current: () => items, watch: () => () => undefined },
             label,
             anchor,
+            ...(compatibility ? { compatibility } : {}),
             context: {
               actions: null,
               updates: null,
@@ -341,6 +347,12 @@ window.promptBrowserProof = {
     const answer = booruAnswer;
     booruAnswer = null;
     answer?.(reply);
+  },
+  targetModel(architecture) {
+    if (!node.graph) throw new Error('Missing graph');
+    node.graph.extra = {
+      sugarcubes_cube: { model_requirements: { schemaVersion: 1, architecture, family: '' } },
+    };
   },
   preferences(patch): void {
     preferences = applyPreferencePatch(preferences, patch);

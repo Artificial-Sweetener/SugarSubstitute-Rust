@@ -81,10 +81,23 @@ export class BrowserCanvasImages {
       this.#frame = null;
       setHidden(this.#primaryLayer, true);
       setHidden(this.#secondaryLayer, true);
-    } else if (this.#unpainted) {
+    } else if (this.#unpainted) this.commit();
+    else this.#schedule();
+  }
+
+  /** Keep the last painted transform fixed through a pending replacement. */
+  hold(): void {
+    this.#frame?.();
+    this.#frame = null;
+    this.#unpainted = true;
+  }
+
+  /** Apply a new frame immediately even when the camera owner reused an unchanged transform. */
+  commit(): void {
+    if (this.#unpainted && this.#target) {
       this.#paint();
       this.#unpainted = false;
-    } else this.#schedule();
+    }
   }
 
   /** Change clipping independently of image loading and camera inspection. */

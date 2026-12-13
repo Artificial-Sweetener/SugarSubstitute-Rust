@@ -22,7 +22,7 @@ import { nativeAppearanceCss } from './NativeAppearanceStyles.js';
 import { photoProComboCss } from './PhotoProComboStyles.js';
 import { photoProPaletteCss, photoProTokenDeclarations } from './PhotoProThemeTokens.js';
 import { photoProCardCss } from './PhotoProCardStyles.js';
-import { SPINNER_WIDTH } from './ControlGeometry.js';
+import { SPINNER_WIDTH, PHOTO_PRO_THUMB_WIDTH } from './ControlGeometry.js';
 import { nativeFieldLayoutCss } from './NativeFieldLayoutStyles.js';
 import { fieldLayout } from './NativeFieldLayoutStyles.js';
 
@@ -86,12 +86,12 @@ export function photoProControlCss(): string {
     html[data-sc-visual-style="photopro"] [data-sc-boolean-checkbox]:checked::after { content:''; position:absolute; box-sizing:border-box; width:9px; height:6px; left:50%; top:50%; border-left:2px solid var(--sc-surface-secondary); border-bottom:2px solid var(--sc-surface-secondary); transform:translate(-50%,-65%) rotate(-45deg); }
     html[data-sc-visual-style="photopro"] [data-sc-boolean-checkbox]:disabled { background:var(--sc-surface-tertiary); border-color:var(--sc-border-disabled); }
     html[data-sc-visual-style="photopro"] [data-sc-number-pair] { gap:10px; }
-    ${fieldLayout('html[data-sc-visual-style="photopro"]', `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > [data-sc-number-pair] { flex:0 0 calc(${SPINNER_WIDTH} + 100px); max-width:calc(${SPINNER_WIDTH} + 100px); }
+    ${fieldLayout('html[data-sc-visual-style="photopro"]', `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > [data-sc-number-pair] { flex:0 1 calc(${SPINNER_WIDTH} + 100px); max-width:calc(${SPINNER_WIDTH} + 100px); }
     html[data-sc-visual-style="photopro"] [data-sc-number-pair] > :first-child { order:1; align-self:center; }
     html[data-sc-visual-style="photopro"] [data-sc-number-input] { padding:0 4px; text-align:left; font:10px/12px var(--sc-font-family); }
     html[data-sc-visual-style="photopro"] :is([data-sc-number-increment],[data-sc-number-decrement]) { display:none; }
     html[data-sc-visual-style="photopro"] input[data-sc-number-slider] {
-      --sc-photopro-range-thumb-width:11px;
+      --sc-photopro-range-thumb-width:${PHOTO_PRO_THUMB_WIDTH};
       appearance:none; -webkit-appearance:none; position:relative; top:-4px; order:0; height:23px; margin:0 0 0 10px; padding:0;
       border:0; background:transparent; cursor:default; flex:1 1 auto; max-width:none;
     }

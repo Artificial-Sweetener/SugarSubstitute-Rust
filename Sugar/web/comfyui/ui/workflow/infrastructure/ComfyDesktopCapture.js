@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture an admitted portable checkpoint from the current Comfy document and result owners. */
-import { desktopCheckpointError, utf8Bytes } from '../../core/embedded/SessionRuntime.js';
+import { utf8Bytes } from '../../core/embedded/SessionRuntime.js';
 import { readComfyWorkflowInputState } from '../../input_canvas/infrastructure/ComfyWorkflowInputState.js';
 import { DesktopSessionRefusal, } from '../domain/DesktopSession.js';
 const WORKSPACE_GRAPH_BYTES = 128 * 1024 * 1024;
@@ -54,10 +54,12 @@ export class ComfyDesktopCapture {
         }
     }
     async #capture(id, revision, cancellation) {
+        const fence = this.options.bindings.fence();
         const versions = await this.options.versions();
         this.options.assertCurrent(cancellation);
         const snapshot = this.options.execution.sessions.read();
-        const fence = this.options.bindings.fence();
+        if (this.options.bindings.fence().revision !== fence.revision)
+            throw new DesktopSessionRefusal('stale', 'The workspace changed while reading producer versions.');
         const bindings = new Map(fence.bindings.map((binding) => [binding.runtimeSession, binding]));
         for (const session of this.#retry.keys())
             if (!bindings.has(session))
@@ -158,9 +160,6 @@ export class ComfyDesktopCapture {
             placement: null,
             assets: Object.freeze([...assets.values()]),
         });
-        const rule = desktopCheckpointError(checkpoint);
-        if (rule !== null)
-            throw new DesktopSessionRefusal('invalid', `Desktop checkpoint failed semantic admission: ${rule}.`);
         this.#candidate = checkpoint;
         this.#retry.clear();
         return checkpoint;
@@ -207,9 +206,16 @@ function sameOccurrenceRevision(before, after) {
         before.sourceRevision === after.sourceRevision &&
         before.navigationRevision === after.navigationRevision);
 }
+const sizes = new WeakMap();
 /** Account for both graph snapshots, including a retained fallback entry. */
 function documentBytes(document) {
-    return utf8Bytes(document.graphJson) + utf8Bytes(document.baselineGraphJson ?? '');
+    const known = sizes.get(document);
+    if (known !== undefined)
+        return known;
+    const bytes = utf8Bytes(document.graphJson) + utf8Bytes(document.baselineGraphJson ?? '');
+    if (Object.isFrozen(document))
+        sizes.set(document, bytes);
+    return bytes;
 }
 /** Describe exact temporary bytes the native publisher must verify and retain before durable acknowledgement. */
 function requestedTemporaryAsset(output) {

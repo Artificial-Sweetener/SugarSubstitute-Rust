@@ -569,14 +569,18 @@ var defaultPreferences = Object.freeze({
     Object.fromEntries(featureDefinitions.map(({ id }) => [id, true]))
   ),
   wheelMode: "hover_dwell",
+  filterLoraCompletions: true,
   resolveOnGeneration: true
 });
 function record(value, keys) {
   return value !== null && typeof value === "object" && !Array.isArray(value) && Object.keys(value).every((key) => keys.includes(key));
 }
 function validatePreferencePatch(value) {
-  if (!record(value, ["allowed", "wheelMode", "resolveOnGeneration"])) return null;
+  if (!record(value, ["allowed", "wheelMode", "filterLoraCompletions", "resolveOnGeneration"]))
+    return null;
   if ("wheelMode" in value && value.wheelMode !== "hover_dwell" && value.wheelMode !== "focus_required")
+    return null;
+  if ("filterLoraCompletions" in value && typeof value.filterLoraCompletions !== "boolean")
     return null;
   if ("resolveOnGeneration" in value && typeof value.resolveOnGeneration !== "boolean") return null;
   if ("allowed" in value) {
@@ -598,6 +602,7 @@ function applyPreferencePatch(current, patch) {
   return Object.freeze({
     allowed: Object.freeze({ ...current.allowed, ...validated.allowed }),
     wheelMode: validated.wheelMode ?? current.wheelMode,
+    filterLoraCompletions: validated.filterLoraCompletions ?? current.filterLoraCompletions,
     resolveOnGeneration: validated.resolveOnGeneration ?? current.resolveOnGeneration
   });
 }
@@ -819,6 +824,13 @@ var PromptEditorPreferences = class {
     return this.#value(
       () => this.#current.wheelMode === "hover_dwell",
       (hover) => ({ wheelMode: hover ? "hover_dwell" : "focus_required" })
+    );
+  }
+  /** Limit only the suggestions offered while typing a LoRA name. */
+  filterLoraCompletions() {
+    return this.#value(
+      () => this.#current.filterLoraCompletions,
+      (filterLoraCompletions) => ({ filterLoraCompletions })
     );
   }
   /** A Settings switch bound to whether queued prompts have their wildcards resolved. */

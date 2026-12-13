@@ -13,7 +13,8 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Notice when a person has finished an edit anywhere in the page, whichever graph it changed. */
+/** Observe settled edits on native and projected workflow fields. */
+import { isWorkflowEditTarget } from '../../core/ComfyNodeCardLandmarks.js';
 
 /** The page facilities the observation needs: its document's events and one timer. */
 export interface AuthoredEditWindow {
@@ -25,25 +26,21 @@ export interface AuthoredEditWindow {
 /** How long input must rest before the workflow is examined, so typing is never interrupted. */
 export const AUTHORED_EDIT_QUIET_MS = 250;
 
-/** Every way a person changes a value: typing, committing a field, releasing the pointer or a key. */
 const EDIT_EVENTS = ['input', 'change', 'pointerup', 'keyup'] as const;
+const MAX_EDIT_MS = 2000;
 
-/**
- * Report once, after input rests, that the workflow may have been edited.
- *
- * A workflow keeps most of its values inside Cubes, whose graphs raise no change on the
- * workflow's own graph. Input is the one signal every edit shares, so the owner of saving is told
- * about all of them and decides by comparing the workflow itself; an event that changed nothing
- * costs one comparison.
- */
+/** A nested Cube field may change without notifying its root graph. Bound recovery even during continuous input. */
 export class AuthoredEditObservation {
   #timer: number | null = null;
+  #deadline: number | null = null;
+  #owner: string | null = null;
   #installed = false;
 
-  /** Bind the page and the owner to tell; nothing is observed until `install`. */
+  /** Capture the workflow generation at input, before a delayed notification can cross tabs. */
   constructor(
     private readonly window: AuthoredEditWindow,
     private readonly settled: () => void,
+    private readonly owner: () => string | null,
   ) {}
 
   /** Observe input in the capture phase, so a surface that stops propagation is still seen. */
@@ -59,16 +56,30 @@ export class AuthoredEditObservation {
     this.#installed = false;
     for (const type of EDIT_EVENTS)
       this.window.document.removeEventListener(type, this.#edited, true);
-    if (this.#timer !== null) this.window.clearTimeout(this.#timer);
-    this.#timer = null;
+    this.#reset();
   }
 
-  /** Restart the quiet period: one report follows the last input of a burst. */
-  readonly #edited = (): void => {
+  #reset(): void {
     if (this.#timer !== null) this.window.clearTimeout(this.#timer);
-    this.#timer = this.window.setTimeout(() => {
-      this.#timer = null;
-      if (this.#installed) this.settled();
-    }, AUTHORED_EDIT_QUIET_MS);
+    if (this.#deadline !== null) this.window.clearTimeout(this.#deadline);
+    this.#timer = this.#deadline = null;
+    this.#owner = null;
+  }
+
+  readonly #report = (): void => {
+    const owner = this.#owner;
+    this.#reset();
+    if (this.#installed && owner !== null && this.owner() === owner) this.settled();
+  };
+
+  readonly #edited = (event: Event): void => {
+    if (!isWorkflowEditTarget(event.target)) return;
+    const owner = this.owner();
+    if (this.#owner !== owner) this.#reset();
+    if (owner === null) return;
+    this.#owner = owner;
+    this.#deadline ??= this.window.setTimeout(this.#report, MAX_EDIT_MS);
+    if (this.#timer !== null) this.window.clearTimeout(this.#timer);
+    this.#timer = this.window.setTimeout(this.#report, AUTHORED_EDIT_QUIET_MS);
   };
 }

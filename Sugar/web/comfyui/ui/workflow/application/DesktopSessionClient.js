@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate fenced desktop capture/materialization over one bounded correlated protocol lifetime. */
-import { encodeDesktopCheckpoint, isSessionMessage, isDesktopCheckpoint, utf8Bytes, sameSessionFence, sessionAdmission, sessionMessageError, } from '../../core/embedded/SessionRuntime.js';
+import { encodeDesktopCheckpoint, isSessionMessage, desktopCheckpointError, utf8Bytes, sameSessionFence, sessionAdmission, sessionMessageError, } from '../../core/embedded/SessionRuntime.js';
 import { DesktopSessionCancellation, DesktopSessionRefusal, } from '../domain/DesktopSession.js';
 import { DesktopSessionTransfer, desktopSessionChunks } from './DesktopSessionTransfer.js';
 const capabilities = Object.freeze({
@@ -168,8 +168,11 @@ export class DesktopSessionClient {
                     return;
                 if (!sameSessionFence(operation.fence, this.options.runtime.fence()))
                     return await this.#refuse(active, 'stale');
-                if (!isDesktopCheckpoint(checkpoint) ||
-                    checkpoint.id !== operation.checkpointId ||
+                // Validate the complete producer result once at the outbound protocol boundary.
+                const rule = desktopCheckpointError(checkpoint);
+                if (rule !== null)
+                    throw new DesktopSessionRefusal('invalid', `Desktop checkpoint failed semantic admission: ${rule}.`);
+                if (checkpoint.id !== operation.checkpointId ||
                     checkpoint.revision !== operation.revision ||
                     !sameScope(checkpoint.scope, this.options.transport.scope))
                     throw new TypeError('Captured checkpoint does not match the admitted request.');

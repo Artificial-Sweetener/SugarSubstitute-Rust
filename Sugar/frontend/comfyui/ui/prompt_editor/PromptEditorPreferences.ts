@@ -108,6 +108,14 @@ export class PromptEditorPreferences implements PromptEditorPreferenceSource {
     );
   }
 
+  /** Limit only the suggestions offered while typing a LoRA name. */
+  filterLoraCompletions(): SettingsValue<boolean> {
+    return this.#value(
+      () => this.#current.filterLoraCompletions,
+      (filterLoraCompletions) => ({ filterLoraCompletions }),
+    );
+  }
+
   /** A Settings switch bound to whether queued prompts have their wildcards resolved. */
   resolveOnGeneration(): SettingsValue<boolean> {
     return this.#value(

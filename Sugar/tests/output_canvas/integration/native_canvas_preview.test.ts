@@ -43,7 +43,7 @@ afterEach(async () => {
 });
 
 /** Compose real presentation state with only the native host, clock and encoded reads controlled. */
-function fixture(supported = true, inputShown?: () => boolean, manualSelection = false) {
+function fixture(supported = true, inputShown?: () => boolean) {
   const host = nativePreviewHost(supported);
   const catalog = canvasCatalogFixture();
   const clock = new WorkflowTestClock();
@@ -61,7 +61,6 @@ function fixture(supported = true, inputShown?: () => boolean, manualSelection =
     address,
     clock,
     host: () => host.host,
-    manualSelection: () => manualSelection,
     accepts: () => accepts,
     acceptsPreparation: () => false,
     prepared: () => {},
@@ -911,11 +910,29 @@ test('begin sends the original workflow generation and run order', async () => {
   });
 });
 
-test('a manual selection hides the prior image and retries only the current native busy request', async () => {
-  const f = fixture(true, undefined, true);
+test('native pixels stay visible through selection and camera acknowledgement, fencing old input', async () => {
+  const f = fixture();
   await commit(f);
   f.presentation.update(previewGeometry, f.second);
-  expect(f.visible.at(-1)).toBe(false);
+  expect(f.presentation.replacing).toBe(true);
+  expect(await f.presentation.viewport({ type: 'fit' }, f.scope())).toBe(false);
+  expect(f.visible).toEqual([true]);
+  f.respond(5);
+  await settle();
+  expect(f.calls[6]?.type).toBe('surface.viewport.request');
+  expect(f.presentation.replacing).toBe(false);
+  expect(f.visible).toEqual([true]);
+  f.respond(6, 'applied', finalViewport);
+  await settle();
+  expect(f.visible).toEqual([true]);
+  expect(f.statuses.at(-1)?.state).toBe('ready');
+});
+
+test('a busy replacement leaves the acknowledged image visible and retries only the current selection', async () => {
+  const f = fixture();
+  await commit(f);
+  f.presentation.update(previewGeometry, f.second);
+  expect(f.visible).toEqual([true]);
   expect(f.calls[5]).toMatchObject({ type: 'surface.select' });
   f.respond(5, 'unavailable', undefined, 'The native canvas is busy.');
   await settle();
@@ -937,11 +954,11 @@ test('a manual selection hides the prior image and retries only the current nati
   f.clock.advance(1000);
   await settle();
   expect(f.calls.slice(5).filter((call) => call.type === 'surface.select')).toHaveLength(3);
-  expect(f.visible.at(-1)).toBe(true);
+  expect(f.visible).toEqual([true]);
 });
 
-test('terminal image failure leaves a manual selection hidden and schedules no retry', async () => {
-  const f = fixture(true, undefined, true);
+test('terminal image failure withdraws retained pixels and schedules no retry', async () => {
+  const f = fixture();
   await commit(f);
   f.presentation.update(previewGeometry, f.second);
   f.respond(5, 'error', undefined, 'The image could not be decoded.');

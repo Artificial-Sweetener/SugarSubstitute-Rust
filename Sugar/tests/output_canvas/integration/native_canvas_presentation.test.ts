@@ -575,7 +575,7 @@ test('loads a new selection that arrives with a resized allocation', async () =>
   }
   const resized = { ...geometry, viewport: { width: 400, height: 600 } };
   f.surface.update(resized, f.second);
-  expect(f.visible).toEqual([true, false]);
+  expect(f.visible).toEqual([true]);
   expect(f.statuses).toEqual(['loading', 'ready', 'loading']);
   expect(native.calls[4]).toMatchObject({ type: 'surface.geometry', geometry: resized });
   native.respond(4, 'applied');
@@ -583,7 +583,7 @@ test('loads a new selection that arrives with a resized allocation', async () =>
   expect(native.calls[5]).toMatchObject({ type: 'surface.select', itemId: f.second.id });
   native.respond(5, 'applied');
   await settle();
-  expect(f.visible).toEqual([true, false, true]);
+  expect(f.visible).toEqual([true]);
   expect(f.statuses.at(-1)).toBe('ready');
   f.surface.dispose();
 });

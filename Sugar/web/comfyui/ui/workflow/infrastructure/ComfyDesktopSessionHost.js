@@ -56,7 +56,10 @@ export class ComfyDesktopSessionHost {
             now: () => Date.now(),
             draftTimes: readComfyDraftTimes(this.window.localStorage),
             observeEdits: (settled) => {
-                const edits = new AuthoredEditObservation(this.window, settled);
+                const edits = new AuthoredEditObservation(this.window, settled, () => {
+                    const { loading, active } = this.options.execution.sessions.read();
+                    return !loading && active ? JSON.stringify([active.sessionId, active.generation]) : null;
+                });
                 edits.install();
                 return () => edits.dispose();
             },

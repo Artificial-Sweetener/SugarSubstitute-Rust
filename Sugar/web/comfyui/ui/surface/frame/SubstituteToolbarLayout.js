@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt identified native toolbar wrappers to the Substitute row without moving Vue-owned controls. */
-import { COMFY_ACTION_BAR, COMFY_WORKFLOW_ACTIONS, findComfyActionBar, findComfyActionBarCard, findComfyWorkflowActions, findComfyWorkflowSelector, } from '../../core/ComfyToolbarLandmarks.js';
+import { toolbarSurface } from '../../core/ToolbarSurface.js';
+import { COMFY_ACTION_BAR, COMFY_WORKFLOW_ACTIONS, findComfyActionBarCard, findComfyWorkflowActions, findComfyWorkflowSelector, } from '../../core/ComfyToolbarLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { relocateControl } from '../../core/ControlPlacement.js';
 import { substituteToolbarCss } from './SubstituteToolbarStyles.js';
@@ -85,12 +86,13 @@ export class SubstituteToolbarLayout {
     /** Identify the shared native row structurally and release marks on replaced surfaces. */
     #reconcile() {
         const next = new Map();
-        const bar = findComfyActionBar(this.document);
+        const surface = toolbarSurface(this.document);
+        const bar = surface?.bar;
         const workflow = findComfyWorkflowActions(this.document);
         const selector = findComfyWorkflowSelector(this.document);
         if (selector)
             next.set(selector, 'data-sc-workflow-selector');
-        if (bar) {
+        if (bar && surface) {
             next.set(bar, 'data-sc-substitute-toolbar');
             const card = findComfyActionBarCard(bar);
             if (card)
@@ -98,12 +100,12 @@ export class SubstituteToolbarLayout {
             // The Manager's Extensions button sits in a wrapper beside the action bar, or inside the
             // bar itself on newer frontends; the frame hides only that button's own box.
             const extensions = bar.parentElement?.querySelector(EXTENSIONS_ICON)?.closest('button');
-            const extensionsBox = extensions && bar.contains(extensions) ? extensions : extensions?.parentElement;
-            if (extensionsBox)
-                next.set(extensionsBox, 'data-sc-substitute-extensions');
-            let line = bar.parentElement;
-            while (line && !line.contains(workflow))
-                line = line.parentElement;
+            if (extensions) {
+                next.set(extensions, 'data-sc-substitute-extensions');
+                if (!bar.contains(extensions) && extensions.parentElement)
+                    next.set(extensions.parentElement, 'data-sc-substitute-extensions-wrapper');
+            }
+            const line = surface.row();
             if (line && workflow) {
                 next.set(line, 'data-sc-substitute-toolbar-line');
                 // Newer frontends nest the row in wrappers of their own inside the menu; the frame docks

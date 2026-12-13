@@ -16,7 +16,10 @@
 /** Coordinate workflow relation discovery and presentation across native host lifecycles. */
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
-import { COMFY_IDENTIFIED_NODE_CARD, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
+import {
+  COMFY_IDENTIFIED_NODE_CARD,
+  isWorkflowEditTarget,
+} from '../core/ComfyNodeCardLandmarks.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { COMFY_ACTION_BAR } from '../core/ComfyToolbarLandmarks.js';
 import type { ComfyApplication, ComfyGraph } from '../types/graph.js';
@@ -309,14 +312,7 @@ export class RelationHostLifecycle {
   /** Coalesce native edits after their own promoted-widget forwarding callbacks. */
   readonly #nativeEdit = (event: Event): void => {
     if (!this.#active || this.#configuring) return;
-    if (!(event.target instanceof Element)) return;
-    if (
-      !event.target.closest(
-        `${COMFY_NODE_CARD},.dom-widget,[data-cube-node-id],[data-masonry-card]`,
-      )
-    )
-      return;
-    if (event.target.closest('[role="listbox"],.sc-field-relation,.sc-model-popup')) return;
+    if (!isWorkflowEditTarget(event.target)) return;
     this.#scheduleValues();
   };
 

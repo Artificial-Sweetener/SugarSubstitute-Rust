@@ -183,7 +183,11 @@ export class BrowserCanvasAttachment {
         return item && options.drag ? options.drag(item, signal) : Promise.resolve(null);
       },
       accepts: () =>
-        !this.#disposed && this.#surface?.visible === true && options.accepts() && !!options.drag,
+        !this.#disposed &&
+        this.#surface?.visible === true &&
+        options.accepts() &&
+        !resources.replacing &&
+        !!options.drag,
       report: (error) => options.report(error, null),
     });
     this.#stopTransfer =
@@ -213,7 +217,7 @@ export class BrowserCanvasAttachment {
     });
     this.#media = new CanvasMediaActions({
       read: () => this.#snapshot(),
-      accepts: () => !this.#disposed && options.accepts(),
+      accepts: () => !this.#disposed && options.accepts() && !resources.replacing,
       ...(options.copy ? { copy: options.copy } : {}),
       ...(options.fileAction ? { fileAction: options.fileAction } : {}),
       ...(options.mediaProfile ? { profile: options.mediaProfile } : {}),
@@ -480,12 +484,22 @@ export class BrowserCanvasAttachment {
       return;
     }
     this.#images.images(primary, secondary);
+    if (this.#browserResources.resources.replacing) {
+      this.#input.cancel();
+      this.#camera.hold();
+      this.#images.hold();
+      this.#drag.invalidate();
+      this.#media.reconcile();
+      this.#status.changed();
+      return;
+    }
     this.#drag.reconcile();
     if (
       !inspectBrowserCanvasFrame(this.#camera, primary ?? secondary, this.#surface) ||
       !this.#camera.navigable()
     )
       this.#input.cancel();
+    this.#images.commit();
     this.#status.changed(Boolean(primary?.preview) !== this.port.read().preview);
   }
 

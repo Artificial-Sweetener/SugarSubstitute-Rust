@@ -233,3 +233,28 @@ test('closing the active tab serializes the current root after checking it and f
   expect((await adapter.snapshots([])).get(workflow)?.graphJson).toBe('{"view":"displayed"}');
   expect(reads).toEqual([]);
 });
+
+test('closing one tab never loads a peer for reopen history', async () => {
+  const workflow = { path: 'active', filename: 'Selected' };
+  const peer = {
+    path: 'other',
+    load: async () => {
+      throw new Error('Unexpected background read');
+    },
+  };
+  const adapter = new ComfyFrameWorkflowAdapter(
+    {
+      extensionManager: { workflow: { activeWorkflow: workflow, openWorkflows: [peer, workflow] } },
+      graph: { serialize: () => ({ text: 'last character!' }) },
+    },
+    document.createElement('div'),
+    async () => null,
+  );
+  const sessionId = workflowSessionId('selected');
+  const selected = await adapter.snapshots(
+    [{ sessionId, path: 'active', title: 'Selected', generation: 0 }],
+    sessionId,
+  );
+  expect([...selected.keys()]).toEqual([workflow]);
+  expect(selected.get(workflow)?.graphJson).toContain('last character!');
+});

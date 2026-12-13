@@ -29,7 +29,12 @@ afterEach(() => {
 });
 
 /** Observe the test document with the page's own timers. */
-function observe() {
+function observe(owner = () => 'workflow') {
+  const field = document.createElement('input');
+  const card = document.createElement('div');
+  card.dataset.masonryCard = '1';
+  document.body.append(card);
+  card.append(field);
   const settled = jest.fn();
   const edits = new AuthoredEditObservation(
     {
@@ -38,17 +43,16 @@ function observe() {
       clearTimeout: (handle) => window.clearTimeout(handle),
     },
     settled,
+    owner,
   );
   edits.install();
-  return { edits, settled };
+  return { edits, settled, field };
 }
 
 test.each(['input', 'change', 'pointerup', 'keyup'])(
-  '%s anywhere in the page is reported after input rests',
+  '%s on a workflow field is reported after input rests',
   (type) => {
-    const { edits, settled } = observe();
-    const field = document.createElement('input');
-    document.body.append(field);
+    const { edits, settled, field } = observe();
     // A surface that keeps its events to itself is still observed.
     field.addEventListener(type, (event) => event.stopPropagation());
     field.dispatchEvent(new Event(type, { bubbles: true }));
@@ -61,9 +65,9 @@ test.each(['input', 'change', 'pointerup', 'keyup'])(
 );
 
 test('a burst of typing is one report, made after its last key', () => {
-  const { edits, settled } = observe();
-  for (let key = 0; key < 20; key++) {
-    document.body.dispatchEvent(new Event('input', { bubbles: true }));
+  const { edits, settled, field } = observe();
+  for (let key = 0; key < 8; key++) {
+    field.dispatchEvent(new Event('input', { bubbles: true }));
     jest.advanceTimersByTime(AUTHORED_EDIT_QUIET_MS - 50);
   }
   expect(settled).not.toHaveBeenCalled();
@@ -73,11 +77,37 @@ test('a burst of typing is one report, made after its last key', () => {
 });
 
 test('disposal stops observation and drops a report not yet made', () => {
-  const { edits, settled } = observe();
-  document.body.dispatchEvent(new Event('change', { bubbles: true }));
+  const { edits, settled, field } = observe();
+  field.dispatchEvent(new Event('change', { bubbles: true }));
   edits.dispose();
   jest.advanceTimersByTime(AUTHORED_EDIT_QUIET_MS * 2);
-  document.body.dispatchEvent(new Event('change', { bubbles: true }));
+  field.dispatchEvent(new Event('change', { bubbles: true }));
   jest.advanceTimersByTime(AUTHORED_EDIT_QUIET_MS * 2);
   expect(settled).not.toHaveBeenCalled();
+});
+
+test('unrelated inputs and stale reports after a generation change do no work', () => {
+  let generation = 'a';
+  const { edits, settled, field } = observe(() => generation);
+  field.dispatchEvent(new Event('input'));
+  generation = 'b';
+  const search = document.createElement('input');
+  document.body.append(search);
+  for (const type of ['input', 'change', 'pointerup', 'keyup'])
+    search.dispatchEvent(new Event(type));
+  jest.runAllTimers();
+  expect(settled).not.toHaveBeenCalled();
+  edits.dispose();
+});
+
+test('continuous workflow edits have a bounded recovery deadline', () => {
+  const { edits, settled, field } = observe();
+  for (let index = 0; index < 20; index++) {
+    field.dispatchEvent(new Event('input'));
+    jest.advanceTimersByTime(100);
+  }
+  expect(settled).toHaveBeenCalledTimes(1);
+  jest.runAllTimers();
+  expect(settled).toHaveBeenCalledTimes(1);
+  edits.dispose();
 });

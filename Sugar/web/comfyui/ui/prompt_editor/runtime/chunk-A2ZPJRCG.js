@@ -46,7 +46,6 @@ var PromptCompletionCatalog = class {
   #current = null;
   #held = null;
   #model = () => null;
-  unfiltered = false;
   /** Change editor configuration only when the catalog's authority changes. */
   present(editor, catalog, model) {
     const previous = this.#held;
@@ -65,7 +64,7 @@ var PromptCompletionCatalog = class {
         authoritative: next.authoritative,
         search: (query) => orderCompatibleModels(
           this.#current?.search(query) ?? [],
-          this.unfiltered ? null : this.compatibility(),
+          this.compatibility(),
           (row) => this.#model(row.item.model.backendValue)
         )
       });

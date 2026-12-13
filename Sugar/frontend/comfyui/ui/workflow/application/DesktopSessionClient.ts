@@ -17,7 +17,7 @@
 import {
   encodeDesktopCheckpoint,
   isSessionMessage,
-  isDesktopCheckpoint,
+  desktopCheckpointError,
   utf8Bytes,
   sameSessionFence,
   sessionAdmission,
@@ -235,8 +235,14 @@ export class DesktopSessionClient {
         if (!this.#current(active)) return;
         if (!sameSessionFence(operation.fence, this.options.runtime.fence()))
           return await this.#refuse(active, 'stale');
+        // Validate the complete producer result once at the outbound protocol boundary.
+        const rule = desktopCheckpointError(checkpoint);
+        if (rule !== null)
+          throw new DesktopSessionRefusal(
+            'invalid',
+            `Desktop checkpoint failed semantic admission: ${rule}.`,
+          );
         if (
-          !isDesktopCheckpoint(checkpoint) ||
           checkpoint.id !== operation.checkpointId ||
           checkpoint.revision !== operation.revision ||
           !sameScope(checkpoint.scope, this.options.transport.scope)

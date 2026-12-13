@@ -7,11 +7,10 @@ var SugarPromptMenu = class {
    * the rows about the LoRA whose banner the menu opened on, the same ones every model surface
    * shows. `presented` hears each time the menu opens and closes.
    */
-  constructor(root, failed, loraMenu, presented = () => void 0, loraFilter = () => null, surface = root, anchor = () => void 0) {
+  constructor(root, failed, loraMenu, presented = () => void 0, surface = root, anchor = () => void 0) {
     this.failed = failed;
     this.loraMenu = loraMenu;
     this.presented = presented;
-    this.loraFilter = loraFilter;
     this.surface = surface;
     this.anchor = anchor;
     this.#root = root;
@@ -66,11 +65,9 @@ var SugarPromptMenu = class {
     });
     const lora = menu.actions?.kind === "inline" && menu.actions.resource.resolution === "found" ? this.loraMenu(menu.actions.resource.model.backendValue) : [];
     const own = entries(menu.items);
-    const filter = this.loraFilter();
-    const models = filter ? [filter, ...lora] : lora;
     this.#menu.open({
       label: "Prompt actions",
-      entries: models.length ? [...own, { label: "", separator: true }, ...models] : own,
+      entries: lora.length ? [...own, { label: "", separator: true }, ...lora] : own,
       anchor: { kind: "pointer", x: menu.anchor.left, y: menu.anchor.bottom },
       focusReturn: this.#root.querySelector(".cm-content"),
       returnFocusOnSelect: false,

@@ -123,7 +123,7 @@ export class ComfyFrameWorkflowAdapter {
   }
 
   /**
-   * Capture every open workflow's document as a close is requested, keyed by the host's own
+   * Capture the requested workflow or all potential targets of a bulk command, keyed by the host's own
    * workflow object, so whichever of them the host closes can be opened again.
    *
    * A tab Comfy restored in the background holds no document until Comfy reads it. Such a
@@ -132,9 +132,12 @@ export class ComfyFrameWorkflowAdapter {
    */
   async snapshots(
     sessions: readonly WorkflowSessionContext[],
+    target?: WorkflowSessionId,
   ): Promise<ReadonlyMap<object, ClosedWorkflow>> {
     const captured = new Map<object, ClosedWorkflow>();
+    const selected = sessions.find((session) => session.sessionId === target);
     for (const workflow of this.#open()) {
+      if (target && (!selected || workflow.path !== selected.path)) continue;
       let graph = this.#document(workflow);
       if (!isRecord(graph) && workflow.isLoading !== true && typeof workflow.load === 'function') {
         await workflow.load();

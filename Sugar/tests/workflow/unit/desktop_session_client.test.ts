@@ -646,3 +646,29 @@ test('artifact or storage refusal preserves the owner code and original cause', 
   expect(host.errors).toEqual([refusal]);
   expect(refusal.cause).toBe(cause);
 });
+
+test('the client refuses an invalid producer document before transfer admission', async () => {
+  const host = fixture();
+  host.runtime.capture = async (id, revision) => ({
+    ...host.checkpoint,
+    id,
+    revision,
+    entries: host.checkpoint.entries.map((entry) => ({
+      ...entry,
+      document: { ...entry.document, graphJson: 'invalid' },
+    })),
+  });
+  await host.client.receive(
+    host.message({
+      kind: 'capture',
+      fence: host.fence,
+      checkpointId: host.checkpoint.id,
+      revision: 77,
+    }),
+  );
+  expect(host.sent.some((message) => message.operation.kind === 'begin')).toBe(false);
+  expect(host.errors[0]).toEqual(
+    expect.objectContaining({ message: expect.stringContaining('semantic admission') }),
+  );
+  host.client.dispose();
+});

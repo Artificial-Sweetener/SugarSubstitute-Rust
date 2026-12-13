@@ -61,7 +61,7 @@ test('maps OpenPhoto medium-gray paint onto the shared native card and masonry g
 
 test('places the shared-height spinner after the classic Photoshop track and pin', () => {
   const css = nativeVisualStyleCss('photopro', false);
-  expect(css).toContain(`[data-sc-number-pair] { flex:0 0 calc(${SPINNER_WIDTH} + 100px);`);
+  expect(css).toContain(`[data-sc-number-pair] { flex:0 1 calc(${SPINNER_WIDTH} + 100px);`);
   expect(css).toContain('[data-sc-number-pair] > :first-child { order:1; align-self:center; }');
   expect(css).not.toContain('[data-sc-number-pair] [data-sc-number-spinner] {');
   expect(css).toContain(

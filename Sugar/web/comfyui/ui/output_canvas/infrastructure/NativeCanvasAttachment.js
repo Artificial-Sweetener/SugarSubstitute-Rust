@@ -129,7 +129,7 @@ export class NativeCanvasAttachment {
         this.#status = new CanvasStatusPublisher(options.clock, () => this.#publish());
         this.#media = new CanvasMediaActions({
             read: () => this.#snapshot(),
-            accepts: () => !this.#disposed && options.accepts(),
+            accepts: () => !this.#disposed && options.accepts() && !this.#native.replacing,
             ...(options.copy ? { copy: options.copy } : {}),
             ...(options.fileAction ? { fileAction: options.fileAction } : {}),
             ...(options.mediaProfile ? { profile: options.mediaProfile } : {}),
@@ -187,7 +187,6 @@ export class NativeCanvasAttachment {
             acceptsPreparation: () => !this.#disposed && options.acceptsPreparation(),
             prepared: () => this.#readiness.complete(),
             host: options.nativeSurface,
-            manualSelection: () => this.#plan.view.follow === 'manual',
             surfacePending: () => this.options.surfacePending?.() ?? false,
             accepts: () => !this.#disposed && options.accepts(),
             visible: (value) => {

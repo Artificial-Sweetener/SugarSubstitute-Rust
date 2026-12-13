@@ -430,11 +430,15 @@
     "DOM lookup \"[data-node-id]\"",
     "DOM lookup \"[data-testid^=\\\"node-header-\\\"]\"",
     "DOM lookup \"[role=\\\"button\\\"][data-corner]\"",
+    "DOM lookup '[role=\"listbox\"],.sc-field-relation,.sc-model-popup'",
     "DOM lookup COMFY_CARD_CHIN",
+    "DOM lookup `${COMFY_NODE_CARD},.dom-widget,[data-cube-node-id],[data-masonry-card],[data-sc-prompt-editor]`",
     "DOM probe .lg-node",
+    "DOM probe .lg-node,.dom-widget,[data-cube-node-id],[data-masonry-card],[data-sc-prompt-editor]",
     "DOM probe [data-node-id]",
     "DOM probe [data-testid^=\"node-header-\"]",
     "DOM probe [role=\"button\"][data-corner]",
+    "DOM probe [role=\"listbox\"],.sc-field-relation,.sc-model-popup",
     "DOM selector declaration .lg-node",
     "DOM selector declaration .lg-node-header",
     "DOM selector declaration .lg-node[data-node-id]",
@@ -1025,6 +1029,12 @@
     "native CSS consumer --fg-color",
     "product CSS custom property --sc-accent-color",
     "product CSS custom property --sc-caption-icon"
+  ],
+  "frontend/comfyui/ui/core/ToolbarSurface.ts": [
+    "DOM lookup \"[data-testid=\\\"queue-overlay-toggle\\\"]\"",
+    "DOM lookup ':scope > .sugarcubes-masonry-toggle'",
+    "DOM probe :scope > .sugarcubes-masonry-toggle",
+    "DOM probe [data-testid=\"queue-overlay-toggle\"]"
   ],
   "frontend/comfyui/ui/core/embedded/BrowserPanelTransport.ts": [
     "editor page navigation parameter sc-panel-host",
@@ -2216,8 +2226,6 @@
     "DOM probe :hover"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts": [
-    "DOM lookup \"[data-testid=\\\"queue-overlay-toggle\\\"]\"",
-    "DOM probe [data-testid=\"queue-overlay-toggle\"]",
     "product CSS custom property --sc-output-icon"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbarLayout.ts": [
@@ -2580,10 +2588,6 @@
     "product CSS custom property --sugarprompt-selection-background"
   ],
   "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": [
-    "DOM lookup '[role=\"listbox\"],.sc-field-relation,.sc-model-popup'",
-    "DOM lookup `${COMFY_NODE_CARD},.dom-widget,[data-cube-node-id],[data-masonry-card]`",
-    "DOM probe .lg-node,.dom-widget,[data-cube-node-id],[data-masonry-card]",
-    "DOM probe [role=\"listbox\"],.sc-field-relation,.sc-model-popup",
     "host member options.app?.graph",
     "host member options.app?.graph?.serialize",
     "host member this.options.app?.graph",
@@ -5276,10 +5280,6 @@
     "product CSS custom property --sugarcubes-masonry-gap",
     "product CSS custom property --sugarcubes-masonry-surface"
   ],
-  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts": [
-    "DOM lookup \"[data-testid=\\\"queue-overlay-toggle\\\"]\"",
-    "DOM probe [data-testid=\"queue-overlay-toggle\"]"
-  ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts": [
     "DOM lookup \".lg-node\"",
     "DOM probe .lg-node",
@@ -5394,7 +5394,6 @@
     "dynamic member __COMFYUI_FRONTEND_VERSION__"
   ],
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionRuntime.ts": [
-    "host adapter member graph.dispose",
     "host member canvas.subscribe",
     "host member this.options.canvas.signature"
   ],

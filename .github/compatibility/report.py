@@ -1189,6 +1189,20 @@ def record_startup_failures(
         )
 
 
+def has_required_evidence(check: Check, required: list[str]) -> bool:
+    """Validate a required scenario's paired measurements before accepting a pass."""
+    if not required:
+        return True
+    return (
+        len(check.host_states) == 1
+        and isinstance(check.host_states[0], dict)
+        and bool(check.host_states[0])
+        and len(check.measured_outcomes) == 1
+        and isinstance(check.measured_outcomes[0], dict)
+        and all(check.measured_outcomes[0].get(key) is True for key in required)
+    )
+
+
 def record_behavior(
     result: Qualification,
     lane: dict[str, str],
@@ -1199,6 +1213,24 @@ def record_behavior(
 ) -> None:
     """Require an equivalent passing control before attributing a behavioral regression."""
     name = lane["name"]
+    rule = contract_for_case(contracts, check.name)
+    required = rule.get("required_outcomes", []) if rule else []
+    if required:
+        captures = [check] if name == "control" or not control else [check, control]
+        for capture in captures:
+            if capture.error:
+                if capture is control and name != "control":
+                    result.gap(
+                        name, f"Failed control for {check.name} ({check.browser})"
+                    )
+                    return
+                continue
+            if not has_required_evidence(capture, required):
+                result.gap(
+                    name,
+                    f"Missing required evidence for {check.name} ({check.browser}) · {required}",
+                )
+                return
     if skipped := behavior_exceptions(check, "unreachedBehaviors"):
         result.gap(
             name, f"{check.browser} · {check.name} did not reach {sorted(skipped)}"
@@ -1206,7 +1238,6 @@ def record_behavior(
     if not check.error and (
         absent := behavior_exceptions(check, "unavailableBehaviors")
     ):
-        rule = contract_for_case(contracts, check.name)
         claims = claimed_behaviors(rule["id"]) if rule else frozenset()
         if not absent <= claims:
             result.gap(

@@ -16,7 +16,7 @@
 /** Capture and materialize Comfy-owned documents through the exposed workflow and graph surfaces. */
 import { activateStoredComfyWorkflow, loadComfyWorkflowFile, } from '../../core/ComfyWorkflowOpening.js';
 import { hasComfyApplicationCanvasRecord, storedComfyApplicationCanvas, } from '../../core/ComfyApplicationCanvas.js';
-import { comfyTrackedGraph, savedComfyWorkflowBaseline, storedComfyWorkflowDocument, comfyTrackedViewport, } from '../../core/ComfyTrackedDocument.js';
+import { comfyTrackedGraph, comfyTrackedBaseline, savedComfyWorkflowBaseline, storedComfyWorkflowDocument, comfyTrackedViewport, } from '../../core/ComfyTrackedDocument.js';
 import { comfyWorkflowTracker, checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
 import { comfyCanvasTransform } from '../../core/ComfyCanvasTransform.js';
 import { comfyApplicationRootGraph } from '../../core/ComfyApplicationGraph.js';
@@ -178,6 +178,31 @@ export class ComfyDesktopDocuments {
         if (!readable(workflow))
             throw new Error('Comfy did not provide the workflow document after loading it.');
     }
+    /** Compare inactive tracker replacements, saved bytes and metadata without serializing a peer. */
+    backgroundState(context) {
+        const workflow = this.options.adapter.readHostWorkflow(context.sessionId);
+        if (!isRecord(workflow))
+            throw new Error('Comfy workflow occurrence is unavailable.');
+        const tracker = checkedWorkflowTracker(workflow);
+        const view = graphView(comfyTrackedViewport(tracker));
+        return [
+            workflow,
+            tracker,
+            tracker && comfyTrackedGraph(tracker),
+            comfyTrackedBaseline(tracker),
+            workflow.content,
+            workflow.originalContent,
+            workflow.filename,
+            workflow.path,
+            workflow.isTemporary,
+            workflow.isModified,
+            context.title,
+            context.path,
+            view.x,
+            view.y,
+            view.scale,
+        ];
+    }
     /** Capture the active root graph or the explicitly named inactive tracker/content, never a peer's graph. */
     capture(context, graphRevision) {
         const snapshot = this.options.sessions.read();
@@ -321,8 +346,7 @@ function encodeGraph(value) {
             throw new TypeError('Comfy graph contains unsupported snapshot values.');
         return item;
     });
-    if (!sessionGraph(encoded))
-        throw new TypeError('Comfy graph exceeds desktop snapshot admission.');
+    // validateDocument admits both encoded graphs together after checking their combined size.
     return encoded;
 }
 /** Preserve exact document spelling; empty paths remain explicit null. */

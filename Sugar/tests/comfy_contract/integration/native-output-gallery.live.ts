@@ -205,6 +205,113 @@ async function gallery(page: Page, request: APIRequestContext, mode: 'vue' | 'le
   };
 }
 
+/** Sample the output pane through delayed delivery and an immediate return to the parked image. */
+async function measureBatchSwitch(page: Page, files: string[]) {
+  const pane = page.locator('.sc-output-workspace-pane');
+  const image = pane.locator('img.sc-output-image');
+  const filename = () =>
+    image.evaluate((el: HTMLImageElement) => new URL(el.src).searchParams.get('filename'));
+  const choose = async (position: number) => {
+    await pane.getByRole('button', { name: 'Output image', exact: true }).click();
+    await page.getByRole('option', { name: String(position), exact: true }).click();
+    await expect.poll(filename).toBe(files[position - 1]);
+  };
+  await choose(2);
+  await expect(image).toBeVisible();
+  const monitor = await image.evaluateHandle(async (initial: HTMLImageElement) => {
+    const base = '/extensions/SugarCubes/comfyui/ui/output_canvas/application/';
+    const {
+      CanvasImageDecodeScheduler,
+    }: typeof import('../../../frontend/comfyui/ui/output_canvas/application/CanvasImageDecodeScheduler.js') =
+      await import(base + 'CanvasImageDecodeScheduler.mjs');
+    const scheduler = CanvasImageDecodeScheduler.prototype;
+    const start = scheduler.start;
+    let delayed = false;
+    // Delay delivery to the presenter even when overview has already warmed the file cache.
+    scheduler.start = function (input, callbacks) {
+      if (delayed || input.role !== 'main' || input.preview)
+        return start.call(this, input, callbacks);
+      return start.call(this, input, {
+        ...callbacks,
+        ready(image) {
+          delayed = true;
+          void next()
+            .then(next)
+            .then(next)
+            .then(() => callbacks.ready(image));
+        },
+      });
+    };
+    const root = initial.closest('.sc-output-viewport')!;
+    const original = HTMLImageElement.prototype.decode;
+    let frames = 0;
+    let invalid = 0;
+    let ticket = 0;
+    const sequence: string[] = [];
+    const decodes: string[] = [];
+    const next = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    HTMLImageElement.prototype.decode = async function () {
+      await original.call(this);
+      const file = new URL(this.src).searchParams.get('filename');
+      if (!file) return;
+      decodes.push(file);
+    };
+    const sample = () => {
+      const images = root.querySelectorAll<HTMLImageElement>('img.sc-output-image');
+      const current = images[0];
+      const box = current?.getBoundingClientRect();
+      const name = current && new URL(current.src).searchParams.get('filename');
+      frames++;
+      if (
+        images.length !== 1 ||
+        !current?.complete ||
+        !current.naturalWidth ||
+        !name ||
+        !current.isConnected ||
+        !box?.width ||
+        !box.height ||
+        !current.style.transform ||
+        getComputedStyle(current).visibility !== 'visible' ||
+        getComputedStyle(current).opacity !== '1'
+      )
+        invalid++;
+      if (name && sequence.at(-1) !== name) sequence.push(name);
+      ticket = requestAnimationFrame(sample);
+    };
+    sample();
+    return {
+      async stop() {
+        await next();
+        await next();
+        cancelAnimationFrame(ticket);
+        scheduler.start = start;
+        HTMLImageElement.prototype.decode = original;
+        return {
+          delayed,
+          frames,
+          invalid,
+          sequence,
+          decodes,
+          reused: root.querySelector('img.sc-output-image') === initial,
+        };
+      },
+    };
+  });
+  try {
+    await choose(1);
+    await choose(2);
+  } catch (error) {
+    await monitor.evaluate((m) => m.stop());
+    throw error;
+  }
+  const result = await monitor.evaluate((m) => m.stop());
+  expect(result.delayed).toBe(true);
+  expect(result.invalid).toBe(0);
+  expect(result.sequence).toEqual([files[1], files[0], files[1]]);
+  expect(result.reused).toBe(true);
+  return result;
+}
+
 test(
   'the second installed gallery image retains its reveal identity from the native button and context menu',
   { tag: '@browser' },
@@ -217,6 +324,7 @@ test(
       await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
       await scene.evaluate((s) => s.h.canvas.centerOnNode(s.save));
     };
+    const switches: Awaited<ReturnType<typeof measureBatchSwitch>>[] = [];
     const capture = async (action: () => Promise<void>) => {
       const before = (await read()).length;
       await action();
@@ -226,6 +334,7 @@ test(
         .catch(() => {});
       const all = await read();
       rows.push(all.length > before ? all.at(-1) : null);
+      if (rows.length === 1 && rows[0]) switches.push(await measureBatchSwitch(page, files));
       await closeCanvas();
     };
     await root.hover();
@@ -256,7 +365,7 @@ test(
       sameSecond: !!rows[0] && rows[0]?.target.itemId === rows[1]?.target.itemId,
       changedFirst: !!rows[2] && rows[0]?.target.itemId !== rows[2]?.target.itemId,
     };
-    await observeInstalledBehavior(info, { files, rows }, outcome);
+    await observeInstalledBehavior(info, { files, rows, switches }, outcome);
     expect(
       outcome,
       'Both second-image actions identify the blue file and changing the image selects the original red file',

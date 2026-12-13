@@ -36,9 +36,10 @@ export class PromptCompletionCatalog {
   #current: LoraCompletionCatalog | null = null;
   #held: LoraCompletionCatalog | null = null;
   #model: (backendValue: string) => ModelCatalogItem | null = () => null;
-  unfiltered = false;
 
-  constructor(readonly compatibility: () => ModelCompatibilityContext | null = () => null) {}
+  constructor(
+    private readonly compatibility: () => ModelCompatibilityContext | null = () => null,
+  ) {}
 
   /** Change editor configuration only when the catalog's authority changes. */
   present(
@@ -65,10 +66,8 @@ export class PromptCompletionCatalog {
         revision: PROMPT_LIBRARY_REVISION,
         authoritative: next.authoritative,
         search: (query: string) =>
-          orderCompatibleModels(
-            this.#current?.search(query) ?? [],
-            this.unfiltered ? null : this.compatibility(),
-            (row) => this.#model(row.item.model.backendValue),
+          orderCompatibleModels(this.#current?.search(query) ?? [], this.compatibility(), (row) =>
+            this.#model(row.item.model.backendValue),
           ),
       });
     return this.#held;

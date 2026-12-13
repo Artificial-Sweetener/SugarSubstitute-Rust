@@ -32,6 +32,7 @@ class LiveContract(TypedDict):
     test: str
     owners: list[str]
     case_prefixes: NotRequired[list[str]]
+    required_outcomes: NotRequired[list[str]]
     assumption: str
     repair: str
     registered_commands: NotRequired[list[str]]

@@ -80,6 +80,8 @@ class FirstAlert(unittest.TestCase):
         self.assertIn("saved", change.body)
         self.assertIn("empty", change.body)
         self.assertIn("frame.ts", change.body)
+        self.rule["required_outcomes"] = ["saved"]
+        self.assertIsNone(compare(self.shard(), self.shard("Expected: saved")))
         self.assertIn("--project chromium", change.body)
         self.assertIn(r"(?: @\S+)*$", change.body)
 

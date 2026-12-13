@@ -1,7 +1,7 @@
 import {
   bundledPromptTags,
   preparePromptTagCatalog
-} from "./chunk-REQCHFDN.js";
+} from "./chunk-U4FINBR2.js";
 
 // frontend/comfyui/ui/prompt_editor/assets/danbooru-tags.txt
 var danbooru_tags_default = `1girl,5889398 (danbooru:General)

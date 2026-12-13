@@ -43,14 +43,69 @@ describe('canvas image lifetime', () => {
     expect(f.port.requests).toHaveLength(2);
     f.resources.dispose();
   });
-  test('clears the outgoing source while its replacement is decoding', async () => {
+  test('a superseded pair cannot publish its staged partner or leak its reservations', async () => {
+    const f = canvasImageFixture();
+    const pair = (suffix: string) =>
+      f.resources.update(
+        ['a', 'b'].map((slot) => ({ slot, input: canvasImageInput(slot + suffix) })),
+      );
+    pair('1');
+    f.port.ready(0);
+    f.port.ready(1);
+    await settleCanvasImages();
+    pair('2');
+    f.port.ready(2);
+    await settleCanvasImages();
+    pair('3');
+    expect(f.port.requests[2]?.released).toBe(true);
+    expect(f.port.requests[3]?.cancelled).toBe(true);
+    f.port.ready(3);
+    await settleCanvasImages();
+    expect(f.resources.read().map((s) => s.frame?.key)).toEqual(['a1', 'b1']);
+    f.port.ready(4);
+    f.port.ready(5);
+    await settleCanvasImages();
+    expect(f.resources.read().map((s) => s.frame?.key)).toEqual(['a3', 'b3']);
+    f.resources.dispose();
+    expect(f.port.allocations).toBe(0);
+    expect(f.budget.estimatedBytes).toBe(0);
+  });
+
+  test('charges the outgoing frame and next admission without extending approval to a larger image', async () => {
+    const f = canvasImageFixture();
+    const size = { width: 5120, height: 4096 };
+    const show = (key: string, width = size.width) =>
+      f.resources.update([
+        { slot: 'primary', input: canvasImageInput(key, false, { ...size, width }) },
+      ]);
+    show('one');
+    f.port.ready(0, size);
+    await settleCanvasImages();
+    show('two');
+    expect(f.resources.read()[0]?.frame?.key).toBe('one');
+    expect(f.budget.estimatedBytes).toBe(2 * 80 * 1024 * 1024);
+    f.port.ready(1, size);
+    await settleCanvasImages();
+    expect(f.resources.read()[0]?.frame?.key).toBe('two');
+    expect(f.budget.estimatedBytes).toBe(80 * 1024 * 1024);
+    show('oversized', 10000);
+    expect(f.resources.read()[0]?.status.state).toBe('budget');
+    expect(f.port.requests).toHaveLength(2);
+    show('two');
+    expect(f.resources.replacing).toBe(false);
+    expect(f.resources.read()[0]?.status.state).toBe('ready');
+    f.resources.dispose();
+    expect(f.budget.estimatedBytes).toBe(0);
+  });
+
+  test('retains the outgoing source while its replacement is decoding', async () => {
     const f = canvasImageFixture();
     f.resources.update([{ slot: 'a', input: canvasImageInput('old') }]);
     f.port.ready(0);
     await settleCanvasImages();
     f.resources.update([{ slot: 'a', input: canvasImageInput('new') }]);
-    expect(f.resources.read()[0]?.frame).toBeNull();
-    expect(f.port.allocations).toBe(1);
+    expect(f.resources.read()[0]?.frame?.key).toBe('old');
+    expect(f.port.allocations).toBe(2);
     f.port.ready(1);
     await settleCanvasImages();
     expect(f.resources.read()[0]?.frame?.selection).toEqual({
@@ -59,7 +114,7 @@ describe('canvas image lifetime', () => {
     });
     f.resources.dispose();
   });
-  test('clears the prior scene at the same source and batch while a cold replacement loads', async () => {
+  test('retains the prior scene at the same source and batch while a cold replacement loads', async () => {
     const f = canvasImageFixture();
     const source = canvasImageInput('first').selection;
     const show = (run: string, scene: string, key: string) =>
@@ -76,17 +131,17 @@ describe('canvas image lifetime', () => {
     f.port.ready(0);
     await settleCanvasImages();
     show('run-a', 'first', 'second');
-    expect(f.resources.read()[0]?.frame).toBeNull();
+    expect(f.resources.read()[0]?.frame?.key).toBe('first');
     expect(f.resources.read()[0]?.status.state).toBe('loading');
     f.port.ready(1);
     await settleCanvasImages();
     expect(f.resources.read()[0]?.frame?.key).toBe('second');
     show('run-b', 'first', 'third');
-    expect(f.resources.read()[0]?.frame).toBeNull();
+    expect(f.resources.read()[0]?.frame?.key).toBe('second');
     f.resources.dispose();
   });
 
-  test('clears another batch position from the same source before replacement decode', async () => {
+  test('retains another batch position from the same source before replacement decode', async () => {
     const f = canvasImageFixture();
     const first = canvasImageInput('first');
     f.resources.update([{ slot: 'a', input: first }]);
@@ -98,7 +153,7 @@ describe('canvas image lifetime', () => {
         input: { ...canvasImageInput('third'), selection: { ...first.selection, batchIndex: 2 } },
       },
     ]);
-    expect(f.resources.read()[0]?.frame).toBeNull();
+    expect(f.resources.read()[0]?.frame?.key).toBe('first');
     f.port.ready(1);
     await settleCanvasImages();
     expect(f.resources.read()[0]?.frame?.selection).toEqual({ ...first.selection, batchIndex: 2 });
@@ -180,10 +235,12 @@ describe('canvas image lifetime', () => {
     expect(f.budget.estimatedBytes).toBe(3840 * 2160 * 4 * 4);
     f.port.ready(2);
     await settleCanvasImages();
-    expect(f.resources.read().map((slot) => slot.frame?.key)).toEqual(['a2', 'b']);
-    expect(f.port.allocations).toBe(3);
+    expect(f.resources.read().map((slot) => slot.frame?.key)).toEqual(['a', 'b']);
+    expect(f.port.allocations).toBe(4);
     f.port.ready(3);
     await settleCanvasImages();
+    expect(f.resources.read().map((slot) => slot.frame?.key)).toEqual(['a2', 'b2']);
+    expect(f.port.allocations).toBe(2);
     f.resources.dispose();
     expect(f.port.allocations).toBe(0);
     expect(f.clock.pending).toBe(0);

@@ -14,12 +14,15 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Publish native Run docking and intrinsic size changes without observing override animation. */
+import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
-/** Observe only native Run geometry and retain one subscription across chrome replacements. */
+/** Observe native Run and peer geometry and retain one subscription across chrome replacements. */
 export class NativeOverrideToolbarLayout {
     #bar = null;
     #native = null;
+    #nativeClass = '';
     #floating = false;
+    #peers = new Set();
     #presence = null;
     #size = null;
     #changed = null;
@@ -39,7 +42,9 @@ export class NativeOverrideToolbarLayout {
             this.#presence = null;
             this.#bar = bar;
             if (bar)
-                this.#presence = new HostSurfaceObserver(bar, '.actionbar', () => this.#reconcile(), {
+                this.#presence = new HostSurfaceObserver(bar, COMFY_ACTION_BAR + ',.actionbar', () => this.#reconcile(), {
+                    content: true,
+                    exclude: '.sc-overrides-dock-slot,.sc-overrides-dock-target',
                     attributes: ['class'],
                 });
         }
@@ -51,28 +56,47 @@ export class NativeOverrideToolbarLayout {
         this.#size?.disconnect();
         this.#presence = null;
         this.#size = null;
+        this.#peers.clear();
         this.#bar = null;
         this.#native = null;
         this.#changed = null;
     }
-    /** Notify on native mode changes and measure only the native panel's independent size. */
+    /** Notify on native mode changes and observe the native controls' independent sizes. */
     #reconcile() {
         const native = this.#bar?.querySelector('.actionbar') ?? null;
-        const position = native?.ownerDocument.defaultView?.getComputedStyle(native).position;
-        const floating = position === 'fixed' || position === 'absolute';
-        const changed = this.#native !== native || floating !== this.#floating;
+        const nativeClass = native?.className ?? '';
+        let floating = this.#floating;
+        if (native !== this.#native || nativeClass !== this.#nativeClass) {
+            const position = native?.ownerDocument.defaultView?.getComputedStyle(native).position;
+            floating = position === 'fixed' || position === 'absolute';
+            this.#nativeClass = nativeClass;
+        }
+        let changed = this.#native !== native || floating !== this.#floating;
         if (this.#native !== native) {
             this.#size?.disconnect();
             this.#size = null;
+            this.#peers.clear();
             const Observer = native?.ownerDocument.defaultView?.ResizeObserver;
             if (Observer && native) {
                 this.#size = new Observer(() => this.#changed?.());
                 this.#size.observe(native);
-                const flow = native.parentElement;
-                // The native wrapper also owns Run's temporary dock target, independently of our slot.
-                if (flow && flow !== this.#bar)
-                    this.#size.observe(flow);
             }
+        }
+        // Extensions may join the row or change width without changing the Run panel.
+        const peers = [...(this.#bar?.children ?? [])].filter((child) => child !== native && !child.matches('.sc-overrides-dock-slot,.sc-overrides-dock-target'));
+        for (const peer of this.#peers) {
+            if (peers.includes(peer))
+                continue;
+            this.#size?.unobserve(peer);
+            this.#peers.delete(peer);
+            changed = true;
+        }
+        for (const peer of peers) {
+            if (this.#peers.has(peer))
+                continue;
+            this.#peers.add(peer);
+            this.#size?.observe(peer);
+            changed = true;
         }
         this.#native = native;
         this.#floating = floating;

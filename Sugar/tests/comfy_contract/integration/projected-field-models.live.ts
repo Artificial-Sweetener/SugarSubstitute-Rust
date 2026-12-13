@@ -320,3 +320,108 @@ test(
     );
   },
 );
+
+test(
+  'Denoise keeps its label and spinbox when a native card narrows and widens',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { id, row, input, slider } = await sampler(page);
+    const resize = (width: number) =>
+      page.evaluate(
+        async ({ id, width }) => {
+          const { app } = await import('/scripts/app.js');
+          const graph = app.graph as unknown as {
+            getNodeById(id: number): {
+              size: number[];
+              setSize(size: number[]): void;
+              setDirtyCanvas(fg: boolean, bg: boolean): void;
+            };
+          };
+          const node = graph.getNodeById(id);
+          node.setSize([width, node.size[1]!]);
+          node.setDirtyCanvas(true, true);
+        },
+        { id, width },
+      );
+    const labels = row.locator('[data-sc-style-caption]');
+    const widths = [];
+    for (const [style, selector] of [
+      ['fluent', 'fluent-slider'],
+      ['spectrum', 'sc-spectrum-slider'],
+      ['photopro', 'input'],
+      ['gimp', 'sc-gimp-slider'],
+    ] as const) {
+      await setting(page, 'SugarCubes.Appearance.VisualStyle', style);
+      await expect(row.locator(selector + '[data-sc-number-slider]')).toHaveCount(1);
+      const measure = async () =>
+        row.evaluate((element) => {
+          const label = element.querySelector<HTMLElement>('[data-sc-style-caption]')!;
+          const spin = element.querySelector<HTMLElement>('[data-sc-number-pair] > :first-child')!;
+          const track = element.querySelector<HTMLElement>('[data-sc-number-slider]')!;
+          const right = spin.getBoundingClientRect().right;
+          const steps = Array.from(
+            element.closest('.lg-node')?.querySelectorAll('[data-sc-style-caption]') ?? [],
+          )
+            .find((caption) => caption.textContent?.trim() === 'Steps')
+            ?.closest('[data-sc-style-row]')
+            ?.querySelector<HTMLElement>('[data-sc-number-spinner]');
+          return {
+            labelFits: label.clientWidth > 0 && label.scrollWidth <= label.clientWidth,
+            spin: spin.offsetWidth,
+            track: track.offsetWidth,
+            aligned: !!steps && Math.abs(right - steps.getBoundingClientRect().right) < 2,
+          };
+        });
+      await resize(420);
+      await expect(slider).toBeVisible();
+      await expect(labels).toHaveText('Denoise');
+      await expect.poll(async () => (await measure()).track).toBeGreaterThan(70);
+      const wide = await measure();
+      const capture = async (width: number) => {
+        if (style !== 'fluent') return;
+        await info.attach('denoise-' + String(width), {
+          body: await page
+            .locator('.lg-node[data-node-id="' + String(id) + '"]')
+            .screenshot({ animations: 'disabled' }),
+          contentType: 'image/png',
+        });
+      };
+      await resize(270);
+      await expect
+        .poll(async () => {
+          const result = await measure();
+          return result.labelFits && result.track >= 40 && result.track <= wide.track;
+        })
+        .toBe(true);
+      await capture(270);
+      await resize(235);
+      await expect
+        .poll(async () => {
+          const { labelFits, spin, track } = await measure();
+          return labelFits && spin === wide.spin && track >= 40 && track < wide.track;
+        })
+        .toBe(true);
+      const reduced = await measure();
+      await resize(200);
+      await expect(slider).toBeHidden();
+      await expect
+        .poll(measure)
+        .toMatchObject({ labelFits: true, spin: wide.spin, track: 0, aligned: true });
+      const compact = await measure();
+      await capture(200);
+      const value = style === 'spectrum' || style === 'gimp' ? 0.42 : 0.63;
+      await enter(input, value);
+      await expect.poll(() => widget(page, id, 'denoise')).toBe(value);
+      await resize(420);
+      await expect(slider).toBeVisible();
+      await expect.poll(async () => Number(await input.inputValue())).toBe(value);
+      await expect.poll(measure).toEqual(wide);
+      widths.push({ style, wide, reduced, compact });
+    }
+    await observeInstalledBehavior(
+      info,
+      { widths },
+      { readable: true, compact: true, restored: true },
+    );
+  },
+);

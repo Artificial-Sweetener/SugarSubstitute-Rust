@@ -1166,10 +1166,15 @@ describe('composed browser canvas attachment', () => {
       type: 'select',
       selection: { sourceId: f.catalog.entries[1]!.source.id, batchIndex: 0 },
     });
-    expect(surface.diagnostics().displayed).toBe(0);
+    expect(surface.diagnostics().displayed).toBe(1);
+    const outgoing = f.root.querySelector<HTMLImageElement>('.sc-output-image')!;
+    const transform = outgoing.style.transform;
     await f.command(surface, { type: 'zoom', factor: 2 });
     f.frames.advance(45);
+    expect(f.root.querySelector('.sc-output-image')).toBe(outgoing);
+    expect(outgoing.style.transform).toBe(transform);
     await f.loader.ready(1);
+    expect(f.root.querySelector('.sc-output-image')).not.toBe(outgoing);
     f.clock.advance(100);
     expect(surface.port.read().zoom?.mode).toBe('fit');
     await f.command(surface, {

@@ -1,27 +1,8 @@
-//    SugarCubes - composable workflow units for ComfyUI
-//    Copyright (C) 2026  Artificial Sweetener and contributors
-//
-//    This program is free software: you can redistribute it and/or modify
-//    it under the terms of the GNU Affero General Public License as published by
-//    the Free Software Foundation, either version 3 of the License, or
-//    (at your option) any later version.
-//
-//    This program is distributed in the hope that it will be useful,
-//    but WITHOUT ANY WARRANTY; without even the implied warranty of
-//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//    GNU Affero General Public License for more details.
-//
-//    You should have received a copy of the GNU Affero General Public License
-//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Compose committed Comfy documents, accepted receipts and existing canvas owners into portable sessions. */
-import { comfyApplicationRootGraph } from '../../core/ComfyApplicationGraph.js';
-import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
-import { decodeComfyWorkflowSources } from '../../execution/infrastructure/ComfyWorkflowSourceDecoder.js';
+import { ComfyDesktopSnapshots } from './ComfyDesktopSnapshots.js';
 import { WorkflowOutputIdentities } from '../../execution/application/WorkflowOutputIdentities.js';
 import { WorkflowSubmissionSnapshots } from '../../execution/application/WorkflowSubmissionSnapshots.js';
 import { WorkflowDesktopOutputs } from '../../execution/application/WorkflowDesktopOutputs.js';
-import { NativeSubgraphChangeObserver } from '../../surface/NativeSubgraphChangeObserver.js';
-import { isRecord } from '../../types/common.js';
+import { ComfyDesktopMutations } from './ComfyDesktopMutations.js';
 import { DesktopWorkspaceBindings } from '../application/DesktopWorkspaceBindings.js';
 import { DesktopStartupIntent } from '../application/DesktopStartupIntent.js';
 import { DesktopSessionRefusal, } from '../domain/DesktopSession.js';
@@ -43,11 +24,11 @@ export class ComfyDesktopSessionRuntime {
     #outputs;
     #input = new Map();
     #assets = new Map();
-    #graphViews = new Map();
+    #snapshots;
     #capture;
     #materialization;
     #stops = [];
-    #graph = null;
+    #mutations = null;
     #acknowledged = null;
     #refreshing = false;
     #graphLoading = false;
@@ -66,10 +47,11 @@ export class ComfyDesktopSessionRuntime {
             sessions: options.execution.sessions,
             adapter: options.execution.workflowDocuments,
         });
+        this.#snapshots = new ComfyDesktopSnapshots(this.#documents, this.bindings, this.#identities);
         this.#reading = new ComfyDesktopDocumentReading({
             documents: this.#documents,
             settled: () => {
-                this.#refresh(true);
+                this.#refresh({ graphs: true });
                 this.bindings.changed();
             },
             report: (error) => options.report(error, 'protocol'),
@@ -77,7 +59,7 @@ export class ComfyDesktopSessionRuntime {
         this.#readiness = new ComfyDesktopReadiness(options.app, options.execution.sessions);
         this.#capture = new ComfyDesktopCapture({
             ...options,
-            documents: this.#documents,
+            documents: this.#snapshots,
             bindings: this.bindings,
             outputs: this.#outputs,
             identities: this.#identities,
@@ -105,7 +87,7 @@ export class ComfyDesktopSessionRuntime {
             publishObservation: async () => {
                 await this.#publishObservation?.();
             },
-            refresh: (prime) => this.#refresh(true, prime),
+            refresh: (prime) => this.#refresh({ graphs: true, prime }),
             assertCurrent: (cancellation) => this.#assertCurrent(cancellation),
             retired: () => this.#disposed,
             superseded: () => {
@@ -118,7 +100,7 @@ export class ComfyDesktopSessionRuntime {
         if (this.#disposed || this.#stops.length)
             return;
         const { execution, canvas, presentation, route } = this.options;
-        this.#navigation = this.options.observeNavigation(() => this.#refresh(false));
+        this.#navigation = this.options.observeNavigation(() => this.#viewChanged());
         this.#readiness.install();
         if (this.#readiness.read().committed)
             this.#intent.committed(this.#contextSignature());
@@ -128,21 +110,27 @@ export class ComfyDesktopSessionRuntime {
                 this.#materialization.cancel();
             }
             this.#intent.workflow(this.#contextSignature(), execution.sessions.read().loading, this.#materialization.active());
-            this.#refresh(true);
+            if (!execution.sessions.read().loading)
+                this.#mutations?.synchronize();
+            this.#refresh({ graphs: true });
             this.#readBackgroundTabs(execution.sessions.read().loading);
-        }), execution.results.subscribe(() => this.#refresh(false)), execution.subscribeGeneration((event) => this.#generation(event)), execution.bindDocumentRevision((session) => {
-            this.#refresh(true);
+        }), execution.results.subscribe((id, reason) => {
+            if (reason !== 'preview')
+                this.#refresh({ session: id });
+        }), execution.subscribeGeneration((event) => this.#generation(event)), execution.bindDocumentRevision((session) => {
+            this.#mutations?.flush();
+            this.#refresh({ graphs: true, session });
             return this.bindings.binding(session).graphRevision;
         }), this.#readiness.subscribe(() => {
             if (this.#readiness.read().committed) {
                 this.#intent.committed(this.#contextSignature());
                 this.#reading.request();
             }
-            this.#refresh(true);
+            this.#refresh({ graphs: true });
             this.bindings.changed();
         }), canvas.subscribe(() => this.#navigation?.changed()), presentation.subscribe(() => this.#navigation?.changed()), presentation.subscribeScroll(() => this.#navigation?.changed()));
         if (route)
-            this.#stops.push(route.subscribe(() => this.#refresh(true)));
+            this.#stops.push(route.subscribe(() => this.#viewChanged()));
         if (this.options.settingsRoute)
             this.#stops.push(this.options.settingsRoute.subscribe(() => {
                 if (!this.#materialization.restoringSettings() &&
@@ -152,24 +140,28 @@ export class ComfyDesktopSessionRuntime {
                 }
                 this.bindings.changed();
             }));
-        const root = isRecord(this.options.app) ? comfyApplicationRootGraph(this.options.app) : null;
-        if (!isRecord(root) || !hasNativeGraphTopology(root))
-            throw new TypeError('Comfy graph change observation is unavailable.');
-        this.#graph = new NativeSubgraphChangeObserver(root, () => {
-            const changed = this.#intent.authored();
-            this.#refresh(true);
-            if (changed)
-                this.bindings.changed();
-        }, () => this.#readiness.read().committed &&
-            !execution.sessions.read().loading &&
-            !this.#materialization.active());
+        this.#mutations = new ComfyDesktopMutations(this.options.app, () => {
+            const { loading, active } = execution.sessions.read();
+            return active &&
+                !loading &&
+                this.#readiness.read().committed &&
+                !this.#materialization.active() &&
+                !this.#disposed &&
+                this.bindings.owns(active)
+                ? active
+                : null;
+        }, (owner) => {
+            this.#intent.authored();
+            this.bindings.edit(owner.sessionId);
+        });
+        this.#mutations.synchronize();
         this.#stops.push(this.options.observeEdits(() => this.#edited()));
-        this.#refresh(true);
+        this.#refresh({ graphs: true });
     }
     /**
      * Examine the workflow after a person's input rested, and publish what it changed.
      *
-     * An edit inside a Cube reaches no graph observer. Only a changed document counts as authored
+     * Some custom widgets mutate a value without a native graph event. Only a changed document counts as authored
      * work: input that changed nothing leaves startup recovery and the revisions as they were.
      */
     #edited() {
@@ -178,10 +170,15 @@ export class ComfyDesktopSessionRuntime {
             this.options.execution.sessions.read().loading ||
             this.#materialization.active())
             return;
-        const revisions = () => this.bindings.fence().bindings.reduce((total, binding) => total + binding.graphRevision, 0);
-        const before = revisions();
-        this.#refresh(true);
-        if (revisions() !== before && this.#intent.authored())
+        const active = this.options.execution.sessions.read().active;
+        if (!active || !this.#readiness.read().workflowPersistence)
+            return;
+        const id = active.sessionId;
+        const before = this.bindings.binding(id).graphRevision;
+        if (this.#snapshots.pending(active, before))
+            return;
+        this.#refresh({ graphs: true, session: id });
+        if (this.bindings.binding(id).graphRevision !== before && this.#intent.authored())
             this.bindings.changed();
     }
     fence() {
@@ -221,7 +218,8 @@ export class ComfyDesktopSessionRuntime {
             throw new DesktopSessionRefusal('not-committed', 'Comfy desktop capture requires committed startup.');
         // This capture reads where the person is looking now, so a report still waiting is spent.
         this.#navigation?.settle();
-        this.#refresh(true);
+        this.#mutations?.flush();
+        this.#refresh({ graphs: true });
         return this.#capture.capture(id, revision, cancellation);
     }
     /** Admit materialization only after actual Comfy startup and explicit persistence consent. */
@@ -254,8 +252,8 @@ export class ComfyDesktopSessionRuntime {
         this.#navigation = null;
         for (const stop of this.#stops.splice(0))
             stop();
-        this.#graph?.dispose();
-        this.#graph = null;
+        this.#mutations?.dispose();
+        this.#mutations = null;
         this.#reading.dispose();
         this.#readiness.dispose();
         this.#submissions.dispose();
@@ -263,7 +261,7 @@ export class ComfyDesktopSessionRuntime {
         this.bindings.dispose();
         this.#input.clear();
         this.#assets.clear();
-        this.#graphViews.clear();
+        this.#snapshots.dispose();
     }
     /**
      * Comfy reads every tab it opens itself and then loads its graph, so an unread tab that remains once a
@@ -282,7 +280,6 @@ export class ComfyDesktopSessionRuntime {
         this.#intent.authored();
         if (this.#materialization.active())
             this.#materialization.cancel();
-        this.#refresh(true);
         const binding = this.bindings.binding(event.run.session.sessionId);
         const captured = {
             ...binding,
@@ -308,10 +305,16 @@ export class ComfyDesktopSessionRuntime {
                 }
                 : null,
         });
-        this.#refresh(false);
+        this.#refresh({ session: event.run.session.sessionId });
+    }
+    /** Camera, scroll and route changes belong to the visible tab and do not author graph data. */
+    #viewChanged() {
+        const active = this.options.execution.sessions.read().active;
+        if (active)
+            this.#refresh({ session: active.sessionId });
     }
     /** Advance semantic observation revisions from authoritative snapshots, never from preview transport frames. */
-    #refresh(graphs, prime = false) {
+    #refresh({ graphs = false, prime = false, session, }) {
         if (this.#disposed || this.#materialization.active() || this.#refreshing)
             return;
         this.#refreshing = true;
@@ -319,16 +322,16 @@ export class ComfyDesktopSessionRuntime {
             const snapshot = this.options.execution.sessions.read();
             if (prime)
                 this.#intent.restored(this.#contextSignature());
-            this.bindings.synchronize(snapshot);
-            const bindings = this.bindings.fence().bindings;
-            for (const session of this.#graphViews.keys())
-                if (!snapshot.open.some((context) => context.sessionId === session))
-                    this.#graphViews.delete(session);
-            this.#submissions.synchronize(bindings);
-            this.#identities.retain(bindings.map((binding) => binding.entryId));
-            for (const id of this.#input.keys())
-                if (!bindings.some((binding) => binding.entryId === id))
-                    this.#input.delete(id);
+            if (!session) {
+                this.bindings.synchronize(snapshot);
+                const bindings = this.bindings.fence().bindings;
+                this.#snapshots.synchronize(snapshot);
+                this.#submissions.synchronize(bindings);
+                this.#identities.retain(bindings.map((binding) => binding.entryId));
+                for (const id of this.#input.keys())
+                    if (!bindings.some((binding) => binding.entryId === id))
+                        this.#input.delete(id);
+            }
             if (!this.#readiness.read().committed || snapshot.loading)
                 return;
             const observe = (session, owner, signature) => {
@@ -338,13 +341,11 @@ export class ComfyDesktopSessionRuntime {
                     this.bindings.observe(session, owner, signature);
             };
             for (const context of snapshot.open) {
+                if (session && (context.sessionId !== session || !this.bindings.owns(context)))
+                    continue;
                 if (graphs) {
                     try {
-                        const document = this.#documents.capture(context, this.bindings.binding(context.sessionId).graphRevision);
-                        const { graphRevision: _revision, view: _view, ...authored } = document;
-                        this.#graphViews.set(context.sessionId, document.view);
-                        observe(context.sessionId, 'graph', JSON.stringify(authored));
-                        this.#identities.sources(this.bindings.binding(context.sessionId), decodeComfyWorkflowSources(JSON.parse(document.graphJson)));
+                        this.#snapshots.sample(context, snapshot.active?.sessionId === context.sessionId, prime);
                     }
                     catch (error) {
                         // Leave any previously observed revisions in place for durable entry fallback.
@@ -369,7 +370,7 @@ export class ComfyDesktopSessionRuntime {
                     this.options.canvas.signature(context),
                     this.options.presentation.capture(context.sessionId),
                     this.options.presentation.captureScroll(context.sessionId),
-                    this.#graphViews.get(context.sessionId),
+                    this.#snapshots.view(context.sessionId),
                 ]));
             }
             if (!this.#available) {

@@ -91,16 +91,19 @@ export class ComfyFrameWorkflowAdapter {
         tab.dispatchEvent(new MouseEventType('mouseup', { button: 1, bubbles: true, cancelable: true }));
     }
     /**
-     * Capture every open workflow's document as a close is requested, keyed by the host's own
+     * Capture the requested workflow or all potential targets of a bulk command, keyed by the host's own
      * workflow object, so whichever of them the host closes can be opened again.
      *
      * A tab Comfy restored in the background holds no document until Comfy reads it. Such a
      * workflow is read first through Comfy's own load, which neither activates the tab nor loads
      * its graph, because closing it unread would discard a workflow nobody could bring back.
      */
-    async snapshots(sessions) {
+    async snapshots(sessions, target) {
         const captured = new Map();
+        const selected = sessions.find((session) => session.sessionId === target);
         for (const workflow of this.#open()) {
+            if (target && (!selected || workflow.path !== selected.path))
+                continue;
             let graph = this.#document(workflow);
             if (!isRecord(graph) && workflow.isLoading !== true && typeof workflow.load === 'function') {
                 await workflow.load();

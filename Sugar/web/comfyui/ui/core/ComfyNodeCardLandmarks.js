@@ -129,3 +129,9 @@ export const COMFY_NODE_SELECTED_OUTLINE = Object.freeze({
     card: ':is(.outline-node-component-outline,.outline-foreground)',
     overlay: ':is(.border-node-component-outline,.border-foreground)',
 });
+/** Recognize edits on native widgets and projected workflow cards, excluding transient searches. */
+export function isWorkflowEditTarget(target) {
+    return (target instanceof Element &&
+        !!target.closest(`${COMFY_NODE_CARD},.dom-widget,[data-cube-node-id],[data-masonry-card],[data-sc-prompt-editor]`) &&
+        !target.closest('[role="listbox"],.sc-field-relation,.sc-model-popup'));
+}

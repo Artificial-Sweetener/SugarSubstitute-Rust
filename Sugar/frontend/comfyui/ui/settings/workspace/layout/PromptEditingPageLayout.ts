@@ -88,6 +88,14 @@ export const promptEditingPage: SettingsPageLayout = {
           'Suggest LoRA names from the model catalog while editing prompts.',
           'tag-search',
         ),
+        row(
+          'prompt_editing.features.filter_lora_completions',
+          'Filter LoRA autocomplete by model compatibility',
+          'While typing, suggest LoRAs compatible with the current model. Show all when the model is unknown.',
+          'tag-search',
+          undefined,
+          ['prompt', 'autocomplete', 'LoRA', 'compatibility'],
+        ),
         featureRow(
           'lora_picker',
           'Insert Prompt Control LoRA schedule tokens from the prompt menu.',

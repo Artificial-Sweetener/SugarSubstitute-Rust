@@ -123,20 +123,21 @@ export class DesktopSessionTransfer {
 /** Split by Unicode scalar so each wire chunk stays within raw UTF-8 admission. */
 export function desktopSessionChunks(text: string): readonly string[] {
   const chunks: string[] = [];
-  let current = '';
+  let start = 0;
   let bytes = 0;
-  for (const character of text) {
-    const count = utf8Bytes(character);
-    if (!Number.isFinite(count))
+  for (let index = 0; index < text.length; index++) {
+    const scalar = text.codePointAt(index);
+    if (scalar === undefined || (scalar >= 0xd800 && scalar <= 0xdfff))
       throw new TypeError('Desktop checkpoint contains invalid Unicode.');
+    const count = scalar < 0x80 ? 1 : scalar < 0x800 ? 2 : scalar < 0x10000 ? 3 : 4;
     if (bytes + count > SESSION_CHUNK_BYTES) {
-      chunks.push(current);
-      current = '';
+      chunks.push(text.slice(start, index));
+      start = index;
       bytes = 0;
     }
-    current += character;
     bytes += count;
+    if (count === 4) index++;
   }
-  if (current) chunks.push(current);
+  if (start < text.length) chunks.push(text.slice(start));
   return Object.freeze(chunks);
 }

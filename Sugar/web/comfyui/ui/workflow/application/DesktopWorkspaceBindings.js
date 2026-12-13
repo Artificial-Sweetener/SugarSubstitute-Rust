@@ -16,7 +16,7 @@
 /** Bind durable document occurrences to fresh Comfy sessions and immutable observation fences. */
 import { sessionUuid } from '../../core/embedded/SessionRuntime.js';
 /** The semantic owners whose revisions a complete fence reports for each occurrence. */
-const OBSERVED_OWNERS = 3;
+const SIGNATURE_OWNERS = 2;
 /** Keep document identity independent of paths, labels, graph IDs, and browser object lifetimes. */
 export class DesktopWorkspaceBindings {
     webview;
@@ -57,6 +57,7 @@ export class DesktopWorkspaceBindings {
                     graphRevision: 0,
                     sourceRevision: 0,
                     navigationRevision: 0,
+                    sampled: false,
                     signatures: new Map(),
                 };
                 changed = true;
@@ -67,13 +68,15 @@ export class DesktopWorkspaceBindings {
                 entry = {
                     ...entry,
                     context,
+                    sampled: entry.context.generation === context.generation && entry.sampled,
                     signatures: entry.context.generation !== context.generation ? new Map() : entry.signatures,
                 };
                 changed = true;
             }
             ordered.set(context.sessionId, entry);
         }
-        if ([...ordered.keys()].some((id, index) => [...this.#entries.keys()][index] !== id))
+        const previousOrder = [...this.#entries.keys()];
+        if ([...ordered.keys()].some((id, index) => previousOrder[index] !== id))
             changed = true;
         this.#entries.clear();
         for (const [id, entry] of ordered)
@@ -99,15 +102,27 @@ export class DesktopWorkspaceBindings {
         });
         this.changed();
     }
+    /** Fence a native mutation immediately, before sampling any graph or preparing recovery bytes. */
+    edit(session) {
+        const entry = this.#require(session);
+        entry.graphRevision++;
+        this.changed();
+    }
+    /** Only a successfully admitted sample satisfies the initial graph observation. */
+    sampled(session) {
+        this.#require(session).sampled = true;
+    }
+    /** Check identity before accepting events delivered during tab synchronisation. */
+    owns(context) {
+        return this.#entries.get(context.sessionId)?.context.generation === context.generation;
+    }
     /** Advance only the owner whose immutable semantic snapshot actually changed. */
     observe(session, owner, signature) {
         const entry = this.#require(session);
         if (entry.signatures.get(owner) === signature)
             return;
         entry.signatures.set(owner, signature);
-        if (owner === 'graph')
-            entry.graphRevision++;
-        else if (owner === 'source')
+        if (owner === 'source')
             entry.sourceRevision++;
         else
             entry.navigationRevision++;
@@ -123,7 +138,12 @@ export class DesktopWorkspaceBindings {
      * never be published as committed.
      */
     observes(snapshot) {
-        return snapshot.open.every((context) => this.#entries.get(context.sessionId)?.signatures.size === OBSERVED_OWNERS);
+        return snapshot.open.every((context) => {
+            const entry = this.#entries.get(context.sessionId);
+            return (entry?.sampled &&
+                entry.context.generation === context.generation &&
+                entry.signatures.size === SIGNATURE_OWNERS);
+        });
     }
     /** Return a detached binding; consumers cannot mutate accepted runtime or revision facts. */
     binding(session) {
@@ -165,7 +185,7 @@ export class DesktopWorkspaceBindings {
     }
     /** Refuse missing/closed occurrences; a string from a checkpoint cannot create a live binding. */
     #require(session) {
-        const entry = [...this.#entries.values()].find((e) => e.context.sessionId === session);
+        const entry = this.#entries.get(session);
         if (!entry)
             throw new Error('Desktop workflow occurrence is unavailable.');
         return entry;

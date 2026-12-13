@@ -40,6 +40,7 @@ from report import (
     InterruptedChecks,
     checks,
     failure_against,
+    has_required_evidence,
     outcome_comparison,
     scenario_replay,
 )
@@ -120,7 +121,9 @@ def first_difference(
         if comparison != "New divergence":
             continue
         rule = contract_for_case(contracts, check.name)
-        if not rule:
+        if not rule or not has_required_evidence(
+            before, rule.get("required_outcomes", [])
+        ):
             continue
         location, observation = failure_against(check, before)
         identity = [old, new, check.browser, check.name, location, observation]
