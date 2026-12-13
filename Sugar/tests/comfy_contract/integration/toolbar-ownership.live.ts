@@ -60,9 +60,14 @@ async function hit(field: Locator) {
   });
 }
 
-async function checkFields(page: Page, crowdedWeb = false) {
+async function checkFields(page: Page, { crowdedWeb = false, restoredSteps = false } = {}) {
   const toolbar = page.getByRole('toolbar', { name: 'Global overrides' });
-  for (const key of ['sampler_name', 'scheduler', 'seed']) {
+  const keys = ['sampler_name', 'scheduler'];
+  if (restoredSteps) keys.push('steps');
+  keys.push('seed');
+  // Return to the first field with real input before Playwright can auto-scroll it on click.
+  if (crowdedWeb) keys.push('sampler_name');
+  for (const key of keys) {
     const field = toolbar.locator('[data-override-key="' + key + '"]');
     await locateField(page, field, crowdedWeb);
     await expect
@@ -228,7 +233,7 @@ test(
       }
       const bar = page.getByRole('toolbar', { name: 'Global overrides' });
       await expect(bar).toHaveAttribute('data-presentation', enabled ? 'substitute' : 'comfy');
-      await checkFields(page, !enabled);
+      await checkFields(page, { crowdedWeb: !enabled });
       states.push({
         enabled,
         cloud: await cloud.isVisible(),
@@ -274,18 +279,21 @@ test(
         data,
       );
     }, saved);
-    const steps = toolbar.locator('[data-override-key="steps"]');
-    for (const enabled of [false, true, false]) {
+    for (const [enabled, width] of [
+      [false, 1440],
+      [true, 1440],
+      [false, 1190],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
       await page.evaluate((on) => window.SugarCubes.setSubstituteFrame(on), enabled);
       await expect(toolbar).toHaveAttribute('data-presentation', enabled ? 'substitute' : 'comfy');
-      await expect.poll(() => hit(steps)).toMatchObject({ reachable: true });
-      await checkFields(page);
+      await checkFields(page, { crowdedWeb: !enabled, restoredSteps: true });
     }
     await observeInstalledBehavior(info, { id }, { restored: true });
   },
 );
 
-/** Exercise real horizontal input when extra native actions consume space in the Web row. */
+/** Exercise real horizontal input when extra actions or overrides fill the Web row. */
 async function locateField(page: Page, field: Locator, crowdedWeb: boolean) {
   await expect(field).toHaveCount(1);
   if (!crowdedWeb || (await hit(field)).reachable) return;
