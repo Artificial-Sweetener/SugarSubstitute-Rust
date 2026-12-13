@@ -70,7 +70,7 @@ id = "native-dimension-actions"
 test = "projected dimension menu swaps both native field values"
 activation_edge = ["frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui.ts"]
 owners = ["frontend/comfyui/ui/surface/ComfyMountedComponent.ts", "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts", "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts", "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts", "frontend/comfyui/ui/editor_actions/presentation/DimensionMenu.ts"]
-assumption = "A right click on an actual projected scalar field opens the dimension actions. Swapping width and height writes both native widget values and updates the mounted controls."
+assumption = "A right click on the projected height input offers Select all alongside the dimension actions. Swapping width and height writes both native widget values and updates the mounted controls."
 repair = "Inspect field metadata, the native card target and pointer route before checking the two field write callbacks and refreshed values."
 
 [[contract]]
@@ -2330,7 +2330,7 @@ repair = "Compare the observed indices, native type registrations and factory re
 id = "nested-model-selection-owner"
 test = "two native loader pickers with the same local ID"
 owners = ["frontend/comfyui/ui/model_library/ComfyModelGraph.ts"]
-assumption = "Two nested loaders with the same local ID independently retain the checkpoint chosen in their respective native graph."
+assumption = "Each nested loader opens a picker with its checkpoint option in the viewport. Two loaders with the same local ID independently retain their selections across a checkpoint catalog refresh between picks."
 repair = "Check the graph ID and local node locator for each picker against both loaders before and after each selection."
 
 [[contract]]

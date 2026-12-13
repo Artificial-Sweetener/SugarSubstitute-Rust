@@ -160,101 +160,116 @@ test(
     }
   },
 );
-test('two native loader pickers with the same local ID apply only to their own Cube', async ({
-  loaded: page,
-}, info) => {
-  await waitForWorkflowRestore(page);
-  await setting(page, 'Comfy.VueNodes.Enabled', true);
-  await importIntoBlank(
-    page,
-    'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as North\nuse "Artificial-Sweetener/Base-Cubes/Invert.cube" as South',
-  );
-  const setup = await page.evaluate(async () => {
-    const { app } = await import('/scripts/app.js');
-    const h = app as unknown as Host;
-    // The loaders join as one host change, so what follows a change has run before a picker
-    // opens.
-    h.canvas.emitBeforeChange?.();
-    for (const root of h.graph._nodes) {
-      const loader = window.LiteGraph!.createNode('CheckpointLoaderSimple') as unknown as Node;
-      loader.id = 241;
-      loader.pos = [410, 220];
-      root.subgraph.add(loader);
+test(
+  'two native loader pickers with the same local ID apply only to their own Cube',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as North\nuse "Artificial-Sweetener/Base-Cubes/Invert.cube" as South',
+    );
+    const setup = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const h = app as unknown as Host;
+      // The loaders join as one host change, so what follows a change has run before a picker
+      // opens.
+      h.canvas.emitBeforeChange?.();
+      for (const root of h.graph._nodes) {
+        const loader = window.LiteGraph!.createNode('CheckpointLoaderSimple') as unknown as Node;
+        loader.id = 241;
+        loader.pos = [410, 220];
+        root.subgraph.add(loader);
+      }
+      h.canvas.emitAfterChange?.();
+      return h.graph._nodes.map((root) => {
+        const loader = root.subgraph._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!;
+        return {
+          root: String(root.id),
+          definition: Reflect.get(root.subgraph, 'id'),
+          id: loader.id,
+          initial: loader.widgets[0]?.value,
+        };
+      });
+    });
+    const values = async () =>
+      page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        return (app as unknown as Host).graph._nodes.map(
+          (n) =>
+            n.subgraph._nodes.find((x) => x.type === 'CheckpointLoaderSimple')!.widgets[0]?.value,
+        );
+      });
+    const changes = [];
+    for (const [i, filename] of [
+      'compatibility-sd3.safetensors',
+      'diffusers-only.safetensors',
+    ].entries()) {
+      // The first loader must retain its selection across a real catalog refresh.
+      if (i === 1) {
+        const scan = await request.post('/sugarcubes/v1/models/refresh?kind=checkpoints');
+        await expect(scan).toBeOK();
+        const { jobId } = (await scan.json()) as { jobId: string };
+        await expect
+          .poll(async () => {
+            const job = await request.get('/sugarcubes/v1/models/jobs/' + jobId);
+            return (await job.json()) as unknown;
+          })
+          .toMatchObject({ status: 'completed', error: null });
+      }
+      await page.evaluate(async (i) => {
+        const { app } = await import('/scripts/app.js');
+        const h = app as unknown as Host,
+          owner = h.graph._nodes[i]!,
+          g = owner.subgraph;
+        h.canvas.openSubgraph(g, owner);
+        h.canvas.centerOnNode(g._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!);
+      }, i);
+      const row = fieldCard(page, setup[i]!.id);
+      await expect(row).toBeVisible();
+      await row.locator('[role=combobox][aria-label=ckpt_name]:visible').first().click();
+      const option = page
+        .getByRole('option')
+        .filter({ hasText: filename.replace('.safetensors', '') })
+        .first();
+      await expect(option).toBeInViewport();
+      await option.click();
+      await command(page, 'Comfy.Graph.ExitSubgraph');
+      changes.push(await values());
     }
-    h.canvas.emitAfterChange?.();
-    return h.graph._nodes.map((root) => {
-      const loader = root.subgraph._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!;
-      return {
-        root: String(root.id),
-        definition: Reflect.get(root.subgraph, 'id'),
-        id: loader.id,
-        initial: loader.widgets[0]?.value,
-      };
+    const actual = {
+      bothMounted: setup.length === 2,
+      distinctRoot: setup[0]!.root !== setup[1]!.root,
+      distinctGraphs: setup[0]!.definition !== setup[1]!.definition,
+      first: [
+        changes[0]?.[0] === 'compatibility-sd3.safetensors',
+        changes[0]?.[1] === setup[1]?.initial,
+      ],
+      final: changes[1],
+    };
+    const addressMode =
+      setup[0]!.id === setup[1]!.id
+        ? 'shared local ID'
+        : 'host reassigned the requested duplicate ID';
+    info.annotations.push({ type: 'native-address-mode', description: addressMode });
+    await observeInstalledBehavior(
+      info,
+      { setup, changes, requestedLocalId: 241, addressMode },
+      actual,
+    );
+    expect(
+      actual,
+      'S109: picking a checkpoint inside each real nested graph addresses its own loader when both request the same local ID',
+    ).toEqual({
+      bothMounted: true,
+      distinctRoot: true,
+      distinctGraphs: true,
+      first: [true, true],
+      final: ['compatibility-sd3.safetensors', 'diffusers-only.safetensors'],
     });
-  });
-  const values = async () =>
-    page.evaluate(async () => {
-      const { app } = await import('/scripts/app.js');
-      return (app as unknown as Host).graph._nodes.map(
-        (n) =>
-          n.subgraph._nodes.find((x) => x.type === 'CheckpointLoaderSimple')!.widgets[0]?.value,
-      );
-    });
-  const changes = [];
-  for (const [i, filename] of [
-    'compatibility-sd3.safetensors',
-    'diffusers-only.safetensors',
-  ].entries()) {
-    await page.evaluate(async (i) => {
-      const { app } = await import('/scripts/app.js');
-      const h = app as unknown as Host,
-        owner = h.graph._nodes[i]!,
-        g = owner.subgraph;
-      h.canvas.openSubgraph(g, owner);
-      h.canvas.centerOnNode(g._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!);
-    }, i);
-    const row = fieldCard(page, setup[i]!.id);
-    await expect(row).toBeVisible();
-    await row.locator('[role=combobox][aria-label=ckpt_name]:visible').first().click();
-    await page
-      .getByRole('option')
-      .filter({ hasText: filename.replace('.safetensors', '') })
-      .first()
-      .click();
-    await command(page, 'Comfy.Graph.ExitSubgraph');
-    changes.push(await values());
-  }
-  const actual = {
-    bothMounted: setup.length === 2,
-    distinctRoot: setup[0]!.root !== setup[1]!.root,
-    distinctGraphs: setup[0]!.definition !== setup[1]!.definition,
-    first: [
-      changes[0]?.[0] === 'compatibility-sd3.safetensors',
-      changes[0]?.[1] === setup[1]?.initial,
-    ],
-    final: changes[1],
-  };
-  const addressMode =
-    setup[0]!.id === setup[1]!.id
-      ? 'shared local ID'
-      : 'host reassigned the requested duplicate ID';
-  info.annotations.push({ type: 'native-address-mode', description: addressMode });
-  await observeInstalledBehavior(
-    info,
-    { setup, changes, requestedLocalId: 241, addressMode },
-    actual,
-  );
-  expect(
-    actual,
-    'S109: picking a checkpoint inside each real nested graph addresses its own loader when both request the same local ID',
-  ).toEqual({
-    bothMounted: true,
-    distinctRoot: true,
-    distinctGraphs: true,
-    first: [true, true],
-    final: ['compatibility-sd3.safetensors', 'diffusers-only.safetensors'],
-  });
-});
+  },
+);
 test('the real sampler exposes its native number domain and ordered choices while excluding its execution control', async ({
   loaded: page,
   request,

@@ -89,22 +89,34 @@ test('selecting and clearing a native card changes the registered Cube authoring
   });
 });
 
-test('projected dimension menu swaps both native field values as one user action', async ({
-  loaded: page,
-}) => {
-  await setting(page, 'Comfy.VueNodes.Enabled', true);
-  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch');
-  await command(page, 'SugarCubes.ToggleMasonry');
-  const rows = page.locator('.sugarcubes-workflow-masonry').getByTestId('node-widget');
-  const height = rows.filter({ has: page.getByText(/^height$/i) });
-  const width = rows.filter({ has: page.getByText(/^width$/i) });
-  await expect(height.locator('input')).toHaveValue('16');
-  const originalWidth = await width.locator('input').inputValue();
-  await height.click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Swap width & height', exact: true }).click();
-  await expect(width.locator('input')).toHaveValue('16');
-  await expect(height.locator('input')).toHaveValue(originalWidth);
-});
+test(
+  'projected dimension menu swaps both native field values as one user action',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch',
+    );
+    await command(page, 'SugarCubes.ToggleMasonry');
+    const rows = page.locator('.sugarcubes-workflow-masonry').getByTestId('node-widget');
+    const height = rows.filter({ has: page.getByText(/^height$/i) });
+    const width = rows.filter({ has: page.getByText(/^width$/i) });
+    await expect(height.locator('input')).toHaveValue('16');
+    const originalWidth = await width.locator('input').inputValue();
+    // A click releases the native drag surface so the next click reaches the text input.
+    const input = height.locator('input');
+    const box = await input.boundingBox();
+    if (!box) throw new Error('The height spinbox has no visible bounds');
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(input).toBeFocused();
+    await input.click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: /^Select all\b/ })).toBeEnabled();
+    await page.getByRole('menuitem', { name: 'Swap width & height', exact: true }).click();
+    await expect(width.locator('input')).toHaveValue('16');
+    await expect(height.locator('input')).toHaveValue(originalWidth);
+  },
+);
 
 test(
   'the expanded Cube keeps its own header and the native Fit View tooltip follows the pointer until leave',
