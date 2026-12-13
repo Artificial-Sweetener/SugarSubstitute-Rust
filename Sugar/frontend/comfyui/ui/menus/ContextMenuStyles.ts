@@ -33,7 +33,9 @@ export function ensureContextMenuStyles(document: Document): void {
   style.textContent =
     contextMenuCss +
     `
-    .sc-context-menu [data-sc-shortcut] { margin-inline-start:auto; padding-inline-start:20px; opacity:.75; }
+    /* Fluent end-aligns the accessory in its icon column. An auto margin overrides that alignment. */
+    .sc-context-menu:not(fluent-menu-list) [data-sc-shortcut] { margin-inline-start:auto; padding-inline-start:20px; }
+    .sc-context-menu [data-sc-shortcut] { opacity:.75; white-space:nowrap; }
     .sc-context-menu [data-sc-shortcut]::after { content:attr(data-sc-shortcut); }
   `;
   document.head.append(style);

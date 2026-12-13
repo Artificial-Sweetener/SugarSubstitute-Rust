@@ -89,6 +89,52 @@ describe.each(['nodes-1', 'nodes-2'] as const)('%s', (renderer) => {
   });
 });
 
+test.each(['comfy', 'fluent', 'photopro', 'gimp', 'spectrum'] as const)(
+  '%s keeps prompt shortcuts visible and aligned without horizontal scrolling',
+  async (style) => {
+    const page = await mountPrompt(fixture, 'nodes-2', 'source', 1, true);
+    try {
+      await page.evaluate((style) => window.promptBrowserProof.theme(style, true), style);
+      await page.locator('.cm-content').first().focus();
+      await page.keyboard.press('Shift+F10');
+      const menu = page.locator('[data-sc-prompt-menu]');
+      await menu.waitFor();
+      const layout = await menu.evaluate(async (menu) => {
+        await document.fonts.ready;
+        const bounds = menu.getBoundingClientRect();
+        const hints = [...menu.querySelectorAll<HTMLElement>('[data-sc-shortcut]')];
+        const rows = hints.map((hint) => {
+          const label = hint.previousElementSibling!.getBoundingClientRect();
+          const box = hint.getBoundingClientRect();
+          return {
+            key: hint.dataset.scShortcut,
+            right: Math.round(bounds.right - box.right),
+            fits: box.width > 0 && box.left >= label.right && box.right <= bounds.right,
+          };
+        });
+        const overflow = menu.scrollWidth - menu.clientWidth;
+        // Keep the native accessory slots so the comparison includes the same icon gutters.
+        for (const hint of hints) hint.removeAttribute('data-sc-shortcut');
+        return { rows, overflow, addedWidth: bounds.width - menu.getBoundingClientRect().width };
+      });
+      expect(layout.rows.map((row) => row.key)).toEqual([
+        'Ctrl+Z',
+        'Ctrl+Y',
+        'Ctrl+X',
+        'Ctrl+C',
+        'Ctrl+V',
+        'Ctrl+A',
+      ]);
+      expect(layout.overflow).toBe(0);
+      expect(layout.addedWidth).toBe(0);
+      expect(layout.rows.every((row) => row.fits)).toBe(true);
+      expect(new Set(layout.rows.map((row) => row.right)).size).toBe(1);
+    } finally {
+      await page.close();
+    }
+  },
+);
+
 test.each(['nodes-1', 'nodes-2'] as const)(
   '%s margin and keyboard offer the same text commands',
   async (renderer) => {
