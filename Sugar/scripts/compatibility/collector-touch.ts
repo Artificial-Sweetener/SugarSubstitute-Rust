@@ -13,7 +13,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Describe one compiler observation and the declarations that enclose it. */
+/** Describe one compiler observation: its record, its stated intent and the declarations around it. */
 import ts from 'typescript';
 
 /** The record `tools.compatibility.observation.Touch` reads back, field for field. */
@@ -36,6 +36,18 @@ export interface Touch {
   scoped_dependency?: string | undefined;
   scope_source?: string;
   enclosing: string;
+}
+
+/** Explain a site with the nearest doc comment around it, or the module's own. */
+export function sourceIntent(item: ts.Node): string {
+  for (let scope: ts.Node | undefined = item; scope; scope = scope.parent) {
+    for (const doc of ts.getJSDocCommentsAndTags(scope)) {
+      if (ts.isJSDoc(doc) && typeof doc.comment === 'string' && doc.comment.trim())
+        return doc.comment.trim();
+    }
+  }
+  const moduleDoc = item.getSourceFile().text.match(/\/\*\*([\s\S]*?)\*\//);
+  return moduleDoc?.[1]?.replace(/^\s*\* ?/gm, '').trim() ?? '';
 }
 
 /** Name the declaration a node belongs to, leaving anonymous functions to the name they are bound to. */

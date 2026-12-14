@@ -4,6 +4,66 @@
 schema = 1
 
 [[debt]]
+fingerprint = "80f232072a70e8f5"
+path = "frontend/comfyui/ui.ts"
+dependency = "host type erasure ComfyApplication"
+scope = "appRef"
+expression = "adapter.getApp()asSugarCubesHostApp|null"
+phase = "P6"
+reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "77b260ee3562948f"
+path = "frontend/comfyui/ui.ts"
+dependency = "host type erasure ComfyGraph"
+scope = "assertNoNestedCubes"
+expression = "rootGraphasCubeInventoryGraph"
+phase = "P5"
+reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "72affd0787d676c4"
+path = "frontend/comfyui/ui.ts"
+dependency = "typed host member ComfyApplication.canvas"
+scope = "cubeAffordanceController.markGraphDirty"
+expression = "appRef?.canvas"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b465eca44c360d60"
+path = "frontend/comfyui/ui.ts"
+dependency = "typed host member ComfyApplication.canvas"
+scope = "cubeAffordances.getCanvas"
+expression = "appRef?.canvas"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "1555dd699166b76f"
+path = "frontend/comfyui/ui.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "createCubeRuntime.runtime.proximityMatches"
+expression = "appRef.graph"
+phase = "P7"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "e24c3f17c542a14c"
+path = "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "readCubeTitle"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "dfc2815126e1df00"
 path = "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts"
 dependency = "host selector or token [data-testid=\"convert-to-subgraph-button\"]"
@@ -21,6 +81,36 @@ scope = "QUICK_ACTION_SELECTORS"
 expression = "'[data-testid=\"info-button\"]'"
 phase = "P5"
 reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "956a0fe0cc184bf6"
+path = "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeInstanceRenameGuard.#onFocusIn.instanceTitle"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "7058b871929f4d1d"
+path = "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeInstanceRenameGuard.#restore"
+expression = "session.node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "f7cb42f455b7b3e3"
+path = "frontend/comfyui/ui/affordance/CubeMissingNodeLabelAdapter.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeMissingNodeLabelAdapter.adapt.title"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
 [[debt]]
@@ -74,6 +164,26 @@ reason = "canvas binding: Canvas commands depend on the current graph, editabili
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "38118c4d6f63b1c8"
+path = "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "ComfyCubeAuthoringAdapter.restoreDraft.identity.defaultAlias"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "a37b21ed2d8be5b5"
+path = "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "ComfyCubeGraphBuilder.build"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "e3fb73a51ce5ca10"
 path = "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
 dependency = "module, endpoint or setting LiteGraph.createNode"
@@ -84,6 +194,16 @@ reason = "node factory: The diagnostic string names an existing factory lookup"
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "f7b519680adfed21"
+path = "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "CubeGraphConfigurationLifecycle.afterConfigureGraph.graph"
+expression = "comfyApp.graph"
+phase = "P5"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "7cd76dca923decfb"
 path = "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts"
 dependency = "typed host member ComfyApplication.graph"
@@ -91,6 +211,26 @@ scope = "CubeGraphConfigurationLifecycle.afterConfigureGraph.graph"
 expression = "options.app?.graph"
 phase = "P5"
 reason = "graph root: Workflow and root graph can diverge"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "ba58223a4b741558"
+path = "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "ComfyCubeChainCommitHost.commit"
+expression = "target.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "61523fd9f3757099"
+path = "frontend/comfyui/ui/cube/chain/CubeChainService.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeChainService.#rewire.cubes.title"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
 [[debt]]
@@ -154,6 +294,106 @@ reason = "node fields: The host controls widget order and binding lifetime"
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "2bc4cd6a4bd75a22"
+path = "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "ComfyCubeNodeFactory.#configure"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "9b4ee0d91a41360d"
+path = "frontend/comfyui/ui/cube/node/CubeNodeIdentityWriter.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "updateCubeNodeIdentityForIds"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "92d3ea144140ec54"
+path = "frontend/comfyui/ui/cube/node/CubeNodeInstanceCatalog.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "listCubeNodeInstances.defaultAlias"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "bacc2e9adc1a905f"
+path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeInstanceActions.#duplicateTitle.taken"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "1019c24c2ed61362"
+path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeInstanceActions.duplicate"
+expression = "clone.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "e1e241bb747478d5"
+path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeInstanceActions.duplicate.title"
+expression = "source.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "09aba6eaca9c5d44"
+path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeInstanceActions.rename"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "1ded750fe6229b9d"
+path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeInstanceActions.rename"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "62fac904da8bd9c3"
+path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeInstanceActions.rename"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "7d982a8dc706b5cf"
+path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeInstanceActions.rename"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "fc90b52c2c1debbe"
 path = "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts"
 dependency = "host adapter member graph.add"
@@ -191,6 +431,16 @@ scope = "ComfyCubeVersionReplacementAdapter.#remove"
 expression = "this.#graph.remove"
 phase = "P5"
 reason = "graph mutation: Graph membership and definition lifetime move together"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "1bf971f305661c79"
+path = "frontend/comfyui/ui/cube/version/CubeVersionSwitchService.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "readAlias"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
 [[debt]]
@@ -404,6 +654,16 @@ reason = "host extension marker: Sugar writes its own marker on a native object"
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "23d31c7df4f41ab8"
+path = "frontend/comfyui/ui/graph/ComfyActiveGraph.ts"
+dependency = "typed host member ComfyCanvas.graph"
+scope = "comfyCanvasGraphOr"
+expression = "canvas.graph"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "44b28b7ee0c1cf63"
 path = "frontend/comfyui/ui/graph/ComfyGroupTitle.ts"
 dependency = "typed host member ComfyGroup.__sugarcubes_title_watch"
@@ -574,6 +834,16 @@ reason = "graph links: A native link key and type must survive graph changes"
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "5fe637845ca0eded"
+path = "frontend/comfyui/ui/graph/GroupMetadata.ts"
+dependency = "typed host member ComfyGroup.id"
+scope = "ensureGroupSerialization.serializeSugarCubesGroup.payload.id"
+expression = "this.id"
+phase = "P5"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "844a891bce5f37d1"
 path = "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts"
 dependency = "typed host member ComfyLink.id"
@@ -601,6 +871,16 @@ scope = "isSerializedWidget"
 expression = "widget.serialize"
 phase = "P5"
 reason = "widget serialization: A hidden or synthetic field may change serialized bytes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "2d72c912cea3c1cc"
+path = "frontend/comfyui/ui/import/CubeImportHostCoordinator.ts"
+dependency = "host type erasure ComfyCanvas"
+scope = "CubeImportHostCoordinator.constructor.getCanvas"
+expression = "adapter.getCanvas()asCubePlacementCanvas|null"
+phase = "P5"
+reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
 expires = 2027-06-30
 
 [[debt]]
@@ -994,6 +1274,26 @@ reason = "native group appearance: Group customization affects drawing and chang
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "e0cdce81aca6eef8"
+path = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
+dependency = "host type erasure ComfyCanvas"
+scope = "OverlayDrawHookLifecycle.ensureOverlayHook.canvas"
+expression = "currentComfyApplicationCanvas(appRef)asDrawHookCanvas|null"
+phase = "P4"
+reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "2ba1dd926c720cbd"
+path = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
+dependency = "host type erasure ComfyCanvas"
+scope = "OverlayDrawHookLifecycle.startOverlayWatchdog.canvas"
+expression = "currentComfyApplicationCanvas(appRef)asDrawHookCanvas|null"
+phase = "P4"
+reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "914b77d649b03f3c"
 path = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
 dependency = "typed host member LiteGraphHost.LGraphCanvas"
@@ -1014,6 +1314,16 @@ reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler bel
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "93b94f6db554c251"
+path = "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
+dependency = "host type erasure ComfyCanvas"
+scope = "OverlayGraphHookLifecycle.ensureGraphHooks.canvas"
+expression = "appRef?.canvasasGraphHookCanvas|undefined"
+phase = "P5"
+reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "8189215b2e5712e9"
 path = "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
 dependency = "typed host member ComfyGraph.__sugarcubes_dirty_wrapped"
@@ -1031,6 +1341,16 @@ scope = "OverlayGraphHookLifecycle.ensureCollapseHook.nodeProto"
 expression = "liteGraph?.LGraphNode"
 phase = "P5"
 reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "35ccdd71add30c72"
+path = "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts"
+dependency = "typed host member ComfyCanvas.selected_nodes"
+scope = "OverlayNodeMovementCoordinator.collectMovedNodes.legacySelected"
+expression = "canvas?.selected_nodes"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
 [[debt]]
@@ -1074,6 +1394,56 @@ reason = "canvas binding: Canvas commands depend on the current graph, editabili
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "713e04d58119144a"
+path = "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts"
+dependency = "host type erasure ComfyGraph"
+scope = "ProximityGraphMutationTracker.attach.graph"
+expression = "graphValueasMutationAwareGraph|null|undefined"
+phase = "P5"
+reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "4495c86138102f26"
+path = "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts"
+dependency = "typed host member ComfyInput.dir"
+scope = "resolveSlotDirection"
+expression = "slot.dir"
+phase = "P5"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "65ad1965ff9514c2"
+path = "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts"
+dependency = "typed host member ComfyInput.dir"
+scope = "resolveSlotDirection"
+expression = "slot.dir"
+phase = "P5"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "3150d5a20dc254cf"
+path = "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts"
+dependency = "typed host member ComfyInput.dir"
+scope = "resolveSlotDirection"
+expression = "slot?.dir"
+phase = "P5"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "89d10c1c142c4b6b"
+path = "frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "applyHostCreationOptions"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "40ccb1f16febd9c8"
 path = "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts"
 dependency = "host adapter member app.publishNodeDefs"
@@ -1101,6 +1471,16 @@ scope = "ComfyCubePickerDefinitionAdapter.#reconcile.registerNodeDef"
 expression = "this.#app.registerNodeDef"
 phase = "P4"
 reason = "picker registration: The host registry can replace node definitions"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "5ccfd9b62ae733ca"
+path = "frontend/comfyui/ui/picker/infrastructure/CubeStackCartFactory.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "existingRow"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
 [[debt]]
@@ -1204,6 +1584,16 @@ reason = "widget value: Live, saved and default values have caller-specific prec
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "5396e4b19a4f9d4c"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphNode.ts"
+dependency = "typed host member ComfyNode.collapse"
+scope = "overrideConstructor.GlobalOverridesNode.constructor"
+expression = "this.collapse"
+phase = "P6"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "efec069185dc6738"
 path = "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts"
 dependency = "typed host member ComfyApplication.canvas"
@@ -1281,6 +1671,26 @@ scope = "NativeRelationInventory.read"
 expression = "root.title"
 phase = "P4"
 reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d4e197406e82ea28"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "NativeRelationInventory.read.cubeLabel"
+expression = "root.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "cb93d6f86d2198c1"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "NativeRelationInventory.read.label"
+expression = "root.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
 [[debt]]
@@ -1664,6 +2074,36 @@ reason = "native landmark: The host owns this DOM shape, including its relations
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "bf450207019b9156"
+path = "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeCanvasChromeRenderer.draw.identity.instanceTitle"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "6e8ec0b12574dc69"
+path = "frontend/comfyui/ui/surface/CubeEditorMetadataHud.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeEditorMetadataHud.#render.title.title"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d3f94288f4bd442c"
+path = "frontend/comfyui/ui/surface/CubeEditorMetadataHud.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "readValues.defaultAlias"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "53f4a7fcd2ef846e"
 path = "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts"
 dependency = "typed host member ComfyNode.title"
@@ -1751,6 +2191,26 @@ scope = "CubePromptDomWidgetSizingHost.reconcile.margin"
 expression = "widget.margin"
 phase = "P4"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "ad03f64febf2b396"
+path = "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubeSurfacePresenter.#mountView.identity.instanceTitle"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "0b355429efaa1070"
+path = "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "buildCubeSurfacePresentationSignature"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
 [[debt]]
@@ -2364,6 +2824,16 @@ reason = "host extension marker: Sugar writes its own marker on a native object"
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "9f8a4326d32d841d"
+path = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "projectWorkflowMasonry.label"
+expression = "cube.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "f15514c362ca8e2f"
 path = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
 dependency = "host selector or token .lg-node-content"
@@ -2371,6 +2841,26 @@ scope = "ensureWorkflowMasonryStyles"
 expression = ".lg-node-content"
 phase = "P7"
 reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "10c00510142b3fad"
+path = "frontend/comfyui/ui/surface/stack/CubeStackCommands.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "createCubeStackCommands.contextMenu.entries.select.name.initialValue"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "366e40dfc24c85b1"
+path = "frontend/comfyui/ui/surface/stack/CubeStackProjection.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "projectCubeStackRows.identity.instanceTitle"
+expression = "node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
 [[debt]]
@@ -2401,6 +2891,26 @@ scope = "CubeWorkflowLibraryActions.#workflowSnapshot.result"
 expression = "app?.graphToPrompt"
 phase = "P7"
 reason = "workflow submission: Prompt generation depends on active workflow and host transform"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "51297e978a3c93ef"
+path = "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "canonicalBoundarySlot.title"
+expression = "cube.placed.node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "afe4ba46f627688c"
+path = "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "refuseUnavailableNodes.title"
+expression = "cube.placed.node.title"
+phase = "P4"
+reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
 [[debt]]

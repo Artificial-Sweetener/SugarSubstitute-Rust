@@ -29,9 +29,10 @@ from tools.compatibility.host_debt import (
     base_debt,
     debt_findings,
     load_debt,
-    newly_reviewed_prefixes,
     pruned,
     render_debt,
+    review_host_access,
+    write_debt,
 )
 from tools.compatibility.observation import Touch
 from tools.compatibility.ownership import pending_entries
@@ -203,28 +204,12 @@ def test_before_the_register_existed_the_base_counts_bound_the_debt() -> None:
     )
 
 
-def test_a_new_rule_may_record_only_sites_the_base_already_contained() -> None:
-    def base(reviewed: tuple[str, ...], source: str | None, counted: bool) -> BaseDebt:
-        return BaseDebt(
-            None if counted else frozenset(),
-            {},
-            reviewed,
-            lambda path: source if path == "a.ts" else None,
-        )
-
-    for counted in (False, True):
-        new_kind = ("typed host member ",)
-        assert (
-            debt_findings(RECORDS, [SITE], base(new_kind, ORIGINAL, counted), TODAY)
-            == []
-        )
-        written_since = base(new_kind, ORIGINAL.replace("canvas.", "other."), counted)
-        assert (
-            "debt only shrinks"
-            in debt_findings(RECORDS, [SITE], written_since, TODAY)[0]
-        )
-        old_kind = base(("host type erasure ",), ORIGINAL, counted)
-        assert "debt only shrinks" in debt_findings(RECORDS, [SITE], old_kind, TODAY)[0]
+def test_newly_seen_sites_may_be_recorded_only_in_files_the_change_left_alone() -> None:
+    for fingerprints in (frozenset[str](), None):
+        untouched = BaseDebt(fingerprints, {}, {"a.ts"}.__contains__)
+        assert debt_findings(RECORDS, [SITE], untouched, TODAY) == []
+        edited = BaseDebt(fingerprints, {}, lambda _: False)
+        assert "debt only shrinks" in debt_findings(RECORDS, [SITE], edited, TODAY)[0]
 
 
 def test_a_second_raw_access_on_one_line_is_new_and_a_documented_repeat_is_not() -> (
@@ -262,29 +247,6 @@ def test_a_second_raw_access_on_one_line_is_new_and_a_documented_repeat_is_not()
     )
     moved = "\n" * 18 + "     n.inputs;\n"
     assert debt_findings(records, sites(moved, at(19, 6)), allowed, TODAY) == []
-
-
-def test_a_newly_reviewed_kind_admits_existing_callers_and_refuses_a_new_one() -> None:
-    old = 'review_new_prefixes = ["host adapter member "]'
-    new = 'review_new_prefixes = ["host adapter member ", "host transport "]'
-    listen = "api.addEventListener('logs', onLog);\n"
-    event = Touch("queue.ts", 1, "host transport", "addEventListener logs")
-    added = Touch("console.ts", 1, event.kind, event.assumption)
-    sites = site_identities(pending_entries(new, [event, added], {}), lambda _: listen)
-    records = {site.fingerprint: record(site) for site in sites}
-    base = BaseDebt(
-        frozenset(), {}, newly_reviewed_prefixes(new, old), {"queue.ts": listen}.get
-    )
-    [finding] = debt_findings(records, sites, base, TODAY)
-    assert finding.startswith("console.ts host transport addEventListener logs: debt ")
-
-
-def test_newly_reviewed_prefixes_are_those_the_base_policy_lacked() -> None:
-    current = 'review_new_prefixes = ["host type erasure ", "typed host member "]\n'
-    assert newly_reviewed_prefixes(current, current) == ()
-    assert newly_reviewed_prefixes(
-        current, 'review_new_prefixes = ["typed host member "]\n'
-    ) == ("host type erasure ",)
 
 
 def test_register_round_trips_and_refuses_unattributed_records() -> None:
@@ -343,3 +305,39 @@ def test_review_base_reads_component_files_at_the_named_commit(
     monkeypatch.delenv(BASE_VARIABLE)
     with pytest.raises(ValueError, match="origin/main"):
         review_base(snapshot)
+
+
+def test_a_scanner_that_sees_more_admits_untouched_callers_and_refuses_an_edited_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    component = tmp_path / "Sugar"
+    support = component / "support"
+    support.mkdir(parents=True)
+    listen = "api.addEventListener('logs', onLog);\n"
+    policy = (
+        'review_new_prefixes = ["host transport "]\n'
+        '[[interaction]]\nowner = "queue.ts"\ndependencies = ["host transport x"]\n'
+    )
+    (support / "host-ownership.toml").write_text(policy, encoding="utf-8")
+    (support / "host-access-debt.toml").write_text(render_debt([]), encoding="utf-8")
+    for name in ("queue.ts", "console.ts"):
+        (component / name).write_text(listen, encoding="utf-8")
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", ".")
+    git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+    monkeypatch.setenv(REPOSITORY_VARIABLE, str(component))
+    monkeypatch.setenv(BASE_VARIABLE, git(tmp_path, "rev-parse", "HEAD"))
+    # The same text checked out with CRLF endings is still the base's copy.
+    (component / "queue.ts").write_bytes(listen.replace("\n", "\r\n").encode())
+    (component / "console.ts").write_text("// edited\n" + listen, encoding="utf-8")
+    event = Touch("queue.ts", 1, "host transport", "addEventListener logs")
+    added = Touch("console.ts", 2, event.kind, event.assumption)
+    pending = pending_entries(policy, [event, added], {})
+    sites = site_identities(
+        pending, lambda path: (component / path).read_text(encoding="utf-8")
+    )
+    write_debt(support / "host-access-debt.toml", [record(site) for site in sites])
+    [finding] = review_host_access(
+        component, support, pending, frozenset(), prune=False, today=TODAY
+    )
+    assert finding.startswith("console.ts host transport addEventListener logs: debt ")

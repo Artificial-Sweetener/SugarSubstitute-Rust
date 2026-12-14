@@ -17,7 +17,7 @@
  * Own managed instance group geometry, metadata, title, and marker projection.
  */
 import { optionallyInsertNativeGraphItem } from './ComfyGraphTopology.js';
-import { readGroupBounds } from './Bounds.js';
+import { readGroupBounds, replaceGroupCoordinates } from './Bounds.js';
 import { CUBE_INSTANCE_HEADER_HEIGHT, CUBE_INSTANCE_AUTO_MIN_MARGINS, CUBE_INSTANCE_PADDING, CUBE_INSTANCE_TOP_EXTRA, computeInstanceBounds, computeVisualContentBounds, contentFitsWithinBounds, expandBoundsForContentMargins, inflateInstanceBounds, resolveChromeBoundsFromContent, resolveNewInstanceBounds, } from './CubeBounds.js';
 import { ensureGroupTitleWatcher } from './ComfyGroupTitle.js';
 import { hasAuthoredGroupGeometry } from '../geometry/AuthoredGroupGeometry.js';
@@ -141,8 +141,7 @@ export class InstanceGroupPresenter {
         const target = group || this.createGroup(graph, metadata);
         if (!target)
             return null;
-        target.pos = [bounds.x, bounds.y];
-        target.size = [bounds.w, bounds.h];
+        replaceGroupCoordinates(target, bounds);
         setGroupSugarcubes(target, metadata);
         if (target.__sugarcubes_imported)
             delete target.__sugarcubes_imported;

@@ -70,7 +70,8 @@ import {
   retainedFunctionName,
 } from './native-labels.js';
 import { HostRequestRoutes } from './host-request-routes.js';
-import { type Touch, enclosingDeclarations } from './collector-touch.js';
+import { type Touch, enclosingDeclarations, sourceIntent } from './collector-touch.js';
+import { erasedHostAccess, reachedHostType } from './erased-host-access.js';
 import { relative } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -114,16 +115,6 @@ const results: Touch[] = [];
 for (const source of program.getSourceFiles()) {
   const path = relative(process.cwd(), source.fileName).replaceAll('\\', '/');
   if (!remaining.delete(path)) continue;
-  const intent = (item: ts.Node): string => {
-    for (let scope: ts.Node | undefined = item; scope; scope = scope.parent) {
-      for (const doc of ts.getJSDocCommentsAndTags(scope)) {
-        if (ts.isJSDoc(doc) && typeof doc.comment === 'string' && doc.comment.trim())
-          return doc.comment.trim();
-      }
-    }
-    const moduleDoc = item.getSourceFile().text.match(/\/\*\*([\s\S]*?)\*\//);
-    return moduleDoc?.[1]?.replace(/^\s*\* ?/gm, '').trim() ?? '';
-  };
   const record = (
     node: ts.Node,
     kind: string,
@@ -154,7 +145,7 @@ for (const source of program.getSourceFiles()) {
       ...(end && { end_line: end.line + 1, end_column: end.character + 1 }),
       kind,
       assumption,
-      intent: intent(node),
+      intent: sourceIntent(node),
       enclosing: enclosingDeclarations(node),
       ...originDetails,
     });
@@ -295,7 +286,11 @@ for (const source of program.getSourceFiles()) {
       const dependency = ts.isElementAccessExpression(node)
         ? recordPrivateKey(node.argumentExpression, receiver)
         : recordMember(node, node.name.text, receiver);
-      const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
+      const type = reachedHostType(
+        checker,
+        node,
+        checker.getNonNullableType(checker.getTypeAtLocation(receiver)),
+      );
       const symbol = type.getSymbol()?.name ?? '';
       const key = ts.isPropertyAccessExpression(node)
         ? node.name.text
@@ -687,6 +682,8 @@ for (const source of program.getSourceFiles()) {
         if (node.text.toLowerCase().includes(prefix))
           record(node, 'host vendor chunk prefix', prefix);
     }
+    const erased = erasedHostAccess(checker, node);
+    if (erased) record(node, erased.kind, erased.assumption);
     if (ts.isCallExpression(node)) {
       const registry = indexedWorkspaceRegistry(checker, node);
       if (registry) recordMember(registry.argument, registry.key, registry.receiver);

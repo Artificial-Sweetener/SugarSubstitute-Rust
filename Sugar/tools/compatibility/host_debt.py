@@ -26,7 +26,6 @@ from __future__ import annotations
 import json
 import re
 import tomllib
-from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -35,11 +34,7 @@ from pathlib import Path
 from tools.compatibility.observation import Touch
 from tools.compatibility.ownership import check_legacy_growth
 from tools.compatibility.review_base import review_base
-from tools.compatibility.site_identity import (
-    SiteIdentity,
-    normalized_expression,
-    site_identities,
-)
+from tools.compatibility.site_identity import SiteIdentity, site_identities
 
 SCHEMA = 1
 DEBT_FILE = "host-access-debt.toml"
@@ -68,8 +63,8 @@ class DebtRecord:
     expires: date
 
 
-def _absent(_: str) -> str | None:
-    return None
+def _changed(_: str) -> bool:
+    return False
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,15 +72,14 @@ class BaseDebt:
     """What the merge base allowed.
 
     `fingerprints` is its register, or None before one existed, when `counts` bounds the debt
-    per file and dependency instead. A rule added since the base reviews kinds the base never
-    did; `newly_reviewed` names them and `source` reads the base copy of a file, so a record of
-    such a kind is accepted only for text that was already there.
+    per file and dependency instead. A scanner that learns to see more finds sites the base
+    already had; `unchanged` says whether a file is the base's own copy, the one place a record
+    can be added without adding contact.
     """
 
     fingerprints: frozenset[str] | None
     counts: Mapping[str, Mapping[str, int]]
-    newly_reviewed: tuple[str, ...] = ()
-    source: Callable[[str], str | None] = _absent
+    unchanged: Callable[[str], bool] = _changed
 
 
 def load_debt(text: str) -> dict[str, DebtRecord]:
@@ -194,19 +188,12 @@ def debt_findings(
 
 
 def _attested(added: Sequence[DebtRecord], base: BaseDebt) -> bool:
-    """Accept new records of a newly reviewed kind only for text the base already contained."""
-    if not all(record.dependency.startswith(base.newly_reviewed) for record in added):
-        return False
-    needed = Counter((record.path, record.expression) for record in added)
-    for (path, expression), count in needed.items():
-        text = base.source(path)
-        if text is None or normalized_expression(text).count(expression) < count:
-            return False
-    return True
+    """Accept added records only in files the change left as the base had them."""
+    return all(base.unchanged(record.path) for record in added)
 
 
 def _growth_findings(records: Mapping[str, DebtRecord], base: BaseDebt) -> list[str]:
-    """Refuse debt the merge base did not have, unless a new rule found it in base source."""
+    """Refuse debt the merge base did not have, unless the scanner found it in an unchanged file."""
     findings: list[str] = []
     if base.fingerprints is not None:
         added: dict[tuple[str, str], list[DebtRecord]] = {}
@@ -237,23 +224,16 @@ def _growth_findings(records: Mapping[str, DebtRecord], base: BaseDebt) -> list[
 def base_debt(
     register: str | None,
     counts: str | None,
-    newly_reviewed: tuple[str, ...] = (),
-    source: Callable[[str], str | None] = _absent,
+    unchanged: Callable[[str], bool] = _changed,
 ) -> BaseDebt:
     """Read what the merge base recorded, falling back to its counts before the register existed."""
     if register is not None:
-        return BaseDebt(frozenset(load_debt(register)), {}, newly_reviewed, source)
+        return BaseDebt(frozenset(load_debt(register)), {}, unchanged)
     if counts is None:
         raise ValueError(
             f"The merge base records neither {DEBT_FILE} nor {COUNTS_FILE}."
         )
-    return BaseDebt(None, json.loads(counts), newly_reviewed, source)
-
-
-def newly_reviewed_prefixes(current: str, base: str | None) -> tuple[str, ...]:
-    """Name the review prefixes the current ownership policy adds to the base's."""
-    before = set(tomllib.loads(base).get("review_new_prefixes", [])) if base else set()
-    return tuple(sorted(set(tomllib.loads(current)["review_new_prefixes"]) - before))
+    return BaseDebt(None, json.loads(counts), unchanged)
 
 
 def pruned(
@@ -267,6 +247,12 @@ def pruned(
 def write_debt(path: Path, records: Iterable[DebtRecord]) -> None:
     """Store the register with LF endings on every platform."""
     path.write_text(render_debt(records), encoding="utf-8", newline="\n")
+
+
+def _same_text(before: str | None, current: Path) -> bool:
+    return before is not None and before.replace("\r\n", "\n") == current.read_text(
+        encoding="utf-8"
+    ).replace("\r\n", "\n")
 
 
 def review_host_access(
@@ -304,7 +290,6 @@ def review_host_access(
     allowed = base_debt(
         base.read(register.relative_to(root).as_posix()),
         base.read((support / COUNTS_FILE).relative_to(root).as_posix()),
-        newly_reviewed_prefixes(policy, base_policy),
-        base.read,
+        lambda path: _same_text(base.read(path), root / path),
     )
     return findings + debt_findings(records, sites, allowed, today)
