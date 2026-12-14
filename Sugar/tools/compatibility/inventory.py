@@ -33,10 +33,8 @@ from tools.compatibility.ownership_report import (
     write_interface_report,
     write_scope_review,
 )
-from tools.compatibility.host_debt import review_host_debt
+from tools.compatibility.host_debt import review_host_access
 from tools.compatibility.ownership import (
-    contact_counts,
-    pending_contact_sites,
     pending_entries,
     interaction_for_touch,
     verify_ownership,
@@ -380,21 +378,22 @@ def main() -> None:
     policy_file = SUPPORT / "host-ownership.toml"
     interactions = verify_ownership(policy_file, entries)
     policy_text = policy_file.read_text(encoding="utf-8")
-    counts = contact_counts(pending_contact_sites(policy_text, entries, interactions))
     try:
-        debt = review_host_debt(
+        findings = review_host_access(
             ROOT,
             SUPPORT,
             pending_entries(policy_text, entries, interactions),
+            frozenset(f"{entry.kind} {entry.assumption}" for entry in entries),
             prune=args.write_index,
             today=date.today(),
         )
     except ValueError as error:
-        debt = [str(error)]
-    print(f"Host-access debt review (report only): {len(debt)} finding(s)")
-    for finding in debt:
-        print(f"  {finding}")
-    counts_path = SUPPORT / "unowned-host-sites.json"
+        findings = [str(error)]
+    if findings:
+        raise SystemExit(
+            "Raw Comfy access outside its owner:\n"
+            + "\n".join(f"  {finding}" for finding in findings)
+        )
     forms_path = SUPPORT / "backend-call-forms.json"
     forms = protocol_forms(ROOT, entries, SUPPORT / "backend-protocol-receivers.json")
     assumptions: dict[str, list[str]] = defaultdict(list)
@@ -421,15 +420,10 @@ def main() -> None:
         write_look_contracts(looks, SUPPORT)
         write_snapshot(forms_path, forms)
         write_snapshot(path, index)
-        write_snapshot(counts_path, counts)
         write_snapshot(scope_path, scope)
     if forms != json.loads(forms_path.read_bytes()):
         raise SystemExit(
             "Review the changed native Python call forms and refresh the host inventory."
-        )
-    if counts != json.loads(counts_path.read_bytes()):
-        raise SystemExit(
-            "The number of unowned Comfy accesses changed. Review their callers and refresh the host inventory."
         )
     if scenarios != load_scenario_files(SUPPORT):
         raise SystemExit(

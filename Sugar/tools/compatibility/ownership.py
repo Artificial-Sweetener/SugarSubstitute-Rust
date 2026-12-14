@@ -19,8 +19,6 @@ from __future__ import annotations
 
 import json
 import tomllib
-import subprocess
-import argparse
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -105,7 +103,7 @@ def legacy_sites(document: dict[str, object]) -> set[tuple[str, str]]:
 
 
 def check_legacy_growth(current: str, previous: str, observed: frozenset[str]) -> None:
-    """Prevent a PR from legitimizing a new bypass by adding it to historical exceptions."""
+    """Prevent a change from legitimizing a bypass by weakening the policy it is reviewed under."""
     before, after = tomllib.loads(previous), tomllib.loads(current)
     removed = set(before.get("protected_kinds", [])) - set(
         after.get("protected_kinds", [])
@@ -136,25 +134,6 @@ def check_legacy_growth(current: str, previous: str, observed: frozenset[str]) -
         )
 
 
-def new_unowned_contacts(
-    policy: str, previous: dict[str, list[str]], current: dict[str, list[str]]
-) -> set[tuple[str, str]]:
-    """A refreshed ledger cannot authorize a new native dependency in a production file."""
-    document = tomllib.loads(policy)
-    prefixes = tuple(document.get("review_new_prefixes", []))
-    owners = {
-        dep: rule["owner"]
-        for rule in document["interaction"]
-        for dep in rule["dependencies"]
-    }
-    return {
-        (path, dependency)
-        for path, values in current.items()
-        for dependency in set(values) - set(previous.get(path, ()))
-        if dependency.startswith(prefixes) and owners.get(dependency) != path
-    }
-
-
 def requires_owner(entry: Touch, interactions: dict[str, OwnedInteraction]) -> bool:
     """Use the exact published operation or declared host boundary to qualify a source site."""
     return (
@@ -176,77 +155,6 @@ def pending_entries(
         if f"{entry.kind} {entry.assumption}".startswith(prefixes)
         and requires_owner(entry, interactions)
     ]
-
-
-def pending_contact_sites(
-    policy: str, entries: Sequence[Touch], interactions: dict[str, OwnedInteraction]
-) -> dict[str, dict[str, list[tuple[int, int]]]]:
-    """Locate outstanding raw access, including repeated uses in a single feature."""
-    sites: dict[str, dict[str, set[tuple[int, int]]]] = defaultdict(
-        lambda: defaultdict(set)
-    )
-    for entry in pending_entries(policy, entries, interactions):
-        sites[entry.path][f"{entry.kind} {entry.assumption}"].add(
-            (entry.line, entry.column)
-        )
-    return {
-        path: {
-            key: sorted(locations) for key, locations in sorted(dependencies.items())
-        }
-        for path, dependencies in sorted(sites.items())
-    }
-
-
-def contact_counts(
-    sites: dict[str, dict[str, list[tuple[int, int]]]],
-) -> dict[str, dict[str, int]]:
-    """Store counts independent of formatting and line movement."""
-    return {
-        path: {key: len(locations) for key, locations in dependencies.items()}
-        for path, dependencies in sites.items()
-    }
-
-
-def check_contact_growth(
-    previous: dict[str, dict[str, int]],
-    sites: dict[str, dict[str, list[tuple[int, int]]]],
-) -> None:
-    """Report every location when an existing file gains another unowned access."""
-    problems = []
-    for path, dependencies in sites.items():
-        for dependency, locations in dependencies.items():
-            before = previous.get(path, {}).get(dependency, 0)
-            if len(locations) > before:
-                addresses = ", ".join(
-                    f"{line}:{column}" if column else str(line)
-                    for line, column in locations
-                )
-                problems.append(
-                    f"{path} ({addresses}): {dependency}, {before} -> {len(locations)}"
-                )
-    if problems:
-        raise ValueError(
-            "Additional raw Comfy accesses require an owner and behavior fixture:\n"
-            + "\n".join(problems)
-        )
-
-
-def unverified_contact_lines(
-    required: set[tuple[str, str]],
-    entries: Sequence[Touch],
-    interactions: dict[str, OwnedInteraction],
-) -> dict[tuple[str, str], int | None]:
-    """Require compiler evidence for every occurrence of a newly introduced file/dependency pair."""
-    observed: set[tuple[str, str]] = set()
-    unresolved: dict[tuple[str, str], int | None] = {}
-    for entry in entries:
-        key = (entry.path, f"{entry.kind} {entry.assumption}")
-        if key not in required:
-            continue
-        observed.add(key)
-        if requires_owner(entry, interactions):
-            unresolved.setdefault(key, entry.line)
-    return {**dict.fromkeys(required - observed), **unresolved}
 
 
 def verify_ownership(
@@ -358,78 +266,3 @@ def verify_ownership(
             f"Missing executable compatibility fixtures: {sorted(missing)}"
         )
     return claims
-
-
-def main() -> None:
-    """Compare the PR's ownership exceptions with the exact copy on its base commit."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base", required=True)
-    options = parser.parse_args()
-    root = Path(__file__).resolve().parents[3]
-    file = "Sugar/tests/comfy_contract/support/host-ownership.toml"
-    current = (root / file).read_text(encoding="utf-8")
-    # The release monitor may predate the exclusive-owner policy on the base branch.
-    ledger = "Sugar/tests/comfy_contract/support/host-dependencies.json"
-    counts_file = "Sugar/tests/comfy_contract/support/unowned-host-sites.json"
-    base_files = (
-        subprocess.check_output(
-            [
-                "git",
-                "ls-tree",
-                "--name-only",
-                options.base,
-                "--",
-                file,
-                ledger,
-                counts_file,
-            ],
-            cwd=root,
-        )
-        .decode()
-        .splitlines()
-    )
-    index: dict[str, list[str]] = json.loads(
-        (root / ledger).read_text(encoding="utf-8")
-    )
-    previous_policy = current
-    if file in base_files:
-        previous_policy = subprocess.check_output(
-            ["git", "show", f"{options.base}:{file}"], cwd=root
-        ).decode("utf-8")
-        observed = frozenset(dep for deps in index.values() for dep in deps)
-        check_legacy_growth(current, previous_policy, observed)
-    if ledger in base_files:
-        previous_index = json.loads(
-            subprocess.check_output(
-                ["git", "show", f"{options.base}:{ledger}"], cwd=root
-            )
-        )
-        missing = new_unowned_contacts(current, previous_index, index)
-        if missing or counts_file in base_files:
-            from .inventory import discover
-
-            entries = discover()
-            interactions = verify_ownership(root / file, entries)
-            unresolved = unverified_contact_lines(missing, entries, interactions)
-            if unresolved:
-                raise SystemExit(
-                    "New Comfy access needs an exclusive owner and behavior fixture:\n"
-                    + "\n".join(
-                        f"{path}:{line or '?'}: {dep}"
-                        for (path, dep), line in sorted(unresolved.items())
-                    )
-                )
-            if counts_file in base_files:
-                previous_counts = json.loads(
-                    subprocess.check_output(
-                        ["git", "show", f"{options.base}:{counts_file}"], cwd=root
-                    )
-                )
-                check_contact_growth(
-                    previous_counts,
-                    pending_contact_sites(previous_policy, entries, interactions),
-                )
-
-
-if __name__ == "__main__":
-    main()

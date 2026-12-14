@@ -1,0 +1,36 @@
+name: Host-access review base
+description: >-
+  Fetch the commit a change's Comfy host access is reviewed against and export it as
+  SUGARCUBES_HOST_ACCESS_BASE. A pull request is reviewed against its base, a push against the
+  tip it replaced, a run on main against itself, and anything else against its merge base with
+  main.
+runs:
+  using: composite
+  steps:
+    - shell: pwsh
+      env:
+        PR_BASE: ${{ github.event.pull_request.base.sha }}
+        PUSH_BEFORE: ${{ github.event.before }}
+        DEFAULT_REF: refs/heads/${{ github.event.repository.default_branch || 'main' }}
+      run: |
+        if ($env:PR_BASE) {
+          $base = $env:PR_BASE
+        } elseif ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:PUSH_BEFORE -and $env:PUSH_BEFORE -notmatch '^0+$') {
+          $base = $env:PUSH_BEFORE
+        } elseif ($env:GITHUB_REF -eq $env:DEFAULT_REF) {
+          $base = git rev-parse HEAD
+        } else {
+          if ((git rev-parse --is-shallow-repository) -eq 'true') { git fetch --no-tags --unshallow origin }
+          git fetch --no-tags origin main
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $base = git merge-base HEAD FETCH_HEAD
+        }
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        # A shallow checkout lacks the base commit; the review reads only its tree.
+        git cat-file -e "$base^{commit}" 2>$null
+        if ($LASTEXITCODE) {
+          git fetch --no-tags --depth=1 origin $base
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+        }
+        "SUGARCUBES_HOST_ACCESS_BASE=$base" >> $env:GITHUB_ENV
+        "Host access is reviewed against $base." >> $env:GITHUB_STEP_SUMMARY

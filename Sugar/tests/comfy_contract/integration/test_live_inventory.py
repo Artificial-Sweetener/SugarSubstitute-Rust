@@ -22,6 +22,7 @@ import sys
 import subprocess
 import tomllib
 import pytest
+from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 
@@ -42,14 +43,25 @@ from tools.compatibility.python_inventory import python_observations
 from tools.compatibility.ownership_report import write_scope_review
 from tools.compatibility.ownership import (
     OwnedInteraction,
-    check_contact_growth,
-    contact_counts,
-    pending_contact_sites,
     check_legacy_growth,
     interaction_for_touch,
-    new_unowned_contacts,
+    pending_entries,
     verify_ownership,
 )
+
+
+def unowned(
+    policy: str,
+    contacts: Sequence[Touch],
+    interactions: dict[str, OwnedInteraction] | None = None,
+) -> dict[tuple[str, str], int]:
+    """Map each raw contact that needs an owner to the first line it occurs on."""
+    lines: dict[tuple[str, str], int] = {}
+    for entry in pending_entries(policy, contacts, interactions or {}):
+        key = (entry.path, f"{entry.kind} {entry.assumption}")
+        lines[key] = min(lines.get(key, entry.line), entry.line)
+    return lines
+
 
 _FIXTURE = 'behavior="Resolve using the registered owner."\nfixtures=["tests/runtime/unit/test_nodes.py::test_cube_output_uses_comfy_execution_context"]\n'
 
@@ -751,8 +763,6 @@ def test_named_public_imports_are_direct_and_private_operations_still_require_ow
     tmp_path: Path,
 ) -> None:
     """Exercise real compiler contacts, growth policy and per-occurrence ownership decisions."""
-    from tools.compatibility.ownership import unverified_contact_lines
-
     (tmp_path / "tsconfig.json").write_text('{"files":[]}')
     (tmp_path / "public.ts").write_text(
         "import { app as host } from '/scripts/app.js';\n"
@@ -784,16 +794,7 @@ def test_named_public_imports_are_direct_and_private_operations_still_require_ow
         )
     ]
     policy = (ROOT / "tests/comfy_contract/support/host-ownership.toml").read_text()
-    index = {
-        path: [
-            entry.kind + " " + entry.assumption
-            for entry in contacts
-            if entry.path == path
-        ]
-        for path in paths
-    }
-    required = new_unowned_contacts(policy, {}, index)
-    unverified = unverified_contact_lines(required, contacts, {})
+    unverified = unowned(policy, contacts)
     assert not any(path == "public.ts" for path, _ in unverified)
     assert ("private.ts", "host module export /scripts/app.js#internals") in unverified
     assert ("private.ts", "host module export /scripts/app.js#*") in unverified
@@ -1081,8 +1082,6 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
     tmp_path: Path,
 ) -> None:
     """Check exact receiver declarations and every use of a field within the same file."""
-    from tools.compatibility.ownership import unverified_contact_lines
-
     graph = tmp_path / "frontend/comfyui/ui/types/graph.ts"
     graph.parent.mkdir(parents=True)
     (graph.parent / "common.ts").write_text(
@@ -1359,10 +1358,7 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
     } == {80}
     assert all(not documented_read(e) for e in typed if e.line in {5, 6, 7, 8, 9})
     policy = (ROOT / "tests/comfy_contract/support/host-ownership.toml").read_text()
-    index = {"fixture.ts": [e.kind + " " + e.assumption for e in contacts]}
-    missing = unverified_contact_lines(
-        new_unowned_contacts(policy, {}, index), contacts, {}
-    )
+    missing = unowned(policy, contacts)
     assert missing[("fixture.ts", "typed host member ComfyWidget.options")] == 33
     assert missing[("fixture.ts", "typed host member ComfyWidget.value")] == 5
     assert ("fixture.ts", "typed host member ComfyWidget.last_value") in missing
@@ -2731,31 +2727,6 @@ const decoration={widget:{}}; decoration.widget;
     } == {(4, "link"), (5, "links"), (6, "links"), (7, "link")}
 
 
-def test_another_raw_access_on_the_same_line_cannot_be_approved_by_refreshing_the_inventory() -> (
-    None
-):
-    """Guard every compiler location while allowing repeats of a documented read and movement of existing code."""
-    policy = 'review_new_prefixes = ["typed host member "]'
-    dependency = "typed host member ComfyNode.inputs"
-    first = Touch("consumer.ts", 8, "typed host member", "ComfyNode.inputs", column=4)
-    second = Touch("consumer.ts", 8, "typed host member", "ComfyNode.inputs", column=19)
-    documented = Touch(
-        "consumer.ts", 9, first.kind, first.assumption, plain_read="ComfyNode.inputs"
-    )
-    baseline = contact_counts(pending_contact_sites(policy, [first], {}))
-    repeated = pending_contact_sites(policy, [first, first, second, documented], {})
-    assert repeated == {"consumer.ts": {dependency: [(8, 4), (8, 19)]}}
-    with pytest.raises(
-        ValueError, match=r"consumer.ts .*8:4, 8:19.*ComfyNode.inputs, 1 -> 2"
-    ):
-        check_contact_growth(baseline, repeated)
-    relocated = Touch("consumer.ts", 19, first.kind, first.assumption, column=6)
-    check_contact_growth(
-        baseline, pending_contact_sites(policy, [documented, relocated], {})
-    )
-    check_contact_growth(baseline, {})
-
-
 def test_preview_tensor_conversion_is_owned_without_claiming_other_tensor_consumers() -> (
     None
 ):
@@ -2789,24 +2760,6 @@ def unrelated(numerical, TensorType):
         (10, "CPU pixel samples"),
     }
     assert sites("sugarcubes/runtime/mesh.py") == set()
-
-
-def test_wider_ownership_review_preserves_preexisting_sites_and_checks_new_callers() -> (
-    None
-):
-    """A newly guarded dependency enters the historical count once; newly introduced file/dependency pairs still fail."""
-    old = 'review_new_prefixes = ["host adapter member "]\ninteraction = []'
-    new = 'review_new_prefixes = ["host adapter member ", "host transport "]\ninteraction = []'
-    event = Touch("queue.ts", 10, "host transport", "addEventListener logs")
-    added = Touch("console.ts", 8, event.kind, event.assumption)
-    dep = f"{event.kind} {event.assumption}"
-    check_contact_growth({}, pending_contact_sites(old, [event, added], {}))
-    assert new_unowned_contacts(
-        new, {event.path: [dep]}, {event.path: [dep], added.path: [dep]}
-    ) == {(added.path, dep)}
-    assert contact_counts(pending_contact_sites(new, [event], {})) == {
-        event.path: {dep: 1}
-    }
 
 
 def test_graph_topology_capability_distinguishes_host_guards_and_local_collections(
@@ -3193,16 +3146,15 @@ def test_new_canonical_host_contacts_require_a_reviewed_owner_even_after_refresh
         '[[interaction]]\nname="graph"\nowner="adapter.ts"\n'
         f'dependencies=["{new}"]\n'
     )
-    baseline = {"old.ts": [existing], "retired.ts": [existing]}
-    current = {
-        "old.ts": [existing],
-        "feature.ts": [existing, new, "DOM lookup ownControl"],
-        "adapter.ts": [new],
-    }
-    assert new_unowned_contacts(policy, baseline, current) == {
-        ("feature.ts", existing),
-        ("feature.ts", new),
-    }
+    owners = {new: OwnedInteraction("graph", "adapter.ts", "Replace the graph.", ())}
+    contacts = [
+        Touch("feature.ts", 1, "typed host member", "ComfyNode.widgets"),
+        Touch("feature.ts", 2, "typed host member", "ComfyGraph.replacement"),
+        Touch("feature.ts", 3, "DOM lookup", "ownControl"),
+        Touch("adapter.ts", 1, "typed host member", "ComfyGraph.replacement"),
+    ]
+    # The claimed dependency is refused outside adapter.ts by verify_ownership, not left pending.
+    assert set(unowned(policy, contacts, owners)) == {("feature.ts", existing)}
     with pytest.raises(ValueError, match="Removed Comfy ownership checks"):
         check_legacy_growth(
             policy.replace('["typed host member "]', "[]"), policy, frozenset()
@@ -3222,8 +3174,7 @@ def test_new_host_selectors_in_styles_require_ownership_in_the_refreshing_change
         t for t in inventory.native_edges(path) if t.kind == "host selector or token"
     ]
     policy = (ROOT / "tests/comfy_contract/support/host-ownership.toml").read_text()
-    by_file = {path: [f"{t.kind} {t.assumption}" for t in sites]}
-    assert new_unowned_contacts(policy, {}, by_file) == {
+    assert set(unowned(policy, sites)) == {
         (path, "host selector or token " + selector)
         for selector in (
             '[data-testid="upstream-new-button"]',
@@ -3243,13 +3194,13 @@ def test_real_policy_requires_ownership_for_direct_adapter_and_native_endpoint_a
         encoding="utf-8"
     )
     contacts = [
-        "host adapter member api.getQueue",
-        "module, endpoint or setting /queue",
+        Touch("new-feature.ts", 1, "host adapter member", "api.getQueue"),
+        Touch("new-feature.ts", 2, "module, endpoint or setting", "/queue"),
+        Touch("new-feature.ts", 3, "DOM lookup", "ownControl"),
     ]
-    previous = {"existing.ts": contacts}
-    current = {**previous, "new-feature.ts": [*contacts, "DOM lookup ownControl"]}
-    assert new_unowned_contacts(policy, previous, current) == {
-        ("new-feature.ts", contact) for contact in contacts
+    assert set(unowned(policy, contacts)) == {
+        ("new-feature.ts", "host adapter member api.getQueue"),
+        ("new-feature.ts", "module, endpoint or setting /queue"),
     }
 
 
@@ -3723,14 +3674,13 @@ def test_local_browser_canvas_members_do_not_hide_real_graph_or_unknown_canvas_a
     ]
 
 
-def test_pr_ownership_checks_every_access_to_a_new_member_in_the_same_file() -> None:
+def test_ownership_checks_every_access_to_a_new_member_in_the_same_file() -> None:
     """An owner can use a shared field inside its proven fallback while a separate raw read still fails."""
-    from tools.compatibility.ownership import unverified_contact_lines
-
     source = "widget.ts"
     dependency = "host previous widget value last_value"
     field = "ComfyWidget.value"
     key = (source, f"typed host member {field}")
+    policy = 'review_new_prefixes = ["typed host member "]'
     claims = {
         dependency: OwnedInteraction(
             "Read historical values", source, "Keep precedence.", ()
@@ -3740,9 +3690,8 @@ def test_pr_ownership_checks_every_access_to_a_new_member_in_the_same_file() -> 
         source, 8, "typed host member", field, "", native_dependency=dependency
     )
     raw = Touch(source, 12, "typed host member", field, "")
-    assert unverified_contact_lines({key}, [recognized], claims) == {}
-    assert unverified_contact_lines({key}, [recognized, raw], claims) == {key: 12}
-    assert unverified_contact_lines({key}, [], claims) == {key: None}
+    assert unowned(policy, [recognized], claims) == {}
+    assert unowned(policy, [recognized, raw], claims) == {key: 12}
 
 
 def test_native_property_methods_follow_node_aliases_and_exclude_css_setters(

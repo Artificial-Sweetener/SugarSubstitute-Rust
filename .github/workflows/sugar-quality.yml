@@ -6,12 +6,12 @@ on:
     paths:
       - 'Sugar/**'
       - '.github/workflows/sugar-quality.yml'
+      - '.github/actions/host-access-base/**'
   push:
-    branches-ignore:
-      - main
     paths:
       - 'Sugar/**'
       - '.github/workflows/sugar-quality.yml'
+      - '.github/actions/host-access-base/**'
 
 permissions:
   contents: read
@@ -22,6 +22,8 @@ defaults:
 
 jobs:
   repository-gate:
+    # A push to main runs only the host-access job below; dispatch the workflow for the full gate.
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -58,12 +60,8 @@ jobs:
       - name: Install Python dependencies
         run: pip install -e ".[dev]"
 
-      - name: Check new Comfy access and historical exceptions against the PR base
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        shell: pwsh
-        run: python -m tools.compatibility.ownership --base $env:BASE_SHA
+      - name: Name the commit host access is reviewed against
+        uses: ./.github/actions/host-access-base
 
       - name: Install headless browser runtimes
         run: npx playwright install --with-deps chromium firefox
@@ -75,3 +73,34 @@ jobs:
 
       - name: Verify gate did not mutate tracked files
         run: git diff --exit-code
+
+  # Every Comfy contact on main stays inside its owner and the debt it inherited.
+  host-access:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Sugar/package-lock.json
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Name the commit host access is reviewed against
+        uses: ./.github/actions/host-access-base
+
+      - name: Check Comfy host access against that commit
+        run: npm run check:host-access

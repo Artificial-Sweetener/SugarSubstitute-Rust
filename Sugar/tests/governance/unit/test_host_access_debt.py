@@ -29,10 +29,12 @@ from tools.compatibility.host_debt import (
     base_debt,
     debt_findings,
     load_debt,
+    newly_reviewed_prefixes,
     pruned,
     render_debt,
 )
 from tools.compatibility.observation import Touch
+from tools.compatibility.ownership import pending_entries
 from tools.compatibility.review_base import (
     BASE_VARIABLE,
     REPOSITORY_VARIABLE,
@@ -199,6 +201,90 @@ def test_before_the_register_existed_the_base_counts_bound_the_debt() -> None:
         "the merge base had 0"
         in debt_findings(RECORDS, [SITE], BaseDebt(None, {}), TODAY)[0]
     )
+
+
+def test_a_new_rule_may_record_only_sites_the_base_already_contained() -> None:
+    def base(reviewed: tuple[str, ...], source: str | None, counted: bool) -> BaseDebt:
+        return BaseDebt(
+            None if counted else frozenset(),
+            {},
+            reviewed,
+            lambda path: source if path == "a.ts" else None,
+        )
+
+    for counted in (False, True):
+        new_kind = ("typed host member ",)
+        assert (
+            debt_findings(RECORDS, [SITE], base(new_kind, ORIGINAL, counted), TODAY)
+            == []
+        )
+        written_since = base(new_kind, ORIGINAL.replace("canvas.", "other."), counted)
+        assert (
+            "debt only shrinks"
+            in debt_findings(RECORDS, [SITE], written_since, TODAY)[0]
+        )
+        old_kind = base(("host type erasure ",), ORIGINAL, counted)
+        assert "debt only shrinks" in debt_findings(RECORDS, [SITE], old_kind, TODAY)[0]
+
+
+def test_a_second_raw_access_on_one_line_is_new_and_a_documented_repeat_is_not() -> (
+    None
+):
+    policy = 'review_new_prefixes = ["typed host member "]'
+
+    def at(line: int, column: int, plain_read: str = "") -> Touch:
+        return Touch(
+            "consumer.ts",
+            line,
+            "typed host member",
+            "ComfyNode.inputs",
+            column=column,
+            plain_read=plain_read,
+        )
+
+    def sites(source: str, *entries: Touch) -> list[SiteIdentity]:
+        return site_identities(pending_entries(policy, entries, {}), lambda _: source)
+
+    records = {
+        s.fingerprint: record(s) for s in sites("\n" * 7 + "f(n.inputs);\n", at(8, 3))
+    }
+    allowed = BaseDebt(frozenset(records), {})
+    repeated = "\n" * 7 + "f(n.inputs) + g(n.inputs);\nn.inputs;\n"
+    documented = at(9, 1, plain_read="ComfyNode.inputs")
+    [finding] = debt_findings(
+        records,
+        sites(repeated, at(8, 3), at(8, 3), at(8, 17), documented),
+        allowed,
+        TODAY,
+    )
+    assert finding.startswith(
+        "consumer.ts:8:17 typed host member ComfyNode.inputs in module scope: new raw"
+    )
+    moved = "\n" * 18 + "     n.inputs;\n"
+    assert debt_findings(records, sites(moved, at(19, 6)), allowed, TODAY) == []
+
+
+def test_a_newly_reviewed_kind_admits_existing_callers_and_refuses_a_new_one() -> None:
+    old = 'review_new_prefixes = ["host adapter member "]'
+    new = 'review_new_prefixes = ["host adapter member ", "host transport "]'
+    listen = "api.addEventListener('logs', onLog);\n"
+    event = Touch("queue.ts", 1, "host transport", "addEventListener logs")
+    added = Touch("console.ts", 1, event.kind, event.assumption)
+    sites = site_identities(pending_entries(new, [event, added], {}), lambda _: listen)
+    records = {site.fingerprint: record(site) for site in sites}
+    base = BaseDebt(
+        frozenset(), {}, newly_reviewed_prefixes(new, old), {"queue.ts": listen}.get
+    )
+    [finding] = debt_findings(records, sites, base, TODAY)
+    assert finding.startswith("console.ts host transport addEventListener logs: debt ")
+
+
+def test_newly_reviewed_prefixes_are_those_the_base_policy_lacked() -> None:
+    current = 'review_new_prefixes = ["host type erasure ", "typed host member "]\n'
+    assert newly_reviewed_prefixes(current, current) == ()
+    assert newly_reviewed_prefixes(
+        current, 'review_new_prefixes = ["typed host member "]\n'
+    ) == ("host type erasure ",)
 
 
 def test_register_round_trips_and_refuses_unattributed_records() -> None:

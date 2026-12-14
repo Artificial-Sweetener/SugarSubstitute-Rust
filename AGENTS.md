@@ -35,7 +35,8 @@ Main is green when these three checks have passed for its tree.
 - **SugarSubstitute verification** (`.github/workflows/substitute-verify.yml`) runs on a push that
   changes `Substitute/` or the SugarCubes host contract.
 - **SugarCubes quality** (`.github/workflows/sugar-quality.yml`) runs on pull requests and on
-  branches other than main; on main, dispatch it for the commit.
+  branches other than main; on main, dispatch it for the commit. A push to main runs only its
+  host-access job, which checks Comfy host access against the commit the push replaced.
 - **SugarCubes upstream compatibility** (`.github/workflows/sugar-upstream-compatibility.yml`) runs
   the scenarios and hosts a pushed change can affect, and polls upstream hourly.
 

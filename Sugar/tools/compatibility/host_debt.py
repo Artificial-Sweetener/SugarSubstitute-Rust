@@ -27,18 +27,24 @@ import json
 import re
 import tomllib
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
 from tools.compatibility.observation import Touch
+from tools.compatibility.ownership import check_legacy_growth
 from tools.compatibility.review_base import review_base
-from tools.compatibility.site_identity import SiteIdentity, site_identities
+from tools.compatibility.site_identity import (
+    SiteIdentity,
+    normalized_expression,
+    site_identities,
+)
 
 SCHEMA = 1
 DEBT_FILE = "host-access-debt.toml"
 COUNTS_FILE = "unowned-host-sites.json"
+POLICY_FILE = "host-ownership.toml"
 _PHASE = re.compile(r"P[2-9]")
 _FINGERPRINT = re.compile(r"[0-9a-f]{16}")
 _HEADER = """\
@@ -62,12 +68,24 @@ class DebtRecord:
     expires: date
 
 
+def _absent(_: str) -> str | None:
+    return None
+
+
 @dataclass(frozen=True, slots=True)
 class BaseDebt:
-    """What the merge base allowed: its register, or before one existed, its per-file counts."""
+    """What the merge base allowed.
+
+    `fingerprints` is its register, or None before one existed, when `counts` bounds the debt
+    per file and dependency instead. A rule added since the base reviews kinds the base never
+    did; `newly_reviewed` names them and `source` reads the base copy of a file, so a record of
+    such a kind is accepted only for text that was already there.
+    """
 
     fingerprints: frozenset[str] | None
     counts: Mapping[str, Mapping[str, int]]
+    newly_reviewed: tuple[str, ...] = ()
+    source: Callable[[str], str | None] = _absent
 
 
 def load_debt(text: str) -> dict[str, DebtRecord]:
@@ -172,34 +190,70 @@ def debt_findings(
                 f"{record.path} {fingerprint}: the exemption expired on "
                 f"{record.expires.isoformat()}; migrate the site in {record.phase}."
             )
+    return findings + _growth_findings(records, base)
+
+
+def _attested(added: Sequence[DebtRecord], base: BaseDebt) -> bool:
+    """Accept new records of a newly reviewed kind only for text the base already contained."""
+    if not all(record.dependency.startswith(base.newly_reviewed) for record in added):
+        return False
+    needed = Counter((record.path, record.expression) for record in added)
+    for (path, expression), count in needed.items():
+        text = base.source(path)
+        if text is None or normalized_expression(text).count(expression) < count:
+            return False
+    return True
+
+
+def _growth_findings(records: Mapping[str, DebtRecord], base: BaseDebt) -> list[str]:
+    """Refuse debt the merge base did not have, unless a new rule found it in base source."""
+    findings: list[str] = []
     if base.fingerprints is not None:
+        added: dict[tuple[str, str], list[DebtRecord]] = {}
+        for fingerprint in sorted(records.keys() - base.fingerprints):
+            record = records[fingerprint]
+            added.setdefault((record.path, record.expression), []).append(record)
         findings.extend(
-            f"{records[fingerprint].path} {records[fingerprint].dependency}: debt "
-            f"{fingerprint} was added after the merge base; debt only shrinks."
-            for fingerprint in sorted(records.keys() - base.fingerprints)
+            f"{record.path} {record.dependency}: debt {record.fingerprint} was added "
+            "after the merge base; debt only shrinks."
+            for group in added.values()
+            if not _attested(group, base)
+            for record in group
         )
-    else:
-        counted = Counter(
-            (record.path, record.dependency) for record in records.values()
-        )
-        findings.extend(
-            f"{path} {dependency}: {count} recorded debt sites, the merge base had "
-            f"{base.counts.get(path, {}).get(dependency, 0)}; debt only shrinks."
-            for (path, dependency), count in sorted(counted.items())
-            if count > base.counts.get(path, {}).get(dependency, 0)
-        )
+        return findings
+    groups: dict[tuple[str, str], list[DebtRecord]] = {}
+    for record in records.values():
+        groups.setdefault((record.path, record.dependency), []).append(record)
+    for (path, dependency), group in sorted(groups.items()):
+        allowed = base.counts.get(path, {}).get(dependency, 0)
+        if len(group) > allowed and not _attested(group, base):
+            findings.append(
+                f"{path} {dependency}: {len(group)} recorded debt sites, the merge "
+                f"base had {allowed}; debt only shrinks."
+            )
     return findings
 
 
-def base_debt(register: str | None, counts: str | None) -> BaseDebt:
+def base_debt(
+    register: str | None,
+    counts: str | None,
+    newly_reviewed: tuple[str, ...] = (),
+    source: Callable[[str], str | None] = _absent,
+) -> BaseDebt:
     """Read what the merge base recorded, falling back to its counts before the register existed."""
     if register is not None:
-        return BaseDebt(frozenset(load_debt(register)), {})
+        return BaseDebt(frozenset(load_debt(register)), {}, newly_reviewed, source)
     if counts is None:
         raise ValueError(
             f"The merge base records neither {DEBT_FILE} nor {COUNTS_FILE}."
         )
-    return BaseDebt(None, json.loads(counts))
+    return BaseDebt(None, json.loads(counts), newly_reviewed, source)
+
+
+def newly_reviewed_prefixes(current: str, base: str | None) -> tuple[str, ...]:
+    """Name the review prefixes the current ownership policy adds to the base's."""
+    before = set(tomllib.loads(base).get("review_new_prefixes", [])) if base else set()
+    return tuple(sorted(set(tomllib.loads(current)["review_new_prefixes"]) - before))
 
 
 def pruned(
@@ -215,10 +269,21 @@ def write_debt(path: Path, records: Iterable[DebtRecord]) -> None:
     path.write_text(render_debt(records), encoding="utf-8", newline="\n")
 
 
-def review_host_debt(
-    root: Path, support: Path, pending: Sequence[Touch], *, prune: bool, today: date
+def review_host_access(
+    root: Path,
+    support: Path,
+    pending: Sequence[Touch],
+    observed: frozenset[str],
+    *,
+    prune: bool,
+    today: date,
 ) -> list[str]:
-    """Compare the pending sites with the register and the register with the merge base."""
+    """Hold the source to its debt register, and the register and owner policy to the merge base.
+
+    The owner policy may not drop a review prefix, a protected kind or the owner of a live
+    dependency; the register may not gain a site. A refresh only deletes records whose site is
+    gone.
+    """
     register = support / DEBT_FILE
     records = load_debt(register.read_text(encoding="utf-8"))
     sites = site_identities(
@@ -228,8 +293,18 @@ def review_host_debt(
         records = {record.fingerprint: record for record in pruned(records, sites)}
         write_debt(register, records.values())
     base = review_base(root)
+    policy = (support / POLICY_FILE).read_text(encoding="utf-8")
+    base_policy = base.read((support / POLICY_FILE).relative_to(root).as_posix())
+    findings: list[str] = []
+    if base_policy is not None:
+        try:
+            check_legacy_growth(policy, base_policy, observed)
+        except ValueError as error:
+            findings.append(str(error))
     allowed = base_debt(
         base.read(register.relative_to(root).as_posix()),
         base.read((support / COUNTS_FILE).relative_to(root).as_posix()),
+        newly_reviewed_prefixes(policy, base_policy),
+        base.read,
     )
-    return debt_findings(records, sites, allowed, today)
+    return findings + debt_findings(records, sites, allowed, today)
