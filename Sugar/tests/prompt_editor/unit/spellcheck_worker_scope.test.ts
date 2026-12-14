@@ -31,3 +31,17 @@ test('extension discovery in the page leaves page messages untouched', async () 
     post.mockRestore();
   }
 });
+
+test('importing the entry again by new URLs still subscribes nothing in the page', async () => {
+  const listen = jest.spyOn(window, 'addEventListener');
+  try {
+    const entry = '../../../frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.js';
+    const first: unknown = await import(`${entry}?realm-retry=1`);
+    const second: unknown = await import(`${entry}?realm-retry=2`);
+    // Each URL is its own module record, so the entry's top level ran again.
+    expect(second).not.toBe(first);
+    expect(listen.mock.calls.filter(([type]) => type === 'message')).toHaveLength(0);
+  } finally {
+    listen.mockRestore();
+  }
+});
