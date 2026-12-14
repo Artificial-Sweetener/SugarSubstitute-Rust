@@ -194,13 +194,31 @@ function expectOneDrawPerPress(presses: readonly QueuedScene[][]): void {
   }
 }
 
+/** What one press must do on every host; the picks and seeds themselves are random. */
+function pressBehavior(presses: readonly QueuedScene[][]) {
+  const distinct = (values: readonly unknown[]) =>
+    new Set(values.map((value) => JSON.stringify(value))).size;
+  return {
+    presses: presses.map((scenes) => ({
+      scenes: scenes.map((scene) => scene.scene).sort(),
+      resolved: scenes.every((scene) => !scene.text.includes('{')),
+      oneSeed: distinct(scenes.map((scene) => scene.seed)) === 1,
+      onePickPerWildcard: (['hair', 'eyes', 'fruit'] as const).every(
+        (wildcard) => distinct(scenes.map((scene) => scene[wildcard])) === 1,
+      ),
+    })),
+    seeded: presses.flat().some((scene) => scene.seed !== null),
+    pressSeeds: distinct(presses.map(([first]) => first?.seed ?? null)),
+  };
+}
+
 /** Queue three presses of the scene workflow and record what each scene was sent with. */
 async function threePresses(page: Page, seeded: boolean, info: TestInfo): Promise<QueuedScene[][]> {
   const folder = await sceneWorkflow(page, seeded);
   try {
     const presses: QueuedScene[][] = [];
     for (let press = 0; press < 3; press++) presses.push(await queueOnce(page));
-    await observeInstalledBehavior(info, { presses }, { presses });
+    await observeInstalledBehavior(info, { presses }, pressBehavior(presses));
     writeFileSync(info.outputPath('presses.json'), JSON.stringify(presses, null, 2));
     return presses;
   } finally {
