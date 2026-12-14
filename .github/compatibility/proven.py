@@ -57,8 +57,12 @@ LEDGER = "proven-jobs"
 # Each ledger carries forward what its run reused, so the newest few hold everything current.
 LEDGERS_READ = 8
 
+# A job whose evidence failed review runs once more, then its evidence is kept and judged again
+# without the job running: the same inputs fail the same way until one of them changes.
+REFUSALS_HELD = 2
+
 Reader = Callable[..., str]
-Entry = dict[str, str]
+Entry = dict[str, Any]
 
 
 def gh(*arguments: str) -> str:
@@ -134,8 +138,12 @@ def split(
     kept: Callable[[str], set[str]],
     sample: int | None = None,
     superset: dict[str, str] | None = None,
-) -> tuple[list[dict[str, Any]], list[Entry], str | None]:
+) -> tuple[list[dict[str, Any]], list[Entry], str | None, dict[str, int]]:
     """Separate the jobs that must run from those whose kept evidence a run still holds.
+
+    Kept evidence that failed review ``REFUSALS_HELD`` times stands for its job as well: the
+    report judges it again, so recording a finding as reviewed settles the job without a rerun.
+    The last value counts, for each job that runs, the refusals its inputs already have.
 
     ``superset`` names, for a job's identity, the identity of the same job doing more; evidence
     of the larger job stands in for the smaller one.
@@ -143,21 +151,31 @@ def split(
     ``sample`` picks one job with kept evidence to run again as the flakiness sample; successive
     numbers walk through every job. The third value names the sampled job, if any.
     """
-    scheduled, proven = [], []
+    scheduled, proven, refused = [], [], []
+    refusals: dict[str, int] = {}
     for job in jobs:
         name = artifact(job)
         fallback = (superset or {}).get(job["proof"], "")
         entry = held.get(job["proof"], held.get(fallback))
-        if entry and entry["name"] == name and name in kept(entry["run"]):
+        count = entry.get("refused", 0) if entry and entry["name"] == name else 0
+        if not entry or entry["name"] != name or name not in kept(entry["run"]):
+            scheduled.append(job)
+        elif not count:
             proven.append((job, entry))
+            continue
+        elif count >= REFUSALS_HELD:
+            refused.append(entry)
+            continue
         else:
             scheduled.append(job)
+        if count:
+            refusals[name] = count
     sampled = None
     if sample is not None and proven:
         job, entry = proven.pop(sample % len(proven))
         scheduled.append(job)
         sampled = entry["name"]
-    return scheduled, [entry for _, entry in proven], sampled
+    return scheduled, [entry for _, entry in proven] + refused, sampled, refusals
 
 
 def read_ledgers(
@@ -209,6 +227,9 @@ def read_ledgers(
                 and str(entry.get("run")).isdigit()
             ):
                 held[proof] = {"name": entry["name"], "run": str(entry["run"])}
+                refused = entry.get("refused")
+                if isinstance(refused, int) and refused > 0:
+                    held[proof]["refused"] = refused
     return held
 
 
@@ -219,7 +240,7 @@ def reuse(
     sample: int | None = None,
     superset: dict[str, str] | None = None,
     read: Reader = gh,
-) -> tuple[list[dict[str, Any]], list[Entry], str | None]:
+) -> tuple[list[dict[str, Any]], list[Entry], str | None, dict[str, int]]:
     """Ask GitHub which of these jobs a run on ``branch`` already proved with identical inputs."""
     artifacts: dict[str, set[str]] = {}
 
@@ -240,9 +261,7 @@ def reuse(
     return split(jobs, held, kept, sample, superset)
 
 
-def recall(
-    plan: list[dict[str, str]], into: Path, repo: str, read: Reader = gh
-) -> list[str]:
+def recall(plan: list[Entry], into: Path, repo: str, read: Reader = gh) -> list[str]:
     """Place each kept evidence artifact where a job of this run would have uploaded it.
 
     Evidence that can no longer be fetched is named and left absent, which the report states as
@@ -297,21 +316,24 @@ def ledger(
     raw: Path,
     evidence: Path,
     run: str,
+    refusals: dict[str, int] | None = None,
 ) -> dict[str, Entry | None]:
-    """Record each job this run proved, with the run that holds its evidence.
+    """Record how this run judged each job, with the run that holds its evidence.
 
-    A job this run judged and did not prove is recorded as unproven, which withdraws what an
-    earlier run recorded for the same inputs.
+    A job this run did not prove is recorded as refused, which withdraws what an earlier run
+    recorded for the same inputs. ``refusals`` counts the earlier refusals of the jobs that ran;
+    evidence recalled and refused again keeps its count, because the job did not run.
     """
-    holders = {entry["name"]: entry["run"] for entry in plan}
-    return {
-        proof: (
-            {"name": name, "run": holders.get(name, run)}
-            if judged_clean(name, raw, evidence)
-            else None
-        )
-        for name, proof in proofs.items()
-    }
+    holders = {entry["name"]: entry for entry in plan}
+    judged: dict[str, Entry | None] = {}
+    for name, proof in proofs.items():
+        recalled = holders.get(name)
+        entry: Entry = {"name": name, "run": recalled["run"] if recalled else run}
+        if not judged_clean(name, raw, evidence):
+            earlier = recalled.get("refused", 0) if recalled else 0
+            entry["refused"] = earlier or (refusals or {}).get(name, 0) + 1
+        judged[proof] = entry
+    return judged
 
 
 def main() -> None:
@@ -327,6 +349,7 @@ def main() -> None:
     keep.add_argument("--raw", required=True, type=Path)
     keep.add_argument("--evidence", required=True, type=Path)
     keep.add_argument("--run", required=True)
+    keep.add_argument("--refused", default="")
     keep.add_argument("--output", required=True, type=Path)
     options = parser.parse_args()
     plan = json.loads(options.plan or "[]")
@@ -337,10 +360,18 @@ def main() -> None:
         )
         return
     proofs = json.loads(options.proofs)
-    proven = ledger(proofs, plan, options.raw, options.evidence, options.run)
+    proven = ledger(
+        proofs,
+        plan,
+        options.raw,
+        options.evidence,
+        options.run,
+        json.loads(options.refused or "{}"),
+    )
     options.output.write_text(json.dumps(proven, indent=2), encoding="utf-8")
     print(
-        f"{sum(1 for entry in proven.values() if entry)} of {len(proofs)} shard job(s)"
+        f"{sum(1 for entry in proven.values() if entry and 'refused' not in entry)}"
+        f" of {len(proofs)} shard job(s)"
         " are proven for their inputs."
     )
 

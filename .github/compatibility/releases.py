@@ -219,12 +219,13 @@ def main() -> None:
         for job in jobs:
             job["proof"] = proof(job, options.drilled)
         proofs = {proven.artifact(job): job["proof"] for job in jobs}
-        recalled: list[dict[str, str]] = []
+        recalled: list[dict[str, Any]] = []
         sampled = None
+        refused: dict[str, int] = {}
         if options.reuse and "selected_contracts" not in plan:
             # A job that also proved the control alerts covers the same job without them.
             drilled = {job["proof"]: proof(job, True) for job in jobs}
-            jobs, recalled, sampled = proven.reuse(
+            jobs, recalled, sampled, refused = proven.reuse(
                 jobs,
                 os.environ["GITHUB_REPOSITORY"],
                 options.reuse,
@@ -243,6 +244,7 @@ def main() -> None:
             output.write(f"marks={'true' if marks else 'false'}\n")
             output.write("recall=" + json.dumps(recalled, separators=(",", ":")) + "\n")
             output.write("proofs=" + json.dumps(proofs, separators=(",", ":")) + "\n")
+            output.write("refused=" + json.dumps(refused, separators=(",", ":")) + "\n")
             output.write(f"sampled={sampled or ''}\n")
         print(
             f"{len(jobs)} shard job(s) run; {len(recalled)} reuse kept evidence"
