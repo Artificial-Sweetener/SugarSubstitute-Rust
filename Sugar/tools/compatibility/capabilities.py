@@ -246,6 +246,29 @@ def capability_index(
     index["aliases"] = {
         alias["id"]: alias["canonical"] for alias in declaration.get("alias", [])
     }
+    aliases_of: dict[str, list[str]] = defaultdict(list)
+    for alias, canonical in sorted(index["aliases"].items()):
+        aliases_of[canonical].append(alias)
+    # One resolved record per capability: what it declares, joined to what its registers say.
+    index["by_id"] = {
+        capability["id"]: {
+            **{key: capability[key] for key in sorted(capability) if key != "id"},
+            "owner": registers.interactions[capability["interaction"]]["owner"],
+            "forms": sorted(
+                registers.interactions[capability["interaction"]]["dependencies"]
+            ),
+            "proof": {
+                "fixtures": list(
+                    registers.interactions[capability["interaction"]]["fixtures"]
+                ),
+                "contracts": sorted(capability["outcomes"].get("required", [])),
+            },
+            "aliases": aliases_of.get(capability["id"], []),
+        }
+        for capability in sorted(
+            declaration.get("capability", []), key=lambda c: c["id"]
+        )
+    }
     return index
 
 

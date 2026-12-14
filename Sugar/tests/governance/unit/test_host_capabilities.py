@@ -44,10 +44,12 @@ REGISTERS = Registers(
         "Read the queue": {
             "owner": "ui/queue/Queue.ts",
             "dependencies": ["host private member queue"],
+            "fixtures": ["tests/queue/unit/queue.test.ts::reads the queue"],
         },
         "Style the menu": {
             "owner": "ui/menu/Menu.ts",
             "dependencies": ["CSS custom property --p-menu"],
+            "fixtures": ["tests/menu/unit/menu.test.ts::styles the menu"],
         },
     },
     contracts=frozenset({"queue-read", "menu-look"}),
@@ -212,6 +214,25 @@ def test_the_lookup_views_are_generated_from_the_registers() -> None:
     assert index["by_contract"] == {"queue-read": ["read-queue"]}
     assert index["by_consumer"] == {"ui/queue/QueueButton.ts": ["read-queue"]}
     assert index["aliases"] == {"queue-reader": "read-queue"}
+    assert index["by_id"]["read-queue"] == {
+        "applicability": ["1.57.6", "1.61.13"],
+        "authority": "private",
+        "consumers": ["ui/queue/QueueButton.ts"],
+        "interaction": "Read the queue",
+        "lifecycle": "owned",
+        "operation": "observe",
+        "outcomes": {"required": ["queue-read"]},
+        "safety": "read-only",
+        "owner": "ui/queue/Queue.ts",
+        "forms": ["host private member queue"],
+        "proof": {
+            "fixtures": ["tests/queue/unit/queue.test.ts::reads the queue"],
+            "contracts": ["queue-read"],
+        },
+        "aliases": ["queue-reader"],
+    }
+    assert index["by_id"]["style-menu"]["unproven"].startswith("No live menu")
+    assert index["by_id"]["style-menu"]["aliases"] == []
 
 
 def test_the_collector_observes_runtime_bindings_of_an_owner_only(
