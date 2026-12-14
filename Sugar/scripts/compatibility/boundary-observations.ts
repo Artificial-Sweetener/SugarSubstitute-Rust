@@ -16,11 +16,12 @@
 
 /**
  * Collect the observations that hold the boundary closed but name no host dependency of their
- * own: host access that hides what it reaches, the workers the pack starts, and the addresses of
- * its own routes.
+ * own: host access that hides what it reaches, the workers the pack starts, the addresses of its
+ * own routes, and the modules that bind an owner of reviewed host contact.
  */
 import ts from 'typescript';
 import { erasedHostAccess } from './erased-host-access.js';
+import { ownerImports } from './owner-imports.js';
 import { productRouteReference } from './product-routes.js';
 import { workerObservations } from './worker-entries.js';
 
@@ -42,6 +43,8 @@ export function boundaryObservations(
     : [];
   const reference = productRouteReference(node);
   if (reference) found.push({ node, kind: 'product route reference', assumption: reference });
+  for (const owner of ownerImports(checker, node))
+    found.push({ node, kind: 'owner import', assumption: owner });
   const erased = erasedHostAccess(checker, node);
   if (erased) found.push({ node, ...erased });
   return found;

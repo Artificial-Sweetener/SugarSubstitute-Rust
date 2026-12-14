@@ -34,6 +34,7 @@ from tools.compatibility.ownership_report import (
     write_scope_review,
 )
 from tools.compatibility.boundary_review import review_boundary
+from tools.compatibility.capabilities import owner_modules
 from tools.compatibility.ownership import (
     interaction_for_touch,
     verify_ownership,
@@ -295,6 +296,10 @@ def discover() -> list[Touch]:
         ["node", "--import", "tsx", "scripts/compatibility/frontend-inventory.ts"],
         input=json.dumps(script_paths),
         cwd=ROOT,
+        env={
+            **os.environ,
+            "SUGARCUBES_OWNER_MODULES": json.dumps(owner_modules(SUPPORT)),
+        },
         encoding="utf-8",
     )
     entries.extend(Touch(**item) for item in json.loads(output))

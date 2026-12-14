@@ -17,7 +17,9 @@
 
 Raw host contact must be owned or recorded as debt the merge base had; every worker the pack
 starts must be declared and inert in the page that imports it; every route the backend registers
-must be recorded, and every product address the source names must be one it registers.
+must be recorded, and every product address the source names must be one it registers; every
+owned interaction must be a declared capability, and every module that binds an owner must be
+that capability's declared consumer.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 from pathlib import Path
 
+from tools.compatibility.capabilities import review_capabilities
 from tools.compatibility.contract_manifest import registered_route_handlers
 from tools.compatibility.host_debt import review_host_access
 from tools.compatibility.observation import Touch
@@ -69,4 +72,9 @@ def review_boundary(
     findings += route_findings(
         registrations, registered_route_handlers(support), entries
     )
+    importers: dict[str, set[str]] = {}
+    for entry in entries:
+        if entry.kind == "owner import":
+            importers.setdefault(entry.assumption, set()).add(entry.path)
+    findings += review_capabilities(support, importers, write=prune)
     return findings

@@ -66,6 +66,8 @@ REGISTERS = frozenset(
         "host-dependencies.json",
         "source-scope.json",
         "host-access-debt.toml",
+        "host-capabilities.toml",
+        "host-capability-index.json",
         "backend-call-forms.json",
         INDEX_NAME,
         BROWSER_INDEX_NAME,

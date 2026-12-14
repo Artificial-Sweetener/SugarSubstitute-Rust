@@ -1,0 +1,267 @@
+#    SugarCubes - composable workflow units for ComfyUI
+#    Copyright (C) 2026  Artificial Sweetener and contributors
+#
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU Affero General Public License as published by
+#    the Free Software Foundation, either version 3 of the License, or
+#    (at your option) any later version.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU Affero General Public License for more details.
+#
+#    You should have received a copy of the GNU Affero General Public License
+#    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Declare each reviewed host capability once, linked to the registers that already name it.
+
+`host-capabilities.toml` gives every owned interaction in `host-ownership.toml` a canonical
+capability ID and says what it does to the host (operation, authority, safety), where it
+applies, how far its migration has come (lifecycle), which contracts in `host-contracts.toml`
+prove it, and which modules may bind its owner (its audience). The interaction keeps its
+owner, dependencies and fixtures; the contract keeps its scenario. Nothing is restated:
+capabilities reference both registers by their own identifiers, and the lookup views in
+`host-capability-index.json` are generated from all three and checked for equality.
+"""
+
+from __future__ import annotations
+
+import json
+import tomllib
+from collections import defaultdict
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+CAPABILITY_FILE = "host-capabilities.toml"
+INDEX_FILE = "host-capability-index.json"
+OWNERSHIP_FILE = "host-ownership.toml"
+CONTRACT_FILE = "host-contracts.toml"
+DEBT_FILE = "host-access-debt.toml"
+HOSTS_FILE = "reviewed-hosts.json"
+
+OPERATIONS = frozenset(
+    {"observe", "invoke", "mutate", "subscribe", "style", "request", "load", "register"}
+)
+AUTHORITIES = frozenset({"private", "documented"})
+SAFETY = frozenset({"read-only", "reversible", "persistent"})
+LIFECYCLES = frozenset({"owned", "migrating"})
+_FIELDS = frozenset(
+    {
+        "id",
+        "interaction",
+        "operation",
+        "authority",
+        "applicability",
+        "safety",
+        "lifecycle",
+        "outcomes",
+        "consumers",
+        "unproven",
+    }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Registers:
+    """The registers a capability declaration links to, read once."""
+
+    interactions: Mapping[str, Mapping[str, Any]]
+    contracts: frozenset[str]
+    frontends: frozenset[str]
+    debt_dependencies: frozenset[str]
+
+
+def read_registers(support: Path) -> Registers:
+    """Read the ownership, contract, host and debt registers the declaration links to."""
+    ownership = tomllib.loads((support / OWNERSHIP_FILE).read_text(encoding="utf-8"))
+    contracts = tomllib.loads((support / CONTRACT_FILE).read_text(encoding="utf-8"))
+    hosts = json.loads((support / HOSTS_FILE).read_text(encoding="utf-8"))
+    debt = tomllib.loads((support / DEBT_FILE).read_text(encoding="utf-8"))
+    return Registers(
+        {item["name"]: item for item in ownership["interaction"]},
+        frozenset(item["id"] for item in contracts["contract"]),
+        frozenset(host["frontend"] for host in hosts["hosts"]),
+        frozenset(record["dependency"] for record in debt.get("debt", [])),
+    )
+
+
+def owner_modules(support: Path) -> list[str]:
+    """Every authored script module that owns a reviewed interaction."""
+    ownership = tomllib.loads((support / OWNERSHIP_FILE).read_text(encoding="utf-8"))
+    return sorted(
+        {
+            item["owner"]
+            for item in ownership["interaction"]
+            if item["owner"].endswith((".ts", ".js"))
+        }
+    )
+
+
+def resolve_alias(name: str, aliases: Mapping[str, str], ids: Iterable[str]) -> str:
+    """Follow an alias chain to its canonical capability, refusing cycles and dangling names."""
+    canonical = set(ids)
+    seen = [name]
+    while seen[-1] not in canonical:
+        target = aliases.get(seen[-1])
+        if target is None:
+            raise ValueError(f"alias {seen[0]} leads to unknown capability {seen[-1]}")
+        if target in seen:
+            raise ValueError(f"alias cycle: {' -> '.join([*seen, target])}")
+        seen.append(target)
+    return seen[-1]
+
+
+def _shape(capability: Mapping[str, Any], registers: Registers) -> list[str]:
+    name = capability.get("id", "<no id>")
+    problems = [
+        f"{name}: unknown field {field}" for field in sorted(set(capability) - _FIELDS)
+    ]
+    for field, allowed in (
+        ("operation", OPERATIONS),
+        ("authority", AUTHORITIES),
+        ("safety", SAFETY),
+        ("lifecycle", LIFECYCLES),
+    ):
+        if capability.get(field) not in allowed:
+            problems.append(f"{name}: {field} must be one of {sorted(allowed)}")
+    applicability = capability.get("applicability")
+    if not applicability or not set(applicability) <= registers.frontends:
+        problems.append(f"{name}: applicability must name reviewed frontends")
+    outcomes = capability.get("outcomes", {})
+    if set(outcomes) - {"required", "optional"}:
+        problems.append(f"{name}: outcomes are required or optional")
+    for contract in [*outcomes.get("required", []), *outcomes.get("optional", [])]:
+        if contract not in registers.contracts:
+            problems.append(f"{name}: outcome {contract} is not in {CONTRACT_FILE}")
+    if not outcomes.get("required") and not str(capability.get("unproven", "")).strip():
+        problems.append(
+            f"{name}: name a required outcome, or say in unproven which phase proves it"
+        )
+    return problems
+
+
+def check_capabilities(
+    declaration: Mapping[str, Any],
+    registers: Registers,
+    importers: Mapping[str, set[str]],
+) -> list[str]:
+    """Return every reason the declaration does not describe the registers and the source."""
+    if declaration.get("schema_version") != 1:
+        return [f"{CAPABILITY_FILE}: unsupported schema"]
+    capabilities = declaration.get("capability", [])
+    problems: list[str] = []
+    ids: dict[str, str] = {}
+    linked: dict[str, str] = {}
+    audience: dict[str, set[str]] = defaultdict(set)
+    for capability in capabilities:
+        problems += _shape(capability, registers)
+        name = capability.get("id", "")
+        interaction = capability.get("interaction", "")
+        if not name or name in ids:
+            problems.append(f"duplicate or missing capability id {name!r}")
+        ids[name] = interaction
+        detail = registers.interactions.get(interaction)
+        if detail is None:
+            problems.append(
+                f"{name}: interaction {interaction!r} is not in {OWNERSHIP_FILE}"
+            )
+            continue
+        if interaction in linked:
+            problems.append(
+                f"{interaction!r} is declared by both {linked[interaction]} and {name}"
+            )
+        linked[interaction] = name
+        migrating = bool(set(detail["dependencies"]) & registers.debt_dependencies)
+        if (capability.get("lifecycle") == "migrating") != migrating:
+            problems.append(
+                f"{name}: lifecycle is {'migrating' if migrating else 'owned'}: "
+                f"{DEBT_FILE} {'still holds' if migrating else 'holds no'} raw sites of its forms"
+            )
+        audience[detail["owner"]].update(capability.get("consumers", []))
+    problems += [
+        f"{OWNERSHIP_FILE} interaction {interaction!r} has no capability"
+        for interaction in sorted(set(registers.interactions) - set(linked))
+    ]
+    aliases = declaration.get("alias", [])
+    targets: dict[str, str] = {}
+    for alias in aliases:
+        old, new = alias.get("id", ""), alias.get("canonical", "")
+        if old in ids or old in targets:
+            problems.append(f"alias {old} is already a capability or another alias")
+        targets[old] = new
+    for old in targets:
+        try:
+            owner = registers.interactions[ids[resolve_alias(old, targets, ids)]][
+                "owner"
+            ]
+        except (KeyError, ValueError) as error:
+            problems.append(str(error).strip("'"))
+            continue
+        if owner not in audience:
+            problems.append(f"alias {old} resolves to a capability with no owner")
+    for owner, declared in sorted(audience.items()):
+        observed = importers.get(owner, set())
+        problems += [
+            f"{importer} binds {owner}, which no capability of that owner declares as a "
+            "consumer; declare the audience or import the port it already declares"
+            for importer in sorted(observed - declared)
+        ]
+        problems += [
+            f"{consumer} is a declared consumer of {owner} but no longer binds it"
+            for consumer in sorted(declared - observed)
+        ]
+    stray = sorted(owner for owner in importers if owner not in audience)
+    problems += [
+        f"{owner} is imported as an owner but owns no capability" for owner in stray
+    ]
+    return problems
+
+
+def capability_index(
+    declaration: Mapping[str, Any], registers: Registers
+) -> dict[str, Any]:
+    """Generate the lookup views from the declaration and the registers it links."""
+    views: dict[str, dict[str, set[str]]] = {
+        "by_dependency": defaultdict(set),
+        "by_owner": defaultdict(set),
+        "by_contract": defaultdict(set),
+        "by_consumer": defaultdict(set),
+    }
+    for capability in declaration.get("capability", []):
+        name = capability["id"]
+        detail = registers.interactions[capability["interaction"]]
+        views["by_owner"][detail["owner"]].add(name)
+        for dependency in detail["dependencies"]:
+            views["by_dependency"][dependency].add(name)
+        for contract in capability["outcomes"].get("required", []):
+            views["by_contract"][contract].add(name)
+        for consumer in capability.get("consumers", []):
+            views["by_consumer"][consumer].add(name)
+    index: dict[str, Any] = {
+        view: {key: sorted(values) for key, values in sorted(entries.items())}
+        for view, entries in views.items()
+    }
+    index["aliases"] = {
+        alias["id"]: alias["canonical"] for alias in declaration.get("alias", [])
+    }
+    return index
+
+
+def review_capabilities(
+    support: Path, importers: Mapping[str, set[str]], *, write: bool
+) -> list[str]:
+    """Check the declaration and its generated views; a refresh rewrites only the views."""
+    declaration = tomllib.loads((support / CAPABILITY_FILE).read_text(encoding="utf-8"))
+    registers = read_registers(support)
+    problems = check_capabilities(declaration, registers, importers)
+    if problems:
+        return problems
+    rendered = json.dumps(capability_index(declaration, registers), indent=2) + "\n"
+    index = support / INDEX_FILE
+    if write:
+        index.write_text(rendered, encoding="utf-8", newline="\n")
+    elif not index.exists() or index.read_text(encoding="utf-8") != rendered:
+        return [f"{INDEX_FILE} is stale; regenerate it with --write-index"]
+    return []
