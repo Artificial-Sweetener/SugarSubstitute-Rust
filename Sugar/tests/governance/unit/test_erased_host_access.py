@@ -60,6 +60,14 @@ new LocalBus().addEventListener(name, () => undefined); // none
 declare const cube: CubeNode;
 cube.title = 'renamed'; // typed host member ComfyNode.title
 void cube.cube; // none
+declare const key: string;
+void cube[key as 'title']; // computed host member ComfyNode
+void (cube as unknown as { close(): void }).close(); // host type erasure ComfyNode
+interface LocalShape { size: number }
+interface LocalPanel extends LocalShape { open: boolean }
+declare const panel: LocalPanel;
+void panel[key as 'size']; // none
+void (panel as unknown as { close(): void }).close(); // none
 """
 
 
@@ -79,7 +87,7 @@ def observed(tmp_path: Path) -> set[tuple[int, str]]:
         )
     )
     return {
-        (row["line"], f'{row["kind"]} {row["assumption"]}')
+        (row["line"], f"{row['kind']} {row['assumption']}")
         for row in rows
         if row["kind"] in ERASED_KINDS
         or (row["kind"], row["assumption"]) == ("typed host member", "ComfyNode.title")

@@ -40,15 +40,24 @@ function relative(fileName: string): string {
   return path.relative(process.cwd(), fileName).replaceAll('\\', '/');
 }
 
-/** The first owner module a value binding passes through, following re-exports one at a time. */
+function bindsValue(checker: ts.TypeChecker, symbol: ts.Symbol): boolean {
+  const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+  return (target.flags & ts.SymbolFlags.Value) !== 0;
+}
+
+/** The local name an import declares lives in the importer, so its chain starts one hop on. */
 function boundOwner(checker: ts.TypeChecker, name: ts.Identifier): string | undefined {
   const symbol = checker.getSymbolAtLocation(name);
-  if (!symbol) return undefined;
-  const target = symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
-  if ((target.flags & ts.SymbolFlags.Value) === 0) return undefined;
+  if (!symbol || !bindsValue(checker, symbol)) return undefined;
+  return firstOwner(
+    checker,
+    symbol.flags & ts.SymbolFlags.Alias ? checker.getImmediateAliasedSymbol(symbol) : symbol,
+  );
+}
+
+/** The first owner module a binding passes through, following re-exports one at a time. */
+function firstOwner(checker: ts.TypeChecker, first: ts.Symbol | undefined): string | undefined {
   const seen = new Set<ts.Symbol>();
-  const first =
-    symbol.flags & ts.SymbolFlags.Alias ? checker.getImmediateAliasedSymbol(symbol) : symbol;
   for (let step: ts.Symbol | undefined = first; step && !seen.has(step); ) {
     seen.add(step);
     for (const declaration of step.declarations ?? []) {
@@ -74,11 +83,9 @@ function importedOwners(checker: ts.TypeChecker, node: ts.ImportDeclaration): st
   const found = new Set(names.map((name) => boundOwner(checker, name)));
   if (bindings && ts.isNamespaceImport(bindings)) {
     const module = checker.getSymbolAtLocation(node.moduleSpecifier);
+    // A namespace binds every export, each declared in the imported module, not the importer.
     for (const exported of module ? checker.getExportsOfModule(module) : [])
-      for (const declaration of exported.declarations ?? []) {
-        const name = ts.getNameOfDeclaration(declaration);
-        if (name && ts.isIdentifier(name)) found.add(boundOwner(checker, name));
-      }
+      if (bindsValue(checker, exported)) found.add(firstOwner(checker, exported));
   }
   return [...found].filter((owner): owner is string => owner !== undefined);
 }

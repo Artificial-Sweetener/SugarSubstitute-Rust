@@ -16,7 +16,33 @@
 /** Distinguish forwarding documented Comfy data from inspecting or changing its representation. */
 import { relative, sep } from 'node:path';
 import ts from 'typescript';
+import { hostTypes } from './frontend-host-signatures.js';
 
+/**
+ * A receiver typed as a class that a first-party frontend module implements is a local
+ * collaborator: its members are SugarCubes code, and the host contact happens, if at all, where
+ * that class is implemented and is inventoried there. An interface or type alias only describes a
+ * shape, which may be the host's, so a receiver typed by one stays host contact.
+ */
+export function localCollaborator(checker: ts.TypeChecker, receiver: ts.Expression): boolean {
+  const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
+  const symbol = type.getSymbol();
+  const declarations = symbol?.declarations ?? [];
+  return (
+    declarations.length > 0 &&
+    ((symbol?.flags ?? 0) & ts.SymbolFlags.Class) !== 0 &&
+    !hostTypes.test(symbol?.name ?? '') &&
+    !declaredHostType(type) &&
+    declarations.every(
+      (decl) =>
+        !decl.getSourceFile().isDeclarationFile &&
+        relative(process.cwd(), decl.getSourceFile().fileName)
+          .split(sep)
+          .join('/')
+          .startsWith('frontend/'),
+    )
+  );
+}
 function declaredHostType(type: ts.Type): boolean {
   return !!type
     .getSymbol()

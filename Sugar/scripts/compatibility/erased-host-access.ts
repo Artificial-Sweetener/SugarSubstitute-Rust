@@ -34,9 +34,29 @@ const listenerMethods = new Set(['addEventListener', 'removeEventListener']);
 
 /** Name the host type a value has, ignoring null and undefined. */
 export function hostTypeName(checker: ts.TypeChecker, node: ts.Node): string | undefined {
-  const type = checker.getNonNullableType(checker.getTypeAtLocation(node));
+  return hostLineage(checker, checker.getNonNullableType(checker.getTypeAtLocation(node)));
+}
+
+/**
+ * Name the host type a type is or extends. A local interface that extends a host type is the host
+ * under another name: a computed key on it can reach any member it inherits.
+ */
+function hostLineage(
+  checker: ts.TypeChecker,
+  type: ts.Type,
+  seen = new Set<ts.Type>(),
+): string | undefined {
   const name = type.aliasSymbol?.name ?? type.getSymbol()?.name ?? '';
-  return hostTypes.test(name) ? name : undefined;
+  if (hostTypes.test(name)) return name;
+  if (seen.has(type) || !(type.flags & ts.TypeFlags.Object)) return undefined;
+  seen.add(type);
+  const objectFlags = (type as ts.ObjectType).objectFlags;
+  if (!(objectFlags & ts.ObjectFlags.ClassOrInterface)) return undefined;
+  for (const base of checker.getBaseTypes(type as ts.InterfaceType)) {
+    const host = hostLineage(checker, base, seen);
+    if (host) return host;
+  }
+  return undefined;
 }
 
 /** A key is static when the compiler knows every value it can take without being told. */

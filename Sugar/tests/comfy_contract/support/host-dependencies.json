@@ -1350,6 +1350,7 @@
     "host member graph.releaseDefinitions",
     "host member graph.remove",
     "host member target.title",
+    "host type erasure ComfyNode",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
@@ -2626,13 +2627,6 @@
     "typed host member ComfyNode.onConnectionsChange"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts": [
-    "host adapter member graph.field",
-    "host adapter member graph.key",
-    "host adapter member graph.read",
-    "host adapter member graph.reconcile",
-    "host adapter member graph.scope",
-    "host adapter member graph.spatial",
-    "host adapter member graph.workflowKey",
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts",
     "owner import frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"
   ],
@@ -4536,8 +4530,6 @@
     "DOM probe [data-slot-key]",
     "DOM selector declaration .lg-node[data-sugarcube-node=\"true\"]",
     "DOM selector declaration .lg-node[data-sugarcube-node=\"true\"], .lg-node:is([data-sc-style-node], [data-sc-measured-sockets])",
-    "bundle discovery '.sugarcubes-cube-face__node-card, .sugarcubes-workflow-masonry'",
-    "bundle discovery 'data-sc-measured-sockets'",
     "bundle discovery 'sugarcubesSyncSlotOffsets'",
     "bundle discovery 'syncSlotOffsets'",
     "bundle discovery /\\bderivedSlotAnchorOf\\s*\\([\\w$]+(?:\\s*,\\s*[\\w$]+){3}\\s*\\)\\s*\\{/",

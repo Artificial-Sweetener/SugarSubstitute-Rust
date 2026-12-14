@@ -61,7 +61,7 @@ import {
 import { registeredFields } from './extension-registration.js';
 import { indexedWorkspaceRegistry } from './native-app-receivers.js';
 import { nativeMemberKind } from './native-members.js';
-import { plainHostDataRead, loaderFileWidget } from './documented-host-data.js';
+import { plainHostDataRead, loaderFileWidget, localCollaborator } from './documented-host-data.js';
 import { NativePrototypes } from './native-prototypes.js';
 import {
   NativeLabels,
@@ -73,6 +73,7 @@ import { HostRequestRoutes } from './host-request-routes.js';
 import { type Touch, enclosingDeclarations, sourceIntent } from './collector-touch.js';
 import { reachedHostType } from './erased-host-access.js';
 import { boundaryObservations } from './boundary-observations.js';
+import { bundleDiscovery } from './bundle-discovery.js';
 import { withoutRequestedReferences } from './product-routes.js';
 import { relative } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -338,7 +339,8 @@ for (const source of program.getSourceFiles()) {
       if (
         /^this\.#(?:workflow|api|app|canvas|graph)$/.test(target) &&
         path.includes('Comfy') &&
-        ts.isPropertyAccessExpression(node)
+        ts.isPropertyAccessExpression(node) &&
+        !localCollaborator(checker, receiver)
       ) {
         record(node, 'host adapter member', target.slice(6) + '.' + node.name.text, memberOrigin);
       }
@@ -658,17 +660,13 @@ for (const source of program.getSourceFiles()) {
     }
     const convention = bundleConvention(node);
     if (convention) record(node, 'host bundle source convention', convention);
-    if (
-      /Comfy(RuntimeModuleLoader|SlotOffsetSync)\.ts$/.test(source.fileName) &&
-      ts.isVariableDeclaration(node) &&
-      node.initializer &&
-      (ts.isRegularExpressionLiteral(node.initializer) || ts.isStringLiteral(node.initializer))
-    ) {
-      const convention = bundleConvention(node.initializer);
+    const discovery = bundleDiscovery(source, node);
+    if (discovery) {
+      const convention = bundleConvention(discovery.literal);
       record(
         node,
         'bundle discovery',
-        node.initializer.getText(source),
+        discovery.literal.getText(source),
         convention
           ? { native_dependency: 'host bundle source convention ' + convention }
           : undefined,

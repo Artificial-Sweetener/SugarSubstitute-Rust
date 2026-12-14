@@ -227,6 +227,13 @@ def test_the_collector_observes_runtime_bindings_of_an_owner_only(
         "Local.ts": "import { value } from './Feature.js';\nexport const twice = value * 2;\n",
         "ViaBarrel.ts": "import { read } from './Barrel.js';\nexport const again = read();\n",
         "Whole.ts": "import * as owner from './Owner.js';\nexport const all = owner.read();\n",
+        "Host.ts": "export const $el = (): number => 0;\n",
+        "Relay.ts": "export { $el as make } from './Host.js';\n",
+        "Dispatch.ts": (
+            "import * as relay from './Relay.js';\n"
+            "const table = { make: relay.make };\n"
+            "export const run = (): number => table.make();\n"
+        ),
     }
     for name, source in files.items():
         (tmp_path / name).write_text(source, encoding="utf-8")
@@ -244,7 +251,7 @@ def test_the_collector_observes_runtime_bindings_of_an_owner_only(
             cwd=tmp_path,
             input=json.dumps(sorted(files)),
             text=True,
-            env={**os.environ, "SUGARCUBES_OWNER_MODULES": '["Owner.ts"]'},
+            env={**os.environ, "SUGARCUBES_OWNER_MODULES": '["Owner.ts", "Relay.ts"]'},
         )
     )
     bound = sorted(
@@ -254,6 +261,7 @@ def test_the_collector_observes_runtime_bindings_of_an_owner_only(
     )
     assert bound == [
         ("Barrel.ts", "Owner.ts"),
+        ("Dispatch.ts", "Relay.ts"),
         ("Feature.ts", "Owner.ts"),
         ("Lazy.ts", "Owner.ts"),
         ("ViaBarrel.ts", "Owner.ts"),

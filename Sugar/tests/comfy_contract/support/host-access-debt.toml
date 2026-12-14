@@ -214,6 +214,26 @@ reason = "graph root: Workflow and root graph can diverge"
 expires = 2027-06-30
 
 [[debt]]
+fingerprint = "584dc396f585aede"
+path = "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts"
+dependency = "host type erasure ComfyNode"
+scope = "ComfyCubeChainCommitHost.commit"
+expression = "connection.targetasunknown"
+phase = "P4"
+reason = "host type erasure: a node typed by a local subtype of the host node is cast through unknown to a private interface to call the host's documented disconnectInput. Found when the P1 erasure rule followed local types to the host type they extend, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "352a9f84f3369115"
+path = "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts"
+dependency = "host type erasure ComfyNode"
+scope = "ComfyCubeChainCommitHost.commit"
+expression = "targetasunknown"
+phase = "P4"
+reason = "host type erasure: a node typed by a local subtype of the host node is cast through unknown to a private interface to call the host's documented disconnectInput. Found when the P1 erasure rule followed local types to the host type they extend, in code that predates it."
+expires = 2027-06-30
+
+[[debt]]
 fingerprint = "ba58223a4b741558"
 path = "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts"
 dependency = "typed host member ComfyNode.title"
@@ -941,116 +961,6 @@ scope = "ComfyInputAssociationObserver.constructor.configure"
 expression = "graph.configure"
 phase = "P6"
 reason = "graph persistence: Host configuration and serialization callbacks retain receiver and graph identity"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "630b13d3ca8a3a35"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
-dependency = "host adapter member graph.field"
-scope = "ComfyInputAssociations.#editablePair.field"
-expression = "this.#graph.field"
-phase = "P6"
-reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "b1fbf166fc362b5e"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
-dependency = "host adapter member graph.field"
-scope = "ComfyInputAssociations.binding.source"
-expression = "this.#graph.field"
-phase = "P6"
-reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "5a0fcf8efbaf1477"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
-dependency = "host adapter member graph.key"
-scope = "ComfyInputAssociations.key"
-expression = "this.#graph.key"
-phase = "P6"
-reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "0507de9fb33fee2d"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
-dependency = "host adapter member graph.read"
-scope = "ComfyInputAssociations.#flush"
-expression = "this.#graph.read"
-phase = "P6"
-reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "b5af9204b64a153c"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
-dependency = "host adapter member graph.reconcile"
-scope = "ComfyInputAssociations.#flush.scopes"
-expression = "this.#graph.reconcile"
-phase = "P6"
-reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "2156ca2b1e6b6c52"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
-dependency = "host adapter member graph.reconcile"
-scope = "ComfyInputAssociations.beforeConfigureGraph"
-expression = "this.#graph.reconcile"
-phase = "P6"
-reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "87e1d7634603e238"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
-dependency = "host adapter member graph.scope"
-scope = "ComfyInputAssociations.#flush"
-expression = "this.#graph.scope"
-phase = "P6"
-reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "dfa110933081ef47"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
-dependency = "host adapter member graph.scope"
-scope = "ComfyInputAssociations.#flush.scope"
-expression = "this.#graph.scope"
-phase = "P6"
-reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "1db8445da1e991cb"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
-dependency = "host adapter member graph.spatial"
-scope = "ComfyInputAssociations.#flush"
-expression = "this.#graph.spatial"
-phase = "P6"
-reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "692418f2ab6c412c"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
-dependency = "host adapter member graph.workflowKey"
-scope = "ComfyInputAssociations.preparationPairs.imageKey"
-expression = "this.#graph.workflowKey"
-phase = "P6"
-reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "731ac219d79db8db"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
-dependency = "host adapter member graph.workflowKey"
-scope = "ComfyInputAssociations.preparationPairs.maskKey"
-expression = "this.#graph.workflowKey"
-phase = "P6"
-reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
 expires = 2027-06-30
 
 [[debt]]
@@ -2031,26 +1941,6 @@ scope = "retainCanonicalLayoutReference"
 expression = "identifier='[A-Za-z_$][\\\\w$]*'"
 phase = "P6"
 reason = "loader grammar: This fragment matches candidate identifiers in a minified host module."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "716c82508f4a894c"
-path = "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
-dependency = "bundle discovery '.sugarcubes-cube-face__node-card, .sugarcubes-workflow-masonry'"
-scope = ""
-expression = "OFF_GRAPH_VIEW='.sugarcubes-cube-face__node-card,.sugarcubes-workflow-masonry'"
-phase = "P6"
-reason = "local marker: The literal names Sugar-owned marks or off-graph views at lines 37–44. Native anchor discovery remains independently in scope."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "a16897c6b78870a7"
-path = "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
-dependency = "bundle discovery 'data-sc-measured-sockets'"
-scope = ""
-expression = "MEASURED_SOCKETS='data-sc-measured-sockets'"
-phase = "P6"
-reason = "local marker: The literal names Sugar-owned marks or off-graph views at lines 37–44. Native anchor discovery remains independently in scope."
 expires = 2027-06-30
 
 [[debt]]
