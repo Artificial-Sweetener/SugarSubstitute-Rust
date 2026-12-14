@@ -1879,6 +1879,27 @@ assumption = "Queue this scene on Night submits the universal and Night text onc
 repair = "Compare the real prompt editor context action, direct queue payload, compiled text and native history widget values."
 
 [[contract]]
+id = "graph-widget-clip-edge"
+test = "the graph workspace clips Nodes 1.0 DOM widgets at the graph bottom edge"
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts", "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts"]
+assumption = "Inside the Substitute frame and after leaving it, the Nodes 1.0 DOM-widget layer's clip ends exactly at the graph's bottom edge, and the graph ends exactly at Comfy's graph panel. The clip height itself follows the host's chrome and differs between releases."
+repair = "Compare the widget layer top plus the clip height with the graph container and .graph-canvas-panel bottoms. Trace the panel and frame rectangles ComfyCanvasFrameAllocation.apply measures."
+
+[[contract]]
+id = "scene-press-shares-seed"
+test = "every scene of one queued prompt shares the seed"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts", "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts"]
+assumption = "One press of Comfy's queue on a three-scene prompt with a RandomNoise seed sends three prompts with one seed and one pick for each wildcard. Each of three presses gets its own seed."
+repair = "Compare the noise_seed and resolved text of every /prompt request one press sends. Trace where the queue bridge prepares scene prompts and where relations advance shared seeds."
+
+[[contract]]
+id = "scene-press-shares-unseeded-draw"
+test = "every scene of one queued prompt without a seed shares one wildcard draw"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts", "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts"]
+assumption = "One press of Comfy's queue on a three-scene prompt with no seed input sends three prompts whose wildcards resolve to the same pick in every scene."
+repair = "Compare the resolved text of every /prompt request one press sends and the entropy drawn for each scene run."
+
+[[contract]]
 id = "installed-socket-ownership-refresh"
 test = "native socket connect and disconnect"
 owners = ["frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts"]

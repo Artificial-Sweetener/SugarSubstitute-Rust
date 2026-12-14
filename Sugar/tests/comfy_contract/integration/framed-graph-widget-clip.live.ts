@@ -1,0 +1,120 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Prove the graph workspace clips Nodes 1.0 DOM widgets exactly at the graph's own bottom edge. */
+import { writeFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { expect, test } from '../support/LiveComfy.js';
+import { setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
+
+interface ClipGeometry {
+  clip: string;
+  clipHeight: number | null;
+  layerTop: number | null;
+  graphTop: number;
+  graphBottom: number;
+  panelBottom: number | null;
+}
+
+/** Read the widget-layer clip SugarCubes wrote and the graph geometry it must match. */
+function measure(page: Page): Promise<ClipGeometry> {
+  return page.evaluate((): ClipGeometry => {
+    const root = document.getElementById('graph-canvas-container')!;
+    const layer = [...root.children].find((child) =>
+      [...child.children].some((grand) => grand.classList.contains('dom-widget')),
+    );
+    const clip = root.style.getPropertyValue('--sc-output-graph-layer-clip');
+    const height = /calc\(100% - (-?[\d.]+)px\)/u.exec(clip)?.[1];
+    const graph = root.getBoundingClientRect();
+    return {
+      clip,
+      clipHeight: height === undefined ? null : Number(height),
+      layerTop: layer ? layer.getBoundingClientRect().top : null,
+      graphTop: graph.top,
+      graphBottom: graph.bottom,
+      panelBottom:
+        root.querySelector('.graph-canvas-panel')?.getBoundingClientRect().bottom ?? null,
+    };
+  });
+}
+
+/** Wait until the allocation has written a clip and stopped changing. */
+async function settled(page: Page): Promise<ClipGeometry> {
+  let geometry = await measure(page);
+  await expect
+    .poll(async () => {
+      const next = await measure(page);
+      const same = JSON.stringify(next) === JSON.stringify(geometry);
+      geometry = next;
+      return same && geometry.clipHeight !== null;
+    })
+    .toBe(true);
+  return geometry;
+}
+
+/** The behaviour every host must share: the clipped widget layer ends where the graph ends. */
+function edges(geometry: ClipGeometry) {
+  const edge =
+    geometry.layerTop === null || geometry.clipHeight === null
+      ? null
+      : geometry.layerTop + geometry.clipHeight;
+  return {
+    widgetLayerPresent: geometry.layerTop !== null,
+    clipEndsAtGraphBottom: edge !== null && Math.abs(edge - geometry.graphBottom) < 1,
+    graphEndsAtPanelBottom:
+      geometry.panelBottom !== null && Math.abs(geometry.panelBottom - geometry.graphBottom) < 1,
+  };
+}
+
+test(
+  'the graph workspace clips Nodes 1.0 DOM widgets at the graph bottom edge in and after the frame',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', false);
+    await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as {
+        graph: { add(node: unknown): void };
+        loadGraphData(data: unknown): Promise<void>;
+      };
+      await host.loadGraphData({ version: 0.4, nodes: [], links: [], groups: [], extra: {} });
+      const node = window.LiteGraph!.createNode('PrimitiveStringMultiline') as unknown as {
+        pos: number[];
+      };
+      node.pos = [120, 120];
+      host.graph.add(node);
+    });
+    await expect(page.locator('#graph-canvas-container .dom-widget').first()).toBeAttached();
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+    const framed = await settled(page);
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+    const native = await settled(page);
+    const outcome = { framed: edges(framed), native: edges(native) };
+    // The graph's top follows the host's own chrome, which differs between Comfy releases.
+    await observeInstalledBehavior(info, { framed, native }, outcome);
+    writeFileSync(info.outputPath('geometry.json'), JSON.stringify({ framed, native }, null, 2));
+    const expected = {
+      widgetLayerPresent: true,
+      clipEndsAtGraphBottom: true,
+      graphEndsAtPanelBottom: true,
+    };
+    expect(outcome, JSON.stringify({ framed, native })).toEqual({
+      framed: expected,
+      native: expected,
+    });
+  },
+);

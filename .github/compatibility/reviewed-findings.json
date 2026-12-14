@@ -8180,6 +8180,13 @@
         "e2203499203314468b0f3e94",
         "faf4628033f5b797dc9fa3c4"
       ]
+    },
+    {
+      "kind": "presentation",
+      "reason": "The output graph layer clip is the graph's allocated height: it ends at Comfy's graph panel, whose top follows Comfy's own chrome. Outside the Substitute frame the panel spans 94 to 896 px on frontend 1.47 (clip 802) and 86 to 892 px on frontends 1.59 and 1.61 (clip 806) in a 900 px window. The candidates' 806 is that graph height. The control's 814 was sampled only by the late native navigation scenario in Firefox on the CI runner; every other scenario on that control sampled 802, and the same scenario samples 802 in Chromium and Firefox on the pinned control locally (D:\\SugarSubstitute\\comfy-compatibility\\r0391-latenav-control). The contract 'the graph workspace clips Nodes 1.0 DOM widgets at the graph bottom edge in and after the frame' asserts on every host and browser that the clipped widget layer and the graph end exactly at the panel's bottom edge; it passed on the pinned control (E:\\ComfyUI) and v0.46.0 in Chromium and Firefox (r0391-clip3-control, r0391-clip3-v0460).",
+      "fingerprints": [
+        "f633725b7d273134d6f6efc5"
+      ]
     }
   ]
 }
