@@ -151,10 +151,10 @@ const { queue: promptQueueBridge, prepareAnalysisPrompt } = createCubeHostExecut
     getStack: () => cubeRuntimeLifecycle.current()?.chain.view() ?? null,
     applyProximity: (payload) => overlayManager.proximity.applyProximityToPrompt(payload),
     prepareCanvasInputs: (payload) => canvasInputs.preparation.prepare(payload),
-    prepareRelations: (payload) => {
+    prepareRelations: (payload, submission) => {
         try {
             workflowExecution.assertCurrentPrompt(payload);
-            return attachSavingRunContext(relations.prepare(payload), workflowExecution.submissionContext(payload));
+            return attachSavingRunContext(relations.prepare(payload, submission), workflowExecution.submissionContext(payload));
         }
         catch (error) {
             pushToastMessage('error', 'Workflow run not queued', readErrorMessage(error));

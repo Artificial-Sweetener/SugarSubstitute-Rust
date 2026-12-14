@@ -36,6 +36,7 @@ export class ComfyWildcardPrompts {
     library;
     resolving;
     entropy;
+    #runEntropy = new WeakMap();
     /** Read the live app whose root graph constructed the prompt, and the wildcard library. */
     constructor(app, library, resolving, entropy = () => String(crypto.getRandomValues(new BigUint64Array(1))[0] ?? 0n)) {
         this.app = app;
@@ -78,7 +79,19 @@ export class ComfyWildcardPrompts {
             return new Map();
         const texts = fields.flatMap((field) => (field.source === null ? [] : [field.source]));
         const seed = queuedPromptSeed(graph, output);
-        return resolveWildcardTexts(texts, seed, seed ?? this.entropy(), this.library, queuedSceneRun(payload));
+        const run = queuedSceneRun(payload);
+        return resolveWildcardTexts(texts, seed, seed ?? this.#entropyFor(run), this.library, run);
+    }
+    /** Draw entropy once per scene run, so every scene of one queued prompt picks alike. */
+    #entropyFor(run) {
+        if (!run)
+            return this.entropy();
+        let entropy = this.#runEntropy.get(run);
+        if (entropy === undefined) {
+            entropy = this.entropy();
+            this.#runEntropy.set(run, entropy);
+        }
+        return entropy;
     }
 }
 /**

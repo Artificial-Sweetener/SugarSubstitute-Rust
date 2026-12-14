@@ -171,9 +171,9 @@ export class RelationHostLifecycle {
             this.relations.reconcile(discover);
         });
     };
-    /** Prepare either queue path through the same workflow relation owner. */
-    prepare(payload) {
-        return this.#execution.prepare(payload);
+    /** Prepare either queue path through the same workflow relation owner, once per submission. */
+    prepare(payload, submission) {
+        return this.#execution.prepare(payload, submission);
     }
     /** Present the authoritative override menu from an alternate frame affordance. */
     openOverrideMenu(trigger) {

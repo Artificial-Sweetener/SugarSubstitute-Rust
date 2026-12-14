@@ -41,7 +41,8 @@ export interface CubeHostExecutionOptions {
   getCubes(): readonly CubeNode[];
   getStack(): CubeStackView | null;
   applyProximity(payload: unknown): unknown;
-  prepareRelations(payload: unknown): unknown;
+  /** Prepare relation values; every prompt of one submission shares one seed advance. */
+  prepareRelations(payload: unknown, submission?: object): unknown;
   preflight(): void;
   prepareCanvasInputs?(payload: unknown): Promise<WorkflowPromptPreparation>;
 }

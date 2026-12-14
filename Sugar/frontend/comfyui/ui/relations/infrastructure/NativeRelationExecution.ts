@@ -28,6 +28,7 @@ import type { NativeRelationInventory } from './NativeRelationInventory.js';
 /** Resolve editable facades to exact native prompt fields without enrolling hidden leaves. */
 export class NativeRelationExecution {
   readonly #boundary: NativeSubgraphBoundaryResolver;
+  readonly #advanced = new WeakSet<object>();
 
   /** Share the live candidate inventory with execution and renderer-independent policy. */
   constructor(
@@ -40,10 +41,18 @@ export class NativeRelationExecution {
     this.#boundary = new NativeSubgraphBoundaryResolver(logger);
   }
 
-  /** Advance shared seeds once and rewrite only explicit eligible scalar prompt inputs. */
-  prepare(payload: unknown): unknown {
+  /**
+   * Advance shared seeds once per submission and rewrite only explicit eligible scalar prompt inputs.
+   *
+   * A submission that queues several prompts, one per prompt scene, names itself with the same
+   * object for each; its later prompts reuse the seeds its first prompt advanced to.
+   */
+  prepare(payload: unknown, submission?: object): unknown {
     if (!isRecord(payload) || !isRecord(payload.output)) return payload;
-    this.relations.advanceSeeds(this.step);
+    if (!submission || !this.#advanced.has(submission)) {
+      this.relations.advanceSeeds(this.step);
+      if (submission) this.#advanced.add(submission);
+    }
     const snapshot = this.relations.reconcile();
     const output = Object.fromEntries(
       Object.entries(payload.output).map(([id, node]) => [

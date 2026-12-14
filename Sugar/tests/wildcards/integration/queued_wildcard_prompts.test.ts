@@ -276,6 +276,49 @@ test('locked scenes share tagged picks across field order, spelling and both sub
   expect(next.output['9'].inputs.value).toBe('teal teal ' + animal);
 });
 
+test('every scene of one queued prompt without a seed shares one draw, and the next queue draws again', async () => {
+  const words = Array.from({ length: 40 }, (_, index) => `word${index}`);
+  const api = userdata({ 'colors.txt': words.join('\n') });
+  const library = new WildcardLibrary(new ComfyWildcardFiles(api.fetchApi), jest.fn());
+  const app = { graph: graph() };
+  let runs = 0;
+  const scenes = new ComfyWorkflowScenePrompts(
+    () => app,
+    new WorkflowSubmissionContexts(),
+    { pushToast: jest.fn() },
+    () => `run-${++runs}`,
+  );
+  const draws = ['11', '29'];
+  const entropy = jest.fn(() => draws.shift() ?? '0');
+  const wildcards = new ComfyWildcardPrompts(
+    () => app,
+    library,
+    () => true,
+    entropy,
+  );
+  const nodes = output();
+  Reflect.deleteProperty(nodes['4:2'].inputs, 'noise_seed');
+  Reflect.deleteProperty(nodes['4:2'].inputs, 'seed');
+  nodes['4:3'].inputs.text = 'plain';
+  nodes['9'].inputs.value =
+    'a {colors} girl\n\n**Field\nholding {colors}\n\n**Tavern\neating {colors}\n\n**Beach\nby {colors}';
+  const press = async () => {
+    const picks: string[] = [];
+    for (const scene of scenes.expand({ output: nodes })!) {
+      const sent = (await wildcards.prompt(scene)) as { output: typeof nodes };
+      picks.push(...(sent.output['9'].inputs.value.match(/word\d+/gu) ?? []));
+    }
+    return picks;
+  };
+  const first = await press();
+  expect(first).toHaveLength(6);
+  expect(new Set(first).size).toBe(1);
+  const second = await press();
+  expect(new Set(second).size).toBe(1);
+  expect(second[0]).not.toBe(first[0]);
+  expect(entropy).toHaveBeenCalledTimes(2);
+});
+
 test('the next queue sees disk and editor saves even with identical size and modification time', async () => {
   const api = userdata({ 'colors.txt': 'pear', 'person.csv': 'name\nLiam' });
   const files = new ComfyWildcardFiles(api.fetchApi);

@@ -45,6 +45,8 @@ import { primarySeedInputs } from '../../relations/domain/FieldMeaning.js';
  * turned off in Prompt Editing's settings, every run is sent as written.
  */
 export class ComfyWildcardPrompts {
+  readonly #runEntropy = new WeakMap<object, string>();
+
   /** Read the live app whose root graph constructed the prompt, and the wildcard library. */
   constructor(
     private readonly app: () => ComfySceneApp | null | undefined,
@@ -90,13 +92,19 @@ export class ComfyWildcardPrompts {
     if (!this.resolving()) return new Map();
     const texts = fields.flatMap((field) => (field.source === null ? [] : [field.source]));
     const seed = queuedPromptSeed(graph, output);
-    return resolveWildcardTexts(
-      texts,
-      seed,
-      seed ?? this.entropy(),
-      this.library,
-      queuedSceneRun(payload),
-    );
+    const run = queuedSceneRun(payload);
+    return resolveWildcardTexts(texts, seed, seed ?? this.#entropyFor(run), this.library, run);
+  }
+
+  /** Draw entropy once per scene run, so every scene of one queued prompt picks alike. */
+  #entropyFor(run: object | undefined): string {
+    if (!run) return this.entropy();
+    let entropy = this.#runEntropy.get(run);
+    if (entropy === undefined) {
+      entropy = this.entropy();
+      this.#runEntropy.set(run, entropy);
+    }
+    return entropy;
   }
 }
 

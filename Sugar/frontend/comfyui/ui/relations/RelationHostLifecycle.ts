@@ -264,9 +264,9 @@ export class RelationHostLifecycle {
     });
   };
 
-  /** Prepare either queue path through the same workflow relation owner. */
-  prepare(payload: unknown): unknown {
-    return this.#execution.prepare(payload);
+  /** Prepare either queue path through the same workflow relation owner, once per submission. */
+  prepare(payload: unknown, submission?: object): unknown {
+    return this.#execution.prepare(payload, submission);
   }
 
   /** Present the authoritative override menu from an alternate frame affordance. */
