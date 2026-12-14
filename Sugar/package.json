@@ -30,6 +30,7 @@
     "audit:standards": "python scripts/standards_audit.py && tsx scripts/standards-audit.ts",
     "architecture": "python -m tools.check_architecture",
     "check:host-access": "python -m tools.compatibility.inventory",
+    "census": "python -m tools.compatibility.census",
     "architecture:staged": "python -m tools.check_architecture --staged",
     "lint": "eslint \"frontend/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.ts\"",
     "format": "python -m black . --exclude \"\\.venv|node_modules|cubes\" && prettier --write \"frontend/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.ts\" \"*.json\" \"integrations/**/*.{ts,tsx,html,css,json}\"",

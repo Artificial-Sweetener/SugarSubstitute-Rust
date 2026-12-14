@@ -103,6 +103,12 @@ To compare local results, place one complete host run in `control/` and each can
 
 When two hosts pass every assertion but return different explicit product outcomes outside the reviewed variations, the upstream monitor opens or updates the incident. Its summary includes the first changed field with the control and observed values. `scenario-host-states.json` retains both complete measurements. A scenario that records source line numbers or subpixel diagnostics can attach one `measured-host-outcome` per `measured-host-state` at its declared contract precision. For example, the native proximity check compares graph coordinates to a tenth of a unit and keeps the unrounded measurements for repair.
 
+## Account for every repository input
+
+`npm run census -- --output <report.json>` measures every Git-visible file of the repository against `tests/comfy_contract/support/dependency-census.toml`. Each file gets a role and the phase that reviews it. Each deployed web file gets the build step and authored input that produced it, and the census resolves the deployed import and URL graph against Git, so a module that exists only in the worktree is named. Declared dedicated workers, page scripts that native code embeds, runtime byte inputs, registered commands and interaction owners are checked against the source in both directions. Each finding names the file, the line where one applies and the phase that reviews it, and the command exits nonzero.
+
+The census reads the checkout and writes only the report. It is not part of a quality gate or test selection, and the inventory above remains the enforcing check. Pass `--compare <earlier-report.json>` to explain every difference from an earlier report: added, removed and moved files, content and encoding-only changes, role changes and duplicate content. An unchanged checkout produces the same report.
+
 ## Ownership of Comfy interactions
 
 Each extension entry point calls Comfy's documented registration API directly. The inventory records its identity and callbacks so the installed test can verify the contributions reached Comfy. A callback that uses an internal Vue component, relies on host read order, or chooses between historical store shapes delegates that operation to its SugarCubes owner. Its fixtures preserve those additional requirements. [Registration examples](frontend/comfyui/ui.ts) Â· [Documented hooks](https://docs.comfy.org/custom-nodes/js/javascript_hooks)
