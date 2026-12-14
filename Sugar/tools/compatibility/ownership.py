@@ -165,18 +165,30 @@ def requires_owner(entry: Touch, interactions: dict[str, OwnedInteraction]) -> b
     )
 
 
+def pending_entries(
+    policy: str, entries: Sequence[Touch], interactions: dict[str, OwnedInteraction]
+) -> list[Touch]:
+    """Select raw host access that no owning adapter or documented API accounts for."""
+    prefixes = tuple(tomllib.loads(policy)["review_new_prefixes"])
+    return [
+        entry
+        for entry in entries
+        if f"{entry.kind} {entry.assumption}".startswith(prefixes)
+        and requires_owner(entry, interactions)
+    ]
+
+
 def pending_contact_sites(
     policy: str, entries: Sequence[Touch], interactions: dict[str, OwnedInteraction]
 ) -> dict[str, dict[str, list[tuple[int, int]]]]:
     """Locate outstanding raw access, including repeated uses in a single feature."""
-    prefixes = tuple(tomllib.loads(policy)["review_new_prefixes"])
     sites: dict[str, dict[str, set[tuple[int, int]]]] = defaultdict(
         lambda: defaultdict(set)
     )
-    for entry in entries:
-        dependency = f"{entry.kind} {entry.assumption}"
-        if dependency.startswith(prefixes) and requires_owner(entry, interactions):
-            sites[entry.path][dependency].add((entry.line, entry.column))
+    for entry in pending_entries(policy, entries, interactions):
+        sites[entry.path][f"{entry.kind} {entry.assumption}"].add(
+            (entry.line, entry.column)
+        )
     return {
         path: {
             key: sorted(locations) for key, locations in sorted(dependencies.items())

@@ -31,6 +31,7 @@ from pathlib import Path
 
 from tools.architecture.checker import check_repository
 from tools.architecture.snapshot import SnapshotError
+from tools.compatibility.review_base import REPOSITORY_VARIABLE
 from tools.testing.parallel import Command
 from tools.testing.policy import load_test_policy
 from tools.testing.runner import run_selection
@@ -83,6 +84,7 @@ def main(argv: Sequence[str] | None = None, *, project_root: Path | None = None)
             if not architecture.succeeded:
                 return 1
             environment = os.environ.copy()
+            environment.setdefault(REPOSITORY_VARIABLE, str(root))
             if staged:
                 for key in (
                     "GIT_INDEX_FILE",

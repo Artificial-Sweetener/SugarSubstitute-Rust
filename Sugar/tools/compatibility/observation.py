@@ -15,12 +15,16 @@
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """Describe one host assumption at the source line that depends on it."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True, order=True, slots=True)
 class Touch:
-    """Keep the source location independently of its line-number-insensitive review identity."""
+    """Keep the source location independently of its line-number-insensitive review identity.
+
+    `enclosing` names the declarations around the site. It feeds the site's identity, not
+    its equality, so two scanners that agree on a site still deduplicate to one observation.
+    """
 
     path: str
     line: int
@@ -39,3 +43,4 @@ class Touch:
     editor_schema_field: str = ""
     scoped_dependency: str = ""
     scope_source: str = ""
+    enclosing: str = field(default="", compare=False)

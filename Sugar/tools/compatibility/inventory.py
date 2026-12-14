@@ -25,6 +25,7 @@ import re
 import subprocess
 from collections import defaultdict
 from dataclasses import asdict
+from datetime import date
 from pathlib import Path
 
 from tools.architecture.scanner import visible_repository_paths
@@ -32,9 +33,11 @@ from tools.compatibility.ownership_report import (
     write_interface_report,
     write_scope_review,
 )
+from tools.compatibility.host_debt import review_host_debt
 from tools.compatibility.ownership import (
     contact_counts,
     pending_contact_sites,
+    pending_entries,
     interaction_for_touch,
     verify_ownership,
 )
@@ -376,11 +379,21 @@ def main() -> None:
     entries = discover()
     policy_file = SUPPORT / "host-ownership.toml"
     interactions = verify_ownership(policy_file, entries)
-    counts = contact_counts(
-        pending_contact_sites(
-            policy_file.read_text(encoding="utf-8"), entries, interactions
+    policy_text = policy_file.read_text(encoding="utf-8")
+    counts = contact_counts(pending_contact_sites(policy_text, entries, interactions))
+    try:
+        debt = review_host_debt(
+            ROOT,
+            SUPPORT,
+            pending_entries(policy_text, entries, interactions),
+            prune=args.write_index,
+            today=date.today(),
         )
-    )
+    except ValueError as error:
+        debt = [str(error)]
+    print(f"Host-access debt review (report only): {len(debt)} finding(s)")
+    for finding in debt:
+        print(f"  {finding}")
     counts_path = SUPPORT / "unowned-host-sites.json"
     forms_path = SUPPORT / "backend-call-forms.json"
     forms = protocol_forms(ROOT, entries, SUPPORT / "backend-protocol-receivers.json")

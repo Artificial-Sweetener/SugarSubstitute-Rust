@@ -1,0 +1,2414 @@
+# Raw Comfy contacts that predate the host-access boundary, one record per site identity.
+# The gate keeps this list equal to the source and never longer than at the merge base. Move a
+# site behind its owning adapter, then let `inventory --write-index` delete its record.
+schema = 1
+
+[[debt]]
+fingerprint = "dfc2815126e1df00"
+path = "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts"
+dependency = "host selector or token [data-testid=\"convert-to-subgraph-button\"]"
+scope = "QUICK_ACTION_SELECTORS"
+expression = "'[data-testid=\"convert-to-subgraph-button\"]'"
+phase = "P5"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "26316bf48471f5b0"
+path = "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts"
+dependency = "host selector or token [data-testid=\"info-button\"]"
+scope = "QUICK_ACTION_SELECTORS"
+expression = "'[data-testid=\"info-button\"]'"
+phase = "P5"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "17cd0d790e5020e7"
+path = "frontend/comfyui/ui/console/ComfyLogFeed.ts"
+dependency = "host adapter member api.addEventListener"
+scope = "ComfyLogFeed.open"
+expression = "this.#api.addEventListener"
+phase = "P8"
+reason = "event subscription: Subscription and release must use the same target and listener"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "2d2cd06172e9a16f"
+path = "frontend/comfyui/ui/console/ComfyLogFeed.ts"
+dependency = "host adapter member api.removeEventListener"
+scope = "ComfyLogFeed.#close"
+expression = "this.#api.removeEventListener"
+phase = "P8"
+reason = "event subscription: Subscription and release must use the same target and listener"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "6b7b67ed742ebbfd"
+path = "frontend/comfyui/ui/core/CubeLibraryApi.ts"
+dependency = "typed host member ComfyHostApi.fetchApi"
+scope = "CubeLibraryApi.fetchJson"
+expression = "api?.fetchApi"
+phase = "P4"
+reason = "transport binding: A caller injects a bound host transport with base and user context"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "53d2f07d412385d5"
+path = "frontend/comfyui/ui/core/CubeLibraryApi.ts"
+dependency = "typed host member ComfyHostApi.fetchApi"
+scope = "CubeLibraryApi.fetchJson.response"
+expression = "api.fetchApi"
+phase = "P4"
+reason = "transport binding: A caller injects a bound host transport with base and user context"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "bc04cc8d985efcc0"
+path = "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts"
+dependency = "host adapter member canvas.updateSelectedItems"
+scope = "ComfyCubeAuthoringAdapter.#finalizeDraft"
+expression = "this.#canvas.updateSelectedItems"
+phase = "P5"
+reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "e3fb73a51ce5ca10"
+path = "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
+dependency = "module, endpoint or setting LiteGraph.createNode"
+scope = "createComfyCubeRuntime.createNodeFunction"
+expression = "'LiteGraph.createNode'"
+phase = "P5"
+reason = "node factory: The diagnostic string names an existing factory lookup"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "7cd76dca923decfb"
+path = "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "CubeGraphConfigurationLifecycle.afterConfigureGraph.graph"
+expression = "options.app?.graph"
+phase = "P5"
+reason = "graph root: Workflow and root graph can diverge"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "c648bfdeb6b22ce6"
+path = "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"
+dependency = "typed host member ComfyGraph.serialize"
+scope = "CubeDirectExecutionService.queue.serialize"
+expression = "graph.serialize"
+phase = "P8"
+reason = "graph persistence: Host configuration and serialization callbacks retain receiver and graph identity"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "3f946a73cf50d745"
+path = "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts"
+dependency = "host transport fetchApi /sugarcubes/v2/executions/queue"
+scope = "CubeExecutionApiClient.queue.response"
+expression = "this.api.fetchApi('/sugarcubes/v2/executions/queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)})"
+phase = "P8"
+reason = "extension transport: Sugar owns the endpoint payload. The host owns dispatch and user context."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "45a38f16001de480"
+path = "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts"
+dependency = "typed host member ComfyHostApi.fetchApi"
+scope = "CubeExecutionApiClient.queue"
+expression = "this.api.fetchApi"
+phase = "P8"
+reason = "transport binding: A caller injects a bound host transport with base and user context"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "5b74db2319e02e64"
+path = "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts"
+dependency = "typed host member ComfyHostApi.fetchApi"
+scope = "CubeExecutionApiClient.queue.response"
+expression = "this.api.fetchApi"
+phase = "P8"
+reason = "transport binding: A caller injects a bound host transport with base and user context"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "176971ec9b9542d4"
+path = "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts"
+dependency = "typed host member ComfyNode.rebuildInputWidgetBindings"
+scope = "NativeCubeDefinitionOwnership.#assign"
+expression = "node.rebuildInputWidgetBindings"
+phase = "P5"
+reason = "node fields: The host controls widget order and binding lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d3cae6a95863195c"
+path = "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts"
+dependency = "typed host member ComfyNode.rebuildInputWidgetBindings"
+scope = "NativeCubeDefinitionOwnership.#assign"
+expression = "node.rebuildInputWidgetBindings"
+phase = "P5"
+reason = "node fields: The host controls widget order and binding lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "fc90b52c2c1debbe"
+path = "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts"
+dependency = "host adapter member graph.add"
+scope = "ComfyCubeVersionReplacementAdapter.#insert"
+expression = "this.#graph.add"
+phase = "P5"
+reason = "graph mutation: Graph membership and definition lifetime move together"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "23497593b8a1992b"
+path = "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts"
+dependency = "host adapter member graph.releaseDefinitions"
+scope = "ComfyCubeVersionReplacementAdapter.replace"
+expression = "this.#graph.releaseDefinitions"
+phase = "P5"
+reason = "graph mutation: Graph membership and definition lifetime move together"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "284c7c098a93d4c3"
+path = "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts"
+dependency = "host adapter member graph.releaseDefinitions"
+scope = "ComfyCubeVersionReplacementAdapter.replace"
+expression = "this.#graph.releaseDefinitions"
+phase = "P5"
+reason = "graph mutation: Graph membership and definition lifetime move together"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "555fc7c8f7251069"
+path = "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts"
+dependency = "host adapter member graph.remove"
+scope = "ComfyCubeVersionReplacementAdapter.#remove"
+expression = "this.#graph.remove"
+phase = "P5"
+reason = "graph mutation: Graph membership and definition lifetime move together"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d03baa06d1f58468"
+path = "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts"
+dependency = "typed host member ComfyHostApi.fetchApi"
+scope = "createEditorActionsRuntime"
+expression = "api?.fetchApi"
+phase = "P4"
+reason = "transport binding: A caller injects a bound host transport with base and user context"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "fcdb13dbd98978a6"
+path = "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts"
+dependency = "typed host member ComfyHostApi.fetchApi"
+scope = "createEditorActionsRuntime.fetchApi"
+expression = "api.fetchApi"
+phase = "P4"
+reason = "transport binding: A caller injects a bound host transport with base and user context"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "9090a1d227a6055a"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts"
+dependency = "host adapter member api.fetchApi"
+scope = "ComfyDirectPromptTransport.#install"
+expression = "this.#api.fetchApi"
+phase = "P8"
+reason = "transport binding: A caller injects a bound host transport with base and user context"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "bc7993c20d2f6fff"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts"
+dependency = "host adapter member api.fetchApi"
+scope = "ComfyDirectPromptTransport.#install.original"
+expression = "this.#api.fetchApi"
+phase = "P8"
+reason = "transport binding: A caller injects a bound host transport with base and user context"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "3179b08a51db22a8"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts"
+dependency = "host adapter member api.fetchApi"
+scope = "ComfyDirectPromptTransport.#release"
+expression = "this.#api.fetchApi"
+phase = "P8"
+reason = "transport binding: A caller injects a bound host transport with base and user context"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "f3a8f30251020188"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts"
+dependency = "host adapter member api.fetchApi"
+scope = "ComfyDirectPromptTransport.#release"
+expression = "this.#api.fetchApi"
+phase = "P8"
+reason = "transport binding: A caller injects a bound host transport with base and user context"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "a821f31ecd5e3960"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts"
+dependency = "module, endpoint or setting /prompt"
+scope = "promptRequestId"
+expression = "'/prompt'"
+phase = "P8"
+reason = "workflow submission: Prompt generation depends on active workflow and host transform"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "1733ab838587ead3"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts"
+dependency = "host adapter member api.queuePrompt"
+scope = "ComfyPromptQueueBridge.dispose"
+expression = "this.#api.queuePrompt"
+phase = "P8"
+reason = "prompt submission: The host supplies prompt conversion and queue admission"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "af4cc8e518b4368e"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts"
+dependency = "host adapter member api.queuePrompt"
+scope = "ComfyPromptQueueBridge.dispose"
+expression = "this.#api.queuePrompt"
+phase = "P8"
+reason = "prompt submission: The host supplies prompt conversion and queue admission"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "6108b73f155735bf"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts"
+dependency = "host adapter member api.queuePrompt"
+scope = "ComfyPromptQueueBridge.install"
+expression = "this.#api.queuePrompt"
+phase = "P8"
+reason = "prompt submission: The host supplies prompt conversion and queue admission"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d28e7b83906d6848"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts"
+dependency = "host adapter member api.queuePrompt"
+scope = "ComfyPromptQueueBridge.install.original"
+expression = "this.#api.queuePrompt"
+phase = "P8"
+reason = "prompt submission: The host supplies prompt conversion and queue admission"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "68c0b8fa14e2b0aa"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
+dependency = "host adapter member api.addEventListener"
+scope = "ComfyWorkflowEventAdapter.install"
+expression = "this.#api.addEventListener"
+phase = "P8"
+reason = "event subscription: Subscription and release must use the same target and listener"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "a37ab42afbd8bc77"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
+dependency = "host adapter member api.addEventListener"
+scope = "ComfyWorkflowEventAdapter.install"
+expression = "this.#api.addEventListener"
+phase = "P8"
+reason = "event subscription: Subscription and release must use the same target and listener"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "bc5f34bec5eb68a5"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
+dependency = "host adapter member api.addEventListener"
+scope = "ComfyWorkflowEventAdapter.install"
+expression = "this.#api.addEventListener"
+phase = "P8"
+reason = "event subscription: Subscription and release must use the same target and listener"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "25c36e72146fc3ed"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
+dependency = "host adapter member api.removeEventListener"
+scope = "ComfyWorkflowEventAdapter.dispose"
+expression = "this.#api.removeEventListener"
+phase = "P8"
+reason = "event subscription: Subscription and release must use the same target and listener"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "432900e009697223"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
+dependency = "host adapter member api.removeEventListener"
+scope = "ComfyWorkflowEventAdapter.dispose"
+expression = "this.#api.removeEventListener"
+phase = "P8"
+reason = "event subscription: Subscription and release must use the same target and listener"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "f96bf0ea54ebcc1f"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
+dependency = "host adapter member api.removeEventListener"
+scope = "ComfyWorkflowEventAdapter.dispose"
+expression = "this.#api.removeEventListener"
+phase = "P8"
+reason = "event subscription: Subscription and release must use the same target and listener"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "fa9b55b32ffa63b4"
+path = "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts"
+dependency = "host adapter member api.fetchApi"
+scope = "ComfyWorkflowHistoryAdapter.#fetch.fetchApi"
+expression = "this.#api.fetchApi"
+phase = "P8"
+reason = "transport binding: A caller injects a bound host transport with base and user context"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "59820a975dd06852"
+path = "frontend/comfyui/ui/execution/infrastructure/RunImages.ts"
+dependency = "host transport fetchApi /sugarcubes/output-saving/run-images"
+scope = "findRunImages.response"
+expression = "api.fetchApi('/sugarcubes/output-saving/run-images',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({filename:file.name,size:file.size,sha256,run_id:runId})})"
+phase = "P8"
+reason = "extension transport: Sugar owns the endpoint payload. The host owns dispatch and user context."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "9d9c363439ae5c41"
+path = "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts"
+dependency = "typed host member ComfyApplication.canvas"
+scope = "FlavorGraphProjection.applyValues"
+expression = "this.adapter?.getApp?.()?.canvas"
+phase = "P5"
+reason = "canvas selection: The displayed canvas can be replaced independently"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "9dd9692f0440579b"
+path = "frontend/comfyui/ui/graph/AliasAllocator.ts"
+dependency = "typed host member ComfyGroup.__sugarcubes_imported"
+scope = "isImportedGroup"
+expression = "group?.__sugarcubes_imported"
+phase = "P5"
+reason = "host extension marker: Sugar writes its own marker on a native object"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "44b28b7ee0c1cf63"
+path = "frontend/comfyui/ui/graph/ComfyGroupTitle.ts"
+dependency = "typed host member ComfyGroup.__sugarcubes_title_watch"
+scope = "ensureGroupTitleWatcher"
+expression = "group.__sugarcubes_title_watch"
+phase = "P5"
+reason = "host extension marker: Sugar writes its own marker on a native object"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "991e4082afe90f5a"
+path = "frontend/comfyui/ui/graph/ComfyGroupTitle.ts"
+dependency = "typed host member ComfyGroup.__sugarcubes_title_watch"
+scope = "ensureGroupTitleWatcher"
+expression = "group.__sugarcubes_title_watch"
+phase = "P5"
+reason = "host extension marker: Sugar writes its own marker on a native object"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "8f7b084a98a2a7d1"
+path = "frontend/comfyui/ui/graph/DirtySnapshotter.ts"
+dependency = "typed host member ComfyGroup.bgcolor"
+scope = "snapshotGroup.bgcolor"
+expression = "group.bgcolor"
+phase = "P5"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "1f47d51b8bf93121"
+path = "frontend/comfyui/ui/graph/DirtySnapshotter.ts"
+dependency = "typed host member ComfyGroup.color"
+scope = "snapshotGroup.color"
+expression = "group.color"
+phase = "P5"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "0cc13dd107da02d6"
+path = "frontend/comfyui/ui/graph/DirtySnapshotter.ts"
+dependency = "typed host member ComfyGroup.flags"
+scope = "snapshotGroup.flags"
+expression = "group.flags"
+phase = "P5"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b754ff93e1b553dc"
+path = "frontend/comfyui/ui/graph/DirtySnapshotter.ts"
+dependency = "typed host member ComfyGroup.font_size"
+scope = "snapshotGroup.font_size"
+expression = "group.font_size"
+phase = "P5"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "af1ca9487705d5a8"
+path = "frontend/comfyui/ui/graph/DirtySnapshotter.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "snapshotNode.title"
+expression = "node.title"
+phase = "P5"
+reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "c90d814df2cf579e"
+path = "frontend/comfyui/ui/graph/DirtySnapshotter.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "snapshotNode.title"
+expression = "node.title"
+phase = "P5"
+reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b4253d59357c2508"
+path = "frontend/comfyui/ui/graph/DirtySnapshotter.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "snapshotNode.widgets.value"
+expression = "widget.value"
+phase = "P5"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "9846a99ce74d5899"
+path = "frontend/comfyui/ui/graph/GraphQuery.ts"
+dependency = "typed host member ComfyLink.id"
+scope = "buildLinkKey.id"
+expression = "link.id"
+phase = "P5"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "56fd592f148ae3e4"
+path = "frontend/comfyui/ui/graph/GraphQuery.ts"
+dependency = "typed host member ComfyLink.id"
+scope = "resolveBoundaryLink.value"
+expression = "entry.id"
+phase = "P5"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "755234ac3b06f7d1"
+path = "frontend/comfyui/ui/graph/GraphQuery.ts"
+dependency = "typed host member ComfyLink.id"
+scope = "resolveGraphLink"
+expression = "link.id"
+phase = "P5"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "23ec761a5e4228a8"
+path = "frontend/comfyui/ui/graph/GraphQuery.ts"
+dependency = "typed host member ComfyLink.id"
+scope = "resolvePublicGraphLink"
+expression = "link.id"
+phase = "P5"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "1e6742c792d3e824"
+path = "frontend/comfyui/ui/graph/GraphQuery.ts"
+dependency = "typed host member ComfyLink.type"
+scope = "collectLinksFromSlots"
+expression = "existing.type"
+phase = "P5"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "85f28e3a4d113e61"
+path = "frontend/comfyui/ui/graph/GraphQuery.ts"
+dependency = "typed host member ComfyLink.type"
+scope = "collectLinksFromSlots"
+expression = "existing.type"
+phase = "P5"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "a3c1f0241bdb2921"
+path = "frontend/comfyui/ui/graph/GraphQuery.ts"
+dependency = "typed host member ComfyLink.type"
+scope = "collectLinksFromSlots"
+expression = "existing.type"
+phase = "P5"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "ad48c6e8c47bc4c4"
+path = "frontend/comfyui/ui/graph/GraphQuery.ts"
+dependency = "typed host member ComfyLink.type"
+scope = "collectLinksFromSlots"
+expression = "existing.type"
+phase = "P5"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "844a891bce5f37d1"
+path = "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts"
+dependency = "typed host member ComfyLink.id"
+scope = "boundaryLinkTargets.linkId"
+expression = "link.id"
+phase = "P5"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "5a1e90c11bb42c97"
+path = "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "hasCurrentLayoutEvidence"
+expression = "widget.value"
+phase = "P5"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "5ca1c068e384f42d"
+path = "frontend/comfyui/ui/graph/WidgetValueSerialization.ts"
+dependency = "typed host member ComfyWidget.serialize"
+scope = "isSerializedWidget"
+expression = "widget.serialize"
+phase = "P5"
+reason = "widget serialization: A hidden or synthetic field may change serialized bytes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "4b31d91aecc0884a"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts"
+dependency = "typed host member ComfyLink.id"
+scope = "ComfyInputAssociationGraph.read"
+expression = "link.id"
+phase = "P6"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "cb956b7d7233d7f3"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts"
+dependency = "typed host member ComfyLink.id"
+scope = "ComfyInputAssociationGraph.read"
+expression = "link.id"
+phase = "P6"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "22c6d0fdff8b4183"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"
+dependency = "typed host member ComfyGraph.configure"
+scope = "ComfyInputAssociationObserver.constructor"
+expression = "graph.configure"
+phase = "P6"
+reason = "graph persistence: Host configuration and serialization callbacks retain receiver and graph identity"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "ba4be7abcb0ceac7"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"
+dependency = "typed host member ComfyGraph.configure"
+scope = "ComfyInputAssociationObserver.constructor"
+expression = "graph.configure"
+phase = "P6"
+reason = "graph persistence: Host configuration and serialization callbacks retain receiver and graph identity"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "f3201bfc726d6e61"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"
+dependency = "typed host member ComfyGraph.configure"
+scope = "ComfyInputAssociationObserver.constructor"
+expression = "graph.configure"
+phase = "P6"
+reason = "graph persistence: Host configuration and serialization callbacks retain receiver and graph identity"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "154a6a2fc9797994"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"
+dependency = "typed host member ComfyGraph.configure"
+scope = "ComfyInputAssociationObserver.constructor.configure"
+expression = "graph.configure"
+phase = "P6"
+reason = "graph persistence: Host configuration and serialization callbacks retain receiver and graph identity"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "630b13d3ca8a3a35"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
+dependency = "host adapter member graph.field"
+scope = "ComfyInputAssociations.#editablePair.field"
+expression = "this.#graph.field"
+phase = "P6"
+reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b1fbf166fc362b5e"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
+dependency = "host adapter member graph.field"
+scope = "ComfyInputAssociations.binding.source"
+expression = "this.#graph.field"
+phase = "P6"
+reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "5a0fcf8efbaf1477"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
+dependency = "host adapter member graph.key"
+scope = "ComfyInputAssociations.key"
+expression = "this.#graph.key"
+phase = "P6"
+reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "0507de9fb33fee2d"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
+dependency = "host adapter member graph.read"
+scope = "ComfyInputAssociations.#flush"
+expression = "this.#graph.read"
+phase = "P6"
+reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b5af9204b64a153c"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
+dependency = "host adapter member graph.reconcile"
+scope = "ComfyInputAssociations.#flush.scopes"
+expression = "this.#graph.reconcile"
+phase = "P6"
+reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "2156ca2b1e6b6c52"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
+dependency = "host adapter member graph.reconcile"
+scope = "ComfyInputAssociations.beforeConfigureGraph"
+expression = "this.#graph.reconcile"
+phase = "P6"
+reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "87e1d7634603e238"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
+dependency = "host adapter member graph.scope"
+scope = "ComfyInputAssociations.#flush"
+expression = "this.#graph.scope"
+phase = "P6"
+reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "dfa110933081ef47"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
+dependency = "host adapter member graph.scope"
+scope = "ComfyInputAssociations.#flush.scope"
+expression = "this.#graph.scope"
+phase = "P6"
+reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "1db8445da1e991cb"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
+dependency = "host adapter member graph.spatial"
+scope = "ComfyInputAssociations.#flush"
+expression = "this.#graph.spatial"
+phase = "P6"
+reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "692418f2ab6c412c"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
+dependency = "host adapter member graph.workflowKey"
+scope = "ComfyInputAssociations.preparationPairs.imageKey"
+expression = "this.#graph.workflowKey"
+phase = "P6"
+reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "731ac219d79db8db"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
+dependency = "host adapter member graph.workflowKey"
+scope = "ComfyInputAssociations.preparationPairs.maskKey"
+expression = "this.#graph.workflowKey"
+phase = "P6"
+reason = "local collaborator: The receiver is private #graph initialized by this class, not the native graph. Retain the downstream adapter."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "672e721e606bb436"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "createComfyInputBinding.settings"
+expression = "widget.value"
+phase = "P6"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "63b18fed47cb37c8"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "createComfyInputBinding.write"
+expression = "widget?.value"
+phase = "P6"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "15f5d8eda9b04165"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"
+dependency = "typed host member ComfyNode.onRemoved"
+scope = "ComfyInputBindings.get"
+expression = "node.onRemoved"
+phase = "P6"
+reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "3d2fd5d2db443eae"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"
+dependency = "typed host member ComfyNode.onRemoved"
+scope = "ComfyInputBindings.get.previous"
+expression = "node.onRemoved"
+phase = "P6"
+reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "525333b2b68ac769"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"
+dependency = "typed host member ComfyNode.onRemoved"
+scope = "ComfyInputBindings.get.stop"
+expression = "node.onRemoved"
+phase = "P6"
+reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "93474dfd3123e407"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"
+dependency = "typed host member ComfyNode.onRemoved"
+scope = "ComfyInputBindings.get.stop"
+expression = "node.onRemoved"
+phase = "P6"
+reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "669829b510bf8ea4"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "nodeLabel.title"
+expression = "node.title"
+phase = "P5"
+reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "6ceaf02deedcb9d2"
+path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "nodeLabel.title"
+expression = "node.title"
+phase = "P5"
+reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "c5d9afa008aba5cf"
+path = "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts"
+dependency = "host selector or token .comfyui-body"
+scope = "ComfyCanvasFrameAllocation.constructor"
+expression = "'.comfyui-body'"
+phase = "P7"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "2477979d678c2765"
+path = "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"
+dependency = "host selector or token [data-testid=\"image-grid\"]"
+scope = "ComfyImageRevealHost.#target.grid"
+expression = "'[data-testid=\"image-grid\"]'"
+phase = "P7"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "22fb308888e5adf5"
+path = "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts"
+dependency = "typed host member LiteGraphHost.LGraphGroup"
+scope = "CubeChromeGroupTitleHook.installGroupTitleIconRenderer.GroupRef"
+expression = "liteGraph?.LGraphGroup"
+phase = "P4"
+reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "bf0239d1fa952c49"
+path = "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts"
+dependency = "typed host member LiteGraphHost.LGraphGroup"
+scope = "CubeChromeGroupTitleHook.releaseGroupTitleIconRenderer.GroupRef"
+expression = "liteGraph?.LGraphGroup"
+phase = "P4"
+reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "fad26c78eafc0cd2"
+path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
+dependency = "typed host member ComfyGroup.bgcolor"
+scope = "resolveGroupTitleColor.bg"
+expression = "group.bgcolor"
+phase = "P4"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "3ea76746d2f59ee1"
+path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
+dependency = "typed host member ComfyGroup.bgcolor"
+scope = "resolveGroupTitleColor.bg"
+expression = "group?.bgcolor"
+phase = "P4"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "0b85be1e08acd1ab"
+path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
+dependency = "typed host member ComfyGroup.color"
+scope = "resolveGroupTitleColor.color"
+expression = "group.color"
+phase = "P4"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "49c86e768bf9bd4e"
+path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
+dependency = "typed host member ComfyGroup.color"
+scope = "resolveGroupTitleColor.color"
+expression = "group?.color"
+phase = "P4"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b2bffb093f704d2e"
+path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
+dependency = "typed host member LiteGraphHost.GROUP_FONT"
+scope = "resolveGroupFontFamily.font"
+expression = "liteGraph.GROUP_FONT"
+phase = "P4"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "62ea07ca3559c542"
+path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
+dependency = "typed host member LiteGraphHost.GROUP_FONT"
+scope = "resolveGroupFontFamily.font"
+expression = "liteGraph?.GROUP_FONT"
+phase = "P4"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "46b3845302b2edb5"
+path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
+dependency = "typed host member LiteGraphHost.LGraphGroup"
+scope = "resolveGroupTitlePadding.padding"
+expression = "liteGraph?.LGraphGroup"
+phase = "P4"
+reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "49f8337f1f2ad4aa"
+path = "frontend/comfyui/ui/overlays/CubeChromeOverlay.ts"
+dependency = "typed host member ComfyApplication.canvas"
+scope = "CubeChromeOverlay.requestRedraw"
+expression = "this.adapter?.getApp?.()?.canvas"
+phase = "P4"
+reason = "canvas selection: The displayed canvas can be replaced independently"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "eced24d715636a2c"
+path = "frontend/comfyui/ui/overlays/CubeChromePainter.ts"
+dependency = "typed host member ComfyGroup.font_size"
+scope = "CubeChromePainter.drawGroupTitleIcon.fontSize"
+expression = "group?.font_size"
+phase = "P4"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d3fd704a8204c62b"
+path = "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts"
+dependency = "typed host member ComfyGroup.font_size"
+scope = "CubeChromeRenderer.renderHeader.groupTitleSize"
+expression = "group?.font_size"
+phase = "P4"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "914b77d649b03f3c"
+path = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
+dependency = "typed host member LiteGraphHost.LGraphCanvas"
+scope = "OverlayDrawHookLifecycle.ensureOverlayHook.canvasProto"
+expression = "liteGraph?.LGraphCanvas"
+phase = "P4"
+reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "59c32634fe7e1393"
+path = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
+dependency = "typed host member LiteGraphHost.LGraphCanvas"
+scope = "OverlayDrawHookLifecycle.isOverlayHookActive.proto"
+expression = "liteGraph?.LGraphCanvas"
+phase = "P4"
+reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "8189215b2e5712e9"
+path = "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
+dependency = "typed host member ComfyGraph.__sugarcubes_dirty_wrapped"
+scope = "OverlayGraphHookLifecycle.wrapGraphCallbacks"
+expression = "graph.__sugarcubes_dirty_wrapped"
+phase = "P5"
+reason = "host extension marker: Sugar writes its own marker on a native object"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "9d973b3c66ede60c"
+path = "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
+dependency = "typed host member LiteGraphHost.LGraphNode"
+scope = "OverlayGraphHookLifecycle.ensureCollapseHook.nodeProto"
+expression = "liteGraph?.LGraphNode"
+phase = "P5"
+reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "054e4d2fae7cc4a7"
+path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
+dependency = "typed host member ComfyApplication.canvas"
+scope = "ProximityOverlay.updateOverlay"
+expression = "app?.canvas"
+phase = "P4"
+reason = "canvas selection: The displayed canvas can be replaced independently"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "5232163202322430"
+path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
+dependency = "typed host member ComfyApplication.canvas"
+scope = "ProximityOverlay.updateOverlay"
+expression = "app?.canvas"
+phase = "P4"
+reason = "canvas selection: The displayed canvas can be replaced independently"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "e797fa23df9795ef"
+path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "ProximityOverlay.applyProximityToPrompt.matches"
+expression = "this.adapter?.getApp?.()?.graph"
+phase = "P4"
+reason = "graph root: Workflow and root graph can diverge"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d71ee1cde643afec"
+path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
+dependency = "typed host member ComfyCanvas.graph"
+scope = "ProximityOverlay.updateOverlay"
+expression = "app?.canvas?.graph"
+phase = "P4"
+reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "40ccb1f16febd9c8"
+path = "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts"
+dependency = "host adapter member app.publishNodeDefs"
+scope = "ComfyCubePickerDefinitionAdapter.#reconcile"
+expression = "this.#app.publishNodeDefs"
+phase = "P4"
+reason = "picker registration: The host registry can replace node definitions"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "deeee86851c9e3c1"
+path = "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts"
+dependency = "host adapter member app.publishNodeDefs"
+scope = "ComfyCubePickerDefinitionAdapter.#reconcile"
+expression = "this.#app.publishNodeDefs"
+phase = "P4"
+reason = "picker registration: The host registry can replace node definitions"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "4f6193b94c16dc80"
+path = "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts"
+dependency = "host adapter member app.registerNodeDef"
+scope = "ComfyCubePickerDefinitionAdapter.#reconcile.registerNodeDef"
+expression = "this.#app.registerNodeDef"
+phase = "P4"
+reason = "picker registration: The host registry can replace node definitions"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "99127c9eddad0812"
+path = "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubePromptEditorHost.#create.label"
+expression = "surface.node.title"
+phase = "P4"
+reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b3ce07cffc9268e9"
+path = "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "CubePromptEditorHost.#present"
+expression = "surface.node.title"
+phase = "P4"
+reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "309f4de93d57ac66"
+path = "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"
+dependency = "typed host member ComfyWidget.computedDisabled"
+scope = "CubePromptEditorHost.#readOnly"
+expression = "surface.widget.computedDisabled"
+phase = "P4"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "fb7e25c9993fea48"
+path = "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "RelationHostLifecycle.#observeGraphs"
+expression = "this.options.app?.graph"
+phase = "P4"
+reason = "graph root: Workflow and root graph can diverge"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "c66023f28eb406c6"
+path = "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "RelationHostLifecycle.constructor"
+expression = "options.app?.graph"
+phase = "P4"
+reason = "graph root: Workflow and root graph can diverge"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "a666ce63548c8e56"
+path = "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
+dependency = "typed host member ComfyGraph.serialize"
+scope = "RelationHostLifecycle.constructor"
+expression = "options.app?.graph?.serialize"
+phase = "P4"
+reason = "graph persistence: Host configuration and serialization callbacks retain receiver and graph identity"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "8a9e9a1f9d581ecf"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
+dependency = "typed host member ComfyWidget.serialize"
+scope = "nativeFieldDomain"
+expression = "widget.serialize"
+phase = "P6"
+reason = "widget serialization: A hidden or synthetic field may change serialized bytes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "7751973b28ccdc10"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
+dependency = "typed host member ComfyWidget.spec"
+scope = "nativeFieldDomain.spec"
+expression = "widget.spec"
+phase = "P6"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d724a394b93a129d"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
+dependency = "typed host member ComfyWidget.spec"
+scope = "nativeFieldDomain.spec"
+expression = "widget.spec"
+phase = "P6"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "aaf864b096561ab3"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "nativeFieldDomain"
+expression = "widget.value"
+phase = "P6"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "efec069185dc6738"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts"
+dependency = "typed host member ComfyApplication.canvas"
+scope = "NativeOverrideGraphSurface.attach"
+expression = "app?.canvas"
+phase = "P5"
+reason = "canvas selection: The displayed canvas can be replaced independently"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "e022b3fa263134a4"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts"
+dependency = "typed host member ComfyApplication.canvas"
+scope = "placeNativeOverridePin.canvas"
+expression = "app?.canvas"
+phase = "P4"
+reason = "canvas selection: The displayed canvas can be replaced independently"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "e1ba1300f7bf6322"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts"
+dependency = "typed host member ComfyApplication.canvas"
+scope = "placeNativeOverridePin.transform"
+expression = "app?.canvas"
+phase = "P4"
+reason = "canvas selection: The displayed canvas can be replaced independently"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "3a53948cc95e841d"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts"
+dependency = "typed host member ComfyWidget.last_y"
+scope = "canvasFields.y"
+expression = "widget.last_y"
+phase = "P4"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "708aa437736408aa"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts"
+dependency = "typed host member ComfyWidget.y"
+scope = "canvasFields.y"
+expression = "widget.y"
+phase = "P4"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "87b200e1e6f6af6b"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts"
+dependency = "typed host member ComfyWidget.y"
+scope = "canvasFields.y"
+expression = "widget.y"
+phase = "P4"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "42b9f6970f7994f9"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts"
+dependency = "typed host member ComfyLink.id"
+scope = "NativeRelationIdentity.read.link"
+expression = "link.id"
+phase = "P4"
+reason = "graph links: A native link key and type must survive graph changes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "8ec415740bc6bad5"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "NativeRelationInventory.read"
+expression = "root.title"
+phase = "P4"
+reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "7be6bfc1bbe9caa6"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "NativeRelationInventory.#field"
+expression = "widget.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "70f74c0ee56dfe87"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "NativeRelationInventory.#field.contract.value"
+expression = "widget.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "c69d84918e51b8bb"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "NativeRelationInventory.#field.read"
+expression = "widget.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "c79cad344b02bf58"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "NativeRelationInventory.#field.read"
+expression = "widget.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "473ebcac4b88f82e"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "writeNativeField"
+expression = "widget.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "cc8e83dc1178fa9f"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts"
+dependency = "typed host member ComfyWidget.linkedWidgets"
+scope = "NativeRelationVisibility.reconcile"
+expression = "owner.widget.linkedWidgets"
+phase = "P4"
+reason = "node fields: The host controls widget order and binding lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "f1e9d0c3cc859562"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts"
+dependency = "typed host member ComfyWidget.linkedWidgets"
+scope = "NativeRelationVisibility.reconcile"
+expression = "owner.widget.linkedWidgets"
+phase = "P4"
+reason = "node fields: The host controls widget order and binding lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "12e3c4f9da49afe9"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts"
+dependency = "host selector or token [data-testid=\"legacy-topbar-container\"]"
+scope = "NativeRunStripContentVisibility.mount"
+expression = "'[data-testid=\"legacy-topbar-container\"]'"
+phase = "P2"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "f164bbf1e32e11cf"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts"
+dependency = "host selector or token [data-testid=\"legacy-topbar-container\"]"
+scope = "NativeRunStripContentVisibility.mount.element"
+expression = "':scope>[data-testid=\"legacy-topbar-container\"]'"
+phase = "P2"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "0609706dba273c49"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "NativeWorkflowSeedReuse.#inputs.paths"
+expression = "this.app?.graph"
+phase = "P7"
+reason = "graph root: Workflow and root graph can diverge"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b6c55430faed79d6"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "NativeWorkflowSeedReuse.#inputs.paths"
+expression = "this.app?.graph"
+phase = "P7"
+reason = "graph root: Workflow and root graph can diverge"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b1d208cd29bbb661"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "NativeWorkflowSeedReuse.field.current"
+expression = "this.app?.graph"
+phase = "P7"
+reason = "graph root: Workflow and root graph can diverge"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "fae47c6d48fff0f3"
+path = "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "NativeWorkflowSeedReuse.field.reuse"
+expression = "this.app?.graph"
+phase = "P7"
+reason = "graph root: Workflow and root graph can diverge"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "f1f45d42d8216d0a"
+path = "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts"
+dependency = "typed host member ComfyApplication.graphToPrompt"
+scope = "CubeSaveCommandCoordinator.execute.promptResult"
+expression = "appRef.graphToPrompt"
+phase = "P5"
+reason = "workflow submission: Prompt generation depends on active workflow and host transform"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "88b3b9146fba66f2"
+path = "frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts"
+dependency = "typed host member ComfyGraph.nodes"
+scope = "CubeSaveIdentityAssigner.ensureCubeIds.nodes"
+expression = "graph.nodes"
+phase = "P5"
+reason = "graph mutation: Graph membership and definition lifetime move together"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "330dd55a84643491"
+path = "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "MasonrySearchCorpus.refreshCards.description.title"
+expression = "card.node.title"
+phase = "P4"
+reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "2309a77f8a24cb1e"
+path = "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "MasonrySearchCorpus.read.fields.text"
+expression = "field.widget.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "8e8cc3e8c47423ef"
+path = "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "MasonrySearchCorpus.read.fields.text"
+expression = "field.widget.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "e0c59ebcd43efd0b"
+path = "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "MasonrySearchCorpus.read.fields.text"
+expression = "field.widget.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "2c19057ad26be188"
+path = "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
+dependency = "host selector or token [data-testid=\"settings-dialog\"]"
+scope = "SettingsWorkspaceHost.#openKeybindings.entry"
+expression = "'[data-testid=\"settings-dialog\"][data-nav-id]'"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "594542363dc8f822"
+path = "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
+dependency = "host selector or token [data-testid=\"settings-dialog\"]"
+scope = "SettingsWorkspaceHost.#reconcile.roots"
+expression = "'[data-testid=\"settings-dialog\"]'"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "63f8457fe01b7e58"
+path = "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
+dependency = "host selector or token [data-testid=\"settings-dialog\"]"
+scope = "SettingsWorkspaceHost.setup"
+expression = "'[data-testid=\"settings-dialog\"]'"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "32091e7bba57596e"
+path = "frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts"
+dependency = "module, endpoint or setting Comfy."
+scope = "COMFY_PREFIXES"
+expression = "'Comfy.'"
+phase = "P4"
+reason = "settings namespace: The namespace admits a host setting to the projected catalog"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "325c40c73f2d38fb"
+path = "frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts"
+dependency = "module, endpoint or setting LiteGraph."
+scope = "COMFY_PREFIXES"
+expression = "'LiteGraph.'"
+phase = "P4"
+reason = "settings namespace: The namespace admits a host setting to the projected catalog"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "1214340004ec92a2"
+path = "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts"
+dependency = "host adapter member canvas.graph"
+scope = "ComfyCanvasGraphChangeAdapter.#setGraph"
+expression = "this.#canvas.graph"
+phase = "P5"
+reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "de2b4126ce23207d"
+path = "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts"
+dependency = "host adapter member canvas.graph"
+scope = "ComfyCanvasGraphChangeAdapter.#setGraph.previous"
+expression = "this.#canvas.graph"
+phase = "P5"
+reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "e5b20b249e2f2a29"
+path = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts"
+dependency = "typed host member LiteGraphHost.NODE_SLOT_HEIGHT"
+scope = "ComfyLiteGraphCubeBoundaryHost.constructor"
+expression = "globalThis.LiteGraph?.NODE_SLOT_HEIGHT"
+phase = "P5"
+reason = "native group appearance: Group customization affects drawing and change detection"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "1418cdd9835635be"
+path = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts"
+dependency = "host adapter member canvas.read_only"
+scope = "ComfyLiteGraphCubeDomWidgetHost.#geometry.disabled"
+expression = "this.#canvas.read_only"
+phase = "P5"
+reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "28fba56a205fc59b"
+path = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts"
+dependency = "host adapter member canvas.read_only"
+scope = "ComfyLiteGraphCubeDomWidgetHost.constructor"
+expression = "this.#canvas.read_only"
+phase = "P5"
+reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b7e17589c7be605b"
+path = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts"
+dependency = "typed host member ComfyWidget.element"
+scope = "ComfyLiteGraphCubeDomWidgetHost.#asNativeDomWidget.element"
+expression = "widget.element"
+phase = "P5"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "13001981f203b320"
+path = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"
+dependency = "host adapter member canvas.graph"
+scope = "ComfyLiteGraphCubeNodeHost.#mount.installedForeground"
+expression = "this.#canvas.graph"
+phase = "P5"
+reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "ca2ef8cbd8364a39"
+path = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"
+dependency = "host adapter member canvas.graph"
+scope = "ComfyLiteGraphCubeNodeHost.sync.active"
+expression = "this.#canvas.graph"
+phase = "P5"
+reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d58fc489fa59fe4b"
+path = "frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts"
+dependency = "typed host member ComfyNode.getWidgetOnPos"
+scope = "isInteractiveNode"
+expression = "node.getWidgetOnPos"
+phase = "P5"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "2c003ea3c2f27a6b"
+path = "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
+dependency = "bundle discovery '[A-Za-z_$][\\\\w$]*'"
+scope = "retainCanonicalLayoutReference"
+expression = "identifier='[A-Za-z_$][\\\\w$]*'"
+phase = "P6"
+reason = "loader grammar: This fragment matches candidate identifiers in a minified host module."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "716c82508f4a894c"
+path = "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
+dependency = "bundle discovery '.sugarcubes-cube-face__node-card, .sugarcubes-workflow-masonry'"
+scope = ""
+expression = "OFF_GRAPH_VIEW='.sugarcubes-cube-face__node-card,.sugarcubes-workflow-masonry'"
+phase = "P6"
+reason = "local marker: The literal names Sugar-owned marks or off-graph views at lines 37–44. Native anchor discovery remains independently in scope."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "a16897c6b78870a7"
+path = "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
+dependency = "bundle discovery 'data-sc-measured-sockets'"
+scope = ""
+expression = "MEASURED_SOCKETS='data-sc-measured-sockets'"
+phase = "P6"
+reason = "local marker: The literal names Sugar-owned marks or off-graph views at lines 37–44. Native anchor discovery remains independently in scope."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "bd1948ba667b3c84"
+path = "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts"
+dependency = "scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")"
+scope = "findOwningFooterButton"
+expression = "COMFY_NODE_CARD"
+phase = "P6"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d768ad00a89f619f"
+path = "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts"
+dependency = "scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")"
+scope = "findOwningFooterButtonFromTarget"
+expression = "COMFY_NODE_CARD"
+phase = "P6"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "53f4a7fcd2ef846e"
+path = "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "resolveCubeFaceCardPresentation.label"
+expression = "node.title"
+phase = "P4"
+reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "56f72aedc9005978"
+path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
+dependency = "typed host member ComfyWidget.label"
+scope = "applyDurableWidgetLabels"
+expression = "widget.label"
+phase = "P4"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "944ebb8f15b6b9d2"
+path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
+dependency = "typed host member ComfyWidget.label"
+scope = "applyDurableWidgetLabels"
+expression = "widget.label"
+phase = "P4"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "c4c647f42ff86e83"
+path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
+dependency = "typed host member ComfyWidget.label"
+scope = "applyDurableWidgetLabels"
+expression = "widget.label"
+phase = "P4"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "34b6254716bb8973"
+path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
+dependency = "typed host member ComfyWidget.label"
+scope = "applyDurableWidgetLabels.value"
+expression = "widget.label"
+phase = "P4"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "fde185eef8718c38"
+path = "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "hasPromptToken"
+expression = "node.title"
+phase = "P4"
+reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "192fbea0d025ae5a"
+path = "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"
+dependency = "typed host member ComfyNode.title"
+scope = "promptRoleFor.evidence"
+expression = "node.title"
+phase = "P4"
+reason = "native node title: Presentation and search read a live title"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "6432e16f30319c66"
+path = "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"
+dependency = "typed host member ComfyWidget.element"
+scope = "isEditableMultilineWidget.element"
+expression = "widget.element"
+phase = "P4"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "3f991b5eddc9dd7b"
+path = "frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts"
+dependency = "typed host member ComfyWidget.margin"
+scope = "CubePromptDomWidgetSizingHost.reconcile.margin"
+expression = "widget.margin"
+phase = "P4"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "2ff7ec3e657304c4"
+path = "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"
+dependency = "host selector or token .lg-node-slots"
+scope = "ensureCubeSurfaceStyles"
+expression = ".lg-node-slots"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "f9af9c10667fdd50"
+path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
+dependency = "typed host member ComfyWidget.element"
+scope = "NativeForwardedWidgetLease.constructor.afterNativeEdit.element"
+expression = "internal.element"
+phase = "P4"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "31e1a82c8377c6d3"
+path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "NativeForwardedWidgetLease.constructor.forward"
+expression = "internal.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "a52e051771086594"
+path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "NativeForwardedWidgetLease.constructor.forward"
+expression = "internal.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "c7c903915b4b645e"
+path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "NativeForwardedWidgetLease.constructor.forward"
+expression = "internal.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "c8d32439f6759676"
+path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "NativeForwardedWidgetLease.constructor.forward"
+expression = "internal.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b21250156978a7d5"
+path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "NativeForwardedWidgetLease.constructor.forward"
+expression = "owner.value"
+phase = "P4"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "0a603d65911379be"
+path = "frontend/comfyui/ui/surface/NativeNodeFields.ts"
+dependency = "typed host member ComfyNode.addCustomWidget"
+scope = "NativeNodeFields.#field.add"
+expression = "this.node.addCustomWidget"
+phase = "P6"
+reason = "node fields: The host controls widget order and binding lifetime"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "89dffd0d063bb3e0"
+path = "frontend/comfyui/ui/surface/NativeNodeFields.ts"
+dependency = "typed host member ComfyWidget.label"
+scope = "NativeNodeFields.#field"
+expression = "widget.label"
+phase = "P6"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "dc36a524fe14e805"
+path = "frontend/comfyui/ui/surface/NativeNodeFields.ts"
+dependency = "typed host member ComfyWidget.serialize"
+scope = "NativeNodeFields.#field"
+expression = "widget.serialize"
+phase = "P6"
+reason = "widget serialization: A hidden or synthetic field may change serialized bytes"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "dd4bc837d2e521bb"
+path = "frontend/comfyui/ui/surface/NativeNodeFields.ts"
+dependency = "typed host member ComfyWidget.value"
+scope = "NativeNodeFields.#update"
+expression = "owner.widget.value"
+phase = "P6"
+reason = "widget value: Live, saved and default values have caller-specific precedence"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "011ad2ef407f15cf"
+path = "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts"
+dependency = "host selector or token .lg-node-content"
+scope = "NativeNodeMediaReplacement.constructor"
+expression = "`[${attribute}=\"replaced\"].lg-node-content{display:none!important;}`"
+phase = "P6"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "15be612c8b43aa6e"
+path = "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"
+dependency = "typed host member ComfyNode.collapse"
+scope = "NativeProjectedNodeCollapse.#collapse"
+expression = "this.#node.collapse"
+phase = "P6"
+reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d27b33be5e478efd"
+path = "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"
+dependency = "typed host member ComfyNode.collapse"
+scope = "NativeProjectedNodeCollapse.#collapse"
+expression = "this.#node.collapse"
+phase = "P6"
+reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "079d696c57c29283"
+path = "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"
+dependency = "typed host member ComfyNode.collapse"
+scope = "NativeProjectedNodeCollapse.reconcile.disabled"
+expression = "this.#node.collapse"
+phase = "P6"
+reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "2f058668ee4451bf"
+path = "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"
+dependency = "typed host member ComfyNode.collapsible"
+scope = "NativeProjectedNodeCollapse.reconcile.disabled"
+expression = "this.#node.collapsible"
+phase = "P6"
+reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "a5f635394636d5e0"
+path = "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts"
+dependency = "typed host member ComfyWidget.element"
+scope = "NativeWidgetElementLease.constructor.element"
+expression = "widget.element"
+phase = "P6"
+reason = "native widget view: A projected field depends on native widget structure or geometry"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "7d01900dcab01512"
+path = "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts"
+dependency = "host selector or token .p-checkbox-box"
+scope = "accentThemeCss"
+expression = ".p-checkbox-box"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "5fe533100d18de49"
+path = "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts"
+dependency = "host selector or token .p-checkbox-checked"
+scope = "accentThemeCss"
+expression = ".p-checkbox-checked:not"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b81cfccb3106790f"
+path = "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"
+dependency = "host selector or token .p-inputnumber-decrement-button"
+scope = "readNativeNumericField.decrement"
+expression = "'[data-testid=\"decrement\"],.p-inputnumber-decrement-button'"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "8c7ff7df86d61dfd"
+path = "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"
+dependency = "host selector or token .p-inputnumber-increment-button"
+scope = "readNativeNumericField.increment"
+expression = "'[data-testid=\"increment\"],.p-inputnumber-increment-button'"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "a4e7f239501b3ac4"
+path = "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"
+dependency = "host selector or token [data-testid=\"decrement\"]"
+scope = "readNativeNumericField.decrement"
+expression = "'[data-testid=\"decrement\"],.p-inputnumber-decrement-button'"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "915bb74938be84c9"
+path = "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"
+dependency = "host selector or token [data-testid=\"increment\"]"
+scope = "readNativeNumericField.increment"
+expression = "'[data-testid=\"increment\"],.p-inputnumber-increment-button'"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "6174e44d5ee4f563"
+path = "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts"
+dependency = "host selector or token [data-testid=\"widget-select-default-search-input\"]"
+scope = "NativeInlineComboSearch.present.input"
+expression = "'[data-testid=\"widget-select-default-search-input\"]'"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "0bcef9813c202a66"
+path = "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts"
+dependency = "host selector or token [data-testid=\"widget-select-default-viewport\"]"
+scope = "photoProMenuCss"
+expression = "${surface}[data-testid=\"widget-select-default-viewport\"]{gap:0;padding:0;}"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "287c3b268ffc5cde"
+path = "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts"
+dependency = "host selector or token .p-scrollpanel-bar"
+scope = "nativeScrollbarCss"
+expression = ".p-scrollpanel-bar"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "2314671bf7494c0b"
+path = "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts"
+dependency = "host selector or token .comfy-markdown"
+scope = "SELECTABLE_CONTENT"
+expression = "'.comfy-markdown'"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "43e0d6ad15ee0163"
+path = "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts"
+dependency = "host selector or token .p-toast-message-content"
+scope = "SELECTABLE_CONTENT"
+expression = "'.p-toast-message-content'"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "5442140d9d93dd69"
+path = "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts"
+dependency = "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"
+scope = "GenerationQueueDock.#reconcile.side"
+expression = "COMFY_SIDEBAR_PANEL"
+phase = "P8"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "3e72d5fee8bc015a"
+path = "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts"
+dependency = "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"
+scope = "GenerationQueueDock.leave.side"
+expression = "COMFY_SIDEBAR_PANEL"
+phase = "P8"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "45292bc850f910ff"
+path = "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts"
+dependency = "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"
+scope = "findGenerationQueueDock"
+expression = "COMFY_SIDEBAR_PANEL"
+phase = "P8"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "c0216d6e32ad3956"
+path = "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts"
+dependency = "host selector or token .litegraph"
+scope = "graphToolbarCss"
+expression = ".litegraph-minimap"
+phase = "P2"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "6dcd6a50cf3a894a"
+path = "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts"
+dependency = "host selector or token [data-pc-name=\"buttongroup\"]"
+scope = "toolbar"
+expression = "`${TOOLBAR_LAYER}>[role=\"toolbar\"][data-pc-name=\"buttongroup\"]${part},${TOOLBAR_ROW}>[role=\"toolbar\"]${part}`"
+phase = "P2"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "0db98b40b9a7cc10"
+path = "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts"
+dependency = "scoped native DOM probe .side-bar-panel querySelector(\"[data-testid=\\\"job-history-sidebar\\\"]\")"
+scope = "SidebarPanelClose.#attach"
+expression = "COMFY_JOB_HISTORY_PANEL"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "751d569b14054953"
+path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
+dependency = "host selector or token .comfyui-body"
+scope = "substituteFrameCss"
+expression = ".comfyui-body"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "9d8b38c5d62d1b14"
+path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
+dependency = "host selector or token .comfyui-body"
+scope = "substituteFrameCss"
+expression = ".comfyui-body"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "fdc678a9dbda134c"
+path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
+dependency = "host selector or token .comfyui-body"
+scope = "substituteFrameCss"
+expression = ".comfyui-body"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "aaf923d61bfe071d"
+path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
+dependency = "host selector or token .comfyui-body-left"
+scope = "substituteFrameCss"
+expression = ".comfyui-body-left"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b2ddc437135ec833"
+path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
+dependency = "host selector or token .comfyui-body-right"
+scope = "substituteFrameCss"
+expression = ".comfyui-body-right"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "fa69c0b5fa7c71ff"
+path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
+dependency = "host selector or token [data-testid=\"linear-progress-overall\"]"
+scope = "substituteFrameCss"
+expression = ":root[data-sc-substitute-frame]:has(>[data-testid=\"linear-progress-overall\"]){display:none!important;}"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "3eff31f47cd44dfa"
+path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
+dependency = "host selector or token [data-testid=\"queue-inline-progress\"]"
+scope = "substituteFrameCss"
+expression = ":root[data-sc-substitute-frame][data-testid=\"queue-inline-progress\"],"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "3f42e20b2ada2eeb"
+path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
+dependency = "host selector or token [data-testid=\"queue-notification-banner\"]"
+scope = "substituteFrameCss"
+expression = ":root[data-sc-substitute-frame][data-testid=\"queue-notification-banner\"],"
+phase = "P4"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "01660144a0196591"
+path = "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"
+dependency = "host selector or token .p-panel-content"
+scope = "substituteToolbarCss"
+expression = ".p-panel-content"
+phase = "P2"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "bc7e40bd9c043366"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport addEventListener execution_error"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.addEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "344a8da9853252f8"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport addEventListener execution_interrupted"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.addEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "64636b0282e0c64e"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport addEventListener execution_start"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.addEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "924ab41bfeb2d3e6"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport addEventListener execution_success"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.addEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "5804fc8a0a40e968"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport addEventListener reconnected"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.addEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "4391ff6e7af47c69"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport addEventListener status"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.addEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "245bb9186fbedb52"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport removeEventListener execution_error"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.removeEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "cbfef023f1c2e9b3"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport removeEventListener execution_interrupted"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.removeEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "0807c1e5a9976ca0"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport removeEventListener execution_start"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.removeEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "87c4a43765b66462"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport removeEventListener execution_success"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.removeEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "1f61eb5a33b86672"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport removeEventListener reconnected"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.removeEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "c89911d60cbad32a"
+path = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+dependency = "host transport removeEventListener status"
+scope = "ComfyQueueJobSource.subscribe"
+expression = "this.api.removeEventListener(type,this.#onRefresh)"
+phase = "P8"
+reason = "queue signal: The event name and listener lifetime select native queue changes."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "aa3eb2b5137e3c33"
+path = "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"
+dependency = "typed host member ComfyCanvas.linkRenderer"
+scope = "captureMasonryLinkPaths"
+expression = "canvas.linkRenderer"
+phase = "P5"
+reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "b68b1ba498747695"
+path = "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"
+dependency = "typed host member ComfyCanvas.linkRenderer"
+scope = "captureMasonryLinkPaths"
+expression = "canvas.linkRenderer"
+phase = "P5"
+reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "16d404b3666b451a"
+path = "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"
+dependency = "typed host member ComfyCanvas.linkRenderer"
+scope = "captureMasonryLinkPaths.renderer"
+expression = "canvas.linkRenderer"
+phase = "P5"
+reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "bb90c9b2a9d25fe1"
+path = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts"
+dependency = "typed host member ComfyApplication.canvas"
+scope = "WorkflowMasonryHostLifecycle.#openCube.openSubgraph"
+expression = "this.#options.app?.canvas"
+phase = "P7"
+reason = "canvas selection: The displayed canvas can be replaced independently"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "137f8f8d7c3483d4"
+path = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts"
+dependency = "typed host member ComfyApplication.canvas"
+scope = "WorkflowMasonryHostLifecycle.constructor.createLinkMotion.snapshot"
+expression = "options.app?.canvas"
+phase = "P7"
+reason = "canvas selection: The displayed canvas can be replaced independently"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "5d578ac6bd2c4944"
+path = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts"
+dependency = "typed host member ComfyNode.sugarcubesPresentationOnly"
+scope = "projectWorkflowMasonry"
+expression = "node.sugarcubesPresentationOnly"
+phase = "P7"
+reason = "host extension marker: Sugar writes its own marker on a native object"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "f15514c362ca8e2f"
+path = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
+dependency = "host selector or token .lg-node-content"
+scope = "ensureWorkflowMasonryStyles"
+expression = ".lg-node-content"
+phase = "P7"
+reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "042281210ee28f74"
+path = "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "CubeWorkflowLibraryActions.#workflowSnapshot.graph"
+expression = "app.graph"
+phase = "P7"
+reason = "graph root: Workflow and root graph can diverge"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "d4b113f746502c6c"
+path = "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
+dependency = "typed host member ComfyApplication.graph"
+scope = "CubeWorkflowLibraryActions.#workflowSnapshot.graph"
+expression = "app?.graph"
+phase = "P7"
+reason = "graph root: Workflow and root graph can diverge"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "3361a04175509cbc"
+path = "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
+dependency = "typed host member ComfyApplication.graphToPrompt"
+scope = "CubeWorkflowLibraryActions.#workflowSnapshot.result"
+expression = "app?.graphToPrompt"
+phase = "P7"
+reason = "workflow submission: Prompt generation depends on active workflow and host transform"
+expires = 2027-06-30
+
+[[debt]]
+fingerprint = "f31e8c1dc2aa2208"
+path = "sugarcubes/output_saving/infrastructure/queue_lifecycle.py"
+dependency = "host protocol RunRetirement.discard(self, prompt_id: str)"
+scope = "RunRetirement.discard"
+expression = "defdiscard(self,prompt_id:str)->None:"
+phase = "P8"
+reason = "local protocol: RunRetirement receives product metadata. NativeQueueMethod owns wrapping, with separate queue entries."
+expires = 2027-06-30

@@ -70,28 +70,9 @@ import {
   retainedFunctionName,
 } from './native-labels.js';
 import { HostRequestRoutes } from './host-request-routes.js';
+import { type Touch, enclosingDeclarations } from './collector-touch.js';
 import { relative } from 'node:path';
 import { readFileSync } from 'node:fs';
-
-interface Touch {
-  path: string;
-  line: number;
-  column: number;
-  end_line?: number;
-  end_column?: number;
-  kind: string;
-  assumption: string;
-  intent: string;
-  declaration_owner?: string;
-  native_dependency?: string | undefined;
-  plain_read?: string;
-  public_call?: string;
-  typed_member?: string;
-  member_declaration?: string;
-  editor_schema_field?: string | undefined;
-  scoped_dependency?: string | undefined;
-  scope_source?: string;
-}
 
 const options = ts.readConfigFile('tsconfig.json', (file) => readFileSync(file, 'utf8'));
 const config = ts.parseJsonConfigFileContent(options.config, ts.sys, process.cwd());
@@ -174,6 +155,7 @@ for (const source of program.getSourceFiles()) {
       kind,
       assumption,
       intent: intent(node),
+      enclosing: enclosingDeclarations(node),
       ...originDetails,
     });
   };
