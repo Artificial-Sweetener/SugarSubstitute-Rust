@@ -43,6 +43,11 @@ URL_LITERAL = re.compile(
 COMPUTED_URL = re.compile(
     r"""new\s+URL\(\s*`(?P<prefix>[^`$]*/)\$\{[^}]*\}(?P<suffix>[^`$]*)`\s*,\s*import\.meta\.url"""
 )
+# A dynamic import is an expression, so it follows an operator or keyword; ``async import(...)``
+# and ``.import(...)`` are method definitions and calls.
+COMPUTED_IMPORT = re.compile(
+    r"""(?:\bawait|\breturn|=>|[=(,:?\[!&|])\s*import\(\s*(?![\s'"`])"""
+)
 PATH_LITERAL = re.compile(
     r"""(["'`])(?P<spec>[^"'`\n$]*/[^"'`\n$/]+\.[A-Za-z0-9]+)\1"""
 )
@@ -150,6 +155,45 @@ def _tables(declarations: Mapping[str, object], name: str) -> list[dict[str, obj
         if isinstance(raw, list)
         else []
     )
+
+
+def computed_imports(
+    texts: Mapping[str, str], declarations: Mapping[str, object]
+) -> tuple[dict[str, list[int]], list[Diagnostic]]:
+    """Match every ``import(<expression>)`` in deployed scripts to a reviewed declaration.
+
+    A computed import loads a module the static graph cannot name, so each site is reviewed once
+    and a new or vanished site is reported.
+    """
+    declared = {
+        str(entry["deployed"]): str(entry["review"])
+        for entry in _tables(declarations, "computed_import")
+    }
+    sites: dict[str, list[int]] = {}
+    for path, text in sorted(texts.items()):
+        for match in COMPUTED_IMPORT.finditer(text):
+            sites.setdefault(path, []).append(text.count("\n", 0, match.start()) + 1)
+    problems = [
+        Diagnostic(
+            "undeclared computed import",
+            f"{path}:{lines[0]}",
+            "This module imports a module whose URL is computed at runtime. Declare it as "
+            "[[computed_import]] with the phase that reviews what it loads.",
+            "P6",
+        )
+        for path, lines in sites.items()
+        if path not in declared
+    ] + [
+        Diagnostic(
+            "missing computed import",
+            path,
+            "The declared computed import is no longer in this deployed module.",
+            review,
+        )
+        for path, review in sorted(declared.items())
+        if path not in sites
+    ]
+    return sites, problems
 
 
 def asset_leads(texts: Mapping[str, str], assets: list[str]) -> dict[str, list[str]]:
@@ -306,11 +350,14 @@ def deployed_census(
                             "P6",
                         )
                     )
+    computed, computed_problems = computed_imports(texts, declarations)
+    problems.extend(computed_problems)
     summary = {
         "producers": dict(Counter(str(r["producer"]) for r in files.values())),
         "assets": dict(Counter(str(r["use"]) for r in files.values() if "use" in r)),
         "unled": sorted(p for p, r in files.items() if r.get("leads") == []),
         "edges": dict(edges),
+        "computed_imports": computed,
         "empty": sorted(p for p, r in files.items() if "empty" in r),
         "entries": sorted(
             p for p in files if p.endswith(SCRIPT_KINDS) and importers[p] == 0

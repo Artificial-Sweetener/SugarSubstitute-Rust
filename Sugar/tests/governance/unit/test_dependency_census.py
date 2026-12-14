@@ -325,6 +325,33 @@ def test_asset_nothing_names_is_reported(repository: Path, declarations: Path) -
     )
 
 
+def test_computed_imports_are_matched_in_both_directions(
+    repository: Path, declarations: Path
+) -> None:
+    """Report a runtime-computed import nobody reviewed and a reviewed one that vanished."""
+    _write(
+        repository,
+        "Sugar/web/Caller.js",
+        "import { owner } from './Owner.js';\nimport './chunk-AB12.js';\n"
+        "export const load = (url) => import(url);\nloader.import(owner);\n"
+        "class Service {\n  async import(workflow) {\n    return workflow;\n  }\n}\n",
+    )
+    declarations.write_text(
+        DECLARATIONS
+        + '\n[[computed_import]]\ndeployed = "Sugar/web/Owner.js"\nreview = "P6"\n',
+        encoding="utf-8",
+    )
+
+    report = build_report(repository, declarations)
+
+    diagnostics = report["diagnostics"]
+    assert isinstance(diagnostics, list)
+    assert [(d["kind"], d["path"]) for d in diagnostics] == [
+        ("missing computed import", "Sugar/web/Owner.js"),
+        ("undeclared computed import", "Sugar/web/Caller.js:3"),
+    ]
+
+
 def test_undeclared_and_missing_gitlinks_are_reported() -> None:
     """Give every pinned submodule a declaration and every declaration a submodule."""
     membership = Membership({}, {}, {}, {"vendor/new": "a" * 40}, frozenset())

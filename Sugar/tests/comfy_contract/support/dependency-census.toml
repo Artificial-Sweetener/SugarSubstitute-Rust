@@ -232,3 +232,15 @@ review = "P10"
 script = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/render_preview/downloads.js"
 embedder = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/render_preview/downloads.rs"
 review = "P10"
+
+# Deployed modules that import a module whose URL is computed at runtime. Both load Comfy's own
+# frontend modules that SugarCubes discovers on the running host.
+[[computed_import]]
+deployed = "Sugar/web/comfyui/ui/surface/ComfyNativeWidgetRuntime.js"
+loads = "the Comfy widget chunk named by the discovered module registry"
+review = "P6"
+
+[[computed_import]]
+deployed = "Sugar/web/comfyui/ui/surface/ComfyRuntimeModuleLoader.js"
+loads = "the Comfy frontend module that discovery matched"
+review = "P6"
