@@ -17,15 +17,13 @@
 import { editMaskInput } from '../domain/MaskInputEditing.js';
 import { readMaskEditingRequest } from './MaskEditingTransport.js';
 import { isRecord } from '../../types/common.js';
-
-/** Retain only the worker message boundary from the browser host. */
-interface MaskWorkerScope {
-  addEventListener(type: 'message', listener: (event: MessageEvent<unknown>) => void): void;
-  postMessage(value: unknown): void;
-}
+import {
+  installInDedicatedWorker,
+  type DedicatedWorkerPort,
+} from '../../core/DedicatedWorkerRealm.js';
 
 /** Install deterministic processing with explicit, attributed failure responses. */
-export function installMaskEditingWorker(scope: MaskWorkerScope): void {
+export function installMaskEditingWorker(scope: DedicatedWorkerPort): void {
   scope.addEventListener('message', (event) => {
     const raw: unknown = event.data;
     const id = isRecord(raw) && typeof raw.id === 'number' ? raw.id : null;
@@ -44,6 +42,4 @@ export function installMaskEditingWorker(scope: MaskWorkerScope): void {
   });
 }
 
-// Comfy imports every deployed .js extension in the page, including dedicated worker entries.
-if (typeof document === 'undefined' && 'importScripts' in globalThis)
-  installMaskEditingWorker(globalThis);
+installInDedicatedWorker(installMaskEditingWorker);

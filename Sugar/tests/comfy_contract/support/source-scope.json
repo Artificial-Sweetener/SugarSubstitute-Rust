@@ -126,6 +126,7 @@
   "frontend/comfyui/ui/core/CubeLibraryCatalog.ts",
   "frontend/comfyui/ui/core/CubeModelSuggestions.ts",
   "frontend/comfyui/ui/core/CubePackIdentity.ts",
+  "frontend/comfyui/ui/core/DedicatedWorkerRealm.ts",
   "frontend/comfyui/ui/core/EventBus.ts",
   "frontend/comfyui/ui/core/FinalizedDefinition.ts",
   "frontend/comfyui/ui/core/FluentIcons.ts",

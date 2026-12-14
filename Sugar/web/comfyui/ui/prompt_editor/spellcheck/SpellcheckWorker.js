@@ -17,10 +17,9 @@
  * The spellchecker's Web Worker: it loads the module and the dictionary once and answers checks
  * and suggestions off the page's thread, so typing never waits for the dictionary.
  */
+import { installInDedicatedWorker, } from '../../core/DedicatedWorkerRealm.js';
 import { SpellcheckModule } from './SpellcheckModule.js';
 import { spellcheckRequest, } from './SpellcheckProtocol.js';
-const scope = globalThis;
-let speller = null;
 /** Read one file the page named as bytes. */
 async function bytes(url) {
     const response = await fetch(url);
@@ -40,32 +39,37 @@ async function load(files) {
         loaded.add(word);
     return loaded;
 }
-/** Answer one request. */
-async function answer(request) {
-    if (request.kind === 'load') {
-        speller ??= load(request.load);
-        await speller;
-        return true;
-    }
-    if (!speller)
-        throw new Error('The spellchecker was asked before it was loaded.');
-    const ready = await speller;
-    switch (request.kind) {
-        case 'check':
-            return ready.check(request.words);
-        case 'suggest':
-            return ready.suggest(request.word, request.limit);
-        case 'add':
-            return ready.add(request.word);
-    }
+/** Answer the page's requests on this port with one speller loaded on the first load request. */
+export function installSpellcheckWorker(port) {
+    let speller = null;
+    /** Answer one request. */
+    const answer = async (request) => {
+        if (request.kind === 'load') {
+            speller ??= load(request.load);
+            await speller;
+            return true;
+        }
+        if (!speller)
+            throw new Error('The spellchecker was asked before it was loaded.');
+        const ready = await speller;
+        switch (request.kind) {
+            case 'check':
+                return ready.check(request.words);
+            case 'suggest':
+                return ready.suggest(request.word, request.limit);
+            case 'add':
+                return ready.add(request.word);
+        }
+    };
+    port.addEventListener('message', (event) => {
+        const request = spellcheckRequest(event.data);
+        if (!request)
+            return;
+        answer(request).then((value) => port.postMessage({ id: request.id, status: 'ready', value }), (error) => port.postMessage({
+            id: request.id,
+            status: 'failed',
+            message: error instanceof Error ? error.message : String(error),
+        }));
+    });
 }
-scope.addEventListener('message', (event) => {
-    const request = spellcheckRequest(event.data);
-    if (!request)
-        return;
-    answer(request).then((value) => scope.postMessage({ id: request.id, status: 'ready', value }), (error) => scope.postMessage({
-        id: request.id,
-        status: 'failed',
-        message: error instanceof Error ? error.message : String(error),
-    }));
-});
+installInDedicatedWorker(installSpellcheckWorker);

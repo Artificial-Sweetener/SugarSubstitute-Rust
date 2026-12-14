@@ -116,3 +116,37 @@ test('words of a known Danbooru tag are never underlined', async () => {
     await page.close();
   }
 });
+
+test('importing the worker entry in the page subscribes nothing while its worker still checks', async () => {
+  const page = await mountPrompt(fixture, 'nodes-2', 'a beautful garden');
+  try {
+    // Comfy imports every deployed script in its page: the same URL again, then a distinct one.
+    const subscribed = await page.evaluate(async () => {
+      let messages = 0;
+      const listen = window.addEventListener.bind(window);
+      window.addEventListener = ((...entry: Parameters<typeof window.addEventListener>) => {
+        if (entry[0] === 'message') messages += 1;
+        listen(...entry);
+      }) as typeof window.addEventListener;
+      const counts: number[] = [];
+      for (const url of [
+        '/spellcheck-worker.js',
+        '/spellcheck-worker.js',
+        '/spellcheck-worker.js?retry',
+      ]) {
+        await import(url);
+        counts.push(messages);
+      }
+      window.addEventListener = listen;
+      return counts;
+    });
+    expect(subscribed).toEqual([0, 0, 0]);
+    await page.evaluate(() =>
+      window.promptBrowserProof.preferences({ allowed: { spellcheck: true } }),
+    );
+    await mark(page, 'beautful').first().waitFor({ state: 'visible' });
+    expect(await mark(page, 'garden').count()).toBe(0);
+  } finally {
+    await page.close();
+  }
+});

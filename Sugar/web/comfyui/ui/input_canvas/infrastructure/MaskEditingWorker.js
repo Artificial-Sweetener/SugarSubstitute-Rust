@@ -17,6 +17,7 @@
 import { editMaskInput } from '../domain/MaskInputEditing.js';
 import { readMaskEditingRequest } from './MaskEditingTransport.js';
 import { isRecord } from '../../types/common.js';
+import { installInDedicatedWorker, } from '../../core/DedicatedWorkerRealm.js';
 /** Install deterministic processing with explicit, attributed failure responses. */
 export function installMaskEditingWorker(scope) {
     scope.addEventListener('message', (event) => {
@@ -37,6 +38,4 @@ export function installMaskEditingWorker(scope) {
         }
     });
 }
-// Comfy imports every deployed .js extension in the page, including dedicated worker entries.
-if (typeof document === 'undefined' && 'importScripts' in globalThis)
-    installMaskEditingWorker(globalThis);
+installInDedicatedWorker(installMaskEditingWorker);

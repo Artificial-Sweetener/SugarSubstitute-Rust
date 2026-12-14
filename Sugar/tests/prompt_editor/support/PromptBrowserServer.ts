@@ -77,7 +77,7 @@ export async function startPromptBrowser(): Promise<PromptBrowserFixture> {
     if (request.url === '/fixture.js') {
       response.writeHead(200, { 'Content-Type': 'application/javascript' });
       response.end(script);
-    } else if (request.url === '/spellcheck-worker.js') {
+    } else if (request.url?.split('?')[0] === '/spellcheck-worker.js') {
       response.writeHead(200, { 'Content-Type': 'application/javascript' });
       response.end(worker);
     } else if (spellcheckFile) {
