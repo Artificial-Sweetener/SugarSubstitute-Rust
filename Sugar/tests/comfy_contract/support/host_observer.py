@@ -213,7 +213,10 @@ def observe(instance: Any, registry: dict[str, Any]) -> dict[str, object]:
             f"{route.method} {route.resource.canonical}"
             for route in instance.app.router.routes()
             if route.resource
-            and route.resource.canonical.startswith("/sugarcubes/")
+            and (
+                route.resource.canonical == "/sugarcubes"
+                or route.resource.canonical.startswith("/sugarcubes/")
+            )
             and route.method != "HEAD"
         }
     )

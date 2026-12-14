@@ -91,8 +91,8 @@ async def observe_route_resolution(
     differences: dict[str, object] = {}
     examined = 0
     for route in declarations:
-        if not isinstance(route, web.RouteDef) or not route.path.startswith(
-            "/sugarcubes/"
+        if not isinstance(route, web.RouteDef) or not (
+            route.path == "/sugarcubes" or route.path.startswith("/sugarcubes/")
         ):
             continue
         template = (

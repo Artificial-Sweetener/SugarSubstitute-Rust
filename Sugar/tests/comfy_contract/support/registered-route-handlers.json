@@ -5,6 +5,7 @@
     "GET /sugarcubes/status": "build_catalog_route_handlers.<locals>.get_status"
   },
   "sugarcubes/backend/cube_routes.py": {
+    "DELETE /sugarcubes": "build_cube_route_handlers.<locals>.delete_cube",
     "GET /sugarcubes/assets/icon": "build_cube_route_handlers.<locals>.serve_icon_asset",
     "GET /sugarcubes/preview": "build_cube_route_handlers.<locals>.preview_cube",
     "GET /sugarcubes/revisions": "build_cube_route_handlers.<locals>.list_revisions",

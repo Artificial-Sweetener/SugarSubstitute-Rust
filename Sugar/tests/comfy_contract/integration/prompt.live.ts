@@ -326,12 +326,49 @@ test(
     };
     const diagnostic = (word: string) =>
       page.locator('.sp-spelling-diagnostic:visible').filter({ hasText: word }).first();
+    // ComfyUI imports every module the pack serves into its page, worker entries included; an
+    // entry's top level must subscribe nothing there, however often it is imported.
+    await page.addInitScript(() => {
+      const installed: string[] = [];
+      Object.defineProperty(window, '__sugarWorkerEntryListeners', { value: installed });
+      const add = EventTarget.prototype.addEventListener;
+      EventTarget.prototype.addEventListener = function (
+        this: EventTarget,
+        type: string,
+        listener: EventListenerOrEventListenerObject | null,
+        options?: boolean | AddEventListenerOptions,
+      ) {
+        if (this === window && (new Error().stack ?? '').includes('Worker.js'))
+          installed.push(type);
+        add.call(this, type, listener, options);
+      };
+    });
+    const workerEntryListeners = () =>
+      page.evaluate(
+        () =>
+          (window as unknown as { __sugarWorkerEntryListeners: string[] })
+            .__sugarWorkerEntryListeners,
+      );
     try {
       await seed({ [prefs]: null, [words]: [] });
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expectSugarLoaded(page);
       await edit();
       await expect(diagnostic('beautful')).toBeVisible();
+      const retried = await page.evaluate(async () => {
+        // ComfyUI's own listing of the modules its frontend imports into the page.
+        const listed = (await (await fetch('/extensions')).json()) as string[];
+        const entries = listed.filter((name) =>
+          /\/(?:Spellcheck|MaskEditing)Worker\.js$/.test(name),
+        );
+        for (const entry of entries) await import(`${entry}?realm-retry`);
+        return entries.length;
+      });
+      expect(retried, 'The page imported both worker entries, then again by a new URL').toBe(2);
+      expect(
+        await workerEntryListeners(),
+        'The spellchecker answers from its dedicated worker and no worker entry subscribes the page',
+      ).toEqual([]);
       await diagnostic('zorblax').click({ button: 'right' });
       await page.getByRole('menuitem', { name: 'Add to dictionary', exact: true }).click();
       await expect.poll(async () => (await settings())[words]).toEqual(['zorblax']);

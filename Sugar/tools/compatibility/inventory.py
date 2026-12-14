@@ -33,9 +33,8 @@ from tools.compatibility.ownership_report import (
     write_interface_report,
     write_scope_review,
 )
-from tools.compatibility.host_debt import review_host_access
+from tools.compatibility.boundary_review import review_boundary
 from tools.compatibility.ownership import (
-    pending_entries,
     interaction_for_touch,
     verify_ownership,
 )
@@ -230,14 +229,18 @@ def native_edges(path: str) -> list[Touch]:
     for line, source in enumerate(contents.splitlines(), 1):
         if path.endswith(".rs"):
             for match in re.finditer(
-                r'/(?:system_stats|object_info|userdata|upload|view|history|queue|prompt|sugarcubes/[^\s"?#]+)\b',
+                r'/(?:system_stats|object_info|userdata|upload|view|history|queue|prompt|sugarcubes(?:/[^\s"?#]+)?)\b',
                 source,
             ):
                 entries.append(
                     Touch(
                         path,
                         line,
-                        "native wire route",
+                        (
+                            "extension wire route"
+                            if match[0].startswith("/sugarcubes")
+                            else "native wire route"
+                        ),
                         match[0],
                         "Native editor client request to the Comfy server.",
                     )
@@ -377,18 +380,9 @@ def main() -> None:
     entries = discover()
     policy_file = SUPPORT / "host-ownership.toml"
     interactions = verify_ownership(policy_file, entries)
-    policy_text = policy_file.read_text(encoding="utf-8")
-    try:
-        findings = review_host_access(
-            ROOT,
-            SUPPORT,
-            pending_entries(policy_text, entries, interactions),
-            frozenset(f"{entry.kind} {entry.assumption}" for entry in entries),
-            prune=args.write_index,
-            today=date.today(),
-        )
-    except ValueError as error:
-        findings = [str(error)]
+    findings = review_boundary(
+        ROOT, SUPPORT, entries, interactions, prune=args.write_index, today=date.today()
+    )
     if findings:
         raise SystemExit(
             "Raw Comfy access outside its owner:\n"

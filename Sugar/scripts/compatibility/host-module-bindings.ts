@@ -17,6 +17,7 @@
 import ts from 'typescript';
 import { hostLiteral } from './frontend-host-signatures.js';
 import type { HostRequestRoutes } from './host-request-routes.js';
+import { productRoute } from './product-routes.js';
 
 /** Use the upstream export name even when a consumer aliases it locally. */
 export function hostModuleBindings(node: ts.Node): string[] {
@@ -183,7 +184,7 @@ export function recordRequestAddress(
     }
     record(
       source.node,
-      source.path.startsWith('/sugarcubes/') ? 'extension request path' : 'native request path',
+      productRoute.test(source.path) ? 'extension request path' : 'native request path',
       source.method + ' ' + source.path,
     );
   }

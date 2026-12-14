@@ -958,7 +958,8 @@
   ],
   "frontend/comfyui/ui/core/CubeIconResolver.ts": [
     "browser canvas operation canvas.className",
-    "browser canvas operation canvas.setAttribute"
+    "browser canvas operation canvas.setAttribute",
+    "product route reference /sugarcubes/assets/icon"
   ],
   "frontend/comfyui/ui/core/CubeLibraryApi.ts": [
     "extension request path * /sugarcubes/identity_policy",
@@ -1076,7 +1077,8 @@
   ],
   "frontend/comfyui/ui/core/release_notes/OwnReleaseNotesSource.ts": [
     "extension request path GET /sugarcubes/release-notes",
-    "extension request path GET /sugarcubes/release-notes/notes?since={}"
+    "extension request path GET /sugarcubes/release-notes/notes?since={}",
+    "product route reference /sugarcubes/release-notes/notes"
   ],
   "frontend/comfyui/ui/core/updates/PageLoadReport.ts": [
     "dynamic member loaded"
@@ -1364,7 +1366,8 @@
   "frontend/comfyui/ui/editor_actions/infrastructure/ComfySpatialProbeClient.ts": [
     "extension request path DELETE /sugarcubes/v2/executions/spatial/{}",
     "extension request path POST /sugarcubes/v2/executions/spatial/prepare",
-    "extension request path POST /sugarcubes/v2/executions/spatial/{}/measure"
+    "extension request path POST /sugarcubes/v2/executions/spatial/{}/measure",
+    "product route reference /sugarcubes/v2/executions/spatial"
   ],
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts": [
     "DOM lookup \".lg-node\"",
@@ -1885,7 +1888,11 @@
   "frontend/comfyui/ui/input_canvas/infrastructure/BrowserInputRasters.ts": [
     "browser canvas operation canvas.getContext",
     "browser canvas operation canvas.height",
-    "browser canvas operation canvas.width"
+    "browser canvas operation canvas.width",
+    "product route reference /sugarcubes/v2/canvas-inputs/preview"
+  ],
+  "frontend/comfyui/ui/input_canvas/infrastructure/BrowserMaskEditing.ts": [
+    "worker entry frontend/comfyui/ui/input_canvas/infrastructure/MaskEditingWorker.ts"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/BrowserMaskImport.ts": [
     "browser canvas operation canvas.getContext",
@@ -1950,6 +1957,9 @@
   "frontend/comfyui/ui/input_canvas/infrastructure/MasonryInputHost.ts": [
     "DOM lookup '.sugarcubes-workflow-masonry__card .sugarcubes-cube-face__node-card,.sugarcubes-workflow-masonry__card.sugarcubes-cube-face__node-card'",
     "DOM probe .sugarcubes-workflow-masonry__card .sugarcubes-cube-face__node-card,.sugarcubes-workflow-masonry__card.sugarcubes-cube-face__node-card"
+  ],
+  "frontend/comfyui/ui/input_canvas/infrastructure/PreparedInputPromptClient.ts": [
+    "product route reference /sugarcubes/v2/canvas-inputs/prepare"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/WorkflowSurfaceComposition.ts": [
     "host member graph.dispose"
@@ -2070,6 +2080,9 @@
   "frontend/comfyui/ui/model_library/ModelBusyRingStyles.ts": [
     "product CSS custom property --sc-brand-border"
   ],
+  "frontend/comfyui/ui/model_library/ModelCatalog.ts": [
+    "product route reference /sugarcubes/v1/models/assets/{}"
+  ],
   "frontend/comfyui/ui/model_library/ModelCatalogClient.ts": [
     "extension request path GET /sugarcubes/v1/models",
     "extension request path GET /sugarcubes/v1/models/download-preferences",
@@ -2095,6 +2108,9 @@
     "extension request path POST /sugarcubes/v1/models/discovery",
     "extension request path POST /sugarcubes/v1/models/discovery/context",
     "extension request path POST /sugarcubes/v1/models/discovery/{}/acquire"
+  ],
+  "frontend/comfyui/ui/model_library/ModelDiscoveryCodec.ts": [
+    "product route reference /sugarcubes/v1/models/discovery/{}/preview/"
   ],
   "frontend/comfyui/ui/model_library/ModelDiscoveryDialog.ts": [
     "DOM lookup \".p-dialog-header\"",
@@ -2395,6 +2411,16 @@
     "DOM probe [data-node-id] input[aria-label=\"filename_prefix\"],[data-node-id] textarea[aria-label=\"filename_prefix\"]",
     "DOM selector declaration [data-node-id] input[aria-label=\"filename_prefix\"],[data-node-id] textarea[aria-label=\"filename_prefix\"]"
   ],
+  "frontend/comfyui/ui/output_saving/OutputArtifactClient.ts": [
+    "product route reference /sugarcubes/output-saving/"
+  ],
+  "frontend/comfyui/ui/output_saving/OutputMediaClient.ts": [
+    "product route reference /sugarcubes/output-saving/image",
+    "product route reference /sugarcubes/output-saving/media-profile",
+    "product route reference /sugarcubes/output-saving/photoshop",
+    "product route reference /sugarcubes/output-saving/preview",
+    "product route reference /sugarcubes/output-saving/reveal"
+  ],
   "frontend/comfyui/ui/output_saving/OutputSavingCapabilitiesClient.ts": [
     "extension request path GET /sugarcubes/output-saving/capabilities"
   ],
@@ -2402,6 +2428,9 @@
     "extension request path * /sugarcubes/output-saving/import",
     "extension request path * /sugarcubes/output-saving/preview",
     "extension request path * /sugarcubes/output-saving/settings"
+  ],
+  "frontend/comfyui/ui/output_saving/OutputTransferClient.ts": [
+    "product route reference /sugarcubes/output-saving/transfer"
   ],
   "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": [
     "host member liteGraph?.LGraphGroup",
@@ -2665,6 +2694,9 @@
     "product CSS custom property --sc-editor-content-padding-left",
     "product CSS custom property --sugarprompt-content-inset",
     "product CSS custom property --sugarprompt-selection-background"
+  ],
+  "frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts": [
+    "worker entry frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts"
   ],
   "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": [
     "host member options.app?.graph",

@@ -71,7 +71,9 @@ import {
 } from './native-labels.js';
 import { HostRequestRoutes } from './host-request-routes.js';
 import { type Touch, enclosingDeclarations, sourceIntent } from './collector-touch.js';
-import { erasedHostAccess, reachedHostType } from './erased-host-access.js';
+import { reachedHostType } from './erased-host-access.js';
+import { boundaryObservations } from './boundary-observations.js';
+import { withoutRequestedReferences } from './product-routes.js';
 import { relative } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -112,6 +114,7 @@ for (const source of program.getSourceFiles()) {
 }
 
 const results: Touch[] = [];
+const checkedWorkers = new Set<string>();
 for (const source of program.getSourceFiles()) {
   const path = relative(process.cwd(), source.fileName).replaceAll('\\', '/');
   if (!remaining.delete(path)) continue;
@@ -682,8 +685,8 @@ for (const source of program.getSourceFiles()) {
         if (node.text.toLowerCase().includes(prefix))
           record(node, 'host vendor chunk prefix', prefix);
     }
-    const erased = erasedHostAccess(checker, node);
-    if (erased) record(node, erased.kind, erased.assumption);
+    for (const seen of boundaryObservations(program, checker, node, checkedWorkers))
+      record(seen.node, seen.kind, seen.assumption);
     if (ts.isCallExpression(node)) {
       const registry = indexedWorkspaceRegistry(checker, node);
       if (registry) recordMember(registry.argument, registry.key, registry.receiver);
@@ -701,4 +704,4 @@ if (remaining.size)
   throw new Error(
     'TypeScript did not inspect these production sources: ' + [...remaining].sort().join(', '),
   );
-process.stdout.write(JSON.stringify(results));
+process.stdout.write(JSON.stringify(withoutRequestedReferences(results)));
