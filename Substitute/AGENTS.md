@@ -161,6 +161,11 @@ implementation plans, or workstation configuration.
   a nonzero test inventory. Rust test discovery rejects ignored tests. Any
   platform/serial exception requires explicit policy support and rejection tests
   before use; do not conceal failures with skips or unconditional serialization.
+- `governance/infrastructure/comfy_wire.toml` records each production Rust source
+  that names a Comfy server route in a string literal, with its owning crate, the
+  exact routes and its boundary. A new wire read, an old source reaching another
+  route or a stale record fails. The pack's own `/sugarcubes` routes are product
+  HTTP and are never recorded together with private Comfy routes.
 - Governance tools are production-quality code. Add deliberately invalid fixtures
   proving rejection whenever a rule is added or changed. A policy file without
   enforcement must not be described as an enforced gate.

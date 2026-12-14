@@ -17,7 +17,7 @@ use serde::Deserialize;
 
 use crate::{
     error::{Failure, Result, read, require},
-    source::rust_files,
+    source::{rust_files, test_source},
 };
 
 const CREATION: &[&str] = &[
@@ -107,13 +107,6 @@ pub(crate) fn check(root: &Path, policy: &Policy) -> Result<()> {
         }
     }
     verify(policy, &sources)
-}
-
-/// Test sources launch fixtures and hold literal vectors; the product never runs them.
-fn test_source(relative: &str) -> bool {
-    relative
-        .split('/')
-        .any(|part| part == "tests" || part == "tests.rs" || part.ends_with("_tests.rs"))
 }
 
 /// Compare what each source does with its reviewed record.

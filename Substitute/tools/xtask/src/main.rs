@@ -10,6 +10,7 @@ mod authored_sources;
 mod cache_storage;
 mod capability_source;
 mod catalog;
+mod comfy_wire;
 mod command;
 mod configuration;
 mod diagnostics_gate;

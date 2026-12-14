@@ -9,6 +9,13 @@ use sha2::{Digest, Sha256};
 
 use crate::error::{Failure, Result, read, require};
 
+/// Test sources launch fixtures and hold literal vectors; the product never runs them.
+pub(crate) fn test_source(relative: &str) -> bool {
+    relative
+        .split('/')
+        .any(|part| part == "tests" || part == "tests.rs" || part.ends_with("_tests.rs"))
+}
+
 /// Resolve an existing repository-relative path without escaping through links.
 pub(crate) fn resolve(root: &Path, relative: &str) -> Result<PathBuf> {
     require(

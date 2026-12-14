@@ -4069,7 +4069,7 @@ rationale = "Repository tooling tests.rs: Adversarial capability, copy-provenanc
 [[records]]
 path = "tools/xtask/src/main.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:d7f5576c020e53000c3df1dbe9d00cb625c72b4a432bf92265094f2b1719880d"
+source_sha256 = "sha256:bea51b0c1fc2f79d68d4711a70fb3311654b6e733cebcf258c7a4793e8ca472a"
 capabilities = ["method canonicalize"]
 disposition = "tooling"
 rationale = "Repository tooling main.rs: Provide the same portable verification entry point for local work, hooks and CI. Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -4109,7 +4109,7 @@ rationale = "Repository tooling shared_resources.rs: Refuse a second copy of a r
 [[records]]
 path = "tools/xtask/src/source.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:0005be7e4be4737e45daf4fde1c051d26128dc878cbbb53eeec603f54955401a"
+source_sha256 = "sha256:1c2fe5319c24b968c0250689852e73a640902e4fe673fe33e3a330fd4fae2346"
 capabilities = ["method canonicalize", "std::fs::metadata", "std::fs::read_dir", "std::fs::write", "tempfile::tempdir"]
 disposition = "tooling"
 rationale = "Repository tooling source.rs: Own portable source discovery, safe policy paths, and exact review fingerprints. Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."

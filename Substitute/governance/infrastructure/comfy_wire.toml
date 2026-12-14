@@ -1,0 +1,103 @@
+schema_version = 1
+source_roots = ["crates", "tools", "native"]
+# The first path segment of every route the Comfy server serves, and the pack's own routes.
+# A production Rust source that names one in a string literal needs a record below.
+server_routes = [
+  "/api",
+  "/embeddings",
+  "/experiment",
+  "/extensions",
+  "/features",
+  "/free",
+  "/global_subgraphs",
+  "/history",
+  "/i18n",
+  "/internal",
+  "/interrupt",
+  "/models",
+  "/node_replacements",
+  "/object_info",
+  "/prompt",
+  "/queue",
+  "/settings",
+  "/sugarcubes",
+  "/system_stats",
+  "/upload",
+  "/userdata",
+  "/users",
+  "/view",
+  "/view_metadata",
+  "/workflow_templates",
+  "/ws",
+]
+product_route = "/sugarcubes"
+
+[[records]]
+path = "crates/sugarsubstitute-comfy/src/output_media.rs"
+owner = "sugarsubstitute-comfy"
+routes = ["/view"]
+boundary = "comfy_client"
+rationale = "Output media transfer reads a finished image from the server's view route by filename, subfolder and type."
+
+[[records]]
+path = "crates/sugarsubstitute-comfy/src/queue_watch.rs"
+owner = "sugarsubstitute-comfy"
+routes = ["/ws"]
+boundary = "comfy_client"
+rationale = "The queue watch holds the editor's own websocket client to the server's status and progress stream."
+
+[[records]]
+path = "crates/sugarsubstitute-comfy/src/readiness/identity.rs"
+owner = "sugarsubstitute-comfy"
+routes = ["/extensions"]
+boundary = "comfy_client"
+rationale = "Readiness identifies the SugarCubes frontend by the module addresses the server lists under its extensions route."
+
+[[records]]
+path = "crates/sugarsubstitute-comfy/src/readiness_transport/probe.rs"
+owner = "sugarsubstitute-comfy"
+routes = ["/extensions", "/system_stats"]
+boundary = "comfy_client"
+rationale = "The readiness probe asks the server for its system stats and extension listing before the editor attaches."
+
+[[records]]
+path = "crates/sugarsubstitute-comfy/src/readiness_transport/campaign_fixture.rs"
+owner = "sugarsubstitute-comfy"
+routes = ["/extensions", "/system_stats"]
+boundary = "fixture"
+rationale = "The readiness campaign fixture serves the two probe routes to the real transport in tests."
+
+[[records]]
+path = "crates/sugarsubstitute-contracts/src/diagnostics/scrub.rs"
+owner = "sugarsubstitute-contracts"
+routes = ["/users"]
+boundary = "lexical"
+rationale = "Diagnostic scrubbing matches the profile folder /users/ in file paths; it never requests the server's users route."
+
+[[records]]
+path = "crates/sugarsubstitute-desktop/src/main_actor/evidence/probe.rs"
+owner = "sugarsubstitute-desktop"
+routes = ["/extensions"]
+boundary = "comfy_client"
+rationale = "The readiness probe the host evaluates in the page imports the SugarCubes UI module from the server's extensions route."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/installed_frontend/boundary_fixture.rs"
+owner = "sugarsubstitute-supervision"
+routes = ["/extensions"]
+boundary = "fixture"
+rationale = "The boundary fixture, built only with the boundary-fixtures feature, names an installed frontend module address."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/installed_frontend/manifest.rs"
+owner = "sugarsubstitute-supervision"
+routes = ["/extensions"]
+boundary = "comfy_client"
+rationale = "The installed frontend manifest spells the address the server gives each SugarCubes module under its extensions route."
+
+[[records]]
+path = "crates/sugarsubstitute/src/backend_conflict.rs"
+owner = "sugarsubstitute"
+routes = ["/system_stats"]
+boundary = "comfy_client"
+rationale = "Backend conflict detection asks a server already on the port for its system stats to tell ComfyUI from another program."

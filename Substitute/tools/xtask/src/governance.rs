@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use crate::{
-    architecture, cache_storage, catalog, configuration, diagnostics_gate,
+    architecture, cache_storage, catalog, comfy_wire, configuration, diagnostics_gate,
     error::{Failure, Result, read, require},
     execution, infrastructure, localization, long_paths, networking,
     policy::{self, Architecture, Debt, Records, Testing, Waiver},
@@ -48,6 +48,9 @@ pub(crate) fn check(root: &Path) -> Result<()> {
     let long_paths: long_paths::Policy =
         policy::load(root, "governance/infrastructure/long_paths.toml")?;
     long_paths::check(root, &long_paths)?;
+    let comfy_wire: comfy_wire::Policy =
+        policy::load(root, "governance/infrastructure/comfy_wire.toml")?;
+    comfy_wire::check(root, &architecture, &comfy_wire)?;
     let debt: Records<Debt> = policy::load(root, "governance/architecture/debt.toml")?;
     let waivers: Records<Waiver> = policy::load(root, "governance/architecture/waivers.toml")?;
     let vendors: vendor::Manifest = policy::load(root, "third_party/manifest.toml")?;
