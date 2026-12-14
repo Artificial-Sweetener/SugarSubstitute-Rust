@@ -24,6 +24,7 @@ from pathlib import Path
 
 from tools.compatibility.browser_plan import CaseSource, collect
 from tools.compatibility.contract_manifest import SUPPORT, LiveContract
+from tools.compatibility.support_snapshot import write_snapshot
 
 INDEX_NAME = "scenario-files.json"
 BROWSER_INDEX_NAME = "browser-scenarios.json"
@@ -75,9 +76,7 @@ def write_scenario_files(
     index: Mapping[str, list[str]], support: Path = SUPPORT
 ) -> None:
     """Store the index beside the contract register it is derived from."""
-    (support / INDEX_NAME).write_text(
-        json.dumps(index, indent=2) + "\n", encoding="utf-8"
-    )
+    write_snapshot(support / INDEX_NAME, index)
 
 
 def browser_scenarios(scenarios: Mapping[str, CaseSource]) -> list[str]:
@@ -97,6 +96,4 @@ def load_browser_scenarios(support: Path = SUPPORT) -> frozenset[str]:
 
 def write_browser_scenarios(titles: Sequence[str], support: Path = SUPPORT) -> None:
     """Store the browser-dependent scenario list beside the spec index."""
-    (support / BROWSER_INDEX_NAME).write_text(
-        json.dumps(list(titles), indent=2) + "\n", encoding="utf-8"
-    )
+    write_snapshot(support / BROWSER_INDEX_NAME, list(titles))

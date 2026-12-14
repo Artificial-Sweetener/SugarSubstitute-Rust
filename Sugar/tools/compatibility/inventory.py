@@ -42,6 +42,7 @@ from tools.compatibility.protocol_forms import protocol_forms
 from tools.compatibility.api_reference import api_status
 from tools.compatibility.observation import Touch
 from tools.compatibility.contract_manifest import load_contracts
+from tools.compatibility.support_snapshot import write_snapshot
 from tools.compatibility.python_inventory import python_observations
 from tools.compatibility.browser_surfaces import (
     declared_scenarios,
@@ -405,10 +406,10 @@ def main() -> None:
         write_scenario_files(scenarios, SUPPORT)
         write_browser_scenarios(firefox, SUPPORT)
         write_look_contracts(looks, SUPPORT)
-        forms_path.write_text(json.dumps(forms, indent=2) + "\n", encoding="utf-8")
-        path.write_text(json.dumps(index, indent=2) + "\n", encoding="utf-8")
-        counts_path.write_text(json.dumps(counts, indent=2) + "\n", encoding="utf-8")
-        scope_path.write_text(json.dumps(scope, indent=2) + "\n", encoding="utf-8")
+        write_snapshot(forms_path, forms)
+        write_snapshot(path, index)
+        write_snapshot(counts_path, counts)
+        write_snapshot(scope_path, scope)
     if forms != json.loads(forms_path.read_bytes()):
         raise SystemExit(
             "Review the changed native Python call forms and refresh the host inventory."

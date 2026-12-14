@@ -40,6 +40,7 @@ from typing import TypedDict
 
 from tools.compatibility.contract_manifest import SUPPORT, LiveContract, load_contracts
 from tools.compatibility.host_forms import DIGESTS_NAME, module_forms
+from tools.compatibility.support_snapshot import write_snapshot
 
 REGISTER_NAME = "host-forms.json"
 # A module the complete suite never ran on a host has a form too: absent.
@@ -270,11 +271,7 @@ def record_host(
 
 def write_register(register: HostRegister, support: Path = SUPPORT) -> None:
     """Store the register in a stable order so a refresh only shows what changed."""
-    (support / REGISTER_NAME).write_text(
-        json.dumps(register, indent=1, sort_keys=True) + "\n",
-        encoding="utf-8",
-        newline="\n",
-    )
+    write_snapshot(support / REGISTER_NAME, register, indent=1, sort_keys=True)
 
 
 def main() -> None:

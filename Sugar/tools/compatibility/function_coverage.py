@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from tools.compatibility.contract_manifest import SUPPORT, LiveContract
+from tools.compatibility.support_snapshot import write_snapshot
 
 COVERAGE_NAME = "host-coverage.json"
 # esbuild names each module it folds into a bundle in a comment line before its statements.
@@ -95,11 +96,7 @@ def load_coverage(support: Path = SUPPORT) -> FunctionCoverage:
 
 def write_coverage(coverage: FunctionCoverage, support: Path = SUPPORT) -> None:
     """Store the coverage in a stable order so a refresh only shows what changed."""
-    (support / COVERAGE_NAME).write_text(
-        json.dumps(coverage, indent=1, sort_keys=True) + "\n",
-        encoding="utf-8",
-        newline="\n",
-    )
+    write_snapshot(support / COVERAGE_NAME, coverage, indent=1, sort_keys=True)
 
 
 def _git(repository: Path, *args: str) -> str:

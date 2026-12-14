@@ -31,6 +31,7 @@ from typing import TypedDict
 from tools.compatibility.browser_plan import CaseSource
 from tools.compatibility.contract_manifest import SUPPORT, LiveContract
 from tools.compatibility.scenario_index import BROWSER_TAG
+from tools.compatibility.support_snapshot import write_snapshot
 
 LOOK_INDEX_NAME = "look-contracts.json"
 # Pixels, layout and computed style are what a host's look is made of.
@@ -119,6 +120,4 @@ def load_look_contracts(support: Path = SUPPORT) -> frozenset[str]:
 
 def write_look_contracts(ids: Sequence[str], support: Path = SUPPORT) -> None:
     """Store the look contracts beside the other scenario indexes."""
-    (support / LOOK_INDEX_NAME).write_text(
-        json.dumps(list(ids), indent=2) + "\n", encoding="utf-8"
-    )
+    write_snapshot(support / LOOK_INDEX_NAME, list(ids))
