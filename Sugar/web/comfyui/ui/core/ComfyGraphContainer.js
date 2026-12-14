@@ -31,6 +31,15 @@ export const COMFY_GRAPH_VIEWPORT = [
     `${COMFY_GRAPH_CONTAINER.byId} > ${COMFY_GRAPH_CANVAS}`,
     `${COMFY_GRAPH_CONTAINER.byId} > * > ${COMFY_GRAPH_CANVAS}`,
 ].join(',');
+/**
+ * The layer holding the drawing surface: the container itself, or the drawing layer newer
+ * frontends wrap the canvas in. Comfy's DOM-widget layer and SugarCubes' Cube face widgets sit in it
+ * beside the canvas.
+ */
+export const COMFY_GRAPH_DRAWING_LAYERS = Object.freeze([
+    `${COMFY_GRAPH_CONTAINER.byId}:has(> ${COMFY_GRAPH_CANVAS})`,
+    `${COMFY_GRAPH_CONTAINER.byId} > :has(> ${COMFY_GRAPH_CANVAS})`,
+]);
 /** The drawing surface of the container `root`, in either placement. */
 export function graphCanvasOf(root) {
     return root.querySelector(`:scope > ${COMFY_GRAPH_CANVAS}, :scope > * > ${COMFY_GRAPH_CANVAS}`);

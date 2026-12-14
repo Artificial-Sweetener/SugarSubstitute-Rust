@@ -297,7 +297,10 @@ test('clips only the DOM-widget layer through the graph root allocation', () => 
   expect(
     rules.map((entry) => [entry.selectorText, entry.style.getPropertyValue('clip-path')]),
   ).toEqual([
-    ['#graph-canvas-container > :has(> .dom-widget)', `var(${GRAPH_LAYER_CLIP_PROPERTY},none)`],
+    [
+      '#graph-canvas-container:has(> #graph-canvas) > :has(> .dom-widget),#graph-canvas-container > :has(> #graph-canvas) > :has(> .dom-widget)',
+      `var(${GRAPH_LAYER_CLIP_PROPERTY},none)`,
+    ],
     // ComfyUI's node toolbar is centred on --tb-x and is cut off where the canvas pane begins.
     [
       '#graph-canvas-container [data-testid="selection-toolbox"]',

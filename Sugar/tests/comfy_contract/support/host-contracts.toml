@@ -1881,8 +1881,8 @@ repair = "Compare the real prompt editor context action, direct queue payload, c
 [[contract]]
 id = "graph-widget-clip-edge"
 test = "the graph workspace clips Nodes 1.0 DOM widgets at the graph bottom edge"
-owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts", "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts"]
-assumption = "Inside the Substitute frame and after leaving it, the Nodes 1.0 DOM-widget layer's clip ends exactly at the graph's bottom edge, and the graph ends exactly at Comfy's graph panel. The clip height itself follows the host's chrome and differs between releases."
+owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts", "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts", "frontend/comfyui/ui/core/ComfyGraphContainer.ts"]
+assumption = "Inside the Substitute frame and after leaving it, the Nodes 1.0 DOM-widget layer beside the graph canvas (in the graph root, or in the drawing layer frontend 1.61 wraps the canvas in) is clipped exactly at the graph's bottom edge, so no fixed-position widget is drawn or hit below the graph, and the graph ends exactly at Comfy's graph panel. The clip height itself follows the host's chrome and differs between releases."
 repair = "Compare the widget layer top plus the clip height with the graph container and .graph-canvas-panel bottoms. Trace the panel and frame rectangles ComfyCanvasFrameAllocation.apply measures."
 
 [[contract]]

@@ -27,18 +27,26 @@ interface ClipGeometry {
   graphTop: number;
   graphBottom: number;
   panelBottom: number | null;
+  /** Whether the widget still receives the pointer just below the graph, where the window shows it. */
+  widgetBelowGraph: boolean | null;
 }
 
 /** Read the widget-layer clip SugarCubes wrote and the graph geometry it must match. */
 function measure(page: Page): Promise<ClipGeometry> {
   return page.evaluate((): ClipGeometry => {
     const root = document.getElementById('graph-canvas-container')!;
-    const layer = [...root.children].find((child) =>
-      [...child.children].some((grand) => grand.classList.contains('dom-widget')),
-    );
+    const widget = root.querySelector('.dom-widget');
+    // Comfy's DOM-widget layer sits beside the canvas, in the root or in its drawing layer.
+    const layer = widget?.parentElement;
     const clip = root.style.getPropertyValue('--sc-output-graph-layer-clip');
     const height = /calc\(100% - (-?[\d.]+)px\)/u.exec(clip)?.[1];
     const graph = root.getBoundingClientRect();
+    const below = graph.bottom + 2;
+    const shown = widget?.getBoundingClientRect();
+    const hit =
+      shown && shown.bottom > below && below < window.innerHeight
+        ? document.elementFromPoint(shown.left + shown.width / 2, below)
+        : undefined;
     return {
       clip,
       clipHeight: height === undefined ? null : Number(height),
@@ -47,6 +55,7 @@ function measure(page: Page): Promise<ClipGeometry> {
       graphBottom: graph.bottom,
       panelBottom:
         root.querySelector('.graph-canvas-panel')?.getBoundingClientRect().bottom ?? null,
+      widgetBelowGraph: hit === undefined ? null : !!hit && widget!.contains(hit),
     };
   });
 }
@@ -76,6 +85,7 @@ function edges(geometry: ClipGeometry) {
     clipEndsAtGraphBottom: edge !== null && Math.abs(edge - geometry.graphBottom) < 1,
     graphEndsAtPanelBottom:
       geometry.panelBottom !== null && Math.abs(geometry.panelBottom - geometry.graphBottom) < 1,
+    widgetHiddenBelowGraph: geometry.widgetBelowGraph !== true,
   };
 }
 
@@ -94,8 +104,11 @@ test(
       await host.loadGraphData({ version: 0.4, nodes: [], links: [], groups: [], extra: {} });
       const node = window.LiteGraph!.createNode('PrimitiveStringMultiline') as unknown as {
         pos: number[];
+        size: number[];
       };
+      // Taller than the graph, so the widget reaches past its bottom edge.
       node.pos = [120, 120];
+      node.size = [520, 1400];
       host.graph.add(node);
     });
     await expect(page.locator('#graph-canvas-container .dom-widget').first()).toBeAttached();
@@ -111,7 +124,12 @@ test(
       widgetLayerPresent: true,
       clipEndsAtGraphBottom: true,
       graphEndsAtPanelBottom: true,
+      widgetHiddenBelowGraph: true,
     };
+    expect(
+      native.widgetBelowGraph,
+      'the widget reaches below the graph outside the frame',
+    ).not.toBeNull();
     expect(outcome, JSON.stringify({ framed, native })).toEqual({
       framed: expected,
       native: expected,
