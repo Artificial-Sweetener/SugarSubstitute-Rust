@@ -148,7 +148,7 @@ Two further schedules keep reuse honest.
 
 The browser and the installed npm packages are kept under the pins they were installed from. Each job installs its host's Python environment.
 
-A release and a manual dispatch with `fresh` set also run every job. A manual dispatch without it repeats only unproven jobs.
+A job whose evidence fails review runs once more at the next poll. After a second refusal its evidence is kept and judged again by each poll without the job running, so the poll stays red at no host cost until an input changes, and recording a finding as reviewed settles it without a rerun. A release and a manual dispatch with `fresh` set also run every job. A manual dispatch without it repeats only unproven jobs.
 
 A scenario the daily sample shows to be nondeterministic is repaired where it settles or measures: it waits for the state it asserts, and a measurement that legitimately differs between runs is recorded with `--values-vary`. Until it passes, its job stays unproven and runs at every poll.
 

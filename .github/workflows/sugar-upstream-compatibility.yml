@@ -60,6 +60,7 @@ jobs:
       pending: ${{ steps.releases.outputs.pending }}
       recall: ${{ steps.releases.outputs.recall }}
       proofs: ${{ steps.releases.outputs.proofs }}
+      refused: ${{ steps.releases.outputs.refused }}
       marks: ${{ steps.releases.outputs.marks }}
       discovered_at: ${{ steps.releases.outputs.discovered_at }}
       key: ${{ steps.releases.outputs.key }}
@@ -368,7 +369,8 @@ jobs:
         env:
           PROOFS: ${{ needs.discover.outputs.proofs }}
           RECALL: ${{ needs.discover.outputs.recall }}
-        run: python .github/compatibility/proven.py ledger --proofs "$PROOFS" --plan "$RECALL" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
+          REFUSED: ${{ needs.discover.outputs.refused }}
+        run: python .github/compatibility/proven.py ledger --proofs "$PROOFS" --plan "$RECALL" --refused "$REFUSED" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
         with:
@@ -481,7 +483,8 @@ jobs:
         env:
           PROOFS: ${{ needs.discover.outputs.proofs }}
           RECALL: ${{ needs.discover.outputs.recall }}
-        run: python .github/compatibility/proven.py ledger --proofs "$PROOFS" --plan "$RECALL" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
+          REFUSED: ${{ needs.discover.outputs.refused }}
+        run: python .github/compatibility/proven.py ledger --proofs "$PROOFS" --plan "$RECALL" --refused "$REFUSED" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
         with:

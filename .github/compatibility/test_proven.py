@@ -166,13 +166,13 @@ class KeptEvidence(unittest.TestCase):
         return {proven.artifact(each) for each in self.jobs}
 
     def test_a_job_no_ledger_proves_runs(self) -> None:
-        scheduled, recalled, sampled = proven.split(self.jobs, {}, lambda run: set())
+        scheduled, recalled, sampled, _ = proven.split(self.jobs, {}, lambda run: set())
         self.assertEqual(scheduled, self.jobs)
         self.assertEqual(recalled, [])
         self.assertIsNone(sampled)
 
     def test_a_proven_job_whose_evidence_expired_runs(self) -> None:
-        scheduled, recalled, _ = proven.split(
+        scheduled, recalled, _, _ = proven.split(
             self.jobs, self.held(), lambda run: {"chromium-control-shard-1"}
         )
         self.assertEqual(scheduled, self.jobs[1:])
@@ -185,7 +185,7 @@ class KeptEvidence(unittest.TestCase):
             larger: {"name": proven.artifact(first), "run": "7"},
             first["proof"]: None,
         }
-        scheduled, recalled, _ = proven.split(
+        scheduled, recalled, _, _ = proven.split(
             [first], held, self.everything, superset={first["proof"]: larger}
         )
         self.assertEqual(scheduled, [first])
@@ -195,16 +195,46 @@ class KeptEvidence(unittest.TestCase):
         first = self.jobs[0]
         larger = "f" * 64
         held = {larger: {"name": proven.artifact(first), "run": "7"}}
-        scheduled, recalled, _ = proven.split(
+        scheduled, recalled, _, _ = proven.split(
             self.jobs, held, self.everything, superset={first["proof"]: larger}
         )
         self.assertEqual(scheduled, self.jobs[1:])
         self.assertEqual(recalled, [{"name": "chromium-control-shard-1", "run": "7"}])
 
+    def test_a_refused_job_runs_once_more_and_is_then_held_for_judgement(self) -> None:
+        first = self.jobs[0]
+        name = proven.artifact(first)
+        once = {first["proof"]: {"name": name, "run": "7", "refused": 1}}
+        scheduled, recalled, _, refusals = proven.split([first], once, self.everything)
+        self.assertEqual((scheduled, recalled, refusals), ([first], [], {name: 1}))
+        twice = {first["proof"]: {"name": name, "run": "8", "refused": 2}}
+        scheduled, recalled, _, refusals = proven.split([first], twice, self.everything)
+        self.assertEqual(
+            (scheduled, recalled, refusals), ([], [twice[first["proof"]]], {})
+        )
+
+    def test_held_refused_evidence_that_expired_runs_again(self) -> None:
+        first = self.jobs[0]
+        held = {
+            first["proof"]: {"name": proven.artifact(first), "run": "8", "refused": 2}
+        }
+        scheduled, recalled, _, _ = proven.split([first], held, lambda run: set())
+        self.assertEqual((scheduled, recalled), ([first], []))
+
+    def test_the_sample_never_repeats_a_refused_job(self) -> None:
+        held = self.held()
+        first = self.jobs[0]
+        held[first["proof"]] = {**held[first["proof"]], "refused": 2}
+        for number in range(len(self.jobs)):
+            _, _, sampled, _ = proven.split(
+                self.jobs, held, self.everything, sample=number
+            )
+            self.assertNotEqual(sampled, proven.artifact(first))
+
     def test_a_changed_host_runs_alone(self) -> None:
         moved = copy.deepcopy(self.jobs)
         moved[2] = job("upstream-head", "chromium", 2, core="c" * 40)
-        scheduled, recalled, _ = proven.split(moved, self.held(), self.everything)
+        scheduled, recalled, _, _ = proven.split(moved, self.held(), self.everything)
         self.assertEqual(scheduled, [moved[2]])
         self.assertEqual(
             [entry["name"] for entry in recalled],
@@ -216,7 +246,7 @@ class KeptEvidence(unittest.TestCase):
     ) -> None:
         repeated = set()
         for number in range(len(self.jobs)):
-            scheduled, recalled, sampled = proven.split(
+            scheduled, recalled, sampled, _ = proven.split(
                 self.jobs, self.held(), self.everything, sample=number
             )
             self.assertEqual(len(scheduled), 1)
@@ -227,7 +257,9 @@ class KeptEvidence(unittest.TestCase):
         self.assertEqual(len(repeated), len(self.jobs))
 
     def test_a_sample_with_nothing_proven_repeats_nothing(self) -> None:
-        scheduled, _, sampled = proven.split(self.jobs, {}, lambda run: set(), sample=3)
+        scheduled, _, sampled, _ = proven.split(
+            self.jobs, {}, lambda run: set(), sample=3
+        )
         self.assertEqual(scheduled, self.jobs)
         self.assertIsNone(sampled)
 
@@ -310,18 +342,47 @@ class Ledgers(unittest.TestCase):
     def test_rejected_shard_is_retried_without_repeating_siblings(self) -> None:
         self.accept("firefox-release", ["firefox-release-shard-1"])
         recorded = self.record()
-        self.assertIsNotNone(recorded["b" * 64])
-        self.assertIsNone(recorded["c" * 64])
+        self.assertNotIn("refused", recorded["b" * 64])
+        self.assertEqual(
+            recorded["c" * 64],
+            {"name": "firefox-release-shard-2", "run": "9", "refused": 1},
+        )
+
+    def test_a_job_refused_again_counts_its_refusals(self) -> None:
+        self.accept("firefox-release", ["firefox-release-shard-1"])
+        recorded = proven.ledger(
+            self.proofs,
+            [],
+            self.raw,
+            self.evidence,
+            "9",
+            {"firefox-release-shard-2": 1},
+        )
+        self.assertEqual(recorded["c" * 64]["refused"], 2)
+
+    def test_recalled_evidence_refused_again_keeps_its_count_and_holder(self) -> None:
+        self.accept("firefox-release", ["firefox-release-shard-1"])
+        held = {"name": "firefox-release-shard-2", "run": "4", "refused": 2}
+        self.assertEqual(self.record([held])["c" * 64], held)
+
+    def test_recalled_refused_evidence_the_report_now_admits_is_proven(self) -> None:
+        held = {"name": "firefox-release-shard-2", "run": "4", "refused": 2}
+        self.assertEqual(
+            self.record([held])["c" * 64],
+            {"name": "firefox-release-shard-2", "run": "4"},
+        )
 
     def test_a_failed_stage_or_missing_evidence_leaves_the_job_unproven(self) -> None:
         self.stage("chromium-control-shard-1", drill="failure")
         self.stage("firefox-release-shard-1", runtime="failure")
         (self.raw / "firefox-release-shard-2" / "stages.json").unlink()
-        self.assertEqual(set(self.record().values()), {None})
+        self.assertEqual(
+            [entry["refused"] for entry in self.record().values()], [1, 1, 1]
+        )
 
     def test_a_host_the_report_did_not_assemble_is_unproven(self) -> None:
         (self.evidence / "chromium-control/shard-index.json").unlink()
-        self.assertIsNone(self.record()["a" * 64])
+        self.assertEqual(self.record()["a" * 64]["refused"], 1)
 
     def read(self, ledgers: dict[str, Any], calls: list[tuple[str, ...]]) -> Any:
         def read(*arguments: str) -> str:
