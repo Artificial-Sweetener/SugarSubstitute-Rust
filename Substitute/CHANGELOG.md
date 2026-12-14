@@ -1,3 +1,9 @@
+## [0.12.1](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/compare/substitute-v0.12.0...substitute-v0.12.1) (2026-12-14)
+
+### Bug Fixes
+
+* **release:** bundle the verified SugarCubes version in desktop updates ([0807c63](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/commit/0807c63851fac571d118ca45a7929ffbd10b6989))
+
 ## [0.12.0](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/compare/substitute-v0.11.1...substitute-v0.12.0) (2026-12-13)
 
 ### Features
