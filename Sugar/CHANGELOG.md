@@ -1,3 +1,10 @@
+## [0.39.1](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/compare/sugarcubes-v0.39.0...sugarcubes-v0.39.1) (2026-12-15)
+
+### Bug Fixes
+
+* **output-canvas:** clip Nodes 1.0 widgets at the graph edge on frontend 1.61 ([e9f945d](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/commit/e9f945d80d4c03f0d600cc0635f9f92e175e5d77))
+* **scenes:** one queue press shares one seed and one wildcard draw across its scenes ([2cb4373](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/commit/2cb437338edc0c1d7aeebf6ff5ce3688a9af1eec))
+
 ## [0.39.0](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/compare/sugarcubes-v0.38.0...sugarcubes-v0.39.0) (2026-12-14)
 
 ### Features
