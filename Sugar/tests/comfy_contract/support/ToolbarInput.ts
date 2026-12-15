@@ -39,10 +39,20 @@ async function pointer(field: Locator) {
 export async function pointAt(page: Page, target: Locator) {
   await expect(target).toHaveCount(1);
   await expect(target).toBeVisible();
+  let result = await pointer(target);
   await expect
     .poll(
       async () => {
-        if ((await pointer(target)).reachable) return true;
+        const before = await pointer(target);
+        if (before.reachable) {
+          // A delayed wheel event can move a field out of reach during pointer movement.
+          await page.mouse.move(before.x, before.y);
+          await target.evaluate(
+            () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+          );
+          result = await pointer(target);
+          return result.reachable && result.x === before.x && result.y === before.y;
+        }
         const scroll = await target.evaluate((element) => {
           const r = element.getBoundingClientRect();
           const x = r.left + r.width / 2;
@@ -73,19 +83,6 @@ export async function pointAt(page: Page, target: Locator) {
       },
       { message: 'Receive real pointer input at ' + target.toString() },
     )
-    .toBe(true);
-  // A wheel gesture can still be moving a visible field when the next pointer event arrives.
-  let result = await pointer(target);
-  await expect
-    .poll(async () => {
-      const previous = result;
-      await page.mouse.move(previous.x, previous.y);
-      await target.evaluate(
-        () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
-      );
-      result = await pointer(target);
-      return result.reachable && result.x === previous.x && result.y === previous.y;
-    })
     .toBe(true);
   return result;
 }
@@ -148,7 +145,9 @@ async function choose(page: Page, key: 'sampler_name' | 'scheduler', value: stri
     await expect(listbox.getByRole('option')).toHaveCount(1);
     await expect(search).toBeFocused();
     await page.keyboard.press('ArrowDown');
+    await pointAt(page, option);
     await expect(option).toHaveAttribute('data-highlighted', /.*/);
+    await expect(search).toBeFocused();
     await page.keyboard.press('Enter');
   } else await option.click();
   await expect(overlays).toHaveCount(0);
