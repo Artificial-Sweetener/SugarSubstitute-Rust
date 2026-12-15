@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compare deployed backend registration and frame interaction on a real ComfyUI release. */
 import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
+import { setting } from '../support/NativeWorkflow.js';
 import { test, expect } from '../support/LiveComfy.js';
 
 test('backend registers SugarCubes with its running pack identity', async ({ request }) => {
@@ -93,26 +94,74 @@ test(
     try {
       for (const width of [1540, 1024, 480]) {
         await page.setViewportSize({ width, height: 760 });
-        await expect
-          .poll(() =>
-            actions.evaluate((items) =>
-              items.every((item) => {
-                item.focus();
+        for (const index of [0, 1, 2]) {
+          await actions.evaluate((items, i) => items[i]?.focus(), index);
+          await expect
+            .poll(() =>
+              actions.evaluate((items, i) => {
+                const item = items[i];
+                if (!item) return false;
                 const rect = item.getBoundingClientRect();
                 return (
+                  document.activeElement === item &&
+                  rect.height > 0 &&
                   rect.height <= 44 &&
                   rect.left >= -1 &&
                   rect.right <= innerWidth + 1 &&
                   item.scrollWidth <= item.clientWidth + 1
                 );
-              }),
-            ),
-          )
-          .toBe(true);
+              }, index),
+            )
+            .toBe(true);
+        }
       }
     } finally {
       await actions.evaluate((items) => items.forEach((item) => item.remove()));
       await actions.dispose();
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => {
+      const decoy = document.createElement('aside');
+      decoy.id = 'unrelated-actions';
+      const button = decoy.appendChild(document.createElement('button'));
+      button.setAttribute('aria-label', 'Workflow actions');
+      document.body.prepend(decoy);
+    });
+    const line = page.locator('[data-sc-substitute-toolbar-line]');
+    const selector = line.locator('[data-sc-workflow-selector]');
+    for (const [locale, label] of [
+      ['en', 'Workflow actions'],
+      ['es', 'Acciones del flujo de trabajo'],
+      ['en', 'Workflow actions'],
+    ] as const) {
+      await setting(page, 'Comfy.Locale', locale);
+      for (const remount of [false, true]) {
+        if (remount) {
+          await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
+          await expect(
+            page.locator(
+              '[data-sc-substitute-toolbar-line],[data-sc-workflow-selector],[data-sc-substitute-toolbar]',
+            ),
+          ).toHaveCount(0);
+          const native = page.locator(
+            '#graph-canvas-container [data-testid="view-mode-toggle"],#graph-canvas-container [data-testid="subgraph-breadcrumb"] > :not([role="group"]) > button[aria-haspopup="menu"]',
+          );
+          await expect(native).toHaveAccessibleName(new RegExp(label, 'i'));
+          await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+        }
+        await expect(line).toHaveCount(1);
+        await expect(line).toHaveCSS('height', '44px');
+        await expect(line.locator(':scope > .sc-generation-progress')).toHaveCount(1);
+        await expect(line.locator('[data-sc-substitute-toolbar]')).toHaveCount(1);
+        await expect(selector).toHaveCount(1);
+        const workflow = page.locator(
+          '[data-sc-workflow-selector][role="group"],[data-sc-workflow-selector]:not([role="group"]) button[aria-haspopup="menu"]',
+        );
+        await expect(workflow).toHaveAttribute('aria-label', new RegExp(label, 'i'));
+        await expect(page.locator('#unrelated-actions button')).toHaveAccessibleName(
+          'Workflow actions',
+        );
+      }
     }
   },
 );

@@ -14,8 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise the actual mounted overrides, including the clipping ancestors around native controls. */
+import { nativeToolbar, verifyNative } from '../support/ToolbarActions.js';
 import { connectDesktop } from '../support/DesktopPeer.js';
-import type { Locator, Page } from '@playwright/test';
+import { editOverrides, pointAt, values } from '../support/ToolbarInput.js';
+import type { Page } from '@playwright/test';
 import { test, expect } from '../support/LiveComfy.js';
 import {
   command,
@@ -45,43 +47,19 @@ async function samplerScene(page: Page, inline: boolean, vue = true) {
   });
 }
 
-async function hit(field: Locator) {
-  return field.evaluate((element) => {
-    const r = element.getBoundingClientRect();
-    const strip = element.closest('.sc-overrides-fields');
-    return {
-      width: Math.round(r.width),
-      strip: strip?.clientWidth,
-      reachable:
-        r.width > 0 &&
-        r.height > 0 &&
-        element.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)),
-    };
-  });
+async function enableFields(page: Page) {
+  for (const name of ['Steps', 'CFG']) await overrideMenu(page, name, true);
 }
 
-async function checkFields(page: Page, { crowdedWeb = false, restoredSteps = false } = {}) {
+async function checkFields(page: Page) {
   const toolbar = page.getByRole('toolbar', { name: 'Global overrides' });
-  const keys = ['sampler_name', 'scheduler'];
-  if (restoredSteps) keys.push('steps');
-  keys.push('seed');
-  // Return to the first field with real input before Playwright can auto-scroll it on click.
-  if (crowdedWeb) keys.push('sampler_name');
-  for (const key of keys) {
+  for (const key of ['sampler_name', 'scheduler', 'seed', 'sampler_name']) {
     const field = toolbar.locator('[data-override-key="' + key + '"]');
-    await locateField(page, field, crowdedWeb);
-    await expect
-      .poll(() => hit(field), {
-        message: key + ' must receive pointer input inside the override strip',
-      })
-      .toMatchObject({ reachable: true });
+    await pointAt(
+      page,
+      field.locator(key === 'seed' ? 'input[role="spinbutton"]' : '[role="combobox"]'),
+    );
   }
-  const sampler = toolbar.getByRole('combobox', { name: 'Sampler', exact: true });
-  await sampler.click();
-  await expect(
-    page.getByTestId('widget-select-default-overlay').filter({ visible: true }).first(),
-  ).toBeVisible();
-  await page.keyboard.press('Escape');
 }
 
 test(
@@ -97,10 +75,13 @@ test(
       contentType: 'image/png',
     });
     await checkFields(page);
-    await editOverrides(page, id);
+    await restoreFields(page, id);
     await command(page, 'SugarCubes.ToggleMasonry');
     await expect(page.locator('.sugarcubes-workflow-masonry')).toBeVisible();
-    await checkFields(page);
+    await editOverrides(page, id, 1);
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(page.locator('.sugarcubes-workflow-masonry')).toHaveCount(0);
+    await editOverrides(page, id, 2);
     await observeInstalledBehavior(info, { id }, { graph: true, masonry: true });
   },
 );
@@ -118,15 +99,16 @@ test(
       contentType: 'image/png',
     });
     await checkFields(page);
-    await editOverrides(page, id);
+    await restoreFields(page, id);
     const grip = page.getByRole('button', { name: 'Move global overrides' });
     const toolbar = page.getByRole('toolbar', { name: 'Global overrides' });
     await expect(toolbar).toHaveAttribute('data-placement', 'docked');
     await grip.press('Enter');
     await expect(toolbar).toHaveAttribute('data-placement', 'floating');
-    await checkFields(page);
+    await editOverrides(page, id, 1);
     await grip.press('Enter');
     await expect(toolbar).toHaveAttribute('data-placement', 'docked');
+    await editOverrides(page, id, 2);
     await observeInstalledBehavior(info, { id }, { web: true, floating: true });
   },
 );
@@ -140,60 +122,44 @@ async function overrideMenu(page: Page, name: string, enabled: boolean) {
   if (await item.isVisible()) await page.keyboard.press('Escape');
 }
 
-async function editOverrides(page: Page, id: string) {
-  const toolbar = page.getByRole('toolbar', { name: 'Global overrides' });
-  const value = async (key: string) =>
-    page.evaluate(
-      async ({ id, key }) => {
-        const { app } = await import('/scripts/app.js');
-        const graph = app.graph as unknown as {
-          _nodes: { id: number; widgets?: { name: string; value: unknown }[] }[];
-        };
-        return graph._nodes.find((n) => String(n.id) === id)?.widgets?.find((w) => w.name === key)
-          ?.value;
-      },
-      { id, key },
-    );
-  for (const name of ['Steps', 'CFG']) await overrideMenu(page, name, true);
-  for (const [key, name] of [
-    ['steps', 'Steps'],
-    ['cfg', 'CFG'],
+async function restoreFields(page: Page, id: string) {
+  const seed = page
+    .getByRole('toolbar', { name: 'Global overrides' })
+    .locator('[data-override-key="seed"]');
+  const original = await values(page, id);
+  await enableFields(page);
+  const edited = await editOverrides(page, id, 0);
+  for (const [name, key] of [
+    ['Steps', 'steps'],
+    ['CFG', 'cfg'],
+    ['Seed', 'seed'],
   ] as const) {
-    const field = toolbar.locator('[data-override-key="' + key + '"]');
-    await expect.poll(() => hit(field)).toMatchObject({ reachable: true });
     await overrideMenu(page, name, false);
-    await expect(field).toHaveCount(0);
+    await expect(
+      page
+        .getByRole('toolbar', { name: 'Global overrides' })
+        .locator('[data-override-key="' + key + '"]'),
+    ).toHaveCount(0);
+    await expect.poll(async () => (await values(page, id))[key]).toEqual(original[key]);
+    await overrideMenu(page, name, true);
+    await expect.poll(() => values(page, id)).toMatchObject(edited);
   }
-  const sampler = toolbar.getByRole('combobox', { name: 'Sampler', exact: true });
-  await sampler.click();
-  const search = page
-    .getByTestId('widget-select-default-search-input')
-    .filter({ visible: true })
-    .first();
-  await search.fill('heunpp');
-  const option = page.getByRole('option', { name: 'heunpp2', exact: true });
-  await option.click();
-  await expect.poll(() => value('sampler_name')).toBe('heunpp2');
-  const seed = toolbar.locator('[data-semantic="seed"] input[role=spinbutton]');
-  const originalSeed = await value('seed');
-  await seed.fill('314159');
-  await seed.press('Enter');
-  await expect.poll(() => value('seed')).toBe(314159);
-  await overrideMenu(page, 'Seed', false);
-  await expect(seed).toHaveCount(0);
-  await expect.poll(() => value('seed')).toBe(originalSeed);
-  await overrideMenu(page, 'Seed', true);
   await expect(seed).toBeVisible();
-  await expect.poll(() => value('seed')).toBe(314159);
 }
 
 test(
   'Native actions survive frame transitions, late extensions and toolbar overflow',
   { tag: '@browser' },
   async ({ loaded: page }, info) => {
-    await samplerScene(page, false);
+    const { initial, settled } = await nativeToolbar(page);
+    await waitForWorkflowRestore(page);
+    await verifyNative(page, initial, false);
+    const id = await samplerScene(page, false);
     const cloud = page.getByTestId('cloud-button');
-    const offered = await cloud.isVisible();
+    const offered = settled.some((button) => button.id === 'cloud-button');
+    await verifyNative(page, settled, false);
+    await enableFields(page);
+    let clicks = 0;
     async function register(label: string) {
       await page.evaluate(async (label) => {
         const { app } = await import('/scripts/app.js');
@@ -205,7 +171,9 @@ test(
               tooltip: label,
               icon: 'icon-[lucide--star]',
               onClick: () => {
-                document.body.dataset.lastToolbarAction = label;
+                const state = document.body.dataset;
+                state.lastToolbarAction = label;
+                state.toolbarInvocations = String(Number(state.toolbarInvocations ?? 0) + 1);
               },
             },
           ],
@@ -215,11 +183,23 @@ test(
     const activate = async (label: string) => {
       const action = page.getByRole('button', { name: label, exact: true });
       await expect(action).toHaveCount(1);
-      await action.click();
+      const { x, y } = await pointAt(page, action);
+      if (label === 'Late action') {
+        await action.focus();
+        await expect(action).toBeFocused();
+        await page.keyboard.press('Enter');
+      } else await page.mouse.click(x, y);
+      await expect(page.locator('body')).toHaveAttribute(
+        'data-toolbar-invocations',
+        String(++clicks),
+      );
       await expect(page.locator('body')).toHaveAttribute('data-last-toolbar-action', label);
     };
     await register('Early action');
     await activate('Early action');
+    const early = await page
+      .getByRole('button', { name: 'Early action' })
+      .evaluateHandle((element) => element);
     const states = [];
     for (const [i, enabled] of [true, false, true, false].entries()) {
       await page.evaluate((on) => window.SugarCubes.setSubstituteFrame(on), enabled);
@@ -227,13 +207,16 @@ test(
       if (i === 0) await register('Late action');
       await activate('Late action');
       await activate('Early action');
-      if (offered) {
-        await cloud.scrollIntoViewIfNeeded();
-        await expect.poll(() => hit(cloud)).toMatchObject({ reachable: true });
-      }
+      await verifyNative(page, settled, enabled);
+      expect(await early.evaluate((element) => element.isConnected)).toBe(true);
+      const order = await page
+        .locator('.actionbar-container button[aria-label$=" action"]')
+        .evaluateAll((buttons) => buttons.map((b) => b.getAttribute('aria-label')));
+      expect(order).toEqual(['Early action', 'Late action']);
       const bar = page.getByRole('toolbar', { name: 'Global overrides' });
       await expect(bar).toHaveAttribute('data-presentation', enabled ? 'substitute' : 'comfy');
-      await checkFields(page, { crowdedWeb: !enabled });
+      await page.setViewportSize({ width: i < 2 ? 1440 : 1190, height: 900 });
+      await editOverrides(page, id, i);
       states.push({
         enabled,
         cloud: await cloud.isVisible(),
@@ -243,8 +226,7 @@ test(
         await page.setViewportSize({ width: 640, height: 800 });
         for (const key of ['seed', 'sampler_name']) {
           const field = bar.locator('[data-override-key="' + key + '"]');
-          await field.scrollIntoViewIfNeeded();
-          await expect.poll(() => hit(field)).toMatchObject({ reachable: true });
+          await pointAt(page, field);
         }
         await activate('Late action');
         await activate('Early action');
@@ -253,7 +235,7 @@ test(
     }
     await observeInstalledBehavior(
       info,
-      { offered, states },
+      { offered, initial, settled, states },
       { retained: true, lateAction: true, overflow: true },
     );
   },
@@ -266,7 +248,8 @@ test(
     const id = await samplerScene(page, false, false);
     await checkFields(page);
     const toolbar = page.getByRole('toolbar', { name: 'Global overrides' });
-    await overrideMenu(page, 'Steps', true);
+    await enableFields(page);
+    let edited = await editOverrides(page, id, 0);
     const saved = await page.evaluate(async () => {
       const { app } = await import('/scripts/app.js');
       return (app.graph as unknown as { serialize(): unknown }).serialize();
@@ -279,40 +262,22 @@ test(
         data,
       );
     }, saved);
+    let pass = 0;
     for (const [enabled, width] of [
       [false, 1440],
       [true, 1440],
       [false, 1190],
+      [true, 1190],
+      [false, 920],
+      [true, 920],
+      [false, 1440],
     ] as const) {
       await page.setViewportSize({ width, height: 900 });
       await page.evaluate((on) => window.SugarCubes.setSubstituteFrame(on), enabled);
       await expect(toolbar).toHaveAttribute('data-presentation', enabled ? 'substitute' : 'comfy');
-      await checkFields(page, { crowdedWeb: !enabled, restoredSteps: true });
+      await expect.poll(() => values(page, id)).toMatchObject(edited);
+      edited = await editOverrides(page, id, ++pass);
     }
     await observeInstalledBehavior(info, { id }, { restored: true });
   },
 );
-
-/** Exercise real horizontal input when extra actions or overrides fill the Web row. */
-async function locateField(page: Page, field: Locator, crowdedWeb: boolean) {
-  await expect(field).toHaveCount(1);
-  if (!crowdedWeb || (await hit(field)).reachable) return;
-  const strip = page
-    .getByRole('toolbar', { name: 'Global overrides' })
-    .locator('.sc-overrides-fields');
-  const overflow = await strip.evaluate((element) => ({
-    mode: getComputedStyle(element).overflowX,
-    width: element.clientWidth,
-    extra: element.scrollWidth - element.clientWidth,
-  }));
-  expect(overflow.mode).toMatch(/^(auto|scroll)$/);
-  expect(overflow.width).toBeGreaterThan(0);
-  expect(overflow.extra).toBeGreaterThan(0);
-  await strip.hover();
-  const distance = await field.evaluate((element) => {
-    const viewport = element.closest('.sc-overrides-fields')!.getBoundingClientRect();
-    const target = element.getBoundingClientRect();
-    return target.left + target.width / 2 - (viewport.left + viewport.width / 2);
-  });
-  await page.mouse.wheel(Math.round(distance), 0);
-}

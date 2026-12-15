@@ -28,6 +28,8 @@ export class SubstituteToolbarLayout {
     #stopToolbar;
     #presence;
     #style;
+    #size;
+    #bar = null;
     #marked = new Map();
     /**
      * Observe native toolbar controls, including the manager's independently mounted button.
@@ -42,6 +44,8 @@ export class SubstituteToolbarLayout {
         this.#style = document.createElement('style');
         this.#style.textContent = substituteToolbarCss;
         document.head.append(this.#style);
+        const Observer = document.defaultView?.ResizeObserver;
+        this.#size = Observer ? new Observer(this.#reveal) : null;
         document.addEventListener('focusin', this.#reveal);
         document.addEventListener('wheel', this.#scroll, { passive: false });
         this.#stopToolbar = observeToolbar(document, () => this.#reconcile());
@@ -52,6 +56,8 @@ export class SubstituteToolbarLayout {
     dispose() {
         this.#stopToolbar();
         this.#presence.disconnect();
+        this.#size?.disconnect();
+        this.#bar = null;
         this.document.removeEventListener('focusin', this.#reveal);
         this.document.removeEventListener('wheel', this.#scroll);
         if (this.progress.parentElement !== this.frame)
@@ -61,13 +67,14 @@ export class SubstituteToolbarLayout {
         this.#marked.clear();
         this.#style.remove();
     }
-    /** The browser may leave a partially visible action clipped after a keyboard focus change. */
-    #reveal = (event) => {
-        const target = event.target;
-        if (!(target instanceof HTMLElement))
-            return;
-        const bar = target.closest('[data-sc-substitute-toolbar]');
-        if (bar && bar.scrollWidth > bar.clientWidth)
+    /** A resize can clip the focused action without another focus event. */
+    #reveal = () => {
+        const target = this.document.activeElement;
+        const bar = this.#bar;
+        if (bar &&
+            target instanceof HTMLElement &&
+            bar.contains(target) &&
+            bar.scrollWidth > bar.clientWidth)
             target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     };
     /** Use a vertical wheel only over the overflow row where no field owns it. */
@@ -78,8 +85,9 @@ export class SubstituteToolbarLayout {
             event.deltaX ||
             !(event.target instanceof Element))
             return;
-        const bar = event.target.closest('[data-sc-substitute-toolbar]');
+        const bar = this.#bar;
         if (!bar ||
+            !bar.contains(event.target) ||
             bar.scrollWidth <= bar.clientWidth ||
             event.target.closest('input,textarea,[role="slider"],[role="spinbutton"]'))
             return;
@@ -90,7 +98,13 @@ export class SubstituteToolbarLayout {
     #reconcile() {
         const next = new Map();
         const surface = toolbarSurface(this.document);
-        const bar = surface?.bar;
+        const bar = surface?.bar ?? null;
+        if (bar !== this.#bar) {
+            this.#size?.disconnect();
+            this.#bar = bar;
+            if (bar)
+                this.#size?.observe(bar);
+        }
         const row = surface?.workflow();
         if (row)
             next.set(row.selector, 'data-sc-workflow-selector');

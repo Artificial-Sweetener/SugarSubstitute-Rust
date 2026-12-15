@@ -511,3 +511,49 @@ test('only a unique live graph receives actions and stale releases cannot erase 
   await Promise.resolve();
   expect(action.isConnected).toBe(false);
 });
+
+test('a focused late action stays revealed after the frame shrinks and retires with its bar', async () => {
+  const original = window.ResizeObserver;
+  const observed = new Set<Element>();
+  let resize: () => void = () => undefined;
+  window.ResizeObserver = class implements ResizeObserver {
+    constructor(callback: ResizeObserverCallback) {
+      resize = () => callback([], this);
+    }
+    observe(element: Element) {
+      observed.add(element);
+    }
+    unobserve(element: Element) {
+      observed.delete(element);
+    }
+    disconnect() {
+      observed.clear();
+    }
+  };
+  try {
+    const graph = graphShell();
+    const bar = graph.appendChild(document.createElement('section'));
+    bar.className = 'actionbar-container';
+    const layout = new SubstituteToolbarLayout(document, ...frameProgress());
+    const action = bar.appendChild(document.createElement('button'));
+    action.scrollIntoView = jest.fn<HTMLElement['scrollIntoView']>();
+    Object.defineProperty(bar, 'clientWidth', { value: 962, configurable: true });
+    Object.defineProperty(bar, 'scrollWidth', { value: 962 });
+    action.focus();
+    expect(action.scrollIntoView).not.toHaveBeenCalled();
+    Object.defineProperty(bar, 'clientWidth', { value: 418 });
+    resize();
+    expect(action.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(action);
+    const next = bar.cloneNode(false);
+    bar.replaceWith(next);
+    await Promise.resolve();
+    expect([...observed]).toEqual([next]);
+    layout.dispose();
+    expect(observed.size).toBe(0);
+    resize();
+    expect(action.scrollIntoView).toHaveBeenCalledTimes(1);
+  } finally {
+    window.ResizeObserver = original;
+  }
+});
