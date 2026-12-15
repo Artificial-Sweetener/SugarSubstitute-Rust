@@ -26,7 +26,9 @@ test('restores toolbar availability even when the saved canvas visibility remain
   queue.dataset.testid = 'queue-overlay-toggle';
   slot.append(queue);
   bar.append(slot);
-  document.body.append(bar);
+  const graph = document.body.appendChild(document.createElement('main'));
+  graph.id = 'graph-canvas-container';
+  graph.append(bar);
   const toggle = jest.fn();
   const toolbar = new ComfyCanvasToolbar(document, toggle);
   toolbar.setup();
@@ -48,5 +50,5 @@ test('restores toolbar availability even when the saved canvas visibility remain
   publishPluginMode(document, false);
   expect(button?.disabled).toBe(true);
   toolbar.dispose();
-  bar.remove();
+  graph.remove();
 });

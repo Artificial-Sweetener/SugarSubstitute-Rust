@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt the public Comfy generation settings and mounted action controls without a second queue. */
-import { toolbarSurface } from '../../core/ToolbarSurface.js';
+import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
+import { observeToolbarContent, toolbarSurface } from '../../core/ToolbarSurface.js';
 import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
 import {
   rawComfyCommandService,
@@ -29,7 +30,6 @@ import {
   COMFY_ACTION_BAR,
 } from '../../core/ComfyToolbarLandmarks.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
-import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import type { ComfyQueueActions } from './queue/ComfyQueueActions.js';
 
 /** What pressing Generate does: queue the batch once, or keep queueing it until stopped. */
@@ -68,12 +68,12 @@ export class ComfyGenerationAdapter {
 
   /** Project native availability while retaining the mounted controls for mode restoration. */
   read(): GenerationStripState {
+    const native = toolbarSurface(this.document)?.bar ?? null;
     for (const element of this.#marked) {
-      if (element.isConnected) continue;
+      if (native?.contains(element)) continue;
       element.removeAttribute('data-sc-generation-native');
       this.#marked.delete(element);
     }
-    const native = toolbarSurface(this.document)?.bar ?? null;
     const group = native?.querySelector<HTMLElement>('.queue-button-group');
     const batch = native?.querySelector<HTMLElement>('.batch-count');
     // The batch count's steppers are buttons in the same group and come before Run.
@@ -186,17 +186,22 @@ export class ComfyGenerationAdapter {
   /** Observe only mounted native generation surfaces and the public batch settings store. */
   subscribe(changed: () => void): () => void {
     this.#listeners.add(changed);
-    const observer = new HostSurfaceObserver(this.document.body, COMFY_ACTION_BAR, changed, {
-      content: true,
-      attributes: ['disabled'],
-      exclude: '.sc-substitute-frame,.sc-generation-strip,.sc-plugin-toolbar-start',
-    });
+    const stopToolbar = observeToolbarContent(
+      this.document,
+      changed,
+      (bar, notify) =>
+        new HostSurfaceObserver(bar, COMFY_ACTION_BAR, notify, {
+          content: true,
+          attributes: ['disabled'],
+          exclude: '.sc-substitute-frame,.sc-generation-strip,.sc-plugin-toolbar-start',
+        }),
+    );
     const settings = this.#settings();
     const subscribe = settings ? captureComfyStoreSubscription(settings) : null;
     const stop: unknown = subscribe ? subscribe(changed, 'post') : null;
     return () => {
       this.#listeners.delete(changed);
-      observer.disconnect();
+      stopToolbar();
       if (typeof stop === 'function') stop();
     };
   }

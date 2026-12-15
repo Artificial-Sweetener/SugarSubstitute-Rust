@@ -486,6 +486,9 @@
     "CSS custom property --workflow-tabs-height": [
       "use-native-graph-theme-and-control-css"
     ],
+    "DOM lookup COMFY_TOOLBAR_MOUNTS": [
+      "bind-active-toolbar"
+    ],
     "DOM probe [data-reka-popper-content-wrapper]": [
       "find-place-and-relabel-reka-tooltips"
     ],
@@ -603,14 +606,11 @@
     "DOM selector declaration [data-widgets-grid-node-id]": [
       "identify-the-native-vue-node-card"
     ],
-    "DOM selector declaration [role=\"group\"][aria-label=\"Workflow actions\"]": [
+    "DOM selector declaration [role=\"group\"][data-testid=\"view-mode-toggle\"]": [
       "locate-comfy-s-action-bar-and-workflow"
     ],
     "DOM selector declaration button[aria-label=\"Cancel current run\"]": [
       "locate-the-native-running-job-control"
-    ],
-    "DOM selector declaration button[aria-label=\"Workflow actions\"],[role=\"group\"][aria-label=\"Workflow actions\"]": [
-      "locate-comfy-s-action-bar-and-workflow"
     ],
     "DOM selector declaration graph-canvas-container": [
       "locate-the-native-graph-container-and-its"
@@ -1863,6 +1863,9 @@
     "host selector or token .litecontextmenu": [
       "style-the-classic-litegraph-context-menu-inside"
     ],
+    "host selector or token .litegraph": [
+      "frame-navigation"
+    ],
     "host selector or token .minimap-main-container": [
       "locate-native-canvas-navigation-surfaces"
     ],
@@ -1902,6 +1905,9 @@
     "host selector or token .p-menu-submenu-label": [
       "find-primevue-menu-roots-rows-and-labels"
     ],
+    "host selector or token .p-panel-content": [
+      "frame-panel-padding"
+    ],
     "host selector or token .p-splitterpanel": [
       "locate-the-native-splitter-panel-for-docking"
     ],
@@ -1916,6 +1922,9 @@
     ],
     "host selector or token .p-toolbar-start": [
       "locate-a-sidebar-tab-s-header-actions"
+    ],
+    "host selector or token [data-pc-name=\"buttongroup\"]": [
+      "frame-navigation"
     ],
     "host selector or token [data-testid$=\"-tab-button\"]": [
       "present-a-registered-tab-using-its-translated"
@@ -1946,6 +1955,9 @@
     ],
     "host selector or token [data-testid=\"job-history-sidebar\"]": [
       "place-frame-controls-and-pinned-queue-styles"
+    ],
+    "host selector or token [data-testid=\"legacy-topbar-container\"]": [
+      "legacy-run-strip"
     ],
     "host selector or token [data-testid=\"node-collapse-button\"]": [
       "locate-native-card-controls-for-collapse-advanced"
@@ -1985,6 +1997,9 @@
     ],
     "host selector or token [data-testid=\"value-control\"]": [
       "address-the-native-seed-mode-control-within"
+    ],
+    "host selector or token [data-testid=\"view-mode-toggle\"]": [
+      "locate-comfy-s-action-bar-and-workflow"
     ],
     "host selector or token [data-testid=\"widget-layout-field-label\"]": [
       "locate-the-mounted-native-card-body-field"
@@ -2987,6 +3002,9 @@
       "retain-workflow-occurrences-through-native-rename-and",
       "select-the-active-native-workflow"
     ],
+    "frontend/comfyui/ui/core/ToolbarSurface.ts": [
+      "bind-active-toolbar"
+    ],
     "frontend/comfyui/ui/core/embedded/BrowserPanelTransport.ts": [
       "identify-the-embedded-editor-after-comfy-navigation"
     ],
@@ -3181,6 +3199,9 @@
     "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts": [
       "observe-and-restore-the-native-prompt-value"
     ],
+    "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts": [
+      "legacy-run-strip"
+    ],
     "frontend/comfyui/ui/settings/ComfyAboutInformation.ts": [
       "display-the-installed-comfyui-version-in-about"
     ],
@@ -3277,11 +3298,17 @@
     "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts": [
       "resolve-a-native-job-row-for-adopting"
     ],
+    "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts": [
+      "frame-navigation"
+    ],
     "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts": [
       "keep-the-rgthree-progress-strip-clear-of"
     ],
     "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts": [
       "locate-the-adjacent-native-extensions-button-during"
+    ],
+    "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts": [
+      "frame-panel-padding"
     ],
     "frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts": [
       "address-active-finished-and-cancelable-native-jobs"
@@ -3541,13 +3568,18 @@
       "use-the-live-sidebar-registry-from-the"
     ],
     "frame-native-graph-navigation": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
+      "frame-navigation",
       "identify-the-native-queue-progress-flyout",
       "locate-comfy-s-action-bar-and-workflow",
       "locate-native-canvas-navigation-surfaces",
       "locate-the-native-running-job-control",
       "locate-the-native-selection-toolbox"
+    ],
+    "frame-native-panel-padding": [
+      "frame-panel-padding"
     ],
     "frame-native-save-as": [
       "identify-native-commands-invoked-or-intercepted-by"
@@ -3654,6 +3686,9 @@
     ],
     "legacy-graph-only-wheel": [
       "resolve-the-current-comfy-canvas-and-its"
+    ],
+    "legacy-native-run-content-width": [
+      "legacy-run-strip"
     ],
     "library": [
       "register-the-sugarcubes-ui-lifecycle"
@@ -3991,6 +4026,7 @@
       "resolve-a-native-job-row-for-adopting"
     ],
     "native-late-navigation-release": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -4160,6 +4196,7 @@
       "read-native-prompt-positions-across-saving-measurement"
     ],
     "native-queue-trigger": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -4196,6 +4233,7 @@
       "publish-and-read-restricted-native-choice-options"
     ],
     "native-running-control-replacement": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -4567,6 +4605,7 @@
       "keep-the-rgthree-progress-strip-clear-of"
     ],
     "substitute-toolbar": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -4577,6 +4616,7 @@
       "locate-the-native-selection-toolbox"
     ],
     "toolbar-litegraph-replay": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -4587,6 +4627,7 @@
       "locate-the-native-selection-toolbox"
     ],
     "toolbar-native-actions": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -4597,6 +4638,7 @@
       "locate-the-native-selection-toolbox"
     ],
     "toolbar-native-input": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -4607,6 +4649,7 @@
       "locate-the-native-selection-toolbox"
     ],
     "toolbar-substitute-input": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -4848,6 +4891,7 @@
       "read-vue-s-native-render-tree-from"
     ],
     "frontend/comfyui/ui/core/ComfyPropertiesControls.ts": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -4870,6 +4914,14 @@
     ],
     "frontend/comfyui/ui/core/ComfySidebarStore.ts": [
       "resolve-the-native-extension-manager"
+    ],
+    "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts": [
+      "identify-the-mounted-comfy-subgraph-breadcrumb-and",
+      "locate-the-mounted-native-graph-canvas-in",
+      "locate-the-native-graph-container-and-its",
+      "locate-the-native-splitter-panel-for-docking",
+      "locate-the-reka-splitter-that-replaced-primevue",
+      "scope-mounted-frame-styles-to-the-native"
     ],
     "frontend/comfyui/ui/core/ComfyTrackedDocument.ts": [
       "resolve-the-host-workflow-change-tracker-and"
@@ -6190,14 +6242,14 @@
       "recognize-graph-insertion-and-removal-capabilities",
       "wrap-and-restore-the-native-graph-change"
     ],
+    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts": [
+      "bind-active-toolbar"
+    ],
+    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbarLayout.ts": [
+      "bind-active-toolbar"
+    ],
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts": [
-      "find-the-native-queue-toggle-in-the",
-      "find-the-native-run-button-among-the",
-      "identify-the-native-queue-progress-flyout",
-      "locate-comfy-s-action-bar-and-workflow",
-      "locate-native-canvas-navigation-surfaces",
-      "locate-the-native-running-job-control",
-      "locate-the-native-selection-toolbox"
+      "bind-active-toolbar"
     ],
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts": [
       "locate-the-mounted-native-graph-canvas-in",
@@ -6508,18 +6560,12 @@
     "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": [
       "address-native-node-headers-and-titles",
       "address-the-native-seed-mode-control-within",
-      "find-the-native-queue-toggle-in-the",
-      "find-the-native-run-button-among-the",
-      "identify-the-native-queue-progress-flyout",
+      "bind-active-toolbar",
       "identify-the-native-vue-node-card",
       "locate-a-native-card-s-field-list",
-      "locate-comfy-s-action-bar-and-workflow",
-      "locate-native-canvas-navigation-surfaces",
       "locate-native-card-controls-for-collapse-advanced",
       "locate-the-mounted-native-card-body-field",
       "locate-the-native-node-state-outline",
-      "locate-the-native-running-job-control",
-      "locate-the-native-selection-toolbox",
       "read-and-rebind-the-subgraph-attached-to",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -6585,6 +6631,8 @@
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": [
+      "bind-active-toolbar",
+      "legacy-run-strip",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-canvas-panel",
       "locate-the-native-graph-container-and-its",
@@ -7587,14 +7635,8 @@
       "read-the-exact-identity-of-a-native"
     ],
     "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts": [
-      "find-the-native-queue-toggle-in-the",
-      "find-the-native-run-button-among-the",
+      "bind-active-toolbar",
       "identify-the-mounted-comfy-subgraph-breadcrumb-and",
-      "identify-the-native-queue-progress-flyout",
-      "locate-comfy-s-action-bar-and-workflow",
-      "locate-native-canvas-navigation-surfaces",
-      "locate-the-native-running-job-control",
-      "locate-the-native-selection-toolbox",
       "read-the-graph-displayed-by-the-native",
       "suspend-root-only-controls-in-a-nested"
     ],
@@ -8018,6 +8060,7 @@
       "subscribe-to-comfy-store-changes-with-the"
     ],
     "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-native-commands-invoked-or-intercepted-by",
@@ -8031,6 +8074,7 @@
       "subscribe-to-comfy-store-changes-with-the"
     ],
     "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -8164,13 +8208,7 @@
       "read-register-and-persist-settings-in-comfy"
     ],
     "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts": [
-      "find-the-native-queue-toggle-in-the",
-      "find-the-native-run-button-among-the",
-      "identify-the-native-queue-progress-flyout",
-      "locate-comfy-s-action-bar-and-workflow",
-      "locate-native-canvas-navigation-surfaces",
-      "locate-the-native-running-job-control",
-      "locate-the-native-selection-toolbox"
+      "bind-active-toolbar"
     ],
     "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts": [
       "locate-a-sidebar-tab-s-header-actions",
@@ -8178,6 +8216,7 @@
       "use-native-graph-theme-and-control-css"
     ],
     "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts": [
+      "frame-navigation",
       "identify-native-commands-invoked-or-intercepted-by",
       "keep-native-notifications-and-markdown-notes-selectable",
       "keep-the-rgthree-progress-strip-clear-of",
@@ -8210,8 +8249,10 @@
       "identify-native-commands-invoked-or-intercepted-by"
     ],
     "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts": [
+      "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
+      "frame-panel-padding",
       "identify-the-native-queue-progress-flyout",
       "locate-comfy-s-action-bar-and-workflow",
       "locate-native-canvas-navigation-surfaces",
@@ -8367,6 +8408,7 @@
       "resolve-and-enumerate-native-graph-links"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.ts": [
+      "bind-active-toolbar",
       "recognize-the-native-properties-controls-before-and"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesPanel.ts": [
@@ -8396,6 +8438,9 @@
       "locate-the-reka-splitter-that-replaced-primevue",
       "scope-mounted-frame-styles-to-the-native",
       "use-native-graph-theme-and-control-css"
+    ],
+    "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts": [
+      "bind-active-toolbar"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts": [
       "address-native-node-headers-and-titles",
@@ -9692,6 +9737,69 @@
         ],
         "contracts": [
           "native-node-property-fallback"
+        ]
+      },
+      "aliases": []
+    },
+    "bind-active-toolbar": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
+        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts",
+        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbarLayout.ts",
+        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
+        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
+        "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
+        "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
+        "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
+        "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
+        "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts"
+      ],
+      "interaction": "Place controls in the active action region",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "frame-native-graph-navigation",
+          "native-late-navigation-release",
+          "native-queue-trigger",
+          "native-running-control-replacement",
+          "substitute-toolbar",
+          "toolbar-litegraph-replay",
+          "toolbar-native-actions",
+          "toolbar-native-input",
+          "toolbar-substitute-input"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/core/ToolbarSurface.ts",
+      "forms": [
+        "DOM lookup COMFY_TOOLBAR_MOUNTS"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/integration/substitute_toolbar_layout.test.ts::only a unique live graph receives actions and stale releases cannot erase a successor"
+        ],
+        "contracts": [
+          "frame-native-graph-navigation",
+          "native-late-navigation-release",
+          "native-queue-trigger",
+          "native-running-control-replacement",
+          "substitute-toolbar",
+          "toolbar-litegraph-replay",
+          "toolbar-native-actions",
+          "toolbar-native-input",
+          "toolbar-substitute-input"
         ]
       },
       "aliases": []
@@ -11054,16 +11162,12 @@
         "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
         "frontend/comfyui/ui/core/ToolbarSurface.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
         "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-        "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
         "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
         "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-        "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -11128,16 +11232,12 @@
         "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
         "frontend/comfyui/ui/core/ToolbarSurface.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
         "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-        "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
         "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
         "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-        "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -11350,6 +11450,77 @@
           "native-server-listening-hook",
           "page-load-observer",
           "updater-worker-websocket"
+        ]
+      },
+      "aliases": []
+    },
+    "frame-navigation": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
+      ],
+      "interaction": "Style the graph toolbar and minimap in the frame",
+      "lifecycle": "owned",
+      "operation": "style",
+      "outcomes": {
+        "required": [
+          "frame-native-graph-navigation"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
+      "forms": [
+        "host selector or token .litegraph",
+        "host selector or token [data-pc-name=\"buttongroup\"]"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/frame_feedback_2026_11_23.test.ts::ComfyUI\u2019s graph toolbar mirrors the canvas tab bar, in the SugarSubstitute frame only"
+        ],
+        "contracts": [
+          "frame-native-graph-navigation"
+        ]
+      },
+      "aliases": []
+    },
+    "frame-panel-padding": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts"
+      ],
+      "interaction": "Clear native toolbar panel padding in the frame",
+      "lifecycle": "owned",
+      "operation": "style",
+      "outcomes": {
+        "required": [
+          "frame-native-panel-padding"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts",
+      "forms": [
+        "host selector or token .p-panel-content"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/comfy_contract/integration/frame-native-toolbar.live.ts::the Substitute toolbar clears native panel padding and restores all four insets on release"
+        ],
+        "contracts": [
+          "frame-native-panel-padding"
         ]
       },
       "aliases": []
@@ -11774,6 +11945,7 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
+        "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
         "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"
@@ -11823,16 +11995,12 @@
         "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
         "frontend/comfyui/ui/core/ToolbarSurface.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
         "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-        "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
         "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
         "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-        "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -12571,6 +12739,41 @@
       },
       "aliases": []
     },
+    "legacy-run-strip": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts"
+      ],
+      "interaction": "Collapse an empty legacy toolbar slot",
+      "lifecycle": "owned",
+      "operation": "style",
+      "outcomes": {
+        "required": [
+          "legacy-native-run-content-width"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts",
+      "forms": [
+        "host selector or token [data-testid=\"legacy-topbar-container\"]"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/relations/unit/native_run_strip_content_visibility.test.ts::removes empty wrapper space and restores a revealed button without replacing it"
+        ],
+        "contracts": [
+          "legacy-native-run-content-width"
+        ]
+      },
+      "aliases": []
+    },
     "locate-a-native-card-s-field-list": {
       "applicability": [
         "1.57.6",
@@ -12748,16 +12951,12 @@
         "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
         "frontend/comfyui/ui/core/ToolbarSurface.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
         "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-        "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
         "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
         "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-        "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -12784,10 +12983,10 @@
       "forms": [
         "ARIA landmark Workflow actions",
         "DOM selector declaration .actionbar-container",
-        "DOM selector declaration [role=\"group\"][aria-label=\"Workflow actions\"]",
-        "DOM selector declaration button[aria-label=\"Workflow actions\"],[role=\"group\"][aria-label=\"Workflow actions\"]",
+        "DOM selector declaration [role=\"group\"][data-testid=\"view-mode-toggle\"]",
         "host selector or token .actionbar-container",
-        "host selector or token [data-testid=\"action-bar-card\"]"
+        "host selector or token [data-testid=\"action-bar-card\"]",
+        "host selector or token [data-testid=\"view-mode-toggle\"]"
       ],
       "proof": {
         "fixtures": [
@@ -12940,16 +13139,12 @@
         "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
         "frontend/comfyui/ui/core/ToolbarSurface.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
         "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-        "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
         "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
         "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-        "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -13457,6 +13652,7 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+        "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
@@ -13564,6 +13760,7 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+        "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
@@ -13754,16 +13951,12 @@
         "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
         "frontend/comfyui/ui/core/ToolbarSurface.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
         "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-        "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
         "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
         "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-        "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -13824,16 +14017,12 @@
         "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
         "frontend/comfyui/ui/core/ToolbarSurface.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
         "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-        "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
         "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
         "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-        "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -13892,6 +14081,7 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+        "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
@@ -13953,6 +14143,7 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+        "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
@@ -20534,6 +20725,7 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+        "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",

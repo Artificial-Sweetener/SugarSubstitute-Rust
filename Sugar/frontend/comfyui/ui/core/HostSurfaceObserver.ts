@@ -24,6 +24,8 @@ export interface HostSurfaceObservation {
   readonly content?: boolean;
   readonly characterData?: boolean;
   readonly attributes?: readonly string[];
+  /** Map a changed ancestor to its known mount without rediscovering descendants. */
+  readonly attributeSurface?: (target: Element) => HTMLElement | null;
   readonly exclude?: string;
 }
 
@@ -85,6 +87,11 @@ export class HostSurfaceObserver {
       for (const record of records) {
         const target =
           record.target instanceof Element ? record.target : record.target.parentElement;
+        if (record.type === 'attributes' && options.attributeSurface && target) {
+          const mount = options.attributeSurface(target);
+          if (mount && !isExcluded(mount)) changes.set(mount, 'content');
+          continue;
+        }
         if (target && isExcluded(target)) continue;
         const surface =
           options.content || record.type === 'attributes'

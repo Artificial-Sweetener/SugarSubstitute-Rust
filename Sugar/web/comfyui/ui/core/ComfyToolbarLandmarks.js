@@ -14,11 +14,20 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify mounted native toolbar landmarks within the caller's document, panel or row. */
+import { comfyBreadcrumb } from './ComfyBreadcrumbLandmarks.js';
+import { COMFY_GRAPH_CONTAINER } from './ComfyGraphContainer.js';
+/** Native action container shared by docked and framed controls. */
 export const COMFY_ACTION_BAR = '.actionbar-container';
-/** Comfy 1.57 names one group holding the mode switch and the workflow menu trigger. */
-const WORKFLOW_ACTIONS_GROUP = '[role="group"][aria-label="Workflow actions"]';
-/** The workflow actions control observed when Comfy mounts or replaces its toolbar: a button before 1.57. */
-export const COMFY_WORKFLOW_ACTIONS = 'button[aria-label="Workflow actions"],[role="group"][aria-label="Workflow actions"]';
+const WORKFLOW_ACTIONS_GROUP = '[role="group"][data-testid="view-mode-toggle"]';
+/** Observe both semantic hosts and older wrappers exposing only the accessible name. */
+export const COMFY_WORKFLOW_ACTIONS = [
+    WORKFLOW_ACTIONS_GROUP,
+    `${comfyBreadcrumb.root} > * > button[aria-haspopup="menu"]`,
+    'button[aria-label="Workflow actions"]',
+    '[role="group"][aria-label="Workflow actions"]',
+].join(',');
+/** Keep the chrome boundary independent of the graph renderer and node inventory. */
+export const COMFY_TOOLBAR_MOUNTS = `${COMFY_GRAPH_CONTAINER.byId},${COMFY_ACTION_BAR}`;
 /** Native running-job button used by generation controls and disabled-state observation. */
 export const COMFY_CANCEL_CURRENT_RUN = 'button[aria-label="Cancel current run"]';
 /** The primary Run button of the native queue button group. */
@@ -33,20 +42,50 @@ const COMFY_ACTION_BAR_CARD = '[data-testid="action-bar-card"]';
 export function findComfyActionBarCard(bar) {
     return bar.closest(COMFY_ACTION_BAR_CARD);
 }
-/** Locate the first native action bar inside the active search surface. */
-export function findComfyActionBar(root) {
-    return root?.querySelector(COMFY_ACTION_BAR) ?? null;
+/** Exclude retired branches, including a bar kept alive under a hidden host wrapper. */
+function eligible(element) {
+    if (!element.isConnected || element.closest('[hidden],[inert],[aria-hidden="true"]'))
+        return false;
+    if (element.checkVisibility)
+        return element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+    for (let current = element; current; current = current.parentElement) {
+        const style = element.ownerDocument.defaultView?.getComputedStyle(current);
+        if (style?.display === 'none' || style?.visibility === 'hidden' || style?.opacity === '0')
+            return false;
+    }
+    return true;
 }
-/** Locate the workflow actions control using the same landmark as the mount observer. */
-export function findComfyWorkflowActions(root) {
-    return root.querySelector(COMFY_WORKFLOW_ACTIONS);
+/** Require one active graph before looking inside it. A narrower caller cannot break a tie. */
+export function locateComfyToolbar(mounts) {
+    const graphs = mounts.filter((element) => element.matches(COMFY_GRAPH_CONTAINER.byId) && eligible(element));
+    const [graph] = graphs;
+    if (!graph || graphs.length !== 1)
+        return { status: graphs.length ? 'ambiguous' : 'pending', reason: 'graph' };
+    const bars = mounts.filter((element) => element.matches(COMFY_ACTION_BAR) &&
+        element.closest(COMFY_GRAPH_CONTAINER.byId) === graph &&
+        eligible(element));
+    const [bar] = bars;
+    if (!bar || bars.length !== 1)
+        return { status: bars.length ? 'ambiguous' : 'pending', reason: 'bar' };
+    return { status: 'ready', graph, bar };
 }
-/** Locate the wrapper that holds the mode switch beside the workflow menu trigger. */
-export function findComfyWorkflowSelector(root) {
-    const actions = findComfyWorkflowActions(root);
-    if (!actions)
-        return null;
-    return actions.matches(WORKFLOW_ACTIONS_GROUP) ? actions : actions.parentElement;
+/** Pair workflow chrome with the bar in the nearest row without crossing a shell boundary. */
+export function workflowRow(bar, graph) {
+    for (let line = bar.parentElement; line && line !== graph; line = line.parentElement) {
+        const actions = [...line.querySelectorAll(COMFY_WORKFLOW_ACTIONS)].filter((action) => !bar.contains(action) &&
+            !action.parentElement?.closest(WORKFLOW_ACTIONS_GROUP) &&
+            !action.closest('[hidden],[inert],[aria-hidden="true"]'));
+        if (!actions.length)
+            continue;
+        const [action] = actions;
+        if (!action || actions.length !== 1)
+            return null;
+        const selector = action.matches('[role="group"]') ? action : action.parentElement;
+        if (!selector || selector.contains(bar))
+            return null;
+        return { line, action, selector };
+    }
+    return null;
 }
 /** Native selection toolbox observed by Cube actions and hidden by projected workspaces. */
 export const COMFY_SELECTION_TOOLBOX = '[data-testid="selection-toolbox"]';

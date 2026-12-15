@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native Properties controls in their toolbar and relocated panel. */
+import { toolbarSurface } from './ToolbarSurface.js';
 import { COMFY_ACTION_BAR } from './ComfyToolbarLandmarks.js';
 const right = 'lucide--panel-right';
 const left = 'lucide--panel-left';
@@ -25,5 +26,13 @@ const icon = `i[class~="icon-[${right}]"], i[class~="icon-[${left}]"]`;
 export const COMFY_PROPERTIES_STYLE_ICON = `i:is(.icon-\\[${right}\\], .icon-\\[${left}\\])`;
 /** Search each native surface independently, including nested icons and disabled buttons. */
 export function comfyPropertiesButtons(document) {
-    return new Set([...document.querySelectorAll(COMFY_PROPERTIES_SURFACES)].flatMap((surface) => [...surface.querySelectorAll('button')].filter((button) => button.querySelector(icon))));
+    const surface = toolbarSurface(document);
+    if (!surface)
+        return new Set();
+    const targets = [
+        ...surface.graph.querySelectorAll(COMFY_PROPERTIES_SURFACES),
+    ].filter((element) => element === surface.bar ||
+        (!element.matches(COMFY_ACTION_BAR) &&
+            !element.closest('[hidden],[inert],[aria-hidden="true"]')));
+    return new Set(targets.flatMap((surface) => [...surface.querySelectorAll('button')].filter((button) => button.querySelector(icon))));
 }

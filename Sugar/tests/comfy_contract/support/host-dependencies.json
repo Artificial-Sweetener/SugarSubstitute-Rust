@@ -619,19 +619,25 @@
     "native request path POST /queue"
   ],
   "frontend/comfyui/ui/core/ComfyPropertiesControls.ts": [
+    "DOM lookup \".actionbar-container\"",
     "DOM lookup \".actionbar-container, [data-testid=\\\"properties-panel\\\"]\"",
     "DOM lookup \"i[class~=\\\"icon-[lucide--panel-right]\\\"], i[class~=\\\"icon-[lucide--panel-left]\\\"]\"",
+    "DOM lookup '[hidden],[inert],[aria-hidden=\"true\"]'",
     "DOM lookup 'button'",
+    "DOM probe .actionbar-container",
     "DOM probe .actionbar-container, [data-testid=\"properties-panel\"]",
+    "DOM probe [hidden],[inert],[aria-hidden=\"true\"]",
     "DOM probe button",
     "DOM probe i[class~=\"icon-[lucide--panel-right]\"], i[class~=\"icon-[lucide--panel-left]\"]",
     "DOM selector declaration .actionbar-container, [data-testid=\"properties-panel\"]",
     "DOM selector declaration i[class~=\"icon-[lucide--panel-right]\"], i[class~=\"icon-[lucide--panel-left]\"]",
+    "host member surface.graph.querySelectorAll",
     "host properties control landmark lucide--panel-left",
     "host properties control landmark lucide--panel-right",
     "host properties control landmark properties-panel",
     "host selector or token [data-testid=\"properties-panel\"]",
-    "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+    "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts"
   ],
   "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts": [
     "host queue response collection queue_pending",
@@ -851,22 +857,26 @@
     "ARIA landmark Cancel current run",
     "ARIA landmark Canvas Toolbar",
     "ARIA landmark Workflow actions",
+    "DOM lookup \"#graph-canvas-container\"",
     "DOM lookup \".actionbar-container\"",
     "DOM lookup \"[data-testid=\\\"action-bar-card\\\"]\"",
-    "DOM lookup \"[role=\\\"group\\\"][aria-label=\\\"Workflow actions\\\"]\"",
-    "DOM lookup \"button[aria-label=\\\"Workflow actions\\\"],[role=\\\"group\\\"][aria-label=\\\"Workflow actions\\\"]\"",
+    "DOM lookup \"[role=\\\"group\\\"][data-testid=\\\"view-mode-toggle\\\"]\"",
+    "DOM lookup '[hidden],[inert],[aria-hidden=\"true\"]'",
+    "DOM lookup '[role=\"group\"]'",
+    "DOM lookup COMFY_WORKFLOW_ACTIONS",
+    "DOM probe #graph-canvas-container",
     "DOM probe .actionbar-container",
     "DOM probe [data-testid=\"action-bar-card\"]",
-    "DOM probe [role=\"group\"][aria-label=\"Workflow actions\"]",
-    "DOM probe button[aria-label=\"Workflow actions\"],[role=\"group\"][aria-label=\"Workflow actions\"]",
+    "DOM probe [hidden],[inert],[aria-hidden=\"true\"]",
+    "DOM probe [role=\"group\"]",
+    "DOM probe [role=\"group\"][data-testid=\"view-mode-toggle\"]",
     "DOM selector declaration .actionbar-container",
     "DOM selector declaration [aria-label=\"Canvas Toolbar\"], .minimap-main-container",
     "DOM selector declaration [data-testid=\"action-bar-card\"]",
     "DOM selector declaration [data-testid=\"queue-overlay-toggle\"]",
     "DOM selector declaration [data-testid=\"selection-toolbox\"]",
-    "DOM selector declaration [role=\"group\"][aria-label=\"Workflow actions\"]",
+    "DOM selector declaration [role=\"group\"][data-testid=\"view-mode-toggle\"]",
     "DOM selector declaration button[aria-label=\"Cancel current run\"]",
-    "DOM selector declaration button[aria-label=\"Workflow actions\"],[role=\"group\"][aria-label=\"Workflow actions\"]",
     "DOM selector declaration button[data-testid=\"queue-button\"]",
     "host control landmark queue-overlay-toggle",
     "host queue flyout landmark queue-progress-overlay",
@@ -877,7 +887,11 @@
     "host selector or token [data-testid=\"queue-button\"]",
     "host selector or token [data-testid=\"queue-overlay-toggle\"]",
     "host selector or token [data-testid=\"queue-progress-overlay\"]",
-    "host selector or token [data-testid=\"selection-toolbox\"]"
+    "host selector or token [data-testid=\"selection-toolbox\"]",
+    "host selector or token [data-testid=\"view-mode-toggle\"]",
+    "native selector consumer #graph-canvas-container",
+    "owner import frontend/comfyui/ui/core/ComfyBreadcrumbLandmarks.ts",
+    "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts"
   ],
   "frontend/comfyui/ui/core/ComfyTooltipParts.ts": [
     "DOM lookup comfyRekaTooltip.root",
@@ -1148,6 +1162,7 @@
   "frontend/comfyui/ui/core/ToolbarSurface.ts": [
     "DOM lookup \"[data-testid=\\\"queue-overlay-toggle\\\"]\"",
     "DOM lookup ':scope > .sugarcubes-masonry-toggle'",
+    "DOM lookup COMFY_TOOLBAR_MOUNTS",
     "DOM probe :scope > .sugarcubes-masonry-toggle",
     "DOM probe [data-testid=\"queue-overlay-toggle\"]",
     "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
@@ -3188,13 +3203,15 @@
     "owner import frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts": [
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
     "product CSS custom property --sc-output-icon"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbarLayout.ts": [
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
     "product CSS custom property --sc-output-toolbar-height"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts": [
-    "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts": [
     "DOM lookup \".graph-canvas-panel\"",
@@ -3740,7 +3757,7 @@
     "host member options.app?.graph?.serialize",
     "host member this.options.app?.graph",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
-    "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
@@ -3828,6 +3845,8 @@
     "DOM probe button",
     "owner import frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
     "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts",
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
+    "owner import frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts",
     "product CSS custom property --sc-native-grip-font-family"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts": [
@@ -5195,10 +5214,12 @@
     "DOM probe [data-testid=\"subgraph-breadcrumb-back\"]",
     "DOM probe [data-testid^=\"subgraph-breadcrumb-item-\"]",
     "DOM probe nav",
+    "host member surface?.graph.querySelector",
+    "host member toolbarSurface(options.document)?.graph.querySelector",
     "native selector consumer [data-testid=\"subgraph-breadcrumb-back\"]",
     "native selector consumer [data-testid^=\"subgraph-breadcrumb-item-\"]",
     "owner import frontend/comfyui/ui/core/ComfyBreadcrumbLandmarks.ts",
-    "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
     "owner import frontend/comfyui/ui/surface/ComfyEditorGraph.ts"
   ],
   "frontend/comfyui/ui/surface/WorkflowEditorNavigationStyles.ts": [
@@ -6612,14 +6633,14 @@
     "owner import frontend/comfyui/ui/core/ComfyCommandService.ts",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
     "owner import frontend/comfyui/ui/core/ComfyStoreSubscription.ts",
-    "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+    "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts"
   ],
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts": [
     "DOM lookup \"button[aria-label=\\\"Cancel current run\\\"]\"",
-    "DOM lookup `button${COMFY_QUEUE_TOGGLE}`",
     "DOM probe button[aria-label=\"Cancel current run\"]",
-    "DOM probe button[data-testid=\"queue-overlay-toggle\"]",
     "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
     "product CSS custom property --sc-queue-glyph",
     "product CSS custom property --sc-queue-left",
     "product CSS custom property --sc-queue-top"
@@ -6863,7 +6884,7 @@
     "owner import frontend/comfyui/ui/core/ComfyUiSettings.ts"
   ],
   "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts": [
-    "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts"
   ],
   "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts": [
     "DOM lookup \".side-bar-panel\"",
@@ -6889,6 +6910,7 @@
     "owner import frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts",
     "owner import frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts",
     "owner import frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts",
+    "owner import frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
     "owner import frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
     "owner import frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts"
   ],
@@ -6944,7 +6966,9 @@
     "DOM probe input,textarea,[role=\"slider\"],[role=\"spinbutton\"]",
     "DOM selector declaration [class~=\"icon-[comfy--extensions-blocks]\"]",
     "host extensions icon landmark comfy--extensions-blocks",
-    "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
+    "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
+    "owner import frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts": [
     "host selector or token .p-panel-content",
@@ -7166,7 +7190,8 @@
     "typed host member ComfyNode.title"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.ts": [
-    "owner import frontend/comfyui/ui/core/ComfyPropertiesControls.ts"
+    "owner import frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesPanel.ts": [
     "owner import frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
@@ -7211,6 +7236,9 @@
     "product CSS custom property --sc-panel-resize-corner",
     "product CSS custom property --sugarcubes-masonry-gap",
     "product CSS custom property --sugarcubes-masonry-surface"
+  ],
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts": [
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts": [
     "DOM lookup \".lg-node\"",

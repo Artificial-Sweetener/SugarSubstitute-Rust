@@ -14,13 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt identified native toolbar wrappers to the Substitute row without moving Vue-owned controls. */
-import { toolbarSurface } from '../../core/ToolbarSurface.js';
+import { observeToolbar, toolbarSurface } from '../../core/ToolbarSurface.js';
 import {
-  COMFY_ACTION_BAR,
   COMFY_WORKFLOW_ACTIONS,
   findComfyActionBarCard,
-  findComfyWorkflowActions,
-  findComfyWorkflowSelector,
 } from '../../core/ComfyToolbarLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { relocateControl } from '../../core/ControlPlacement.js';
@@ -30,6 +27,7 @@ const EXTENSIONS_ICON = '[class~="icon-[comfy--extensions-blocks]"]';
 
 /** Mark reversible native frame boundaries without adding graph or widget discovery. */
 export class SubstituteToolbarLayout {
+  readonly #stopToolbar: () => void;
   readonly #presence: HostSurfaceObserver;
   readonly #style: HTMLStyleElement;
   readonly #marked = new Map<HTMLElement, string>();
@@ -50,9 +48,10 @@ export class SubstituteToolbarLayout {
     document.head.append(this.#style);
     document.addEventListener('focusin', this.#reveal);
     document.addEventListener('wheel', this.#scroll, { passive: false });
+    this.#stopToolbar = observeToolbar(document, () => this.#reconcile());
     this.#presence = new HostSurfaceObserver(
       document.body,
-      `${COMFY_ACTION_BAR},${COMFY_WORKFLOW_ACTIONS},${EXTENSIONS_ICON}`,
+      `${COMFY_WORKFLOW_ACTIONS},${EXTENSIONS_ICON}`,
       () => this.#reconcile(),
     );
     this.#reconcile();
@@ -60,6 +59,7 @@ export class SubstituteToolbarLayout {
 
   /** Restore every native wrapper when Substitute mode or its frame mount is retired. */
   dispose(): void {
+    this.#stopToolbar();
     this.#presence.disconnect();
     this.document.removeEventListener('focusin', this.#reveal);
     this.document.removeEventListener('wheel', this.#scroll);
@@ -104,9 +104,8 @@ export class SubstituteToolbarLayout {
     const next = new Map<HTMLElement, string>();
     const surface = toolbarSurface(this.document);
     const bar = surface?.bar;
-    const workflow = findComfyWorkflowActions(this.document);
-    const selector = findComfyWorkflowSelector(this.document);
-    if (selector) next.set(selector, 'data-sc-workflow-selector');
+    const row = surface?.workflow();
+    if (row) next.set(row.selector, 'data-sc-workflow-selector');
     if (bar && surface) {
       next.set(bar, 'data-sc-substitute-toolbar');
       const card = findComfyActionBarCard(bar);
@@ -119,8 +118,8 @@ export class SubstituteToolbarLayout {
         if (!bar.contains(extensions) && extensions.parentElement)
           next.set(extensions.parentElement, 'data-sc-substitute-extensions-wrapper');
       }
-      const line = surface.row();
-      if (line && workflow) {
+      if (row) {
+        const { line, action: workflow } = row;
         next.set(line, 'data-sc-substitute-toolbar-line');
         // Newer frontends nest the row in wrappers of their own inside the menu; the frame docks
         // the menu and flattens every wrapper, so the row keeps one look on every host form.

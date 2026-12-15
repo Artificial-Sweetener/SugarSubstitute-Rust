@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Safeguard native generation commands and settings before replacing their presentation. */
+import { graphShell } from '../support/GraphShell.js';
 import { jest } from '@jest/globals';
 import { ComfyGenerationAdapter } from '../../../frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.js';
 
@@ -36,7 +37,7 @@ function fixture() {
   const batch = document.createElement('div');
   batch.className = 'batch-count';
   native.append(batch, group, cancel);
-  document.body.append(native);
+  graphShell().append(native);
   const execute = jest.fn<(id: string) => Promise<void>>().mockResolvedValue(undefined);
   const queueSettings = { batchCount: 1, mode: 'disabled', $subscribe: () => () => undefined };
   const calls: string[] = [];
@@ -226,4 +227,27 @@ test('row cancellation keeps the continuous loop and sends only the selected job
   expect(host.calls).toEqual(['/jobs/waiting/cancel', '/jobs/running/cancel']);
   expect(adapter.read().looping).toBe(true);
   expect(host.execute).not.toHaveBeenCalled();
+});
+
+test('one generation subscription follows only its active bar through replacement', async () => {
+  const host = fixture();
+  const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
+  const changed = jest.fn();
+  const release = adapter.subscribe(changed);
+  try {
+    const replacement = host.native.cloneNode(true);
+    host.native.replaceWith(replacement);
+    await Promise.resolve();
+    expect(changed).toHaveBeenCalledTimes(1);
+    document.body.append(host.native);
+    host.run.disabled = true;
+    await Promise.resolve();
+    expect(changed).toHaveBeenCalledTimes(1);
+    release();
+    replacement.appendChild(document.createElement('button'));
+    await Promise.resolve();
+    expect(changed).toHaveBeenCalledTimes(1);
+  } finally {
+    adapter.dispose();
+  }
 });

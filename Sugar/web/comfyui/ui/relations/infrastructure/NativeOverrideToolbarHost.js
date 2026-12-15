@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's Run strip and workflow panel without moving native controls. */
 import { COMFY_GRAPH_CANVAS_PANEL } from '../../core/ComfyGraphChromeLayer.js';
-import { COMFY_SPLITTER_PANEL, findComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
+import { COMFY_SPLITTER_PANEL } from '../../core/ComfyGraphContainer.js';
 import { toolbarSurface } from '../../core/ToolbarSurface.js';
 import { NativeRunStripContentVisibility } from './NativeRunStripContentVisibility.js';
 import { NativeOverrideToolbarLayout } from './NativeOverrideToolbarLayout.js';
@@ -67,7 +67,7 @@ export class NativeOverrideToolbarHost {
         }
         this.graphSurface?.detach();
         const inline = element.dataset.presentation === 'substitute';
-        const surface = toolbarSurface(inline ? this.document : findComfyGraphContainer(this.document));
+        const surface = toolbarSurface(this.document);
         this.#surfaces = surface && !inline ? this.#read(surface) : null;
         const surfaces = this.#surfaces;
         this.#layout.mount(surfaces?.actionbar ?? null);
@@ -172,7 +172,8 @@ export class NativeOverrideToolbarHost {
             runRow = runRow.parentElement;
         if (runRow.parentElement !== panel)
             return null;
-        const line = surface.row(runRow) ?? runRow;
+        const row = surface.workflow();
+        const line = row && runRow.contains(row.line) ? row.line : runRow;
         let runColumn = actionbar;
         while (runColumn !== line && runColumn.parentElement && runColumn.parentElement !== line)
             runColumn = runColumn.parentElement;

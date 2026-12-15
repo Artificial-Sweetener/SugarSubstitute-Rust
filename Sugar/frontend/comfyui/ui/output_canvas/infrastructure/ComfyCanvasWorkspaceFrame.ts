@@ -14,8 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Allocate a stable graph sibling beneath native toolbar rows and execution overlays. */
-import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
-import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
+import { observeToolbar } from '../../core/ToolbarSurface.js';
 import type { CanvasFrameClock } from '../application/CanvasCameraTransition.js';
 import { ComfyCanvasToolbarLayout } from './ComfyCanvasToolbarLayout.js';
 
@@ -33,7 +32,7 @@ export class ComfyCanvasWorkspaceFrame {
   readonly element: HTMLDivElement;
   readonly #resize: ResizeObserver | null;
   readonly #toolbar: ComfyCanvasToolbarLayout;
-  #mounts: HostSurfaceObserver | null = null;
+  #mounts: (() => void) | null = null;
   #pending: (() => void) | null = null;
   #bounds: WorkspaceBounds | null = null;
   #disposed = false;
@@ -52,7 +51,7 @@ export class ComfyCanvasWorkspaceFrame {
     const Observer = root.ownerDocument.defaultView?.ResizeObserver;
     this.#resize = Observer ? new Observer(this.#schedule) : null;
     try {
-      this.#mounts = new HostSurfaceObserver(root, COMFY_ACTION_BAR, () => {
+      this.#mounts = observeToolbar(root.ownerDocument, () => {
         this.#observe();
         this.#schedule();
       });
@@ -61,7 +60,7 @@ export class ComfyCanvasWorkspaceFrame {
       root.ownerDocument.defaultView?.addEventListener('resize', this.#schedule);
     } catch (error: unknown) {
       this.#resize?.disconnect();
-      this.#mounts?.disconnect();
+      this.#mounts?.();
       this.#toolbar.dispose();
       this.element.remove();
       throw error;
@@ -124,7 +123,7 @@ export class ComfyCanvasWorkspaceFrame {
     this.#disposed = true;
     this.#pending?.();
     this.#resize?.disconnect();
-    this.#mounts?.disconnect();
+    this.#mounts?.();
     this.#toolbar.dispose();
     this.root.ownerDocument.defaultView?.removeEventListener('resize', this.#schedule);
     this.element.remove();

@@ -21,7 +21,7 @@ import {
   isWorkflowEditTarget,
 } from '../core/ComfyNodeCardLandmarks.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
-import { COMFY_ACTION_BAR } from '../core/ComfyToolbarLandmarks.js';
+import { observeToolbar } from '../core/ToolbarSurface.js';
 import type { ComfyApplication, ComfyGraph } from '../types/graph.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import type { HostSurfaceChange } from '../core/HostSurfaceObserver.js';
@@ -85,6 +85,7 @@ export class RelationHostLifecycle {
   readonly #seedModes = new NativeSharedSeedModes();
   readonly #graphs = new Map<ComfyGraph, NativeSubgraphChangeObserver>();
   #presence: HostSurfaceObserver | null = null;
+  #stopToolbar: (() => void) | null = null;
   #chromePresence: HostSurfaceObserver | null = null;
   #pending = false;
   #valuesPending = false;
@@ -197,9 +198,10 @@ export class RelationHostLifecycle {
       changed,
       { content: true, exclude: '.sc-field-relation,.sc-overrides-toolbar' },
     );
+    this.#stopToolbar = observeToolbar(this.options.document, () => this.#schedulePresentation());
     this.#chromePresence = new HostSurfaceObserver(
       this.options.document.body,
-      `${COMFY_ACTION_BAR},.sc-plugin-overrides-slot`,
+      '.sc-plugin-overrides-slot',
       changed,
     );
     this.options.document.addEventListener('input', this.#nativeEdit, true);
@@ -299,6 +301,7 @@ export class RelationHostLifecycle {
     this.#active = false;
     this.#seedMenus.dispose();
     this.#presence?.disconnect();
+    this.#stopToolbar?.();
     this.#chromePresence?.disconnect();
     this.#unsubscribeChoices?.();
     this.#unsubscribeChoices = null;

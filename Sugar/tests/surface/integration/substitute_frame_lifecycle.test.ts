@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove mode restoration and stable official Fluent tab lifecycles without changing graph state. */
+import { graphShell } from '../support/GraphShell.js';
 import { beforeAll, afterAll, afterEach, expect, jest, test } from '@jest/globals';
 import { Updates } from '@microsoft/fast-element';
 import { SubstituteFrameHost } from '../../../frontend/comfyui/ui/surface/frame/SubstituteFrameHost.js';
@@ -189,7 +190,7 @@ test('mode restores host presentation and preserves native controls, graph, and 
   const nativeToggle = document.createElement('button');
   nativeToggle.textContent = 'Native toggle';
   bar.append(nativeToggle);
-  document.body.append(bar);
+  graphShell().append(bar);
   const auxiliary = frame?.querySelector<HTMLElement>('.sc-orb-actions');
   expect(auxiliary?.hidden).toBe(false);
   publishPluginMode(document, true);

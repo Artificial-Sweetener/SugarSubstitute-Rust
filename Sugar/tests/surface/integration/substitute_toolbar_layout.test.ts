@@ -14,6 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove reversible native layout and actual queue-button ownership through Substitute presentation. */
+import { graphShell } from '../support/GraphShell.js';
+import {
+  mountToolbarAction,
+  toolbarSurface,
+  toolbarBinding,
+} from '../../../frontend/comfyui/ui/core/ToolbarSurface.js';
 import { jest } from '@jest/globals';
 import { SubstituteToolbarLayout } from '../../../frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.js';
 import { substituteToolbarCss } from '../../../frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.js';
@@ -171,7 +177,7 @@ test('workflow and native toolbar wrappers receive reversible marks without movi
   bar.className = 'actionbar-container';
   column.append(bar);
   line.append(workflowColumn, column);
-  document.body.append(line);
+  graphShell().append(line);
   const layout = new SubstituteToolbarLayout(document, ...frameProgress());
   expect(workflow.parentElement).toBe(workflowGroup);
   expect(workflowGroup.hasAttribute('data-sc-workflow-selector')).toBe(true);
@@ -205,7 +211,7 @@ test('a grouped workflow actions control and a carded action bar are marked and 
   bar.className = 'actionbar-container';
   column.append(bar);
   line.append(workflowColumn, column);
-  document.body.append(line);
+  graphShell().append(line);
   const card = document.createElement('div');
   card.dataset.testid = 'action-bar-card';
   bar.replaceWith(card);
@@ -227,7 +233,7 @@ test('a grouped workflow actions control and a carded action bar are marked and 
 
 test('a row nested in host wrappers is docked and flattened as in the older host form', () => {
   // ComfyUI frontend 1.59: menu > wrapper > row, and column > action bars > card > bar.
-  const menu = document.body.appendChild(document.createElement('div'));
+  const menu = graphShell().appendChild(document.createElement('div'));
   menu.className = 'sc-output-workspace-topmenu';
   const menuWrapper = menu.appendChild(document.createElement('div'));
   const line = menuWrapper.appendChild(document.createElement('div'));
@@ -266,7 +272,7 @@ test('Extensions stays off the override row through late mounts and restores on 
   overrides.className = 'sc-overrides-dock-slot';
   bar.append(overrides);
   row.append(bar);
-  document.body.append(row);
+  graphShell().append(row);
   document.documentElement.setAttribute('data-sc-substitute-frame', '');
   const layout = new SubstituteToolbarLayout(document, ...frameProgress());
   const wrapper = document.createElement('div');
@@ -316,7 +322,7 @@ test('an Extensions button inside the action bar hides alone and returns on mode
   extensions.append(icon);
   bar.append(run, extensions);
   row.append(bar);
-  document.body.append(row);
+  graphShell().append(row);
   document.documentElement.setAttribute('data-sc-substitute-frame', '');
   const layout = new SubstituteToolbarLayout(document, ...frameProgress());
   expect(getComputedStyle(extensions).display).toBe('none');
@@ -340,7 +346,9 @@ test('queue keeps its original parent, listeners and popover anchor while counts
   const frame = document.createElement('header');
   const slot = document.createElement('span');
   frame.append(slot);
-  document.body.append(parent, frame);
+  parent.className = 'actionbar-container';
+  graphShell().append(parent);
+  document.body.append(frame);
   jest.spyOn(slot, 'getBoundingClientRect').mockReturnValue({
     x: 1200,
     y: 0,
@@ -392,4 +400,114 @@ test('queue keeps its original parent, listeners and popover anchor while counts
   expect(button.style.getPropertyValue('--sc-queue-left')).toBe('');
   button.click();
   expect(open).toHaveBeenCalledTimes(2);
+});
+
+test.each(['button', 'group'])(
+  'translated %s stays paired with its own toolbar through changes and remount',
+  async (shape) => {
+    const graph = document.body.appendChild(document.createElement('main'));
+    graph.id = 'graph-canvas-container';
+    const decoy = document.body.insertBefore(document.createElement('div'), graph);
+    const unrelated = decoy.appendChild(document.createElement('button'));
+    unrelated.ariaLabel = 'Workflow actions';
+    const line = graph.appendChild(document.createElement('section'));
+    const breadcrumb = line.appendChild(document.createElement('div'));
+    breadcrumb.dataset.testid = 'subgraph-breadcrumb';
+    const selector = breadcrumb.appendChild(document.createElement('div'));
+    const button = selector.appendChild(document.createElement('button'));
+    button.setAttribute('aria-haspopup', 'menu');
+    const action = shape === 'group' ? selector : button;
+    if (shape === 'group') {
+      selector.dataset.testid = 'view-mode-toggle';
+      selector.setAttribute('role', 'group');
+    }
+    const column = line.appendChild(document.createElement('div'));
+    const bar = column.appendChild(document.createElement('div'));
+    bar.className = 'actionbar-container';
+    if (shape === 'group') column.dataset.testid = 'action-bar-card';
+    const [frame, progress] = frameProgress();
+    for (const label of ['Acciones del flujo de trabajo', 'Workflow actions']) {
+      action.setAttribute('aria-label', label);
+      const layout = new SubstituteToolbarLayout(document, frame, progress);
+      try {
+        for (const name of [label, 'Aktionen', 'Workflow actions']) {
+          action.setAttribute('aria-label', name);
+          await Promise.resolve();
+          expect(progress.parentElement).toBe(line);
+          expect(document.querySelectorAll('[data-sc-substitute-toolbar-line]')).toHaveLength(1);
+          expect(document.querySelector('[data-sc-workflow-selector]')).toBe(selector);
+          expect(action.getAttribute('aria-label')).toBe(name);
+          expect(decoy.attributes).toHaveLength(0);
+        }
+      } finally {
+        layout.dispose();
+      }
+      expect(progress.parentElement).toBe(frame);
+      expect(
+        document.querySelector('[data-sc-substitute-toolbar-line],[data-sc-workflow-selector]'),
+      ).toBeNull();
+    }
+  },
+);
+
+test('only a unique live graph receives actions and stale releases cannot erase a successor', async () => {
+  const action = document.createElement('button');
+  const graph = document.body.appendChild(document.createElement('main'));
+  graph.id = 'graph-canvas-container';
+  const old = graph.appendChild(document.createElement('div'));
+  old.hidden = true;
+  const native = old.appendChild(document.createElement('div'));
+  native.className = 'actionbar-container';
+  native.appendChild(document.createElement('button')).dataset.testid = 'queue-overlay-toggle';
+  const bar = graph.appendChild(native.cloneNode(true));
+  const outside = document.body.insertBefore(native.cloneNode(true), graph);
+  const observe = jest.spyOn(MutationObserver.prototype, 'observe');
+  const disconnect = jest.spyOn(MutationObserver.prototype, 'disconnect');
+  const dispose = mountToolbarAction('canvas', action);
+  const release = mountToolbarAction('canvas', action);
+  try {
+    dispose();
+    expect(action.parentElement).toBe(bar);
+    expect(outside.contains(action)).toBe(false);
+    old.hidden = false;
+    await Promise.resolve();
+    expect(toolbarSurface(document)).toBeNull();
+    expect(toolbarBinding(document)).toEqual({ status: 'ambiguous', reason: 'bar' });
+    expect(action.isConnected).toBe(false);
+    old.hidden = true;
+    await Promise.resolve();
+    expect(action.parentElement).toBe(bar);
+    const other = document.body.appendChild(document.createElement('main'));
+    other.id = graph.id;
+    other.append(native.cloneNode(true));
+    await Promise.resolve();
+    expect(action.isConnected).toBe(false);
+    expect(toolbarBinding(document)).toEqual({ status: 'ambiguous', reason: 'graph' });
+    other.remove();
+    await Promise.resolve();
+    expect(action.parentElement).toBe(bar);
+    const walks = jest.spyOn(document, 'querySelectorAll');
+    const popup = document.body.appendChild(document.createElement('div'));
+    for (let i = 0; i < 200; i++) {
+      popup.className = 'choice' + i;
+      action.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(toolbarSurface(document)?.bar).toBe(bar);
+    }
+    await Promise.resolve();
+    expect(walks).not.toHaveBeenCalled();
+    for (let n = 0; n < 50; n++) {
+      const next = native.cloneNode(true);
+      action.parentElement?.replaceWith(next);
+      await Promise.resolve();
+      expect(action.parentElement).toBe(next);
+      expect(observe.mock.calls.length - disconnect.mock.calls.length).toBe(2);
+    }
+  } finally {
+    release();
+    dispose();
+  }
+  expect(disconnect).toHaveBeenCalledTimes(observe.mock.calls.length);
+  old.hidden = false;
+  await Promise.resolve();
+  expect(action.isConnected).toBe(false);
 });

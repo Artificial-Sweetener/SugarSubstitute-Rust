@@ -18,6 +18,7 @@ import {
   COMFY_PROPERTIES_SURFACES,
   comfyPropertiesButtons,
 } from '../../core/ComfyPropertiesControls.js';
+import { observeToolbar } from '../../core/ToolbarSurface.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 
 interface NativeButtonState {
@@ -30,6 +31,7 @@ export class WorkflowMasonryPropertiesButton {
   readonly #document: Document;
   readonly #buttons = new Map<HTMLButtonElement, NativeButtonState>();
   #presence: HostSurfaceObserver | null = null;
+  #stopToolbar: (() => void) | null = null;
   #active = false;
 
   /** Bind native controls by their stable icon rather than translated accessible labels. */
@@ -39,6 +41,7 @@ export class WorkflowMasonryPropertiesButton {
 
   /** Observe only identified Properties buttons, including the open panel's relocated control. */
   setup(): void {
+    this.#stopToolbar ??= observeToolbar(this.#document, () => this.#reconcile());
     this.#presence ??= new HostSurfaceObserver(
       this.#document.body,
       COMFY_PROPERTIES_SURFACES,
@@ -57,6 +60,8 @@ export class WorkflowMasonryPropertiesButton {
 
   /** Restore host-owned state before releasing native control observation. */
   dispose(): void {
+    this.#stopToolbar?.();
+    this.#stopToolbar = null;
     this.#presence?.disconnect();
     this.#presence = null;
     this.#active = false;

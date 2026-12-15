@@ -14,10 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native editor breadcrumbs without inventing a second navigation stack. */
-import { toolbarSurface } from '../core/ToolbarSurface.js';
+import { observeToolbar, toolbarSurface } from '../core/ToolbarSurface.js';
 import { comfyBreadcrumb, findComfyBreadcrumbLabel } from '../core/ComfyBreadcrumbLandmarks.js';
 import { isInsideComfyEditor } from './ComfyEditorGraph.js';
-import { COMFY_ACTION_BAR } from '../core/ComfyToolbarLandmarks.js';
 import { resolveCubeModelTitle } from '../cube/CubeModelTitlePresentation.js';
 import { workflowEditorNavigationCss } from './WorkflowEditorNavigationStyles.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
@@ -30,13 +29,14 @@ export class WorkflowEditorNavigationHost {
     #marked = new Set();
     #presence = null;
     #stopAppearance = null;
+    #stopToolbar = null;
     #disposed = false;
     #pin = null;
     /** Keep native commands authoritative and isolate failures behind product feedback. */
     constructor(options) {
         this.options = options;
         this.#view = new WorkflowEditorNavigationView(options.document, () => this.#run(() => {
-            const back = options.document.querySelector(comfyBreadcrumb.back);
+            const back = toolbarSurface(options.document)?.graph.querySelector(comfyBreadcrumb.back);
             if (!back)
                 throw new Error('Comfy parent graph navigation is unavailable.');
             back.click();
@@ -50,7 +50,8 @@ export class WorkflowEditorNavigationHost {
             return;
         const { document } = this.options;
         document.head.append(this.#style);
-        this.#presence = new HostSurfaceObserver(document.body, `${comfyBreadcrumb.root},${COMFY_ACTION_BAR},.sc-orb-actions`, () => this.#reconcile(), {
+        this.#stopToolbar = observeToolbar(document, () => this.#reconcile());
+        this.#presence = new HostSurfaceObserver(document.body, `${comfyBreadcrumb.root},.sc-orb-actions`, () => this.#reconcile(), {
             content: true,
             characterData: true,
             attributes: ['data-active'],
@@ -63,6 +64,7 @@ export class WorkflowEditorNavigationHost {
     /** Restore native presentation and release all owned observation and Fluent controls. */
     dispose = () => {
         this.#disposed = true;
+        this.#stopToolbar?.();
         this.#presence?.disconnect();
         this.#stopAppearance?.();
         this.#restoreNative();
@@ -83,7 +85,7 @@ export class WorkflowEditorNavigationHost {
             ? document.querySelector('.sc-orb-actions [aria-label="Set Global Override"]')
             : null);
         const surface = toolbarSurface(document);
-        const native = document.querySelector(comfyBreadcrumb.root);
+        const native = surface?.graph.querySelector(comfyBreadcrumb.root);
         const back = native?.querySelector(comfyBreadcrumb.back);
         if (!nested || !surface || !native || !back) {
             this.#restoreNative();

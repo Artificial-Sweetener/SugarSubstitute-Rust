@@ -18,7 +18,7 @@ import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { COMFY_IDENTIFIED_NODE_CARD, isWorkflowEditTarget, } from '../core/ComfyNodeCardLandmarks.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
-import { COMFY_ACTION_BAR } from '../core/ComfyToolbarLandmarks.js';
+import { observeToolbar } from '../core/ToolbarSurface.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { NativeSubgraphChangeObserver } from '../surface/NativeSubgraphChangeObserver.js';
 import { subscribeNativeNodeCardRefresh } from '../surface/NativeNodeCardRefresh.js';
@@ -60,6 +60,7 @@ export class RelationHostLifecycle {
     #seedModes = new NativeSharedSeedModes();
     #graphs = new Map();
     #presence = null;
+    #stopToolbar = null;
     #chromePresence = null;
     #pending = false;
     #valuesPending = false;
@@ -108,7 +109,8 @@ export class RelationHostLifecycle {
                 this.#schedulePresentation();
         };
         this.#presence = new HostSurfaceObserver(this.options.document.body, `.sugarcubes-cube-face__node-card,${COMFY_IDENTIFIED_NODE_CARD},[data-sugarcubes-cube-face-projection]`, changed, { content: true, exclude: '.sc-field-relation,.sc-overrides-toolbar' });
-        this.#chromePresence = new HostSurfaceObserver(this.options.document.body, `${COMFY_ACTION_BAR},.sc-plugin-overrides-slot`, changed);
+        this.#stopToolbar = observeToolbar(this.options.document, () => this.#schedulePresentation());
+        this.#chromePresence = new HostSurfaceObserver(this.options.document.body, '.sc-plugin-overrides-slot', changed);
         this.options.document.addEventListener('input', this.#nativeEdit, true);
         this.options.document.addEventListener('change', this.#nativeEdit, true);
         this.#unsubscribeChoices = subscribeNativeNodeCardRefresh(this.options.document, [], () => this.#schedule());
@@ -196,6 +198,7 @@ export class RelationHostLifecycle {
         this.#active = false;
         this.#seedMenus.dispose();
         this.#presence?.disconnect();
+        this.#stopToolbar?.();
         this.#chromePresence?.disconnect();
         this.#unsubscribeChoices?.();
         this.#unsubscribeChoices = null;

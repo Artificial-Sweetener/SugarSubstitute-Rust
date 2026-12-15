@@ -50,6 +50,12 @@ export class HostSurfaceObserver {
             };
             for (const record of records) {
                 const target = record.target instanceof Element ? record.target : record.target.parentElement;
+                if (record.type === 'attributes' && options.attributeSurface && target) {
+                    const mount = options.attributeSurface(target);
+                    if (mount && !isExcluded(mount))
+                        changes.set(mount, 'content');
+                    continue;
+                }
                 if (target && isExcluded(target))
                     continue;
                 const surface = options.content || record.type === 'attributes'

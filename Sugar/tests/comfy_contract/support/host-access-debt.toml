@@ -1674,26 +1674,6 @@ reason = "node fields: The host controls widget order and binding lifetime"
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "12e3c4f9da49afe9"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts"
-dependency = "host selector or token [data-testid=\"legacy-topbar-container\"]"
-scope = "NativeRunStripContentVisibility.mount"
-expression = "'[data-testid=\"legacy-topbar-container\"]'"
-phase = "P2"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "f164bbf1e32e11cf"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts"
-dependency = "host selector or token [data-testid=\"legacy-topbar-container\"]"
-scope = "NativeRunStripContentVisibility.mount.element"
-expression = "':scope>[data-testid=\"legacy-topbar-container\"]'"
-phase = "P2"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "0609706dba273c49"
 path = "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts"
 dependency = "typed host member ComfyApplication.graph"
@@ -2414,26 +2394,6 @@ reason = "native landmark: The host owns this DOM shape, including its relations
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "c0216d6e32ad3956"
-path = "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts"
-dependency = "host selector or token .litegraph"
-scope = "graphToolbarCss"
-expression = ".litegraph-minimap"
-phase = "P2"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "6dcd6a50cf3a894a"
-path = "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts"
-dependency = "host selector or token [data-pc-name=\"buttongroup\"]"
-scope = "toolbar"
-expression = "`${TOOLBAR_LAYER}>[role=\"toolbar\"][data-pc-name=\"buttongroup\"]${part},${TOOLBAR_ROW}>[role=\"toolbar\"]${part}`"
-phase = "P2"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "0db98b40b9a7cc10"
 path = "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts"
 dependency = "scoped native DOM probe .side-bar-panel querySelector(\"[data-testid=\\\"job-history-sidebar\\\"]\")"
@@ -2520,16 +2480,6 @@ dependency = "host selector or token [data-testid=\"queue-notification-banner\"]
 scope = "substituteFrameCss"
 expression = ":root[data-sc-substitute-frame][data-testid=\"queue-notification-banner\"],"
 phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "01660144a0196591"
-path = "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"
-dependency = "host selector or token .p-panel-content"
-scope = "substituteToolbarCss"
-expression = ".p-panel-content"
-phase = "P2"
 reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
 expires = 2027-06-30
 

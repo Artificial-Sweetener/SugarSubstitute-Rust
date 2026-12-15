@@ -663,16 +663,12 @@ consumers = [
   "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
   "frontend/comfyui/ui/core/ToolbarSurface.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
   "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-  "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
   "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
   "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-  "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -1387,16 +1383,12 @@ consumers = [
   "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
   "frontend/comfyui/ui/core/ToolbarSurface.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
   "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-  "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
   "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
   "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-  "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -1434,16 +1426,12 @@ consumers = [
   "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
   "frontend/comfyui/ui/core/ToolbarSurface.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
   "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-  "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
   "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
   "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-  "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -2628,6 +2616,7 @@ outcomes.required = [
 ]
 consumers = [
   "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+  "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
@@ -4635,6 +4624,7 @@ outcomes.required = [
 ]
 consumers = [
   "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+  "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
@@ -4688,16 +4678,12 @@ consumers = [
   "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
   "frontend/comfyui/ui/core/ToolbarSurface.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
   "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-  "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
   "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
   "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-  "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -5057,16 +5043,12 @@ consumers = [
   "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
   "frontend/comfyui/ui/core/ToolbarSurface.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
   "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-  "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
   "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
   "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-  "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -5260,6 +5242,7 @@ outcomes.required = [
 ]
 consumers = [
   "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+  "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
@@ -5766,16 +5749,12 @@ consumers = [
   "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
   "frontend/comfyui/ui/core/ToolbarSurface.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
   "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-  "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
   "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
   "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-  "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -5901,6 +5880,7 @@ outcomes.required = [
 ]
 consumers = [
   "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+  "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
@@ -6488,6 +6468,7 @@ lifecycle = "owned"
 outcomes.required = ["native-editor-roundtrip"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
+  "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
   "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts",
@@ -6514,6 +6495,7 @@ outcomes.required = [
 ]
 consumers = [
   "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+  "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
@@ -6567,16 +6549,12 @@ consumers = [
   "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
   "frontend/comfyui/ui/core/ToolbarSurface.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
-  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
-  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
   "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
-  "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
   "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
   "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
-  "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
@@ -7672,3 +7650,107 @@ outcomes.required = [
   "substitute-extension-strip",
 ]
 consumers = ["frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
+
+[[capability]]
+id = "bind-active-toolbar"
+interaction = "Place controls in the active action region"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "frame-native-graph-navigation",
+  "native-late-navigation-release",
+  "native-queue-trigger",
+  "native-running-control-replacement",
+  "substitute-toolbar",
+  "toolbar-litegraph-replay",
+  "toolbar-native-actions",
+  "toolbar-native-input",
+  "toolbar-substitute-input",
+]
+consumers = [
+  "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbarLayout.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
+  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
+  "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts",
+  "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
+  "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
+  "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts",
+  "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts",
+]
+
+[[capability]]
+id = "legacy-run-strip"
+interaction = "Collapse an empty legacy toolbar slot"
+operation = "style"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "legacy-native-run-content-width",
+]
+consumers = [
+  "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
+]
+
+[[capability]]
+id = "frame-navigation"
+interaction = "Style the graph toolbar and minimap in the frame"
+operation = "style"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "frame-native-graph-navigation",
+]
+consumers = [
+  "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts",
+]
+
+[[capability]]
+id = "frame-panel-padding"
+interaction = "Clear native toolbar panel padding in the frame"
+operation = "style"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "frame-native-panel-padding",
+]
+consumers = [
+  "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
+]

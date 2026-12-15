@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove icon-only mode controls follow the native queue and Properties toolbar lifecycle. */
+import { graphShell } from '../support/GraphShell.js';
 import { afterEach, expect, jest, test } from '@jest/globals';
 import { WorkflowMasonryToolbarButton } from '../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.js';
 
@@ -34,7 +35,7 @@ function toolbar(): { bar: HTMLElement; queueSlot: HTMLElement; propertiesSlot: 
   properties.append(icon);
   propertiesSlot.append(properties);
   bar.append(queueSlot, propertiesSlot);
-  document.body.append(bar);
+  graphShell().append(bar);
   return { bar, queueSlot, propertiesSlot };
 }
 

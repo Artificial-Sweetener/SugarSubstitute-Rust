@@ -14,9 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Place existing owned frame controls in the native toolbar without moving host controls. */
-import { toolbarSurface } from '../../core/ToolbarSurface.js';
-import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
-import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
+import { observeToolbar, toolbarSurface } from '../../core/ToolbarSurface.js';
 import { relocateControl } from '../../core/ControlPlacement.js';
 import { applyOwnedTheme } from '../appearance/ThemeService.js';
 /** Retain application menu and generation identities through native toolbar replacement. */
@@ -42,7 +40,7 @@ export class PluginToolbarPlacement {
         this.#start.className = 'sc-plugin-toolbar-start';
         const Observer = document.defaultView?.ResizeObserver;
         this.#size = Observer ? new Observer(placed) : null;
-        this.#presence = new HostSurfaceObserver(document.body, COMFY_ACTION_BAR, () => this.#attach());
+        this.#presence = observeToolbar(document, () => this.#attach());
         this.#attach();
     }
     /** Theme the relocated controls through the same accepted frame palette. */
@@ -53,7 +51,7 @@ export class PluginToolbarPlacement {
     }
     /** Restore every owned control before the frame or generation owner is disposed. */
     dispose() {
-        this.#presence.disconnect();
+        this.#presence();
         this.#size?.disconnect();
         this.#releaseBar();
         relocateControl(this.applicationMenu, this.frame);

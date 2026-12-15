@@ -15,12 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Gate Comfy's native Properties affordance while masonry owns the workspace. */
 import { COMFY_PROPERTIES_SURFACES, comfyPropertiesButtons, } from '../../core/ComfyPropertiesControls.js';
+import { observeToolbar } from '../../core/ToolbarSurface.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 /** Preserve native button state across panel relocation, replacement, and teardown. */
 export class WorkflowMasonryPropertiesButton {
     #document;
     #buttons = new Map();
     #presence = null;
+    #stopToolbar = null;
     #active = false;
     /** Bind native controls by their stable icon rather than translated accessible labels. */
     constructor(documentRef) {
@@ -28,6 +30,7 @@ export class WorkflowMasonryPropertiesButton {
     }
     /** Observe only identified Properties buttons, including the open panel's relocated control. */
     setup() {
+        this.#stopToolbar ??= observeToolbar(this.#document, () => this.#reconcile());
         this.#presence ??= new HostSurfaceObserver(this.#document.body, COMFY_PROPERTIES_SURFACES, () => this.#reconcile(), { content: true, attributes: ['disabled', 'aria-disabled'] });
         this.#reconcile();
     }
@@ -39,6 +42,8 @@ export class WorkflowMasonryPropertiesButton {
     }
     /** Restore host-owned state before releasing native control observation. */
     dispose() {
+        this.#stopToolbar?.();
+        this.#stopToolbar = null;
         this.#presence?.disconnect();
         this.#presence = null;
         this.#active = false;

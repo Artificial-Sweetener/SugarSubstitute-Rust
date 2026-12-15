@@ -14,14 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt the public Comfy generation settings and mounted action controls without a second queue. */
-import { toolbarSurface } from '../../core/ToolbarSurface.js';
+import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
+import { observeToolbarContent, toolbarSurface } from '../../core/ToolbarSurface.js';
 import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
 import { rawComfyCommandService, hasComfyCommandExecutor, rawComfyCommandExecutor, } from '../../core/ComfyCommandService.js';
 import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import { COMFY_CANCEL_CURRENT_RUN, COMFY_RUN_BUTTON, COMFY_ACTION_BAR, } from '../../core/ComfyToolbarLandmarks.js';
 import { isRecord } from '../../types/common.js';
-import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 /** ComfyUI's run modes that queue the batch again once the queue is empty. */
 const INSTANT_IDLE = 'instant-idle';
 const INSTANT_RUNNING = 'instant-running';
@@ -42,13 +42,13 @@ export class ComfyGenerationAdapter {
     }
     /** Project native availability while retaining the mounted controls for mode restoration. */
     read() {
+        const native = toolbarSurface(this.document)?.bar ?? null;
         for (const element of this.#marked) {
-            if (element.isConnected)
+            if (native?.contains(element))
                 continue;
             element.removeAttribute('data-sc-generation-native');
             this.#marked.delete(element);
         }
-        const native = toolbarSurface(this.document)?.bar ?? null;
         const group = native?.querySelector('.queue-button-group');
         const batch = native?.querySelector('.batch-count');
         // The batch count's steppers are buttons in the same group and come before Run.
@@ -160,17 +160,17 @@ export class ComfyGenerationAdapter {
     /** Observe only mounted native generation surfaces and the public batch settings store. */
     subscribe(changed) {
         this.#listeners.add(changed);
-        const observer = new HostSurfaceObserver(this.document.body, COMFY_ACTION_BAR, changed, {
+        const stopToolbar = observeToolbarContent(this.document, changed, (bar, notify) => new HostSurfaceObserver(bar, COMFY_ACTION_BAR, notify, {
             content: true,
             attributes: ['disabled'],
             exclude: '.sc-substitute-frame,.sc-generation-strip,.sc-plugin-toolbar-start',
-        });
+        }));
         const settings = this.#settings();
         const subscribe = settings ? captureComfyStoreSubscription(settings) : null;
         const stop = subscribe ? subscribe(changed, 'post') : null;
         return () => {
             this.#listeners.delete(changed);
-            observer.disconnect();
+            stopToolbar();
             if (typeof stop === 'function')
                 stop();
         };

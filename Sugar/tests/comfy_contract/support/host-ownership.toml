@@ -162,8 +162,8 @@ fixtures = ["tests/surface/integration/visual_style_preference.test.ts::visual s
 [[interaction]]
 name = "Locate Comfy's action bar and workflow actions"
 owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
-dependencies = ["DOM selector declaration .actionbar-container", "DOM selector declaration button[aria-label=\"Workflow actions\"],[role=\"group\"][aria-label=\"Workflow actions\"]", "DOM selector declaration [role=\"group\"][aria-label=\"Workflow actions\"]", "host selector or token .actionbar-container", "host selector or token [data-testid=\"action-bar-card\"]", "ARIA landmark Workflow actions"]
-behavior = "Keep the first native action bar inside the caller's search root. A native Workflow actions control anchors the toolbar without moving unrelated controls: a button before Comfy 1.57, whose wrapper is the workflow selector, and from 1.57 a labelled group that is itself the selector. From 1.57 the bar sits in a card that stacks as its own layer; the frame marks that card so the bar's docked controls can be reached above the frame."
+dependencies = ["DOM selector declaration .actionbar-container", "host selector or token .actionbar-container", "host selector or token [data-testid=\"action-bar-card\"]", "ARIA landmark Workflow actions", "DOM selector declaration [role=\"group\"][data-testid=\"view-mode-toggle\"]", "host selector or token [data-testid=\"view-mode-toggle\"]"]
+behavior = "Require a unique eligible graph and action bar. Pair the nearest workflow row with the breadcrumb menu button or view-mode group across language changes. Keep native names and ordering intact. Mark the enclosing card for stacking and release all marks on replacement."
 fixtures = ["tests/surface/integration/substitute_toolbar_layout.test.ts::workflow and native toolbar wrappers receive reversible marks without moving host controls", "tests/surface/integration/substitute_toolbar_layout.test.ts::a grouped workflow actions control and a carded action bar are marked and still locate the toolbar row", "tests/relations/unit/override_toolbar_docking.test.ts::replaced native chrome accepts the same docked toolbar and teardown removes only owned chrome"]
 
 [[interaction]]
@@ -297,7 +297,7 @@ fixtures = ["tests/surface/unit/workflow_masonry_card_motion.test.ts::preserves 
 name = "Locate the native running-job control"
 owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
 dependencies = ["DOM selector declaration button[aria-label=\"Cancel current run\"]", "ARIA landmark Cancel current run"]
-behavior = "The generation adapter searches the native action bar. Queue observation watches the body and reads the mounted document button's disabled state without taking ownership of the control."
+behavior = "The generation adapter searches the native action bar. Queue observation follows the active toolbar and reads its running control's disabled state without taking ownership of the control."
 fixtures = ["tests/surface/integration/generation_strip_lifecycle.test.ts::replacement native actionbar restores retired surfaces and binds the new execution state"]
 
 [[interaction]]
@@ -1458,7 +1458,7 @@ fixtures = ["tests/surface/integration/workflow_masonry_controller.test.ts::keep
 name = "Find the native queue toggle in the active toolbar"
 owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
 dependencies = ["host control landmark queue-overlay-toggle", "host selector or token [data-testid=\"queue-overlay-toggle\"]", "DOM selector declaration [data-testid=\"queue-overlay-toggle\"]"]
-behavior = "Masonry and Output Canvas use the first native toggle in their action bar. The frame observes the mounted toggle but decorates only a button. It retains its parent, popover and click behavior, updates the pending count, and restores the native accessible name on disposal."
+behavior = "Masonry and Output Canvas anchor to the unique queue button of the active toolbar. The frame observes the mounted toggle but decorates only a button. It retains its parent, popover and click behavior, updates the pending count, and restores the native accessible name on disposal."
 fixtures = ["tests/comfy_contract/integration/host.live.ts::the Substitute frame keeps the native queue button, opens and closes its flyout and restores its label", "tests/surface/integration/substitute_toolbar_layout.test.ts::queue keeps its original parent, listeners and popover anchor while counts and geometry update", "tests/surface/unit/workflow_masonry_toolbar_button.test.ts::places one icon-only switch between queue and Properties and changes its destination", "tests/output_canvas/integration/canvas_toolbar_mode.test.ts::restores toolbar availability even when the saved canvas visibility remains closed"]
 
 [[interaction]]
@@ -1971,3 +1971,31 @@ owner = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
 dependencies = ["host selector or token .comfyui-body-top", "host selector or token .comfyui-body-bottom"]
 behavior = "Inside the frame a pinned rgthree progress bar follows the extension slot below the graph. Closing the frame restores the host grid and addon positioning."
 fixtures = ["tests/surface/integration/substitute_frame_plugin_strips.test.ts::rgthree follows the dock only while the frame is mounted", "tests/comfy_contract/integration/host.live.ts::the Substitute frame docks a third-party strip below the live workspace and restores its native position"]
+
+[[interaction]]
+name = "Place controls in the active action region"
+owner = "frontend/comfyui/ui/core/ToolbarSurface.ts"
+dependencies = ["DOM lookup COMFY_TOOLBAR_MOUNTS"]
+behavior = "Share mount observation until final release. Withhold placement on ambiguity. Preserve focus and native sibling order. Only the current registration may remove its own control."
+fixtures = ["tests/surface/integration/substitute_toolbar_layout.test.ts::only a unique live graph receives actions and stale releases cannot erase a successor"]
+
+[[interaction]]
+name = "Collapse an empty legacy toolbar slot"
+owner = "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts"
+dependencies = ["host selector or token [data-testid=\"legacy-topbar-container\"]"]
+behavior = "Reclaim space only for an empty wrapper and restore late content in place."
+fixtures = ["tests/relations/unit/native_run_strip_content_visibility.test.ts::removes empty wrapper space and restores a revealed button without replacing it"]
+
+[[interaction]]
+name = "Style the graph toolbar and minimap in the frame"
+owner = "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts"
+dependencies = ["host selector or token [data-pc-name=\"buttongroup\"]", "host selector or token .litegraph"]
+behavior = "Scope native graph navigation styling to the frame and restore it on release."
+fixtures = ["tests/surface/unit/frame_feedback_2026_11_23.test.ts::ComfyUI’s graph toolbar mirrors the canvas tab bar, in the SugarSubstitute frame only"]
+
+[[interaction]]
+name = "Clear native toolbar panel padding in the frame"
+owner = "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"
+dependencies = ["host selector or token .p-panel-content"]
+behavior = "Clear panel insets for the marked frame toolbar and restore native padding on release."
+fixtures = ["tests/comfy_contract/integration/frame-native-toolbar.live.ts::the Substitute toolbar clears native panel padding and restores all four insets on release"]

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify provider-owned editor navigation delegates ancestry to Comfy and leaves overrides unchanged. */
+import { graphShell } from '../support/GraphShell.js';
 import { jest, beforeAll, afterAll, afterEach, test, expect } from '@jest/globals';
 import { Updates } from '@microsoft/fast-element';
 import { WorkflowEditorNavigationHost } from '../../../frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.js';
@@ -71,7 +72,8 @@ function fixture(style: StyledVisualStyle = 'fluent') {
   const pin = createButton(document);
   pin.setAttribute('aria-label', 'Set Global Override');
   cluster.append(pin);
-  document.body.append(native, bar, cluster);
+  graphShell().append(native, bar);
+  document.body.append(cluster);
   let level = 0;
   const commands = jest.fn<(destination: number) => void>();
   const render = (destination: number): void => {

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise the real progress view and native visibility rules in an isolated browser. */
+import { graphShell } from './GraphShell.js';
 import { ComfyGenerationQueueSurface } from '../../../frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.js';
 import { GenerationProgressView } from '../../../frontend/comfyui/ui/surface/frame/GenerationProgressView.js';
 import { substituteFrameCss } from '../../../frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.js';
@@ -37,7 +38,8 @@ const frame = document.createElement('header');
 frame.className = 'sc-substitute-frame';
 Object.assign(frame.style, { width: '720px', height: '42px', position: 'relative' });
 frame.style.setProperty('--sc-accent-color', '#b63acb');
-document.body.append(frame);
+const graph = graphShell();
+graph.append(frame);
 const bars = new GenerationProgressView(document);
 frame.append(bars.element);
 const native = document.createElement('div');
@@ -52,7 +54,11 @@ queue.dataset.testid = 'queue-overlay-toggle';
 queue.setAttribute('aria-pressed', 'false');
 const overlay = document.createElement('div');
 overlay.dataset.testid = 'queue-progress-overlay';
-document.body.append(queue, overlay);
+const actionbar = document.createElement('div');
+actionbar.className = 'actionbar-container';
+actionbar.append(queue);
+graph.append(actionbar);
+document.body.append(overlay);
 new ComfyGenerationQueueSurface(document, frame, frame);
 document.documentElement.setAttribute('data-sc-substitute-frame', '');
 
@@ -65,9 +71,6 @@ const workflowActions = document.createElement('button');
 workflowActions.setAttribute('aria-label', 'Workflow actions');
 workflowColumn.append(workflowActions);
 const actionColumn = document.createElement('div');
-const actionbar = document.createElement('div');
-actionbar.className = 'actionbar-container';
-actionColumn.append(actionbar);
 line.append(workflowColumn, actionColumn);
 const popup = document.createElement('div');
 popup.id = 'later-popup';
@@ -85,12 +88,14 @@ window.progressBrowserProof = {
   /** Mount or retire the toolbar row that owns the tracks' placement. */
   toolbar(present): void {
     if (present) {
+      actionColumn.append(actionbar);
       frame.after(line);
       line.after(popup);
       toolbar = new SubstituteToolbarLayout(document, frame, bars.element);
     } else {
       toolbar?.dispose();
       toolbar = null;
+      graph.append(actionbar);
       line.remove();
       popup.remove();
     }

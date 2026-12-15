@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove native Properties controls remain disabled only while masonry is active. */
+import { graphShell } from '../support/GraphShell.js';
 import { afterEach, expect, jest, test } from '@jest/globals';
 import { WorkflowMasonryPropertiesButton } from '../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.js';
 
@@ -26,10 +27,11 @@ function button(disabled = false): HTMLButtonElement {
   icon.className = 'icon-[lucide--panel-right]';
   result.append(icon);
   result.disabled = disabled;
-  const toolbar = document.createElement('div');
+  const graph = graphShell();
+  const toolbar =
+    graph.querySelector('.actionbar-container') ?? graph.appendChild(document.createElement('div'));
   toolbar.className = 'actionbar-container';
   toolbar.append(result);
-  document.body.append(toolbar);
   return result;
 }
 
@@ -62,7 +64,7 @@ test('handles native relocation and remounts and restores pre-existing host stat
   control.update(true);
   const panel = document.createElement('aside');
   panel.dataset.testid = 'properties-panel';
-  document.body.append(panel);
+  graphShell().append(panel);
   panel.append(first);
   await Promise.resolve();
   expect(first.disabled).toBe(true);

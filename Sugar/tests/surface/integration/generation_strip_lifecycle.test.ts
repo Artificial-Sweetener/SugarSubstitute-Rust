@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove scoped native control observation and reversible renderer-independent strip mounting. */
+import { graphShell } from '../support/GraphShell.js';
 import { jest } from '@jest/globals';
 import { GenerationStripHost } from '../../../frontend/comfyui/ui/surface/frame/GenerationStripHost.js';
 
@@ -38,7 +39,8 @@ function fixture() {
   native.append(group, cancel, batch);
   const frame = document.createElement('header');
   frame.className = 'sc-substitute-frame';
-  document.body.append(native, frame);
+  graphShell().append(native);
+  document.body.append(frame);
   const changes = new Set<() => void>();
   const queueSettings = {
     batchCount: 1,

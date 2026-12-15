@@ -16,6 +16,7 @@
 /** Align the actual Comfy queue trigger with the generation cluster while retaining its native menu and DOM ownership. */
 import { COMFY_QUEUE_TOGGLE, COMFY_CANCEL_CURRENT_RUN } from '../../core/ComfyToolbarLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
+import { observeToolbarContent, toolbarSurface } from '../../core/ToolbarSurface.js';
 
 /**
  * Set on the page root while ComfyUI's queue is collapsed, for the frame's styles to read.
@@ -27,8 +28,7 @@ export const GENERATION_QUEUE_COLLAPSED_ATTRIBUTE = 'data-sc-queue-collapsed';
 
 /** Keep native queue behavior intact while presenting source-matched geometry, artwork and count. */
 export class ComfyGenerationQueueSurface {
-  readonly #presence: HostSurfaceObserver;
-  readonly #running: HostSurfaceObserver;
+  readonly #stopToolbar: () => void;
   readonly #size: ResizeObserver | null;
   readonly #glyph: HTMLElement;
   readonly #badge: HTMLElement;
@@ -55,24 +55,16 @@ export class ComfyGenerationQueueSurface {
     this.#badge = document.createElement('span');
     this.#badge.className = 'sc-generation-queue-badge';
     this.#badge.setAttribute('aria-hidden', 'true');
-    this.#presence = new HostSurfaceObserver(
-      document.body,
-      COMFY_QUEUE_TOGGLE,
+    this.#stopToolbar = observeToolbarContent(
+      document,
       () => this.#reconcile(),
-      {
-        content: true,
-        characterData: true,
-        attributes: ['disabled', 'aria-pressed'],
-        exclude: '.sc-generation-queue-glyph,.sc-generation-queue-badge',
-      },
-    );
-    this.#running = new HostSurfaceObserver(
-      document.body,
-      COMFY_CANCEL_CURRENT_RUN,
-      () => this.#reconcile(),
-      {
-        attributes: ['disabled'],
-      },
+      (bar, notify) =>
+        new HostSurfaceObserver(bar, `${COMFY_QUEUE_TOGGLE},${COMFY_CANCEL_CURRENT_RUN}`, notify, {
+          content: true,
+          characterData: true,
+          attributes: ['disabled', 'aria-pressed'],
+          exclude: '.sc-generation-queue-glyph,.sc-generation-queue-badge',
+        }),
     );
     const Observer = document.defaultView?.ResizeObserver;
     this.#size = Observer ? new Observer(this.#schedule) : null;
@@ -103,8 +95,7 @@ export class ComfyGenerationQueueSurface {
   /** Restore the native trigger's original accessible name and remove all presentation hooks. */
   dispose(): void {
     this.#disposed = true;
-    this.#presence.disconnect();
-    this.#running.disconnect();
+    this.#stopToolbar();
     this.#size?.disconnect();
     this.document.defaultView?.removeEventListener('resize', this.#schedule);
     if (this.#frameRequest !== null)
@@ -115,7 +106,7 @@ export class ComfyGenerationQueueSurface {
   /** Retain the actual trigger and popover anchor through native component replacement. */
   #reconcile(): void {
     if (this.#disposed) return;
-    const button = this.document.querySelector<HTMLButtonElement>(`button${COMFY_QUEUE_TOGGLE}`);
+    const button = toolbarSurface(this.document)?.queue() ?? null;
     if (button !== this.#button) {
       this.#release();
       this.#button = button;
@@ -143,7 +134,9 @@ export class ComfyGenerationQueueSurface {
       .map((node) => node.textContent ?? '')
       .join(' ');
     const active = Number(/^\s*(\d+)/.exec(text)?.[1] ?? '0');
-    const cancel = this.document.querySelector<HTMLButtonElement>(COMFY_CANCEL_CURRENT_RUN);
+    const cancel = toolbarSurface(this.document)?.bar.querySelector<HTMLButtonElement>(
+      COMFY_CANCEL_CURRENT_RUN,
+    );
     return Math.max(0, active - (cancel && !cancel.disabled ? 1 : 0));
   }
 
