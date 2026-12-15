@@ -20,6 +20,8 @@ export class OverridePresentationHost {
     }
     /** Retain frame intent while Plugin Mode owns the override card. */
     setInline(inline) {
+        if (this.#inline === inline)
+            return;
         this.#inline = inline;
         this.#present();
     }

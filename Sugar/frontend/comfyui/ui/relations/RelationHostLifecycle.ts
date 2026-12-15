@@ -95,6 +95,7 @@ export class RelationHostLifecycle {
   #generation = 0;
   #unsubscribeChoices: (() => void) | null = null;
   #presentationFrame: number | null = null;
+  #placementPending = true;
 
   /** Compose explicit collaborators against the root workflow rather than the navigated canvas graph. */
   constructor(private readonly options: RelationHostOptions) {
@@ -190,6 +191,8 @@ export class RelationHostLifecycle {
     ensureRelationStyles(this.options.document);
     const changed = (changes: readonly HostSurfaceChange[]): void => {
       this.#views.invalidate(changes.map((change) => change.element));
+      if (!this.#toolbar.element.isConnected && changes.some((change) => change.kind === 'mounted'))
+        this.#placementPending = true;
       if (!this.#rendering) this.#schedulePresentation();
     };
     this.#presence = new HostSurfaceObserver(
@@ -198,11 +201,15 @@ export class RelationHostLifecycle {
       changed,
       { content: true, exclude: '.sc-field-relation,.sc-overrides-toolbar' },
     );
-    this.#stopToolbar = observeToolbar(this.options.document, () => this.#schedulePresentation());
+    const placeToolbar = (): void => {
+      this.#placementPending = true;
+      this.#schedulePresentation();
+    };
+    this.#stopToolbar = observeToolbar(this.options.document, placeToolbar);
     this.#chromePresence = new HostSurfaceObserver(
       this.options.document.body,
       '.sc-plugin-overrides-slot',
-      changed,
+      placeToolbar,
     );
     this.options.document.addEventListener('input', this.#nativeEdit, true);
     this.options.document.addEventListener('change', this.#nativeEdit, true);
@@ -346,6 +353,7 @@ export class RelationHostLifecycle {
 
   /** Observe topology changes independently from the currently active graph or masonry surface. */
   #observeGraphs(): void {
+    this.#placementPending = true;
     this.#overrideGraph.reconcile();
     const active = new Set<ComfyGraph>();
     const visit = (graph: ComfyGraph | null | undefined): void => {
@@ -420,7 +428,10 @@ export class RelationHostLifecycle {
       if (!this.#active || this.#configuring) return;
       this.#rendering = true;
       try {
-        this.#toolbar.reconcile();
+        if (this.#placementPending) {
+          this.#placementPending = false;
+          this.#toolbar.reconcile();
+        } else this.#toolbar.refreshValues();
         this.#cards.reconcile();
       } catch (error: unknown) {
         this.options.reportError(error);

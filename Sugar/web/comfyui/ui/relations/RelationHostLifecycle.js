@@ -70,6 +70,7 @@ export class RelationHostLifecycle {
     #generation = 0;
     #unsubscribeChoices = null;
     #presentationFrame = null;
+    #placementPending = true;
     /** Compose explicit collaborators against the root workflow rather than the navigated canvas graph. */
     constructor(options) {
         this.options = options;
@@ -105,12 +106,18 @@ export class RelationHostLifecycle {
         ensureRelationStyles(this.options.document);
         const changed = (changes) => {
             this.#views.invalidate(changes.map((change) => change.element));
+            if (!this.#toolbar.element.isConnected && changes.some((change) => change.kind === 'mounted'))
+                this.#placementPending = true;
             if (!this.#rendering)
                 this.#schedulePresentation();
         };
         this.#presence = new HostSurfaceObserver(this.options.document.body, `.sugarcubes-cube-face__node-card,${COMFY_IDENTIFIED_NODE_CARD},[data-sugarcubes-cube-face-projection]`, changed, { content: true, exclude: '.sc-field-relation,.sc-overrides-toolbar' });
-        this.#stopToolbar = observeToolbar(this.options.document, () => this.#schedulePresentation());
-        this.#chromePresence = new HostSurfaceObserver(this.options.document.body, '.sc-plugin-overrides-slot', changed);
+        const placeToolbar = () => {
+            this.#placementPending = true;
+            this.#schedulePresentation();
+        };
+        this.#stopToolbar = observeToolbar(this.options.document, placeToolbar);
+        this.#chromePresence = new HostSurfaceObserver(this.options.document.body, '.sc-plugin-overrides-slot', placeToolbar);
         this.options.document.addEventListener('input', this.#nativeEdit, true);
         this.options.document.addEventListener('change', this.#nativeEdit, true);
         this.#unsubscribeChoices = subscribeNativeNodeCardRefresh(this.options.document, [], () => this.#schedule());
@@ -241,6 +248,7 @@ export class RelationHostLifecycle {
     }
     /** Observe topology changes independently from the currently active graph or masonry surface. */
     #observeGraphs() {
+        this.#placementPending = true;
         this.#overrideGraph.reconcile();
         const active = new Set();
         const visit = (graph) => {
@@ -317,7 +325,12 @@ export class RelationHostLifecycle {
                 return;
             this.#rendering = true;
             try {
-                this.#toolbar.reconcile();
+                if (this.#placementPending) {
+                    this.#placementPending = false;
+                    this.#toolbar.reconcile();
+                }
+                else
+                    this.#toolbar.refreshValues();
                 this.#cards.reconcile();
             }
             catch (error) {

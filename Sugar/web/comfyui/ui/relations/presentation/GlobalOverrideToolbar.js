@@ -155,9 +155,16 @@ export class GlobalOverrideToolbar {
         if (!this.#placement.attached())
             return;
         this.#disclosure.refresh();
+        this.refreshValues();
+    }
+    /** Deliver relation values without rediscovering the placement or measuring unchanged fields. */
+    refreshValues() {
         const groups = this.relations.snapshot().groups;
-        this.element.hidden =
-            this.#suspended || (groups.length === 0 && this.element.dataset.presentation !== 'plugin');
+        const hidden = this.#suspended || (groups.length === 0 && this.element.dataset.presentation !== 'plugin');
+        if (this.element.hidden !== hidden) {
+            this.element.hidden = hidden;
+            this.#disclosure.refresh();
+        }
         const signature = JSON.stringify(groups);
         if (signature === this.#signature)
             return;
