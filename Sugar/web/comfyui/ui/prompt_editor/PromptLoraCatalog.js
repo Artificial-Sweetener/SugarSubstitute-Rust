@@ -1245,13 +1245,18 @@ function rankedLoraItem(item, metadata, scheduleName) {
       matchKind: "empty",
       display
     }),
-    basename: loraNameKey(item.model.basename),
-    display: loraNameKey(item.title),
-    name: loraNameKey(item.model.promptName),
-    backend: loraNameKey(item.model.backendValue, true),
+    ...loraSearchFields(item.model, item.title, metadata)
+  });
+}
+function loraSearchFields(model, title, metadata) {
+  return Object.freeze({
+    basename: loraNameKey(model.basename),
+    display: loraNameKey(title),
+    name: loraNameKey(model.promptName),
+    backend: loraNameKey(model.backendValue, true),
     metadata: loraNameKey(metadata),
-    displaySort: caseFold(display),
-    pathSort: caseFold(item.model.backendValue)
+    displaySort: caseFold(title || model.basename),
+    pathSort: caseFold(model.backendValue)
   });
 }
 function scalarBoundary(text, position) {
@@ -1267,8 +1272,12 @@ function contains(text, query, prefix = false) {
   return false;
 }
 function rankLora(item, query) {
-  if (!query) return item.empty;
-  const result = (score, matchKind) => Object.freeze({ ...item.empty, score, matchKind });
+  const match2 = scoreLora(item, query);
+  return match2 ? Object.freeze({ ...item.empty, ...match2 }) : null;
+}
+function scoreLora(item, query) {
+  if (!query) return { score: 900, matchKind: "empty" };
+  const result = (score, matchKind) => ({ score, matchKind });
   if ([item.name, item.backend, item.display, item.basename].includes(query))
     return result(0, "exact");
   if (contains(item.basename, query, true)) return result(100, "basename_prefix");
@@ -1315,14 +1324,10 @@ function prepareLoraCompletion(catalog, options, resolution) {
   const rankedItems = () => {
     if (prepared2) return prepared2;
     const items = [];
-    let total = 0;
     for (const item of catalog.items) {
       const text = metadata.get(item.model.backendValue) ?? [item.title, item.subtitle ?? "", ...item.triggerWords].join(" "), name = schedulingName(item, resolution), known = ranked.get(item);
       const row = known?.text === text && known.name === name ? known.item : rankedLoraItem(item, text, name);
       if (row !== known?.item) ranked.set(item, { text, name, item: row });
-      total += row.basename.length + row.display.length + row.name.length + row.backend.length + row.metadata.length;
-      if (total > 8e6)
-        throw new TypeError("LoRA completion catalog exceeds prepared text bound");
       items.push(row);
     }
     return prepared2 = Object.freeze(items);
@@ -1348,14 +1353,15 @@ function prepareLoraCompletion(catalog, options, resolution) {
         memo.set(key, cached);
         return cached;
       }
-      index ??= new ScalarSubstringIndex(rankedItems(), (item) => [
-        item.basename,
-        item.display,
-        item.name,
-        item.backend,
-        item.metadata
-      ]);
-      const found = index.candidates(key).flatMap((item) => {
+      if (catalog.items.length <= 4096)
+        index ??= new ScalarSubstringIndex(rankedItems(), (item) => [
+          item.basename,
+          item.display,
+          item.name,
+          item.backend,
+          item.metadata
+        ]);
+      const found = (index?.candidates(key) ?? rankedItems()).flatMap((item) => {
         const result2 = rankLora(item, key);
         return result2 ? [{ item, result: result2 }] : [];
       });
@@ -1406,8 +1412,24 @@ function createLoraCatalogAdapter(input, completion, previous) {
       );
     }
   });
-  catalogs.set(adapter, { catalog, index });
+  catalogs.set(adapter, { catalog, index, names: /* @__PURE__ */ new Map() });
   return adapter;
+}
+function resolvedLoraSuggestion(adapter, position, match2) {
+  const held = catalogs.get(adapter), item = held?.catalog.items[position];
+  if (!held || !item) throw new TypeError("Unknown LoRA search position");
+  let name = held.names.get(position);
+  if (name === void 0) {
+    name = schedulingName(item, held.index);
+    held.names.set(position, name);
+  }
+  return Object.freeze({
+    item,
+    display: item.title || item.model.basename,
+    scheduleName: name,
+    score: match2.score,
+    matchKind: match2.matchKind
+  });
 }
 
 // frontend/sugarprompt/services/src/regions/context.ts
@@ -1439,10 +1461,20 @@ function modelSearchFields(item) {
   ];
 }
 function modelSearchTerms(query) {
-  return query.trim().replaceAll("\\", "/").toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  return query.trim().replaceAll("\\", "/").toLowerCase().split(/\s+/).filter(Boolean);
+}
+var projected = /* @__PURE__ */ new WeakMap();
+function modelSearchText(item) {
+  if (item.searchText !== void 0) return item.searchText;
+  let text = projected.get(item);
+  if (text === void 0) {
+    text = modelSearchFields(item).join(" ").replaceAll("\\", "/").toLowerCase();
+    projected.set(item, text);
+  }
+  return text;
 }
 function modelMatchesSearch(item, query) {
-  const text = modelSearchFields(item).join(" ").replaceAll("\\", "/").toLocaleLowerCase();
+  const text = modelSearchText(item);
   return modelSearchTerms(query).every((term) => text.includes(term));
 }
 function compareNames(left, right) {
@@ -1471,7 +1503,7 @@ function promptLoraModel(catalog, backendValue) {
 function promptLoraMediaRevision(catalog) {
   return prepared.get(catalog)?.media ?? 0;
 }
-function preparePromptLoraCatalog(snapshot, baseUrl, prioritize, previous) {
+function preparePromptLoraCatalog(snapshot, baseUrl, prioritize, previous, background) {
   const loras = orderModelsByTitle(snapshot.items.filter((item) => item.kind === "loras"));
   const authoritative = !snapshot.scanning;
   const replaced = previous ? prepared.get(previous) : void 0;
@@ -1507,17 +1539,32 @@ function preparePromptLoraCatalog(snapshot, baseUrl, prioritize, previous) {
     {
       searchMetadata: loras.map((item) => ({
         backendValue: item.value,
-        text: modelSearchFields(item).join(" ")
+        text: modelSearchText(item)
       }))
     },
     replaced?.adapter
   );
   const completion = adapter.completionCatalog;
+  const source = {
+    revision: snapshot.revision,
+    items: loras,
+    indexed: loras.length >= 4096 && loras.some((row) => row.searchIndexed),
+    resolve: (position, match2) => resolvedLoraSuggestion(adapter, position, match2)
+  };
+  background?.warm(source);
   const catalog = {
     ...adapter,
     ...completion ? {
       completionCatalog: Object.freeze({
         ...completion,
+        ...background ? {
+          searchAsync: (query, current) => background.search(
+            source,
+            query,
+            current,
+            () => catalog.completionCatalog?.search(query) ?? []
+          )
+        } : {},
         search(query) {
           const terms = modelSearchTerms(query);
           const first = terms[0] ?? "";

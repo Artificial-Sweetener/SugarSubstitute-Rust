@@ -127,8 +127,15 @@ export type {
   LoraPageResult,
   LoraPageOutcome,
 } from './lora/model-page.js';
-export { withoutLoraExtension } from './lora/names.js';
-export { createLoraCatalogAdapter } from './lora/catalog-adapter.js';
+export {
+  compareRankedLoras,
+  loraSearchFields,
+  scoreLora,
+  type LoraSearchFields,
+  type LoraScore,
+} from './lora/completion-ranking.js';
+export { loraNameKey, withoutLoraExtension } from './lora/names.js';
+export { resolvedLoraSuggestion, createLoraCatalogAdapter } from './lora/catalog-adapter.js';
 export { sameLoraResources } from './lora/resource-equality.js';
 export type {
   LoraCompletionOptions,

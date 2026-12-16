@@ -20,6 +20,7 @@ import type { ModelRelease } from './ModelReleases.js';
 import type { ModelCatalogItem } from './ModelCatalog.js';
 export type ModelPickerFeedback = (severity: 'info' | 'error', message: string) => void;
 export interface ModelPickerActions {
+  readonly search?: Pick<import('./ModelSearch.js').ModelSearch, 'browser'>;
   readonly credentials: CivitaiCredentialPort;
   /** Look these models up before the rest of the library; absent where nothing is looked up. */
   prioritize?(items: readonly ModelCatalogItem[]): Promise<void>;

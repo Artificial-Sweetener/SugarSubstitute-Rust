@@ -51,7 +51,7 @@ const ranked = new WeakMap<
   { readonly text: string; readonly name: string; readonly item: RankedLoraItem }
 >();
 /** Delegate identity decisions to the shared resolution index; never publish a completion that selects a different or ambiguous model. */
-function schedulingName(item: LoraCatalogItem, index: LoraCatalogIndex): string {
+export function schedulingName(item: LoraCatalogItem, index: LoraCatalogIndex): string {
   loraScheduleText(item.model.promptName);
   for (const name of [item.model.promptName, item.model.backendValue]) {
     const match = index.find(name);
@@ -76,7 +76,7 @@ export function prepareLoraCompletion(
   const rankedItems = (): readonly RankedLoraItem[] => {
     if (prepared) return prepared;
     const items: RankedLoraItem[] = [];
-    let total = 0;
+
     for (const item of catalog.items) {
       const text =
           metadata.get(item.model.backendValue) ??
@@ -86,14 +86,6 @@ export function prepareLoraCompletion(
       const row =
         known?.text === text && known.name === name ? known.item : rankedLoraItem(item, text, name);
       if (row !== known?.item) ranked.set(item, { text, name, item: row });
-      total +=
-        row.basename.length +
-        row.display.length +
-        row.name.length +
-        row.backend.length +
-        row.metadata.length;
-      if (total > 8000000)
-        throw new TypeError('LoRA completion catalog exceeds prepared text bound');
       items.push(row);
     }
     return (prepared = Object.freeze(items));
@@ -120,14 +112,16 @@ export function prepareLoraCompletion(
         memo.set(key, cached);
         return cached;
       }
-      index ??= new ScalarSubstringIndex(rankedItems(), (item) => [
-        item.basename,
-        item.display,
-        item.name,
-        item.backend,
-        item.metadata,
-      ]);
-      const found = index.candidates(key).flatMap((item) => {
+      // Avoid allocating millions of substring postings in the large-library fallback.
+      if (catalog.items.length <= 4096)
+        index ??= new ScalarSubstringIndex(rankedItems(), (item) => [
+          item.basename,
+          item.display,
+          item.name,
+          item.backend,
+          item.metadata,
+        ]);
+      const found = (index?.candidates(key) ?? rankedItems()).flatMap((item) => {
         const result = rankLora(item, key);
         return result ? [{ item, result }] : [];
       });

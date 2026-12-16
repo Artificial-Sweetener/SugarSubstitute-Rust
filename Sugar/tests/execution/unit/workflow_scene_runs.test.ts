@@ -166,6 +166,30 @@ test('each scene of a scene run keeps its own outputs until a newer run replaces
   expect(store.read(session.sessionId)?.scenes).toBeNull();
 });
 
+test('failure and cancellation belong to the current group and survive later successes', () => {
+  const store = new WorkflowResultStore();
+  const runs = new WorkflowRunRegistry();
+  store.synchronize([session]);
+  const run = {
+    id: 'original',
+    scenes: ['first', 'second', 'third'].map((key, order) => ({ key, title: key, order })),
+  };
+  const prompts = run.scenes.map(({ key }) => accept(runs, key, { run, key }));
+  for (const prompt of prompts) store.updateRun(prompt);
+  for (const [index, status] of (['error', 'cancelled', 'complete'] as const).entries()) {
+    const prompt = prompts[index]!;
+    store.updateRun(runs.setStatus(prompt.promptId, 'running')!);
+    if (status === 'complete') retain(store, prompt, 'third.png');
+    store.updateRun(runs.setStatus(prompt.promptId, status)!);
+  }
+  const scenes = () => store.read(session.sessionId)?.scenes?.scenes;
+  expect(scenes()?.[0]?.emptyReason).toBe('failed');
+  expect(scenes()?.[1]?.emptyReason).toBe('cancelled');
+  const next = accept(runs, 'replacement', { run: { ...run, id: 'new' }, key: 'first' });
+  store.updateRun(runs.setStatus(next.promptId, 'running')!);
+  expect(scenes()?.map((scene) => scene.emptyReason)).toEqual(['pending', 'missing', 'missing']);
+});
+
 test('26 reordered scenes retain distinct finals and expose only outstanding positions as pending', () => {
   const store = new WorkflowResultStore();
   const runs = new WorkflowRunRegistry();
@@ -191,8 +215,8 @@ test('26 reordered scenes retain distinct finals and expose only outstanding pos
   const failed = prompts[14]!;
   store.updateRun(runs.setStatus(failed.promptId, 'error')!);
   expect(store.read(session.sessionId)?.runStatus).toBe('queued');
-  expect(sceneAt(13)).toMatchObject({ pending: true, outputs: [] });
-  expect(sceneAt(14)).toMatchObject({ pending: false, outputs: [] });
+  expect(sceneAt(13)).toMatchObject({ emptyReason: 'pending', outputs: [] });
+  expect(sceneAt(14)).toMatchObject({ emptyReason: 'failed', outputs: [] });
   const late = prompts[13]!;
   const started = runs.setStatus(late.promptId, 'running')!;
   store.updateRun(started);
@@ -202,7 +226,7 @@ test('26 reordered scenes retain distinct finals and expose only outstanding pos
   expect(final?.map((scene) => scene.outputs[0]?.items[0]?.file.filename)).toEqual(
     run.scenes.map((scene) => (scene.order === 14 ? undefined : `${scene.order}.png`)),
   );
-  expect(final?.some((scene) => scene.pending)).toBe(false);
+  expect(final?.some((scene) => scene.emptyReason === 'pending')).toBe(false);
 });
 
 test('a directly executed Cube workflow takes the scene text on its face and in its definition', () => {

@@ -28,6 +28,13 @@ export function normalizeTagIdentity(text: string): string {
   return strip(caseFold(text.replaceAll('_', ' '))).replace(identityWhitespace, ' ');
 }
 
+/** Preserve a trailing word boundary while a user is still extending a multiword tag. */
+export function normalizeTagPrefix(text: string): string {
+  const key = normalizeTagIdentity(text);
+  const last = text.at(-1);
+  return key && last && (last === '_' || whitespace.test(last)) ? key + ' ' : key;
+}
+
 /** Capture prepared tags without retaining caller-owned mutable data; empty tags never match. */
 export function prepareTagLexicon(tags: readonly string[]): TagLexicon {
   const identities = new Set(tags.map(normalizeTagIdentity));

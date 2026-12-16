@@ -17,13 +17,17 @@
 import type { LoraCatalogSnapshot, LoraResource, LoraResourceAdapter } from './contracts.js';
 import { readLoraCatalog } from './catalog-validation.js';
 import { LoraCatalogIndex } from './catalog-index.js';
-import { prepareLoraCompletion } from './completion-catalog.js';
-import type { LoraCompletionOptions } from './contracts.js';
+import { prepareLoraCompletion, schedulingName } from './completion-catalog.js';
+import type { LoraCompletionOptions, LoraSuggestion } from './contracts.js';
 
 /** The validated catalog and its index behind each adapter this module made, for the adapter that replaces it. */
 const catalogs = new WeakMap<
   LoraResourceAdapter,
-  { readonly catalog: LoraCatalogSnapshot; readonly index: LoraCatalogIndex }
+  {
+    readonly catalog: LoraCatalogSnapshot;
+    readonly names: Map<number, string>;
+    readonly index: LoraCatalogIndex;
+  }
 >();
 
 /** Validate/copy one immutable host catalog, build derived indexes once and expose exact-name resource resolution.
@@ -77,6 +81,29 @@ export function createLoraCatalogAdapter(
       );
     },
   });
-  catalogs.set(adapter, { catalog, index });
+  catalogs.set(adapter, { catalog, index, names: new Map() });
   return adapter;
+}
+
+/** Map a ranked position back through the original validated catalog and its ambiguity rules. */
+export function resolvedLoraSuggestion(
+  adapter: LoraResourceAdapter,
+  position: number,
+  match: Pick<LoraSuggestion, 'score' | 'matchKind'>,
+): LoraSuggestion {
+  const held = catalogs.get(adapter),
+    item = held?.catalog.items[position];
+  if (!held || !item) throw new TypeError('Unknown LoRA search position');
+  let name = held.names.get(position);
+  if (name === undefined) {
+    name = schedulingName(item, held.index);
+    held.names.set(position, name);
+  }
+  return Object.freeze({
+    item,
+    display: item.title || item.model.basename,
+    scheduleName: name,
+    score: match.score,
+    matchKind: match.matchKind,
+  });
 }

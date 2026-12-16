@@ -85,12 +85,25 @@ export function modelSearchFields(item: ModelCatalogItem): readonly string[] {
 
 /** Normalize the same literal search terms for every model selection surface. */
 export function modelSearchTerms(query: string): readonly string[] {
-  return query.trim().replaceAll('\\', '/').toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  return query.trim().replaceAll('\\', '/').toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+/** Old hosts and literal choices have no persisted search row. Cache their projection by immutable identity. */
+const projected = new WeakMap<ModelCatalogItem, string>();
+/** Use the shared search row where the catalog supplies one. */
+export function modelSearchText(item: ModelCatalogItem): string {
+  if (item.searchText !== undefined) return item.searchText;
+  let text = projected.get(item);
+  if (text === undefined) {
+    text = modelSearchFields(item).join(' ').replaceAll('\\', '/').toLowerCase();
+    projected.set(item, text);
+  }
+  return text;
 }
 
 /** Match all terms against the same projection in every catalog surface. */
 export function modelMatchesSearch(item: ModelCatalogItem, query: string): boolean {
-  const text = modelSearchFields(item).join(' ').replaceAll('\\', '/').toLocaleLowerCase();
+  const text = modelSearchText(item);
   return modelSearchTerms(query).every((term) => text.includes(term));
 }
 
@@ -100,10 +113,11 @@ export function filterModelChoices(
   query: string,
   folder: string,
 ): readonly ModelCatalogItem[] {
+  const terms = modelSearchTerms(query);
   return items.filter(
     (item) =>
       (folder === '' || item.folder === folder || item.folder.startsWith(`${folder}/`)) &&
-      modelMatchesSearch(item, query),
+      terms.every((term) => modelSearchText(item).includes(term)),
   );
 }
 

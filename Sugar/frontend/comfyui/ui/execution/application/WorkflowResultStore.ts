@@ -153,6 +153,8 @@ export class WorkflowResultStore {
     if (step === 'ignored') return;
     session.liveRun = true;
     const runStatus = session.timeline.status;
+    if (step === 'frontier') session.scenes.follow(run, previous.runOrder);
+    session.scenes.observeStatus(run);
     if (step === 'status') {
       const scenes = session.scenes.snapshot(previous.scenes, session.timeline);
       if (previous.runStatus !== runStatus || previous.scenes !== scenes)
@@ -166,7 +168,6 @@ export class WorkflowResultStore {
       run.status === 'complete' && previous.preview?.promptId === run.promptId
         ? null
         : previous.preview;
-    session.scenes.follow(run, previous.runOrder);
     const scenes = session.scenes.snapshot(previous.scenes, session.timeline);
     if (
       previous.runOrder === run.order &&

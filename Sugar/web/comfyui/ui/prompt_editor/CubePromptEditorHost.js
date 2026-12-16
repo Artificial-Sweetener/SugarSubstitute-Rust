@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Cube prompt editor sessions independently of renderer-specific native controls. */
+import { ModelSearch } from '../model_library/ModelSearch.js';
 import { currentComfyWidgetValue, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
@@ -34,6 +35,7 @@ import { setCubePromptWidgetHeight, clearCubePromptWidgetHeight, } from '../surf
 export class CubePromptEditorHost {
     appearance;
     #document;
+    #search;
     #catalog;
     #report;
     #sessions = new Map();
@@ -66,6 +68,7 @@ export class CubePromptEditorHost {
         this.#document = document;
         this.#catalog = catalog;
         this.#report = report;
+        this.#search = catalog.search ?? new ModelSearch(report);
     }
     /** Use the host notification surface only when an editor action needs feedback. */
     #notifications() {
@@ -278,6 +281,8 @@ export class CubePromptEditorHost {
         this.#releaseRegions?.();
         this.#releaseRegions = null;
         this.#regions = null;
+        if (!('search' in this.#catalog))
+            this.#search.dispose();
         this.#stopCatalog?.();
         this.#stopCatalog = null;
         this.#stopWildcards?.();
@@ -419,7 +424,7 @@ export class CubePromptEditorHost {
                 // Every prompt names its own LoRAs each time the catalog changes; each is named once.
                 if (items.length)
                     void this.#catalog.prioritize(items, 'once').catch(this.#report);
-            }, replaced ?? undefined);
+            }, replaced ?? undefined, this.#search);
             this.#loraCatalog = catalog;
             const imagesChanged = catalog === replaced && promptLoraMediaRevision(catalog) !== images;
             for (const current of this.#sessions.values()) {

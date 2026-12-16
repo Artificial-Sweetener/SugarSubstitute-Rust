@@ -297,10 +297,17 @@ class CompletionTooltip implements TooltipView {
     this.result = session.result;
     this.viewport.id = session.id;
     const count = session.result.options.length;
-    for (const [index, node] of this.nodes)
-      if (index >= count) {
-        node.dom.remove();
-        this.nodes.delete(index);
+    // Keep spare word rows mounted to avoid document-wide :has() restyles as the list narrows and refills.
+    if (relabel)
+      for (const [index, node] of this.nodes) {
+        if (index >= count) {
+          node.dom.style.display = 'none';
+          node.dom.removeAttribute('role');
+          node.dom.removeAttribute('aria-selected');
+        } else if (node.dom.style.display === 'none') {
+          node.dom.style.display = '';
+          node.dom.setAttribute('role', 'option');
+        }
       }
     for (const [index, option] of session.result.options.entries()) {
       let node = this.nodes.get(index);
@@ -310,7 +317,6 @@ class CompletionTooltip implements TooltipView {
         this.nodes.set(index, node);
         this.content.append(node.dom);
       }
-      node.option = option;
       node.dom.setAttribute('aria-selected', String(index === session.selected));
     }
   }

@@ -171,3 +171,46 @@ test('mapped display uses logical UTF16 while readonly, kind, clear and fresh-ed
   assert.equal(reset.field(reorderPreview).value, null);
   assert.equal(reset.field(semanticStructures).native, null);
 });
+
+test('a multiline replacement retires the selected chips and gaps before the next paint', () => {
+  const source = Array.from(
+    { length: 26 },
+    (_, i) => '**Scene ' + String(i + 1) + '\nwater, snow, reeds',
+  ).join('\n');
+  const fixture = structureState(source, 'prompt', [authorshipExtension, reorderPreviewExtension]);
+  const before = initializeNativeStructure(fixture.state);
+  const original = marks(before.field(nativeReorderDisplay));
+  assert.ok(original.length > 100);
+  const from = source.indexOf('snow') + 1;
+  const pasted = 'yellow\n**Scene 2\nforest, castle';
+  const pending = before.update({ changes: { from, to: source.length, insert: pasted } }).state;
+  const kept = marks(pending.field(nativeReorderDisplay));
+  assert.equal(kept.length, original.filter((mark) => mark.from < from).length);
+  assert.equal(kept[0]!.value, original[0]!.value);
+  assert.equal(readExactSource(pending), source.slice(0, from) + pasted);
+  const replaced = pending.update({
+    changes: { from: 0, to: pending.doc.length, insert: source },
+  }).state;
+  assert.equal(marks(replaced.field(nativeReorderDisplay)).length, 0);
+  assert.equal(
+    marks(initializeNativeStructure(replaced).field(nativeReorderDisplay)).length,
+    original.length,
+  );
+});
+
+test('disjoint replacements keep the unedited middle chip through pending preparation', () => {
+  const state = initializeNativeStructure(
+    structureState('aa, bb, cc', 'prompt', [authorshipExtension, reorderPreviewExtension]).state,
+  );
+  const pending = state.update({
+    changes: [
+      { from: 0, to: 2, insert: 'violet' },
+      { from: 8, to: 10, insert: 'ridge' },
+    ],
+  }).state;
+  const chips = marks(pending.field(nativeReorderDisplay)).filter((mark) => mark.id !== null);
+  assert.deepEqual(
+    chips.map(({ from, to, id }) => [from, to, id]),
+    [[8, 10, '1']],
+  );
+});

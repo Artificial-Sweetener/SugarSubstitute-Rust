@@ -128,7 +128,15 @@ export function wildcardReplacement(
 /** Preview a case-fold-compatible original scalar suffix, omitting an existing closer and partial expanded-scalar matches. */
 export function wildcardGhostText(source: string, query: WildcardQuery, body: string): string {
   assertPreparedQuery(source, query);
-  const prefix = caseFold(query.prefix);
+  return wildcardSuffix(
+    query.prefix,
+    body,
+    query.replacementRange.to === query.contentFieldRange.to,
+  );
+}
+/** Preserve scalar boundaries and avoid inserting a second closing brace during refinement. */
+export function wildcardSuffix(typed: string, body: string, needsCloser: boolean): string {
+  const prefix = caseFold(typed);
   if (!caseFold(body).startsWith(prefix)) return '';
   let folded = 0,
     original = 0;
@@ -138,6 +146,6 @@ export function wildcardGhostText(source: string, query: WildcardQuery, body: st
     original += character.length;
     if (folded > prefix.length) return '';
   }
-  const closer = query.replacementRange.to > query.contentFieldRange.to ? '' : '}';
+  const closer = needsCloser ? '}' : '';
   return body.slice(original) + closer;
 }

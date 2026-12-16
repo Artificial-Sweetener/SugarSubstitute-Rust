@@ -76,6 +76,9 @@ export interface PromptBrowserProof {
   ): Promise<void>;
   /** The mounted document's text as its editor last reported it. */
   documentText(): string | null;
+  /** Keep a second native prompt editable alongside the main widget. */
+  mountCopySource(source: string): void;
+  copySourceText(): unknown;
   /** Every error the page's editors reported. */
   errors(): readonly string[];
   /** Whether a pasted Danbooru link is waiting for its post. */
@@ -321,9 +324,25 @@ function promptView(): EditorView {
 }
 
 let documentText: string | null = null;
+let copySource: ComfyWidget | null = null;
 let documentEditor: { dispose(): void } | null = null;
 
 window.promptBrowserProof = {
+  mountCopySource(source) {
+    const pane = document.createElement('section');
+    pane.dataset.copySource = '';
+    pane.style.cssText = 'position:absolute;top:20px;left:810px;width:400px;height:260px';
+    const field = document.createElement('textarea');
+    field.value = source;
+    pane.append(field);
+    document.body.append(pane);
+    copySource = { name: 'text', type: 'customtext', value: source, element: field };
+    const origin = { ...node, id: 'origin', widgets: [copySource] };
+    const scope = new CubePromptTextareaScope(pane);
+    scope.reconcile(origin, []);
+    window.addEventListener('pagehide', () => scope.dispose(), { once: true });
+  },
+  copySourceText: () => copySource?.value,
   async mountDocument(source, kind): Promise<void> {
     documentEditor?.dispose();
     const pane = document.createElement('section');

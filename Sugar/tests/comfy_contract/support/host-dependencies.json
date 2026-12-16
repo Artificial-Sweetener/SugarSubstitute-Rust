@@ -1973,7 +1973,9 @@
   ],
   "frontend/comfyui/ui/model_library/ComfyModelChoices.ts": [
     "host member app.refreshComboInNodes",
-    "host member app.refreshComboInNodes.call"
+    "host member app.refreshComboInNodes.call",
+    "host member app.reloadNodeDefs",
+    "host member app.reloadNodeDefs.call"
   ],
   "frontend/comfyui/ui/model_library/ComfyModelDiscoveryContext.ts": [
     "DOM lookup '[data-cube-node-locator]'",
@@ -2010,6 +2012,7 @@
     "extension request path GET /sugarcubes/v1/models/{}/versions",
     "extension request path POST /sugarcubes/v1/models/metadata/prioritize",
     "extension request path POST /sugarcubes/v1/models/refresh",
+    "extension request path POST /sugarcubes/v1/models/search",
     "extension request path POST /sugarcubes/v1/models/{}/acquire",
     "extension request path POST /sugarcubes/v1/models/{}/metadata/refresh",
     "extension request path PUT /sugarcubes/v1/models/download-preferences",

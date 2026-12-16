@@ -19,7 +19,10 @@ import { modelApiError } from '../../../frontend/comfyui/ui/model_library/ModelA
 import { ModelCatalogClient } from '../../../frontend/comfyui/ui/model_library/ModelCatalogClient.js';
 import { ModelJobClient } from '../../../frontend/comfyui/ui/model_library/ModelJobClient.js';
 import { decodeModelReleases } from '../../../frontend/comfyui/ui/model_library/ModelReleases.js';
-import { refreshComfyModelChoices } from '../../../frontend/comfyui/ui/model_library/ComfyModelChoices.js';
+import {
+  refreshComfyModelChoices,
+  refreshDiscoveredModelChoices,
+} from '../../../frontend/comfyui/ui/model_library/ComfyModelChoices.js';
 import type { ModelTransferObserver } from '../../../frontend/comfyui/ui/model_library/ModelTransfer.js';
 
 /** Supply an isolated HTTP response at the external transport boundary. */
@@ -185,4 +188,43 @@ test('keeps provider connection failures accurate and response labels literal', 
   expect((await modelApiError(response({ error: 'x'.repeat(501) }), 'fallback')).message).toBe(
     'fallback',
   );
+});
+
+test('only automatic discovery skips the native refresh notifications', async () => {
+  const notify = jest.fn();
+  const app = {
+    reloadNodeDefs: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+    refreshComboInNodes: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+  };
+  await refreshDiscoveredModelChoices(app, notify);
+  expect(app.reloadNodeDefs.mock.contexts).toEqual([app]);
+  expect(app.refreshComboInNodes).not.toHaveBeenCalled();
+  await refreshComfyModelChoices(app);
+  expect(app.refreshComboInNodes).toHaveBeenCalledTimes(1);
+  expect(app.reloadNodeDefs).toHaveBeenCalledTimes(1);
+  expect(notify).not.toHaveBeenCalled();
+});
+
+test('older hosts keep the native refresh and report their own failures', async () => {
+  const notify = jest.fn();
+  const refreshComboInNodes = jest
+    .fn<() => Promise<void>>()
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(Error('legacy failure'));
+  const app = { refreshComboInNodes };
+  await refreshDiscoveredModelChoices(app, notify);
+  await expect(refreshDiscoveredModelChoices(app, notify)).rejects.toThrow('legacy failure');
+  expect(refreshComboInNodes).toHaveBeenCalledTimes(2);
+  expect(notify).not.toHaveBeenCalled();
+});
+
+test('failed background reload reports once without repeating the refresh', async () => {
+  const notify = jest.fn();
+  const app = {
+    reloadNodeDefs: jest.fn<() => Promise<void>>().mockRejectedValue(Error('reload failed')),
+    refreshComboInNodes: jest.fn(),
+  };
+  await expect(refreshDiscoveredModelChoices(app, notify)).rejects.toThrow('reload failed');
+  expect(notify).toHaveBeenCalledTimes(1);
+  expect(app.refreshComboInNodes).not.toHaveBeenCalled();
 });

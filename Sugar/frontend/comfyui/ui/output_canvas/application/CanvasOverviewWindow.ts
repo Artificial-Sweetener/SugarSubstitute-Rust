@@ -31,7 +31,7 @@ export interface CanvasOverviewCell {
   readonly label: string;
   readonly item: WorkflowOutputItem | null;
   readonly preview: boolean;
-  readonly availability?: 'pending' | 'missing';
+  readonly availability?: 'pending' | 'missing' | 'failed' | 'cancelled';
   /** The scene a cell of the every-scene overview opens. */
   readonly scene?: string;
 }
@@ -176,8 +176,10 @@ export function canvasOverviewWindow(
           (output) =>
             output.provenance.runOrder >= (entry.preview?.runOrder ?? catalog.result.runOrder),
         );
-        const waiting = entry.scenePending ?? (running && !returned);
-        const availability = preview || item ? undefined : waiting ? 'pending' : 'missing';
+        const availability =
+          preview || item
+            ? undefined
+            : (entry.sceneEmptyReason ?? (running && !returned ? 'pending' : 'missing'));
         const selection = Object.freeze({
           sourceId: preview ? entry.source.id : (item?.provenance.sourceId ?? entry.source.id),
           batchIndex: index,
@@ -224,6 +226,8 @@ export function canvasOverviewCellStatus(cell: CanvasOverviewCell): string {
   if (cell.item?.unavailable) return cell.item.unavailable.message;
   if (cell.preview) return 'Waiting for preview.';
   if (cell.availability === 'pending') return 'Waiting for this image.';
+  if (cell.availability === 'failed') return 'Generation failed.';
+  if (cell.availability === 'cancelled') return 'Generation cancelled.';
   if (!cell.item) return 'This image is missing.';
   if (cell.item.mediaKind === 'unsupported') return 'This media format is unsupported.';
   return cell.item.mediaKind === 'image' ? '' : 'Select to open this media.';

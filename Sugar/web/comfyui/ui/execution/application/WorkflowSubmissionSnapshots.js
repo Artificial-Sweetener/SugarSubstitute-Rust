@@ -27,12 +27,9 @@ export class WorkflowSubmissionSnapshots {
     read(entryId) {
         return Object.freeze([...(this.#entries.get(entryId)?.values() ?? [])].sort((a, b) => a.runOrder - b.runOrder));
     }
-    /** Resolve the frozen source captured for one accepted prompt, never the current reused node. */
-    source(entryId, prompt, executionPath) {
-        return (this.#entries
-            .get(entryId)
-            ?.get(prompt)
-            ?.sources.find((source) => source.executionPath === executionPath) ?? null);
+    /** Resolve the immutable source inventory and scene together for one accepted prompt. */
+    accepted(entryId, prompt) {
+        return this.#entries.get(entryId)?.get(prompt) ?? null;
     }
     /** Import association metadata without publishing a generation or creating live transport jobs. */
     restore(entryId, submissions) {

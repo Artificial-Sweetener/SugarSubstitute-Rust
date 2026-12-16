@@ -1,7 +1,7 @@
 import {
   onBeforeUnmount,
   ref
-} from "./chunk-OJTDXCRK.js";
+} from "./chunk-X4RPKKVO.js";
 
 // frontend/comfyui/ui/model_library/vue/ModelActionState.ts
 function useModelAction(disabled = () => false) {
