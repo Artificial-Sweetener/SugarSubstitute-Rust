@@ -187,3 +187,21 @@ test('the same catalog worker serves both picker surfaces and falls back on fail
   expect(errors).toHaveLength(1);
   service.dispose();
 });
+
+test('Comfy extension discovery preserves the host page message handler', async () => {
+  const previous = window.onmessage;
+  const received: unknown[] = [];
+  window.onmessage = (event) => {
+    received.push(event.data);
+  };
+  try {
+    const handler = window.onmessage;
+    await import('../../../frontend/comfyui/ui/model_library/ModelSearchWorker.js');
+    expect(window.onmessage).toBe(handler);
+    const reply = { protocol: 'sugarcubes.canvas', requestId: 1, type: 'context.reply' };
+    window.dispatchEvent(new MessageEvent('message', { data: reply }));
+    expect(received).toEqual([reply]);
+  } finally {
+    window.onmessage = previous;
+  }
+});

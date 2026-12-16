@@ -882,75 +882,78 @@ var View = class {
   order = [];
   recent = /* @__PURE__ */ new Map();
 };
-var views = /* @__PURE__ */ new Map();
-var scope = globalThis;
-scope.onmessage = ({ data }) => {
-  const view = views.get(data.surface) ?? new View();
-  views.set(data.surface, view);
-  const { rows, recent } = view;
-  if ("changed" in data) {
-    recent.clear();
-    for (const row of data.changed) {
-      const promptName = withoutLoraExtension(row.value);
-      const basename = promptName.split(/[\\/]/u).at(-1) ?? promptName;
-      rows.set(row.id, {
-        position: rows.get(row.id)?.position ?? -1,
-        text: row.text,
-        fields: data.surface === "inline" ? loraSearchFields(
-          { basename, promptName, backendValue: row.value },
-          row.title || row.value,
-          row.text
-        ) : null
-      });
-    }
-    if (data.order) {
-      const order2 = view.order = data.order;
-      const retained = new Set(order2);
-      for (const id of rows.keys()) if (!retained.has(id)) rows.delete(id);
-      for (const [position, id] of order2.entries()) {
-        const row = rows.get(id);
-        if (!row) throw new Error("Missing model search row");
-        row.position = position;
+function installModelSearchWorker(scope) {
+  const views = /* @__PURE__ */ new Map();
+  scope.addEventListener("message", ({ data }) => {
+    const view = views.get(data.surface) ?? new View();
+    views.set(data.surface, view);
+    const { rows, recent } = view;
+    if ("changed" in data) {
+      recent.clear();
+      for (const row of data.changed) {
+        const promptName = withoutLoraExtension(row.value);
+        const basename = promptName.split(/[\\/]/u).at(-1) ?? promptName;
+        rows.set(row.id, {
+          position: rows.get(row.id)?.position ?? -1,
+          text: row.text,
+          fields: data.surface === "inline" ? loraSearchFields(
+            { basename, promptName, backendValue: row.value },
+            row.title || row.value,
+            row.text
+          ) : null
+        });
       }
+      if (data.order) {
+        const order2 = view.order = data.order;
+        const retained = new Set(order2);
+        for (const id of rows.keys()) if (!retained.has(id)) rows.delete(id);
+        for (const [position, id] of order2.entries()) {
+          const row = rows.get(id);
+          if (!row) throw new Error("Missing model search row");
+          row.position = position;
+        }
+      }
+      return;
     }
-    return;
-  }
-  const { order } = view;
-  const cacheKey = JSON.stringify(data.terms);
-  const prior = recent.get(cacheKey);
-  if (prior) {
-    scope.postMessage(prior);
-    return;
-  }
-  const send = (result) => {
-    if (result.length <= 256 && cacheKey.length <= 512) {
-      if (recent.size >= 12) recent.delete(recent.keys().next().value ?? "");
-      recent.set(cacheKey, result);
+    const { order } = view;
+    const cacheKey = JSON.stringify(data.terms);
+    const prior = recent.get(cacheKey);
+    if (prior) {
+      scope.postMessage(prior);
+      return;
     }
-    scope.postMessage(result);
-  };
-  if (data.surface !== "inline") {
-    const allowed = data.candidates ? new Set(data.candidates) : null;
-    const positions = [];
-    for (const [i, id] of order.entries()) {
-      if (allowed && !allowed.has(id) && !id.startsWith("literal:")) continue;
+    const send = (result) => {
+      if (result.length <= 256 && cacheKey.length <= 512) {
+        if (recent.size >= 12) recent.delete(recent.keys().next().value ?? "");
+        recent.set(cacheKey, result);
+      }
+      scope.postMessage(result);
+    };
+    if (data.surface !== "inline") {
+      const allowed = data.candidates ? new Set(data.candidates) : null;
+      const positions = [];
+      for (const [i, id] of order.entries()) {
+        if (allowed && !allowed.has(id) && !id.startsWith("literal:")) continue;
+        const row = rows.get(id);
+        if (row && data.terms.every((term) => row.text.includes(term))) positions.push(i);
+      }
+      send(positions);
+      return;
+    }
+    const key = loraNameKey(data.terms[0] ?? "");
+    const matches = [];
+    for (const id of data.candidates ?? order) {
       const row = rows.get(id);
-      if (row && data.terms.every((term) => row.text.includes(term))) positions.push(i);
+      if (!row?.fields || !data.terms.every((term) => row.text.includes(term))) continue;
+      const score = scoreLora(row.fields, key);
+      if (score) matches.push({ fields: row.fields, hit: { position: row.position, ...score } });
     }
-    send(positions);
-    return;
-  }
-  const key = loraNameKey(data.terms[0] ?? "");
-  const matches = [];
-  for (const id of data.candidates ?? order) {
-    const row = rows.get(id);
-    if (!row?.fields || !data.terms.every((term) => row.text.includes(term))) continue;
-    const score = scoreLora(row.fields, key);
-    if (score) matches.push({ fields: row.fields, hit: { position: row.position, ...score } });
-  }
-  if (key)
-    matches.sort(
-      (a, b) => a.hit.score - b.hit.score || compareRankedLoras(a.fields, b.fields) || a.hit.position - b.hit.position
-    );
-  send(matches.map((match) => match.hit));
-};
+    if (key)
+      matches.sort(
+        (a, b) => a.hit.score - b.hit.score || compareRankedLoras(a.fields, b.fields) || a.hit.position - b.hit.position
+      );
+    send(matches.map((match) => match.hit));
+  });
+}
+if (typeof document === "undefined" && "importScripts" in globalThis)
+  installModelSearchWorker(globalThis);
