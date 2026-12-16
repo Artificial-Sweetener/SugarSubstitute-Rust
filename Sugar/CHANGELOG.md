@@ -1,3 +1,10 @@
+## [0.39.2](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/compare/sugarcubes-v0.39.1...sugarcubes-v0.39.2) (2026-12-16)
+
+### Bug Fixes
+
+* **model-library:** isolate search worker messages from the ComfyUI page ([9307173](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/commit/9307173323a3af347bbb9112ba7f8b2f3d0b8695))
+* **prompts:** keep editing, model search and scene previews responsive during refresh ([105a4d0](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/commit/105a4d01ba98d796a5df4f8fecb7e26bca7799ed))
+
 ## [0.39.1](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/compare/sugarcubes-v0.39.0...sugarcubes-v0.39.1) (2026-12-15)
 
 ### Bug Fixes
