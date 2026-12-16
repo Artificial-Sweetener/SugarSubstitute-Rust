@@ -56,7 +56,7 @@ def test_blocking_failure_after_cancellation_remains_observable(
 
     asyncio.run(exercise())
     assert len(caplog.records) == 1
-    assert caplog.records[0].exc_info is not None
+    assert isinstance(caplog.records[0].exc_info, tuple)
     assert isinstance(caplog.records[0].exc_info[1], ValueError)
     assert str(caplog.records[0].exc_info[1]) == "fixture physical publication failed"
 
