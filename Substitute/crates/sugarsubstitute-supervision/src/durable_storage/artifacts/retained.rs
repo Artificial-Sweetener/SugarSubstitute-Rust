@@ -3,7 +3,7 @@
 //! Reuse one immutable regular-file read capability across fresh finite worker operations.
 use super::*;
 use std::io::{Seek, SeekFrom};
-use sugarsubstitute_contracts::execution::{ExecutionId, JobClass, Operation};
+use sugarsubstitute_contracts::execution::{ExecutionId, Operation};
 
 /// One exact regular file retained against writes/replacement, without exporting its path or
 /// native handle. Hash/format authority belongs to its feature owner. Acquire, borrow, and
@@ -158,10 +158,7 @@ impl Seek for ArtifactReadPermit<'_> {
     }
 }
 fn ordinary(context: &JobContext) -> io::Result<()> {
-    if context.spec().class != JobClass::InfrastructureOrdinary
-        || context.spec().operation != Operation::Infrastructure
-        || context.deadline().is_none()
-    {
+    if !context.spec().allows_output_read() || context.deadline().is_none() {
         return Err(invalid("Retained artifact requires a finite ordinary storage job"));
     }
     check(context)

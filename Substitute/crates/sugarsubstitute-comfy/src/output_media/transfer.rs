@@ -16,7 +16,7 @@ use std::{
 };
 use sugarsubstitute_contracts::{
     configuration::LoopbackOrigin,
-    execution::{ExecutionId, JobClass, JobContext, MemoryClaim, Operation},
+    execution::{ExecutionId, JobContext, MemoryClaim},
 };
 use sugarsubstitute_networking::Transport;
 use sugarsubstitute_supervision::{
@@ -129,8 +129,8 @@ impl ComfyOutputTransfer {
     /// The connected peer is checked against the parent-granted PID and creation time
     /// before and after the bounded body. `now` is Unix UTC seconds for cache retention.
     /// The returned reader and its final release remain storage-worker responsibilities.
-    /// The job must have a finite deadline, use `InfrastructureOrdinary`, and identify
-    /// its operation as `Infrastructure`; lifecycle capacity remains available for shutdown.
+    /// Use a finite ordinary storage or image acquisition job. Identify
+    /// its operation as `Infrastructure` to preserve lifecycle capacity for shutdown.
     ///
     /// # Errors
     /// Preserves HTTP, peer, content, cache, admission and cleanup failures. After any
@@ -163,8 +163,7 @@ impl ComfyOutputTransfer {
         context: &JobContext,
         resident: Option<&sugarsubstitute_contracts::execution::MemoryLease>,
     ) -> Result<CacheReader<'static>, OutputTransferError> {
-        if context.spec().class != JobClass::InfrastructureOrdinary
-            || context.spec().operation != Operation::Infrastructure
+        if !context.spec().allows_output_read()
             || context.cancellation_requested()
             || context.deadline().is_none_or(|deadline| context.now() >= deadline)
         {

@@ -21,8 +21,10 @@ import { loraNameKey } from './names.js';
 import { compareScalarText } from '../text/scalar.js';
 
 /** Prepared normalized fields share one item identity and one immutable empty-query suggestion. */
-export interface RankedLoraItem {
+export interface RankedLoraItem extends LoraSearchFields {
   readonly empty: LoraSuggestion;
+}
+export interface LoraSearchFields {
   readonly basename: string;
   readonly display: string;
   readonly name: string;
@@ -47,13 +49,24 @@ export function rankedLoraItem(
       matchKind: 'empty',
       display,
     }),
-    basename: loraNameKey(item.model.basename),
-    display: loraNameKey(item.title),
-    name: loraNameKey(item.model.promptName),
-    backend: loraNameKey(item.model.backendValue, true),
+    ...loraSearchFields(item.model, item.title, metadata),
+  });
+}
+
+/** Only comparison fields cross the worker boundary. */
+export function loraSearchFields(
+  model: Pick<LoraCatalogItem['model'], 'basename' | 'promptName' | 'backendValue'>,
+  title: string,
+  metadata: string,
+): LoraSearchFields {
+  return Object.freeze({
+    basename: loraNameKey(model.basename),
+    display: loraNameKey(title),
+    name: loraNameKey(model.promptName),
+    backend: loraNameKey(model.backendValue, true),
     metadata: loraNameKey(metadata),
-    displaySort: caseFold(display),
-    pathSort: caseFold(item.model.backendValue),
+    displaySort: caseFold(title || model.basename),
+    pathSort: caseFold(model.backendValue),
   });
 }
 
@@ -80,10 +93,14 @@ function contains(text: string, query: string, prefix = false): boolean {
 
 /** Score one posting candidate with the original priority; installed filenames match exactly after extension removal. */
 export function rankLora(item: RankedLoraItem, query: string): LoraSuggestion | null {
-  if (!query) return item.empty;
-  /** Retain literal metadata and identity without creating another mutable catalog record. */
-  const result = (score: number, matchKind: LoraMatchKind): LoraSuggestion =>
-    Object.freeze({ ...item.empty, score, matchKind });
+  const match = scoreLora(item, query);
+  return match ? Object.freeze({ ...item.empty, ...match }) : null;
+}
+export type LoraScore = Pick<LoraSuggestion, 'score' | 'matchKind'>;
+/** Rank without retaining media, triggers, resolution indexes or edits. */
+export function scoreLora(item: LoraSearchFields, query: string): LoraScore | null {
+  if (!query) return { score: 900, matchKind: 'empty' };
+  const result = (score: number, matchKind: LoraMatchKind): LoraScore => ({ score, matchKind });
   if ([item.name, item.backend, item.display, item.basename].includes(query))
     return result(0, 'exact');
   if (contains(item.basename, query, true)) return result(100, 'basename_prefix');
@@ -96,7 +113,7 @@ export function rankLora(item: RankedLoraItem, query: string): LoraSuggestion | 
 }
 
 /** Stable ordering preserves input ties after score, full-folded friendly display and literal path spelling. */
-export function compareRankedLoras(left: RankedLoraItem, right: RankedLoraItem): number {
+export function compareRankedLoras(left: LoraSearchFields, right: LoraSearchFields): number {
   return (
     compareScalarText(left.displaySort, right.displaySort) ||
     compareScalarText(left.pathSort, right.pathSort)

@@ -25,7 +25,10 @@ import {
   prepareNativeStructure,
 } from '../../../../../../frontend/sugarprompt/editor/src/structure.ts';
 import { prepareProjection } from '../../../../../../frontend/sugarprompt/editor/src/projection-preparation.ts';
-import { installProjection } from '../../../../../../frontend/sugarprompt/editor/src/rich-projection.ts';
+import {
+  currentCanonicalProjection,
+  installProjection,
+} from '../../../../../../frontend/sugarprompt/editor/src/rich-projection.ts';
 import {
   reorderPreview,
   reorderPreviewExtension,
@@ -160,13 +163,50 @@ test('ordinary Scene bands use exact supported block heights, independent scroll
     assert.equal(f.owner.decorations.size, 3);
   }));
 
-test('ordinary composition preserves current prepared bands but changed source never reuses stale bands', () =>
+test('composition preserves scene paint independently of semantic freshness', () =>
   proof((f) => {
     const before = f.owner.rowMarkers('scene');
     Object.assign(f.view, { compositionStarted: true });
     assert.deepEqual(f.owner.rowMarkers('scene'), before);
     assert.equal(f.owner.snapshot().status, 'composing');
     f.replaceState(f.view.state.update({ changes: { from: 0, insert: 'x' } }).state);
+    assert.equal(currentCanonicalProjection(f.view.state), null);
+    assert.deepEqual(f.owner.rowMarkers('scene'), before);
+  }));
+
+test('pending scene paint follows edits and live block geometry until replacement', () =>
+  proof((f) => {
+    for (const insert of ['x', 'y', '\n']) {
+      f.replaceState(f.view.state.update({ changes: { from: 0, insert } }).state);
+      assert.equal(currentCanonicalProjection(f.view.state), null);
+    }
+    assert.deepEqual(
+      f.owner.rowMarkers('scene').map((m) => [m.top, m.height]),
+      [
+        [92.5, 20],
+        [112.5, 20],
+      ],
+    );
+    const state = f.view.state;
+    f.replaceState(
+      state.update({ changes: { from: 0, to: state.doc.length, insert: 'plain\ntext' } }).state,
+    );
+    assert.deepEqual(f.owner.rowMarkers('scene'), []);
+  }));
+
+test('fresh structure replaces provisional parity after removal of universal text', () =>
+  proof((f) => {
+    const state = f.view.state.update({
+      changes: { from: 0, to: f.view.state.doc.line(2).from },
+    }).state;
+    f.replaceState(state);
+    assert.equal(f.owner.rowMarkers('scene').length, 3);
+    f.replaceState(
+      state.update({
+        effects: installProjection.of(prepareProjection(state, prepareNativeStructure(state))),
+      }).state,
+    );
+    assert.ok(currentCanonicalProjection(f.view.state));
     assert.deepEqual(f.owner.rowMarkers('scene'), []);
   }));
 

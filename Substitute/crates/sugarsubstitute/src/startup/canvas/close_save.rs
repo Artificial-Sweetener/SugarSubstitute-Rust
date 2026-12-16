@@ -8,11 +8,18 @@ impl EmbeddedCanvas {
     /// Begin the close save's final input-document save, bounded by the graceful `cutoff` on
     /// the execution clock, while the canvas stays open. Routed gestures are refused from here
     /// on, so the saved documents are the ones the window last showed.
-    pub(in crate::startup) fn begin_close_save(&mut self, cutoff: Moment) {
+    /// # Errors
+    /// Propagates a failure to retire the pending output selection or deliver its reply.
+    pub(in crate::startup) fn begin_close_save(
+        &mut self,
+        cutoff: Moment,
+    ) -> Result<(), Box<dyn Error>> {
         self.close_saving = true;
         if let Some(session) = &mut self.session {
+            self.surface.withdraw_selection_for_close(session)?;
             session.begin_final_input_save(cutoff);
         }
+        Ok(())
     }
 
     /// What the final input-document save kept at `now`; `None` while it runs. A canvas that

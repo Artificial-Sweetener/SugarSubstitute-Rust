@@ -47,6 +47,8 @@ export interface ModelCardImage {
 }
 
 export interface ModelCatalogItem {
+  readonly searchText?: string;
+  readonly searchIndexed?: boolean;
   readonly image?: ModelCardImage;
   readonly versionCount?: number | null;
   readonly architecture?: ModelArchitecture | null;
@@ -144,6 +146,8 @@ function decodeItem(value: unknown): ModelCatalogItem {
     throw new Error('Invalid model catalog item.');
   return {
     ...(value.detectorAsset === undefined ? {} : { detectorAsset: text(value.detectorAsset) }),
+    ...(typeof value.searchText === 'string' ? { searchText: value.searchText } : {}),
+    ...(value.searchIndexed === true ? { searchIndexed: true } : {}),
     id: text(value.id),
     kind: text(value.kind),
     value: text(value.value),

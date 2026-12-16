@@ -61,14 +61,12 @@ import { ModelProviderSettings } from './ui/model_library/ModelProviderSettings.
 import { ModelProviderCacheSettings } from './ui/model_library/ModelProviderCacheSettings.js';
 import { ModelProviderCacheClient } from './ui/model_library/ModelProviderCacheClient.js';
 import { ModelProviderPreferenceClient } from './ui/model_library/ModelProviderPreferences.js';
-import { ModelCatalogClient } from './ui/model_library/ModelCatalogClient.js';
+import { createModelCatalogServices } from './ui/model_library/ModelCatalogComposition.js';
 import { CubePromptEditorHost } from './ui/prompt_editor/CubePromptEditorHost.js';
 import { setupPromptEditing } from './ui/prompt_editor/PromptEditingSetup.js';
 import { OwnedSurfaceAppearance } from './ui/surface/appearance/OwnedSurfaceAppearance.js';
 import { ModelDetectorClient } from './ui/model_library/ModelDetectorClient.js';
-import { refreshComfyModelChoices } from './ui/model_library/ComfyModelChoices.js';
 import { refreshNativeNodeCards } from './ui/surface/NativeNodeCardRefresh.js';
-import { ModelDiscoveryClient } from './ui/model_library/ModelDiscoveryClient.js';
 import { CivitaiCredentialClient } from './ui/model_library/CivitaiCredentialClient.js';
 import { ModelRootClient } from './ui/model_library/ModelRootClient.js';
 import { ModelLibrarySettings } from './ui/model_library/ModelLibrarySettings.js';
@@ -315,7 +313,7 @@ const workflowHistory = new ComfyCanvasHistoryAdapter(appRef, documentRef ?? doc
 /** Compose theme-independent native scroll input once for the host document. */
 const scrollSurfaceInput = new ScrollSurfaceWheelHost(documentRef ?? document);
 /** Compose shared model presentation while preserving the native widget owner. */
-const modelCatalog = new ModelCatalogClient((path, options) => api.fetchApi(path, options), () => refreshComfyModelChoices(appRef));
+const { modelCatalog, modelDiscovery } = createModelCatalogServices(appRef, (path, options) => api.fetchApi(path, options), (message) => pushToastMessage('error', 'Model library', message));
 /** Bind prompt editing to the same catalog used by native model controls. */
 const promptEditors = new CubePromptEditorHost(documentRef ?? document, modelCatalog, modelBackgroundReporter(logger, 'prompt editor'), new OwnedSurfaceAppearance(document, appearance.state));
 const graphConfigurationLifecycle = new CubeGraphConfigurationLifecycle({
@@ -351,10 +349,7 @@ const modelPickers = new ModelPickerHost({
     outputs: new ComfyOutputThumbnailSource(appRef, documentRef ?? document, (executionId) => workflowExecution.outputs.output(executionId)),
     reportError: modelBackgroundReporter(logger, 'model picker'),
     discovery: {
-        discovery: new ModelDiscoveryClient((path, options) => api.fetchApi(path, options), async () => {
-            await refreshComfyModelChoices(appRef);
-            await modelCatalog.load(true);
-        }),
+        discovery: modelDiscovery,
         credentials: new CivitaiCredentialClient((path, options) => api.fetchApi(path, options)),
         cubes: () => cubeRuntimeLifecycle.current()?.nodes.list() ?? [],
     },

@@ -1,8 +1,8 @@
 import {
   ModelProviderIcon,
   createModelProviderIcon
-} from "./chunk-W3WKORZN.js";
-import "./chunk-OJTDXCRK.js";
+} from "./chunk-JHNSMEGN.js";
+import "./chunk-X4RPKKVO.js";
 export {
   ModelProviderIcon,
   createModelProviderIcon

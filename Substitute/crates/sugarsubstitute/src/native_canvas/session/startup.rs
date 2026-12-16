@@ -59,7 +59,7 @@ impl Session {
         let reservation = work::IMPORT_BYTES.max(extra);
         let spec = self.storage_spec(
             Operation::Infrastructure,
-            JobClass::InfrastructureOrdinary,
+            JobClass::ImageAcquisition,
             reservation,
             None,
         )?;

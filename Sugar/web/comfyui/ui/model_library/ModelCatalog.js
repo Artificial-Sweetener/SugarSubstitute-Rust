@@ -51,6 +51,8 @@ function decodeItem(value) {
         throw new Error('Invalid model catalog item.');
     return {
         ...(value.detectorAsset === undefined ? {} : { detectorAsset: text(value.detectorAsset) }),
+        ...(typeof value.searchText === 'string' ? { searchText: value.searchText } : {}),
+        ...(value.searchIndexed === true ? { searchIndexed: true } : {}),
         id: text(value.id),
         kind: text(value.kind),
         value: text(value.value),

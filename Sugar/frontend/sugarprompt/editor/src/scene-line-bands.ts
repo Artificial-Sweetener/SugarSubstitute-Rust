@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Scene band grouping delegates all heading recognition to the canonical Core SceneDocument. */
-import { requireValue } from '../../core/src/required.js';
+import { RangeSet, RangeValue } from '@codemirror/state';
 import type { SceneDocument, SourceRange } from '../../core/src/index.js';
 import { strip } from '../../core/src/prompt/text.js';
 const empty: readonly SourceRange[] = Object.freeze([]);
@@ -35,21 +35,28 @@ export function prepareSceneBands(document: SceneDocument | null): readonly Sour
     ),
   );
 }
-/** Native wrapped lines share a hard-line owner; internal empty rows belong to a half-open Scene range, and terminal EOF adds none. */
-export function sceneBandIntersectsLine(
-  bands: readonly SourceRange[],
-  from: number,
-  to: number,
-): boolean {
-  let low = 0,
-    high = bands.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (requireValue(bands[middle], 'scene-line-bands').to <= from) low = middle + 1;
-    else high = middle;
-  }
-  const band = bands[low];
-  return (
-    !!band && (from === to ? band.from <= from && from < band.to : from < band.to && band.from < to)
-  );
+/** Exclude edits at either boundary so replacing a scene cannot give its shading to unrelated text. */
+class SceneBand extends RangeValue {
+  override readonly startSide = 1;
+  override readonly endSide = -1;
+}
+const fill = new SceneBand();
+export type SceneBands = RangeSet<SceneBand>;
+
+/** Index ordered scene ranges in the coordinate space of the consuming view. */
+export function indexSceneBands(ranges: readonly SourceRange[]): SceneBands {
+  return RangeSet.of(ranges.map(({ from, to }) => fill.range(from, to)));
+}
+
+/** Include internal empty lines in half-open bands, excluding a terminal empty line at EOF. */
+export function sceneBandIntersectsLine(bands: SceneBands, from: number, to: number): boolean {
+  let found = false;
+  bands.between(from, to, (start, end) => {
+    if (from < end && (from === to ? start <= from : start < to)) {
+      found = true;
+      return false;
+    }
+    return undefined;
+  });
+  return found;
 }

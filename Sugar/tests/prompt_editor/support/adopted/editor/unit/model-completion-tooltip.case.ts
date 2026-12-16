@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** The shipped completion extension hands model candidates to a host gallery and keeps selection, keys and acceptance native. */
+import { pendingGhost } from '../../../../../../frontend/sugarprompt/editor/src/completion-refinement.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { EditorView } from '@codemirror/view';
@@ -233,7 +234,16 @@ test('a choice made while typing refreshes the rows is kept for the current cand
         selection: { anchor: 10 },
         userEvent: 'input.type',
       });
-      assert.equal(f.state().field(completionSession)?.phase, 'refreshing');
+      const session = f.state().field(completionSession)!;
+      assert.equal(session.phase, 'refreshing');
+      assert.equal(
+        pendingGhost(
+          f.state(),
+          session,
+          session.result.options[session.selected]!,
+        ).ghost.toLowerCase(),
+        'ight',
+      );
       if (choose === 'keyboard') assert.equal(f.press('Tab'), true);
       else f.host.popups[0]!.activate(1);
       assert.equal(readExactSource(f.state()), '<lora:midn');

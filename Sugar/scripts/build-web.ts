@@ -278,8 +278,10 @@ async function main(): Promise<void> {
     ...browserDependencyResolution,
     entryPoints: [
       path.join(repositoryRoot, 'frontend/comfyui/ui/prompt_editor/PromptLoraCatalog.ts'),
+      path.join(repositoryRoot, 'frontend/comfyui/ui/model_library/ModelSearchWorker.ts'),
     ],
-    outfile: path.join(generatedRoot, 'comfyui/ui/prompt_editor/PromptLoraCatalog.js'),
+    outbase: path.join(repositoryRoot, 'frontend/comfyui/ui'),
+    outdir: path.join(generatedRoot, 'comfyui/ui'),
     bundle: true,
     format: 'esm',
     platform: 'browser',

@@ -17,6 +17,7 @@
 import { RangeSet } from '@codemirror/state';
 import { Decoration, type DecorationSet } from '@codemirror/view';
 import type { SourceRange } from '../../core/src/offsets.js';
+import type { SceneBands } from './scene-line-bands.js';
 import type { SourceToken } from './projection-widgets.js';
 import type { LoraPresentation } from './lora-presentation.js';
 import type { LoraMediaSnapshot } from './lora-media-state.js';
@@ -45,8 +46,8 @@ export interface PreparedProjection {
   readonly hasLoras: boolean;
   /** Ordinary rich paint hidden by original headings can become visible when Core moves those headings inline. */
   readonly sceneSyntax: DecorationSet;
-  /** Prepared odd Scene operands use logical native UTF-16, reusing the existing canonical value mapping. */
-  readonly sceneBands: readonly SourceRange[];
+  /** Map scene paint through pending edits in logical document coordinates. */
+  readonly sceneBands: SceneBands;
   readonly loraPresentation: LoraPresentation;
   readonly loraMedia: LoraMediaSnapshot;
   readonly wildcardCatalog: WildcardCatalog | null;
@@ -96,7 +97,7 @@ export function emptyProjection(
     wildcardEnabled,
     hasLoras: false,
     sceneSyntax: Decoration.none,
-    sceneBands: Object.freeze([]),
+    sceneBands: RangeSet.empty,
     loraPresentation,
     loraMedia,
     wildcardCatalog,

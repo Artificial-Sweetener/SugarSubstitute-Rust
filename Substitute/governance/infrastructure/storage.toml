@@ -283,7 +283,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: fro
 [[records]]
 path = "crates/sugarsubstitute-execution/src/admission_submit.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:5475621788a9fff88eaa399593fe13539314ef0c3fa25cc7c90151b93f916127"
+source_sha256 = "sha256:36e0867a61a5cee9bb61b0fbf84a0b251456685908de7947ae7a990fa6a50c63"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Admit factories and native permits atomically before ownership or external effects transfer. This receiver does not inspect filesystem state."
@@ -740,7 +740,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/runtime.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:1f744633980edec5e361aa00ea43a6368bdc4aa3c3056a39eafbdd03bce75ab3"
+source_sha256 = "sha256:c9a5b1247ae6f74a101cf7b155dc2a2f43a2c24a9b4ee6e70dc34a983d726662"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Compose the sole private scheduler and retain every worker through actual shutdown. This receiver does not inspect filesystem state."
@@ -3136,7 +3136,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Adm
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics/service/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:bc858341c5b754d03c715f3405f391b9e2ae66bea3115ab82fe806b3aa4def14"
+source_sha256 = "sha256:9fae3255cdae1496a1eb84209fc2ac486bdbf1c7221ce025b9efe9a1d3d8a4c7"
 capabilities = ["std::fs::read", "std::fs::read_dir", "std::fs::rename", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Qualify routing, overload, original memory custody and actual native sink retirement. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -4339,7 +4339,7 @@ rationale = "Owned temporary cache fixtures exercise canvas source replacement, 
 [[records]]
 path = "crates/sugarsubstitute/src/native_canvas/session/tests/source_io/retained/acquisition.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:42916182cf0f67aadcf007639c02683f37216965ebf0dc73e58d1ecdd1b82c9b"
+source_sha256 = "sha256:f01da7f709042ad481c48be5e59249bb7ccd88c23aa5eb00dd2d8aa4b05ea58c"
 capabilities = ["std::fs::File::create"]
 disposition = "fixture"
 rationale = "An owned temporary PNG fixture exercises acquisition cancellation and retirement through the canvas worker."
@@ -4363,7 +4363,7 @@ rationale = "Owned temporary PNG fixtures stand in for ComfyUI input files while
 [[records]]
 path = "crates/sugarsubstitute/src/startup/canvas/tests/surface/inputs/persistence.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:1be4bc7b62fadf9c344032f7d423825434a72309b5790322d616c7e1012f4dd3"
+source_sha256 = "sha256:e6e8619a42bfe175745121583b6940b9ec96048122d4c48c93b039644d746d62"
 capabilities = ["std::fs::File::open", "std::fs::create_dir", "std::fs::create_dir_all", "std::fs::read", "std::fs::read_dir", "std::fs::remove_dir", "std::fs::remove_file", "std::fs::write"]
 disposition = "fixture"
 rationale = "An owned temporary session directory is inspected for saved archives, seeded with a corrupt one to qualify restore and rebuild, has its archive leaf replaced by a directory to inject a failed final close-save write, and has its archive held open by a reader to qualify the retried automatic save."
@@ -4451,7 +4451,7 @@ rationale = "An owned temporary cache fixture verifies nonblocking contention, s
 [[records]]
 path = "crates/sugarsubstitute-comfy/src/output_media/transfer/tests/native_http.rs"
 owner = "sugarsubstitute-comfy"
-source_sha256 = "sha256:c625ac7d5018907d00ddf6807bd7a16e888ec7e3b163c3c0d4e5e1b195949bb2"
+source_sha256 = "sha256:4e48bf785b7c4e61463a0c8f3d7490c6a31d574fbeb04f2982ad0b72a3fd1c97"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary cache scope qualifies actual PNG/JPEG and authored GIF original transfers, current-peer custody, recorded SHA-256 rejection and observed worker retirement without accessing user data."
@@ -4949,7 +4949,7 @@ rationale = "Stage the Python export and its image in a temporary native profile
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/admission_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:72db3dabd45e4a2a94287a07c85397c114170722c86b6f2078adb1b72b76393e"
+source_sha256 = "sha256:fe533bad956421c7de915f58289fb558e835d947ba90ade731ca3068e51d9d7a"
 capabilities = ["std::fs::create_dir_all", "std::fs::write"]
 disposition = "fixture"
 rationale = "An owned temporary workspace is seeded with a previous run's checkpoint so a real restore begins, proving inadmissible restore encoding ends instead of waiting."
@@ -4957,7 +4957,7 @@ rationale = "An owned temporary workspace is seeded with a previous run's checkp
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/close_save_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:6b816546fb812af58656e583f74a2c808d244b40e7918680e45d20a7741d9749"
+source_sha256 = "sha256:70e5b5d1c69b3524c47a2a109a6f95664b894b74a9812243f0fbf8686834fe70"
 capabilities = ["std::fs::remove_dir_all", "std::fs::write"]
 disposition = "fixture"
 rationale = "The owned temporary workspace's checkpoint folder is replaced by a file to inject a failed final publication, which the close save must record before the exit intent."
@@ -4989,7 +4989,7 @@ rationale = "Owned temporary checkpoint files qualify atomic publication, exact 
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/closing_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:7b81212eb03765b008a00444d3271a8a98328b9aa673f85883fcc5c63ac14280"
+source_sha256 = "sha256:7553f020cf669d775c03a06ecc6a9116f36fa4414d817734431c1ab705ea3d7d"
 capabilities = ["tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary workspace drives actual missing-checkpoint load and durable publication through the execution owner, proving ordinary startup polling retains the native peer until final delivery or the unchanged capture cutoff."

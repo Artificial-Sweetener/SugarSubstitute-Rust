@@ -146,7 +146,7 @@ impl<B: StartupBackend> StartupHost<B> {
     /// verdict and record a loss. Returns whether the exit intent may be admitted. A record
     /// that cannot be submitted or written is logged and never holds the exit.
     /// # Errors
-    /// Reserved for the close transaction; recording failures are logged, not returned.
+    /// Propagates a canvas withdrawal failure. Recording failures are logged.
     pub(super) fn advance_close_save(
         &mut self,
         budget: ShutdownBudget,
@@ -162,7 +162,7 @@ impl<B: StartupBackend> StartupHost<B> {
             );
             #[cfg(all(windows, feature = "native-composition"))]
             if let Some(canvas) = &mut self.canvas {
-                canvas.begin_close_save(cutoff);
+                canvas.begin_close_save(cutoff)?;
             }
             #[cfg(all(test, windows, feature = "native-composition"))]
             if let Some(probe) = &mut self.input_probe {

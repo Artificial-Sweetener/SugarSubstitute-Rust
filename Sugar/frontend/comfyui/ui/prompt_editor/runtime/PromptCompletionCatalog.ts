@@ -65,6 +65,18 @@ export class PromptCompletionCatalog {
       this.#held = Object.freeze({
         revision: PROMPT_LIBRARY_REVISION,
         authoritative: next.authoritative,
+        ...(next.searchAsync
+          ? {
+              searchAsync: async (query: string, current: () => boolean) => {
+                const source = this.#current;
+                const rows = await source?.searchAsync?.(query, current);
+                if (!current() || source !== this.#current || !rows) return [];
+                return orderCompatibleModels(rows, this.compatibility(), (row) =>
+                  this.#model(row.item.model.backendValue),
+                );
+              },
+            }
+          : {}),
         search: (query: string) =>
           orderCompatibleModels(this.#current?.search(query) ?? [], this.compatibility(), (row) =>
             this.#model(row.item.model.backendValue),

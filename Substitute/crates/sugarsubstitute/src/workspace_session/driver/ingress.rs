@@ -177,12 +177,16 @@ impl WorkspaceDriver {
                 Ok(None)
             }
             SessionOperation::Commit { transfer_id } => {
-                let transfer = capture.transfer.take().ok_or(SessionError::Invalid)?;
+                let transfer = capture
+                    .transfer
+                    .take()
+                    .ok_or(SessionError::Invalid)?
+                    .commit(&transfer_id, now)
+                    .map_err(io::Error::other)?;
                 capture.processing = true;
                 Ok(Some(DriverEvent::DecodeCapture {
                     request_id: capture.request.clone(),
                     ticket: capture.ticket.clone(),
-                    transfer_id,
                     transfer,
                 }))
             }

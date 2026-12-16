@@ -30,6 +30,11 @@ test('ships the complete pinned Substitute tag snapshot with ordinary and rare t
   expect(source.trimEnd().split('\n')).toHaveLength(157516);
   const catalog = preparePromptTagCatalog(bundledPromptTags(source), 'bundled-proof', [], []);
   expect(catalog.search('blue_ey')[0]?.tag).toBe('blue eyes');
+  const spaced = catalog.search('silver ');
+  expect(spaced[0]?.tag).toBe('silver hair');
+  expect(spaced.every((row) => row.tag.startsWith('silver '))).toBe(true);
+  expect(catalog.search('SILVER_')).toBe(spaced);
+  expect(catalog.search('silver').some((row) => row.tag === 'silvervale')).toBe(true);
   expect(catalog.search('long hai')[0]?.tag).toBe('long hair');
   expect(catalog.lexicon.contains('BLUE_EYES')).toBe(true);
   expect(catalog.lexicon.contains('not a catalog tag at all')).toBe(false);

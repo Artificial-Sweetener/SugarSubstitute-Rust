@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Real native states prove whole-placeholder completion, exact newline/history ownership and source-current retained output. */
+import { pendingGhost } from '../../../../../../frontend/sugarprompt/editor/src/completion-refinement.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Compartment, EditorState, Text, type Transaction } from '@codemirror/state';
@@ -197,4 +198,23 @@ test("a real CSV wildcard query encodes the catalog's literal quoted identifier 
   const followup = prepareNativeStructure(transaction.state, edit);
   assert.equal(followup.scopes.scopes[0]!.mapping.text, '{quoted"identifier}');
   assert.equal(followup.scopes.scopes[1]!.mapping.text, 'tail');
+});
+
+test('pending preview follows literal edits before semantic publication', () => {
+  for (const [source, suffix] of [
+    ['{an', 'mals}'],
+    ['{an}', 'mals'],
+  ] as const) {
+    const { state } = prepared(source, 3);
+    const next = state.update({
+      changes: { from: 3, insert: 'i' },
+      selection: { anchor: 4 },
+      userEvent: 'input.type',
+    }).state;
+    const session = next.field(completionSession)!;
+    assert.equal(
+      pendingGhost(next, session, session.result.options[session.selected]!).ghost,
+      suffix,
+    );
+  }
 });

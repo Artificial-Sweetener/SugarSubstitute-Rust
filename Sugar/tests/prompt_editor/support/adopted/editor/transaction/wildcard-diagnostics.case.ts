@@ -202,3 +202,22 @@ test('derived menus share the actual finding and reject source, catalog, selecti
     assert.equal(wildcardMenuTargetAt(state, 4), null);
   }
 });
+
+test('replacing a list of wildcards retires their old body marks before rendering the new source', () => {
+  let state = projectionState('{forest}, {river}, {clouds}');
+  state = state.update({
+    effects: installProjection.of(prepareProjection(state, prepareNativeStructure(state))),
+  }).state;
+  const bodies = (current: typeof state): number => {
+    let count = 0;
+    current.field(richProjection).all.between(0, current.doc.length, (_from, _to, value) => {
+      if (value.spec.class?.includes('sp-wildcard-body')) count++;
+    });
+    return count;
+  };
+  assert.equal(bodies(state), 3);
+  const pending = state.update({
+    changes: { from: 0, to: state.doc.length, insert: 'a\nb\nc' },
+  }).state;
+  assert.equal(bodies(pending), 0);
+});

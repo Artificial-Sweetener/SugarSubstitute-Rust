@@ -42,6 +42,97 @@ fn bytes(header: WireHeader, reply: ReplyOutcome<'_>) -> TestResult<Vec<u8>> {
     Ok(bytes[..n].to_vec())
 }
 
+/// Managed desktops keep a capture reservation throughout an overview acquisition.
+#[test]
+fn output_and_storage_progress_during_managed_image_acquisition() -> TestResult {
+    let mut rig = Rig::new()?;
+    let until = Moment::from_nanos(100);
+    let hold = |id, class| -> TestResult<_> {
+        let entered = Arc::new(Gate::default());
+        let returned = Arc::new(Gate::default());
+        let release = Release(returned.clone());
+        let started = entered.clone();
+        let job = rig.client.submit_blocking(
+            &rig.scope,
+            JobSpec { class, ..spec(JobId::new(id)?, until, TRANSFER_BYTES) },
+            move |_| {
+                started.open();
+                returned.wait().map_err(|_| OutputError::Poisoned)
+            },
+        )?;
+        entered.wait()?;
+        Ok((job, release))
+    };
+    let (mut capture, release_capture) = hold(1, JobClass::InfrastructureLifecycle)?;
+    let (mut acquisition, release_acquisition) = hold(2, JobClass::ImageAcquisition)?;
+    let mut reply = rig.client.submit_blocking(
+        &rig.scope,
+        spec(JobId::new(3)?, until, TRANSFER_BYTES),
+        |context| worker::check(&context),
+    )?;
+    rig.result(&mut reply)?;
+    let mut save = rig.client.submit_blocking(
+        &rig.scope,
+        JobSpec {
+            class: JobClass::InfrastructureOrdinary,
+            ..spec(JobId::new(4)?, until, TRANSFER_BYTES)
+        },
+        |context| worker::check(&context),
+    )?;
+    rig.result(&mut save)?;
+    drop(release_acquisition);
+    rig.result(&mut acquisition)?;
+    drop(release_capture);
+    rig.result(&mut capture)?;
+    rig.finish()
+}
+
+/// Ordinary storage work must leave room for a finite reply before its original deadline.
+#[test]
+fn output_progresses_while_ordinary_infrastructure_is_occupied() -> TestResult {
+    let mut rig = Rig::new()?;
+    let entered = Arc::new(Gate::default());
+    let returned = Arc::new(Gate::default());
+    let release = Release(returned.clone());
+    let started = entered.clone();
+    let until = Moment::from_nanos(100);
+    let mut acquisition = rig.client.submit_blocking(
+        &rig.scope,
+        JobSpec {
+            class: JobClass::InfrastructureOrdinary,
+            ..spec(JobId::new(1)?, until, TRANSFER_BYTES)
+        },
+        move |_| {
+            started.open();
+            returned.wait().map_err(|_| OutputError::Poisoned)
+        },
+    )?;
+    entered.wait()?;
+    let mut reply = rig.client.submit_blocking(
+        &rig.scope,
+        spec(JobId::new(2)?, until, TRANSFER_BYTES),
+        |context| worker::check(&context),
+    )?;
+    // Only one slot remains. The next eligible lifecycle job fences all earlier eligible work.
+    let mut fence = rig.client.submit_blocking(
+        &rig.scope,
+        JobSpec {
+            class: JobClass::InfrastructureLifecycle,
+            ..spec(JobId::new(3)?, until, TRANSFER_BYTES)
+        },
+        |context| worker::check(&context),
+    )?;
+    rig.result(&mut fence)?;
+    let completion = reply.try_take_completion();
+    drop(release);
+    rig.result(&mut acquisition)?;
+    let completion = completion.ok_or("Reply blocked behind ordinary acquisition")?;
+    assert!(matches!(completion.outcome, JobOutcome::Success(())));
+    assert_eq!(completion.spec.deadline, Some(until));
+    drop(completion);
+    rig.finish()
+}
+
 #[test]
 fn closed_prepared_pull_preserves_original_until_exact_withdrawal() -> TestResult {
     let rig = Rig::new()?;

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** One CodeMirror state field owns active prompt suggestions and their selected index, independently of viewport DOM. */
+import type { LoraSuggestion } from '../../services/src/index.js';
+import { refineCompletion } from './completion-refinement.js';
 import { requireValue } from '../../core/src/required.js';
 import { StateEffect, StateField, type EditorState, type Transaction } from '@codemirror/state';
 import { editorFreshness, type EditorFreshness } from './freshness.js';
@@ -27,6 +29,7 @@ import type {
 /** Native session identity binds derived geometry, media and accessible option IDs to immutable prepared candidates. */
 export interface CompletionSession {
   readonly id: string;
+  readonly ranked: PreparedCompletionResult;
   readonly result: PreparedCompletionResult;
   readonly selected: number;
   readonly phase: 'ready' | 'refreshing';
@@ -45,6 +48,40 @@ interface CompletionState {
   readonly selectedExplicitly: boolean;
 }
 let nextIdentity = 0;
+/** Provisional gallery rows have no edit authority until a decoded scope confirms them. */
+export const previewModels = StateEffect.define<{
+  readonly session: CompletionSession;
+  readonly rows: readonly LoraSuggestion[];
+}>();
+function previewGallery(
+  session: CompletionSession,
+  rows: readonly LoraSuggestion[],
+  explicit: boolean,
+): CompletionSession | null {
+  if (session.result.surface !== 'models' || session.phase !== 'refreshing' || session.acceptance)
+    return session;
+  if (!rows.length) return null;
+  const chosen = explicit
+    ? session.result.options[session.selected]?.item.model.backendValue
+    : null;
+  const selected = chosen ? rows.findIndex((row) => row.item.model.backendValue === chosen) : -1;
+  const options = rows.map((row) => ({
+    kind: 'lora' as const,
+    label: row.display,
+    detail: row.scheduleName,
+    item: row.item,
+    freshness: session.freshness,
+    caret: session.caret,
+    ghost: '',
+    prepareEdit: () => null,
+  }));
+  return {
+    ...session,
+    result: { ...session.result, options },
+    selected: Math.max(0, selected),
+    presentation: Symbol(),
+  };
+}
 /** Publish prepared source-current candidates or explicitly dismiss; no source parsing occurs in the field. */
 export const installCompletion = StateEffect.define<PreparedCompletionResult | null>();
 /** Selection intent is bound to the currently installed candidates and never owns the editable caret. */
@@ -113,14 +150,14 @@ function followInput(
     caret > end
   )
     return null;
-  return {
+  return refineCompletion(state, {
     ...session,
     phase: 'refreshing',
     freshness,
     caret,
     acceptance: null,
     query: { ...session.query, to: end },
-  };
+  });
 }
 /** Compatible source refinement preserves the visible row; ready metadata publication follows ranking unless selection was explicit. */
 function publish(
@@ -163,6 +200,7 @@ function publish(
     session: {
       id: compatible ? session.id : `sp-completions-${++nextIdentity}`,
       result,
+      ranked: result,
       selected: Math.max(0, selected),
       phase: 'ready',
       query: result.query,
@@ -190,11 +228,21 @@ const completionState = StateField.define<CompletionState>({
         session.caret !== transaction.state.selection.main.head ||
         !transaction.state.selection.main.empty ||
         transaction.state.readOnly)
-    )
+    ) {
+      const chosen = session.result.options[session.selected];
       session = followInput(session, transaction);
+      if (session && session.result.options[session.selected] !== chosen)
+        selectedExplicitly = false;
+    }
     if (!session) selectedExplicitly = false;
     for (const effect of transaction.effects) {
-      if (effect.is(installCompletion)) {
+      if (effect.is(previewModels) && session === effect.value.session) {
+        const before = session.result.options[session.selected];
+        session = previewGallery(session, effect.value.rows, selectedExplicitly);
+        const after = session?.result.options[session.selected];
+        if (!before || !after || completionIdentity(before) !== completionIdentity(after))
+          selectedExplicitly = false;
+      } else if (effect.is(installCompletion)) {
         const result = effect.value;
         if (!result) {
           session = null;

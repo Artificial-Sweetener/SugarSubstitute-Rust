@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { EditorView } from '@codemirror/view';
 import { undoDepth, redoDepth } from '@codemirror/commands';
-import { CompletionPreparation } from '../../../../../../frontend/sugarprompt/editor/src/prompt-completion.ts';
+import { CompletionPreparation } from '../../../../../../frontend/sugarprompt/editor/src/completion-preparation.ts';
 import {
   completionSession,
   installCompletion,

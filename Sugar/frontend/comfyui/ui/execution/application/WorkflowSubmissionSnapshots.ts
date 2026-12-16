@@ -16,7 +16,6 @@
 /** Retain accepted immutable prompt association independently of live-job retirement and final media. */
 import type {
   SessionBinding,
-  SessionSource,
   SessionSubmission,
 } from '../../../../../integrations/contracts/SessionProtocol.generated.js';
 
@@ -57,14 +56,9 @@ export class WorkflowSubmissionSnapshots {
     );
   }
 
-  /** Resolve the frozen source captured for one accepted prompt, never the current reused node. */
-  source(entryId: string, prompt: string, executionPath: string): SessionSource | null {
-    return (
-      this.#entries
-        .get(entryId)
-        ?.get(prompt)
-        ?.sources.find((source) => source.executionPath === executionPath) ?? null
-    );
+  /** Resolve the immutable source inventory and scene together for one accepted prompt. */
+  accepted(entryId: string, prompt: string): SessionSubmission | null {
+    return this.#entries.get(entryId)?.get(prompt) ?? null;
   }
 
   /** Import association metadata without publishing a generation or creating live transport jobs. */

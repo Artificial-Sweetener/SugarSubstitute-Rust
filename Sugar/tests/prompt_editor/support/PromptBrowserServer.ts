@@ -51,18 +51,22 @@ export async function startPromptBrowser(): Promise<PromptBrowserFixture> {
   });
   const script = result.outputFiles[0]?.contents;
   if (!script) throw new Error('Missing prompt browser fixture');
-  // The page's spellchecker runs the real worker, module and dictionary.
-  const worker = (
-    await build({
-      entryPoints: ['frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts'],
-      bundle: true,
-      format: 'esm',
-      platform: 'browser',
-      target: 'es2022',
-      write: false,
-    })
-  ).outputFiles[0]?.contents;
-  if (!worker) throw new Error('Missing spellchecker worker');
+  const workers = await build({
+    entryPoints: {
+      'spellcheck-worker': 'frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts',
+      ModelSearchWorker: 'frontend/comfyui/ui/model_library/ModelSearchWorker.ts',
+    },
+    outdir: 'workers',
+    bundle: true,
+    format: 'esm',
+    platform: 'browser',
+    target: 'es2022',
+    write: false,
+  });
+  const scripts = new Map(
+    workers.outputFiles.map((file) => ['/' + path.basename(file.path), file.contents]),
+  );
+  scripts.set('/fixture.js', script);
   const spellcheckFiles: Record<string, { type: string; bytes: Buffer }> = Object.fromEntries(
     ['sugarcubes-spellcheck.wasm', 'en_US.aff', 'en_US.dic'].map((name) => [
       `/spellcheck/${name}`,
@@ -74,12 +78,10 @@ export async function startPromptBrowser(): Promise<PromptBrowserFixture> {
   );
   const server: Server = createServer((request, response) => {
     const spellcheckFile = request.url ? spellcheckFiles[request.url] : undefined;
-    if (request.url === '/fixture.js') {
+    const module = request.url ? scripts.get(request.url) : undefined;
+    if (module) {
       response.writeHead(200, { 'Content-Type': 'application/javascript' });
-      response.end(script);
-    } else if (request.url === '/spellcheck-worker.js') {
-      response.writeHead(200, { 'Content-Type': 'application/javascript' });
-      response.end(worker);
+      response.end(module);
     } else if (spellcheckFile) {
       response.writeHead(200, { 'Content-Type': spellcheckFile.type });
       response.end(spellcheckFile.bytes);

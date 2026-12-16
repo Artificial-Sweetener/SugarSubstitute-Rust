@@ -78,6 +78,9 @@ pub struct ExecutionLimits {
 }
 
 impl ExecutionLimits {
+    /// Concurrent general infrastructure jobs, including lifecycle reservations.
+    pub const INFRASTRUCTURE_WORKERS: usize = 2;
+
     pub(super) fn fixed(cpu_workers: usize, memory_bytes: u64) -> Self {
         Self {
             native_running: if cfg!(any(windows, test)) { 384 } else { 0 },
@@ -86,7 +89,8 @@ impl ExecutionLimits {
             native_scopes: if cfg!(any(windows, test)) { 132 } else { 0 },
             native_workers: usize::from(cfg!(any(windows, test))),
             async_workers: 2,
-            blocking_workers: 2,
+            // One image import may wait on backend reads for the entire overview.
+            blocking_workers: Self::INFRASTRUCTURE_WORKERS + 1,
             cpu_workers,
             io_running: 12,
             io_ordinary: 8,

@@ -66,7 +66,7 @@ fn held_loan(case: Case) -> TestResult {
     let mut relay = ReporterRelay::new(source);
     let gate = Arc::new(Gate::default());
     let _release = ReleaseOnDrop(gate.clone());
-    let workers = owner.limits().blocking_workers;
+    let workers = sugarsubstitute_execution::ExecutionLimits::INFRASTRUCTURE_WORKERS;
     assert_eq!(workers, 2);
     let boundary = gate.clone();
     let mut blocker =

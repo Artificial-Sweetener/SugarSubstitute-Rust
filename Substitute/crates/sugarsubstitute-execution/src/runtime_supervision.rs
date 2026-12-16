@@ -56,10 +56,11 @@ pub(super) async fn supervise(_exit: WorkerExit, core: Arc<Core>) {
         while let Some(queued) = core.take(|class| {
             matches!(
                 class,
-                sugarsubstitute_contracts::execution::JobClass::IoOrdinary
-                    | sugarsubstitute_contracts::execution::JobClass::IoLifecycle
-                    | sugarsubstitute_contracts::execution::JobClass::InfrastructureOrdinary
-                    | sugarsubstitute_contracts::execution::JobClass::InfrastructureLifecycle
+                JobClass::IoOrdinary
+                    | JobClass::IoLifecycle
+                    | JobClass::InfrastructureOrdinary
+                    | JobClass::InfrastructureLifecycle
+                    | JobClass::ImageAcquisition
             )
         }) {
             if let Some(reason) = queued.stop_reason(core.clock.retirement_now())

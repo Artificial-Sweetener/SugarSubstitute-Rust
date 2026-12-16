@@ -16,7 +16,7 @@
 /** Actual decoded LoRA queries produce canonical encoded native completion alternatives. */
 import type { EditorState } from '@codemirror/state';
 import { loraCompletionSuffix, loraReplacement, type LoraQuery } from '../../core/src/index.js';
-import type { LoraCompletionCatalog } from '../../services/src/index.js';
+import type { LoraCompletionCatalog, LoraSuggestion } from '../../services/src/index.js';
 import { editorFreshness } from './freshness.js';
 import type {
   ModelCompletion,
@@ -25,6 +25,12 @@ import type {
 } from './prompt-completion-model.js';
 import { completionPosition, prepareScopedCompletionEdit } from './completion-splice.js';
 
+/** A pending background query returns undefined until the editor can present it. */
+export type ModelSearch = (
+  catalog: LoraCompletionCatalog,
+  query: string,
+) => readonly LoraSuggestion[] | undefined;
+
 /** Retain ranked canonical model identities; every decoded endpoint must have a genuine native map. */
 export function loraCompletionOptions(
   state: EditorState,
@@ -32,9 +38,11 @@ export function loraCompletionOptions(
   query: LoraQuery,
   caret: number,
   catalog: LoraCompletionCatalog,
+  search: ModelSearch = (source, text) => source.search(text),
 ): PreparedCompletionResult | null {
+  const rows = search(catalog, query.queryText);
+  if (!rows) return null;
   const source = scope.target.scope.mapping.text,
-    rows = catalog.search(query.queryText),
     from = completionPosition(scope, query.replacementRange.from),
     contentFrom = completionPosition(scope, query.nameRange.from),
     to = completionPosition(scope, query.nameFieldRange.to);

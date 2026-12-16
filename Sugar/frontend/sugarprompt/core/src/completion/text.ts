@@ -64,7 +64,43 @@ export function tagIsNoop(source: string, query: TagQuery, tag: string): boolean
     ) === normalizeTagIdentity(mapVisibleSource(tagReplacementText(tag)).text)
   );
 }
-/** Prepare inline display from source/query metadata; the caller owns source freshness and ghost permission. */
+const keyboardSeparator = ', ';
+
+/** Find the authored separator that keyboard completion reuses, including padding before it. */
+function existingComma(source: string, to: number): number | null {
+  let comma = to;
+  while (source[comma] === ' ' || source[comma] === '\t') comma++;
+  return source[comma] === ',' ? comma : null;
+}
+
+/** Capture separator ownership once for a ranked batch. Prefix edits preserve the text after the query. */
+export function hasTagSeparator(source: string, query: TagQuery): boolean {
+  assertTagQuery(source, query);
+  return existingComma(source, query.activeTagEnd) !== null;
+}
+
+/** Place the continuation after a compatible existing tail, or directly before unrelated right text. */
+export function tagKeyboardPreview(
+  prefix: string,
+  tag: string,
+  right: string,
+  hasSeparator: boolean,
+): { readonly ghost: string; readonly afterRight?: string } {
+  const label =
+    tag.includes('(') || tag.includes(')')
+      ? mapVisibleSource(tagReplacementText(tag)).text
+      : tag.replaceAll('_', ' ');
+  const proposed = Array.from(label);
+  const count = matchingPrefixLength(proposed, prefix);
+  if (count < 0) return { ghost: '' };
+  const suffix = proposed.slice(count).join('');
+  const visibleRight = right.includes('\\') ? mapVisibleSource(right).text : right;
+  const ghost = suffixWithoutRightText(suffix, visibleRight);
+  if (ghost !== suffix) return hasSeparator ? { ghost } : { ghost, afterRight: keyboardSeparator };
+  return { ghost: ghost + (right || !hasSeparator ? keyboardSeparator : '') };
+}
+
+/** Return the literal word suffix independently of keyboard continuation policy. */
 export function tagGhostText(source: string, query: TagQuery, tag: string): string {
   assertTagQuery(source, query);
   const suffix = completionSuffix(mapVisibleSource(tagReplacementText(tag)).text, query.prefix);
@@ -110,11 +146,10 @@ function continuationReplacement(
   addComma: boolean,
 ): TagReplacement {
   let end = to;
-  let continuation = addComma ? ', ' : '';
+  let continuation = addComma ? keyboardSeparator : '';
   if (addComma && to === query.activeTagEnd) {
-    let comma = to;
-    while (source[comma] === ' ' || source[comma] === '\t') comma++;
-    if (source[comma] === ',') {
+    const comma = existingComma(source, to);
+    if (comma !== null) {
       end = comma + 1;
       while (source[end] === ' ' || source[end] === '\t') end++;
       continuation = source.slice(to, end);

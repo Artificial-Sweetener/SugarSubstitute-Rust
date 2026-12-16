@@ -20,7 +20,7 @@ import type { ReorderLayout, EmptyReorderPartition } from '../../core/src/index.
 import type { ReorderPreview } from './reorder-preview-contracts.js';
 import type { SourceLineOrigin } from './source-line-origins.js';
 import { preparedRegionPaint } from './region-paint.js';
-import { prepareSceneBands, sceneBandIntersectsLine } from './scene-line-bands.js';
+import { indexSceneBands, prepareSceneBands, sceneBandIntersectsLine } from './scene-line-bands.js';
 /** Existing serialized chip/empty-target positions classify destination partitions; copied source marks cannot classify a moved chip's region. */
 export function prepareReorderRowPaint(
   preview: ReorderPreview,
@@ -28,14 +28,14 @@ export function prepareReorderRowPaint(
   layout: ReorderLayout,
   emptyPartitions: readonly EmptyReorderPartition[],
 ): ReadonlyMap<SourceLineOrigin, CanonicalRowPaint> {
-  const bands = prepareSceneBands(preview.scenes),
+  const bands = indexSceneBands(prepareSceneBands(preview.scenes)),
     paints =
       preview.capture.projection &&
       preview.capture.prepared.scope.container.location.kind === 'prompt'
         ? preparedRegionPaint(preview.capture.prepared.scope, preview.capture.regionPalette)
         : [];
   const result = new Map<SourceLineOrigin, CanonicalRowPaint>();
-  if (!bands.length && !paints.length) return result;
+  if (!bands.size && !paints.length) return result;
   const partitions = new Map<SourceLineOrigin, number>();
   /** Binary lookup consumes the existing prepared hard-line index; no source scanning occurs here. */
   const first = (position: number): number => {

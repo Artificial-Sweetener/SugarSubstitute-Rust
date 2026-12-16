@@ -47,7 +47,7 @@ pub(crate) fn attached_binding(
     hash.update(origin.port().get().to_le_bytes());
     sugarsubstitute_contracts::lifecycle::BackendBindingDigest::from_bytes(hash.finalize().into())
 }
-pub use transfer::{CaptureTransfer, CapturedWorkspace, TransferError};
+pub use transfer::{CaptureTransfer, CapturedWorkspace, CommittedCapture, TransferError};
 #[cfg(all(test, windows))]
 mod tests;
 use std::{

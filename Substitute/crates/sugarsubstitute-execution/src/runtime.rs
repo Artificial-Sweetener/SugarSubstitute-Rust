@@ -161,9 +161,10 @@ impl ExecutionOwner {
         .map_err(|payload| {
             error(std::io::Error::other(task::panic_cause(payload).as_str().to_owned()))
         })?;
+        let limits = ExecutionLimits::fixed(cpu_workers, memory_bytes);
         let runtime = Builder::new_multi_thread()
             .worker_threads(2)
-            .max_blocking_threads(2)
+            .max_blocking_threads(limits.blocking_workers)
             .thread_name("sugarsubstitute-async")
             .enable_time()
             .enable_io()
@@ -192,7 +193,7 @@ impl ExecutionOwner {
             supervisor: Some(supervisor),
             cpu: Some(cpu),
             shutdown_deadline: None,
-            limits: ExecutionLimits::fixed(cpu_workers, memory_bytes),
+            limits,
         })
     }
 

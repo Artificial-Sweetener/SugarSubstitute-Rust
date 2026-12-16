@@ -69,6 +69,7 @@ interface CompletionProposal {
   readonly freshness: EditorFreshness;
   readonly caret: number;
   readonly ghost: string;
+  readonly afterRight?: string;
   /** Build this row's accepted edit for one activation against the current state; null refuses. */
   readonly prepareEdit: CompletionEditPreparation;
 }
@@ -130,6 +131,7 @@ export interface CompletionQuery {
   readonly kind: 'tag' | 'lora' | 'wildcard' | 'scene';
   readonly from: number;
   readonly contentFrom: number;
+  readonly hasSeparator?: boolean;
   readonly to: number;
 }
 

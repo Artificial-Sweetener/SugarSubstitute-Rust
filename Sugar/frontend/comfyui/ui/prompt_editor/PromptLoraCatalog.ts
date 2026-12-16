@@ -14,8 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt the shared model library into SugarPrompt's canonical LoRA and thumbnail catalog. */
+import type { ModelSearch } from '../model_library/ModelSearch.js';
 import {
   createLoraCatalogAdapter,
+  resolvedLoraSuggestion,
   withoutLoraExtension,
 } from '../../../sugarprompt/services/src/index.js';
 import type {
@@ -27,6 +29,7 @@ import { MODEL_BANNER_SIZE, chooseModelThumbnail } from '../model_library/ModelC
 import {
   modelMatchesSearch,
   modelSearchFields,
+  modelSearchText,
   modelSearchTerms,
   orderModelsByTitle,
 } from '../model_library/ModelPickerChoices.js';
@@ -87,6 +90,7 @@ export function preparePromptLoraCatalog(
   baseUrl: string,
   prioritize?: (items: readonly ModelCatalogItem[]) => void,
   previous?: LoraResourceAdapter,
+  background?: ModelSearch,
 ): LoraResourceAdapter {
   const loras = orderModelsByTitle(snapshot.items.filter((item) => item.kind === 'loras'));
   const authoritative = !snapshot.scanning;
@@ -137,18 +141,37 @@ export function preparePromptLoraCatalog(
     {
       searchMetadata: loras.map((item) => ({
         backendValue: item.value,
-        text: modelSearchFields(item).join(' '),
+        text: modelSearchText(item),
       })),
     },
     replaced?.adapter,
   );
   const completion = adapter.completionCatalog;
+  const source = {
+    revision: snapshot.revision,
+    items: loras,
+    indexed: loras.length >= 4096 && loras.some((row) => row.searchIndexed),
+    resolve: (position: number, match: Parameters<typeof resolvedLoraSuggestion>[2]) =>
+      resolvedLoraSuggestion(adapter, position, match),
+  };
+  background?.warm(source);
   const catalog: LoraResourceAdapter = {
     ...adapter,
     ...(completion
       ? {
           completionCatalog: Object.freeze({
             ...completion,
+            ...(background
+              ? {
+                  searchAsync: (query: string, current: () => boolean) =>
+                    background.search(
+                      source,
+                      query,
+                      current,
+                      () => catalog.completionCatalog?.search(query) ?? [],
+                    ),
+                }
+              : {}),
             search(query: string) {
               const terms = modelSearchTerms(query);
               const first = terms[0] ?? '';

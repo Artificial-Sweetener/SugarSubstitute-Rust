@@ -262,6 +262,55 @@ test('initial receipt refusal preserves the visible source final for a later suc
   expect(store.read(f.context.sessionId)?.outputs[0]?.items[0]?.file.filename).toBe('final.png');
 });
 
+test('a failed replacement group keeps the prior visible final tied to its accepted scene', async () => {
+  const f = fixture();
+  const accepted = f.entry.submissions[0];
+  if (!accepted?.scene || !accepted.sources[0]) throw new Error('Missing accepted scene.');
+  const store = new WorkflowResultStore();
+  store.synchronize([f.context]);
+  const source = {
+    id: outputSourceId(accepted.sources[0].nodeId),
+    executionPath: accepted.sources[0].executionPath,
+    label: 'Final',
+    breadcrumb: [],
+    order: 0,
+  };
+  const scenes = [
+    { key: 'first', order: 0, title: accepted.scene.title },
+    { key: 'second', order: 1, title: 'Second' },
+  ];
+  const run = {
+    session: f.context,
+    promptId: promptId(accepted.promptId),
+    order: accepted.runOrder,
+    status: 'running' as const,
+    sources: [source],
+    scene: { key: 'first', run: { id: 'original', scenes } },
+  };
+  store.updateRun(run);
+  const media = decodeComfyMedia({ images: [{ filename: 'final.png' }] });
+  if (!media) throw new Error('Missing media.');
+  store.retain({ run, source, ...media, merge: false, delivery: 'live' });
+  store.updateRun({ ...run, status: 'complete' });
+  const replacement = {
+    ...run,
+    promptId: promptId('replacement'),
+    order: run.order + 1,
+    scene: { key: 'first', run: { id: 'replacement', scenes } },
+  };
+  store.updateRun(replacement);
+  store.updateRun({ ...replacement, status: 'error' });
+  const result = store.read(f.context.sessionId)!;
+  expect(result.scenes?.id).toBe('replacement');
+  f.outputs.retain(f.binding, result, new Set());
+  const outputs = await f.outputs.prepare(
+    f.binding,
+    f.checkpoint.scope.backend,
+    result,
+  )(new DesktopSessionCancellation());
+  expect(outputs).toMatchObject([{ promptId: accepted.promptId, scene: accepted.scene }]);
+});
+
 test('a long batch keeps its accepted source and run throughout delayed receipt delivery', async () => {
   const f = fixture();
   const frozen = f.entry.submissions[0];

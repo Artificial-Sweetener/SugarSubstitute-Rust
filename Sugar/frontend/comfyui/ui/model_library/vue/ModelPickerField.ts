@@ -109,7 +109,7 @@ export const ModelPickerField = defineComponent({
       ),
     );
     const offersDiscovery = computed(() => !!props.discoveryAction && !compatible.value.length);
-    const browsing = useModelBrowsing(() => compatible.value);
+    const browsing = useModelBrowsing(() => compatible.value, 'field', props.actions?.search);
     const { query, folder, active, wallWidth, visible, navigable, completion } = browsing;
     const unsubscribe = props.binding.subscribe(() => {
       current.value = props.binding.readValue();
@@ -158,7 +158,12 @@ export const ModelPickerField = defineComponent({
 
     /** Commit exactly one permitted Comfy filename through its existing callback path. */
     const select = (value: string): void => {
-      if (!props.binding.options.includes(value) || props.binding.disabled()) return;
+      if (
+        browsing.pending.value ||
+        !props.binding.options.includes(value) ||
+        props.binding.disabled()
+      )
+        return;
       props.binding.writeValue(value);
       current.value = props.binding.readValue();
       close();
@@ -221,13 +226,12 @@ export const ModelPickerField = defineComponent({
         return;
       }
       if (!open.value) return;
-      if (event.key === 'Tab' && completion.value) {
+      if (event.key === 'Tab' && (completion.value || browsing.pending.value)) {
         event.preventDefault();
         browsing.complete();
       } else if (event.key === 'Enter') {
         event.preventDefault();
-        const item = visible.value[active.value];
-        if (item) select(item.value);
+        browsing.accept((item) => select(item.value));
       } else if (browsing.move(event.key)) event.preventDefault();
     };
 

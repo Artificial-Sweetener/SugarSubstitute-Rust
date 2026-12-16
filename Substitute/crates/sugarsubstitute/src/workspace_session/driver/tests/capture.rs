@@ -88,13 +88,10 @@ fn decoded_final_capture() -> Result<(WorkspaceDriver, Decoded), Box<dyn Error>>
         )?;
     }
     let event = driver.receive(
-        driver.message(
-            request.request_id.clone(),
-            SessionOperation::Commit { transfer_id: transfer_id.clone() },
-        ),
+        driver.message(request.request_id.clone(), SessionOperation::Commit { transfer_id }),
         Moment::from_nanos(2),
     )?;
-    let Some(DriverEvent::DecodeCapture { request_id, ticket, transfer, .. }) = event else {
+    let Some(DriverEvent::DecodeCapture { request_id, ticket, transfer }) = event else {
         return Err("Final transfer did not request decoding".into());
     };
     // Decoding and publishing are the host's own jobs: no capture cutoff remains, and only the
@@ -102,9 +99,32 @@ fn decoded_final_capture() -> Result<(WorkspaceDriver, Decoded), Box<dyn Error>>
     assert_eq!(driver.deadline(), Some(cutoff));
     assert_eq!(driver.shutdown_cutoff(), Some(cutoff));
     driver.tick(LATER)?;
-    let mut captured = transfer.finish(&transfer_id, Moment::from_nanos(3))?;
+    let mut captured = transfer.decode()?;
     driver.decoded_capture(&request_id, &ticket, &mut captured, LATER)?;
     Ok((driver, Decoded { ticket, captured, fence, cutoff }))
+}
+
+#[test]
+fn every_save_failure_produces_an_admissible_session_response() -> TestResult {
+    for (reason, code) in [
+        (PublicationFailure::Interrupted, "stale"),
+        (PublicationFailure::Failed(SaveFailure::Capacity), "quota"),
+        (PublicationFailure::Failed(SaveFailure::Capture), "invalid"),
+        (PublicationFailure::Failed(SaveFailure::Protected), "unavailable"),
+        (PublicationFailure::Failed(SaveFailure::Storage), "storage"),
+    ] {
+        let (mut driver, fence) = fixture()?;
+        let request = closing_with_final_capture(&mut driver, fence, LATER)?;
+        let ticket = driver.capture.as_ref().ok_or("Capture absent")?.ticket.clone();
+        driver.publication_failed(&ticket, reason, Moment::from_nanos(1))?;
+        let response = driver.next_message().ok_or("No failure delivered")?;
+        assert_eq!(response.request_id, request.request_id);
+        validate_message(&response, &driver.scope, &driver.origin)?;
+        assert!(
+            matches!(response.operation, SessionOperation::Error { failure } if failure.code == code)
+        );
+    }
+    Ok(())
 }
 
 #[test]

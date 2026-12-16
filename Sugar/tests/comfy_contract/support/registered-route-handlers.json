@@ -127,6 +127,7 @@
     "GET /sugarcubes/v1/models/jobs/{job_id}": "register_model_library_routes.<locals>.job_status",
     "POST /sugarcubes/v1/models/metadata/prioritize": "register_model_library_routes.<locals>.prioritize_metadata",
     "POST /sugarcubes/v1/models/refresh": "register_model_library_routes.<locals>.refresh",
+    "POST /sugarcubes/v1/models/search": "register_model_library_routes.<locals>.search_candidates",
     "POST /sugarcubes/v1/models/{model_id}/metadata/refresh": "register_model_library_routes.<locals>.refresh_metadata",
     "PUT /sugarcubes/v1/models/{model_id}/thumbnail": "register_model_library_routes.<locals>.replace_thumbnail"
   },

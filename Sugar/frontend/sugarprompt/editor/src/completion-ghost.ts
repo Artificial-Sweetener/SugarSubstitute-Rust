@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Ghost projection reads the selected native completion's prepared text; it never participates in source, selection or history. */
+import { pendingGhost } from './completion-refinement.js';
 import { completionSession, selectedCompletion } from './completion-session.js';
 import {
   Decoration,
@@ -67,7 +68,6 @@ class CompletionGhost extends WidgetType {
 class GhostProjection {
   decorations: DecorationSet = Decoration.none;
   private readonly view: EditorView;
-  private shown = false;
   /** Initialize from already prepared native completion metadata. */
   constructor(view: EditorView) {
     this.view = view;
@@ -89,23 +89,29 @@ class GhostProjection {
       !this.view.compositionStarted &&
       !this.view.composing &&
       featureEnabled(state.facet(featureProfile), 'autocomplete_ghost_text');
-    const text =
-      visible &&
-      prepared?.ghost &&
-      prepared.freshness === state.field(editorFreshness) &&
-      prepared.caret === caret
-        ? prepared.ghost
-        : // Typing inside the query keeps the shown ghost mounted but empty until refreshed rows arrive.
-          visible && this.shown && state.field(completionSession)?.phase === 'refreshing'
-          ? ''
+    const session = state.field(completionSession);
+    if (!visible || !prepared || !session) {
+      this.decorations = Decoration.none;
+      return;
+    }
+    const preview =
+      session.phase === 'refreshing'
+        ? pendingGhost(state, session, prepared)
+        : prepared.freshness === state.field(editorFreshness) && prepared.caret === caret
+          ? prepared
           : null;
-    this.shown = text !== null;
-    this.decorations =
-      text === null
-        ? Decoration.none
-        : Decoration.set([
-            Decoration.widget({ widget: new CompletionGhost(text), side: 1 }).range(caret),
-          ]);
+    const widgets = [];
+    if (preview?.ghost)
+      widgets.push(
+        Decoration.widget({ widget: new CompletionGhost(preview.ghost), side: 1 }).range(caret),
+      );
+    if (preview?.afterRight)
+      widgets.push(
+        Decoration.widget({ widget: new CompletionGhost(preview.afterRight), side: 1 }).range(
+          session.query.to,
+        ),
+      );
+    this.decorations = widgets.length ? Decoration.set(widgets) : Decoration.none;
   }
 }
 
