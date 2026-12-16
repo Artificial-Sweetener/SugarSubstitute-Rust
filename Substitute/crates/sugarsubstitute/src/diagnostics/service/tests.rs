@@ -182,7 +182,7 @@ fn overloaded_queue_rejects_new_frames_counts_exact_loss_and_retires_original_ch
     );
     let limits = service.owner.limits();
     assert_eq!(limits.memory_bytes, 256 * 1024 * 1024);
-    assert_eq!((limits.async_workers, limits.blocking_workers, limits.native_workers), (2, 2, 1));
+    assert_eq!((limits.async_workers, limits.blocking_workers, limits.native_workers), (2, 3, 1));
     assert!(matches!(limits.cpu_workers, 1 | 2));
     queue.push("x".repeat(EVENT_BYTES + 1));
     for sequence in 0..100 {

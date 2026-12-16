@@ -375,7 +375,8 @@ fn spec(id: JobId, deadline: Moment, bytes: u64) -> JobSpec {
     JobSpec {
         id,
         operation: Operation::Infrastructure,
-        class: JobClass::InfrastructureOrdinary,
+        // A lifecycle reply must retire even when ordinary storage work is queued.
+        class: JobClass::InfrastructureLifecycle,
         deadline: Some(deadline),
         reservation_bytes: bytes,
         replacement: None,

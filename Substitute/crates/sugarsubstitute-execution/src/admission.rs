@@ -390,11 +390,13 @@ impl Core {
                         )
                     })
                     .count()
-                    < 2
+                    < crate::ExecutionLimits::INFRASTRUCTURE_WORKERS
                     && (class == JobClass::InfrastructureLifecycle
                         || !running.contains(&JobClass::InfrastructureOrdinary))
             }
-            JobClass::CpuInteractive | JobClass::CpuDecode => !running.contains(&class),
+            JobClass::CpuInteractive | JobClass::CpuDecode | JobClass::ImageAcquisition => {
+                !running.contains(&class)
+            }
             JobClass::NativeObservation => {
                 running.iter().filter(|class| **class == JobClass::NativeObservation).count() < 384
             }

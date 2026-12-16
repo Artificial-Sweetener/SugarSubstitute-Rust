@@ -318,12 +318,12 @@ impl WorkspaceWork {
                         spec,
                         &mut self.pending,
                         move |event, context| {
-                            let DriverEvent::DecodeCapture { transfer, transfer_id, .. } = event
+                            let DriverEvent::DecodeCapture { transfer, .. } = event
                             else {
                                 return Err(StoreError::Changed);
                             };
                             let captured =
-                                transfer.finish(&transfer_id, context.now()).map_err(|cause| {
+                                transfer.decode().map_err(|cause| {
                                     StoreError::Storage(std::io::Error::other(cause))
                                 })?;
                             let association = if legacy {

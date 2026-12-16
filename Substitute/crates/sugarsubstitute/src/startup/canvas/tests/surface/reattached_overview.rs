@@ -112,7 +112,7 @@ impl Gates {
             }
             let latch = Arc::new(Latch::default());
             let (operation, class) = match stage {
-                Stage::Load => (Operation::Infrastructure, JobClass::InfrastructureOrdinary),
+                Stage::Load => (Operation::Infrastructure, JobClass::ImageAcquisition),
                 Stage::Render => (Operation::ImageEvaluate, JobClass::CpuDecode),
                 Stage::Display => (Operation::FramePrepare, JobClass::CpuInteractive),
             };
@@ -374,6 +374,24 @@ fn until_entered(fixture: &mut Fixture, latch: &Latch) -> Result<(), Box<dyn Err
         }
         fixture.progress(observed, "the overview acquisition entering its job")?;
     }
+}
+
+#[test]
+fn close_save_withdraws_an_overview_before_waiting_for_storage() -> Result<(), Box<dyn Error>> {
+    let mut fixture = Fixture::empty()?;
+    let held = Arc::new(Latch::announcing(fixture.wake.clone()));
+    fixture.canvas.surface.acquire_overviews_with(acquisition::held(held.clone()));
+    let cutoff = fixture.clock.now().checked_add(Duration::from_secs(10))?;
+    let result = (|| -> Result<(), Box<dyn Error>> {
+        super::overview::present_grid(&mut fixture, 3)?;
+        until_entered(&mut fixture, &held)?;
+        fixture.canvas.begin_close_save(cutoff)?;
+        fixture.take(3, "unavailable")?;
+        Ok(())
+    })();
+    held.open();
+    result?;
+    fixture.finish()
 }
 
 #[test]

@@ -370,13 +370,13 @@ fn poll_frame_keeps_native_peer_until_exact_final_durable_delivery() -> TestResu
         message.operation = operation;
         assert!(driver.receive(message.clone(), now)?.is_none());
     }
-    message.operation = SessionOperation::Commit { transfer_id: transfer_id.clone() };
-    let Some(DriverEvent::DecodeCapture { request_id, ticket, transfer, .. }) =
+    message.operation = SessionOperation::Commit { transfer_id };
+    let Some(DriverEvent::DecodeCapture { request_id, ticket, transfer }) =
         driver.receive(message, now)?
     else {
         return Err("Final decode absent".into());
     };
-    let mut captured = transfer.finish(&transfer_id, now)?;
+    let mut captured = transfer.decode()?;
     driver.decoded_capture(&request_id, &ticket, &mut captured, now)?;
     driver.publishing(&ticket, &captured, now)?;
     let receipt = fixture.save(captured.checkpoint.clone())?;
