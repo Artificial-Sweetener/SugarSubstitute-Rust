@@ -22,6 +22,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import proven
 
@@ -64,6 +65,19 @@ class JobIdentity(unittest.TestCase):
             reference["proof"], proven.identity(b"other", reference, drilled=False)
         )
         self.assertEqual(reference["proof"], job()["proof"])
+
+    def test_evidence_captured_in_another_shape_is_never_recalled(self) -> None:
+        reference = job()
+        with patch.object(proven, "EVIDENCE_SCHEMA", proven.EVIDENCE_SCHEMA + 1):
+            reshaped = proven.identity(SOURCES, reference, drilled=False)
+        self.assertNotEqual(reference["proof"], reshaped)
+        scheduled, recalled, _, _ = proven.split(
+            [{**reference, "proof": reshaped}],
+            {reference["proof"]: {"name": proven.artifact(reference), "run": "7"}},
+            lambda run: {proven.artifact(reference)},
+        )
+        self.assertEqual(len(scheduled), 1)
+        self.assertEqual(recalled, [])
 
     def test_only_the_drilling_job_owes_the_control_alerts(self) -> None:
         drilling = job(name="control")
@@ -139,13 +153,22 @@ class EvidenceSources(unittest.TestCase):
         self.assertNotEqual(drill, proven.evidence_sources(self.root, with_drills=True))
 
     def test_the_pack_and_workflow_change_every_identity(self) -> None:
-        seen = {proven.evidence_sources(self.root)}
-        for path in (
+        """The product, a scenario, each register and the recorded host forms are the pack's."""
+        support = "Sugar/tests/comfy_contract/support/"
+        changed = (
             "Sugar/pack.py",
+            "Sugar/tests/comfy_contract/integration/toolbar.live.ts",
+            support + "host-contracts.toml",
+            support + "host-capabilities.toml",
+            support + "host-ownership.toml",
+            support + "host-forms.json",
             ".github/workflows/sugar-upstream-compatibility.yml",
-        ):
+        )
+        seen = {proven.evidence_sources(self.root)}
+        for path in changed:
+            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
             seen.add(self.change(path))
-        self.assertEqual(len(seen), 3)
+        self.assertEqual(len(seen), len(changed) + 1)
 
 
 class KeptEvidence(unittest.TestCase):

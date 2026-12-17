@@ -50,6 +50,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from witness import EVIDENCE_SCHEMA
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Sugar"))
 from tools.compatibility.impact import EVIDENCE_JUDGES  # noqa: E402
 
@@ -109,7 +111,9 @@ def identity(sources: bytes, job: dict[str, Any], drilled: bool) -> str:
     """Fingerprint one shard job by everything its evidence depends on.
 
     ``drilled`` says the run exercises the control alerts, which the timer leaves out; evidence
-    without them never stands in for a job that owes them.
+    without them never stands in for a job that owes them. The sources carry the registers, the
+    scenarios, the product and the recorded host forms; the capture shape the reporter reads is
+    named apart, so evidence captured in another shape is exercised again instead of recalled.
     """
     host, shard = job["host"], job["shard"]
     described = json.dumps(
@@ -121,6 +125,7 @@ def identity(sources: bytes, job: dict[str, Any], drilled: bool) -> str:
             shard["current"],
             shard["total"],
             drilled and drills(job),
+            EVIDENCE_SCHEMA,
         ],
         separators=(",", ":"),
     )
