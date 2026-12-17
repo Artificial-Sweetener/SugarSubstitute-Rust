@@ -16,7 +16,11 @@
 /** Drive real mounted Comfy fields and independently read their graph widget values. */
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../support/LiveComfy.js';
-import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import {
+  observeInstalledBehavior,
+  WitnessLog,
+  type Witness,
+} from '../support/InstalledObservation.js';
 import { loadWorkflow, setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 
 async function mountField(page: Page, type: string) {
@@ -345,6 +349,57 @@ test(
       );
     const labels = row.locator('[data-sc-style-caption]');
     const widths = [];
+    const log = new WitnessLog();
+    // Name each part from the mounted element itself, so a measurement of another row's control
+    // or of a clipped caption is recorded as what it is.
+    const witness = async (outcome: string, stage: string, effect?: Pick<Witness, 'requested'>) => {
+      const parts = await row.evaluate((element) => {
+        const label = element.querySelector<HTMLElement>('[data-sc-style-caption]');
+        const spin = element.querySelector<HTMLElement>('[data-sc-number-pair] > :first-child');
+        const track = element.querySelector<HTMLElement>('[data-sc-number-slider]');
+        const size = (part: HTMLElement | null) => ({
+          width: part?.offsetWidth ?? 0,
+          height: part?.offsetHeight ?? 0,
+        });
+        return {
+          slider: track?.tagName.toLowerCase() ?? '',
+          measured: [
+            {
+              subject: 'Denoise',
+              receiver: label?.textContent?.trim() ?? '',
+              clipped: !label || label.scrollWidth > label.clientWidth,
+              ...size(label),
+            },
+            {
+              subject: 'spinbutton',
+              receiver:
+                spin?.querySelector('input')?.getAttribute('role') ??
+                spin?.getAttribute('role') ??
+                '',
+              ...size(spin),
+            },
+            {
+              subject: 'slider',
+              receiver: track?.hasAttribute('data-sc-number-slider') ? 'slider' : '',
+              ...size(track),
+            },
+          ],
+        };
+      });
+      for (const part of parts.measured) {
+        const acted = effect && part.subject === 'spinbutton';
+        log.add(outcome, {
+          context: { slider: parts.slider, stage },
+          ...part,
+          ...(acted
+            ? {
+                requested: effect.requested,
+                observed: [await widget(page, id, 'denoise'), Number(await input.inputValue())],
+              }
+            : {}),
+        });
+      }
+    };
     for (const [style, selector] of [
       ['fluent', 'fluent-slider'],
       ['spectrum', 'sc-spectrum-slider'],
@@ -402,12 +457,14 @@ test(
         })
         .toBe(true);
       const reduced = await measure();
+      await witness('readable', 'reduced');
       await resize(200);
       await expect(slider).toBeHidden();
       await expect
         .poll(measure)
         .toMatchObject({ labelFits: true, spin: wide.spin, track: 0, aligned: true });
       const compact = await measure();
+      await witness('compact', 'compact');
       await capture(200);
       const value = style === 'spectrum' || style === 'gimp' ? 0.42 : 0.63;
       await enter(input, value);
@@ -416,11 +473,12 @@ test(
       await expect(slider).toBeVisible();
       await expect.poll(async () => Number(await input.inputValue())).toBe(value);
       await expect.poll(measure).toEqual(wide);
+      await witness('restored', 'restored', { requested: value });
       widths.push({ style, wide, reduced, compact });
     }
     await observeInstalledBehavior(
       info,
-      { widths },
+      { widths, witnesses: log.witnesses },
       { readable: true, compact: true, restored: true },
     );
   },

@@ -109,6 +109,22 @@ def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
         assert contract["assumption"] and contract["repair"]
 
 
+def test_a_required_outcome_without_a_reviewed_witness_rule_stops_the_register(
+    tmp_path: Path,
+) -> None:
+    """Refuse an outcome the report cannot check and a rule no outcome asks for."""
+    contract = '[[contract]]\nid = "example"\ntest = "example scenario"\nowners = []\nassumption = "a"\nrepair = "b"\n'
+    required = 'required_outcomes = ["edited"]\n'
+    rule = '\n[contract.witnesses.edited]\ncontexts = [{ placement = "docked" }]\nsubjects = ["seed"]\n'
+    register = tmp_path / "host-contracts.toml"
+    for refused in (contract + required, contract + rule):
+        register.write_text(refused, encoding="utf-8")
+        with pytest.raises(ValueError, match="reviewed witness rule"):
+            load_contracts(tmp_path)
+    register.write_text(contract + required + rule, encoding="utf-8")
+    assert load_contracts(tmp_path)[0]["witnesses"]["edited"]["subjects"] == ["seed"]
+
+
 def test_every_shipped_command_has_a_behavior_scenario() -> None:
     """Catch newly registered commands whose user outcome is absent from the canary."""
     contracts = load_contracts()

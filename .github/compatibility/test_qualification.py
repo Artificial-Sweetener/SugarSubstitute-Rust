@@ -30,6 +30,7 @@ from report import (
     record_startup_failures,
 )
 from reviewed_findings import ReviewLedger
+from test_witness import capture
 
 
 class CompatibilityVerdict(unittest.TestCase):
@@ -155,17 +156,19 @@ class CompatibilityVerdict(unittest.TestCase):
         for text in (route, "list_revisions", "wrong_handler"):
             self.assertIn(text, self.result.regressions[0].observed)
 
-    def test_toolbar_requires_positive_evidence_from_both_hosts(self) -> None:
+    def test_required_outcomes_need_positive_evidence_from_both_hosts(self) -> None:
         for rule in load_contracts():
-            if not rule["id"].startswith("toolbar-") or "required_outcomes" not in rule:
+            if "required_outcomes" not in rule:
                 continue
             flags = dict.fromkeys(rule["required_outcomes"], True)
-            good = replace(self.control, name=rule["test"], measured_outcomes=(flags,))
+            good = capture(rule)
             for bad in (
                 replace(good, measured_outcomes=()),
                 replace(good, host_states=()),
                 replace(good, measured_outcomes=({"other": True},)),
                 replace(good, measured_outcomes=(dict.fromkeys(flags, False),)),
+                # True flags beside a measurement of something else prove nothing.
+                replace(good, host_states=({"toolbar": "legacy", "height": 44},)),
             ):
                 for self.control, candidate in ((bad, bad), (bad, good), (good, bad)):
                     self.result = Qualification()
@@ -175,10 +178,7 @@ class CompatibilityVerdict(unittest.TestCase):
         for rule in load_contracts():
             if rule["id"] not in {"toolbar-native-input", "toolbar-substitute-input"}:
                 continue
-            flags = dict.fromkeys(rule["required_outcomes"], True)
-            self.control = replace(
-                self.control, name=rule["test"], error="", measured_outcomes=(flags,)
-            )
+            self.control = capture(rule)
             broken = replace(self.control, error="Field clipped", measured_outcomes=())
             self.result = Qualification()
             self.assertEqual(self.compare(broken), "Incompatible")

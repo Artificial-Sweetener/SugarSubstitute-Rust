@@ -255,7 +255,20 @@ test(
     info.annotations.push({ type: 'native-address-mode', description: addressMode });
     await observeInstalledBehavior(
       info,
-      { setup, changes, requestedLocalId: 241, addressMode },
+      {
+        setup,
+        changes,
+        requestedLocalId: 241,
+        addressMode,
+        // Read back from the graphs the host built: the report decides from these whether the
+        // loaders shared one ID or the host renumbered the duplicate.
+        addresses: {
+          requested: [241, 241],
+          actual: setup.map((loader) => loader.id),
+          graphs: setup.map((loader) => loader.definition),
+          source: 'live',
+        },
+      },
       actual,
     );
     expect(

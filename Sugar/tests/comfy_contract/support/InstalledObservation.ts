@@ -16,6 +16,46 @@
 
 import type { TestInfo } from '@playwright/test';
 
+/** The facets of the page a measurement was taken in, read from the host at that moment. */
+export type WitnessContext = Record<string, string | number | boolean>;
+
+/**
+ * One measured subject: the control a scenario addressed, the element the host put under it,
+ * its size, and, for an action, the value asked for with every place it was read back from.
+ */
+export interface Witness {
+  context: WitnessContext;
+  subject: string;
+  receiver: string;
+  width: number;
+  height: number;
+  /** Content wider than its box, where the measurement can tell. */
+  clipped?: boolean;
+  requested?: unknown;
+  observed?: unknown[];
+}
+
+/**
+ * Collect the witnesses behind each named outcome.
+ *
+ * The compatibility report admits a required outcome only on witnesses that satisfy the
+ * contract's reviewed rule in `host-contracts.toml`, so a scenario records what it measured and
+ * never decides what the measurement proves.
+ */
+export class WitnessLog {
+  private readonly outcomes: Record<string, Witness[]> = {};
+
+  /** File a measurement under the outcome it supports. */
+  add(outcome: string, witness: Witness): void {
+    (this.outcomes[outcome] ??= []).push(witness);
+  }
+
+  /** Return the witnesses by outcome, in the order they were measured. */
+  get witnesses(): Readonly<Record<string, readonly Witness[]>> {
+    return this.outcomes;
+  }
+}
+
 /** Keep exact host evidence for repair while comparing only the observable contract between runs. */
 export async function observeInstalledBehavior(
   info: TestInfo,

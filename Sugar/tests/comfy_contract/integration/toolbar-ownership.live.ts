@@ -16,7 +16,13 @@
 /** Exercise the actual mounted overrides, including the clipping ancestors around native controls. */
 import { nativeToolbar, verifyNative } from '../support/ToolbarActions.js';
 import { connectDesktop } from '../support/DesktopPeer.js';
-import { editOverrides, pointAt, values } from '../support/ToolbarInput.js';
+import {
+  editOverrides,
+  pointAt,
+  toolbarContext,
+  values,
+  type WitnessSink,
+} from '../support/ToolbarInput.js';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/LiveComfy.js';
 import {
@@ -25,7 +31,7 @@ import {
   setting,
   waitForWorkflowRestore,
 } from '../support/NativeWorkflow.js';
-import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { observeInstalledBehavior, WitnessLog } from '../support/InstalledObservation.js';
 
 async function samplerScene(page: Page, inline: boolean, vue = true) {
   await waitForWorkflowRestore(page);
@@ -74,15 +80,20 @@ test(
         .screenshot({ animations: 'disabled' }),
       contentType: 'image/png',
     });
+    const log = new WitnessLog();
     await checkFields(page);
-    await restoreFields(page, id);
+    await restoreFields(page, id, (witness) => log.add('graph', witness));
     await command(page, 'SugarCubes.ToggleMasonry');
     await expect(page.locator('.sugarcubes-workflow-masonry')).toBeVisible();
-    await editOverrides(page, id, 1);
+    await editOverrides(page, id, 1, (witness) => log.add('masonry', witness));
     await command(page, 'SugarCubes.ToggleMasonry');
     await expect(page.locator('.sugarcubes-workflow-masonry')).toHaveCount(0);
-    await editOverrides(page, id, 2);
-    await observeInstalledBehavior(info, { id }, { graph: true, masonry: true });
+    await editOverrides(page, id, 2, (witness) => log.add('graph', witness));
+    await observeInstalledBehavior(
+      info,
+      { id, witnesses: log.witnesses },
+      { graph: true, masonry: true },
+    );
   },
 );
 
@@ -98,18 +109,23 @@ test(
         .screenshot({ animations: 'disabled' }),
       contentType: 'image/png',
     });
+    const log = new WitnessLog();
     await checkFields(page);
-    await restoreFields(page, id);
+    await restoreFields(page, id, (witness) => log.add('web', witness));
     const grip = page.getByRole('button', { name: 'Move global overrides' });
     const toolbar = page.getByRole('toolbar', { name: 'Global overrides' });
     await expect(toolbar).toHaveAttribute('data-placement', 'docked');
     await grip.press('Enter');
     await expect(toolbar).toHaveAttribute('data-placement', 'floating');
-    await editOverrides(page, id, 1);
+    await editOverrides(page, id, 1, (witness) => log.add('floating', witness));
     await grip.press('Enter');
     await expect(toolbar).toHaveAttribute('data-placement', 'docked');
-    await editOverrides(page, id, 2);
-    await observeInstalledBehavior(info, { id }, { web: true, floating: true });
+    await editOverrides(page, id, 2, (witness) => log.add('web', witness));
+    await observeInstalledBehavior(
+      info,
+      { id, witnesses: log.witnesses },
+      { web: true, floating: true },
+    );
   },
 );
 
@@ -122,13 +138,13 @@ async function overrideMenu(page: Page, name: string, enabled: boolean) {
   if (await item.isVisible()) await page.keyboard.press('Escape');
 }
 
-async function restoreFields(page: Page, id: string) {
+async function restoreFields(page: Page, id: string, witness?: WitnessSink) {
   const seed = page
     .getByRole('toolbar', { name: 'Global overrides' })
     .locator('[data-override-key="seed"]');
   const original = await values(page, id);
   await enableFields(page);
-  const edited = await editOverrides(page, id, 0);
+  const edited = await editOverrides(page, id, 0, witness);
   for (const [name, key] of [
     ['Steps', 'steps'],
     ['CFG', 'cfg'],
@@ -160,6 +176,7 @@ test(
     await verifyNative(page, settled, false);
     await enableFields(page);
     let clicks = 0;
+    const log = new WitnessLog();
     async function register(label: string) {
       await page.evaluate(async (label) => {
         const { app } = await import('/scripts/app.js');
@@ -180,10 +197,10 @@ test(
         });
       }, label);
     }
-    const activate = async (label: string) => {
+    const activate = async (label: string, outcome: string) => {
       const action = page.getByRole('button', { name: label, exact: true });
       await expect(action).toHaveCount(1);
-      const { x, y } = await pointAt(page, action);
+      const { x, y, receiver, width, height } = await pointAt(page, action);
       if (label === 'Late action') {
         await action.focus();
         await expect(action).toBeFocused();
@@ -194,9 +211,18 @@ test(
         String(++clicks),
       );
       await expect(page.locator('body')).toHaveAttribute('data-last-toolbar-action', label);
+      log.add(outcome, {
+        context: await toolbarContext(page),
+        subject: label,
+        receiver,
+        width,
+        height,
+        requested: label,
+        observed: [await page.locator('body').getAttribute('data-last-toolbar-action')],
+      });
     };
     await register('Early action');
-    await activate('Early action');
+    await activate('Early action', 'retained');
     const early = await page
       .getByRole('button', { name: 'Early action' })
       .evaluateHandle((element) => element);
@@ -205,8 +231,8 @@ test(
       await page.evaluate((on) => window.SugarCubes.setSubstituteFrame(on), enabled);
       await expect(page.locator('[data-sc-substitute-toolbar]')).toHaveCount(enabled ? 1 : 0);
       if (i === 0) await register('Late action');
-      await activate('Late action');
-      await activate('Early action');
+      await activate('Late action', 'lateAction');
+      await activate('Early action', 'retained');
       await verifyNative(page, settled, enabled);
       expect(await early.evaluate((element) => element.isConnected)).toBe(true);
       const order = await page
@@ -226,16 +252,23 @@ test(
         await page.setViewportSize({ width: 640, height: 800 });
         for (const key of ['seed', 'sampler_name']) {
           const field = bar.locator('[data-override-key="' + key + '"]');
-          await pointAt(page, field);
+          const { receiver, width, height } = await pointAt(page, field);
+          log.add('overflow', {
+            context: await toolbarContext(page),
+            subject: key,
+            receiver,
+            width,
+            height,
+          });
         }
-        await activate('Late action');
-        await activate('Early action');
+        await activate('Late action', 'overflow');
+        await activate('Early action', 'overflow');
         await page.setViewportSize({ width: 1440, height: 900 });
       }
     }
     await observeInstalledBehavior(
       info,
-      { offered, initial, settled, states },
+      { offered, initial, settled, states, witnesses: log.witnesses },
       { retained: true, lateAction: true, overflow: true },
     );
   },
@@ -263,6 +296,7 @@ test(
       );
     }, saved);
     let pass = 0;
+    const log = new WitnessLog();
     for (const [enabled, width] of [
       [false, 1440],
       [true, 1440],
@@ -276,8 +310,8 @@ test(
       await page.evaluate((on) => window.SugarCubes.setSubstituteFrame(on), enabled);
       await expect(toolbar).toHaveAttribute('data-presentation', enabled ? 'substitute' : 'comfy');
       await expect.poll(() => values(page, id)).toMatchObject(edited);
-      edited = await editOverrides(page, id, ++pass);
+      edited = await editOverrides(page, id, ++pass, (witness) => log.add('restored', witness));
     }
-    await observeInstalledBehavior(info, { id }, { restored: true });
+    await observeInstalledBehavior(info, { id, witnesses: log.witnesses }, { restored: true });
   },
 );

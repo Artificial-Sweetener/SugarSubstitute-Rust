@@ -2333,6 +2333,11 @@ owners = ["frontend/comfyui/ui/model_library/ComfyModelGraph.ts"]
 assumption = "Each nested loader opens a picker with its checkpoint option in the viewport. Two loaders with the same local ID independently retain their selections across a checkpoint catalog refresh between picks."
 repair = "Check the graph ID and local node locator for each picker against both loaders before and after each selection."
 
+# Both loaders ask for this local ID. Shared-ID coverage counts only where an installed host
+# kept both; a host that renumbers the duplicate proves separate owners instead.
+[contract.addresses]
+requested = [241, 241]
+
 [[contract]]
 id = "mounted-loader-combo-refresh"
 test = "a catalog refresh offers a newly installed"
@@ -3190,6 +3195,18 @@ owners = ["frontend/comfyui/ui/core/ToolbarSurface.ts", "frontend/comfyui/ui/cor
 assumption = "On desktop startup with the frame restored, the inline strip accepts pointer and keyboard edits, propagates the chosen sampler and seed to KSampler, restores local values on release and remains usable in masonry."
 repair = "Compare toolbar and field bounds, hit targets, actual graph values and native action availability on the same host. Check the mounted slot after remount and the affected presentation separately."
 
+# A required outcome is admitted on witnesses alone: in each listed state every subject was
+# under its own center at a usable size, and each effect was read back from the graph.
+[contract.witnesses.graph]
+contexts = [{ presentation = "substitute", layout = "graph" }]
+subjects = ["sampler_name", "scheduler", "steps", "cfg", "seed"]
+effects = ["sampler_name", "scheduler", "steps", "cfg", "seed"]
+
+[contract.witnesses.masonry]
+contexts = [{ presentation = "substitute", layout = "masonry" }]
+subjects = ["sampler_name", "scheduler", "steps", "cfg", "seed"]
+effects = ["sampler_name", "scheduler", "steps", "cfg", "seed"]
+
 [[contract]]
 id = "toolbar-native-input"
 required_outcomes = ["web", "floating"]
@@ -3198,6 +3215,16 @@ test = "Comfy Web overrides receive input independently of the sampler card"
 owners = ["frontend/comfyui/ui/core/ToolbarSurface.ts", "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts", "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts", "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts", "frontend/comfyui/ui/relations/presentation/RelationStyles.ts", "frontend/comfyui/ui/relations/application/WorkflowRelations.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts", "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts"]
 assumption = "Native docked and floating overrides accept real pointer and keyboard input and edit KSampler. Releasing the seed restores the local value."
 repair = "Compare toolbar and field bounds, hit targets, actual graph values and native action availability on the same host. Check the mounted slot after remount and the affected presentation separately."
+
+[contract.witnesses.web]
+contexts = [{ presentation = "comfy", placement = "docked" }]
+subjects = ["sampler_name", "scheduler", "steps", "cfg", "seed"]
+effects = ["sampler_name", "scheduler", "steps", "cfg", "seed"]
+
+[contract.witnesses.floating]
+contexts = [{ presentation = "comfy", placement = "floating" }]
+subjects = ["sampler_name", "scheduler", "steps", "cfg", "seed"]
+effects = ["sampler_name", "scheduler", "steps", "cfg", "seed"]
 
 [[contract]]
 id = "toolbar-native-actions"
@@ -3208,6 +3235,21 @@ owners = ["frontend/comfyui/ui/core/ToolbarSurface.ts", "frontend/comfyui/ui/cor
 assumption = "Buttons registered through Comfy before and during frame ownership can be operated after resizing and repeated transitions. A native Cloud action offered before activation remains reachable."
 repair = "Compare toolbar and field bounds, hit targets, actual graph values and native action availability on the same host. Check the mounted slot after remount and the affected presentation separately."
 
+[contract.witnesses.retained]
+contexts = [{ presentation = "comfy" }, { presentation = "substitute" }]
+subjects = ["Early action"]
+effects = ["Early action"]
+
+[contract.witnesses.lateAction]
+contexts = [{ presentation = "comfy" }, { presentation = "substitute" }]
+subjects = ["Late action"]
+effects = ["Late action"]
+
+[contract.witnesses.overflow]
+contexts = [{ presentation = "substitute", viewport = 640 }]
+subjects = ["seed", "sampler_name", "Late action", "Early action"]
+effects = ["Late action", "Early action"]
+
 [[contract]]
 id = "toolbar-litegraph-replay"
 required_outcomes = ["restored"]
@@ -3217,6 +3259,11 @@ owners = ["frontend/comfyui/ui/core/ToolbarSurface.ts", "frontend/comfyui/ui/cor
 assumption = "LiteGraph keeps the enabled override set scoped to the active workflow through serialization, replay and both frame transitions."
 repair = "Compare toolbar and field bounds, hit targets, actual graph values and native action availability on the same host. Check the mounted slot after remount and the affected presentation separately."
 
+[contract.witnesses.restored]
+contexts = [{ presentation = "comfy", viewport = 1440 }, { presentation = "substitute", viewport = 1440 }, { presentation = "comfy", viewport = 1190 }, { presentation = "substitute", viewport = 1190 }, { presentation = "comfy", viewport = 920 }, { presentation = "substitute", viewport = 920 }]
+subjects = ["sampler_name", "scheduler", "steps", "cfg", "seed"]
+effects = ["sampler_name", "scheduler", "steps", "cfg", "seed"]
+
 [[contract]]
 id = "native-denoise-width"
 test = "Denoise keeps its label and spinbox when a native card narrows and widens"
@@ -3224,3 +3271,19 @@ owners = ["frontend/comfyui/ui/surface/appearance/ControlGeometry.ts", "frontend
 required_outcomes = ["readable", "compact", "restored"]
 assumption = "Denoise keeps its caption, gives up track width before hiding the slider, accepts spinbox edits in compact mode and restores the selected value on expansion."
 repair = "Compare the caption content width, spinbox edge and slider width as the native KSampler changes size in Fluent, PhotoPro and GIMP."
+
+# The compact slider is hidden at no width, so only the caption and the spinbox are owed there.
+[contract.witnesses.readable]
+contexts = [{ slider = "fluent-slider", stage = "reduced" }, { slider = "sc-spectrum-slider", stage = "reduced" }, { slider = "input", stage = "reduced" }, { slider = "sc-gimp-slider", stage = "reduced" }]
+subjects = ["Denoise", "spinbutton", "slider"]
+min_widths = { slider = 40 }
+
+[contract.witnesses.compact]
+contexts = [{ slider = "fluent-slider", stage = "compact" }, { slider = "sc-spectrum-slider", stage = "compact" }, { slider = "input", stage = "compact" }, { slider = "sc-gimp-slider", stage = "compact" }]
+subjects = ["Denoise", "spinbutton"]
+
+[contract.witnesses.restored]
+contexts = [{ slider = "fluent-slider", stage = "restored" }, { slider = "sc-spectrum-slider", stage = "restored" }, { slider = "input", stage = "restored" }, { slider = "sc-gimp-slider", stage = "restored" }]
+subjects = ["Denoise", "spinbutton", "slider"]
+effects = ["spinbutton"]
+min_widths = { slider = 70 }

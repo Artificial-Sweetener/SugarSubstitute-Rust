@@ -25,6 +25,28 @@ from typing import NotRequired, TypedDict
 SUPPORT = Path(__file__).resolve().parents[2] / "tests/comfy_contract/support"
 
 
+class WitnessRule(TypedDict):
+    """State what the measurements behind one required outcome must show.
+
+    In each of `contexts` every one of `subjects` must have been measured under its own
+    center at its smallest usable width or more, and each of `effects` must have been read
+    back as the value asked for. The compatibility report applies the rule; a scenario only
+    records what it measured.
+    """
+
+    contexts: list[dict[str, str | int | bool]]
+    subjects: list[str]
+    effects: NotRequired[list[str]]
+    min_width: NotRequired[int]
+    min_widths: NotRequired[dict[str, int]]
+
+
+class AddressRule(TypedDict):
+    """Name the local node ID a scenario asks several graphs to share."""
+
+    requested: list[int]
+
+
 class LiveContract(TypedDict):
     """Link a real-host scenario to all production owners used by selection and incident reports."""
 
@@ -33,6 +55,8 @@ class LiveContract(TypedDict):
     owners: list[str]
     case_prefixes: NotRequired[list[str]]
     required_outcomes: NotRequired[list[str]]
+    witnesses: NotRequired[dict[str, WitnessRule]]
+    addresses: NotRequired[AddressRule]
     assumption: str
     repair: str
     registered_commands: NotRequired[list[str]]
@@ -65,6 +89,11 @@ def load_contracts(support: Path = SUPPORT) -> list[LiveContract]:
     with (support / "host-contracts.toml").open("rb") as source:
         contracts: list[LiveContract] = tomllib.load(source)["contract"]
     for rule in contracts:
+        if set(rule.get("witnesses", {})) != set(rule.get("required_outcomes", [])):
+            raise ValueError(
+                f"{rule['id']}: each required outcome needs one reviewed witness rule, and a"
+                " witness rule needs its required outcome"
+            )
         if rule.get("includes_registered_handlers"):
             handlers = registered_route_handlers(support)
             rule["owners"] = sorted(

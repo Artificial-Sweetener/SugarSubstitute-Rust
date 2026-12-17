@@ -40,11 +40,11 @@ from report import (
     InterruptedChecks,
     checks,
     failure_against,
-    has_required_evidence,
     outcome_comparison,
     scenario_replay,
 )
 from shards import host_versions, partitions, read, valid_sources
+from witness import evidence_gap
 
 
 @dataclass(frozen=True)
@@ -121,9 +121,7 @@ def first_difference(
         if comparison != "New divergence":
             continue
         rule = contract_for_case(contracts, check.name)
-        if not rule or not has_required_evidence(
-            before, rule.get("required_outcomes", [])
-        ):
+        if not rule or evidence_gap(before, rule):
             continue
         location, observation = failure_against(check, before)
         identity = [old, new, check.browser, check.name, location, observation]

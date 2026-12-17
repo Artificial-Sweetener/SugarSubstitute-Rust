@@ -69,6 +69,8 @@ class Qualification:
     regressions: list[Regression] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
     unavailable: list[str] = field(default_factory=list)
+    # What each host showed about a condition a contract names, kept apart from pass and fail.
+    claims: list[dict[str, Any]] = field(default_factory=list)
     hosts: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def gap(self, host: str, reason: str) -> None:
@@ -125,6 +127,13 @@ class Qualification:
         if self.unavailable:
             lines.extend(["", "### Host forms absent on this installation", ""])
             lines.extend(f"- {item}" for item in self.unavailable)
+        if withheld := [c for c in self.claims if c["mode"] != "preserved"]:
+            lines.extend(["", "### Conditions a host did not exercise", ""])
+            lines.extend(
+                f"- {c['host']} ({c['browser']}) · {c['contract']} · {c['claim']} {c['mode']}:"
+                f" requested {', '.join(c['requested'])}, actual {', '.join(c['actual'])}"
+                for c in withheld
+            )
         return "\n".join(lines)
 
     def verdict(self, complete: bool) -> str:

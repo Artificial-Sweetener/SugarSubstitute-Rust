@@ -15,7 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise live controls without letting automated scrolling hide an unreachable field. */
 import type { Locator, Page } from '@playwright/test';
+import type { Witness, WitnessContext } from './InstalledObservation.js';
 import { expect } from './LiveComfy.js';
+
+/** Receive each measured toolbar action for the outcome a scenario files it under. */
+export type WitnessSink = (witness: Witness) => void;
 
 /** Inspect the receiver under the pointer before any locator action can scroll the page. */
 async function pointer(field: Locator) {
@@ -27,10 +31,16 @@ async function pointer(field: Locator) {
     const receiver = element.matches('input[role="spinbutton"]')
       ? element.closest('[data-override-key]')
       : element;
+    // Named from the element under the pointer alone, so a control that sits beneath another
+    // one, outside its clip or at no size reports that other owner or none.
+    const owner = hit?.closest('[data-override-key]') ?? hit?.closest('button[aria-label]');
     return {
       x,
       y,
       reachable: rect.width > 0 && rect.height > 0 && !!hit && !!receiver?.contains(hit),
+      receiver: owner?.getAttribute('data-override-key') ?? owner?.getAttribute('aria-label') ?? '',
+      width: rect.width,
+      height: rect.height,
     };
   });
 }
@@ -85,6 +95,17 @@ export async function pointAt(page: Page, target: Locator) {
     )
     .toBe(true);
   return result;
+}
+
+/** Read where the overrides toolbar is presented at the moment of a measurement. */
+export async function toolbarContext(page: Page): Promise<WitnessContext> {
+  const bar = page.getByRole('toolbar', { name: 'Global overrides' });
+  return bar.evaluate((element) => ({
+    presentation: element.getAttribute('data-presentation') ?? '',
+    placement: element.getAttribute('data-placement') ?? '',
+    layout: document.querySelector('.sugarcubes-workflow-masonry') ? 'masonry' : 'graph',
+    viewport: innerWidth,
+  }));
 }
 
 const fields = { sampler_name: 4, scheduler: 5, steps: 2, cfg: 3, seed: 0 };
@@ -152,6 +173,7 @@ async function choose(page: Page, key: 'sampler_name' | 'scheduler', value: stri
   } else await option.click();
   await expect(overlays).toHaveCount(0);
   await expect(trigger).toBeFocused();
+  return pointer(trigger);
 }
 
 /** Enter through the actual drag target and require focus before changing a numeric value. */
@@ -163,10 +185,16 @@ async function enter(page: Page, key: 'steps' | 'cfg' | 'seed', value: number) {
   await page.keyboard.press('Control+a');
   await page.keyboard.type(String(value));
   await page.keyboard.press('Enter');
+  return pointer(input);
 }
 
-/** Change all five controls on every pass and return to Sampler by wheel after Seed. */
-export async function editOverrides(page: Page, id: string, pass: number) {
+/**
+ * Change all five controls on every pass and return to Sampler by wheel after Seed.
+ *
+ * Each settled edit goes to `witness` with the control that was addressed, the element under
+ * its center once the edit closed, and the live and saved values read back from the graph.
+ */
+export async function editOverrides(page: Page, id: string, pass: number, witness?: WitnessSink) {
   const expected = {
     sampler_name: pass % 2 ? 'dpmpp_2m' : 'heunpp2',
     scheduler: pass % 2 ? 'normal' : 'karras',
@@ -176,10 +204,21 @@ export async function editOverrides(page: Page, id: string, pass: number) {
   };
   const result: Record<string, unknown[]> = {};
   for (const key of Object.keys(fields) as Key[]) {
-    if (key === 'sampler_name' || key === 'scheduler') await choose(page, key, expected[key]);
-    else await enter(page, key, expected[key]);
+    const { receiver, width, height } =
+      key === 'sampler_name' || key === 'scheduler'
+        ? await choose(page, key, expected[key])
+        : await enter(page, key, expected[key]);
     result[key] = [expected[key], expected[key]];
     await expect.poll(() => values(page, id)).toMatchObject(result);
+    witness?.({
+      context: await toolbarContext(page),
+      subject: key,
+      receiver,
+      width,
+      height,
+      requested: expected[key],
+      observed: (await values(page, id))[key] ?? [],
+    });
   }
   await pointAt(
     page,

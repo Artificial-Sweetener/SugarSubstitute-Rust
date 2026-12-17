@@ -1,0 +1,219 @@
+#    SugarCubes - composable workflow units for ComfyUI
+#    Copyright (C) 2026  Artificial Sweetener and contributors
+#
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU Affero General Public License as published by
+#    the Free Software Foundation, either version 3 of the License, or
+#    (at your option) any later version.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU Affero General Public License for more details.
+#
+#    You should have received a copy of the GNU Affero General Public License
+#    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+"""Admit a scenario's evidence only when its measurements satisfy the reviewed register.
+
+A scenario measures and the contract register states what a measurement must show. A passing
+assertion with a projection of true flags says nothing about which control produced them, so a
+required outcome stands on witnesses: the control the scenario addressed, the element the host
+put under it, its size, and for an action the value asked for with every place it was read back.
+The same rule judges a fresh shard, the first alert and kept evidence a later run recalls.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+# The capture shape these rules read. Evidence captured in another shape is never admitted, and
+# the reuse identity names it so such evidence is not recalled either.
+EVIDENCE_SCHEMA = 2
+
+PRESERVED = "preserved"
+REASSIGNED = "reassigned"
+LIVE = "live"
+SIMULATED = "simulated"
+
+
+class Capture(Protocol):
+    """The measurements one scenario attached in one browser."""
+
+    @property
+    def host_states(self) -> tuple[Any, ...]:
+        """Raw host measurements, one per projection."""
+
+    @property
+    def measured_outcomes(self) -> tuple[Any, ...]:
+        """Outcome projections compared between hosts."""
+
+
+def _same(left: object, right: object) -> bool:
+    """Compare two measured values as the JSON they were captured in, so 1 is never true."""
+    return json.dumps(left, sort_keys=True) == json.dumps(right, sort_keys=True)
+
+
+def _in_context(witness: dict[str, Any], context: dict[str, Any]) -> bool:
+    observed = witness.get("context")
+    return isinstance(observed, dict) and all(
+        key in observed and _same(observed[key], value)
+        for key, value in context.items()
+    )
+
+
+def _received(witness: dict[str, Any], subject: str, min_width: float) -> bool:
+    """Tell whether the addressed control itself was under the measurement at a usable size."""
+    width = witness.get("width")
+    return (
+        witness.get("subject") == subject
+        and witness.get("receiver") == subject
+        and isinstance(width, (int, float))
+        and not isinstance(width, bool)
+        and width >= min_width
+        and witness.get("clipped") is not True
+    )
+
+
+def _took_effect(witness: dict[str, Any]) -> bool:
+    """Tell whether every place the value was read back from holds the value asked for."""
+    requested, readings = witness.get("requested"), witness.get("observed")
+    return (
+        requested is not None
+        and isinstance(readings, list)
+        and bool(readings)
+        and all(_same(reading, requested) for reading in readings)
+    )
+
+
+def _described(context: dict[str, Any]) -> str:
+    return ", ".join(f"{key} {value}" for key, value in context.items()) or "any state"
+
+
+def outcome_gap(witnesses: object, rule: dict[str, Any]) -> str | None:
+    """Name the first declared state and subject an outcome's witnesses leave unproven."""
+    records = (
+        [witness for witness in witnesses if isinstance(witness, dict)]
+        if isinstance(witnesses, list)
+        else []
+    )
+    for context in rule["contexts"]:
+        present = [witness for witness in records if _in_context(witness, context)]
+        for subject in rule["subjects"]:
+            # A width of zero is a valid state for some controls, so the smallest usable size
+            # is part of each reviewed rule and never a global threshold.
+            min_width = rule.get("min_widths", {}).get(
+                subject, rule.get("min_width", 1)
+            )
+            received = [
+                witness for witness in present if _received(witness, subject, min_width)
+            ]
+            if not received:
+                return f"{subject} was not received in {_described(context)}"
+            if subject in rule.get("effects", ()) and not any(
+                _took_effect(witness) for witness in received
+            ):
+                return f"{subject} shows no effect in {_described(context)}"
+    return None
+
+
+def evidence_gap(capture: Capture, rule: dict[str, Any] | None) -> str | None:
+    """Say why a contract's required outcomes are not admitted, or None when they are."""
+    required = rule.get("required_outcomes", []) if rule else []
+    if not rule or not required:
+        return None
+    states, outcomes = capture.host_states, capture.measured_outcomes
+    if len(states) != 1 or not isinstance(states[0], dict) or not states[0]:
+        return "one raw measurement is required"
+    if len(outcomes) != 1 or not isinstance(outcomes[0], dict):
+        return "one outcome projection is required"
+    recorded = states[0].get("witnesses")
+    for key in required:
+        if outcomes[0].get(key) is not True:
+            return f"{key} is not true"
+        declared = rule.get("witnesses", {}).get(key)
+        if not declared:
+            return f"{key} has no reviewed witness rule"
+        witnesses = recorded.get(key) if isinstance(recorded, dict) else None
+        if gap := outcome_gap(witnesses, declared):
+            return f"{key}: {gap}"
+    return None
+
+
+@dataclass(frozen=True)
+class AddressClaim:
+    """What one scenario showed about node IDs it asked two graphs to share."""
+
+    mode: str
+    source: str
+    requested: tuple[str, ...]
+    actual: tuple[str, ...]
+    graphs: tuple[str, ...]
+
+    @property
+    def shared_on_host(self) -> bool:
+        """Only equal IDs an installed host kept in distinct graphs cover the shared-ID case."""
+        return self.mode == PRESERVED and self.source == LIVE
+
+    def described(self) -> str:
+        """Render the claim with the IDs that decide it."""
+        return (
+            f"{self.source} · {self.mode} · requested {', '.join(self.requested)}"
+            f" · actual {', '.join(self.actual)}"
+        )
+
+
+def _identifiers(values: object, count: int) -> tuple[str, ...] | None:
+    """Read ``count`` node or graph identifiers; a blank, null or missing one is no identifier."""
+    if not isinstance(values, list) or len(values) != count:
+        return None
+    read = []
+    for value in values:
+        if isinstance(value, bool) or not isinstance(value, (int, str)):
+            return None
+        text = str(value).strip()
+        if not text:
+            return None
+        read.append(text)
+    return tuple(read)
+
+
+def address_claim(
+    capture: Capture, rule: dict[str, Any] | None
+) -> AddressClaim | str | None:
+    """Classify a contract's shared-ID evidence, or say why it cannot be classified.
+
+    Returns None for a contract that declares no addresses. A scenario that asks two graphs for
+    one local ID proves the shared case only where the host kept both IDs; a host that renumbers
+    one proves separate owners under reassigned IDs, which is a different result.
+    """
+    declared = rule.get("addresses") if rule else None
+    if not declared:
+        return None
+    states = capture.host_states
+    recorded = (
+        states[0].get("addresses")
+        if len(states) == 1 and isinstance(states[0], dict)
+        else None
+    )
+    if not isinstance(recorded, dict):
+        return "no address record"
+    requested = _identifiers(declared["requested"], len(declared["requested"]))
+    if requested is None or len(requested) < 2 or len(set(requested)) != 1:
+        return "the register must request one ID at least twice"
+    if _identifiers(recorded.get("requested"), len(requested)) != requested:
+        return "requested IDs differ from the register"
+    actual = _identifiers(recorded.get("actual"), len(requested))
+    if actual is None:
+        return "actual node IDs are missing"
+    graphs = _identifiers(recorded.get("graphs"), len(requested))
+    if graphs is None:
+        return "graph identities are missing"
+    source = recorded.get("source")
+    if source not in (LIVE, SIMULATED):
+        return "evidence source is missing"
+    if actual == requested and len(set(graphs)) != len(graphs):
+        return "equal IDs were not in distinct graphs"
+    mode = PRESERVED if actual == requested else REASSIGNED
+    return AddressClaim(mode, source, requested, actual, graphs)

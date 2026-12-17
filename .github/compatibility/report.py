@@ -41,6 +41,7 @@ from source_review import (
 from behavior_coverage import write_behavior_coverage, write_behavior_review
 from issue_alert import MARKER, publish, report_excerpt
 from qualification import Qualification, Regression
+from witness import LIVE, AddressClaim, address_claim, evidence_gap
 from inventory_results import behavior_exceptions, claimed_behaviors
 from browser_errors import (
     BrowserError,
@@ -1189,18 +1190,40 @@ def record_startup_failures(
         )
 
 
-def has_required_evidence(check: Check, required: list[str]) -> bool:
-    """Validate a required scenario's paired measurements before accepting a pass."""
-    if not required:
-        return True
-    return (
-        len(check.host_states) == 1
-        and isinstance(check.host_states[0], dict)
-        and bool(check.host_states[0])
-        and len(check.measured_outcomes) == 1
-        and isinstance(check.measured_outcomes[0], dict)
-        and all(check.measured_outcomes[0].get(key) is True for key in required)
+def admitted_addresses(
+    result: Qualification, name: str, check: Check, rule: dict[str, Any] | None
+) -> AddressClaim | None | bool:
+    """Record what a passing scenario showed about shared node IDs; False when it cannot say.
+
+    A host that renumbers a duplicate ID proves separate owners under reassigned IDs. The report
+    keeps that apart from the shared case and never lets recorded or assumed IDs stand in for
+    the IDs an installed host returned.
+    """
+    claim = address_claim(check, rule)
+    if claim is None:
+        return None
+    if isinstance(claim, str) or claim.source != LIVE:
+        reason = (
+            claim if isinstance(claim, str) else "the IDs were not read from the host"
+        )
+        result.gap(
+            name,
+            f"Missing address evidence for {check.name} ({check.browser}) · {reason}",
+        )
+        return False
+    result.claims.append(
+        {
+            "host": name,
+            "browser": check.browser,
+            "contract": rule["id"] if rule else "",
+            "claim": "shared local ID",
+            "mode": claim.mode,
+            "source": claim.source,
+            "requested": list(claim.requested),
+            "actual": list(claim.actual),
+        }
     )
+    return claim
 
 
 def record_behavior(
@@ -1225,12 +1248,15 @@ def record_behavior(
                     )
                     return
                 continue
-            if not has_required_evidence(capture, required):
+            if reason := evidence_gap(capture, rule):
                 result.gap(
                     name,
-                    f"Missing required evidence for {check.name} ({check.browser}) · {required}",
+                    f"Missing required evidence for {check.name} ({check.browser}) · {required} · {reason}",
                 )
                 return
+    addresses = None if check.error else admitted_addresses(result, name, check, rule)
+    if addresses is False:
+        return
     if skipped := behavior_exceptions(check, "unreachedBehaviors"):
         result.gap(
             name, f"{check.browser} · {check.name} did not reach {sorted(skipped)}"
@@ -1304,6 +1330,18 @@ def record_behavior(
             observed = first_measurement_change(
                 control.measured_outcomes, check.measured_outcomes
             )
+    elif isinstance(addresses, AddressClaim):
+        before = address_claim(control, rule)
+        if isinstance(before, AddressClaim) and before.mode != addresses.mode:
+            change = f"node IDs {before.mode} on the control and {addresses.mode} here"
+            # No steady key: a review of this scenario's varying values says nothing about
+            # which IDs the host kept, so each mode change is reviewed by its own identity.
+            if ledger.observe(
+                reviewable.MEASURED_DRIFT,
+                [check.name, check.browser, change],
+                f"{check.name} ({check.browser}) · {change}",
+            ):
+                observed = f"{change} · {addresses.described()}"
     if observed:
         result.regressions.append(regression(lane, check, contracts, source, observed))
 
