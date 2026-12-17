@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from issue_alert import MARKER
+from witness import CLAIMED_IN_FULL
 
 
 @dataclass(frozen=True)
@@ -127,14 +128,29 @@ class Qualification:
         if self.unavailable:
             lines.extend(["", "### Host forms absent on this installation", ""])
             lines.extend(f"- {item}" for item in self.unavailable)
-        if withheld := [c for c in self.claims if c["mode"] != "preserved"]:
-            lines.extend(["", "### Conditions a host did not exercise", ""])
-            lines.extend(
-                f"- {c['host']} ({c['browser']}) · {c['contract']} · {c['claim']} {c['mode']}:"
-                f" requested {', '.join(c['requested'])}, actual {', '.join(c['actual'])}"
-                for c in withheld
-            )
+        if withheld := self.withheld():
+            lines.extend(["", "### Conditions not exercised", ""])
+            lines.extend(withheld)
         return "\n".join(lines)
+
+    def withheld(self) -> list[str]:
+        """Name once each condition a pass does not cover: why, or the hosts it holds for."""
+        hosts: dict[tuple[str, str, str, str], list[str]] = {}
+        for claim in self.claims:
+            if claim["mode"] in CLAIMED_IN_FULL:
+                continue
+            key = (
+                claim["contract"],
+                claim["claim"],
+                claim["mode"],
+                claim.get("note", ""),
+            )
+            hosts.setdefault(key, []).append(f"{claim['host']} ({claim['browser']})")
+        return [
+            f"- {contract} · {name} · {mode} · "
+            + (note or ", ".join(dict.fromkeys(lanes)))
+            for (contract, name, mode, note), lanes in hosts.items()
+        ]
 
     def verdict(self, complete: bool) -> str:
         """Preserve confirmed regressions even if another host could not be assessed."""

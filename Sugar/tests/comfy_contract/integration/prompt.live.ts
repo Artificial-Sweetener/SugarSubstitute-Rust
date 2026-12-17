@@ -14,14 +14,23 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Edit a genuine Cube prompt through the native widget and SugarPrompt's browser editor. */
-import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { expectSugarLoaded } from '../support/BrowserStartup.js';
 import type { Locator, Page } from '@playwright/test';
 import { expect, expectAppearance, test } from '../support/LiveComfy.js';
-import { command, importIntoBlank, setting } from '../support/NativeWorkflow.js';
+import {
+  command,
+  importIntoBlank,
+  setting,
+  waitForWorkflowRestore,
+} from '../support/NativeWorkflow.js';
 
 /** Open the shipped prompt Cube in the installed host and locate its editable document. */
 async function openPrompt(page: Page): Promise<Locator> {
+  // After a reload Comfy restores the saved workflow late; importing before it lands collides
+  // with the restored Cube.
+  await waitForWorkflowRestore(page);
   await setting(page, 'Comfy.VueNodes.Enabled', true);
   await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/PromptStudio.cube" as Scene');
   await command(page, 'SugarCubes.ToggleMasonry');
@@ -326,6 +335,23 @@ test(
     };
     const diagnostic = (word: string) =>
       page.locator('.sp-spelling-diagnostic:visible').filter({ hasText: word }).first();
+    const log = new ConditionLog();
+    // What the server stores and what the editor underlines at one point of the scenario.
+    const reached = async (phase: string) => {
+      const stored = await settings();
+      const preferences = stored[prefs];
+      log.step('persistence', {
+        phase,
+        words: stored[words],
+        spellcheck:
+          isRecord(preferences) && isRecord(preferences.allowed)
+            ? preferences.allowed.spellcheck
+            : null,
+        marked: [
+          ...new Set(await page.locator('.sp-spelling-diagnostic:visible').allTextContents()),
+        ].sort(),
+      });
+    };
     // ComfyUI imports every module the pack serves into its page, worker entries included; an
     // entry's top level must subscribe nothing there, however often it is imported.
     await page.addInitScript(() => {
@@ -355,6 +381,8 @@ test(
       await expectSugarLoaded(page);
       await edit();
       await expect(diagnostic('beautful')).toBeVisible();
+      await expect(diagnostic('zorblax')).toBeVisible();
+      await reached('typed');
       const retried = await page.evaluate(async () => {
         // ComfyUI's own listing of the modules its frontend imports into the page.
         const listed = (await (await fetch('/extensions')).json()) as string[];
@@ -374,6 +402,7 @@ test(
       await expect.poll(async () => (await settings())[words]).toEqual(['zorblax']);
       await expect(diagnostic('zorblax')).toBeHidden();
       await expect(diagnostic('beautful')).toBeVisible();
+      await reached('added');
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expectSugarLoaded(page);
       await edit();
@@ -382,6 +411,7 @@ test(
         diagnostic('zorblax'),
         'A new editor session recognizes the personal word',
       ).toBeHidden();
+      await reached('reloaded');
       await command(page, 'Comfy.ShowSettingsDialog');
       const dialog = page.getByTestId('settings-dialog');
       const workspace = dialog.locator('.sc-sw[data-mode="page"]');
@@ -405,11 +435,13 @@ test(
         diagnostic('beautful'),
         'Turning off spelling clears the existing underline',
       ).toBeHidden();
+      await reached('switched off');
+    } finally {
+      // A failed run keeps the phases it reached.
       await info.attach('measured-host-state', {
-        body: JSON.stringify({ personalWords: (await settings())[words], spellcheck: false }),
+        body: JSON.stringify({ conditions: log.conditions }),
         contentType: 'application/json',
       });
-    } finally {
       await seed({ [prefs]: before[prefs] ?? null, [words]: before[words] ?? [] });
     }
   },

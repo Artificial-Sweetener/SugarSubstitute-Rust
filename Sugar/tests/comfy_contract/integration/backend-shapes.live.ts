@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Inventory every route and node the installed pack actually registered in Comfy's server. */
 import { test, expect } from '../support/LiveComfy.js';
+import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
@@ -325,7 +326,8 @@ test('SugarCubes observes completed native server startup before a page confirms
 test('updater notifications cross the native websocket from a worker and released listeners stay silent', async ({
   loaded: page,
   request,
-}) => {
+}, info) => {
+  const log = new ConditionLog();
   const subscription = await page.evaluateHandle(async () => {
     const { api } = await import('/scripts/api.js');
     const url = '/extensions/SugarCubes/comfyui/ui/core/updates/SelfUpdateSource.js';
@@ -367,6 +369,18 @@ test('updater notifications cross the native websocket from a worker and release
         ],
         released: [],
       });
+    const delivered = await subscription.evaluate(({ active, released }) => ({
+      revisions: active.map((payload) =>
+        typeof payload === 'object' && payload && 'revision' in payload ? payload.revision : null,
+      ),
+      released: released.length,
+    }));
+    log.step('delivery', delivered);
+    await observeInstalledBehavior(
+      info,
+      { delivered, conditions: log.conditions },
+      { deliveries: delivered.revisions.length, released: delivered.released },
+    );
   } finally {
     await subscription.evaluate(({ stop }) => stop());
     await subscription.dispose();

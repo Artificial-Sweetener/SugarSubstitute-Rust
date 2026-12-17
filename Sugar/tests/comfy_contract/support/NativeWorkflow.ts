@@ -98,6 +98,17 @@ export async function setting(page: Page, key: string, value: string | boolean):
   );
 }
 
+/** Read the value ComfyUI's settings owner applies now, its default when none is stored. */
+export async function appliedSetting(page: Page, key: string): Promise<unknown> {
+  return page.evaluate(async (key) => {
+    const { app } = await import('/scripts/app.js');
+    const host = app as typeof app & {
+      ui: { settings: { getSettingValue(key: string): unknown } };
+    };
+    return host.ui.settings.getSettingValue(key);
+  }, key);
+}
+
 /** Load a saved workflow through ComfyUI's normal graph configuration lifecycle. */
 export async function loadWorkflow(page: Page): Promise<void> {
   await page.evaluate(async () => {

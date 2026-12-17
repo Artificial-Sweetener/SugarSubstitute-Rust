@@ -73,6 +73,7 @@ from releases import CONTROL, CORE, plan_matrix, resolve
 from shards import SHARD_COUNT, lane_contracts
 from members import change_sites, changed_members
 from tools.compatibility.scenario_index import load_browser_scenarios
+from test_witness import conditions_for
 
 
 class FailureEvidence(unittest.TestCase):
@@ -3013,17 +3014,27 @@ class Qualification(unittest.TestCase):
                 (lane / "upstream.json").write_text(
                     '{"core":{},"frontend":{}}', encoding="utf-8"
                 )
+                title = "Substitute frame retains a 44px toolbar row on the live graph"
+                rule = next(r for r in load_contracts() if r["test"] == title)
+                # A pass carries the scenario's record of the languages it went through.
+                state = json.dumps({"conditions": conditions_for(rule)}).encode()
+                attached = {
+                    "name": "measured-host-state",
+                    "contentType": "application/json",
+                    "body": base64.b64encode(state).decode(),
+                }
                 test = {
                     "projectName": "chromium",
                     "results": [
                         {
                             "status": status,
                             "errors": [{"message": error}],
+                            "attachments": [attached] if status == "passed" else [],
                         }
                     ],
                 }
                 spec = {
-                    "title": "Substitute frame retains a 44px toolbar row on the live graph",
+                    "title": title,
                     "file": "host.live.ts",
                     "line": 14,
                     "tests": [test],

@@ -17,7 +17,7 @@
 /** Observe a registered SugarCubes consumer across replacement of live services on the installed Comfy app. */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/LiveComfy.js';
-import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { ComfySettingStore } from '../../../frontend/comfyui/ui/settings/workspace/ComfySettingStore.js';
 import type { ComfyAdapter, HostToast } from '../../../frontend/comfyui/ui/core/ComfyAdapter.js';
 
@@ -265,6 +265,20 @@ test('the settings Controls page follows successive native keybindings for the s
       (x) => x.commandId !== 'SugarCubes.ToggleConsole',
     );
     return {
+      // The chord Comfy holds for the command at this moment.
+      stored: () => {
+        const bindings = settings.getSettingValue(key);
+        const held = (Array.isArray(bindings) ? bindings : []).find(
+          (x) => x.commandId === 'SugarCubes.ToggleConsole',
+        );
+        const combo = held?.combo ?? {};
+        return {
+          key: combo.key ?? null,
+          ctrl: Boolean(combo.ctrl),
+          shift: Boolean(combo.shift),
+          alt: Boolean(combo.alt),
+        };
+      },
       set: (replacement: boolean) =>
         settings.setSettingValue(key, [
           ...retained,
@@ -288,6 +302,13 @@ test('the settings Controls page follows successive native keybindings for the s
       'P23: opening Controls shows the binding Comfy currently stores for Toggle Console',
     ).toContainText('Ctrl+U');
     const first = await row.innerText();
+    const log = new ConditionLog();
+    const shown = async () =>
+      log.step('rebinding', {
+        stored: await lease.evaluate((x) => x.stored()),
+        shown: await row.locator('.sc-sw-status').innerText(),
+      });
+    await shown();
     await lease.evaluate((x) => x.set(true));
     await expect(
       row,
@@ -295,9 +316,10 @@ test('the settings Controls page follows successive native keybindings for the s
     ).toContainText('Alt+Shift+F7');
     const second = await row.innerText();
     await expect(row).not.toContainText('Ctrl+U');
+    await shown();
     await observeInstalledBehavior(
       info,
-      { first, second },
+      { first, second, conditions: log.conditions },
       {
         first: first.includes('Ctrl+U'),
         second: second.includes('Alt+Shift+F7'),

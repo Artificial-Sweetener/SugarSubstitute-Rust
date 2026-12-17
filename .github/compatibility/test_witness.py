@@ -34,6 +34,7 @@ from witness import (
     AddressClaim,
     address_claim,
     evidence_gap,
+    exercised_conditions,
 )
 
 RULES = load_contracts()
@@ -66,6 +67,11 @@ def witnesses_for(rule: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                     witness |= {"requested": "asked", "observed": ["asked", "asked"]}
                 recorded.setdefault(outcome, []).append(witness)
     return recorded
+
+
+def conditions_for(rule: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Build the record of a run that went through every declared step and nothing else."""
+    return copy.deepcopy(exercised_conditions(rule))
 
 
 def capture(rule: dict[str, Any], witnesses: object = None, **state: object) -> Check:
@@ -366,14 +372,15 @@ class NestedLoaderAddressTests(unittest.TestCase):
         summary = result.summary(
             "https://example.test/run", complete=True, scoped=False
         )
-        self.assertIn("Conditions a host did not exercise", summary)
         self.assertIn(
-            "nested-model-selection-owner · shared local ID reassigned", summary
+            "### Conditions not exercised\n\n- nested-model-selection-owner · shared local ID"
+            " · reassigned · control (chromium), candidate (chromium)",
+            summary,
         )
         kept, _ = self.judged(addressed((241, 241)), addressed((241, 241)))
         self.assertEqual({c["mode"] for c in kept.claims}, {PRESERVED})
         self.assertNotIn(
-            "Conditions a host did not exercise",
+            "Conditions not exercised",
             kept.summary("https://example.test/run", complete=True, scoped=False),
         )
 

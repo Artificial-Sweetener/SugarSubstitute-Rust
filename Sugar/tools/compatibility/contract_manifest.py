@@ -47,6 +47,19 @@ class AddressRule(TypedDict):
     requested: list[int]
 
 
+class Condition(TypedDict):
+    """Name what a scenario goes through, or what no scenario exercises yet.
+
+    `steps` are the values the scenario must record, read back from the host, in order; the
+    compatibility report withholds a pass whose record lacks one. `unproven` states a condition
+    the contract's proof does not cover and the phase that owes it, so a pass is never read as
+    covering it.
+    """
+
+    steps: NotRequired[list[dict[str, object]]]
+    unproven: NotRequired[str]
+
+
 class LiveContract(TypedDict):
     """Link a real-host scenario to all production owners used by selection and incident reports."""
 
@@ -57,6 +70,7 @@ class LiveContract(TypedDict):
     required_outcomes: NotRequired[list[str]]
     witnesses: NotRequired[dict[str, WitnessRule]]
     addresses: NotRequired[AddressRule]
+    conditions: NotRequired[dict[str, Condition]]
     assumption: str
     repair: str
     registered_commands: NotRequired[list[str]]
@@ -68,6 +82,23 @@ class LiveContract(TypedDict):
     includes_registered_handlers: NotRequired[bool]
     activation_edge: NotRequired[tuple[str, str]]
     recorded_profile_directory: NotRequired[str]
+
+
+def _reviewed_conditions(rule: LiveContract) -> None:
+    """Refuse a condition that names neither its steps nor what is still owed, or both."""
+    for name, condition in rule.get("conditions", {}).items():
+        steps, unproven = condition.get("steps"), condition.get("unproven")
+        stated = (
+            isinstance(steps, list)
+            and bool(steps)
+            and all(isinstance(step, dict) and step for step in steps)
+        )
+        owed = isinstance(unproven, str) and bool(unproven.strip())
+        if set(condition) - {"steps", "unproven"} or stated == owed:
+            raise ValueError(
+                f"{rule['id']}: condition {name} names either the steps its scenario records"
+                " or, in unproven, what no scenario exercises yet"
+            )
 
 
 def registered_route_handlers(support: Path = SUPPORT) -> dict[str, str]:
@@ -94,6 +125,7 @@ def load_contracts(support: Path = SUPPORT) -> list[LiveContract]:
                 f"{rule['id']}: each required outcome needs one reviewed witness rule, and a"
                 " witness rule needs its required outcome"
             )
+        _reviewed_conditions(rule)
         if rule.get("includes_registered_handlers"):
             handlers = registered_route_handlers(support)
             rule["owners"] = sorted(

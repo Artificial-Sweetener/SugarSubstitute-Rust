@@ -56,6 +56,30 @@ export class WitnessLog {
   }
 }
 
+/** One step of a condition: the values read back from the host at that point of the scenario. */
+export type ConditionStep = Record<string, unknown>;
+
+/**
+ * Record the conditions a scenario went through, step by step.
+ *
+ * A contract's `conditions` in `host-contracts.toml` name the steps its proof covers. The
+ * compatibility report admits a pass only when this record shows them in order, so a scenario
+ * that stops exercising a condition stops claiming it.
+ */
+export class ConditionLog {
+  private readonly recorded: Record<string, ConditionStep[]> = {};
+
+  /** Add what the host showed at one step of a condition. */
+  step(condition: string, values: ConditionStep): void {
+    (this.recorded[condition] ??= []).push(values);
+  }
+
+  /** Return the steps by condition, in the order the scenario reached them. */
+  get conditions(): Readonly<Record<string, readonly ConditionStep[]>> {
+    return this.recorded;
+  }
+}
+
 /** Keep exact host evidence for repair while comparing only the observable contract between runs. */
 export async function observeInstalledBehavior(
   info: TestInfo,

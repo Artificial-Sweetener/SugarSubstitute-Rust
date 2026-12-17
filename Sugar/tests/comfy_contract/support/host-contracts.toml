@@ -103,6 +103,28 @@ owners = ["frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts", "fron
 assumption = "The configured host user can create, read, rename and delete wildcard files. Conflicting creates and moves retain both files and their original UTF-8 lines."
 repair = "Check native userdata URL decoding, conflict statuses and the user-folder adapter's decoding of reads and writes."
 
+# A selected scenario says which case ran, never which conditions it went through. Each step of
+# a condition holds values read back from the host at that point, and the compatibility report
+# withholds a pass whose record lacks one. A condition marked unproven is one no scenario
+# exercises yet: a pass never covers it.
+#
+# Here the scenario lists its own folder after each operation, so a file stored under another
+# name is never read as the one asked for.
+[contract.conditions.names]
+steps = [
+    { operation = "create", asked = "flowers.txt", result = "created", listed = ["flowers.txt"] },
+    { operation = "create", asked = "flowers.txt", result = "exists", listed = ["flowers.txt"] },
+    { operation = "rename", asked = "moved.txt", result = "renamed", listed = ["moved.txt"] },
+    { operation = "read", asked = "moved.txt", result = "rose\n紫苑\n", listed = ["moved.txt"] },
+    { operation = "create", asked = "flowers.txt", result = "created", listed = ["flowers.txt", "moved.txt"] },
+    { operation = "rename", asked = "moved.txt", result = "exists", listed = ["flowers.txt", "moved.txt"] },
+    { operation = "delete", asked = "moved.txt", listed = ["flowers.txt"] },
+    { operation = "delete", asked = "flowers.txt", listed = [] },
+]
+
+[contract.conditions.encoded-names]
+unproven = "No scenario stores a name holding a percent triplet beside its decoded sibling, such as Sky%20Blue.txt beside Sky Blue.txt. Keeping the two files distinct, or refusing the name, is an open obligation of P4."
+
 [[contract]]
 id = "output-capabilities"
 test = "output management recognizes native save and preview nodes"
@@ -170,6 +192,18 @@ test = "Substitute frame retains a 44px toolbar row on the live graph"
 owners = ["frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"]
 assumption = "The workflow selector and action bar have an identifiable shared container. The layout owner marks that row and places progress at its lower edge. Appended extension labels stay on one line and can scroll into view at narrow widths."
 repair = "Inspect the action bar and Workflow actions accessibility tree in the trace. Follow those elements to the shared row in the candidate DOM and reconcile its owner. Verify the row measures 44 CSS pixels."
+
+# The locale Comfy applied, whether the frame was mounted again, the label the workflow selector
+# showed and the height of the shared row.
+[contract.conditions.language]
+steps = [
+    { locale = "en", frame = "kept", label = "Workflow actions", row = "44px" },
+    { locale = "en", frame = "remounted", label = "Workflow actions", row = "44px" },
+    { locale = "es", frame = "kept", label = "Acciones del flujo de trabajo", row = "44px" },
+    { locale = "es", frame = "remounted", label = "Acciones del flujo de trabajo", row = "44px" },
+    { locale = "en", frame = "kept", label = "Workflow actions", row = "44px" },
+    { locale = "en", frame = "remounted", label = "Workflow actions", row = "44px" },
+]
 
 [[contract]]
 id = "substitute-extension-strip"
@@ -531,6 +565,12 @@ test = "updater notifications cross the native websocket"
 owners = ["sugarcubes/backend/self_update_routes.py", "sugarcubes/backend/self_update/wire.py", "frontend/comfyui/ui/core/updates/SelfUpdateSource.ts"]
 assumption = "A worker publishes the updater snapshot over Comfy's documented send_sync API. The SugarCubes frontend receives the decoded event detail once. Removing another listener before publication keeps it silent."
 repair = "Inspect the publisher's captured send_sync method, the sugarcubes.self_update event name, the snapshot wire fields and the frontend listener receiver. Compare the active and released listener arrays with the expected payload."
+
+[contract.conditions.delivery]
+steps = [{ revisions = [2718], released = 0 }]
+
+[contract.conditions.restart]
+unproven = "No scenario keeps a page open while the backend restarts and reports a revision lower than the one the page holds. Showing the restarted backend's state on that page is an open obligation of P4."
 
 [[contract]]
 id = "native-graph-topology-observation"
@@ -1120,6 +1160,18 @@ test = "the mounted prompt spellchecker retains added words"
 owners = ["frontend/comfyui/ui/prompt_editor/PromptEditorPreferences.ts", "frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts", "frontend/comfyui/ui/prompt_editor/spellcheck/WorkerSpellcheckGateway.ts", "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"]
 assumption = "The projected prompt underlines misspellings. Adding a word through its menu removes only that underline, writes the personal dictionary and recognizes it after reload. Switching off spellcheck in the Comfy settings page persists the switch and removes the remaining diagnostic."
 repair = "Follow the first failed phase through the projected editor, deployed worker and dictionary, native context menu or active user settings. Compare the stored word list and preferences with the marks shown before and after remount."
+
+# The words the server stores and the words the editor underlines, at each phase.
+[contract.conditions.persistence]
+steps = [
+    { phase = "typed", words = [], marked = ["beautful", "zorblax"] },
+    { phase = "added", words = ["zorblax"], marked = ["beautful"] },
+    { phase = "reloaded", words = ["zorblax"], marked = ["beautful"] },
+    { phase = "switched off", words = ["zorblax"], spellcheck = false, marked = [] },
+]
+
+[contract.conditions.missing-dictionary]
+unproven = "No scenario removes or delays the deployed dictionary. A dictionary that never loads, and one that loads after a failed first attempt on the same page, are open obligations of P4."
 
 [[contract]]
 id = "page-load-observer"
@@ -1828,6 +1880,13 @@ test = "settings Controls page follows successive native keybindings"
 owners = ["frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"]
 assumption = "The Toggle Console row displays Ctrl+U on opening and Alt+Shift+F7 after the installed Comfy keybinding changes again."
 repair = "Compare Comfy.Keybinding.NewBindings with the displayed Controls row and the settings change notification reaching its status subscription."
+
+# The chord Comfy holds for the command and the chord the mounted row shows, before and after.
+[contract.conditions.rebinding]
+steps = [
+    { stored = { key = "u", ctrl = true, shift = false, alt = false }, shown = "Ctrl+U" },
+    { stored = { key = "F7", ctrl = false, shift = true, alt = true }, shown = "Alt+Shift+F7" },
+]
 
 [[contract]]
 id = "settings-native-typed-category"

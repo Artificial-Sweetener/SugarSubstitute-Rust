@@ -21,6 +21,7 @@ import {
   setting,
 } from '../support/NativeWorkflow.js';
 import { test, expect } from '../support/LiveComfy.js';
+import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { ComfyProjectFiles } from '../../../frontend/comfyui/ui/projects/infrastructure/ComfyProjects.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { createConnection } from 'node:net';
@@ -72,8 +73,8 @@ test('project files preserve Unicode, bytes and move conflicts in native per-use
 
 test('wildcard files preserve line breaks and distinguish create, rename conflict and deletion', async ({
   loaded: page,
-}) => {
-  const operations = await page.evaluate(async () => {
+}, info) => {
+  const { names, ...operations } = await page.evaluate(async () => {
     const path = '/extensions/SugarCubes/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.js';
     const module: { ComfyWildcardFiles: typeof ComfyWildcardFiles } = await import(path);
     const { api } = await import('/scripts/api.js');
@@ -81,16 +82,37 @@ test('wildcard files preserve line breaks and distinguish create, rename conflic
     const id = crypto.randomUUID();
     const first = id + '/flowers.txt',
       second = id + '/moved.txt';
+    // After each operation, the names the host lists in this run's own folder.
+    const names: Record<string, unknown>[] = [];
+    const listed = async (operation: string, asked: string, result: unknown) => {
+      const held = (await files.list())
+        .map((file) => file.path)
+        .filter((name) => name.startsWith(id + '/'))
+        .map((name) => name.slice(id.length + 1))
+        .sort();
+      names.push({ operation, asked: asked.slice(id.length + 1), result, listed: held });
+    };
     const created = await files.create(first, 'rose\n紫苑\n');
+    await listed('create', first, created);
     const duplicate = await files.create(first, 'replacement');
+    await listed('create', first, duplicate);
     const moved = await files.rename(first, second);
+    await listed('rename', second, moved);
     const saved = await files.read(second);
-    await files.create(first, 'spare');
+    await listed('read', second, saved);
+    await listed('create', first, await files.create(first, 'spare'));
     const conflict = await files.rename(first, second);
+    await listed('rename', second, conflict);
     await files.delete(second);
+    await listed('delete', second, await files.read(second));
     await files.delete(first);
-    return { created, duplicate, moved, saved, conflict, deleted: await files.read(second) };
+    await listed('delete', first, await files.read(first));
+    const deleted = await files.read(second);
+    return { created, duplicate, moved, saved, conflict, deleted, names };
   });
+  const log = new ConditionLog();
+  for (const step of names) log.step('names', step);
+  await observeInstalledBehavior(info, { conditions: log.conditions }, operations);
   expect(operations).toEqual({
     created: 'created',
     duplicate: 'exists',

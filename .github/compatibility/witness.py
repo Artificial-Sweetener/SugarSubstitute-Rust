@@ -36,6 +36,10 @@ PRESERVED = "preserved"
 REASSIGNED = "reassigned"
 LIVE = "live"
 SIMULATED = "simulated"
+EXERCISED = "exercised"
+UNPROVEN = "unproven"
+# What a host showed that the contract claims in full; every other mode withholds part of it.
+CLAIMED_IN_FULL = frozenset({PRESERVED, EXERCISED})
 
 
 class Capture(Protocol):
@@ -89,6 +93,68 @@ def _took_effect(witness: dict[str, Any]) -> bool:
 
 def _described(context: dict[str, Any]) -> str:
     return ", ".join(f"{key} {value}" for key, value in context.items()) or "any state"
+
+
+def _shows(recorded: object, declared: dict[str, Any]) -> bool:
+    """Tell whether a recorded step holds every value a declared step names."""
+    return isinstance(recorded, dict) and all(
+        key in recorded and _same(recorded[key], value)
+        for key, value in declared.items()
+    )
+
+
+def exercised_conditions(
+    rule: dict[str, Any] | None,
+) -> dict[str, list[dict[str, Any]]]:
+    """Return the steps of each condition a contract's scenario has to show it went through."""
+    declared = rule.get("conditions", {}) if rule else {}
+    return {
+        name: condition["steps"]
+        for name, condition in declared.items()
+        if "steps" in condition
+    }
+
+
+def unproven_conditions(rule: dict[str, Any] | None) -> dict[str, str]:
+    """Return each condition no scenario exercises yet, with what is owed and by which phase."""
+    declared = rule.get("conditions", {}) if rule else {}
+    return {
+        name: condition["unproven"]
+        for name, condition in declared.items()
+        if "unproven" in condition
+    }
+
+
+def condition_gap(capture: Capture, rule: dict[str, Any] | None) -> str | None:
+    """Name the first declared step the scenario's own record of its run does not show.
+
+    A selected scenario says which case ran, never which conditions it went through. Each
+    condition is a reviewed sequence of steps holding the values read back from the host, and
+    the record must show them in that order; steps recorded between them are ignored.
+    """
+    declared = exercised_conditions(rule)
+    if not declared:
+        return None
+    states = capture.host_states
+    recorded = (
+        states[0].get("conditions")
+        if len(states) == 1 and isinstance(states[0], dict)
+        else None
+    )
+    if not isinstance(recorded, dict):
+        return "no condition record"
+    for name, steps in declared.items():
+        shown = recorded.get(name)
+        if not isinstance(shown, list):
+            return f"{name} was not exercised"
+        reached = 0
+        for step in steps:
+            later = range(reached, len(shown))
+            found = next((at for at in later if _shows(shown[at], step)), None)
+            if found is None:
+                return f"{name} did not reach {_described(step)}"
+            reached = found + 1
+    return None
 
 
 def outcome_gap(witnesses: object, rule: dict[str, Any]) -> str | None:

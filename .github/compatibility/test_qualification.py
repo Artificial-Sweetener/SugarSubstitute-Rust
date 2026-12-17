@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import unittest
 from dataclasses import replace
+from typing import Any
 
 from contract_cases import load_contracts
 from qualification import Qualification
@@ -30,24 +31,32 @@ from report import (
     record_startup_failures,
 )
 from reviewed_findings import ReviewLedger
-from test_witness import capture
+from test_witness import capture, conditions_for
 
 
 class CompatibilityVerdict(unittest.TestCase):
     def setUp(self) -> None:
         self.lane = {"name": "new", "core": "abc", "frontend": "2"}
+        title = "Substitute frame retains a 44px toolbar row on the live graph"
+        rule = next(r for r in load_contracts() if r["test"] == title)
+        # The scenario's own record of the languages it went through, owed with every pass.
+        self.conditions = conditions_for(rule)
         self.control = Check(
-            "Substitute frame retains a 44px toolbar row on the live graph",
+            title,
             "chromium",
             "Sugar/tests/comfy_contract/integration/host.live.ts",
             39,
             "",
             (),
             (),
-            host_states=({"toolbar": "legacy", "height": 44},),
+            host_states=(self.measured("legacy"),),
         )
         self.result = Qualification()
         self.ledger = ReviewLedger({})
+
+    def measured(self, toolbar: str) -> dict[str, Any]:
+        """Build one raw toolbar measurement beside the record of exercised conditions."""
+        return {"toolbar": toolbar, "height": 44, "conditions": self.conditions}
 
     def compare(self, candidate: Check) -> str:
         record_behavior(
@@ -87,9 +96,7 @@ class CompatibilityVerdict(unittest.TestCase):
         )
 
     def test_native_dom_change_retains_evidence_without_an_incident(self) -> None:
-        candidate = replace(
-            self.control, host_states=({"toolbar": "new", "height": 44},)
-        )
+        candidate = replace(self.control, host_states=(self.measured("new"),))
         self.assertEqual(self.compare(candidate), "Compatible")
         self.assertEqual(len(self.ledger.unreviewed()), 1)
 
@@ -168,7 +175,7 @@ class CompatibilityVerdict(unittest.TestCase):
                 replace(good, measured_outcomes=({"other": True},)),
                 replace(good, measured_outcomes=(dict.fromkeys(flags, False),)),
                 # True flags beside a measurement of something else prove nothing.
-                replace(good, host_states=({"toolbar": "legacy", "height": 44},)),
+                replace(good, host_states=(self.measured("legacy"),)),
             ):
                 for self.control, candidate in ((bad, bad), (bad, good), (good, bad)):
                     self.result = Qualification()

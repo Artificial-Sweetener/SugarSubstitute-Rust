@@ -41,7 +41,17 @@ from source_review import (
 from behavior_coverage import write_behavior_coverage, write_behavior_review
 from issue_alert import MARKER, publish, report_excerpt
 from qualification import Qualification, Regression
-from witness import LIVE, AddressClaim, address_claim, evidence_gap
+from witness import (
+    EXERCISED,
+    LIVE,
+    UNPROVEN,
+    AddressClaim,
+    address_claim,
+    condition_gap,
+    evidence_gap,
+    exercised_conditions,
+    unproven_conditions,
+)
 from inventory_results import behavior_exceptions, claimed_behaviors
 from browser_errors import (
     BrowserError,
@@ -1226,6 +1236,36 @@ def admitted_addresses(
     return claim
 
 
+def admitted_conditions(
+    result: Qualification, name: str, check: Check, rule: dict[str, Any] | None
+) -> bool:
+    """Record the conditions a passing scenario went through; False when a declared one is absent.
+
+    The gap belongs to this contract alone. A condition no scenario exercises yet is recorded as
+    unproven, so a pass is never read as covering it.
+    """
+    if reason := condition_gap(check, rule):
+        result.gap(
+            name,
+            f"Missing condition evidence for {check.name} ({check.browser}) · {reason}",
+        )
+        return False
+    lane = {
+        "host": name,
+        "browser": check.browser,
+        "contract": rule["id"] if rule else "",
+    }
+    result.claims.extend(
+        {**lane, "claim": condition, "mode": EXERCISED}
+        for condition in exercised_conditions(rule)
+    )
+    result.claims.extend(
+        {**lane, "claim": condition, "mode": UNPROVEN, "note": owed}
+        for condition, owed in unproven_conditions(rule).items()
+    )
+    return True
+
+
 def record_behavior(
     result: Qualification,
     lane: dict[str, str],
@@ -1256,6 +1296,8 @@ def record_behavior(
                 return
     addresses = None if check.error else admitted_addresses(result, name, check, rule)
     if addresses is False:
+        return
+    if not check.error and not admitted_conditions(result, name, check, rule):
         return
     if skipped := behavior_exceptions(check, "unreachedBehaviors"):
         result.gap(
