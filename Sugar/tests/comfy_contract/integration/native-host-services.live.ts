@@ -17,7 +17,11 @@
 /** Observe a registered SugarCubes consumer across replacement of live services on the installed Comfy app. */
 import type { Page } from '@playwright/test';
 import { expect, test } from '../support/LiveComfy.js';
-import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
+import {
+  ConditionLog,
+  observeAbsentForm,
+  observeInstalledBehavior,
+} from '../support/InstalledObservation.js';
 import type { ComfySettingStore } from '../../../frontend/comfyui/ui/settings/workspace/ComfySettingStore.js';
 import type { ComfyAdapter, HostToast } from '../../../frontend/comfyui/ui/core/ComfyAdapter.js';
 
@@ -37,7 +41,8 @@ test('the historical Vue toast fallback mounts exactly one real notification and
       const { ComfyAdapter: Adapter } = (await import(module)) as {
         ComfyAdapter: typeof ComfyAdapter;
       };
-      if (typeof native?.add !== 'function') return { available: false, remove: () => {} };
+      const add = typeof native?.add;
+      if (add !== 'function') return { add, remove: () => {} };
       // Reconstruct the historical access path to the host's mounted service on this isolated page.
       const options = { app: {}, window: { comfyAPI: { vueApp: vue } } } as ConstructorParameters<
         typeof Adapter
@@ -49,21 +54,22 @@ test('the historical Vue toast fallback mounts exactly one real notification and
         );
       const message = { summary, detail, severity: 'info', life: 60000 };
       toast.add(message);
-      return { available: true, remove: () => toast.remove?.(message) };
+      return { add, remove: () => toast.remove?.(message) };
     },
     { summary, detail },
   );
   try {
-    const available = await lease.evaluate((x) => x.available);
-    if (!available) {
-      await info.attach('measured-host-state', {
-        contentType: 'application/json',
-        body: JSON.stringify({
-          unavailableBehaviors: ['S93'],
+    const add = await lease.evaluate((x) => x.add);
+    if (add !== 'function') {
+      await observeAbsentForm(
+        info,
+        'S93',
+        { toast_add: add },
+        {
           capability:
             'The installed Vue application has no native $toast.add service for the historical access path',
-        }),
-      });
+        },
+      );
       return;
     }
     const title = page.getByText(summary, { exact: true }),

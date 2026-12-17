@@ -22,6 +22,7 @@ from dataclasses import replace
 from typing import Any
 
 from contract_cases import load_contracts
+from inventory_results import claimed_behaviors
 from qualification import Qualification
 from report import (
     Check,
@@ -239,13 +240,75 @@ class CompatibilityVerdict(unittest.TestCase):
         )
         absent = replace(
             self.control,
-            host_states=({"unavailableBehaviors": ["S93"]},),
+            host_states=(
+                {
+                    "unavailableBehaviors": ["S93"],
+                    "absences": {"S93": {"toast_add": "undefined"}},
+                },
+            ),
             measured_outcomes=(),
         )
         self.assertEqual(self.compare(absent), "Compatible")
         self.assertIn("S93", self.result.unavailable[0])
+        # The control exercised the form, so the host taking another path is kept for review.
+        self.assertEqual(
+            [finding.summary for finding in self.ledger.unreviewed()],
+            [f"{absent.name} (chromium) · S93 absent here and present on the control"],
+        )
         unknown = replace(absent, host_states=({"unavailableBehaviors": ["unknown"]},))
         self.assertEqual(self.compare(unknown), "Inconclusive")
+
+    def test_an_absence_stands_only_on_the_registered_host_reading(self) -> None:
+        self.control = replace(
+            self.control,
+            name="the historical Vue toast fallback mounts exactly one real notification and withdraws it",
+            measured_outcomes=({"shown": 1},),
+        )
+        refused = {
+            "the scenario's word alone": {"unavailableBehaviors": ["S93"]},
+            "another reading": {
+                "unavailableBehaviors": ["S93"],
+                "absences": {"S93": {"toast_add": "object"}},
+            },
+            "a reading of another form": {
+                "unavailableBehaviors": ["S93"],
+                "absences": {"S3": {"info_buttons": 0}},
+            },
+        }
+        for label, state in refused.items():
+            self.result = Qualification()
+            candidate = replace(
+                self.control, host_states=(state,), measured_outcomes=()
+            )
+            with self.subTest(label):
+                self.assertEqual(self.compare(candidate), "Inconclusive")
+                self.assertFalse(self.result.unavailable)
+                self.assertIn(
+                    "Missing absence evidence", self.result.gaps[0], self.result.gaps
+                )
+                self.assertIn(
+                    "S93 is not shown absent by toast_add undefined",
+                    self.result.gaps[0],
+                )
+        # A form the register does not declare optional is never excused, whatever was read.
+        other = replace(
+            self.control,
+            name="installed queuePrompt observer chain sees the submitted prompt",
+        )
+        behaviors = sorted(claimed_behaviors("browser-queue-observer-chain"))
+        self.control, self.result = other, Qualification()
+        skipped = replace(
+            other,
+            host_states=(
+                {
+                    "unavailableBehaviors": behaviors,
+                    "absences": {key: {"toast_add": "undefined"} for key in behaviors},
+                },
+            ),
+            measured_outcomes=(),
+        )
+        self.assertEqual(self.compare(skipped), "Inconclusive")
+        self.assertIn("is not a registered optional form", self.result.gaps[0])
 
     def test_unreached_contract_cannot_be_a_passing_result(self) -> None:
         candidate = replace(

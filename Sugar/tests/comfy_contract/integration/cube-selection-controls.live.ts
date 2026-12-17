@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 /** Observe native selection toolbox controls across Cube selection and release. */
-import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { observeAbsentForm, observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/LiveComfy.js';
 import {
@@ -49,20 +49,19 @@ test('the native Info action is suppressed while its Cube is selected and restor
   const infoButton = box.locator(
     '[data-testid="info-button"],button[aria-label="Node Info"],button:has(> i[class~="icon-[lucide--info]"])',
   );
-  if ((await infoButton.count()) === 0) {
+  const offered = await infoButton.count();
+  if (offered === 0) {
     const supplied = await box
       .locator('button')
       .evaluateAll((bs) =>
         bs.map((b) => [b.getAttribute('data-testid'), b.getAttribute('aria-label')]),
       );
-    await info.attach('measured-host-state', {
-      contentType: 'application/json',
-      body: JSON.stringify({
-        unavailableBehaviors: ['S3'],
-        capability: 'Comfy does not supply an Info action for this Cube selection',
-        supplied,
-      }),
-    });
+    await observeAbsentForm(
+      info,
+      'S3',
+      { info_buttons: offered },
+      { capability: 'Comfy does not supply an Info action for this Cube selection', supplied },
+    );
     return;
   }
   const lease = await infoButton.evaluateHandle((button) => () => ({

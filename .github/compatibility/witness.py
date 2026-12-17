@@ -30,7 +30,7 @@ from typing import Any, Protocol
 
 # The capture shape these rules read. Evidence captured in another shape is never admitted, and
 # the reuse identity names it so such evidence is not recalled either.
-EVIDENCE_SCHEMA = 2
+EVIDENCE_SCHEMA = 3
 
 PRESERVED = "preserved"
 REASSIGNED = "reassigned"
@@ -154,6 +154,33 @@ def condition_gap(capture: Capture, rule: dict[str, Any] | None) -> str | None:
             if found is None:
                 return f"{name} did not reach {_described(step)}"
             reached = found + 1
+    return None
+
+
+def absence_gap(
+    capture: Capture, rule: dict[str, Any] | None, behaviors: set[str]
+) -> str | None:
+    """Say why the host readings do not show a form the scenario reports absent, or None.
+
+    A scenario that leaves an optional form unexercised says so itself, which shows nothing
+    about the host. The contract's ``absences`` name, for each such behavior, the readings that
+    mean the host does not carry the form; the scenario records what it read from the host and
+    only a record holding those values is admitted.
+    """
+    declared = rule.get("absences", {}) if rule else {}
+    states = capture.host_states
+    recorded = (
+        states[0].get("absences")
+        if len(states) == 1 and isinstance(states[0], dict)
+        else None
+    )
+    for behavior in sorted(behaviors):
+        if behavior not in declared:
+            return f"{behavior} is not a registered optional form"
+        shows = declared[behavior]["shows"]
+        read = recorded.get(behavior) if isinstance(recorded, dict) else None
+        if not _shows(read, shows):
+            return f"{behavior} is not shown absent by {_described(shows)}"
     return None
 
 

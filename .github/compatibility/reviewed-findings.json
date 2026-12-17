@@ -8180,6 +8180,13 @@
         "e2203499203314468b0f3e94",
         "faf4628033f5b797dc9fa3c4"
       ]
+    },
+    {
+      "kind": "measured-drift",
+      "reason": "The control's frontend installs a global Vue toast service and newer frontends do not: the mounted application reports typeof $toast.add as undefined, which host-contracts.toml registers as the absence of the historical access path (legacy-mounted-vue-toast, S93). SugarCubes notifies through the host's primary toast service there. Read from the installed v0.47.1 host.",
+      "fingerprints": [
+        "50a2fcf215df45bbb86c9feb"
+      ]
     }
   ]
 }

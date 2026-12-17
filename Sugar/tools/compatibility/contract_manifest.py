@@ -60,6 +60,16 @@ class Condition(TypedDict):
     unproven: NotRequired[str]
 
 
+class Absence(TypedDict):
+    """Name the host readings that mean the host does not carry an optional form.
+
+    A scenario that leaves the form unexercised records what it read from the host; the
+    compatibility report admits the absence only when the record holds every value in `shows`.
+    """
+
+    shows: dict[str, object]
+
+
 class LiveContract(TypedDict):
     """Link a real-host scenario to all production owners used by selection and incident reports."""
 
@@ -71,6 +81,8 @@ class LiveContract(TypedDict):
     witnesses: NotRequired[dict[str, WitnessRule]]
     addresses: NotRequired[AddressRule]
     conditions: NotRequired[dict[str, Condition]]
+    # Keyed by the behavior, as listed in host-behaviors.json, that a host may not carry.
+    absences: NotRequired[dict[str, Absence]]
     assumption: str
     repair: str
     registered_commands: NotRequired[list[str]]
@@ -101,6 +113,17 @@ def _reviewed_conditions(rule: LiveContract) -> None:
             )
 
 
+def _reviewed_absences(rule: LiveContract) -> None:
+    """Refuse an optional form whose absence no host reading would show."""
+    for behavior, absence in rule.get("absences", {}).items():
+        shows = absence.get("shows")
+        if set(absence) != {"shows"} or not isinstance(shows, dict) or not shows:
+            raise ValueError(
+                f"{rule['id']}: absence {behavior} names, in shows, the host readings that"
+                " mean the form is absent"
+            )
+
+
 def registered_route_handlers(support: Path = SUPPORT) -> dict[str, str]:
     """Return the registered route's source and qualified callable, independent of line numbers."""
     owners = json.loads((support / "registered-route-handlers.json").read_bytes())
@@ -126,6 +149,7 @@ def load_contracts(support: Path = SUPPORT) -> list[LiveContract]:
                 " witness rule needs its required outcome"
             )
         _reviewed_conditions(rule)
+        _reviewed_absences(rule)
         if rule.get("includes_registered_handlers"):
             handlers = registered_route_handlers(support)
             rule["owners"] = sorted(

@@ -1699,6 +1699,10 @@ owners = ["frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts"]
 assumption = "S3. If Comfy provides Info for the selected Cube, SugarCubes hides that original control and returns its visibility after deselection."
 repair = "Compare the native Info button hidden flag, inline display, priority and attachment before and after native selection changes."
 
+# The mounted selection toolbox supplies no Info action for the selected Cube.
+[contract.absences.S3]
+shows = { info_buttons = 0 }
+
 [[contract]]
 id = "native-selected-cube-versions"
 test = "the native selected Cube opens its installed version choices"
@@ -1852,6 +1856,10 @@ test = "historical Vue toast fallback"
 owners = ["frontend/comfyui/ui/core/ComfyAdapter.ts"]
 assumption = "The historical Vue application binding delivers one notification with the original title and detail through the installed toast service."
 repair = "Inspect the mounted Vue service and the historical comfyAPI.vueApp global binding, then compare the visible notification count and removal."
+
+# The mounted Vue application has no global toast service to add a notification through.
+[contract.absences.S93]
+shows = { toast_add = "undefined" }
 
 [[contract]]
 id = "live-command-store-replacement"

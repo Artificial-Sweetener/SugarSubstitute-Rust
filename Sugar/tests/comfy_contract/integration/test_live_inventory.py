@@ -157,6 +157,25 @@ def test_a_condition_states_its_steps_or_what_is_still_owed(tmp_path: Path) -> N
     assert declared["restart"]["unproven"].endswith("P4 owes it.")
 
 
+def test_an_optional_form_states_the_readings_that_mean_it_is_absent(
+    tmp_path: Path,
+) -> None:
+    """Refuse an absence the report could only take on the scenario's word."""
+    contract = '[[contract]]\nid = "example"\ntest = "example scenario"\nowners = []\nassumption = "a"\nrepair = "b"\n'
+    register = tmp_path / "host-contracts.toml"
+    for refused in ("", "shows = {}\n", 'shows = "none"\n', 'note = "optional"\n'):
+        register.write_text(
+            contract + "\n[contract.absences.S1]\n" + refused, encoding="utf-8"
+        )
+        with pytest.raises(ValueError, match="absence S1 names, in shows"):
+            load_contracts(tmp_path)
+    register.write_text(
+        contract + "\n[contract.absences.S1]\nshows = { buttons = 0 }\n",
+        encoding="utf-8",
+    )
+    assert load_contracts(tmp_path)[0]["absences"]["S1"]["shows"] == {"buttons": 0}
+
+
 def test_every_shipped_command_has_a_behavior_scenario() -> None:
     """Catch newly registered commands whose user outcome is absent from the canary."""
     contracts = load_contracts()

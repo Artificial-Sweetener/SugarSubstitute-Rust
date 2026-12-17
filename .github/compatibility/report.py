@@ -46,6 +46,7 @@ from witness import (
     LIVE,
     UNPROVEN,
     AddressClaim,
+    absence_gap,
     address_claim,
     condition_gap,
     evidence_gap,
@@ -1311,10 +1312,28 @@ def record_behavior(
             result.gap(
                 name, f"Unknown unavailable behavior in {check.name} · {sorted(absent)}"
             )
+        elif reason := absence_gap(check, rule, absent):
+            result.gap(
+                name,
+                f"Missing absence evidence for {check.name} ({check.browser}) · {reason}",
+            )
+            return
         elif claims == absent:
             result.unavailable.append(
                 f"{name} ({check.browser}) · {check.name} · {sorted(absent)}"
             )
+            if (
+                control
+                and not control.error
+                and not absent <= behavior_exceptions(control, "unavailableBehaviors")
+            ):
+                # The product takes another path here than on the control: kept for review.
+                change = f"{', '.join(sorted(absent))} absent here and present on the control"
+                ledger.observe(
+                    reviewable.MEASURED_DRIFT,
+                    [check.name, check.browser, change],
+                    f"{check.name} ({check.browser}) · {change}",
+                )
             return
     if name == "control":
         if check.error:
@@ -2832,11 +2851,11 @@ def summarize(
         invalid_cases.update(item.scenario for item in restricted)
         restrict_proofs(location, invalid_cases)
         result.hosts[location.name].update(
-            status="incompatible"
-            if restricted
-            else "incomplete"
-            if len(result.gaps) > lane_gaps
-            else "passed",
+            status=(
+                "incompatible"
+                if restricted
+                else "incomplete" if len(result.gaps) > lane_gaps else "passed"
+            ),
             passed=len(outcomes) - len(failures),
             failed=len(failures),
             diagnostics=len(review_ledger.unreviewed()),

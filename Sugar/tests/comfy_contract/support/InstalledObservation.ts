@@ -80,6 +80,29 @@ export class ConditionLog {
   }
 }
 
+/**
+ * Report that the installed host does not carry an optional form, with the readings that show it.
+ *
+ * A contract's `absences` in `host-contracts.toml` name the readings that mean the form is
+ * absent. The compatibility report admits the absence only on a record holding those values, so
+ * a scenario states what it read from the host and never excuses itself.
+ */
+export async function observeAbsentForm(
+  info: TestInfo,
+  behavior: string,
+  readings: Record<string, unknown>,
+  details: Record<string, unknown>,
+): Promise<void> {
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({
+      ...details,
+      unavailableBehaviors: [behavior],
+      absences: { [behavior]: readings },
+    }),
+  });
+}
+
 /** Keep exact host evidence for repair while comparing only the observable contract between runs. */
 export async function observeInstalledBehavior(
   info: TestInfo,

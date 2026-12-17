@@ -204,13 +204,14 @@ def unmeasured(case: Case) -> Case:
     return {**case, "state": None, "outcome": None}
 
 
-def absent(*behaviors: str) -> Callable[[Case], Case]:
-    """The host does not carry the form the scenario looks for."""
-    return lambda case: {
-        **case,
-        "state": {"unavailableBehaviors": list(behaviors)},
-        "outcome": None,
-    }
+def absent(
+    behavior: str, readings: dict[str, object] | None = None
+) -> Callable[[Case], Case]:
+    """The scenario left a form unexercised, with the host readings it recorded, if any."""
+    state: dict[str, object] = {"unavailableBehaviors": [behavior]}
+    if readings is not None:
+        state["absences"] = {behavior: readings}
+    return lambda case: {**case, "state": state, "outcome": None}
 
 
 class Run:
@@ -607,17 +608,40 @@ class PipelineTests(unittest.TestCase):
     def test_a_form_the_host_does_not_carry_is_named_and_a_guess_is_refused(
         self,
     ) -> None:
-        run = self.run_with(at("candidate", FALLBACK, absent("S93")))
+        shown = RULES[FALLBACK]["absences"]["S93"]["shows"]
+        run = self.run_with(at("candidate", FALLBACK, absent("S93", shown)))
         legitimate = run.report()
         self.assert_open(legitimate)
         self.assertEqual(len(legitimate["unavailable"]), 2)
         self.assertIn("S93", legitimate["unavailable"][0])
         self.assertEqual(run.proven(legitimate), EVERY_SHARD)
-        unknown = self.run_with(at("candidate", FALLBACK, absent("S1")))
-        result = unknown.report()
-        self.assert_blocked(result, "Inconclusive")
-        self.assertIn("Unknown unavailable behavior", result["gaps"][0])
-        self.assertEqual(unknown.proven(result), EVERY_SHARD - CANDIDATE_SHARDS)
+        # The control exercised the form, so the other path taken here is kept for review.
+        self.assertEqual(
+            {
+                row["summary"].split(" · ", 1)[1]
+                for file in legitimate["evidence"].rglob("review-findings.json")
+                for row in json.loads(file.read_bytes())
+            },
+            {"S93 absent here and present on the control"},
+        )
+        refused = {
+            "the scenario's word alone": (absent("S93"), "Missing absence evidence"),
+            "another reading": (
+                absent("S93", dict.fromkeys(shown, "object")),
+                "S93 is not shown absent by",
+            ),
+            "a form the register does not list": (
+                absent("S1", shown),
+                "Unknown unavailable behavior",
+            ),
+        }
+        for label, (change, reason) in refused.items():
+            with self.subTest(label):
+                guessed = self.run_with(at("candidate", FALLBACK, change))
+                result = guessed.report()
+                self.assert_blocked(result, "Inconclusive")
+                self.assertIn(reason, result["gaps"][0])
+                self.assertEqual(guessed.proven(result), EVERY_SHARD - CANDIDATE_SHARDS)
 
     def test_a_shard_that_is_not_the_scheduled_job_is_refused_at_assembly(self) -> None:
         shard = "chromium-candidate-shard-1"
