@@ -500,11 +500,13 @@ def test_a_changed_reference_image_runs_the_spec_that_compares_it() -> None:
     assert not impact.complete
 
 
-def test_registers_local_tests_and_other_components_need_no_host_proof() -> None:
+def test_generated_snapshots_local_tests_and_other_components_need_no_host_proof() -> (
+    None
+):
     """Their behavior is proven by the local gate; the sources they describe drive selection."""
     for path in (
-        "Sugar/tests/comfy_contract/support/host-contracts.toml",
         "Sugar/tests/comfy_contract/support/host-dependencies.json",
+        "Sugar/tests/comfy_contract/support/host-capability-index.json",
         "Sugar/tests/comfy_contract/support/host-access-debt.toml",
         "Sugar/tests/surface/unit/frame_feedback_2026_11_24.test.ts",
         "Substitute/README.md",

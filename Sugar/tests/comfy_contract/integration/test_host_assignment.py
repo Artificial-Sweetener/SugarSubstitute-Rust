@@ -266,42 +266,61 @@ SELECTION: dict[str, object] = {
     "browsers": ["chromium"],
     "selected_contracts": {"menu": "menu rows paint", "store": "store keeps state"},
     "hosts": {OLD: ["menu"], NEW: []},
-    "standalone_contracts": ["store"],
 }
 
 
 def test_a_host_run_takes_its_own_share_of_the_selection() -> None:
-    assert contracts_for_host(SELECTION, OLD, False, False) == {
-        "menu": "menu rows paint"
-    }
-    # A host the register does not know runs everything selected.
+    assert contracts_for_host(SELECTION, OLD, False) == {"menu": "menu rows paint"}
+    # A host the register does not know has no measured form: it runs everything selected,
+    # whether its frontend is the one its core pins or a newer standalone one.
     assert (
-        contracts_for_host(SELECTION, NEWEST, False, False)
+        contracts_for_host(SELECTION, NEWEST, False) == SELECTION["selected_contracts"]
+    )
+    full = {**SELECTION, "selected_contracts": None}
+    assert contracts_for_host(full, OLD, False) is None
+    assert contracts_for_host(full, NEWEST, False) is None
+
+
+def test_a_recorded_standalone_frontend_runs_only_look_and_environment_contracts() -> (
+    None
+):
+    """Its record assigns it that share; the selection applies no second standalone rule."""
+    register = {
+        CONTROL: host("legacy", "plain"),
+        NEWEST: host("modern", "plain", standalone=True),
+    }
+    assigned = assign_hosts(
+        ["menu", "store"],
+        {"menu": {MENU}, "store": {STORE}},
+        {"store"},
+        register,
+        SOURCES,
+        CONTROL,
+    )
+    assert assigned == {NEWEST: ["store"]}
+    record = {**SELECTION, "hosts": assigned}
+    assert contracts_for_host(record, NEWEST, False) == {"store": "store keeps state"}
+    assert (
+        contracts_for_host(record, "unrecorded@9.9.9", False)
         == SELECTION["selected_contracts"]
     )
-    # An unregistered standalone frontend runs only the look and environment contracts.
-    assert contracts_for_host(SELECTION, NEWEST, False, True) == {
-        "store": "store keeps state"
-    }
-    full = {**SELECTION, "selected_contracts": None, "standalone_contracts": None}
-    assert contracts_for_host(full, OLD, False, False) is None
-    assert contracts_for_host(full, NEWEST, False, True) is None
 
 
 @pytest.mark.parametrize(
-    "record, key, firefox, standalone",
+    "record, key, firefox",
     [
-        (SELECTION, NEW, False, False),
-        (SELECTION, OLD, True, False),
-        (SELECTION, OLD, False, True),
-        ({**SELECTION, "host_proof": "none"}, OLD, False, False),
+        (SELECTION, NEW, False),
+        (SELECTION, OLD, True),
+        ({**SELECTION, "host_proof": "none"}, OLD, False),
+        ({**SELECTION, "host_proof": "none"}, NEWEST, False),
     ],
 )
 def test_a_host_refuses_a_selection_that_gives_it_nothing_to_run(
-    record: dict[str, object], key: str, firefox: bool, standalone: bool
+    record: dict[str, object], key: str, firefox: bool
 ) -> None:
+    """An empty selection hands no host a scenario, so no host run can stand as its proof."""
     with pytest.raises(SelectionError):
-        contracts_for_host(record, key, firefox, standalone)
+        contracts_for_host(record, key, firefox)
 
 
 def test_a_change_across_proof_areas_still_chooses_hosts_by_adapter_paths() -> None:

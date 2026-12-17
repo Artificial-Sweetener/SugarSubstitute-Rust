@@ -121,14 +121,6 @@ def selection_record(base: str, candidate: str | None) -> tuple[dict[str, object
         "hosts": assigned,
         # Selected for Firefox only; Chromium leaves them out.
         "chromium_skips": list(impact.chromium_skips),
-        # A standalone host runs only these of a traced selection; None runs all it is given.
-        "standalone_contracts": (
-            None
-            if impact.complete or not impact.contracts
-            else sorted(
-                set(impact.contracts) & every_host_contracts(ROOT / SUPPORT_DIRECTORY)
-            )
-        ),
     }
     explanation = describe(impact)
     if assigned:
@@ -144,13 +136,13 @@ def selection_record(base: str, candidate: str | None) -> tuple[dict[str, object
 
 
 def contracts_for_host(
-    record: Mapping[str, object], key: str, runs_firefox: bool, standalone: bool
+    record: Mapping[str, object], key: str, runs_firefox: bool
 ) -> dict[str, str] | None:
     """Return the contracts a stored selection runs on one host; None runs every contract.
 
-    A standalone host serves a newer frontend than its core pins; of a traced selection it runs
-    only the contracts that check the look or the installed environment. Chromium leaves out the
-    contracts selected for Firefox alone.
+    A registered host runs the share the selection assigns it, and a host the register does not
+    know runs every selected contract. Chromium leaves out the contracts selected for Firefox
+    alone.
     """
     if record["host_proof"] == "none":
         raise SelectionError("The selection needs no installed-host proof")
@@ -165,16 +157,13 @@ def contracts_for_host(
     hosts = record.get("hosts") or {}
     if not isinstance(hosts, dict):
         raise SelectionError("Malformed host assignment")
-    allowed = record.get("standalone_contracts") if standalone else None
     skipped = () if runs_firefox else record.get("chromium_skips") or ()
     if not isinstance(skipped, (list, tuple)):
         raise SelectionError("Malformed Chromium skips")
     mine = {
         str(k): str(v)
         for k, v in selected.items()
-        if (key not in hosts or k in hosts[key])
-        and (allowed is None or (isinstance(allowed, list) and k in allowed))
-        and k not in skipped
+        if (key not in hosts or k in hosts[key]) and k not in skipped
     }
     if not mine:
         raise SelectionError("The selection assigns no contract to this host")

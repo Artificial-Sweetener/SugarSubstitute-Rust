@@ -270,16 +270,13 @@ def _selected_contracts(
     """Return the contracts a stored selection assigns to this host, or why it cannot run."""
     if selection is None:
         return None
-    from tools.compatibility.host_register import host_key, is_standalone
+    from tools.compatibility.host_register import host_key
     from tools.compatibility.select_proof import SelectionError, contracts_for_host
 
     record = json.loads(selection.read_text(encoding="utf-8"))
     try:
         return contracts_for_host(
-            record,
-            host_key(identity),
-            "firefox" in playwright_args,
-            is_standalone(identity),
+            record, host_key(identity), "firefox" in playwright_args
         )
     except SelectionError as error:
         return str(error)

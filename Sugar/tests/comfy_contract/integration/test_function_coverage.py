@@ -288,7 +288,7 @@ def test_firefox_keeps_the_import_chain_where_chromium_narrows(
         "hosts": {},
         "chromium_skips": list(narrowed.chromium_skips),
     }
-    chromium = contracts_for_host(record, HOST, False, False)
-    firefox = contracts_for_host(record, HOST, True, False)
+    chromium = contracts_for_host(record, HOST, False)
+    firefox = contracts_for_host(record, HOST, True)
     assert chromium is not None and set(chromium) == in_chromium
     assert firefox is not None and set(firefox) == set(narrowed.contracts)

@@ -22,8 +22,10 @@ scenarios ran those functions (:mod:`tools.compatibility.function_coverage`); Fi
 import-chain rule because the functions are measured in Chromium. The control runs them, and
 another recorded host runs a contract where the adapters it runs take a path the control and the
 other chosen hosts do not (:mod:`tools.compatibility.host_assignment`); a host the register does
-not know runs them all. A change whose reach cannot be traced (the harness, the selection itself,
-an unindexed or unconnected source) runs every scenario on every host.
+not know runs them all. A changed obligation in the contract, capability or owner register runs
+the contracts it names (:mod:`tools.compatibility.register_change`). A change whose reach cannot
+be traced (the harness, the selection itself, an unindexed or unconnected source, an obligation
+that names no contract) runs every scenario on every host.
 """
 
 from __future__ import annotations
@@ -32,16 +34,15 @@ import dataclasses
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from tools.compatibility.browser_surfaces import LOOK_INDEX_NAME
 from tools.compatibility.consumers import HostDependencies, reachable_modules
 from tools.compatibility.contract_manifest import LiveContract, load_contracts
 from tools.compatibility.function_coverage import (
-    COVERAGE_NAME,
     ChangedCode,
     covering_contracts,
     load_coverage,
 )
-from tools.compatibility.host_register import REGISTER_NAME, load_register
+from tools.compatibility.host_register import load_register
+from tools.compatibility.register_change import REGISTERS, obligations
 from tools.compatibility.scenario_index import (
     BROWSER_INDEX_NAME,
     INDEX_NAME,
@@ -56,26 +57,7 @@ CONTRACT_TESTS = "tests/comfy_contract"
 SPECS = CONTRACT_TESTS + "/integration/"
 SUPPORT_DIRECTORY = CONTRACT_TESTS + "/support/"
 
-# Registers and generated snapshots describe the contracts; the sources they describe carry the
-# behavior, so they select nothing on their own.
-REGISTERS = frozenset(
-    SUPPORT_DIRECTORY + name
-    for name in (
-        "host-contracts.toml",
-        "host-ownership.toml",
-        "host-dependencies.json",
-        "source-scope.json",
-        "host-access-debt.toml",
-        "host-capabilities.toml",
-        "host-capability-index.json",
-        "backend-call-forms.json",
-        INDEX_NAME,
-        BROWSER_INDEX_NAME,
-        LOOK_INDEX_NAME,
-        REGISTER_NAME,
-        COVERAGE_NAME,
-    )
-)
+
 BROWSERS = ("chromium", "firefox")
 # The runner, the selection and the reports decide what every scenario proves.
 HARNESS = (
@@ -155,9 +137,6 @@ def _test_change(
 ) -> None:
     """Select the scenarios a changed spec, support module or fixture can affect."""
     path = "Sugar/" + relative
-    if relative in REGISTERS:
-        selection.none(path, "contract register or generated snapshot")
-        return
     local_proof = not relative.startswith(CONTRACT_TESTS + "/") or (
         relative.startswith(SPECS) and not relative.endswith(".live.ts")
     )
@@ -188,6 +167,25 @@ def _test_change(
     else:
         selection.select(path, _spec_contracts(specs, index), why)
         selection.all_hosts.append(f"Changed installed-host proof: {path}")
+
+
+def _register_change(
+    relative: str,
+    root: Path,
+    code: ChangedCode | None,
+    contracts: list[LiveContract],
+    selection: _Selection,
+) -> None:
+    """Select the contracts a changed register obliges; a register that obliges none selects none."""
+    path = "Sugar/" + relative
+    change = obligations(relative, code, root, contracts)
+    if change.contracts is None:
+        selection.everything(path, change.reason)
+    elif change.contracts:
+        selection.select(path, set(change.contracts), change.reason)
+        selection.all_hosts.append(f"Changed installed-host obligation: {path}")
+    else:
+        selection.none(path, change.reason)
 
 
 def _specs_naming(
@@ -282,7 +280,10 @@ def assess(
             except (TestSelectionError, KeyError):
                 selection.everything(path, "Unknown impact")
                 continue
-            _test_change(relative, root, dependencies, index, selection)
+            if relative.removeprefix(SUPPORT_DIRECTORY) in REGISTERS:
+                _register_change(relative, root, code, contracts, selection)
+            else:
+                _test_change(relative, root, dependencies, index, selection)
             continue
         if relative.startswith(HARNESS):
             selection.everything(path, "Compatibility harness or selection changed")

@@ -2028,14 +2028,27 @@ class ReleaseDiscovery(unittest.TestCase):
                 r["id"]: r["test"] for r in (dependent, independent)
             },
             "hosts": {"v0.2.0@1.2.3": [], "v0.1.0@1.2.3": [independent["id"]]},
-            "standalone_contracts": [],
         }
         plan = plan_matrix(lanes, selection)
-        # The control and the unregistered v0.3.0 run everything; v0.2.0 runs nothing, v0.1.0
-        # only a browser-independent contract, and the standalone frontend no look or
-        # environment contract.
+        # The control and the hosts the register does not know, v0.3.0 and the standalone
+        # frontend, run everything; v0.2.0 runs nothing and v0.1.0 only a browser-independent
+        # contract.
         self.assertEqual(
-            [lane["name"] for lane in plan["include"]], ["control", "v0.3.0", "v0.1.0"]
+            [lane["name"] for lane in plan["include"]],
+            ["control", "v0.3.0", "v0.1.0", "standalone-frontend"],
+        )
+        self.assertEqual(
+            {
+                r["id"]
+                for r in lane_contracts(plan, "standalone-frontend", "firefox") or []
+            },
+            {dependent["id"], independent["id"]},
+        )
+        # Once recorded, the standalone frontend runs the share its record assigns it.
+        recorded = {**selection, "hosts": {**selection["hosts"], "v0.3.0@1.2.4": []}}
+        self.assertEqual(
+            [lane["name"] for lane in plan_matrix(lanes, recorded)["include"]],
+            ["control", "v0.3.0", "v0.1.0"],
         )
         self.assertEqual(sorted(plan["partitions"]["v0.1.0"]), ["chromium"])
         self.assertEqual(
@@ -2047,6 +2060,14 @@ class ReleaseDiscovery(unittest.TestCase):
             {dependent["id"], independent["id"]},
         )
         self.assertIsNone(lane_contracts(plan, "v0.2.0", "chromium"))
+        # A selection that needs no host proof schedules no host; its plan is scoped, which is
+        # what keeps the run from reusing kept evidence or marking anything as proven.
+        nothing = {**selection, "host_proof": "none", "selected_contracts": None}
+        empty = plan_matrix(lanes, nothing)
+        self.assertEqual((empty["include"], empty["partitions"]), ([], {}))
+        self.assertIn("selected_contracts", empty)
+        with self.assertRaisesRegex(ValueError, "Unknown host proof"):
+            plan_matrix(lanes, {**selection, "host_proof": "maybe"})
         full = plan_matrix(lanes, None)
         self.assertEqual(full["include"], lanes)
         self.assertNotIn("shares", full)

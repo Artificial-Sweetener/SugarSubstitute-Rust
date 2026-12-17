@@ -104,13 +104,20 @@ def plan_matrix(
     Without a traced selection every host runs every contract in both browsers. A traced
     selection gives each host the share ``select_proof`` assigns it, exactly as a local host run
     reads it; a host and browser left with nothing to run, or Firefox with no browser-dependent
-    case, is not scheduled. The control runs every selected contract.
+    case, is not scheduled. The control runs every selected contract. A selection that needs no
+    host proof schedules no host, and its plan is scoped, so the run reuses and marks nothing.
     """
-    traced = (
-        selection is not None
-        and selection["host_proof"] == "required"
-        and selection["selected_contracts"] is not None
-    )
+    proof = None if selection is None else selection["host_proof"]
+    if proof == "none":
+        return {
+            "include": [],
+            "browsers": [],
+            "partitions": {},
+            "selected_contracts": {},
+        }
+    if proof not in (None, "required"):
+        raise ValueError(f"Unknown host proof {proof!r} in the selection")
+    traced = selection is not None and selection["selected_contracts"] is not None
     rules = load_contracts()
     plan: dict[str, Any] = {"include": [], "browsers": list(BROWSERS), "partitions": {}}
     if traced:
@@ -130,7 +137,6 @@ def plan_matrix(
                         selection,
                         f"{lane['core']}@{lane['frontend']}",
                         browser == "firefox",
-                        lane["name"] == STANDALONE_LANE,
                     )
                 except SelectionError:
                     continue
