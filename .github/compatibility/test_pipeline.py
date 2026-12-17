@@ -314,7 +314,9 @@ class Run:
                 for name, value in inventory().items():
                     write(folder, name + ".json", value)
 
-    def report(self, name: str = "evidence") -> dict[str, Any]:
+    def report(
+        self, name: str = "evidence", *, event: str = "push", publish: bool = False
+    ) -> dict[str, Any]:
         """Run the reporting step and return what it decided and what it wrote for the workflow."""
         evidence = self.root / name
         outputs = self.root / (name + "-outputs")
@@ -323,7 +325,7 @@ class Run:
         environment = {
             "GITHUB_RUN_ID": "1",
             "GITHUB_REPOSITORY": "test/repo",
-            "GITHUB_EVENT_NAME": "push",
+            "GITHUB_EVENT_NAME": event,
             "GITHUB_STEP_SUMMARY": str(self.root / (name + "-summary")),
             "GITHUB_OUTPUT": str(outputs),
         }
@@ -336,6 +338,7 @@ class Run:
             json.dumps(self.plan),
             "--evidence",
             str(evidence),
+            *(["--publish"] if publish else []),
         ]
         with (
             chdir(self.root),
@@ -708,6 +711,31 @@ class PipelineTests(unittest.TestCase):
                 self.assertFalse(result["regressions"])
                 self.assertTrue(any(reason in gap for gap in result["gaps"]), result)
                 self.assertEqual(run.proven(result), EVERY_SHARD - withdrawn)
+
+    def test_a_selection_is_judged_only_as_a_change_preview_and_never_published(
+        self,
+    ) -> None:
+        run = self.run_with(at("candidate", TOOLBAR, broken, "chromium"))
+        refused = {
+            "published from a push": {"event": "push", "publish": True},
+            "judged by the upstream watch": {"event": "schedule", "publish": False},
+            "judged by a release call": {
+                "event": "workflow_dispatch",
+                "publish": False,
+            },
+        }
+        for label, started in refused.items():
+            with (
+                self.subTest(label),
+                patch("report.publish") as publish,
+                patch("sys.stderr"),
+                self.assertRaises(SystemExit) as stopped,
+            ):
+                run.report(label.replace(" ", "-"), **started)  # type: ignore[arg-type]
+            self.assertEqual(stopped.exception.code, 2)
+            publish.assert_not_called()
+            outputs = self.root / "run-1" / (label.replace(" ", "-") + "-outputs")
+            self.assertFalse(outputs.read_text("utf-8"))
 
     def test_an_empty_selection_schedules_no_host_and_reports_nothing(self) -> None:
         run = Run(self.root / "empty")
