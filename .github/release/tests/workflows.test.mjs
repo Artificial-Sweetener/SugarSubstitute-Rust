@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -31,6 +31,80 @@ function privileged(job) {
     text.includes('secrets.') ||
     job.environment !== undefined ||
     (typeof job.uses === 'string' && job.uses !== './.github/workflows/release-tooling.yml')
+  );
+}
+
+/**
+ * Evaluate a job or step condition against mocked contexts.
+ *
+ * Covers what these workflows write: context paths, quoted strings, `==`, `!=`, `!`, `&&`, `||`,
+ * parentheses and the functions below. A missing context value is the empty string, as on the
+ * runner, and strings compare without regard to case.
+ */
+function evaluate(expression, contexts) {
+  const tokens = String(expression).match(/'(?:[^']|'')*'|&&|\|\||[!=]=|[()!,]|[\w.-]+/g) ?? [];
+  let at = 0;
+  const truthy = (value) => value !== '' && value !== false && value !== undefined;
+  const functions = {
+    always: () => true,
+    cancelled: () => contexts.cancelled === true,
+    format: (text, ...values) => text.replace(/\{(\d+)\}/g, (_, index) => values[Number(index)]),
+    startsWith: (text, prefix) => String(text).toLowerCase().startsWith(prefix.toLowerCase()),
+  };
+  const lookup = (path) => path.split('.').reduce((value, key) => value?.[key], contexts) ?? '';
+  function primary() {
+    const token = tokens[at++];
+    if (token === '(') {
+      const value = either();
+      at++;
+      return value;
+    }
+    if (token === '!') return !truthy(primary());
+    if (token.startsWith("'")) return token.slice(1, -1).replaceAll("''", "'");
+    if (tokens[at] !== '(') return lookup(token);
+    assert.ok(token in functions, `Unsupported function ${token}`);
+    at++;
+    const given = [];
+    while (tokens[at] !== ')') {
+      given.push(either());
+      if (tokens[at] === ',') at++;
+    }
+    at++;
+    return functions[token](...given);
+  }
+  function comparison() {
+    const left = primary();
+    if (tokens[at] !== '==' && tokens[at] !== '!=') return left;
+    const equal = tokens[at++] === '==';
+    return (String(left).toLowerCase() === String(primary()).toLowerCase()) === equal;
+  }
+  function both() {
+    let value = comparison();
+    while (tokens[at] === '&&') {
+      at++;
+      const right = comparison();
+      value = truthy(value) ? right : value;
+    }
+    return value;
+  }
+  function either() {
+    let value = both();
+    while (tokens[at] === '||') {
+      at++;
+      const right = both();
+      value = truthy(value) ? value : right;
+    }
+    return value;
+  }
+  const value = either();
+  assert.equal(at, tokens.length, `Unread condition: ${expression}`);
+  return value;
+}
+
+/** Fill each `${{ }}` of a workflow value from the mocked contexts. */
+function render(text, contexts) {
+  return text.replace(/\$\{\{(.*?)\}\}/g, (_, expression) =>
+    String(evaluate(expression, contexts)),
   );
 }
 
@@ -277,6 +351,239 @@ describe('release workflow', () => {
     assert.deepEqual(installer.with, { version: '${{ needs.substitute.outputs.version }}' });
     assert.deepEqual(installer.permissions, { contents: 'write' });
     assert.equal(installer.secrets, undefined);
+  });
+});
+
+describe('compatibility workflow', () => {
+  const compatibility = workflow('sugar-upstream-compatibility.yml');
+  const release = workflow('release.yml');
+  const { discover, qualify, preview, diagnose } = compatibility.jobs;
+  const step = (id) => discover.steps.find((each) => each.id === id);
+  let folder;
+  before(() => {
+    folder = mkdtempSync(join(tmpdir(), 'compatibility-workflow-'));
+  });
+  after(() => rmSync(folder, { recursive: true, force: true }));
+
+  const MAIN = 'refs/heads/main';
+  /** The contexts GitHub gives a run of this workflow, for each way it starts. */
+  function github(event_name, { ref = MAIN, schedule = '', before = 'a'.repeat(40) } = {}) {
+    return {
+      event_name,
+      ref,
+      token: '',
+      event: { schedule, before, repository: { default_branch: 'main' } },
+    };
+  }
+  const STARTS = {
+    release: { github: github('workflow_dispatch'), inputs: { fresh: true } },
+    dispatch: { github: github('workflow_dispatch'), inputs: { fresh: false } },
+    watch: { github: github('schedule', { schedule: '13 * * * *' }), inputs: {} },
+    sample: { github: github('schedule', { schedule: '43 5 * * *' }), inputs: {} },
+    weekly: { github: github('schedule', { schedule: '43 6 * * 0' }), inputs: {} },
+    push: { github: github('push'), inputs: {} },
+    'pull request': {
+      github: github('pull_request', { ref: 'refs/pull/7/merge' }),
+      inputs: {},
+    },
+  };
+
+  /** Run a step's script as the runner would, with its `env` rendered from the contexts. */
+  function run(script, env, contexts, prelude = '') {
+    const rendered = Object.fromEntries(
+      Object.entries(env).map(([name, value]) => [name, render(String(value), contexts)]),
+    );
+    const result = spawnSync('bash', ['-e', '-c', prelude + script], {
+      env: {
+        PATH: process.env.PATH,
+        ...compatibility.env,
+        GITHUB_EVENT_NAME: contexts.github.event_name,
+        GITHUB_REPOSITORY: 'owner/repository',
+        GITHUB_SHA: 'b'.repeat(40),
+        GITHUB_RUN_ID: '1',
+        ...rendered,
+      },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+  }
+
+  /** Decide the reuse mode and return it with the arguments the planner is started with. */
+  function plan(start, { selection = false } = {}) {
+    const contexts = STARTS[start];
+    const temp = mkdtempSync(join(folder, 'runner-'));
+    const output = join(temp, 'output');
+    const files = { GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: join(temp, 'summary') };
+    writeFileSync(output, '');
+    // No other run is proving the commit.
+    run(step('mode').run, { ...step('mode').env, ...files }, contexts, 'gh() { echo 0; }\n');
+    const mode = Object.fromEntries(
+      readFileSync(output, 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => line.split('=')),
+    );
+    if (selection) {
+      mkdirSync(join(temp, 'selection'));
+      writeFileSync(join(temp, 'selection', 'selection.json'), '{}');
+    }
+    const started = join(temp, 'arguments');
+    run(
+      step('releases').run,
+      { ...step('releases').env, ...files, RUNNER_TEMP: temp, STARTED: started },
+      { ...contexts, steps: { mode: { outputs: mode } } },
+      'python() { printf "%s\\n" "$@" > "$STARTED"; }\n',
+    );
+    const [script, ...options] = readFileSync(started, 'utf8').trim().split('\n');
+    assert.equal(script, '.github/compatibility/releases.py');
+    return { mode, options: options.filter((each) => each.startsWith('--')) };
+  }
+
+  it('qualifies a release afresh and reuses kept evidence only for the watch and a trusted push', () => {
+    assert.equal(compatibility.on.workflow_call.inputs.fresh.default, true);
+    assert.equal(release.jobs['sugarcubes-compatibility'].with, undefined);
+    const planned = Object.fromEntries(
+      Object.keys(STARTS).map((start) => [start, plan(start).options.slice(1).join(' ')]),
+    );
+    assert.deepEqual(planned, {
+      release: '--drilled --marks',
+      dispatch: '--reuse --drilled --marks',
+      watch: '--reuse --marks',
+      sample: '--reuse --sample --marks',
+      weekly: '--marks',
+      push: '--reuse --drilled --marks',
+      'pull request': '--drilled',
+    });
+    assert.equal(plan('release').mode.reuse, 'false');
+    assert.equal(plan('weekly').mode.reuse, 'false');
+    assert.deepEqual(plan('push', { selection: true }).options, [
+      '--github-output',
+      '--selection',
+      '--reuse',
+      '--drilled',
+      '--marks',
+    ]);
+  });
+
+  /** Which jobs run for a start, given what the discover job published. */
+  function scheduled(start, outputs) {
+    const contexts = { ...STARTS[start], needs: { discover: { result: 'success', outputs } } };
+    return Object.entries(compatibility.jobs)
+      .filter(([name, job]) => name !== 'discover' && evaluate(job.if, contexts))
+      .map(([name]) => name);
+  }
+
+  it('judges a full run in the trusted report and a change in its preview', () => {
+    const pending = { cached: 'false', host_proof: '', pending: 'true' };
+    for (const start of ['release', 'dispatch', 'watch', 'sample', 'weekly']) {
+      assert.deepEqual(
+        scheduled(start, pending),
+        ['browser-plan', 'qualify', 'first_alert', 'diagnose'],
+        start,
+      );
+    }
+    for (const start of ['push', 'pull request']) {
+      assert.deepEqual(
+        scheduled(start, { ...pending, host_proof: 'required' }),
+        ['browser-plan', 'qualify', 'preview'],
+        start,
+      );
+    }
+    // Every job recalled from kept evidence: the report still judges it.
+    assert.deepEqual(scheduled('watch', { ...pending, pending: 'false' }), [
+      'browser-plan',
+      'diagnose',
+    ]);
+    // A watch run with nothing to add reports nothing; a release call is never one.
+    assert.deepEqual(scheduled('watch', { ...pending, cached: 'true' }), []);
+    assert.equal(
+      render(discover.outputs.cached, {
+        ...STARTS.release,
+        steps: { releases: { outputs: { pending: 'true' } }, mode: { outputs: { busy: 'false' } } },
+      }),
+      'false',
+    );
+    // A failed discovery leaves no outputs, and the trusted report still runs to say so.
+    assert.ok(scheduled('release', {}).includes('diagnose'));
+  });
+
+  it('runs no host and reports nothing for a change that selects no host proof', () => {
+    for (const start of ['push', 'pull request']) {
+      for (const pending of ['false', 'true']) {
+        assert.deepEqual(
+          scheduled(start, { cached: 'false', host_proof: 'none', pending }),
+          [],
+          start,
+        );
+      }
+    }
+  });
+
+  it('fails the comparison job on every verdict but Compatible', () => {
+    assert.equal(qualify.strategy['fail-fast'], false);
+    for (const job of [preview, diagnose]) {
+      assert.equal(job['continue-on-error'], undefined);
+      const judged = job.steps.find((each) => each.id === 'result');
+      assert.equal(judged.if, 'always() && !cancelled()');
+      assert.equal(judged['continue-on-error'], undefined);
+      assert.ok(
+        judged.run.includes(
+          'python .github/compatibility/report.py --browser-artifacts --shard-artifacts raw-shards --matrix "$MATRIX" --evidence evidence',
+        ),
+      );
+      const last = job.steps.at(-1);
+      assert.equal(last.run, 'exit 1');
+      const fails = (outputs) => evaluate(last.if, { steps: { result: { outputs } } });
+      assert.equal(fails({ failed: 'true', verdict: 'Incompatible', complete: 'true' }), true);
+      assert.equal(fails({ failed: 'true', verdict: 'Inconclusive', complete: 'false' }), true);
+      assert.equal(fails({ failed: 'false', verdict: 'Compatible', complete: 'true' }), false);
+    }
+  });
+
+  it('records proven jobs only for a judged run that may mark them', () => {
+    for (const job of [preview, diagnose]) {
+      const records = job.steps.filter((each) => JSON.stringify(each).includes('proven-jobs'));
+      assert.equal(records.length, 2);
+      for (const record of records) {
+        const runs = (outcome, marks) =>
+          evaluate(record.if, {
+            steps: { result: { outcome } },
+            needs: { discover: { outputs: { marks } } },
+          });
+        assert.equal(runs('success', 'true'), true);
+        assert.equal(runs('failure', 'true'), false);
+        assert.equal(runs('success', 'false'), false);
+        assert.equal(runs('success', ''), false);
+      }
+    }
+  });
+
+  it('publishes SugarCubes for no compatibility result but success', () => {
+    const publishing = release.jobs.sugarcubes;
+    const [stop] = publishing.steps;
+    assert.ok(stop.run.trim().endsWith('exit 1'));
+    for (const result of ['success', 'failure', 'cancelled', 'skipped']) {
+      for (const blocked of ['', 'SugarCubes has no baseline']) {
+        const contexts = {
+          needs: {
+            authorize: { outputs: { publish: 'true' } },
+            tooling: { outputs: { sugarcubes_blocked: blocked } },
+            'sugarcubes-compatibility': { result },
+          },
+        };
+        const stops = evaluate(stop.if, contexts);
+        const publishes = evaluate(publishing.if, contexts) && !stops;
+        assert.equal(publishes, result === 'success' && blocked === '', `${result} ${blocked}`);
+      }
+    }
+    const dry = {
+      needs: {
+        authorize: { outputs: { publish: 'false' } },
+        tooling: { outputs: { sugarcubes_blocked: '' } },
+        'sugarcubes-compatibility': { result: 'success' },
+      },
+    };
+    assert.equal(evaluate(publishing.if, dry), false);
   });
 });
 
