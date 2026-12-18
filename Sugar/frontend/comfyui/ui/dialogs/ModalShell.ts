@@ -284,13 +284,11 @@ export class ModalShell {
     cancelButton.style.display = showCancel ? '' : 'none';
     this.setBusy(false);
 
+    // Escape is claimed only in the capture phase, which yields to a popup that owns it. Claiming it
+    // again here would spend the key before a popup that listens on the window could close.
     const onKeydown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || !this.dismissal.isFrontmost()) return;
-      if (event.key === 'Escape') {
-        this.dismissal.escape(event);
-        return;
-      }
-      if (event.key === 'Enter' && !event.defaultPrevented) {
+      if (event.key === 'Enter') {
         const target = event.target;
         if (typeof HTMLTextAreaElement !== 'undefined' && target instanceof HTMLTextAreaElement) {
           return;

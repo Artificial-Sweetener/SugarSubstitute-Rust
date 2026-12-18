@@ -225,6 +225,40 @@ test('Escape dismisses an expanded native field before its enclosing SugarCubes 
   }
 });
 
+test('Escape reaches an open native popup that listens on the window before the dialog closes', async () => {
+  // Comfy 1.57 and 1.58 mount a Reka select whose dismissable layer hears Escape on the window,
+  // after the dialog's own handlers, and stays open when an earlier handler already spent the key.
+  const trigger = document.createElement('button');
+  trigger.setAttribute('role', 'combobox');
+  trigger.setAttribute('aria-expanded', 'true');
+  const listbox = document.createElement('div');
+  listbox.setAttribute('role', 'listbox');
+  listbox.dataset.state = 'open';
+  const modal = shell();
+  const result = modal.open({ body: trigger });
+  document.body.append(listbox);
+  const closePopup = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    trigger.setAttribute('aria-expanded', 'false');
+    listbox.remove();
+  };
+  window.addEventListener('keydown', closePopup);
+  try {
+    trigger.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    expect(listbox.isConnected).toBe(false);
+    expect(modal.elements.overlay?.classList.contains('is-visible')).toBe(true);
+    trigger.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    await expect(result).resolves.toBeNull();
+  } finally {
+    window.removeEventListener('keydown', closePopup);
+    listbox.remove();
+  }
+});
+
 test('Escape closes a shared context menu before its enclosing dialog', async () => {
   const modal = shell();
   const result = modal.open();
