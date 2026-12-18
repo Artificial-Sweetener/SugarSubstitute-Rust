@@ -7754,3 +7754,25 @@ outcomes.required = [
 consumers = [
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
 ]
+
+[[capability]]
+id = "native-model-choice-refresh"
+interaction = "Republish native model choices after the library changes"
+operation = "invoke"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "background-model-choice-refresh",
+  "mounted-loader-combo-refresh",
+]
+consumers = [
+  "frontend/comfyui/ui/model_library/ModelCatalogComposition.ts",
+]

@@ -2952,6 +2952,9 @@
     "extension request path PUT /sugarcubes/v1/models/{}/content",
     "extension request path PUT /sugarcubes/v1/models/{}/thumbnail"
   ],
+  "frontend/comfyui/ui/model_library/ModelCatalogComposition.ts": [
+    "owner import frontend/comfyui/ui/model_library/ComfyModelChoices.ts"
+  ],
   "frontend/comfyui/ui/model_library/ModelCatalogSubscription.ts": [
     "extension request path GET /sugarcubes/v1/models/changes?afterRevision={}"
   ],

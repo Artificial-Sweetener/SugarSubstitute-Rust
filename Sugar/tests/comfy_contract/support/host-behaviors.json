@@ -4285,6 +4285,20 @@
       ],
       "applicability": "Installed native field used by the prompt, model or relation UI. Use descriptor, history, active popup or legacy renderer states named in the row.",
       "evidence": "Change an installed catalog item and check that the existing native picker displays the refreshed choices."
+    },    {
+      "id": "S184",
+      "behavior": "Reload node definitions after a background model discovery without the host's refresh notifications",
+      "owners": [
+        "frontend/comfyui/ui/model_library/ComfyModelChoices.ts"
+      ],
+      "contracts": [
+        "background-model-choice-refresh"
+      ],
+      "upstream": [
+        "ComfyApp.reloadNodeDefs"
+      ],
+      "applicability": "Installed native field used by the prompt, model or relation UI. Use descriptor, history, active popup or legacy renderer states named in the row.",
+      "evidence": "Install a checkpoint, run the background refresh and check that the mounted loader offers it while no host notification mounts."
     },
     {
       "id": "S111",

@@ -14,11 +14,23 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-/** A frontend changes how live combo values, catalog refreshes and seed modes are published. */
+/**
+ * A frontend changes how live combo values, catalog refreshes and seed modes are published, and
+ * refuses the model search worker.
+ */
 window.addEventListener(
   'sugar-compatibility-arm',
   () => {
     window.app.refreshComboInNodes = async () => {};
+    window.app.reloadNodeDefs = async () => {};
+    const NativeWorker = window.Worker;
+    window.Worker = class extends NativeWorker {
+      constructor(script, options) {
+        if (String(script).endsWith('/ModelSearchWorker.js'))
+          throw new Error('The host refuses the model search worker');
+        super(script, options);
+      }
+    };
     const lite = window.LiteGraph;
     const create = lite.createNode;
     lite.createNode = function (type, ...args) {

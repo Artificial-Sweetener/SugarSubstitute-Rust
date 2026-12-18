@@ -1952,6 +1952,13 @@ owners = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllo
 assumption = "Inside the Substitute frame and after leaving it, the Nodes 1.0 DOM-widget layer beside the graph canvas (in the graph root, or in the drawing layer frontend 1.61 wraps the canvas in) is clipped exactly at the graph's bottom edge, so no fixed-position widget is drawn or hit below the graph, and the graph ends exactly at Comfy's graph panel. The clip height itself follows the host's chrome and differs between releases."
 repair = "Compare the widget layer top plus the clip height with the graph container and .graph-canvas-panel bottoms. Trace the panel and frame rectangles ComfyCanvasFrameAllocation.apply measures."
 
+# Where the clipped widget layer ends against the graph, inside the frame and after leaving it.
+[contract.conditions.frame]
+steps = [
+    { frame = "framed", widgetLayerPresent = true, clipEndsAtGraphBottom = true, graphEndsAtPanelBottom = true, widgetHiddenBelowGraph = true },
+    { frame = "native", widgetLayerPresent = true, clipEndsAtGraphBottom = true, graphEndsAtPanelBottom = true, widgetHiddenBelowGraph = true },
+]
+
 [[contract]]
 id = "scene-press-shares-seed"
 test = "every scene of one queued prompt shares the seed"
@@ -1959,12 +1966,28 @@ owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.t
 assumption = "One press of Comfy's queue on a three-scene prompt with a RandomNoise seed sends three prompts with one seed and one pick for each wildcard. Each of three presses gets its own seed."
 repair = "Compare the noise_seed and resolved text of every /prompt request one press sends. Trace where the queue bridge prepares scene prompts and where relations advance shared seeds."
 
+# What each press sent for its three scenes, and how many different seeds the presses have used.
+[contract.conditions.presses]
+steps = [
+    { press = 1, scenes = ["beach", "field", "tavern"], resolved = true, oneSeed = true, onePickPerWildcard = true, seeded = true, seedsSoFar = 1 },
+    { press = 2, scenes = ["beach", "field", "tavern"], resolved = true, oneSeed = true, onePickPerWildcard = true, seeded = true, seedsSoFar = 2 },
+    { press = 3, scenes = ["beach", "field", "tavern"], resolved = true, oneSeed = true, onePickPerWildcard = true, seeded = true, seedsSoFar = 3 },
+]
+
 [[contract]]
 id = "scene-press-shares-unseeded-draw"
 test = "every scene of one queued prompt without a seed shares one wildcard draw"
 owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts", "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts"]
 assumption = "One press of Comfy's queue on a three-scene prompt with no seed input sends three prompts whose wildcards resolve to the same pick in every scene."
 repair = "Compare the resolved text of every /prompt request one press sends and the entropy drawn for each scene run."
+
+# What each press sent for its three scenes when the graph carries no seed.
+[contract.conditions.presses]
+steps = [
+    { press = 1, scenes = ["beach", "field", "tavern"], resolved = true, onePickPerWildcard = true, seeded = false },
+    { press = 2, scenes = ["beach", "field", "tavern"], resolved = true, onePickPerWildcard = true, seeded = false },
+    { press = 3, scenes = ["beach", "field", "tavern"], resolved = true, onePickPerWildcard = true, seeded = false },
+]
 
 [[contract]]
 id = "installed-socket-ownership-refresh"
@@ -2430,8 +2453,40 @@ requested = [241, 241]
 id = "mounted-loader-combo-refresh"
 test = "a catalog refresh offers a newly installed"
 owners = ["frontend/comfyui/ui/model_library/ComfyModelChoices.ts"]
-assumption = "A new installed checkpoint appears on the existing native loader after a combo refresh, preserves the previous value and can be selected."
-repair = "Compare the backend checkpoint entry, the options on the original widget, and the visible native menu after refreshComboInNodes."
+assumption = "A new installed checkpoint appears on the existing native loader after a combo refresh the host announces with its own notification, preserves the previous value and can be selected."
+repair = "Compare the backend checkpoint entry, the options on the original widget, and the visible native menu after refreshComboInNodes. Where only the announcement is missing, compare the element the host mounts for a notification with the one the scenario counts."
+
+[[contract]]
+id = "background-model-choice-refresh"
+test = "a background model refresh offers a newly installed"
+owners = ["frontend/comfyui/ui/model_library/ComfyModelChoices.ts"]
+assumption = "S184. Reloading node definitions offers a newly installed checkpoint on the existing native loader, preserves the previous value, lets it be selected, mounts no host notification and reports no failure."
+repair = "Compare the backend checkpoint entry and the options on the original widget after reloadNodeDefs, then the value it answered and any notification the host mounted while it ran."
+
+# Whether the mounted loader offers the checkpoint, and what the host raised while reloading.
+[contract.conditions.refresh]
+steps = [
+    { phase = "installed", offered = false },
+    { phase = "reloaded", offered = true, notifications = 0, reported = 0 },
+]
+
+# The installed application has no reloadNodeDefs; the announced combo refresh serves discovery.
+[contract.absences.S184]
+shows = { reload_node_defs = "undefined" }
+
+[[contract]]
+id = "model-search-worker"
+test = "the mounted model picker narrows its choices through its deployed search worker"
+owners = ["frontend/comfyui/ui/model_library/ModelSearch.ts", "frontend/comfyui/ui/model_library/ModelSearchWorker.ts"]
+assumption = "ComfyUI serves the deployed search script, so the mounted picker starts one dedicated worker named for model search. Typing in the open picker narrows the listed checkpoints to the match while that worker is still answering."
+repair = "Compare the worker script ComfyUI serves under /extensions/SugarCubes with the one ModelSearch starts and its response type, then the options listed before and after typing. No live worker means the search failed over to filtering in the page."
+
+# What the open picker lists, and the dedicated workers still answering after the search.
+[contract.conditions.search]
+steps = [
+    { phase = "opened", listedBoth = true },
+    { phase = "typed", matches = ["compatibility-sd3.safetensors"], workers = ["SugarCubes model search"] },
+]
 
 [[contract]]
 id = "promoted-native-seed-scope"

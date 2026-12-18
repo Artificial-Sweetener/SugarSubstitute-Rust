@@ -16,7 +16,7 @@
 /** Prove the graph workspace clips Nodes 1.0 DOM widgets exactly at the graph's own bottom edge. */
 import { writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { expect, test } from '../support/LiveComfy.js';
 import { setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 
@@ -117,8 +117,11 @@ test(
     await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
     const native = await settled(page);
     const outcome = { framed: edges(framed), native: edges(native) };
+    const log = new ConditionLog();
+    log.step('frame', { frame: 'framed', ...outcome.framed });
+    log.step('frame', { frame: 'native', ...outcome.native });
     // The graph's top follows the host's own chrome, which differs between Comfy releases.
-    await observeInstalledBehavior(info, { framed, native }, outcome);
+    await observeInstalledBehavior(info, { framed, native, conditions: log.conditions }, outcome);
     writeFileSync(info.outputPath('geometry.json'), JSON.stringify({ framed, native }, null, 2));
     const expected = {
       widgetLayerPresent: true,

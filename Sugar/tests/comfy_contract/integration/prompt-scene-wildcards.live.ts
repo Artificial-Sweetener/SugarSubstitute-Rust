@@ -16,7 +16,7 @@
 /** Queue one multi-scene prompt with wildcards and read the picks each scene was sent with. */
 import { writeFileSync } from 'node:fs';
 import type { Page, Response, TestInfo } from '@playwright/test';
-import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { expect, test } from '../support/LiveComfy.js';
 import { command, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import type { ComfyWildcardFiles } from '../../../frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.js';
@@ -194,10 +194,13 @@ function expectOneDrawPerPress(presses: readonly QueuedScene[][]): void {
   }
 }
 
+/** Count the different values among those given. */
+function distinct(values: readonly unknown[]): number {
+  return new Set(values.map((value) => JSON.stringify(value))).size;
+}
+
 /** What one press must do on every host; the picks and seeds themselves are random. */
 function pressBehavior(presses: readonly QueuedScene[][]) {
-  const distinct = (values: readonly unknown[]) =>
-    new Set(values.map((value) => JSON.stringify(value))).size;
   return {
     presses: presses.map((scenes) => ({
       scenes: scenes.map((scene) => scene.scene).sort(),
@@ -218,7 +221,17 @@ async function threePresses(page: Page, seeded: boolean, info: TestInfo): Promis
   try {
     const presses: QueuedScene[][] = [];
     for (let press = 0; press < 3; press++) presses.push(await queueOnce(page));
-    await observeInstalledBehavior(info, { presses }, pressBehavior(presses));
+    const behavior = pressBehavior(presses);
+    const log = new ConditionLog();
+    behavior.presses.forEach((press, index) =>
+      log.step('presses', {
+        press: index + 1,
+        ...press,
+        seeded: presses[index]!.some((scene) => scene.seed !== null),
+        seedsSoFar: distinct(presses.slice(0, index + 1).map(([first]) => first?.seed ?? null)),
+      }),
+    );
+    await observeInstalledBehavior(info, { presses, conditions: log.conditions }, behavior);
     writeFileSync(info.outputPath('presses.json'), JSON.stringify(presses, null, 2));
     return presses;
   } finally {

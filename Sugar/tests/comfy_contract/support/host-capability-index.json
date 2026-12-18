@@ -1158,6 +1158,18 @@
     "host media handler route /view": [
       "serve-managed-images-through-native-media-routes"
     ],
+    "host member app.refreshComboInNodes": [
+      "native-model-choice-refresh"
+    ],
+    "host member app.refreshComboInNodes.call": [
+      "native-model-choice-refresh"
+    ],
+    "host member app.reloadNodeDefs": [
+      "native-model-choice-refresh"
+    ],
+    "host member app.reloadNodeDefs.call": [
+      "native-model-choice-refresh"
+    ],
     "host member graph._version": [
       "check-the-native-graph-revision-before-reusing"
     ],
@@ -3181,6 +3193,9 @@
     "frontend/comfyui/ui/input_canvas/infrastructure/ComfyLoaderFiles.ts": [
       "read-scalar-and-ordered-filenames-from-a"
     ],
+    "frontend/comfyui/ui/model_library/ComfyModelChoices.ts": [
+      "native-model-choice-refresh"
+    ],
     "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": [
       "render-managed-group-title-icons"
     ],
@@ -3464,6 +3479,9 @@
     ],
     "backend-workflow-composition": [
       "read-and-write-the-backend-workflow-composition"
+    ],
+    "background-model-choice-refresh": [
+      "native-model-choice-refresh"
     ],
     "browser-direct-service-metadata": [
       "preserve-direct-execution-client-and-service-metadata"
@@ -3752,6 +3770,9 @@
       "bind-the-model-root-installation-and-redirect",
       "deliver-the-live-registry-to-the-versioned",
       "enumerate-and-resolve-model-files-through-comfy"
+    ],
+    "mounted-loader-combo-refresh": [
+      "native-model-choice-refresh"
     ],
     "mounted-tooltip-relabel": [
       "capture-and-restore-the-native-tooltip-directive",
@@ -6147,6 +6168,9 @@
       "read-and-rebind-the-subgraph-attached-to",
       "read-the-installed-node-s-subgraph-predicate",
       "resolve-the-graph-to-which-a-native"
+    ],
+    "frontend/comfyui/ui/model_library/ModelCatalogComposition.ts": [
+      "native-model-choice-refresh"
     ],
     "frontend/comfyui/ui/model_library/ModelDiscoveryDialog.ts": [
       "apply-comfy-s-primevue-button-and-text",
@@ -14502,6 +14526,51 @@
           "tests/comfy_contract/integration/host-members.live.ts::node layout measures and restores an actual native node in both renderer conventions"
         ],
         "contracts": []
+      },
+      "aliases": []
+    },
+    "native-model-choice-refresh": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/model_library/ModelCatalogComposition.ts"
+      ],
+      "interaction": "Republish native model choices after the library changes",
+      "lifecycle": "owned",
+      "operation": "invoke",
+      "outcomes": {
+        "required": [
+          "background-model-choice-refresh",
+          "mounted-loader-combo-refresh"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/model_library/ComfyModelChoices.ts",
+      "forms": [
+        "host member app.refreshComboInNodes",
+        "host member app.refreshComboInNodes.call",
+        "host member app.reloadNodeDefs",
+        "host member app.reloadNodeDefs.call"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/model_library/unit/model_release_actions.test.ts::calls the host refresh lifecycle without changing native selected values",
+          "tests/model_library/unit/model_release_actions.test.ts::only automatic discovery skips the native refresh notifications",
+          "tests/model_library/unit/model_release_actions.test.ts::older hosts keep the native refresh and report their own failures",
+          "tests/model_library/unit/model_release_actions.test.ts::failed background reload reports once without repeating the refresh",
+          "tests/comfy_contract/integration/native-model-and-seed-fields.live.ts::a catalog refresh offers a newly installed checkpoint on the already mounted loader",
+          "tests/comfy_contract/integration/native-model-and-seed-fields.live.ts::a background model refresh offers a newly installed checkpoint without a host notification"
+        ],
+        "contracts": [
+          "background-model-choice-refresh",
+          "mounted-loader-combo-refresh"
+        ]
       },
       "aliases": []
     },

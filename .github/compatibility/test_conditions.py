@@ -282,7 +282,7 @@ class ConditionVerdictTests(unittest.TestCase):
 class RegisteredConditionTests(unittest.TestCase):
     """The register names what each scenario's pass covers and what it does not."""
 
-    def test_the_five_selected_cases_declare_their_conditions(self) -> None:
+    def test_the_selected_cases_declare_their_conditions(self) -> None:
         declared = {
             rule["id"]: (
                 sorted(exercised_conditions(rule)),
@@ -302,6 +302,11 @@ class RegisteredConditionTests(unittest.TestCase):
                     ["missing-dictionary"],
                 ),
                 "settings-native-rebind": (["rebinding"], []),
+                "graph-widget-clip-edge": (["frame"], []),
+                "scene-press-shares-seed": (["presses"], []),
+                "scene-press-shares-unseeded-draw": (["presses"], []),
+                "background-model-choice-refresh": (["refresh"], []),
+                "model-search-worker": (["search"], []),
             },
         )
 
