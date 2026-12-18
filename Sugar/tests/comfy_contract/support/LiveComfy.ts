@@ -178,21 +178,27 @@ async function withholdReleaseNotices(page: Page): Promise<void> {
   await context.route(asksForReleases, (route) => route.fulfill({ json: [] }));
 }
 
+/** How the host page is opened and what an abandoned or failed load hands back. */
+interface HostPageLoad {
+  /** Receives what the page was waiting for when its last load failed. */
+  recordFailure: (
+    startup: ReturnType<ReturnType<typeof watchBrowserStartup>['state']>,
+  ) => Promise<void>;
+  /** Decides what the setup must have done; by default SugarCubes must have loaded. */
+  setupEnded?: (page: Page, startup: ReturnType<typeof watchBrowserStartup>) => Promise<unknown>;
+  /** Runs once a load abandoned for the shortage is gone, before the next load starts. */
+  abandonLoad?: () => void;
+}
+
 /**
  * Load the host page until SugarCubes reports its setup, loading again when the machine ran out of
- * socket buffers. A load that still fails hands what the page was waiting for to `recordFailure`.
- * `setupEnded` decides what the setup must have done; by default SugarCubes must have loaded.
+ * socket buffers. Before loading again the abandoned document is discarded, so what it still
+ * raises is raised before `abandonLoad` and the next load is judged on its own.
  */
 async function openHostPage(
   page: Page,
   baseURL: string,
-  recordFailure: (
-    startup: ReturnType<ReturnType<typeof watchBrowserStartup>['state']>,
-  ) => Promise<void>,
-  setupEnded: (
-    page: Page,
-    startup: ReturnType<typeof watchBrowserStartup>,
-  ) => Promise<unknown> = expectSugarLoaded,
+  { recordFailure, setupEnded = expectSugarLoaded, abandonLoad }: HostPageLoad,
 ): Promise<void> {
   let shortageSeen = false;
   await withholdReleaseNotices(page);
@@ -221,8 +227,13 @@ async function openHostPage(
         error instanceof Error &&
         (error.message.includes(SOCKETS_EXHAUSTED) ||
           (shortageSeen && error.message.includes('is interrupted by another navigation')))
-      )
+      ) {
+        // The abandoned document may already be moving on to the browser's error page, which
+        // interrupts this navigation too; either way it is gone once this settles.
+        await page.goto('about:blank').catch(() => undefined);
+        abandonLoad?.();
         continue;
+      }
       await recordFailure(startup.state(error));
       throw error;
     } finally {
@@ -267,13 +278,11 @@ export const test = base.extend<
           // host; a scenario that needs SugarCubes reports its failed setup itself. A host that
           // answers the page with a server error never starts Comfy's app, so there is no first
           // run to settle and the stored files stand as they are.
-          await openHostPage(
-            page,
-            worker.project.use.baseURL!,
-            async (state) => {
+          await openHostPage(page, worker.project.use.baseURL!, {
+            recordFailure: async (state) => {
               startup = state;
             },
-            async (opened, watch) => {
+            setupEnded: async (opened, watch) => {
               const setup = waitForSugarSetup(opened);
               // The page closes before a setup that a failed host never ends.
               setup.catch(() => undefined);
@@ -283,7 +292,7 @@ export const test = base.extend<
               ]);
               if (serverError !== undefined) firstPage.serverError = serverError;
             },
-          ).catch((error: unknown) => {
+          }).catch((error: unknown) => {
             throw new Error(
               "The host's first page did not load: " +
                 (error instanceof Error ? error.message : String(error)) +
@@ -350,15 +359,17 @@ export const test = base.extend<
       },
     });
     await expect(settings).toBeOK();
-    const attachDiagnostics = captureBrowserDiagnostics(page);
+    const diagnostics = captureBrowserDiagnostics(page);
     let failures: BrowserFailure[] = [];
     try {
-      await openHostPage(page, baseURL!, (startup) =>
-        info.attach('measured-host-state', {
-          body: JSON.stringify({ startup }),
-          contentType: 'application/json',
-        }),
-      );
+      await openHostPage(page, baseURL!, {
+        recordFailure: (startup) =>
+          info.attach('measured-host-state', {
+            body: JSON.stringify({ startup }),
+            contentType: 'application/json',
+          }),
+        abandonLoad: () => diagnostics.abandonLoad(),
+      });
       const fault = page.locator('meta[name="sugar-compatibility-fault"]');
       if (await fault.count()) {
         await page.evaluate(() => window.dispatchEvent(new Event('sugar-compatibility-arm')));
@@ -377,7 +388,7 @@ export const test = base.extend<
       if (process.env.SUGAR_COMPAT_MEASURE && !page.isClosed())
         await measurePresentation(page, info);
     } finally {
-      failures = await attachDiagnostics(info);
+      failures = await diagnostics.attach(info);
       if (measure && !page.isClosed()) {
         const coverage = await page.coverage.stopJSCoverage();
         await record(info, 'javascript', measuredBrowserSources(coverage));

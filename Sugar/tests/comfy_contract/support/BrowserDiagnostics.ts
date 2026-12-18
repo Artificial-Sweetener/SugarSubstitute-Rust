@@ -53,12 +53,23 @@ async function consoleFailure(event: ConsoleMessage): Promise<BrowserFailure> {
   return failure;
 }
 
-/** Record the page's failures and transcript; the returned attachment step yields the failures. */
-export function captureBrowserDiagnostics(
-  page: Page,
-): (info: TestInfo) => Promise<BrowserFailure[]> {
+/** What a scenario's page reported, split at the last page load the scenario abandoned. */
+export interface BrowserDiagnostics {
+  /**
+   * Set aside what the page reported so far. A load abandoned because the machine ran out of
+   * socket buffers raises errors of its own, such as a startup module it could not fetch; those
+   * belong to the shortage and the discarded document, not to the load the scenario runs on.
+   */
+  abandonLoad(): void;
+  /** Attach the transcript and every failure; yields the failures of the load that counts. */
+  attach(info: TestInfo): Promise<BrowserFailure[]>;
+}
+
+/** Record the page's failures and transcript from now on. */
+export function captureBrowserDiagnostics(page: Page): BrowserDiagnostics {
   const messages: Promise<string>[] = [];
-  const failures: Promise<BrowserFailure>[] = [];
+  let failures: Promise<BrowserFailure>[] = [];
+  const abandoned: Promise<BrowserFailure>[] = [];
   page.on('pageerror', (error) => {
     messages.push(Promise.resolve(error.stack ?? error.message));
     failures.push(
@@ -90,16 +101,27 @@ export function captureBrowserDiagnostics(
       messages.push(failure.then((described) => described.message));
     } else if (event.type() === 'warning') messages.push(Promise.resolve(event.text()));
   });
-  return async (info) => {
-    const observed = await Promise.all(failures);
-    await info.attach('browser-errors', {
-      body: JSON.stringify(observed),
-      contentType: 'application/json',
-    });
-    await info.attach('browser-diagnostics', {
-      body: (await Promise.all(messages)).join('\n'),
-      contentType: 'text/plain',
-    });
-    return observed;
+  return {
+    abandonLoad() {
+      abandoned.push(...failures);
+      failures = [];
+    },
+    async attach(info) {
+      const observed = await Promise.all(failures);
+      await info.attach('browser-errors', {
+        body: JSON.stringify(observed),
+        contentType: 'application/json',
+      });
+      if (abandoned.length)
+        await info.attach('abandoned-load-browser-errors', {
+          body: JSON.stringify(await Promise.all(abandoned)),
+          contentType: 'application/json',
+        });
+      await info.attach('browser-diagnostics', {
+        body: (await Promise.all(messages)).join('\n'),
+        contentType: 'text/plain',
+      });
+      return observed;
+    },
   };
 }
