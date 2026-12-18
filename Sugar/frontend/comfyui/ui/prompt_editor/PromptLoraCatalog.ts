@@ -150,7 +150,6 @@ export function preparePromptLoraCatalog(
   const source = {
     revision: snapshot.revision,
     items: loras,
-    indexed: loras.length >= 4096 && loras.some((row) => row.searchIndexed),
     resolve: (position: number, match: Parameters<typeof resolvedLoraSuggestion>[2]) =>
       resolvedLoraSuggestion(adapter, position, match),
   };

@@ -28,6 +28,7 @@ import {
   type RankedLoraItem,
 } from './completion-ranking.js';
 import { ScalarSubstringIndex } from '../text/substring-index.js';
+import { isLargeLibrary } from '../text/library-scale.js';
 /** Validate explicit host search metadata by exact installed identity; default text comes only from prepared public descriptors. */
 function searchMetadata(input: unknown, catalog: LoraCatalogSnapshot): ReadonlyMap<string, string> {
   const raw = loraRecord(input, ['searchMetadata']);
@@ -113,7 +114,7 @@ export function prepareLoraCompletion(
         return cached;
       }
       // Avoid allocating millions of substring postings in the large-library fallback.
-      if (catalog.items.length <= 4096)
+      if (!isLargeLibrary(catalog.items.length))
         index ??= new ScalarSubstringIndex(rankedItems(), (item) => [
           item.basename,
           item.display,

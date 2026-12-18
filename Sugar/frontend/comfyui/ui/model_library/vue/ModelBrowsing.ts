@@ -16,7 +16,7 @@
 /** Own one browsing session over a set of models: search text, folder, current tile and keys. */
 import { computed, ref, watch, shallowRef, onScopeDispose } from 'vue';
 import type { ModelCatalogItem } from '../ModelCatalog.js';
-import { filterModelChoices } from '../ModelPickerChoices.js';
+import { filterModelChoices, modelInFolder } from '../ModelPickerChoices.js';
 import { modelChoiceCompletion } from '../ModelPickerCompletion.js';
 import { modelWallNeighbor } from '../ModelPickerNavigation.js';
 
@@ -47,9 +47,7 @@ export function useModelBrowsing(
   const navigable = computed(() => (query.value ? matches.value : choices.value));
   const visible = computed(() =>
     folder.value
-      ? navigable.value.filter(
-          (item) => item.folder === folder.value || item.folder.startsWith(folder.value + '/'),
-        )
+      ? navigable.value.filter((item) => modelInFolder(item, folder.value))
       : navigable.value,
   );
   let generation = 0;
@@ -67,20 +65,15 @@ export function useModelBrowsing(
       const selected =
         preserve ??
         (text === prior
-          ? (prior ? matches.value : before).filter(
-              (item) =>
-                !folder.value ||
-                item.folder === folder.value ||
-                item.folder.startsWith(folder.value + '/'),
-            )[active.value]?.value
+          ? (prior ? matches.value : before).filter((item) => modelInFolder(item, folder.value))[
+              active.value
+            ]?.value
           : undefined);
       preserve = undefined;
       if (
         next !== before &&
         folder.value &&
-        !next.some(
-          (item) => item.folder === folder.value || item.folder.startsWith(folder.value + '/'),
-        )
+        !next.some((item) => modelInFolder(item, folder.value))
       )
         folder.value = '';
       const publish = (result: readonly ModelCatalogItem[]) => {

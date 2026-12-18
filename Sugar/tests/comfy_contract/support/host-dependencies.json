@@ -3075,6 +3075,9 @@
     "extension request path GET /sugarcubes/v1/models/root",
     "extension request path PUT /sugarcubes/v1/models/root"
   ],
+  "frontend/comfyui/ui/model_library/ModelSearch.ts": [
+    "worker entry frontend/comfyui/ui/model_library/ModelSearchWorker.ts"
+  ],
   "frontend/comfyui/ui/model_library/ModelUpdateClient.ts": [
     "extension request path GET /sugarcubes/v1/models/updates",
     "extension request path POST /sugarcubes/v1/models/updates/check",

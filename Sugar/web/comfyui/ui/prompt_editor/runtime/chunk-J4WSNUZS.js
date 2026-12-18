@@ -1,6 +1,6 @@
 import {
   promptLineGutterCss
-} from "./chunk-WRDNPYIA.js";
+} from "./chunk-5PFOQFKP.js";
 
 // frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts
 var COMFY_NODE_CARD = ".lg-node";

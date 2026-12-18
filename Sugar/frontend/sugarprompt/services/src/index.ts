@@ -135,6 +135,7 @@ export {
   type LoraScore,
 } from './lora/completion-ranking.js';
 export { loraNameKey, withoutLoraExtension } from './lora/names.js';
+export { LARGE_LIBRARY_ROWS, isLargeLibrary } from './text/library-scale.js';
 export { resolvedLoraSuggestion, createLoraCatalogAdapter } from './lora/catalog-adapter.js';
 export { sameLoraResources } from './lora/resource-equality.js';
 export type {

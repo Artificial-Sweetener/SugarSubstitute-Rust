@@ -876,6 +876,50 @@ var unresolvedConditioning = Object.freeze({
   mode: "unresolved"
 });
 
+// frontend/comfyui/ui/core/DedicatedWorkerRealm.ts
+function workerPort(scope) {
+  return "addEventListener" in scope && typeof scope.addEventListener === "function" && "postMessage" in scope && typeof scope.postMessage === "function";
+}
+function installInDedicatedWorker(install, scope = globalThis) {
+  if ("document" in scope || !("importScripts" in scope) || !workerPort(scope)) return false;
+  install(scope);
+  return true;
+}
+
+// frontend/comfyui/ui/model_library/ModelPickerChoices.ts
+function searchTextMatches(text, terms) {
+  return terms.every((term) => text.includes(term));
+}
+
+// frontend/comfyui/ui/types/common.ts
+function isRecord(value) {
+  return typeof value === "object" && value !== null;
+}
+
+// frontend/comfyui/ui/model_library/ModelSearchTransport.ts
+var SURFACES = /* @__PURE__ */ new Set(["inline", "chooser", "field"]);
+function isSurface(value) {
+  return SURFACES.has(value);
+}
+function isStrings(value) {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+function isSearchRow(value) {
+  return isRecord(value) && typeof value.id === "string" && typeof value.value === "string" && typeof value.title === "string" && typeof value.text === "string";
+}
+function readModelSearchRequest(value) {
+  if (isRecord(value)) {
+    const { surface, changed, order, terms, candidates } = value;
+    if (isSurface(surface)) {
+      if (Array.isArray(changed) && changed.every(isSearchRow) && (order === void 0 || isStrings(order)))
+        return { surface, changed, ...order === void 0 ? {} : { order } };
+      if (isStrings(terms) && (candidates === null || isStrings(candidates)))
+        return { surface, terms, candidates };
+    }
+  }
+  throw new Error("Invalid model search request.");
+}
+
 // frontend/comfyui/ui/model_library/ModelSearchWorker.ts
 var View = class {
   rows = /* @__PURE__ */ new Map();
@@ -884,7 +928,8 @@ var View = class {
 };
 function installModelSearchWorker(scope) {
   const views = /* @__PURE__ */ new Map();
-  scope.addEventListener("message", ({ data }) => {
+  scope.addEventListener("message", (event) => {
+    const data = readModelSearchRequest(event.data);
     const view = views.get(data.surface) ?? new View();
     views.set(data.surface, view);
     const { rows, recent } = view;
@@ -935,7 +980,7 @@ function installModelSearchWorker(scope) {
       for (const [i, id] of order.entries()) {
         if (allowed && !allowed.has(id) && !id.startsWith("literal:")) continue;
         const row = rows.get(id);
-        if (row && data.terms.every((term) => row.text.includes(term))) positions.push(i);
+        if (row && searchTextMatches(row.text, data.terms)) positions.push(i);
       }
       send(positions);
       return;
@@ -944,7 +989,7 @@ function installModelSearchWorker(scope) {
     const matches = [];
     for (const id of data.candidates ?? order) {
       const row = rows.get(id);
-      if (!row?.fields || !data.terms.every((term) => row.text.includes(term))) continue;
+      if (!row?.fields || !searchTextMatches(row.text, data.terms)) continue;
       const score = scoreLora(row.fields, key);
       if (score) matches.push({ fields: row.fields, hit: { position: row.position, ...score } });
     }
@@ -955,5 +1000,7 @@ function installModelSearchWorker(scope) {
     send(matches.map((match) => match.hit));
   });
 }
-if (typeof document === "undefined" && "importScripts" in globalThis)
-  installModelSearchWorker(globalThis);
+installInDedicatedWorker(installModelSearchWorker);
+export {
+  installModelSearchWorker
+};

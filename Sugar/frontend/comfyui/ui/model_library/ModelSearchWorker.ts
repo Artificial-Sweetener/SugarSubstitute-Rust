@@ -22,28 +22,35 @@ import {
   withoutLoraExtension,
   type LoraSearchFields,
 } from '../../../sugarprompt/services/src/index.js';
-import type { SearchRequest, SearchHit, Surface } from './ModelSearch.js';
+import {
+  installInDedicatedWorker,
+  type DedicatedWorkerPort,
+} from '../core/DedicatedWorkerRealm.js';
+import { searchTextMatches } from './ModelPickerChoices.js';
+import {
+  readModelSearchRequest,
+  type SearchHit,
+  type SearchResult,
+  type Surface,
+} from './ModelSearchTransport.js';
 
 interface IndexedRow {
   position: number;
   readonly text: string;
   readonly fields: LoraSearchFields | null;
 }
-type Result = readonly (SearchHit | number)[];
 /** Keep one ordered view per surface. Only inline matches need LoRA ranking fields. */
 class View {
   readonly rows = new Map<string, IndexedRow>();
   order: readonly string[] = [];
-  readonly recent = new Map<string, Result>();
-}
-interface SearchWorkerScope {
-  addEventListener(type: 'message', listener: (event: MessageEvent<SearchRequest>) => void): void;
-  postMessage(value: Result): void;
+  readonly recent = new Map<string, SearchResult>();
 }
 
-function installModelSearchWorker(scope: SearchWorkerScope): void {
+/** Answer each admitted query from the views the page keeps current; a malformed request throws. */
+export function installModelSearchWorker(scope: DedicatedWorkerPort): void {
   const views = new Map<Surface, View>();
-  scope.addEventListener('message', ({ data }) => {
+  scope.addEventListener('message', (event) => {
+    const data = readModelSearchRequest(event.data);
     const view = views.get(data.surface) ?? new View();
     views.set(data.surface, view);
     const { rows, recent } = view;
@@ -84,7 +91,7 @@ function installModelSearchWorker(scope: SearchWorkerScope): void {
       scope.postMessage(prior);
       return;
     }
-    const send = (result: Result): void => {
+    const send = (result: SearchResult): void => {
       if (result.length <= 256 && cacheKey.length <= 512) {
         if (recent.size >= 12) recent.delete(recent.keys().next().value ?? '');
         recent.set(cacheKey, result);
@@ -97,7 +104,7 @@ function installModelSearchWorker(scope: SearchWorkerScope): void {
       for (const [i, id] of order.entries()) {
         if (allowed && !allowed.has(id) && !id.startsWith('literal:')) continue;
         const row = rows.get(id);
-        if (row && data.terms.every((term) => row.text.includes(term))) positions.push(i);
+        if (row && searchTextMatches(row.text, data.terms)) positions.push(i);
       }
       send(positions);
       return;
@@ -106,7 +113,7 @@ function installModelSearchWorker(scope: SearchWorkerScope): void {
     const matches: { fields: LoraSearchFields; hit: SearchHit }[] = [];
     for (const id of data.candidates ?? order) {
       const row = rows.get(id);
-      if (!row?.fields || !data.terms.every((term) => row.text.includes(term))) continue;
+      if (!row?.fields || !searchTextMatches(row.text, data.terms)) continue;
       const score = scoreLora(row.fields, key);
       if (score) matches.push({ fields: row.fields, hit: { position: row.position, ...score } });
     }
@@ -121,6 +128,4 @@ function installModelSearchWorker(scope: SearchWorkerScope): void {
   });
 }
 
-// Comfy also imports deployed worker entries in the page, where messages belong to the host.
-if (typeof document === 'undefined' && 'importScripts' in globalThis)
-  installModelSearchWorker(globalThis);
+installInDedicatedWorker(installModelSearchWorker);

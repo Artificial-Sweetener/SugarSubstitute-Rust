@@ -15,36 +15,26 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** One queue and worker serve the catalog's prompt editors, standalone choosers and fields. */
 import type { LoraSuggestion, LoraScore } from '../../../sugarprompt/services/src/index.js';
+import { isLargeLibrary } from './LibraryScale.js';
 import type { ModelCatalogItem } from './ModelCatalog.js';
 import { filterModelChoices, modelSearchTerms, modelSearchText } from './ModelPickerChoices.js';
+import type { SearchRequest, SearchResult, SearchRow, Surface } from './ModelSearchTransport.js';
 
 interface Projection {
   readonly revision: number;
-  readonly indexed?: boolean;
   readonly items: readonly ModelCatalogItem[];
 }
 interface SearchSource extends Projection {
   resolve(position: number, match: LoraScore): LoraSuggestion;
 }
-export type SearchHit = LoraScore & { readonly position: number };
-interface SearchRow {
-  readonly id: string;
-  readonly value: string;
-  readonly title: string;
-  readonly text: string;
-}
-export type Surface = 'inline' | 'chooser' | 'field';
-export type SearchRequest = { readonly surface: Surface } & (
-  | { readonly changed: readonly SearchRow[]; readonly order?: readonly string[] }
-  | { readonly terms: readonly string[]; readonly candidates: readonly string[] | null }
-);
+
 interface Job {
   readonly source: Projection;
   readonly surface: Surface;
   readonly query: string;
   readonly current: () => boolean;
   readonly fallback: () => void;
-  readonly finish: (rows: readonly (SearchHit | number)[]) => void;
+  readonly finish: (rows: SearchResult) => void;
 }
 type Shortlist = (revision: number, term: string) => Promise<readonly string[] | null>;
 
@@ -80,6 +70,21 @@ function changes(
   }
   if (!changed.length && !reordered) return null;
   return { surface, changed, ...(reordered ? { order: next.items.map((item) => item.id) } : {}) };
+}
+
+/**
+ * Whether the server's index may shortlist a query over these models. The server indexes a large
+ * library and marks the rows it holds; a list that is small, or holds no marked row, is scanned
+ * in the worker, which costs less than asking.
+ */
+function servedByIndex(items: readonly ModelCatalogItem[]): boolean {
+  return isLargeLibrary(items.length) && items.some((item) => item.searchIndexed === true);
+}
+
+/** The term the server shortlists by: the longest, when its trigram index can answer for it. */
+function shortlistTerm(terms: readonly string[]): string | null {
+  const longest = terms.reduce((best, term) => (term.length > best.length ? term : best), '');
+  return longest.length >= 3 && longest.length <= 256 ? longest : null;
 }
 
 /** Serialize requests and discard obsolete queued input before it reaches the worker. */
@@ -125,13 +130,7 @@ export class ModelSearch {
   }
   /** Prepare a view once per change in compatibility, order or installed items. */
   browser(surface: Exclude<Surface, 'inline'>, items: readonly ModelCatalogItem[]) {
-    const source: Projection = {
-      revision: this.revision(),
-      items,
-      indexed:
-        items.length >= 4096 &&
-        items.every((item) => item.searchIndexed || item.id.startsWith('literal:')),
-    };
+    const source: Projection = { revision: this.revision(), items };
     return (query: string, current: () => boolean): Promise<readonly ModelCatalogItem[]> =>
       new Promise((resolve) =>
         this.#enqueue({
@@ -187,7 +186,7 @@ export class ModelSearch {
     try {
       if (!this.#worker) {
         this.#worker = this.create();
-        this.#worker.onmessage = (event: MessageEvent<readonly (SearchHit | number)[]>) => {
+        this.#worker.onmessage = (event: MessageEvent<SearchResult>) => {
           const job = this.#active;
           if (!job) return;
           if (!job.current()) {
@@ -223,9 +222,9 @@ export class ModelSearch {
       return;
     }
     const terms = modelSearchTerms(job.query);
-    const longest = terms.reduce((best, term) => (term.length > best.length ? term : best), '');
-    if (this.shortlist && longest.length >= 3 && longest.length <= 256 && job.source.indexed) {
-      void this.shortlist(job.source.revision, longest).then(
+    const term = this.shortlist ? shortlistTerm(terms) : null;
+    if (this.shortlist && term !== null && servedByIndex(job.source.items)) {
+      void this.shortlist(job.source.revision, term).then(
         (ids) => this.#send(job, terms, ids),
         () => this.#send(job, terms, null),
       );
@@ -249,7 +248,7 @@ export class ModelSearch {
       this.#failure(error);
     }
   }
-  #complete(rows: readonly (SearchHit | number)[]): void {
+  #complete(rows: SearchResult): void {
     const job = this.#active;
     job?.finish(rows);
     this.#active = null;

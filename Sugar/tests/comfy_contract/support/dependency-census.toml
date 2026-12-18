@@ -165,6 +165,13 @@ deployed = "Sugar/web/comfyui/ui/input_canvas/infrastructure/MaskEditingWorker.j
 review = "P6"
 
 [[worker]]
+loader = "Sugar/frontend/comfyui/ui/model_library/ModelSearch.ts"
+script = "./ModelSearchWorker.js"
+source = "Sugar/frontend/comfyui/ui/model_library/ModelSearchWorker.ts"
+deployed = "Sugar/web/comfyui/ui/model_library/ModelSearchWorker.js"
+review = "P6"
+
+[[worker]]
 loader = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts"
 script = "./SpellcheckWorker.js"
 source = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts"

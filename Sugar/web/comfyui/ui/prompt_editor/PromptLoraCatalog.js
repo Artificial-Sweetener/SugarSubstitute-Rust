@@ -1292,6 +1292,12 @@ function compareRankedLoras(left, right) {
   return compareScalarText(left.displaySort, right.displaySort) || compareScalarText(left.pathSort, right.pathSort);
 }
 
+// frontend/sugarprompt/services/src/text/library-scale.ts
+var LARGE_LIBRARY_ROWS = 4096;
+function isLargeLibrary(rows) {
+  return rows >= LARGE_LIBRARY_ROWS;
+}
+
 // frontend/sugarprompt/services/src/lora/completion-catalog.ts
 function searchMetadata(input, catalog) {
   const raw = loraRecord(input, ["searchMetadata"]);
@@ -1353,7 +1359,7 @@ function prepareLoraCompletion(catalog, options, resolution) {
         memo.set(key, cached);
         return cached;
       }
-      if (catalog.items.length <= 4096)
+      if (!isLargeLibrary(catalog.items.length))
         index ??= new ScalarSubstringIndex(rankedItems(), (item) => [
           item.basename,
           item.display,
@@ -1473,9 +1479,11 @@ function modelSearchText(item) {
   }
   return text;
 }
+function searchTextMatches(text, terms) {
+  return terms.every((term) => text.includes(term));
+}
 function modelMatchesSearch(item, query) {
-  const text = modelSearchText(item);
-  return modelSearchTerms(query).every((term) => text.includes(term));
+  return searchTextMatches(modelSearchText(item), modelSearchTerms(query));
 }
 function compareNames(left, right) {
   const folded = left.toLowerCase();
@@ -1548,7 +1556,6 @@ function preparePromptLoraCatalog(snapshot, baseUrl, prioritize, previous, backg
   const source = {
     revision: snapshot.revision,
     items: loras,
-    indexed: loras.length >= 4096 && loras.some((row) => row.searchIndexed),
     resolve: (position, match2) => resolvedLoraSuggestion(adapter, position, match2)
   };
   background?.warm(source);

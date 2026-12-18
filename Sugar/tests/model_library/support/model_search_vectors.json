@@ -1,0 +1,65 @@
+{
+  "largeLibraryRows": 4096,
+  "shortlistTermLength": { "min": 3, "max": 256 },
+  "searchText": [
+    {
+      "name": "every searched field, in the order the picker shows them",
+      "item": {
+        "id": "loras:Anima\\Ink Brush.safetensors",
+        "kind": "loras",
+        "value": "Anima\\Ink Brush.safetensors",
+        "aliases": ["Art\\Brush.safetensors"],
+        "rootId": "root",
+        "relativePath": "Anima\\Ink Brush.safetensors",
+        "folder": "Anima",
+        "title": "Ink Brush: Sumi-e",
+        "version": "V2.0",
+        "baseModel": "Anima Preview",
+        "traits": {
+          "architecture": "anima",
+          "architectureSource": "lora_tensor_shapes",
+          "family": "anima",
+          "familyName": "Anima",
+          "familySource": "civitai",
+          "modelType": "LORA",
+          "conflict": false,
+          "relationshipRevision": "1",
+          "nsfw": "sfw",
+          "providerNsfw": false,
+          "providerNsfwLevel": 1,
+          "nsfwOverride": null,
+          "compatibleTargets": []
+        },
+        "provider": "civitai",
+        "providerUrl": "",
+        "providerLinks": [],
+        "description": "The description is never searched.",
+        "trainedWords": ["Sumi", "INK Wash"],
+        "tags": ["Night", "ÉTOILE"],
+        "thumbnails": []
+      },
+      "text": "ink brush: sumi-e v2.0 anima/ink brush.safetensors art/brush.safetensors anima/ink brush.safetensors anima anima preview anima sumi ink wash night étoile"
+    },
+    {
+      "name": "a file no provider knows keeps a place for each absent field",
+      "item": {
+        "id": "checkpoints:plain.ckpt",
+        "kind": "checkpoints",
+        "value": "plain.ckpt",
+        "rootId": "root",
+        "relativePath": "plain.ckpt",
+        "folder": "",
+        "title": "plain",
+        "version": "",
+        "baseModel": "",
+        "provider": "",
+        "providerUrl": "",
+        "providerLinks": [],
+        "description": "",
+        "trainedWords": [],
+        "thumbnails": []
+      },
+      "text": "plain  plain.ckpt plain.ckpt   "
+    }
+  ]
+}

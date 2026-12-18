@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Edit a genuine Cube prompt through the native widget and SugarPrompt's browser editor. */
+import { readFile } from 'node:fs/promises';
 import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { expectSugarLoaded } from '../support/BrowserStartup.js';
@@ -37,6 +38,27 @@ async function openPrompt(page: Page): Promise<Locator> {
   const content = page.locator('.sugarcubes-workflow-masonry .cm-content[contenteditable=true]');
   await expect(content).toHaveText('sunlit garden');
   return content;
+}
+
+/**
+ * Name the address every worker entry the pack starts is served at, below the pack's web root.
+ * The host-access check keeps this record equal to the workers the source starts and declares.
+ */
+async function deployedWorkerEntries(): Promise<string[]> {
+  const ledger = JSON.parse(
+    await readFile(new URL('../support/host-dependencies.json', import.meta.url), 'utf8'),
+  ) as Record<string, string[]>;
+  const prefix = 'worker entry frontend/';
+  const entries = [
+    ...new Set(
+      Object.values(ledger)
+        .flat()
+        .filter((entry) => entry.startsWith(prefix))
+        .map((entry) => '/' + entry.slice(prefix.length).replace(/\.ts$/, '.js')),
+    ),
+  ];
+  if (!entries.length) throw new Error('Missing worker entries in the compatibility inventory.');
+  return entries;
 }
 
 /** Drive the editor through the clipboard event produced by the browser. */
@@ -354,7 +376,8 @@ test(
     };
     // ComfyUI imports every module the pack serves into its page, worker entries included; an
     // entry's top level must subscribe nothing there, however often it is imported.
-    await page.addInitScript(() => {
+    const workerEntries = await deployedWorkerEntries();
+    await page.addInitScript((entries) => {
       const installed: string[] = [];
       Object.defineProperty(window, '__sugarWorkerEntryListeners', { value: installed });
       const add = EventTarget.prototype.addEventListener;
@@ -364,11 +387,11 @@ test(
         listener: EventListenerOrEventListenerObject | null,
         options?: boolean | AddEventListenerOptions,
       ) {
-        if (this === window && (new Error().stack ?? '').includes('Worker.js'))
-          installed.push(type);
+        const stack = new Error().stack ?? '';
+        if (this === window && entries.some((entry) => stack.includes(entry))) installed.push(type);
         add.call(this, type, listener, options);
       };
-    });
+    }, workerEntries);
     const workerEntryListeners = () =>
       page.evaluate(
         () =>
@@ -383,16 +406,17 @@ test(
       await expect(diagnostic('beautful')).toBeVisible();
       await expect(diagnostic('zorblax')).toBeVisible();
       await reached('typed');
-      const retried = await page.evaluate(async () => {
+      const retried = await page.evaluate(async (entries) => {
         // ComfyUI's own listing of the modules its frontend imports into the page.
         const listed = (await (await fetch('/extensions')).json()) as string[];
-        const entries = listed.filter((name) =>
-          /\/(?:Spellcheck|MaskEditing)Worker\.js$/.test(name),
-        );
-        for (const entry of entries) await import(`${entry}?realm-retry`);
-        return entries.length;
-      });
-      expect(retried, 'The page imported both worker entries, then again by a new URL').toBe(2);
+        const served = listed.filter((name) => entries.some((entry) => name.endsWith(entry)));
+        for (const entry of served) await import(`${entry}?realm-retry`);
+        return served.length;
+      }, workerEntries);
+      expect(
+        retried,
+        'The page imported every worker entry the pack starts, then again by a new URL',
+      ).toBe(workerEntries.length);
       expect(
         await workerEntryListeners(),
         'The spellchecker answers from its dedicated worker and no worker entry subscribes the page',

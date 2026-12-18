@@ -274,11 +274,14 @@ async function main(): Promise<void> {
     'surface/appearance/ThemeService.js',
     'surface/appearance/ControlFactory.js',
   ]);
+  // The prompt catalog, the search worker and the library-size rule reach SugarPrompt, bundled
+  // privately into each.
   await build({
     ...browserDependencyResolution,
     entryPoints: [
       path.join(repositoryRoot, 'frontend/comfyui/ui/prompt_editor/PromptLoraCatalog.ts'),
       path.join(repositoryRoot, 'frontend/comfyui/ui/model_library/ModelSearchWorker.ts'),
+      path.join(repositoryRoot, 'frontend/comfyui/ui/model_library/LibraryScale.ts'),
     ],
     outbase: path.join(repositoryRoot, 'frontend/comfyui/ui'),
     outdir: path.join(generatedRoot, 'comfyui/ui'),

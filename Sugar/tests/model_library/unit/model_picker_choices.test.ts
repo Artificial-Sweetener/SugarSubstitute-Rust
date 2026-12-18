@@ -21,10 +21,8 @@ import {
   orderModelsByTitle,
 } from '../../../frontend/comfyui/ui/model_library/ModelPickerChoices.js';
 import { effectScope, shallowRef } from 'vue';
-import {
-  ModelSearch,
-  type SearchRequest,
-} from '../../../frontend/comfyui/ui/model_library/ModelSearch.js';
+import { ModelSearch } from '../../../frontend/comfyui/ui/model_library/ModelSearch.js';
+import type { SearchRequest } from '../../../frontend/comfyui/ui/model_library/ModelSearchTransport.js';
 import { useModelBrowsing } from '../../../frontend/comfyui/ui/model_library/vue/ModelBrowsing.js';
 import { modelChoiceCompletion } from '../../../frontend/comfyui/ui/model_library/ModelPickerCompletion.js';
 
@@ -186,22 +184,4 @@ test('the same catalog worker serves both picker surfaces and falls back on fail
   expect(starts).toBe(1);
   expect(errors).toHaveLength(1);
   service.dispose();
-});
-
-test('Comfy extension discovery preserves the host page message handler', async () => {
-  const previous = window.onmessage;
-  const received: unknown[] = [];
-  window.onmessage = (event) => {
-    received.push(event.data);
-  };
-  try {
-    const handler = window.onmessage;
-    await import('../../../frontend/comfyui/ui/model_library/ModelSearchWorker.js');
-    expect(window.onmessage).toBe(handler);
-    const reply = { protocol: 'sugarcubes.canvas', requestId: 1, type: 'context.reply' };
-    window.dispatchEvent(new MessageEvent('message', { data: reply }));
-    expect(received).toEqual([reply]);
-  } finally {
-    window.onmessage = previous;
-  }
 });

@@ -67,16 +67,22 @@ export function modelSearchText(item) {
     }
     return text;
 }
+/** A search row matches when it contains every term, in the page and in the search worker alike. */
+export function searchTextMatches(text, terms) {
+    return terms.every((term) => text.includes(term));
+}
 /** Match all terms against the same projection in every catalog surface. */
 export function modelMatchesSearch(item, query) {
-    const text = modelSearchText(item);
-    return modelSearchTerms(query).every((term) => text.includes(term));
+    return searchTextMatches(modelSearchText(item), modelSearchTerms(query));
+}
+/** A folder holds its own models and those of every folder beneath it; no folder holds all. */
+export function modelInFolder(item, folder) {
+    return folder === '' || item.folder === folder || item.folder.startsWith(`${folder}/`);
 }
 /** Filter within the active folder using the catalog's searchable labels. */
 export function filterModelChoices(items, query, folder) {
     const terms = modelSearchTerms(query);
-    return items.filter((item) => (folder === '' || item.folder === folder || item.folder.startsWith(`${folder}/`)) &&
-        terms.every((term) => modelSearchText(item).includes(term)));
+    return items.filter((item) => modelInFolder(item, folder) && searchTextMatches(modelSearchText(item), terms));
 }
 /** Order two names as people read them: case folded first, then exactly, so ties stay stable. */
 function compareNames(left, right) {

@@ -1,6 +1,6 @@
 import {
   prepareTagCompletionCatalog
-} from "./chunk-K2W3CZ2Z.js";
+} from "./chunk-IYN2GRD6.js";
 
 // frontend/comfyui/ui/prompt_editor/runtime/PromptTagCatalog.ts
 function bundledPromptTags(source) {

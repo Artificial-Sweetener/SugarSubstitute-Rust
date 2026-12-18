@@ -1,6 +1,7 @@
 import {
-  filterModelChoices
-} from "./chunk-IZI36BMH.js";
+  filterModelChoices,
+  modelInFolder
+} from "./chunk-7HUUELUQ.js";
 import {
   modelWallNeighbor
 } from "./chunk-7ECUN2KM.js";
@@ -52,9 +53,7 @@ function useModelBrowsing(items, surface, service) {
   const matches = shallowRef([]);
   const navigable = computed(() => query.value ? matches.value : choices.value);
   const visible = computed(
-    () => folder.value ? navigable.value.filter(
-      (item) => item.folder === folder.value || item.folder.startsWith(folder.value + "/")
-    ) : navigable.value
+    () => folder.value ? navigable.value.filter((item) => modelInFolder(item, folder.value)) : navigable.value
   );
   let generation = 0;
   let deferred = [];
@@ -68,13 +67,9 @@ function useModelBrowsing(items, surface, service) {
     ([next, text], [before, prior]) => {
       const token = ++generation;
       if (text !== prior) deferred = [];
-      const selected = preserve ?? (text === prior ? (prior ? matches.value : before).filter(
-        (item) => !folder.value || item.folder === folder.value || item.folder.startsWith(folder.value + "/")
-      )[active.value]?.value : void 0);
+      const selected = preserve ?? (text === prior ? (prior ? matches.value : before).filter((item) => modelInFolder(item, folder.value))[active.value]?.value : void 0);
       preserve = void 0;
-      if (next !== before && folder.value && !next.some(
-        (item) => item.folder === folder.value || item.folder.startsWith(folder.value + "/")
-      ))
+      if (next !== before && folder.value && !next.some((item) => modelInFolder(item, folder.value)))
         folder.value = "";
       const publish = (result) => {
         if (token !== generation) return;

@@ -1,3 +1,4 @@
+import { isLargeLibrary } from './LibraryScale.js';
 import { filterModelChoices, modelSearchTerms, modelSearchText } from './ModelPickerChoices.js';
 /** Never send display records or rebuild unchanged rows for metadata-only updates. */
 function changes(surface, previous, next) {
@@ -25,6 +26,19 @@ function changes(surface, previous, next) {
     if (!changed.length && !reordered)
         return null;
     return { surface, changed, ...(reordered ? { order: next.items.map((item) => item.id) } : {}) };
+}
+/**
+ * Whether the server's index may shortlist a query over these models. The server indexes a large
+ * library and marks the rows it holds; a list that is small, or holds no marked row, is scanned
+ * in the worker, which costs less than asking.
+ */
+function servedByIndex(items) {
+    return isLargeLibrary(items.length) && items.some((item) => item.searchIndexed === true);
+}
+/** The term the server shortlists by: the longest, when its trigram index can answer for it. */
+function shortlistTerm(terms) {
+    const longest = terms.reduce((best, term) => (term.length > best.length ? term : best), '');
+    return longest.length >= 3 && longest.length <= 256 ? longest : null;
 }
 /** Serialize requests and discard obsolete queued input before it reaches the worker. */
 export class ModelSearch {
@@ -71,12 +85,7 @@ export class ModelSearch {
     }
     /** Prepare a view once per change in compatibility, order or installed items. */
     browser(surface, items) {
-        const source = {
-            revision: this.revision(),
-            items,
-            indexed: items.length >= 4096 &&
-                items.every((item) => item.searchIndexed || item.id.startsWith('literal:')),
-        };
+        const source = { revision: this.revision(), items };
         return (query, current) => new Promise((resolve) => this.#enqueue({
             source,
             surface,
@@ -162,9 +171,9 @@ export class ModelSearch {
             return;
         }
         const terms = modelSearchTerms(job.query);
-        const longest = terms.reduce((best, term) => (term.length > best.length ? term : best), '');
-        if (this.shortlist && longest.length >= 3 && longest.length <= 256 && job.source.indexed) {
-            void this.shortlist(job.source.revision, longest).then((ids) => this.#send(job, terms, ids), () => this.#send(job, terms, null));
+        const term = this.shortlist ? shortlistTerm(terms) : null;
+        if (this.shortlist && term !== null && servedByIndex(job.source.items)) {
+            void this.shortlist(job.source.revision, term).then((ids) => this.#send(job, terms, ids), () => this.#send(job, terms, null));
         }
         else
             this.#send(job, terms, null);

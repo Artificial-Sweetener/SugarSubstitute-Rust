@@ -6944,6 +6944,12 @@ function compareRankedLoras(left, right) {
   return compareScalarText(left.displaySort, right.displaySort) || compareScalarText(left.pathSort, right.pathSort);
 }
 
+// frontend/sugarprompt/services/src/text/library-scale.ts
+var LARGE_LIBRARY_ROWS = 4096;
+function isLargeLibrary(rows) {
+  return rows >= LARGE_LIBRARY_ROWS;
+}
+
 // frontend/sugarprompt/services/src/lora/completion-catalog.ts
 function searchMetadata(input, catalog) {
   const raw = loraRecord(input, ["searchMetadata"]);
@@ -7005,7 +7011,7 @@ function prepareLoraCompletion(catalog, options, resolution) {
         memo.set(key, cached);
         return cached;
       }
-      if (catalog.items.length <= 4096)
+      if (!isLargeLibrary(catalog.items.length))
         index ??= new ScalarSubstringIndex(rankedItems(), (item) => [
           item.basename,
           item.display,

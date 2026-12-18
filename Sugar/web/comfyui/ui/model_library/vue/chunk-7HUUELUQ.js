@@ -26,10 +26,16 @@ function modelSearchText(item) {
   }
   return text;
 }
+function searchTextMatches(text, terms) {
+  return terms.every((term) => text.includes(term));
+}
+function modelInFolder(item, folder) {
+  return folder === "" || item.folder === folder || item.folder.startsWith(`${folder}/`);
+}
 function filterModelChoices(items, query, folder) {
   const terms = modelSearchTerms(query);
   return items.filter(
-    (item) => (folder === "" || item.folder === folder || item.folder.startsWith(`${folder}/`)) && terms.every((term) => modelSearchText(item).includes(term))
+    (item) => modelInFolder(item, folder) && searchTextMatches(modelSearchText(item), terms)
   );
 }
 function compareNames(left, right) {
@@ -51,6 +57,7 @@ function modelChoiceFolders(items, folder) {
 }
 
 export {
+  modelInFolder,
   filterModelChoices,
   modelChoiceFolders
 };

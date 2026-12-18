@@ -26,6 +26,12 @@ from .catalog_database import ModelCatalogDatabase
 
 _LOGGER = logging.getLogger(__name__)
 
+# The browser holds the same three values, pinned to these by the shared search vectors in
+# tests/model_library/support/model_search_vectors.json.
+LARGE_LIBRARY_ROWS = 4096
+SHORTLIST_TERM_MIN = 3  # A trigram index holds nothing shorter.
+SHORTLIST_TERM_MAX = 256
+
 
 def _fields(item: dict[str, object]) -> str:
     """Project the picker labels, aliases, paths and trained words in display order."""
@@ -55,7 +61,9 @@ def _fields(item: dict[str, object]) -> str:
 class CatalogSearch:
     """The catalog is authoritative. An absent or stale accelerator always permits local search."""
 
-    def __init__(self, database: ModelCatalogDatabase, threshold: int = 4096) -> None:
+    def __init__(
+        self, database: ModelCatalogDatabase, threshold: int = LARGE_LIBRARY_ROWS
+    ) -> None:
         """Keep small catalogs on the compact local scan."""
         self._db = database
         self._threshold = threshold
@@ -192,7 +200,7 @@ class CatalogSearch:
 
     def candidates(self, revision: int, term: str) -> list[str] | None:
         """Read a literal substring shortlist only if both generations match."""
-        if not 3 <= len(term) <= 256 or "\0" in term:
+        if not SHORTLIST_TERM_MIN <= len(term) <= SHORTLIST_TERM_MAX or "\0" in term:
             return None
         try:
             with self._db.connect() as c:

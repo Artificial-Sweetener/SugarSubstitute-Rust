@@ -17,17 +17,18 @@
  * A library publishes a new catalog for every change to any model. What an editor is given stays
  * the same object while what it shows is unchanged, so it prepares and draws nothing again.
  */
-import {
-  ModelSearch,
-  type SearchRequest,
-} from '../../../frontend/comfyui/ui/model_library/ModelSearch.js';
+import { ModelSearch } from '../../../frontend/comfyui/ui/model_library/ModelSearch.js';
+import type { SearchRequest } from '../../../frontend/comfyui/ui/model_library/ModelSearchTransport.js';
 import { modelPickerChoices } from '../../../frontend/comfyui/ui/model_library/ModelPickerChoices.js';
 import { expect, test } from '@jest/globals';
 import {
   PROMPT_LIBRARY_REVISION,
   PromptCompletionCatalog,
 } from '../../../frontend/comfyui/ui/prompt_editor/runtime/PromptCompletionCatalog.js';
-import { sameLoraResources } from '../../../frontend/sugarprompt/services/src/index.js';
+import {
+  LARGE_LIBRARY_ROWS,
+  sameLoraResources,
+} from '../../../frontend/sugarprompt/services/src/index.js';
 import type {
   LoraCompletionCatalog,
   LoraResource,
@@ -218,11 +219,15 @@ test('only changed search fields reach the worker; a stale database shortlist fa
       return null;
     },
   );
-  const items = modelPickerChoices([], 'loras', ['a.safetensors', 'b.safetensors']);
+  // The server shortlists only a large library whose rows it marked as indexed.
+  const items = modelPickerChoices([], 'loras', [
+    'a.safetensors',
+    'b.safetensors',
+    ...Array.from({ length: LARGE_LIBRARY_ROWS }, (_unused, i) => `m${String(i)}.safetensors`),
+  ]).map((row) => ({ ...row, searchIndexed: true }));
   const source = {
     items,
     revision: 4,
-    indexed: true,
     resolve: (): LoraSuggestion => {
       throw Error('unexpected result');
     },
@@ -239,9 +244,13 @@ test('only changed search fields reach the worker; a stale database shortlist fa
     await pending;
   };
   await run(source);
-  expect(messages[0]).toMatchObject({
-    changed: [{ value: 'a.safetensors' }, { value: 'b.safetensors' }],
-  });
+  const first = messages[0];
+  if (!first || !('changed' in first)) throw new Error('The library was not sent first.');
+  expect(first.changed).toHaveLength(items.length);
+  expect(first.changed.slice(0, 2)).toMatchObject([
+    { value: 'a.safetensors' },
+    { value: 'b.safetensors' },
+  ]);
   expect(JSON.stringify(messages[0])).not.toContain('thumbnails');
   expect(terms).toEqual(['blue']);
   expect(messages[1]).toEqual({ surface: 'inline', terms: ['ink', 'blue'], candidates: null });
@@ -254,7 +263,7 @@ test('only changed search fields reach the worker; a stale database shortlist fa
   await run({
     ...source,
     revision: 6,
-    items: items.map((row, i) => (i ? { ...row, searchText: 'blue ink' } : row)),
+    items: items.map((row, i) => (i === 1 ? { ...row, searchText: 'blue ink' } : row)),
   });
   expect(messages[3]).toMatchObject({ changed: [{ value: 'b.safetensors', text: 'blue ink' }] });
   gateway.dispose();

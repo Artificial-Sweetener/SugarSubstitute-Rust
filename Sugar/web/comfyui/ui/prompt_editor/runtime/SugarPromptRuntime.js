@@ -1,19 +1,19 @@
 import {
   spellcheckSessionFor
-} from "./chunk-L4HXN766.js";
+} from "./chunk-DXEXNRMY.js";
 import {
   SugarPromptMenu
 } from "./chunk-CHP3IUC5.js";
 import {
   installSugarPromptStyles
-} from "./chunk-DPJPYEEB.js";
+} from "./chunk-J4WSNUZS.js";
 import {
   SugarPromptTooltip
 } from "./chunk-5N7RXSME.js";
 import {
   promptTagCatalog
-} from "./chunk-HODRDO54.js";
-import "./chunk-BIHYXYMK.js";
+} from "./chunk-KEIFR32O.js";
+import "./chunk-6MVSCNNS.js";
 import {
   clipboardRefusalObserver
 } from "./chunk-BHDD52XD.js";
@@ -27,10 +27,10 @@ import {
   PromptLineGutter,
   promptDocumentKind,
   promptDocumentPreferences
-} from "./chunk-WRDNPYIA.js";
+} from "./chunk-5PFOQFKP.js";
 import {
   PromptLoraScheduling
-} from "./chunk-6732CXOR.js";
+} from "./chunk-QSB434BH.js";
 import {
   PromptCompletionCatalog
 } from "./chunk-YJ7ZXJ2M.js";
@@ -150,7 +150,7 @@ import {
   wildcardGhostText,
   wildcardReplacement,
   wildcardSuffix
-} from "./chunk-K2W3CZ2Z.js";
+} from "./chunk-IYN2GRD6.js";
 import {
   PromptSearchPainter
 } from "./chunk-3Y3NCOJU.js";
