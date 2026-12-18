@@ -604,10 +604,14 @@ for (const [mode, title] of textCases)
     }));
     const mounted = await projection.evaluate((p) => p.mount());
     const receipts: Record<string, unknown> = { initial, mounted };
-    const projected = page
-      .locator('[data-sugarcubes-cube-face-dom-widget]')
-      .locator('.cm-content:visible,textarea:visible')
-      .first();
+    const field = page.locator('[data-sugarcubes-cube-face-dom-widget]');
+    // The prompt editor takes the projected textarea over once its editor exists, hiding the
+    // textarea, so a field typed into before that would receive no focus and lose the typing.
+    if (mode !== 'margin')
+      await expect(field.locator('.cm-content'))
+        .toBeVisible()
+        .catch(() => {});
+    const projected = field.locator('.cm-content:visible,textarea:visible').first();
     let outcome: unknown, expected: unknown;
     if (mode === 'readonly') {
       const active = await projected.isVisible();

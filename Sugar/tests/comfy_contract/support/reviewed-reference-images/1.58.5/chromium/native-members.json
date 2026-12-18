@@ -112,11 +112,13 @@
     "color": "undefined",
     "flags": "object",
     "font_size": "number",
+    "id": "number",
     "pos": "object",
     "size": "object",
     "title": "string"
   },
   "input": {
+    "dir": "undefined",
     "label": "undefined",
     "link": "number",
     "name": "string",
