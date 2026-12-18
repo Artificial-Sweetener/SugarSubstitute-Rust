@@ -159,7 +159,8 @@ test(
   { tag: '@browser' },
   async ({ loaded: page, request }, info) => {
     const name = 'Saved swatch ' + crypto.randomUUID();
-    const path = 'workflows/Start/' + name + '.json';
+    const folder = 'workflows/Start';
+    const path = folder + '/' + name + '.json';
     const url = '/api/userdata/' + encodeURIComponent(path);
     const graph = await page.evaluate(async () => {
       const { app } = await import('/scripts/app.js');
@@ -187,7 +188,8 @@ test(
         'true',
       );
       await info.attach('measured-host-state', {
-        body: JSON.stringify({ verifiedCommand: 'SugarCubes.WorkflowStart', path }),
+        // The file name is unique to the run, so only the folder is comparable between hosts.
+        body: JSON.stringify({ verifiedCommand: 'SugarCubes.WorkflowStart', folder }),
         contentType: 'application/json',
       });
     } finally {
