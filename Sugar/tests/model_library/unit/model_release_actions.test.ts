@@ -228,3 +228,23 @@ test('failed background reload reports once without repeating the refresh', asyn
   expect(notify).toHaveBeenCalledTimes(1);
   expect(app.refreshComboInNodes).not.toHaveBeenCalled();
 });
+
+test('a background reload the host declines with false reports once like a failure', async () => {
+  const notify = jest.fn();
+  const app = {
+    reloadNodeDefs: jest.fn<() => Promise<boolean>>().mockResolvedValue(false),
+    refreshComboInNodes: jest.fn(),
+  };
+  await expect(refreshDiscoveredModelChoices(app, notify)).rejects.toThrow(
+    'ComfyUI declined to reload the node definitions.',
+  );
+  expect(notify).toHaveBeenCalledTimes(1);
+  expect(app.refreshComboInNodes).not.toHaveBeenCalled();
+});
+
+test('a background reload the host confirms with true reports nothing', async () => {
+  const notify = jest.fn();
+  const app = { reloadNodeDefs: jest.fn<() => Promise<boolean>>().mockResolvedValue(true) };
+  await refreshDiscoveredModelChoices(app, notify);
+  expect(notify).not.toHaveBeenCalled();
+});

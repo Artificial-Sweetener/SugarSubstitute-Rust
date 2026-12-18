@@ -14564,6 +14564,7 @@
           "tests/model_library/unit/model_release_actions.test.ts::only automatic discovery skips the native refresh notifications",
           "tests/model_library/unit/model_release_actions.test.ts::older hosts keep the native refresh and report their own failures",
           "tests/model_library/unit/model_release_actions.test.ts::failed background reload reports once without repeating the refresh",
+          "tests/model_library/unit/model_release_actions.test.ts::a background reload the host declines with false reports once like a failure",
           "tests/comfy_contract/integration/native-model-and-seed-fields.live.ts::a catalog refresh offers a newly installed checkpoint on the already mounted loader",
           "tests/comfy_contract/integration/native-model-and-seed-fields.live.ts::a background model refresh offers a newly installed checkpoint without a host notification"
         ],

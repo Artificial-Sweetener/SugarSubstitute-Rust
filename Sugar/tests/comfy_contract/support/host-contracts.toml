@@ -2461,7 +2461,7 @@ id = "background-model-choice-refresh"
 test = "a background model refresh offers a newly installed"
 owners = ["frontend/comfyui/ui/model_library/ComfyModelChoices.ts"]
 assumption = "S184. Reloading node definitions offers a newly installed checkpoint on the existing native loader, preserves the previous value, lets it be selected, mounts no host notification and reports no failure."
-repair = "Compare the backend checkpoint entry and the options on the original widget after reloadNodeDefs, then the value it answered and any notification the host mounted while it ran."
+repair = "Compare the backend checkpoint entry and the options on the original widget after reloadNodeDefs, then the value it answered and any notification the host mounted while it ran. An answer of false is a declined reload that SugarCubes reports as a failure."
 
 # Whether the mounted loader offers the checkpoint, and what the host raised while reloading.
 [contract.conditions.refresh]

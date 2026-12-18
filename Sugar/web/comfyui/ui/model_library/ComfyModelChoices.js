@@ -21,12 +21,19 @@ export async function refreshComfyModelChoices(app) {
         throw new Error('ComfyUI could not refresh the legal model choices automatically.');
     await app.refreshComboInNodes.call(app);
 }
-/** Background discovery needs the native option and extension updates without routine toasts. */
+/**
+ * Background discovery needs the native option and extension updates without routine toasts.
+ *
+ * A host that answers `false` declined the reload without showing anything, so that answer fails
+ * like a thrown one; hosts that answer nothing or throw keep their own forms.
+ */
 export async function refreshDiscoveredModelChoices(app, notifyFailure) {
     if (!isRecord(app) || typeof app.reloadNodeDefs !== 'function')
         return refreshComfyModelChoices(app);
     try {
-        await app.reloadNodeDefs.call(app);
+        const reloaded = await app.reloadNodeDefs.call(app);
+        if (reloaded === false)
+            throw new Error('ComfyUI declined to reload the node definitions.');
     }
     catch (error) {
         notifyFailure();
