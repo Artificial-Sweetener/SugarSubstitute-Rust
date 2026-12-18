@@ -45,6 +45,59 @@ test('shrinks only when minimum widths can fit, restores preferred widths on ove
   expect(fields.hasAttribute('data-sc-override-overflow')).toBe(false);
 });
 
+test('keeps the field being edited in view when its growth turns the row into a scroller', () => {
+  const fields = document.createElement('div');
+  document.body.append(fields);
+  const control = (key: string): HTMLElement => {
+    const element = document.createElement('div');
+    element.dataset.overrideKey = key;
+    element.append(document.createElement('input'));
+    fields.append(element);
+    return element;
+  };
+  const steps = control('steps');
+  const seed = control('seed');
+  let position = 0;
+  let widths: [number, number] = [100, 100];
+  const box = (left: number, width: number) => ({ left, right: left + width }) as DOMRect;
+  Object.defineProperties(fields, {
+    clientWidth: { value: 200 },
+    scrollWidth: { get: () => widths[0] + widths[1] },
+    scrollLeft: {
+      get: () => position,
+      set: (value: number) => {
+        position = Math.max(0, Math.min(value, fields.scrollWidth - fields.clientWidth));
+      },
+    },
+  });
+  fields.getBoundingClientRect = () => box(50, 200);
+  steps.getBoundingClientRect = () => box(50 - position, widths[0]);
+  seed.getBoundingClientRect = () => box(50 + widths[0] - position, widths[1]);
+  const layout = new OverrideToolbarFieldLayout(fields);
+  layout.reconcile();
+  expect(fields.hasAttribute('data-sc-override-overflow')).toBe(false);
+  seed.querySelector('input')!.focus();
+  // The edited Seed outgrows the shrunk row, every field takes its preferred width again and
+  // Seed lands wholly to the right of the row; it is brought back from its start.
+  widths = [220, 240];
+  layout.reconcile();
+  expect(fields.hasAttribute('data-sc-override-overflow')).toBe(true);
+  expect(position).toBe(220);
+  steps.querySelector('input')!.focus();
+  layout.reconcile();
+  expect(position).toBe(0);
+  // A focused field the person scrolled partly into view stays where they put it.
+  seed.querySelector('input')!.focus();
+  position = 100;
+  layout.reconcile();
+  expect(position).toBe(100);
+  seed.querySelector('input')!.blur();
+  position = 60;
+  layout.reconcile();
+  expect(position).toBe(60);
+  fields.remove();
+});
+
 test('preserves the horizontal end while probing a shrinkable docked layout', () => {
   const fields = document.createElement('div');
   fields.setAttribute('data-sc-override-overflow', '');
