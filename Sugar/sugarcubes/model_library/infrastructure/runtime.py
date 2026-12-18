@@ -27,6 +27,7 @@ from .architecture_store import SqliteModelArchitectures
 from .comfy_architecture_detector import ComfyArchitectureDetector
 from .model_architecture_reader import ApprovedModelArchitecture
 from ..application.ports import ModelRoots
+from .catalog_search import CatalogSearch
 from .catalog_store import SqliteModelCatalogRepository
 from .jobs import ModelBackgroundJobs, ModelJob
 from .thumbnail_assets import ModelThumbnailAssets
@@ -201,6 +202,7 @@ class ModelLibraryRuntime:
             release_history,
             self.metadata_activity,
         )
+        self.search = CatalogSearch(self.repository.database)
         self.catalog = ModelCatalogService(
             roots,
             self.repository,
@@ -208,6 +210,7 @@ class ModelLibraryRuntime:
             self.releases.cached_version_count,
             lambda entries: self.owed_work.card_images(entries),
             self.preferences.reveal_on_hover,
+            self.search.publish,
         )
         self.model_updates = ModelUpdateService(usage, self.repository, self.releases)
         self.queued_model_usage = QueuedModelUsageRecorder(

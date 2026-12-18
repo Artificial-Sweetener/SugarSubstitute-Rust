@@ -102,7 +102,9 @@ impl Core {
                 (RequestKind::Async, JobClass::IoOrdinary | JobClass::IoLifecycle)
                     | (
                         RequestKind::Blocking,
-                        JobClass::InfrastructureOrdinary | JobClass::InfrastructureLifecycle
+                        JobClass::InfrastructureOrdinary
+                            | JobClass::InfrastructureLifecycle
+                            | JobClass::ImageAcquisition
                     )
                     | (RequestKind::Cpu, JobClass::CpuInteractive | JobClass::CpuDecode)
             );
@@ -371,7 +373,10 @@ fn resources(
     let resources = AdmittedJobResources::new(memory, symbol_release);
     if matches!(
         class,
-        JobClass::CpuInteractive | JobClass::CpuDecode | JobClass::InfrastructureOrdinary
+        JobClass::CpuInteractive
+            | JobClass::CpuDecode
+            | JobClass::InfrastructureOrdinary
+            | JobClass::ImageAcquisition
     ) {
         resources.with_fork_join(helpers.clone())
     } else {

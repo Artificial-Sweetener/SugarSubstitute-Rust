@@ -100,10 +100,10 @@ fn a_publication_no_executor_can_admit_fails_the_final_save() -> TestResult {
     let event = final_capture(&mut fixture)?;
     let now = fixture.host.clock.now();
     let work = fixture.host.workspace.as_mut().ok_or("Workspace")?;
-    let DriverEvent::DecodeCapture { request_id, ticket, transfer_id, transfer } = event else {
+    let DriverEvent::DecodeCapture { request_id, ticket, transfer } = event else {
         return Err("Final decode absent".into());
     };
-    let mut captured = transfer.finish(&transfer_id, now)?;
+    let mut captured = transfer.decode()?;
     let driver = work.driver.as_mut().ok_or("Driver")?;
     driver.decoded_capture(&request_id, &ticket, &mut captured, now)?;
     work.capture = Some((ticket, captured));

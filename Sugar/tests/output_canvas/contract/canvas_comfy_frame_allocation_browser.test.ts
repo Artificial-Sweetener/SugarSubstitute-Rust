@@ -30,7 +30,7 @@ beforeAll(async () => {
   const output = await build({
     stdin: {
       contents:
-        "import {ComfyCanvasFrameAllocation} from './frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts';import {BrowserCanvasWorkspace} from './frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts';import {CanvasWorkspaceLayout} from './frontend/comfyui/ui/output_canvas/application/CanvasWorkspaceLayout.ts';import {ensureCanvasViewportStyles} from './frontend/comfyui/ui/output_canvas/infrastructure/CanvasViewportStyles.ts';globalThis.ComfyCanvasFrameAllocation=ComfyCanvasFrameAllocation;globalThis.BrowserCanvasWorkspace=BrowserCanvasWorkspace;globalThis.CanvasWorkspaceLayout=CanvasWorkspaceLayout;globalThis.ensureCanvasViewportStyles=ensureCanvasViewportStyles;",
+        "import {ComfyCanvasFrameAllocation} from './frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts';import {BrowserCanvasWorkspace} from './frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts';import {CanvasWorkspaceLayout} from './frontend/comfyui/ui/output_canvas/application/CanvasWorkspaceLayout.ts';import {ensureCanvasViewportStyles} from './frontend/comfyui/ui/output_canvas/infrastructure/CanvasViewportStyles.ts';import {ensureCanvasWorkspaceStyles} from './frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts';globalThis.ComfyCanvasFrameAllocation=ComfyCanvasFrameAllocation;globalThis.BrowserCanvasWorkspace=BrowserCanvasWorkspace;globalThis.CanvasWorkspaceLayout=CanvasWorkspaceLayout;globalThis.ensureCanvasViewportStyles=ensureCanvasViewportStyles;globalThis.ensureCanvasWorkspaceStyles=ensureCanvasWorkspaceStyles;",
       resolveDir: process.cwd(),
     },
     bundle: true,
@@ -290,3 +290,55 @@ test('keeps Comfy graph layers out of a transparent docked strip while chrome sp
   // Chrome keeps its full-frame row above the strip.
   expect(pixel(image, 1100, 30)).toEqual([0, 255, 0]);
 });
+
+// Comfy 1.47 places the canvas and the DOM-widget layer in the graph root; 1.61 wraps both in a drawing layer.
+test.each([
+  ['in the graph root', (content: string) => content],
+  ['in a drawing layer', (content: string) => `<div class="drawing">${content}</div>`],
+])(
+  'clips fixed DOM widgets at the graph bottom above a console reservation with the canvas %s',
+  async (_placement, place) => {
+    const page = await pageReady;
+    if (!page) throw new Error('Browser page fixture is unavailable.');
+    await page.setContent(`<!doctype html><style>
+      * { box-sizing:border-box; }
+      html,body { margin:0; background:rgb(0,0,0); }
+      .comfyui-body { display:grid; grid-template-rows:auto 1fr auto; grid-template-columns:auto 1fr auto;
+        width:1200px; height:800px; overflow:hidden; }
+      #graph-canvas-container { grid-area:2/2; position:relative; width:100%; height:100%; overflow:clip; }
+      #chrome { position:absolute; top:0; left:0; z-index:999; display:flex; flex-direction:column;
+        width:100%; height:100%; pointer-events:none; }
+      #topbar { height:60px; flex-shrink:0; background:rgb(0,255,0); pointer-events:auto; }
+      #splitter { flex:1; display:flex; }
+      .graph-canvas-panel { position:relative; flex:1; }
+      .drawing { position:absolute; inset:0; isolation:isolate; }
+      #graph-canvas { position:absolute; inset:0; width:100%; height:100%; background:rgb(40,40,40); }
+      .isolate { isolation:isolate; }
+      .dom-widget { position:fixed; left:300px; top:500px; width:400px; height:300px; background:rgb(255,0,0); }
+    </style><div class="comfyui-body"><div id="graph-canvas-container"><div id="chrome"><div id="topbar"></div><div id="splitter"><div class="graph-canvas-panel"></div></div></div>${place('<canvas id="graph-canvas"></canvas><div class="isolate"><div class="dom-widget"></div></div>')}</div></div>`);
+    await page.addScriptTag({ content: allocationScript });
+    const graph = await page.evaluate(async () => {
+      const owner = globalThis as typeof globalThis & {
+        ComfyCanvasFrameAllocation: new (
+          root: HTMLElement,
+          panel: HTMLElement,
+        ) => { apply(inset: number, bottom?: number): void };
+        ensureCanvasWorkspaceStyles(document: Document): void;
+      };
+      owner.ensureCanvasWorkspaceStyles(document);
+      const root = document.querySelector<HTMLElement>('#graph-canvas-container')!;
+      const panel = document.querySelector<HTMLElement>('.graph-canvas-panel')!;
+      // The console reserves 100px below the graph.
+      new owner.ComfyCanvasFrameAllocation(root, panel).apply(0, 100);
+      await new Promise(requestAnimationFrame);
+      const bounds = root.getBoundingClientRect();
+      return { top: bounds.top, bottom: bounds.bottom };
+    });
+    expect(graph).toEqual({ top: 60, bottom: 700 });
+    const image = UPNG.decode(new Uint8Array(await page.screenshot()).buffer);
+    // The widget paints inside the graph and nowhere in the reserved console strip below it.
+    expect(pixel(image, 500, 690)).toEqual([255, 0, 0]);
+    expect(pixel(image, 500, 710)).toEqual([0, 0, 0]);
+    expect(pixel(image, 500, 790)).toEqual([0, 0, 0]);
+  },
+);

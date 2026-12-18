@@ -113,33 +113,41 @@ impl CaptureTransfer {
         self.index += 1;
         Ok(())
     }
-    /// Complete one capture after exact count, length, digest, checkpoint and scope checks.
-    /// The returned state keeps its memory charge through application/store processing.
+    /// Close the page transfer at receipt of its commit, before waiting for a local worker.
     /// # Errors
-    /// Refuses incomplete/corrupt/late bytes, malformed checkpoints or foreign namespace.
-    pub fn finish(
-        self,
-        transfer_id: &str,
-        now: Moment,
-    ) -> Result<CapturedWorkspace, TransferError> {
+    /// Refuses a late, foreign or incomplete transfer.
+    pub fn commit(self, transfer_id: &str, now: Moment) -> Result<CommittedCapture, TransferError> {
         if now >= self.deadline {
             return Err(TransferError::Deadline);
         }
         if transfer_id != self.metadata.id || self.index != self.metadata.chunks {
             return Err(TransferError::Order);
         }
-        if self.bytes.len() as u64 != self.metadata.bytes
-            || files::hex(&self.hash.finalize()) != self.metadata.digest
+        Ok(CommittedCapture(self))
+    }
+}
+
+/// A complete page delivery awaiting local validation under its original memory charge.
+pub struct CommittedCapture(CaptureTransfer);
+
+impl CommittedCapture {
+    /// Check integrity and decode the checkpoint independently of worker queue time.
+    /// # Errors
+    /// Refuses corrupt bytes, malformed checkpoints and foreign namespaces or revisions.
+    pub fn decode(self) -> Result<CapturedWorkspace, TransferError> {
+        let transfer = self.0;
+        if transfer.bytes.len() as u64 != transfer.metadata.bytes
+            || files::hex(&transfer.hash.finalize()) != transfer.metadata.digest
         {
             return Err(TransferError::Integrity);
         }
-        let checkpoint = decode_checkpoint(&self.bytes).map_err(TransferError::Contract)?;
-        if checkpoint.id != self.metadata.checkpoint_id
-            || checkpoint.revision != self.metadata.revision
-            || checkpoint.scope != self.scope
+        let checkpoint = decode_checkpoint(&transfer.bytes).map_err(TransferError::Contract)?;
+        if checkpoint.id != transfer.metadata.checkpoint_id
+            || checkpoint.revision != transfer.metadata.revision
+            || checkpoint.scope != transfer.scope
         {
             return Err(TransferError::Invalid);
         }
-        Ok(CapturedWorkspace { checkpoint, _memory: self.memory })
+        Ok(CapturedWorkspace { checkpoint, _memory: transfer.memory })
     }
 }

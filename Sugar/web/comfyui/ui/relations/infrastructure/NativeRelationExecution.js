@@ -28,6 +28,7 @@ export class NativeRelationExecution {
     getWorkflow;
     step;
     #boundary;
+    #advanced = new WeakSet();
     /** Share the live candidate inventory with execution and renderer-independent policy. */
     constructor(relations, inventory, logger, getWorkflow = () => undefined, step = comfyValueControl()) {
         this.relations = relations;
@@ -36,11 +37,20 @@ export class NativeRelationExecution {
         this.step = step;
         this.#boundary = new NativeSubgraphBoundaryResolver(logger);
     }
-    /** Advance shared seeds once and rewrite only explicit eligible scalar prompt inputs. */
-    prepare(payload) {
+    /**
+     * Advance shared seeds once per submission and rewrite only explicit eligible scalar prompt inputs.
+     *
+     * A submission that queues several prompts, one per prompt scene, names itself with the same
+     * object for each; its later prompts reuse the seeds its first prompt advanced to.
+     */
+    prepare(payload, submission) {
         if (!isRecord(payload) || !isRecord(payload.output))
             return payload;
-        this.relations.advanceSeeds(this.step);
+        if (!submission || !this.#advanced.has(submission)) {
+            this.relations.advanceSeeds(this.step);
+            if (submission)
+                this.#advanced.add(submission);
+        }
         const snapshot = this.relations.reconcile();
         const output = Object.fromEntries(Object.entries(payload.output).map(([id, node]) => [
             id,

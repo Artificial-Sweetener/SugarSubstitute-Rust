@@ -95,11 +95,9 @@ pub(super) fn check(context: &JobContext) -> Result<(), RegistryError> {
     }
     Ok(())
 }
-/// Output transfers use ordinary blocking capacity and cannot borrow readiness admission.
+/// Output transfers require storage or image acquisition capacity.
 pub(super) fn check_output(context: &JobContext) -> Result<(), RegistryError> {
-    use sugarsubstitute_contracts::execution::{JobClass, Operation};
-    if context.spec().class != JobClass::InfrastructureOrdinary
-        || context.spec().operation != Operation::Infrastructure
+    if !context.spec().allows_output_read()
         || context.stopped(sugarsubstitute_contracts::execution::DeadlineRequirement::Required)
     {
         return Err(RegistryError::invalid("listener_output_context"));

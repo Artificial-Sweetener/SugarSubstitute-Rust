@@ -50,7 +50,7 @@ fn final_reporter_observation_waits_for_actual_queued_completion_before_natural_
     let scope = client.create_scope(ScopeSpec { id: ScopeId::new(1)?, deadline: None }, None)?;
     let gate = Arc::new(QueueBoundary::default());
     let _release = ReleaseQueue(gate.clone());
-    let workers = owner.limits().blocking_workers;
+    let workers = sugarsubstitute_execution::ExecutionLimits::INFRASTRUCTURE_WORKERS;
     let mut blockers = Vec::new();
     for index in 0..workers {
         let mut specification = spec()?;

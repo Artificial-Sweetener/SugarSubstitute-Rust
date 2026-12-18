@@ -45,10 +45,8 @@ pub enum DriverEvent {
         request_id: String,
         /// Complete frozen application generation fence.
         ticket: CaptureTicket,
-        /// Commit's transfer identity, checked again by the worker before decoding.
-        transfer_id: String,
-        /// Ordered bytes and their original independent session reservation.
-        transfer: CaptureTransfer,
+        /// Bytes committed on time, with their original independent session reservation.
+        transfer: CommittedCapture,
     },
 }
 #[cfg(all(windows, any(feature = "native-composition", test)))]

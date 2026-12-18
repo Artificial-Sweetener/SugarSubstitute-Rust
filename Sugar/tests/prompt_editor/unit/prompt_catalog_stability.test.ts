@@ -17,6 +17,11 @@
  * A library publishes a new catalog for every change to any model. What an editor is given stays
  * the same object while what it shows is unchanged, so it prepares and draws nothing again.
  */
+import {
+  ModelSearch,
+  type SearchRequest,
+} from '../../../frontend/comfyui/ui/model_library/ModelSearch.js';
+import { modelPickerChoices } from '../../../frontend/comfyui/ui/model_library/ModelPickerChoices.js';
 import { expect, test } from '@jest/globals';
 import {
   PROMPT_LIBRARY_REVISION,
@@ -95,4 +100,162 @@ test('only a change in completion authority replaces the active catalog', () => 
     owner.present(editor, library(authoritative, []), () => null);
   owner.present(editor, null, () => null);
   expect(changes).toEqual([false, 'refresh', true, 'refresh', null]);
+});
+test('a held catalog follows asynchronous searches across revisions without running synchronous ranking', async () => {
+  const owner = new PromptCompletionCatalog();
+  const first = library(true, []);
+  const newer = [{ display: 'new' }] as unknown as readonly LoraSuggestion[];
+  const held = owner.follow({ ...first, searchAsync: async () => [] });
+  owner.follow({ ...first, searchAsync: async (query) => (query === 'new' ? newer : []) });
+  expect(await held?.searchAsync?.('new', () => true)).toBe(newer);
+});
+
+test('the worker indexes each library once and drops queued searches whose caret moved', async () => {
+  const sent: SearchRequest[] = [];
+  const worker = {
+    postMessage(request: SearchRequest) {
+      sent.push(request);
+    },
+    terminate() {},
+    onmessage: null,
+  } as unknown as Worker;
+  const gateway = new ModelSearch(
+    (error) => {
+      throw error;
+    },
+    () => worker,
+  );
+  const source = {
+    items: [],
+    revision: 1,
+    resolve: (): LoraSuggestion => {
+      throw Error('unexpected match');
+    },
+  };
+  const fallback = () => {
+    throw Error('unexpected synchronous search');
+  };
+  let caret = 1;
+  const first = gateway.search(source, 'a', () => caret === 1, fallback);
+  const skipped = gateway.search(source, 'ab', () => caret === 2, fallback);
+  caret = 3;
+  const latest = gateway.search(source, 'abc', () => caret === 3, fallback);
+  expect(await skipped).toEqual([]);
+  expect(sent).toEqual([
+    { surface: 'inline', changed: [], order: [] },
+    { surface: 'inline', terms: ['a'], candidates: null },
+  ]);
+  const reply = () => worker.onmessage?.call(worker, new MessageEvent('message', { data: [] }));
+  reply();
+  expect(sent[2]).toEqual({ surface: 'inline', terms: ['abc'], candidates: null });
+  reply();
+  await Promise.all([first, latest]);
+  const revised = { ...source, revision: 2 };
+  const next = gateway.search(revised, 'abc', () => true, fallback);
+  expect(sent[3]).toEqual({ surface: 'inline', terms: ['abc'], candidates: null });
+  gateway.dispose();
+  expect(await next).toEqual([]);
+});
+
+test('a result from a replaced library cannot override the current matches', async () => {
+  const owner = new PromptCompletionCatalog();
+  const first = library(true, []);
+  const held = owner.follow({
+    ...first,
+    searchAsync: async () => [{ display: 'obsolete' }] as unknown as readonly LoraSuggestion[],
+  });
+  const pending = held?.searchAsync?.('ob', () => true);
+  owner.follow({ ...first, searchAsync: async () => [] });
+  expect(await pending).toEqual([]);
+});
+
+test('worker startup failure falls back once and leaves later searches usable', async () => {
+  const errors: unknown[] = [];
+  const gateway = new ModelSearch(
+    (error) => errors.push(error),
+    () => {
+      throw Error('worker unavailable');
+    },
+  );
+  const source = {
+    items: [],
+    revision: 1,
+    resolve: (): LoraSuggestion => {
+      throw Error('unexpected match');
+    },
+  };
+  const found = [{ display: 'ink' }] as unknown as readonly LoraSuggestion[];
+  for (const query of ['i', 'in'])
+    expect(
+      await gateway.search(
+        source,
+        query,
+        () => true,
+        () => found,
+      ),
+    ).toBe(found);
+  expect(errors).toHaveLength(1);
+  gateway.dispose();
+});
+
+test('only changed search fields reach the worker; a stale database shortlist falls back locally', async () => {
+  const messages: SearchRequest[] = [];
+  const worker = {
+    postMessage(message: SearchRequest) {
+      messages.push(message);
+    },
+    terminate() {},
+    onmessage: null,
+  } as unknown as Worker;
+  const terms: string[] = [];
+  const gateway = new ModelSearch(
+    (error) => {
+      throw error;
+    },
+    () => worker,
+    async (_revision, term) => {
+      terms.push(term);
+      return null;
+    },
+  );
+  const items = modelPickerChoices([], 'loras', ['a.safetensors', 'b.safetensors']);
+  const source = {
+    items,
+    revision: 4,
+    indexed: true,
+    resolve: (): LoraSuggestion => {
+      throw Error('unexpected result');
+    },
+  };
+  const run = async (next: typeof source) => {
+    const pending = gateway.search(
+      next,
+      'Ink BLUE',
+      () => true,
+      () => [],
+    );
+    await Promise.resolve();
+    worker.onmessage?.call(worker, new MessageEvent('message', { data: [] }));
+    await pending;
+  };
+  await run(source);
+  expect(messages[0]).toMatchObject({
+    changed: [{ value: 'a.safetensors' }, { value: 'b.safetensors' }],
+  });
+  expect(JSON.stringify(messages[0])).not.toContain('thumbnails');
+  expect(terms).toEqual(['blue']);
+  expect(messages[1]).toEqual({ surface: 'inline', terms: ['ink', 'blue'], candidates: null });
+  await run({
+    ...source,
+    revision: 5,
+    items: items.map((row) => ({ ...row, description: 'cosmetic' })),
+  });
+  expect(messages).toHaveLength(3);
+  await run({
+    ...source,
+    revision: 6,
+    items: items.map((row, i) => (i ? { ...row, searchText: 'blue ink' } : row)),
+  });
+  expect(messages[3]).toMatchObject({ changed: [{ value: 'b.safetensors', text: 'blue ink' }] });
+  gateway.dispose();
 });

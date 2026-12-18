@@ -32,6 +32,7 @@ import {
   sessionResult,
   refreshCompletionState,
 } from './completion-session-fixture.ts';
+import { pendingGhost } from '../../../../../../frontend/sugarprompt/editor/src/completion-refinement.ts';
 import { exactSourceExtension } from '../../../../../../frontend/sugarprompt/editor/src/exact-source.ts';
 import { completionAcceptanceTransaction } from '../../../../../../frontend/sugarprompt/editor/src/prompt-completion-acceptance.ts';
 
@@ -79,8 +80,20 @@ test('compatible typing and deletion retain rows and selected identity, but neve
   }).state;
   const retained = state.field(completionSession)!;
   assert.equal(retained.id, original.id);
-  assert.equal(retained.result, result);
-  assert.equal(retained.selected, 1);
+  assert.deepEqual(
+    retained.result.options.map((row) => row.label),
+    ['hands'],
+  );
+  assert.equal(retained.selected, 0);
+  assert.equal(pendingGhost(state, retained, retained.result.options[0]!).ghost, 'ds, ');
+  assert.equal(
+    state
+      .update({
+        effects: requestCompletionAcceptance.of({ result, index: 0, activation: 'keyboard' }),
+      })
+      .state.field(completionSession)!.acceptance,
+    null,
+  );
   assert.equal(retained.phase, 'refreshing');
   assert.equal(completionAcceptanceTransaction(state, result.options[1]!, 'keyboard'), null);
   assert.equal(
@@ -89,8 +102,8 @@ test('compatible typing and deletion retain rows and selected identity, but neve
   );
   state = state.update({
     effects: requestCompletionAcceptance.of({
-      result,
-      index: 1,
+      result: retained.result,
+      index: 0,
       activation: 'keyboard',
     }),
   }).state;
@@ -102,7 +115,7 @@ test('compatible typing and deletion retain rows and selected identity, but neve
   const next = sessionResult(state);
   state = state.update({ effects: installCompletion.of(next) }).state;
   assert.equal(state.field(completionSession)!.selected, 1);
-  assert.equal(state.field(completionSession)!.presentation, original.presentation);
+  assert.notEqual(state.field(completionSession)!.presentation, retained.presentation);
   assert.equal(state.field(completionSession)!.result, next);
   state = state.update({
     changes: { from: 2, to: 3 },
@@ -167,7 +180,7 @@ test('missing candidates reset selection and incompatible query owners start a f
 });
 
 test('deferred pointer intent retains its activation method and further input retires that request', () => {
-  const { state: initial, result } = fixture();
+  const { state: initial } = fixture();
   let state = initial.update({
     changes: { from: 2, insert: 'n' },
     selection: { anchor: 3 },
@@ -175,8 +188,8 @@ test('deferred pointer intent retains its activation method and further input re
   }).state;
   state = state.update({
     effects: requestCompletionAcceptance.of({
-      result,
-      index: 1,
+      result: state.field(completionSession)!.result,
+      index: 0,
       activation: 'pointer',
     }),
   }).state;
@@ -214,5 +227,79 @@ test('source, context, caret, directional selection and permission retire candid
       next.update({ effects: installCompletion.of(result) }).state.field(completionSession),
       null,
     );
+  }
+});
+
+test('backspace restores the ranked pool during a held key and incompatible edits close it', () => {
+  let { state } = fixture();
+  for (const [insert, expected] of [
+    ['n', 'ds'],
+    ['d', 's'],
+    ['', 'ds'],
+    ['', 'nds'],
+  ] as const) {
+    const to = state.selection.main.head,
+      from = insert ? to : to - 1;
+    state = state.update({
+      changes: { from, to, insert },
+      selection: { anchor: from + insert.length },
+      userEvent: insert ? 'input.type' : 'delete.backward',
+    }).state;
+    const session = state.field(completionSession)!;
+    const row = session.result.options[session.selected]!;
+    assert.equal(pendingGhost(state, session, row).ghost, expected + ', ');
+    assert.equal(completionAcceptanceTransaction(state, row, 'keyboard'), null);
+  }
+  assert.equal(state.field(completionSession)!.result.options.length, 2);
+  for (const insert of ['x', ',', '{', '\\n']) {
+    assert.equal(
+      state
+        .update({ changes: { from: 2, insert }, selection: { anchor: 3 }, userEvent: 'input.type' })
+        .state.field(completionSession),
+      null,
+    );
+  }
+});
+
+test('trigger previews follow equivalent separators and never duplicate matching text right of the caret', () => {
+  let state = completionState('si hair', 2);
+  const result = sessionResult(state, [{ name: 'silver_hair', backend: 'trigger' }]);
+  const options = result.options.map((option) => ({
+    ...option,
+    kind: 'trigger' as const,
+    backendValue: 'model',
+  }));
+  state = state.update({ effects: installCompletion.of({ ...result, options }) }).state;
+  state = state.update({
+    changes: { from: 2, insert: 'l' },
+    selection: { anchor: 3 },
+    userEvent: 'input.type',
+  }).state;
+  const session = state.field(completionSession)!;
+  assert.deepEqual(pendingGhost(state, session, session.result.options[0]!), {
+    ghost: 'ver',
+    afterRight: ', ',
+  });
+});
+
+test('space or underscore narrows the pending rows at the word boundary', () => {
+  let state = completionState('silver');
+  const result = sessionResult(state, [
+    { name: 'silver hair', backend: 'tag' },
+    { name: 'silvervale', backend: 'tag' },
+  ]);
+  state = state.update({ effects: installCompletion.of(result) }).state;
+  for (const insert of [' ', '_']) {
+    const next = state.update({
+      changes: { from: 6, insert },
+      selection: { anchor: 7 },
+      userEvent: 'input.type',
+    }).state;
+    const session = next.field(completionSession)!;
+    assert.deepEqual(
+      session.result.options.map((row) => row.label),
+      ['silver hair'],
+    );
+    assert.equal(pendingGhost(next, session, session.result.options[0]!).ghost, 'hair, ');
   }
 });

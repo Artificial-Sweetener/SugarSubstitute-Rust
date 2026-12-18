@@ -1,3 +1,9 @@
+## [0.12.2](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/compare/substitute-v0.12.1...substitute-v0.12.2) (2026-12-16)
+
+### Bug Fixes
+
+* **desktop:** keep output and workspace saves responsive during canvas image imports ([022a6ea](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/commit/022a6eadc063165a1dd0bed4493efbfc0ca2c24a))
+
 ## [0.12.1](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/compare/substitute-v0.12.0...substitute-v0.12.1) (2026-12-14)
 
 ### Bug Fixes

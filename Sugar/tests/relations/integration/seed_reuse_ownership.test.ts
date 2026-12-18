@@ -18,6 +18,7 @@ import { jest } from '@jest/globals';
 import { NativeRelationWorkflowPort } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.js';
 import { WorkflowRelations } from '../../../frontend/comfyui/ui/relations/application/WorkflowRelations.js';
 import { NativeRelationExecution } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.js';
+import { ComfyPromptQueueBridge } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
 import { NativeWorkflowSeedReuse } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.js';
 import { WorkflowSeedHistory } from '../../../frontend/comfyui/ui/execution/application/WorkflowSeedHistory.js';
 import { WorkflowSessionStore } from '../../../frontend/comfyui/ui/execution/application/WorkflowSessionStore.js';
@@ -274,3 +275,66 @@ test.each([
     expect(step).toHaveBeenCalledTimes(calls);
   },
 );
+
+test('one queue press that queues a prompt per scene advances shared seeds once for all of them', async () => {
+  const a = sampler('a'),
+    b = sampler('b');
+  a.widgets![1]!.value = 'increment';
+  const f = fixture([nativeCube('left', [a]), nativeCube('right', [b])]);
+  f.relations.setOverrideEnabled('seed', false);
+  const master = f.relations.snapshot().fields.find((field) => field.cubeId === 'left');
+  const follower = f.relations.snapshot().fields.find((field) => field.cubeId === 'right');
+  if (!master || !follower) throw new Error('Missing seed field');
+  f.relations.linkField(follower.id, master.id);
+  const step = jest.fn((_domain, value: number) => value + 1);
+  const execution = new NativeRelationExecution(
+    f.relations,
+    f.port.inventorySource,
+    console,
+    undefined,
+    step,
+  );
+  interface Prompt {
+    scene?: string;
+    output: Record<string, { inputs: { seed: number } }>;
+  }
+  const sent: Prompt[] = [];
+  const api = {
+    queuePrompt: jest.fn(async (_position: number, payload: unknown) => {
+      sent.push(payload as Prompt);
+      return {};
+    }),
+  };
+  const bridge = new ComfyPromptQueueBridge({
+    api,
+    prepare: (payload, submission) => execution.prepare(payload, submission),
+    transform: async (payload) => ({ payload }),
+    expand: (payload) =>
+      'scene' in (payload as Prompt)
+        ? null
+        : ['field', 'tavern', 'beach'].map((scene) => ({ ...(payload as Prompt), scene })),
+  });
+  bridge.install();
+  const press = (): Prompt => ({
+    output: { 'left:a': { inputs: { seed: 99 } }, 'right:b': { inputs: { seed: 99 } } },
+  });
+  await api.queuePrompt(0, press());
+  await api.queuePrompt(0, press());
+  bridge.dispose();
+
+  expect(
+    sent.map((prompt) => [
+      prompt.scene,
+      prompt.output['left:a']?.inputs.seed,
+      prompt.output['right:b']?.inputs.seed,
+    ]),
+  ).toEqual([
+    ['field', 100, 100],
+    ['tavern', 100, 100],
+    ['beach', 100, 100],
+    ['field', 101, 101],
+    ['tavern', 101, 101],
+    ['beach', 101, 101],
+  ]);
+  expect(step).toHaveBeenCalledTimes(2);
+});

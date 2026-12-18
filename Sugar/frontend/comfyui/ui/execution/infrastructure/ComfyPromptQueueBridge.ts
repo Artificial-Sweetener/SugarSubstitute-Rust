@@ -52,7 +52,8 @@ export interface PromptQueueObserver {
 export interface ComfyPromptQueueBridgeOptions {
   api: ComfyPromptQueueApi;
   preflight?(): void;
-  prepare?(payload: unknown): unknown;
+  /** Prepare a prompt; the prompts one submission queues in place of one share `submission`. */
+  prepare?(payload: unknown, submission?: object): unknown;
   transform(payload: unknown): Promise<WorkflowPromptPreparation>;
   executeDirect?(
     position: number,
@@ -79,7 +80,7 @@ export class ComfyPromptQueueBridge {
   readonly #api: ComfyPromptQueueApi;
   readonly #preflight: () => void;
   readonly #transform: (payload: unknown) => Promise<WorkflowPromptPreparation>;
-  readonly #prepare: (payload: unknown) => unknown;
+  readonly #prepare: (payload: unknown, submission?: object) => unknown;
   readonly #executeDirect: NonNullable<ComfyPromptQueueBridgeOptions['executeDirect']> | null;
   readonly #shouldExecuteDirect: (payload: unknown) => boolean;
   readonly #observer: PromptQueueObserver | undefined;
@@ -103,65 +104,73 @@ export class ComfyPromptQueueBridge {
     if (this.#installation) return;
     const original = this.#api.queuePrompt;
     if (!original) throw new TypeError('Comfy queuePrompt is unavailable.');
+    /** Queue one prompt; the prompts one submission expands into share `submission`. */
+    const queue = async (
+      position: number,
+      payload: unknown,
+      options: ComfyPromptQueueOptions | undefined,
+      submission?: object,
+    ): Promise<unknown> => {
+      if (!installation.active) return await original.call(this.#api, position, payload, options);
+      const expanded = submission ? null : this.#expand(payload);
+      if (expanded) {
+        const shared = {};
+        // Comfy's position -1 queues at the front, so front prompts go in reverse to keep order.
+        let result: unknown = undefined;
+        for (const prompt of position === -1 ? [...expanded].reverse() : expanded)
+          result = await queue(position, prompt, options, shared);
+        return result;
+      }
+      let observation = this.#capture(payload);
+      if (observation) installation.pending.add(observation);
+      try {
+        const direct = Boolean(this.#executeDirect && this.#shouldExecuteDirect(payload));
+        if (direct) this.#preflight();
+        payload = this.#prepare(payload, submission);
+        const prepared = (preparation: WorkflowPromptPreparation): void => {
+          if (
+            installation.active &&
+            observation &&
+            !this.#observe('prepared', () =>
+              observation?.prepared(preparation.payload, preparation.canvas),
+            )
+          ) {
+            this.#observe('cancelled', () => observation?.cancelled());
+            installation.pending.delete(observation);
+            observation = null;
+          }
+        };
+        if (!direct) {
+          const preparation = await this.#transform(payload);
+          payload = preparation.payload;
+          prepared(preparation);
+        }
+        const result =
+          direct && this.#executeDirect
+            ? await this.#executeDirect(
+                position,
+                payload,
+                options,
+                (prepared) => original.call(this.#api, position, prepared, options),
+                prepared,
+              )
+            : await original.call(this.#api, position, payload, options);
+        if (installation.active && observation)
+          this.#observe('accepted', () => observation?.accepted(result));
+        return result;
+      } catch (error: unknown) {
+        if (installation.active && observation)
+          this.#observe('rejected', () => observation?.rejected(error));
+        throw error;
+      } finally {
+        if (observation) installation.pending.delete(observation);
+      }
+    };
     const installation: QueueInstallation = {
       active: true,
       original,
       pending: new Set(),
-      wrapper: async (position, payload, options) => {
-        if (!installation.active) return await original.call(this.#api, position, payload, options);
-        const expanded = this.#expand(payload);
-        if (expanded) {
-          // Comfy's position -1 queues at the front, so front prompts go in reverse to keep order.
-          let result: unknown = undefined;
-          for (const prompt of position === -1 ? [...expanded].reverse() : expanded)
-            result = await installation.wrapper(position, prompt, options);
-          return result;
-        }
-        let observation = this.#capture(payload);
-        if (observation) installation.pending.add(observation);
-        try {
-          const direct = Boolean(this.#executeDirect && this.#shouldExecuteDirect(payload));
-          if (direct) this.#preflight();
-          payload = this.#prepare(payload);
-          const prepared = (preparation: WorkflowPromptPreparation): void => {
-            if (
-              installation.active &&
-              observation &&
-              !this.#observe('prepared', () =>
-                observation?.prepared(preparation.payload, preparation.canvas),
-              )
-            ) {
-              this.#observe('cancelled', () => observation?.cancelled());
-              installation.pending.delete(observation);
-              observation = null;
-            }
-          };
-          if (!direct) {
-            const preparation = await this.#transform(payload);
-            payload = preparation.payload;
-            prepared(preparation);
-          }
-          const result =
-            direct && this.#executeDirect
-              ? await this.#executeDirect(
-                  position,
-                  payload,
-                  options,
-                  (prepared) => original.call(this.#api, position, prepared, options),
-                  prepared,
-                )
-              : await original.call(this.#api, position, payload, options);
-          if (installation.active && observation)
-            this.#observe('accepted', () => observation?.accepted(result));
-          return result;
-        } catch (error: unknown) {
-          if (installation.active && observation)
-            this.#observe('rejected', () => observation?.rejected(error));
-          throw error;
-        } finally {
-          if (observation) installation.pending.delete(observation);
-        }
-      },
+      wrapper: (position, payload, options) => queue(position, payload, options),
     };
     this.#api.queuePrompt = installation.wrapper;
     this.#installation = installation;

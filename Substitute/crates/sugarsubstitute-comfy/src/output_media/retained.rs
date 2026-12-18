@@ -7,7 +7,7 @@ use super::{
     encoded_copy::copy_media,
 };
 use std::io::{self, Read, Seek};
-use sugarsubstitute_contracts::execution::{JobClass, JobContext, Operation};
+use sugarsubstitute_contracts::execution::JobContext;
 use sugarsubstitute_supervision::cache::{CacheReader, Namespace, RuntimeCache};
 
 /// Admitted scratch for one bounded retained-original copy, excluding the caller's existing source pin.
@@ -17,7 +17,7 @@ pub const RETAINED_ORIGINAL_BYTES: u64 = 512 * 1024;
 /// The caller supplies existing authoritative session-reader custody and seeks to the original start first.
 /// This operation grants no backend, filesystem-path or process authority and never closes the input loan.
 /// Its returned reader and final release belong to the storage worker; the session original stays authoritative.
-/// Use a finite InfrastructureOrdinary/Infrastructure job with at least RETAINED_ORIGINAL_BYTES scratch admission.
+/// Use a finite ordinary storage or image acquisition job with at least RETAINED_ORIGINAL_BYTES scratch admission.
 /// # Errors
 /// Preserves context/admission, original read, exact length/digest/format, cache publication and pin failures.
 /// Rejected partial copies remain unpublished under the existing cache owner's recovery lifecycle.
@@ -29,10 +29,7 @@ pub fn retain_original(
     now: u64,
     context: &JobContext,
 ) -> Result<CacheReader<'static>, OutputTransferError> {
-    if context.spec().class != JobClass::InfrastructureOrdinary
-        || context.spec().operation != Operation::Infrastructure
-        || expected.bytes() < format.minimum_bytes()
-    {
+    if !context.spec().allows_output_read() || expected.bytes() < format.minimum_bytes() {
         return Err(OutputTransferError::invalid("retained_original_context"));
     }
     check(context).map_err(|cause| OutputTransferError::new("retained_original_context", cause))?;
@@ -98,10 +95,7 @@ pub(super) fn read_original(
     now: u64,
     context: &JobContext,
 ) -> Result<Option<CacheReader<'static>>, OutputTransferError> {
-    if context.spec().class != JobClass::InfrastructureOrdinary
-        || context.spec().operation != Operation::Infrastructure
-        || expected.bytes() < format.minimum_bytes()
-    {
+    if !context.spec().allows_output_read() || expected.bytes() < format.minimum_bytes() {
         return Err(OutputTransferError::invalid("original_cache_context"));
     }
     let _claim = context

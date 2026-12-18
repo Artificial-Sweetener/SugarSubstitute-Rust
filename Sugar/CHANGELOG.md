@@ -1,3 +1,17 @@
+## [0.39.2](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/compare/sugarcubes-v0.39.1...sugarcubes-v0.39.2) (2026-12-16)
+
+### Bug Fixes
+
+* **model-library:** isolate search worker messages from the ComfyUI page ([9307173](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/commit/9307173323a3af347bbb9112ba7f8b2f3d0b8695))
+* **prompts:** keep editing, model search and scene previews responsive during refresh ([105a4d0](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/commit/105a4d01ba98d796a5df4f8fecb7e26bca7799ed))
+
+## [0.39.1](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/compare/sugarcubes-v0.39.0...sugarcubes-v0.39.1) (2026-12-15)
+
+### Bug Fixes
+
+* **output-canvas:** clip Nodes 1.0 widgets at the graph edge on frontend 1.61 ([e9f945d](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/commit/e9f945d80d4c03f0d600cc0635f9f92e175e5d77))
+* **scenes:** one queue press shares one seed and one wildcard draw across its scenes ([2cb4373](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/commit/2cb437338edc0c1d7aeebf6ff5ce3688a9af1eec))
+
 ## [0.39.0](https://github.com/Artificial-Sweetener/SugarSubstitute-Rust/compare/sugarcubes-v0.38.0...sugarcubes-v0.39.0) (2026-12-14)
 
 ### Features

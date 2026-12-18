@@ -52,6 +52,7 @@ import {
 import {
   completionSession,
   installCompletion,
+  previewModels,
   requestCompletionAcceptance,
 } from '../../../../../../frontend/sugarprompt/editor/src/completion-session.ts';
 
@@ -158,6 +159,32 @@ test('native model options accept with scheduler suffixes, stale on name refinem
   assert.equal(pointer.newDoc.eq(secondEdit.newDoc), true);
   state = state.update({ effects: installCompletion.of(result) }).state;
   const installed = state;
+  const changed = state.update({
+    changes: { from: 11, insert: 'l' },
+    selection: { anchor: 12 },
+    userEvent: 'input.type',
+  }).state;
+  const current = changed.field(completionSession)!;
+  const preview = changed.update({
+    effects: previewModels.of({
+      session: current,
+      rows: adapter.completionCatalog!.search('second'),
+    }),
+  }).state;
+  const shown = preview.field(completionSession)!;
+  assert.equal(shown.phase, 'refreshing');
+  assert.deepEqual(
+    shown.result.options.map((row) => row.label),
+    ['second'],
+  );
+  assert.equal(completionOptionTransaction(preview, shown.result, 0, 'keyboard'), null);
+  assert.equal(
+    preview
+      .update({ effects: previewModels.of({ session: current, rows: [] }) })
+      .state.field(completionSession),
+    shown,
+  );
+
   state = state.update({
     changes: { from: 11, insert: "l (v2), [draft] {stage} 'quoted'" },
     selection: { anchor: 43 },

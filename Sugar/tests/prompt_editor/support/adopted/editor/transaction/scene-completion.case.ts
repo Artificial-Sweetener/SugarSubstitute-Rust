@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Actual native states prove literal title replacement, retained prepared output and source/context retirement. */
+import { pendingGhost } from '../../../../../../frontend/sugarprompt/editor/src/completion-refinement.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Compartment, EditorState, StateEffect, Text, type Transaction } from '@codemirror/state';
@@ -212,4 +213,19 @@ test('TXT and CSV values never acquire prompt scene-title completion even with a
     assert.equal(readExactSource(state), source);
     assert.equal(state.selection.main.head, caret);
   }
+});
+
+test('pending preview follows literal edits before semantic publication', () => {
+  const { state } = prepared();
+  const caret = state.selection.main.head;
+  const next = state.update({
+    changes: { from: caret, insert: 'f' },
+    selection: { anchor: caret + 1 },
+    userEvent: 'input.type',
+  }).state;
+  const session = next.field(completionSession)!;
+  assert.equal(
+    pendingGhost(next, session, session.result.options[session.selected]!).ghost,
+    'e_(two:1.20)',
+  );
 });

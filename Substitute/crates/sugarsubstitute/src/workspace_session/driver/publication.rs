@@ -113,9 +113,9 @@ impl WorkspaceDriver {
                 failure: SessionFailure {
                     code: match reason {
                         PublicationFailure::Interrupted => "stale",
-                        PublicationFailure::Failed(SaveFailure::Capacity) => "capacity",
-                        PublicationFailure::Failed(SaveFailure::Capture) => "capture",
-                        PublicationFailure::Failed(SaveFailure::Protected) => "protected",
+                        PublicationFailure::Failed(SaveFailure::Capacity) => "quota",
+                        PublicationFailure::Failed(SaveFailure::Capture) => "invalid",
+                        PublicationFailure::Failed(SaveFailure::Protected) => "unavailable",
                         PublicationFailure::Failed(SaveFailure::Storage) => "storage",
                     }
                     .into(),

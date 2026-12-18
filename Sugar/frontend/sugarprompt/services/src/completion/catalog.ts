@@ -15,7 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** One validated immutable catalog owns merge, ranking, prefix preparation and bounded result reuse. */
 import { requireValue } from '../../../core/src/required.js';
-import { caseFold, normalizeTagIdentity, prepareTagLexicon } from '../../../core/src/index.js';
+import {
+  caseFold,
+  normalizeTagIdentity,
+  normalizeTagPrefix,
+  prepareTagLexicon,
+} from '../../../core/src/index.js';
 import { strip, whitespace } from '../../../core/src/prompt/text.js';
 import type { TagCatalogInput, TagCompletionCatalog, TagSuggestion } from './contracts.js';
 import { RankedPrefixIndex } from '../text/ranked-prefix.js';
@@ -118,7 +123,7 @@ export function prepareTagCompletionCatalog(input: TagCatalogInput): TagCompleti
     search(prefix: string, limit = 10): readonly TagSuggestion[] {
       if (typeof prefix !== 'string' || !Number.isSafeInteger(limit) || limit < 0 || limit > 50)
         throw new TypeError('Invalid tag lookup');
-      const key = normalizeTagIdentity(prefix);
+      const key = normalizeTagPrefix(prefix);
       if (!key || !limit) return empty;
       const memoKey = JSON.stringify([key, limit]),
         cached = memo.get(memoKey);

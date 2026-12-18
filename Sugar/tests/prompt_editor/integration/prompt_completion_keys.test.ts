@@ -110,7 +110,7 @@ test.each(['nodes-1', 'nodes-2'] as const)(
           text: element.textContent,
           ghosts: document.querySelectorAll('.cm-content .cm-tag-ghost').length,
         })),
-      ).toEqual({ connected: true, text: 'es', ghosts: 1 });
+      ).toEqual({ connected: true, text: 'es, ', ghosts: 1 });
       await expectSource(page, 'blue_ey');
       // Leaving the query retires the ghost entirely.
       await page.keyboard.press('Comma');
@@ -343,3 +343,84 @@ test('inline LoRA suggestions follow the current model and live preference witho
     await page.close();
   }
 });
+
+test.each(['nodes-1', 'nodes-2'] as const)(
+  '%s keeps the selected suffix and removes incompatible rows before refresh settles',
+  async (renderer) => {
+    const page = await mountPrompt(fixture, renderer, '');
+    try {
+      await page.locator('.cm-content').focus();
+      await page.keyboard.type('blue');
+      await suggests(page, /^blue eyes,/, 'eyes');
+      const watch = await page.evaluateHandle(() => {
+        const root = document.querySelector('.cm-content');
+        if (!root) throw new Error('Missing editor');
+        const errors: string[] = [];
+        const observer = new MutationObserver(() => {
+          const line = root.querySelector('.cm-line')?.cloneNode(true);
+          if (!(line instanceof Element)) return;
+          const ghost = line.querySelector('.cm-tag-ghost');
+          ghost?.remove();
+          const prefix = line.textContent ?? '';
+          if (!['blue ', 'blue e', 'blue ey'].includes(prefix)) return;
+          if (ghost?.textContent !== 'blue eyes, '.slice(prefix.length))
+            errors.push(prefix + ': suffix');
+          if (
+            prefix.startsWith('blue e') &&
+            document.querySelector('[role=option][aria-label^="blue hair"]')
+          )
+            errors.push(prefix + ': stale row');
+        });
+        observer.observe(root, { childList: true, characterData: true, subtree: true });
+        return { errors, observer };
+      });
+      for (const key of ['Space', 'e', 'y', 'Backspace']) await page.keyboard.press(key);
+      await suggests(page, /^blue eyes,/, 'yes');
+      expect(
+        await watch.evaluate(({ observer, errors }) => {
+          observer.disconnect();
+          return errors;
+        }),
+      ).toEqual([]);
+      await watch.dispose();
+      await page.keyboard.press('Tab');
+      await expectSource(page, 'blue eyes, ');
+      await page.keyboard.press('Control+z');
+      await expectSource(page, 'blue e');
+    } finally {
+      await page.close();
+    }
+  },
+);
+
+test.each(['nodes-1', 'nodes-2'] as const)(
+  '%s previews exactly the keyboard continuation including existing right text and separators',
+  async (renderer) => {
+    for (const [right, expected] of [
+      ['', 'blue eyes, '],
+      ['lakeshore', 'blue eyes, lakeshore'],
+      [',  sky', 'blue eyes,  sky'],
+      ['s', 'blue eyes, '],
+      ['s,\tsky', 'blue eyes,\tsky'],
+    ] as const) {
+      const page = await mountPrompt(fixture, renderer, right);
+      try {
+        const editor = page.locator('.cm-content');
+        await editor.focus();
+        await page.keyboard.press('Control+Home');
+        await page.keyboard.type('blue ey');
+        await suggests(page, /^blue eyes,/, 'e');
+        await expectSource(page, 'blue ey' + right);
+        const display = await editor
+          .locator('.cm-line')
+          .first()
+          .evaluate((line) => line.textContent);
+        expect(display).toBe(expected);
+        await page.keyboard.press('Tab');
+        await expectSource(page, expected);
+      } finally {
+        await page.close();
+      }
+    }
+  },
+);

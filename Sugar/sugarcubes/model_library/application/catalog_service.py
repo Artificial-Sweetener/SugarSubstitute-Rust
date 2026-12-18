@@ -42,6 +42,11 @@ class ModelCatalogService:
     ) = None
     reveal_on_hover: Callable[[], bool] = lambda: False
 
+    search_rows: (
+        Callable[[Sequence[dict[str, object]], int, int | None, Sequence[str]], None]
+        | None
+    ) = None
+
     def refresh(self, kinds: Sequence[str] | None = None) -> dict[str, object]:
         """Refresh stat evidence without hashing files or contacting providers."""
         revision = self.repository.reconcile(self.roots.list_files(kinds), kinds)
@@ -50,12 +55,15 @@ class ModelCatalogService:
     def list_models(self, kinds: Sequence[str] | None = None) -> dict[str, object]:
         """Read prepared entries without filesystem scans or network requests."""
         snapshot = self.repository.snapshot(kinds)
+        models = self._models(snapshot.entries)
+        if self.search_rows and kinds is None:
+            self.search_rows(models, snapshot.revision, None, ())
         return {
             "schemaVersion": 1,
             "revision": snapshot.revision,
             "fieldContracts": model_field_contracts(),
             "relationships": self.relationships.to_payload(),
-            "models": self._models(snapshot.entries),
+            "models": models,
         }
 
     def changed_models(self, held_revision: int) -> dict[str, object]:
@@ -70,11 +78,15 @@ class ModelCatalogService:
             return {"schemaVersion": 1, "revision": revision}
         entries = self.repository.find_entries(sorted(changed))
         found = {entry.evidence.location_id for entry in entries}
+        removed = sorted(changed - found)
+        models = self._models(entries)
+        if self.search_rows:
+            self.search_rows(models, revision, held_revision, removed)
         return {
             "schemaVersion": 1,
             "revision": revision,
-            "models": self._models(entries),
-            "removed": sorted(changed - found),
+            "models": models,
+            "removed": removed,
         }
 
     def _models(self, entries: Sequence[ModelCatalogEntry]) -> list[dict[str, object]]:

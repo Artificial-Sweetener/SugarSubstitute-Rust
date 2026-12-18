@@ -57,7 +57,10 @@ fn transfer_commits_exact_snapshot_and_refuses_repeated_or_incomplete_chunks() -
         transfer.chunk(&metadata.id, 0, "duplicate", Moment::from_nanos(1)),
         Err(TransferError::Order)
     );
-    assert_eq!(transfer.finish(&metadata.id, Moment::from_nanos(2))?.checkpoint, checkpoint);
+    assert_eq!(
+        transfer.commit(&metadata.id, Moment::from_nanos(2))?.decode()?.checkpoint,
+        checkpoint
+    );
     let transfer = CaptureTransfer::new(
         metadata.clone(),
         &ticket,
@@ -67,7 +70,7 @@ fn transfer_commits_exact_snapshot_and_refuses_repeated_or_incomplete_chunks() -
         &memory,
     )?;
     assert!(matches!(
-        transfer.finish(&metadata.id, Moment::from_nanos(2)),
+        transfer.commit(&metadata.id, Moment::from_nanos(2)),
         Err(TransferError::Order)
     ));
     Ok(())
@@ -99,7 +102,7 @@ fn digest_revision_scope_memory_and_original_deadline_are_independently_admitted
     )?;
     transfer.chunk(&metadata.id, 0, std::str::from_utf8(&bytes)?, Moment::from_nanos(1))?;
     assert!(matches!(
-        transfer.finish(&metadata.id, Moment::from_nanos(2)),
+        transfer.commit(&metadata.id, Moment::from_nanos(2))?.decode(),
         Err(TransferError::Integrity)
     ));
     let mut transfer = CaptureTransfer::new(
@@ -114,6 +117,10 @@ fn digest_revision_scope_memory_and_original_deadline_are_independently_admitted
         transfer.chunk(&metadata.id, 0, "late", Moment::from_nanos(100)),
         Err(TransferError::Deadline)
     );
+    assert!(matches!(
+        transfer.commit(&metadata.id, Moment::from_nanos(100)),
+        Err(TransferError::Deadline)
+    ));
     let tiny = MemoryLease::new(1, Box::new(Release));
     assert!(matches!(
         CaptureTransfer::new(

@@ -30,6 +30,10 @@ import type { ModelPickerSession } from '../ModelPickerSession.js';
 export const ModelChooser = defineComponent({
   name: 'SugarCubesModelChooser',
   props: {
+    search: {
+      type: Object as PropType<Pick<import('../ModelSearch.js').ModelSearch, 'browser'> | null>,
+      default: null,
+    },
     items: { type: Array as PropType<readonly ModelCatalogItem[]>, required: true },
     /** Names the popup and its search box, e.g. "Search LoRA". */
     label: { type: String, required: true },
@@ -47,12 +51,15 @@ export const ModelChooser = defineComponent({
   },
   setup(props, { emit }) {
     const unfiltered = ref(false);
-    const browsing = useModelBrowsing(() =>
-      orderCompatibleModels(
-        props.items,
-        unfiltered.value ? null : props.compatibility,
-        (item) => item,
-      ),
+    const browsing = useModelBrowsing(
+      () =>
+        orderCompatibleModels(
+          props.items,
+          unfiltered.value ? null : props.compatibility,
+          (item) => item,
+        ),
+      'chooser',
+      props.search,
     );
     // Right-clicking a card offers the same model rows as every other model surface.
     const context = useModelContext(
@@ -78,7 +85,7 @@ export const ModelChooser = defineComponent({
     /** Choose the model with this value when it is one of the models shown. */
     const choose = (value: string): void => {
       const item = browsing.visible.value.find((candidate) => candidate.value === value);
-      if (item) emit('choose', item);
+      if (!browsing.pending.value && item) emit('choose', item);
     };
     /** A press anywhere else leaves without choosing; a card's own menu is part of the chooser. */
     const outside = (event: Event): void => {
@@ -98,8 +105,7 @@ export const ModelChooser = defineComponent({
         emit('dismiss');
       } else if (event.key === 'Enter') {
         event.preventDefault();
-        const item = browsing.visible.value[browsing.active.value];
-        if (item) emit('choose', item);
+        browsing.accept((item) => emit('choose', item));
       } else if (event.key === 'Tab') {
         // Focus stays in the search box; Tab only ever extends the search.
         event.preventDefault();

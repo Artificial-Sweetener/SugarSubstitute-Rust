@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compile cached source semantics and prepared host descriptors outside native input, measurement and paint. */
 import { requireValue } from '../../core/src/required.js';
-import { prepareSceneBands } from './scene-line-bands.js';
+import { indexSceneBands, prepareSceneBands } from './scene-line-bands.js';
 import { RangeSet, type EditorState, type Range } from '@codemirror/state';
 import { Decoration } from '@codemirror/view';
 import { parenthesisEscapes } from '../../core/src/index.js';
@@ -81,7 +81,7 @@ export function prepareProjection(
           const start = mapping?.decodedToLogical[from],
             end = mapping?.decodedToLogical[to];
           if (start == null || end == null) throw new Error('scene-band-endpoint-unmapped');
-          return Object.freeze({ from: start, to: end });
+          return { from: start, to: end };
         })
       : [];
   const region = prepareRegionProjection(state, structure);
@@ -267,7 +267,7 @@ export function prepareProjection(
     loraPresentation: resources,
     hasLoras,
     sceneSyntax,
-    sceneBands: Object.freeze(sceneBands),
+    sceneBands: indexSceneBands(sceneBands),
     loraMedia: media,
     wildcardCatalog: state.facet(wildcardCatalog),
     sceneErrors: state.field(sceneErrors),

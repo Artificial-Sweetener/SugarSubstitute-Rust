@@ -19,8 +19,7 @@ import type { CanonicalRowPaintPlane } from './canonical-row-paint.js';
 import { regionRailMetrics } from './region-paint.js';
 import { RegionRowMarker } from './region-row-marker.js';
 import { regionHover } from './region-hover.js';
-import { currentCanonicalProjection } from './rich-projection.js';
-import { richProjection } from './rich-projection.js';
+import { currentCanonicalProjection, richProjection } from './rich-projection.js';
 import { reorderPreview } from './reorder-preview.js';
 import { prepareReorderStoragePaint } from './reorder-storage-paint.js';
 import { sceneBandIntersectsLine } from './scene-line-bands.js';
@@ -170,14 +169,16 @@ export class SourceLines {
   /** Line decorations cover native wrapped rows without parsing or scanning the entire source. */
   private decorate(): void {
     this.currentLine = this.lineIndex();
-    const bands = currentCanonicalProjection(this.view.state)?.sceneBands ?? [];
+    const bands =
+      currentCanonicalProjection(this.view.state)?.sceneBands ??
+      this.view.state.field(richProjection).sceneBands;
     const preview = this.view.state.field(reorderPreview, false);
     const replacement =
       preview?.paint && !preview.native
         ? prepareReorderStoragePaint(preview.paint).replacement
         : null;
     const chrome = this.view.state.facet(sourceLineChrome).enabled;
-    if (!chrome && !bands.length) {
+    if (!chrome && !bands.size) {
       this.decorations = Decoration.none;
       return;
     }
@@ -224,7 +225,9 @@ export class SourceLines {
     const state = this.view.state,
       projection = currentCanonicalProjection(state),
       preview = state.field(reorderPreview, false);
-    if (!projection) return [];
+    if (!projection && (plane !== 'scene' || preview?.paint)) return [];
+    const bands = projection?.sceneBands ?? state.field(richProjection).sceneBands;
+    const paintScenes = plane === 'scene' && bands.size > 0;
     const current = () => !this.disposed && this.view.state === state;
     const storage = preview?.paint ? prepareReorderStoragePaint(preview.paint) : null,
       replacement = preview && !preview.native ? storage?.replacement : null,
@@ -235,15 +238,14 @@ export class SourceLines {
         ? readCanonicalRowEdges(this.view, canonicalCurrent, plane)
         : [];
     if (!current() || (!rows && canonicalCurrent())) return [];
-    if ((plane !== 'scene' || !projection.sceneBands.length) && !rows?.length) return [];
+    if (!paintScenes && !rows?.length) return [];
     const viewport = this.view.scrollDOM.getBoundingClientRect();
     if (!current()) return [];
     const width = this.view.scrollDOM.clientWidth * this.view.scaleX,
       left = this.view.scrollDOM.scrollLeft * this.view.scaleX,
       top = viewport.top - this.view.scrollDOM.scrollTop * this.view.scaleY,
-      documentTop = plane === 'scene' && projection.sceneBands.length ? this.view.documentTop : 0,
-      blocks =
-        plane === 'scene' && projection.sceneBands.length ? this.view.viewportLineBlocks : [];
+      documentTop = paintScenes ? this.view.documentTop : 0,
+      blocks = paintScenes ? this.view.viewportLineBlocks : [];
     if (!current()) return [];
     const markers: RectangleMarker[] = [];
     const hover = state.field(regionHover, false);
@@ -252,7 +254,7 @@ export class SourceLines {
       const line = state.doc.lineAt(block.from);
       if (
         (replacement && line.to >= replacement.from && line.from <= replacement.to) ||
-        !sceneBandIntersectsLine(projection.sceneBands, line.from, line.to)
+        !sceneBandIntersectsLine(bands, line.from, line.to)
       )
         continue;
       markers.push(

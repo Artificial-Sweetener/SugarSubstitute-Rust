@@ -40,14 +40,21 @@ def test_an_unchanged_catalog_is_not_rebuilt_for_a_consumer_that_holds_it(
         try:
             scan = runtime.start_initial_scan()
             await await_outcome(runtime.jobs.wait(scan.job_id))
-            current = await runtime.list_models(None)
-            revision = current["revision"]
-            assert isinstance(revision, int) and "models" in current
-            held = await runtime.list_models(None, revision)
-            assert held["unchanged"] is True and held["revision"] == revision
-            assert "models" not in held and "scan" in held and "enrichment" in held
-            stale = await runtime.list_models(None, revision + 1)
-            assert "unchanged" not in stale and "models" in stale
+            # Drain the scan's enrichment before comparing reads of the same revision.
+            async with runtime.automatic_enrichment.pause():
+                current = await runtime.list_models(None)
+                revision = current["revision"]
+                assert isinstance(revision, int) and "models" in current
+                held = await runtime.list_models(None, revision)
+                assert held["unchanged"] is True and held["revision"] == revision
+                assert "models" not in held and "scan" in held and "enrichment" in held
+
+                await runtime.updates.invalidate()
+                stale = await runtime.list_models(None, revision)
+                assert "unchanged" not in stale and "models" in stale
+                assert (
+                    isinstance(stale["revision"], int) and stale["revision"] > revision
+                )
         finally:
             await runtime.automatic_enrichment.close()
             await runtime.jobs.close()

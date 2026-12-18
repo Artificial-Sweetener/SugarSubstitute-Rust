@@ -37,6 +37,8 @@ pub enum JobClass {
     InfrastructureOrdinary,
     /// Reserved finite blocking lifecycle infrastructure capacity.
     InfrastructureLifecycle,
+    /// Finite blocking image acquisition and import, independent of save and lifecycle work.
+    ImageAcquisition,
     /// Interactive presentation preparation capacity.
     CpuInteractive,
     /// Background image decoding and graph evaluation capacity.
@@ -83,6 +85,18 @@ pub struct JobSpec {
 }
 
 impl JobSpec {
+    /// Output reads use ordinary storage or the dedicated image acquisition capacity.
+    /// Callers also verify their deadline, owner and memory reservation.
+    pub const fn allows_output_read(&self) -> bool {
+        matches!(
+            (self.operation, self.class),
+            (
+                Operation::Infrastructure,
+                JobClass::InfrastructureOrdinary | JobClass::ImageAcquisition
+            )
+        )
+    }
+
     /// Validate bounded replacement ownership for the selected capacity class.
     ///
     /// Interactive CPU preparation requires a surface revision. All other work
@@ -116,6 +130,7 @@ impl JobSpec {
                 | (
                     Operation::Infrastructure,
                     JobClass::IoOrdinary
+                        | JobClass::ImageAcquisition
                         | JobClass::InfrastructureOrdinary
                         | JobClass::InfrastructureLifecycle
                 )
@@ -149,6 +164,7 @@ mod tests {
                 Operation::Infrastructure,
                 vec![
                     JobClass::IoOrdinary,
+                    JobClass::ImageAcquisition,
                     JobClass::InfrastructureOrdinary,
                     JobClass::InfrastructureLifecycle,
                 ],
@@ -159,6 +175,7 @@ mod tests {
             JobClass::IoLifecycle,
             JobClass::InfrastructureOrdinary,
             JobClass::InfrastructureLifecycle,
+            JobClass::ImageAcquisition,
             JobClass::CpuInteractive,
             JobClass::CpuDecode,
             JobClass::NativeObservation,
@@ -173,6 +190,12 @@ mod tests {
                     reservation_bytes: 0,
                     replacement: None,
                 };
+                assert_eq!(
+                    spec.allows_output_read(),
+                    operation == Operation::Infrastructure
+                        && [JobClass::InfrastructureOrdinary, JobClass::ImageAcquisition]
+                            .contains(&class)
+                );
                 assert_eq!(
                     spec.validates_class(),
                     expected.contains(&class),
@@ -193,6 +216,7 @@ mod tests {
             JobClass::IoLifecycle,
             JobClass::InfrastructureOrdinary,
             JobClass::InfrastructureLifecycle,
+            JobClass::ImageAcquisition,
             JobClass::CpuInteractive,
             JobClass::CpuDecode,
             JobClass::NativeObservation,

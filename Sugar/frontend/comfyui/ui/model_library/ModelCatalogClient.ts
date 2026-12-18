@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coalesce prepared catalog requests independently of node cards and picker popups. */
+import { ModelSearch } from './ModelSearch.js';
 import type { ModelTransferObserver } from './ModelTransfer.js';
 import { CivitaiCredentialClient } from './CivitaiCredentialClient.js';
 import {
@@ -36,6 +37,12 @@ import type { ModelRelease } from './ModelReleases.js';
 
 /** Share one validated snapshot across every graph and masonry model field. */
 export class ModelCatalogClient implements ModelPickerActions {
+  readonly search = new ModelSearch(
+    (error) => this.#changes.report(error),
+    undefined,
+    (revision, term) => this.searchCandidates(revision, term),
+    () => this.#snapshot?.revision ?? -1,
+  );
   readonly credentials: CivitaiCredentialClient;
   readonly #fetch: ModelApiFetch;
   readonly #jobs: ModelJobClient;
@@ -56,6 +63,30 @@ export class ModelCatalogClient implements ModelPickerActions {
       load: (force) => this.load(force),
       apply: (changes) => this.#apply(changes),
     });
+  }
+
+  /** A shortlist is optional. A missing, timed out or stale index means a local scan. */
+  async searchCandidates(revision: number, term: string): Promise<readonly string[] | null> {
+    try {
+      const response = await this.#fetch('/sugarcubes/v1/models/search', {
+        method: 'POST',
+        headers: {
+          'X-SugarCubes-Held-Revision': String(revision),
+          'Content-Type': 'text/plain;charset=UTF-8',
+        },
+        body: term,
+        signal: AbortSignal.timeout(500),
+      });
+      if (!response.ok) return null;
+      const value: unknown = await response.json();
+      return isRecord(value) &&
+        Array.isArray(value.ids) &&
+        value.ids.every((id: unknown) => typeof id === 'string')
+        ? (value.ids as string[])
+        : null;
+    } catch {
+      return null;
+    }
   }
 
   /** Expose the prepared catalog without starting IO from consumer interaction paths. */

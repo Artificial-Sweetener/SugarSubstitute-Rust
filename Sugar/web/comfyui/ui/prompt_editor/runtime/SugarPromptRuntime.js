@@ -1,19 +1,19 @@
 import {
   spellcheckSessionFor
-} from "./chunk-RDBEFD6F.js";
+} from "./chunk-L4HXN766.js";
 import {
   SugarPromptMenu
 } from "./chunk-CHP3IUC5.js";
 import {
   installSugarPromptStyles
-} from "./chunk-C2ZELPIU.js";
+} from "./chunk-DPJPYEEB.js";
 import {
   SugarPromptTooltip
 } from "./chunk-5N7RXSME.js";
 import {
   promptTagCatalog
-} from "./chunk-HMA5TEW3.js";
-import "./chunk-U4FINBR2.js";
+} from "./chunk-HODRDO54.js";
+import "./chunk-BIHYXYMK.js";
 import {
   clipboardRefusalObserver
 } from "./chunk-BHDD52XD.js";
@@ -27,13 +27,13 @@ import {
   PromptLineGutter,
   promptDocumentKind,
   promptDocumentPreferences
-} from "./chunk-3IQ4A6RJ.js";
+} from "./chunk-WRDNPYIA.js";
 import {
   PromptLoraScheduling
-} from "./chunk-S4LFXEP2.js";
+} from "./chunk-6732CXOR.js";
 import {
   PromptCompletionCatalog
-} from "./chunk-A2ZPJRCG.js";
+} from "./chunk-YJ7ZXJ2M.js";
 import {
   ClipboardSession,
   ConditioningTopology,
@@ -53,6 +53,7 @@ import {
   captureRegionNames,
   captureReorderSelection,
   captureSavedSegmentContext,
+  caseFold,
   changedRegionIdentities,
   completionSuffix,
   decodeSource,
@@ -68,6 +69,7 @@ import {
   findPromptTextCompletions,
   formatRegionHex,
   formatWeight,
+  hasTagSeparator,
   hideReorderChip,
   identityNormalization,
   isCatalogStableLoraResource,
@@ -80,9 +82,12 @@ import {
   loraReplacement,
   loraScheduleText,
   mapReorderSelection,
+  mapVisibleSource,
   mutateWildcardTag,
   normalizePasteRange,
   normalizeSceneTitle,
+  normalizeTagIdentity,
+  normalizeTagPrefix,
   normalizeTypedDeletion,
   normalizeTypedEdit,
   parenthesisEscapes,
@@ -123,7 +128,7 @@ import {
   sourceToDocument,
   stepWeight,
   strip,
-  tagGhostText,
+  tagKeyboardPreview,
   tagReplacementText,
   triggerInsertionText,
   unicodeAlphanumeric,
@@ -143,8 +148,9 @@ import {
   wildcardBodyRange,
   wildcardDelimiters,
   wildcardGhostText,
-  wildcardReplacement
-} from "./chunk-XII7LH4B.js";
+  wildcardReplacement,
+  wildcardSuffix
+} from "./chunk-K2W3CZ2Z.js";
 import {
   PromptSearchPainter
 } from "./chunk-3Y3NCOJU.js";
@@ -13095,6 +13101,86 @@ GutterMarker.prototype.mapMode = MapMode.TrackBefore;
 GutterMarker.prototype.startSide = GutterMarker.prototype.endSide = -1;
 GutterMarker.prototype.point = true;
 
+// frontend/sugarprompt/editor/src/completion-refinement.ts
+function literalPrefix(state, session) {
+  const { contentFrom, scope, kind } = session.query;
+  if (session.caret - contentFrom > 4096) return null;
+  const text = state.doc.sliceString(contentFrom, session.caret);
+  if (scope.container.location.kind === "csv" && /[",\n]/u.test(text)) return null;
+  if (kind === "tag" && text.includes("\\")) return mapVisibleSource(text).text;
+  return text;
+}
+function compatible(row, key3, end) {
+  switch (row.kind) {
+    case "wildcard": {
+      const label2 = caseFold(row.label);
+      return key3.startsWith("csv:") ? label2.startsWith("csv:") && label2.includes(key3.slice(4)) : label2.includes(key3);
+    }
+    case "scene": {
+      const label2 = caseFold(strip(row.label));
+      return label2.startsWith(key3) && label2 !== key3;
+    }
+    case "trigger":
+    case "tag": {
+      const label2 = normalizeTagIdentity(row.label);
+      return label2.startsWith(key3) && (!end || label2 !== key3);
+    }
+  }
+}
+function refineCompletion(state, session) {
+  const prefix = literalPrefix(state, session);
+  if (prefix === null) return session;
+  const pool = session.ranked;
+  if (pool.surface === "models") return /[:>\n]/u.test(prefix) ? null : session;
+  if (/[\n]/u.test(prefix) || session.query.kind === "tag" && (prefix.length < 2 || /[,{}<>]/u.test(prefix)) || session.query.kind === "wildcard" && /[{}]/u.test(prefix))
+    return null;
+  const key3 = session.query.kind === "tag" ? normalizeTagPrefix(prefix) : caseFold(session.query.kind === "scene" ? strip(prefix) : prefix);
+  const options = pool.options.filter((row) => {
+    if (row.kind === "trigger" && !caseFold(row.label.replaceAll("_", " ")).startsWith(caseFold(prefix.replaceAll("_", " "))))
+      return false;
+    return compatible(row, key3, session.caret === session.query.to);
+  });
+  if (!options.length) return null;
+  if (options.length === session.result.options.length && options.every((row, index) => row === session.result.options[index]))
+    return session;
+  const previous = session.result.options[session.selected];
+  const selected = Math.max(
+    0,
+    options.findIndex((row) => row === previous)
+  );
+  return { ...session, result: { ...pool, options }, selected, presentation: Symbol() };
+}
+function pendingGhost(state, session, row) {
+  const prefix = literalPrefix(state, session);
+  if (prefix === null) return { ghost: "" };
+  const { caret, query } = session;
+  switch (row.kind) {
+    case "lora":
+      return {
+        ghost: caret === query.to ? loraCompletionSuffix(prefix, row.label, row.detail) : ""
+      };
+    case "scene":
+      return { ghost: completionSuffix(row.label, prefix) };
+    case "wildcard":
+      return {
+        ghost: wildcardSuffix(
+          prefix,
+          row.label,
+          state.doc.sliceString(query.to, query.to + 1) !== "}"
+        )
+      };
+    case "trigger":
+    case "tag":
+      if (query.to - caret > 4096) return { ghost: "" };
+      return tagKeyboardPreview(
+        prefix,
+        row.label,
+        state.doc.sliceString(caret, query.to),
+        query.hasSeparator ?? false
+      );
+  }
+}
+
 // node_modules/@lezer/common/dist/index.js
 var DefaultBufferLength = 1024;
 var nextPropID = 0;
@@ -17593,180 +17679,208 @@ var editorFreshness = StateField.define({
   }
 });
 
-// frontend/sugarprompt/editor/src/reorder-native-targets.ts
-function createEmptyReorderTarget(document2) {
-  const root = document2.createElement("span"), target = document2.createElement("span");
-  root.className = "sp-reorder-native-empty";
-  root.textContent = "\u200B";
-  target.className = "sp-reorder-empty";
-  root.append(target);
-  return { root, target };
-}
-var EmptyReorderTarget = class extends WidgetType {
-  attributes;
-  /** Retain only the actual prepared target identity. */
-  constructor(attributes) {
-    super();
-    this.attributes = attributes;
-  }
-  /** Equivalent targets retain their finite native node. */
-  eq(other) {
-    return JSON.stringify(this.attributes) === JSON.stringify(other.attributes);
-  }
-  /** Mount a literal noneditable zero-width target at its genuine native boundary. */
-  toDOM(view) {
-    const { root: node, target } = createEmptyReorderTarget(view.dom.ownerDocument);
-    const key3 = this.attributes["data-reorder-native-value"];
-    if (key3 === void 0) throw new Error("native-reorder-target-value-unavailable");
-    target.style.display = "var(--sp-reorder-native-" + key3 + "-target-display,none)";
-    target.style.visibility = "var(--sp-reorder-native-" + key3 + "-target-visibility,hidden)";
-    target.style.pointerEvents = "var(--sp-reorder-native-" + key3 + "-target-events,none)";
-    for (const [name2, value] of Object.entries(this.attributes)) target.setAttribute(name2, value);
-    return node;
-  }
-  /** Native pointer routing remains available to the sole session owner. */
-  ignoreEvent() {
-    return false;
-  }
-};
-function prepareNativeReorderTargets(prepared4, output, mapping, key3) {
-  const order = prepared4.initial, ranges = [], layout = valueReorderLayout(order);
-  const carrierStart = (owner, slot) => owner === "prefix" ? 0 : owner === "suffix" ? output.text.length - order.suffix.text.length : requireValue(
-    output.renderedRanges[requireValue(order.order[slot], "reorder-native-targets")],
-    "reorder-native-targets"
-  ).to;
-  const target = (position, attributes) => {
-    const logical = mapping.decodedToLogical[position];
-    if (logical == null) throw new Error("reorder-native-target-unmapped-endpoint");
-    ranges.push(
-      Decoration.widget({
-        widget: new EmptyReorderTarget({
-          ...attributes,
-          "data-reorder-native-value": String(key3)
-        }),
-        side: 1,
-        nativeReorderValue: String(key3)
-      }).range(logical)
-    );
-  };
-  for (const gap of layout.gaps)
-    for (const [blank, offset] of gap.blankOffsets.entries())
-      target(carrierStart(gap.carrier, gap.slot) + offset, {
-        "data-reorder-gap": String(gap.index),
-        "data-reorder-blank": String(blank)
-      });
-  for (const partition of emptyValueReorderPartitions(prepared4, order))
-    target(carrierStart(partition.carrier, partition.slot) + partition.offset, {
-      "data-reorder-partition": String(partition.partition)
-    });
-  return ranges;
-}
-function nativeReorderLineClass(value) {
-  if (!/^(0|[1-9][0-9]*)$/u.test(value)) throw new Error("native-reorder-line-value-invalid");
-  return "sp-reorder-native-line-" + value;
-}
-function nativeReorderTargetAttributes(decoration) {
-  if (decoration.spec.widget instanceof EmptyReorderTarget)
-    return decoration.spec.widget.attributes;
-  const attributes = decoration.spec.attributes;
-  if (!attributes || typeof attributes !== "object" || !("data-reorder-chip" in attributes) || typeof attributes["data-reorder-chip"] !== "string")
-    return null;
-  const key3 = "data-reorder-native-value" in attributes ? attributes["data-reorder-native-value"] : null;
-  if (typeof key3 !== "string") return null;
+// frontend/sugarprompt/editor/src/completion-session.ts
+var nextIdentity = 0;
+var previewModels = StateEffect.define();
+function previewGallery(session, rows, explicit) {
+  if (session.result.surface !== "models" || session.phase !== "refreshing" || session.acceptance)
+    return session;
+  if (!rows.length) return null;
+  const chosen = explicit ? session.result.options[session.selected]?.item.model.backendValue : null;
+  const selected = chosen ? rows.findIndex((row) => row.item.model.backendValue === chosen) : -1;
+  const options = rows.map((row) => ({
+    kind: "lora",
+    label: row.display,
+    detail: row.scheduleName,
+    item: row.item,
+    freshness: session.freshness,
+    caret: session.caret,
+    ghost: "",
+    prepareEdit: () => null
+  }));
   return {
-    "data-reorder-chip": attributes["data-reorder-chip"],
-    "data-reorder-native-value": key3
+    ...session,
+    result: { ...session.result, options },
+    selected: Math.max(0, selected),
+    presentation: Symbol()
   };
+}
+var installCompletion = StateEffect.define();
+var selectCompletion = StateEffect.define();
+var requestCompletionAcceptance = StateEffect.define();
+function current(state, result2) {
+  const option = result2.options[0];
+  return !!option && !state.readOnly && state.selection.main.empty && option.freshness === state.field(editorFreshness) && option.caret === state.selection.main.head;
+}
+function completionIdentity(option) {
+  return option.kind === "tag" ? `tag:${option.label}` : option.kind === "trigger" ? `trigger:${option.backendValue}:${option.label}` : option.kind === "wildcard" ? `wildcard:${option.label}` : option.kind === "scene" ? `scene:${option.label}` : `lora:${option.item.model.backendValue}`;
+}
+function followInput(session, transaction) {
+  const state = transaction.state, freshness = state.field(editorFreshness);
+  if (state.readOnly || !state.selection.main.empty || freshness.context !== session.freshness.context || !transaction.docChanged || !transaction.isUserEvent("input.type") && !transaction.isUserEvent("delete") || transaction.isUserEvent("input.type.compose"))
+    return null;
+  let count = 0, inside = true;
+  transaction.changes.iterChangedRanges((from, to) => {
+    count++;
+    if (from < session.query.contentFrom || to > session.query.to) inside = false;
+  });
+  const caret = transaction.changes.mapPos(session.caret, 1), end = transaction.changes.mapPos(session.query.to, 1);
+  if (count !== 1 || !inside || state.selection.main.head !== caret || caret < session.query.contentFrom || caret > end)
+    return null;
+  return refineCompletion(state, {
+    ...session,
+    phase: "refreshing",
+    freshness,
+    caret,
+    acceptance: null,
+    query: { ...session.query, to: end }
+  });
+}
+function publish(session, result2, transaction, selectedExplicitly) {
+  const state = transaction.state;
+  const compatible2 = session && session.query.kind === result2.query.kind && (session.query.scope === result2.query.scope || session.query.scope.container.location.kind === "prompt" && result2.query.scope.container.location.kind === "prompt") && session.query.from === result2.query.from && session.query.contentFrom === result2.query.contentFrom;
+  const previous = compatible2 && (selectedExplicitly || session.phase === "refreshing") ? session.result.options[session.selected] : null;
+  const selected = previous ? result2.options.findIndex(
+    (option) => completionIdentity(option) === completionIdentity(previous)
+  ) : -1;
+  const samePresentation = compatible2 && session.result.options.length === result2.options.length && result2.options.every((option, index) => {
+    const previous2 = requireValue(session.result.options[index], "completion-session");
+    return option.kind === previous2.kind && option.label === previous2.label && option.detail === previous2.detail && (option.kind !== "lora" || previous2.kind === "lora" && option.item === previous2.item);
+  });
+  return {
+    session: {
+      id: compatible2 ? session.id : `sp-completions-${++nextIdentity}`,
+      result: result2,
+      ranked: result2,
+      selected: Math.max(0, selected),
+      phase: "ready",
+      query: result2.query,
+      freshness: state.field(editorFreshness),
+      caret: state.selection.main.head,
+      acceptance: null,
+      presentation: samePresentation ? session.presentation : Symbol()
+    },
+    selectedExplicitly: !!compatible2 && selectedExplicitly && selected >= 0
+  };
+}
+var completionState = StateField.define({
+  /** Baselines begin without an active suggestion session. */
+  create() {
+    return { session: null, selectedExplicitly: false };
+  },
+  /** Apply only source-current publication and bounded, same-session selection intent. */
+  update(previous, transaction) {
+    let session = previous.session;
+    let selectedExplicitly = previous.selectedExplicitly;
+    if (session && (session.freshness !== transaction.state.field(editorFreshness) || session.caret !== transaction.state.selection.main.head || !transaction.state.selection.main.empty || transaction.state.readOnly)) {
+      const chosen = session.result.options[session.selected];
+      session = followInput(session, transaction);
+      if (session && session.result.options[session.selected] !== chosen)
+        selectedExplicitly = false;
+    }
+    if (!session) selectedExplicitly = false;
+    for (const effect of transaction.effects) {
+      if (effect.is(previewModels) && session === effect.value.session) {
+        const before = session.result.options[session.selected];
+        session = previewGallery(session, effect.value.rows, selectedExplicitly);
+        const after = session?.result.options[session.selected];
+        if (!before || !after || completionIdentity(before) !== completionIdentity(after))
+          selectedExplicitly = false;
+      } else if (effect.is(installCompletion)) {
+        const result2 = effect.value;
+        if (!result2) {
+          session = null;
+          selectedExplicitly = false;
+        } else if (current(transaction.state, result2)) {
+          const published = publish(session, result2, transaction, selectedExplicitly);
+          session = published.session;
+          selectedExplicitly = published.selectedExplicitly;
+        }
+      } else if (effect.is(selectCompletion) && session && effect.value.result === session.result) {
+        const index = effect.value.index;
+        if (Number.isSafeInteger(index) && index >= 0 && index < session.result.options.length) {
+          selectedExplicitly = true;
+          if (index !== session.selected || session.acceptance !== null)
+            session = { ...session, selected: index, acceptance: null };
+        }
+      } else if (effect.is(requestCompletionAcceptance) && session?.phase === "refreshing" && effect.value.result === session.result) {
+        const option = Number.isSafeInteger(effect.value.index) ? session.result.options[effect.value.index] : void 0;
+        if (option) {
+          selectedExplicitly = true;
+          session = {
+            ...session,
+            selected: effect.value.index,
+            acceptance: {
+              identity: completionIdentity(option),
+              activation: effect.value.activation
+            }
+          };
+        }
+      }
+    }
+    return session === previous.session && selectedExplicitly === previous.selectedExplicitly ? previous : { session, selectedExplicitly };
+  }
+});
+var completionSession = StateField.define({
+  /** Observe the initial authoritative session supplied by the same extension provision. */
+  create: (state) => state.field(completionState).session,
+  /** Observe the authoritative owner without reproducing publication or selection rules. */
+  update: (_previous, transaction) => transaction.state.field(completionState).session,
+  /** Include the one authority whenever a consumer mounts the visible session observation. */
+  provide: () => completionState
+});
+function selectedCompletion(state) {
+  const session = state.field(completionSession);
+  return session?.result.options[session.selected] ?? null;
 }
 
-// frontend/sugarprompt/editor/src/reorder-native-recipe.ts
-var prepared = /* @__PURE__ */ new WeakMap();
-function prepareNativeReorderRecipes(values) {
-  if (prepared.has(values)) return;
-  const batch = prepareDocumentValueReorders(values.scopes);
-  if (!batch) throw new Error("native-reorder-scope-index-inconsistent");
-  const byScope = new Map(batch.map((order) => [order.scope, order]));
-  const recipes = [], all = [];
-  for (const [key3, entry] of values.entries.entries()) {
-    if (!entry.scope || !entry.semanticMapping) continue;
-    const order = byScope.get(entry.scope);
-    if (!order || !order.chips.length) continue;
-    const output = serializeValueReorder(order, order.initial);
-    if (!output) throw new Error("native-reorder-initial-output-unavailable");
-    const ranges = [];
-    const logical = (position) => {
-      const result2 = requireValue(entry.semanticMapping, "reorder-native-recipe").decodedToLogical[position];
-      if (result2 == null) throw new Error("native-reorder-recipe-unmapped");
-      return result2;
-    };
-    const mark = (range, id) => {
-      if (range.from >= range.to) return;
-      const suffix = id === null ? "gap" : "chip";
-      ranges.push(
-        Decoration.mark({
-          inclusive: true,
-          nativeReorderValue: String(key3),
-          class: "sp-reorder-" + suffix,
-          attributes: {
-            "data-reorder-native-value": String(key3),
-            ...id === null ? {} : { "data-reorder-chip": String(id) },
-            style: "--sp-native-outline:var(--sp-reorder-native-" + String(key3) + "-outline,none);--sp-native-background:var(--sp-reorder-native-" + String(key3) + "-fill,transparent);--sp-native-cursor:var(--sp-reorder-native-" + String(key3) + "-cursor,inherit);--sp-native-hover-background:var(--sp-reorder-native-" + String(key3) + "-hover-fill,transparent);--sp-native-visibility:var(--sp-reorder-native-" + String(key3) + "-" + String(id) + "-visibility,visible);--sp-native-active-outline:var(--sp-reorder-native-" + String(key3) + "-" + String(id) + "-outline);--sp-native-active-fill:var(--sp-reorder-native-" + String(key3) + "-" + String(id) + "-fill)"
-          }
-        }).range(logical(range.from), logical(range.to))
-      );
-    };
-    let cursor = 0;
-    for (const id of order.initial.order) {
-      const range = requireValue(output.renderedRanges[id], "reorder-native-recipe");
-      mark({ from: cursor, to: range.from }, null);
-      mark(range, id);
-      cursor = range.to;
-    }
-    mark({ from: cursor, to: output.text.length }, null);
-    for (const target of prepareNativeReorderTargets(order, output, entry.semanticMapping, key3))
-      ranges.push(target);
-    const extent = entry.semanticMapping.logicalRange, last2 = values.document.lineAt(extent.to).number;
-    for (let number2 = values.document.lineAt(extent.from).number; number2 <= last2; number2++)
-      ranges.push(
-        Decoration.line({
-          class: nativeReorderLineClass(String(key3)),
-          nativeReorderValue: String(key3)
-        }).range(values.document.line(number2).from)
-      );
-    const decorations2 = Decoration.set(ranges, true);
-    for (const range of ranges) all.push(range);
-    recipes.push(Object.freeze({ key: key3, entry, prepared: order, output, decorations: decorations2 }));
+// frontend/sugarprompt/editor/src/focus-handoff.ts
+var nativeFocusHandoff = Facet.define({
+  combine: (values) => {
+    if (values.length > 1) throw new Error("Multiple native focus owners");
+    return values[0] ?? null;
   }
-  prepared.set(
-    values,
-    Object.freeze({
-      byEntry: new Map(recipes.map((recipe) => [recipe.entry, recipe])),
-      decorations: Decoration.set(all, true)
-    })
-  );
+});
+function captureFocusHandoff(view, purpose = "panel") {
+  return view.state.facet(nativeFocusHandoff)?.capture(purpose) ?? {
+    restore: () => Promise.resolve(false),
+    cancel: () => void 0
+  };
 }
-function nativeReorderRecipe(values, entry) {
-  return prepared.get(values)?.byEntry.get(entry) ?? null;
+function currentFocusHandoff(view, handoff) {
+  return view.state.facet(nativeFocusHandoff)?.current(handoff) ?? true;
 }
-var exclusions = /* @__PURE__ */ new WeakMap();
-function nativeReorderRecipeDecorations(values, excludedEntry = null) {
-  const source = values && prepared.get(values);
-  if (!source || !values) return Decoration.none;
-  if (!excludedEntry) return source.decorations;
-  const recipe = source.byEntry.get(excludedEntry), range = excludedEntry.semanticMapping?.logicalRange;
-  if (!recipe || !range) throw new Error("native-reorder-exclusion-foreign-entry");
-  const previous = exclusions.get(values);
-  if (previous?.entry === excludedEntry) return previous.decorations;
-  const decorations2 = source.decorations.update({
-    filterFrom: values.document.lineAt(range.from).from,
-    filterTo: range.to,
-    filter: (_from, _to, value) => value.spec.nativeReorderValue !== String(recipe.key)
+function refocusCapturedHandoff(view, handoff) {
+  return view.state.facet(nativeFocusHandoff)?.refocus(handoff) ?? Promise.resolve(false);
+}
+
+// frontend/sugarprompt/editor/src/native-selection.ts
+function selectionContents(selection) {
+  return Object.freeze({
+    mainIndex: selection.mainIndex,
+    ranges: Object.freeze(
+      selection.ranges.map(
+        (range) => Object.freeze({
+          anchor: range.anchor,
+          head: range.head,
+          assoc: range.assoc,
+          bidiLevel: range.bidiLevel,
+          goalColumn: range.goalColumn,
+          undirectional: range.undirectional
+        })
+      )
+    )
   });
-  exclusions.set(values, { entry: excludedEntry, decorations: decorations2 });
-  return decorations2;
 }
-function nativeReorderElement(node, key3) {
-  return node.getAttribute("data-reorder-native-value") === String(key3);
+function selectionMatches(selection, captured2) {
+  if (!Object.is(selection.mainIndex, captured2.mainIndex) || selection.ranges.length !== captured2.ranges.length)
+    return false;
+  for (let index = 0; index < captured2.ranges.length; index++) {
+    const range = selection.ranges[index], expected = requireValue(captured2.ranges[index], "native-selection");
+    if (!Object.hasOwn(selection.ranges, index) || !range || !Object.is(range.anchor, expected.anchor) || !Object.is(range.head, expected.head) || !Object.is(range.assoc, expected.assoc) || !Object.is(range.bidiLevel, expected.bidiLevel) || !Object.is(range.goalColumn, expected.goalColumn) || !Object.is(range.undirectional, expected.undirectional))
+      return false;
+  }
+  return true;
 }
 
 // frontend/sugarprompt/editor/src/document-values.ts
@@ -17933,35 +18047,6 @@ function currentNativeDocumentValue(state, context, target) {
     target.scope
   );
   return admitted.status === "rejected" ? admitted : { status: "ready", target };
-}
-
-// frontend/sugarprompt/editor/src/native-selection.ts
-function selectionContents(selection) {
-  return Object.freeze({
-    mainIndex: selection.mainIndex,
-    ranges: Object.freeze(
-      selection.ranges.map(
-        (range) => Object.freeze({
-          anchor: range.anchor,
-          head: range.head,
-          assoc: range.assoc,
-          bidiLevel: range.bidiLevel,
-          goalColumn: range.goalColumn,
-          undirectional: range.undirectional
-        })
-      )
-    )
-  });
-}
-function selectionMatches(selection, captured2) {
-  if (!Object.is(selection.mainIndex, captured2.mainIndex) || selection.ranges.length !== captured2.ranges.length)
-    return false;
-  for (let index = 0; index < captured2.ranges.length; index++) {
-    const range = selection.ranges[index], expected = requireValue(captured2.ranges[index], "native-selection");
-    if (!Object.hasOwn(selection.ranges, index) || !range || !Object.is(range.anchor, expected.anchor) || !Object.is(range.head, expected.head) || !Object.is(range.assoc, expected.assoc) || !Object.is(range.bidiLevel, expected.bidiLevel) || !Object.is(range.goalColumn, expected.goalColumn) || !Object.is(range.undirectional, expected.undirectional))
-      return false;
-  }
-  return true;
 }
 
 // frontend/sugarprompt/editor/src/authorship-ranges.ts
@@ -18291,7 +18376,7 @@ var duplicateDiagnostics = StateField.define({
 });
 
 // frontend/sugarprompt/editor/src/document-value-ingestion.ts
-var prepared2 = /* @__PURE__ */ new WeakMap();
+var prepared = /* @__PURE__ */ new WeakMap();
 function validRange(range, length) {
   return Number.isSafeInteger(range.from) && Number.isSafeInteger(range.to) && range.from >= 0 && range.from <= range.to && range.to <= length;
 }
@@ -18301,7 +18386,7 @@ function retain(target, normalization, insertion, manualPosition, proposedLength
     insertion,
     manualPosition
   });
-  prepared2.set(provenance, {
+  prepared.set(provenance, {
     target,
     contents: JSON.stringify(provenance),
     proposedLength
@@ -18359,8 +18444,8 @@ function prepareDocumentValueTypedNormalization(target, range, value, options) {
   return retain(target, normalization, null, options.manual ? range.from : null, source.length);
 }
 function consumeDocumentValueNormalization(target, provenance, postScopes) {
-  const evidence = prepared2.get(provenance);
-  prepared2.delete(provenance);
+  const evidence = prepared.get(provenance);
+  prepared.delete(provenance);
   if (!evidence || evidence.target !== target || evidence.contents !== JSON.stringify(provenance))
     throw new Error("decoded-normalization-foreign");
   const normal = provenance.normalization;
@@ -18708,6 +18793,182 @@ function prepareDocumentValueEditInput(state, intent) {
     retainedSelection,
     scopes: scopes2
   };
+}
+
+// frontend/sugarprompt/editor/src/reorder-native-targets.ts
+function createEmptyReorderTarget(document2) {
+  const root = document2.createElement("span"), target = document2.createElement("span");
+  root.className = "sp-reorder-native-empty";
+  root.textContent = "\u200B";
+  target.className = "sp-reorder-empty";
+  root.append(target);
+  return { root, target };
+}
+var EmptyReorderTarget = class extends WidgetType {
+  attributes;
+  /** Retain only the actual prepared target identity. */
+  constructor(attributes) {
+    super();
+    this.attributes = attributes;
+  }
+  /** Equivalent targets retain their finite native node. */
+  eq(other) {
+    return JSON.stringify(this.attributes) === JSON.stringify(other.attributes);
+  }
+  /** Mount a literal noneditable zero-width target at its genuine native boundary. */
+  toDOM(view) {
+    const { root: node, target } = createEmptyReorderTarget(view.dom.ownerDocument);
+    const key3 = this.attributes["data-reorder-native-value"];
+    if (key3 === void 0) throw new Error("native-reorder-target-value-unavailable");
+    target.style.display = "var(--sp-reorder-native-" + key3 + "-target-display,none)";
+    target.style.visibility = "var(--sp-reorder-native-" + key3 + "-target-visibility,hidden)";
+    target.style.pointerEvents = "var(--sp-reorder-native-" + key3 + "-target-events,none)";
+    for (const [name2, value] of Object.entries(this.attributes)) target.setAttribute(name2, value);
+    return node;
+  }
+  /** Native pointer routing remains available to the sole session owner. */
+  ignoreEvent() {
+    return false;
+  }
+};
+function prepareNativeReorderTargets(prepared4, output, mapping, key3) {
+  const order = prepared4.initial, ranges = [], layout = valueReorderLayout(order);
+  const carrierStart = (owner, slot) => owner === "prefix" ? 0 : owner === "suffix" ? output.text.length - order.suffix.text.length : requireValue(
+    output.renderedRanges[requireValue(order.order[slot], "reorder-native-targets")],
+    "reorder-native-targets"
+  ).to;
+  const target = (position, attributes) => {
+    const logical = mapping.decodedToLogical[position];
+    if (logical == null) throw new Error("reorder-native-target-unmapped-endpoint");
+    ranges.push(
+      Decoration.widget({
+        widget: new EmptyReorderTarget({
+          ...attributes,
+          "data-reorder-native-value": String(key3)
+        }),
+        side: 1,
+        nativeReorderValue: String(key3)
+      }).range(logical)
+    );
+  };
+  for (const gap of layout.gaps)
+    for (const [blank, offset] of gap.blankOffsets.entries())
+      target(carrierStart(gap.carrier, gap.slot) + offset, {
+        "data-reorder-gap": String(gap.index),
+        "data-reorder-blank": String(blank)
+      });
+  for (const partition of emptyValueReorderPartitions(prepared4, order))
+    target(carrierStart(partition.carrier, partition.slot) + partition.offset, {
+      "data-reorder-partition": String(partition.partition)
+    });
+  return ranges;
+}
+function nativeReorderLineClass(value) {
+  if (!/^(0|[1-9][0-9]*)$/u.test(value)) throw new Error("native-reorder-line-value-invalid");
+  return "sp-reorder-native-line-" + value;
+}
+function nativeReorderTargetAttributes(decoration) {
+  if (decoration.spec.widget instanceof EmptyReorderTarget)
+    return decoration.spec.widget.attributes;
+  const attributes = decoration.spec.attributes;
+  if (!attributes || typeof attributes !== "object" || !("data-reorder-chip" in attributes) || typeof attributes["data-reorder-chip"] !== "string")
+    return null;
+  const key3 = "data-reorder-native-value" in attributes ? attributes["data-reorder-native-value"] : null;
+  if (typeof key3 !== "string") return null;
+  return {
+    "data-reorder-chip": attributes["data-reorder-chip"],
+    "data-reorder-native-value": key3
+  };
+}
+
+// frontend/sugarprompt/editor/src/reorder-native-recipe.ts
+var prepared2 = /* @__PURE__ */ new WeakMap();
+function prepareNativeReorderRecipes(values) {
+  if (prepared2.has(values)) return;
+  const batch = prepareDocumentValueReorders(values.scopes);
+  if (!batch) throw new Error("native-reorder-scope-index-inconsistent");
+  const byScope = new Map(batch.map((order) => [order.scope, order]));
+  const recipes = [], all = [];
+  for (const [key3, entry] of values.entries.entries()) {
+    if (!entry.scope || !entry.semanticMapping) continue;
+    const order = byScope.get(entry.scope);
+    if (!order || !order.chips.length) continue;
+    const output = serializeValueReorder(order, order.initial);
+    if (!output) throw new Error("native-reorder-initial-output-unavailable");
+    const ranges = [];
+    const logical = (position) => {
+      const result2 = requireValue(entry.semanticMapping, "reorder-native-recipe").decodedToLogical[position];
+      if (result2 == null) throw new Error("native-reorder-recipe-unmapped");
+      return result2;
+    };
+    const mark = (range, id) => {
+      if (range.from >= range.to) return;
+      const suffix = id === null ? "gap" : "chip";
+      ranges.push(
+        Decoration.mark({
+          inclusive: true,
+          nativeReorderValue: String(key3),
+          class: "sp-reorder-" + suffix,
+          attributes: {
+            "data-reorder-native-value": String(key3),
+            ...id === null ? {} : { "data-reorder-chip": String(id) },
+            style: "--sp-native-outline:var(--sp-reorder-native-" + String(key3) + "-outline,none);--sp-native-background:var(--sp-reorder-native-" + String(key3) + "-fill,transparent);--sp-native-cursor:var(--sp-reorder-native-" + String(key3) + "-cursor,inherit);--sp-native-hover-background:var(--sp-reorder-native-" + String(key3) + "-hover-fill,transparent);--sp-native-visibility:var(--sp-reorder-native-" + String(key3) + "-" + String(id) + "-visibility,visible);--sp-native-active-outline:var(--sp-reorder-native-" + String(key3) + "-" + String(id) + "-outline);--sp-native-active-fill:var(--sp-reorder-native-" + String(key3) + "-" + String(id) + "-fill)"
+          }
+        }).range(logical(range.from), logical(range.to))
+      );
+    };
+    let cursor = 0;
+    for (const id of order.initial.order) {
+      const range = requireValue(output.renderedRanges[id], "reorder-native-recipe");
+      mark({ from: cursor, to: range.from }, null);
+      mark(range, id);
+      cursor = range.to;
+    }
+    mark({ from: cursor, to: output.text.length }, null);
+    for (const target of prepareNativeReorderTargets(order, output, entry.semanticMapping, key3))
+      ranges.push(target);
+    const extent = entry.semanticMapping.logicalRange, last2 = values.document.lineAt(extent.to).number;
+    for (let number2 = values.document.lineAt(extent.from).number; number2 <= last2; number2++)
+      ranges.push(
+        Decoration.line({
+          class: nativeReorderLineClass(String(key3)),
+          nativeReorderValue: String(key3)
+        }).range(values.document.line(number2).from)
+      );
+    const decorations2 = Decoration.set(ranges, true);
+    for (const range of ranges) all.push(range);
+    recipes.push(Object.freeze({ key: key3, entry, prepared: order, output, decorations: decorations2 }));
+  }
+  prepared2.set(
+    values,
+    Object.freeze({
+      byEntry: new Map(recipes.map((recipe) => [recipe.entry, recipe])),
+      decorations: Decoration.set(all, true)
+    })
+  );
+}
+function nativeReorderRecipe(values, entry) {
+  return prepared2.get(values)?.byEntry.get(entry) ?? null;
+}
+var exclusions = /* @__PURE__ */ new WeakMap();
+function nativeReorderRecipeDecorations(values, excludedEntry = null) {
+  const source = values && prepared2.get(values);
+  if (!source || !values) return Decoration.none;
+  if (!excludedEntry) return source.decorations;
+  const recipe = source.byEntry.get(excludedEntry), range = excludedEntry.semanticMapping?.logicalRange;
+  if (!recipe || !range) throw new Error("native-reorder-exclusion-foreign-entry");
+  const previous = exclusions.get(values);
+  if (previous?.entry === excludedEntry) return previous.decorations;
+  const decorations2 = source.decorations.update({
+    filterFrom: values.document.lineAt(range.from).from,
+    filterTo: range.to,
+    filter: (_from, _to, value) => value.spec.nativeReorderValue !== String(recipe.key)
+  });
+  exclusions.set(values, { entry: excludedEntry, decorations: decorations2 });
+  return decorations2;
+}
+function nativeReorderElement(node, key3) {
+  return node.getAttribute("data-reorder-native-value") === String(key3);
 }
 
 // frontend/sugarprompt/editor/src/reorder-provenance.ts
@@ -19300,655 +19561,6 @@ function prepareInspectionStructure(state, profile, seed) {
   return completePreparation(prepareProfile(state, profile, seed));
 }
 
-// frontend/sugarprompt/editor/src/input-settlement.ts
-var inactiveCommand = Object.freeze({
-  /** No accepted input is pending. */
-  finish() {
-  },
-  /** No resource is retained. */
-  cancel() {
-  }
-});
-var inactiveInput = Object.freeze({
-  /** Standalone states have no observed native input lifetime. */
-  hasCompositionInput: () => false,
-  /** No native composition descriptor is retained. */
-  cancelCompositionInput() {
-  },
-  /** No physical key belongs to an unmounted state. */
-  hasHeldKey: () => false,
-  /** Return the inert finite boundary for state-only consumers. */
-  reserveCommand: () => inactiveCommand
-});
-var nativeInputSettlement = Facet.define({
-  /** Reject competing observers that would disagree about native input settlement. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple native input settlement owners");
-    return values[0] ?? inactiveInput;
-  }
-});
-function nativeCompositionStarted(view) {
-  return view.compositionStarted || view.state.facet(nativeInputSettlement).hasCompositionInput(view);
-}
-
-// frontend/sugarprompt/editor/src/completion-session.ts
-var nextIdentity = 0;
-var installCompletion = StateEffect.define();
-var selectCompletion = StateEffect.define();
-var requestCompletionAcceptance = StateEffect.define();
-function current(state, result2) {
-  const option = result2.options[0];
-  return !!option && !state.readOnly && state.selection.main.empty && option.freshness === state.field(editorFreshness) && option.caret === state.selection.main.head;
-}
-function completionIdentity(option) {
-  return option.kind === "tag" ? `tag:${option.label}` : option.kind === "trigger" ? `trigger:${option.backendValue}:${option.label}` : option.kind === "wildcard" ? `wildcard:${option.label}` : option.kind === "scene" ? `scene:${option.label}` : `lora:${option.item.model.backendValue}`;
-}
-function followInput(session, transaction) {
-  const state = transaction.state, freshness = state.field(editorFreshness);
-  if (state.readOnly || !state.selection.main.empty || freshness.context !== session.freshness.context || !transaction.docChanged || !transaction.isUserEvent("input.type") && !transaction.isUserEvent("delete") || transaction.isUserEvent("input.type.compose"))
-    return null;
-  let count = 0, inside = true;
-  transaction.changes.iterChangedRanges((from, to) => {
-    count++;
-    if (from < session.query.contentFrom || to > session.query.to) inside = false;
-  });
-  const caret = transaction.changes.mapPos(session.caret, 1), end = transaction.changes.mapPos(session.query.to, 1);
-  if (count !== 1 || !inside || state.selection.main.head !== caret || caret < session.query.contentFrom || caret > end)
-    return null;
-  return {
-    ...session,
-    phase: "refreshing",
-    freshness,
-    caret,
-    acceptance: null,
-    query: { ...session.query, to: end }
-  };
-}
-function publish(session, result2, transaction, selectedExplicitly) {
-  const state = transaction.state;
-  const compatible = session && session.query.kind === result2.query.kind && (session.query.scope === result2.query.scope || session.query.scope.container.location.kind === "prompt" && result2.query.scope.container.location.kind === "prompt") && session.query.from === result2.query.from && session.query.contentFrom === result2.query.contentFrom;
-  const previous = compatible && (selectedExplicitly || session.phase === "refreshing") ? session.result.options[session.selected] : null;
-  const selected = previous ? result2.options.findIndex(
-    (option) => completionIdentity(option) === completionIdentity(previous)
-  ) : -1;
-  const samePresentation = compatible && session.result.options.length === result2.options.length && result2.options.every((option, index) => {
-    const previous2 = requireValue(session.result.options[index], "completion-session");
-    return option.kind === previous2.kind && option.label === previous2.label && option.detail === previous2.detail && (option.kind !== "lora" || previous2.kind === "lora" && option.item === previous2.item);
-  });
-  return {
-    session: {
-      id: compatible ? session.id : `sp-completions-${++nextIdentity}`,
-      result: result2,
-      selected: Math.max(0, selected),
-      phase: "ready",
-      query: result2.query,
-      freshness: state.field(editorFreshness),
-      caret: state.selection.main.head,
-      acceptance: null,
-      presentation: samePresentation ? session.presentation : Symbol()
-    },
-    selectedExplicitly: !!compatible && selectedExplicitly && selected >= 0
-  };
-}
-var completionState = StateField.define({
-  /** Baselines begin without an active suggestion session. */
-  create() {
-    return { session: null, selectedExplicitly: false };
-  },
-  /** Apply only source-current publication and bounded, same-session selection intent. */
-  update(previous, transaction) {
-    let session = previous.session;
-    let selectedExplicitly = previous.selectedExplicitly;
-    if (session && (session.freshness !== transaction.state.field(editorFreshness) || session.caret !== transaction.state.selection.main.head || !transaction.state.selection.main.empty || transaction.state.readOnly))
-      session = followInput(session, transaction);
-    if (!session) selectedExplicitly = false;
-    for (const effect of transaction.effects) {
-      if (effect.is(installCompletion)) {
-        const result2 = effect.value;
-        if (!result2) {
-          session = null;
-          selectedExplicitly = false;
-        } else if (current(transaction.state, result2)) {
-          const published = publish(session, result2, transaction, selectedExplicitly);
-          session = published.session;
-          selectedExplicitly = published.selectedExplicitly;
-        }
-      } else if (effect.is(selectCompletion) && session && effect.value.result === session.result) {
-        const index = effect.value.index;
-        if (Number.isSafeInteger(index) && index >= 0 && index < session.result.options.length) {
-          selectedExplicitly = true;
-          if (index !== session.selected || session.acceptance !== null)
-            session = { ...session, selected: index, acceptance: null };
-        }
-      } else if (effect.is(requestCompletionAcceptance) && session?.phase === "refreshing" && effect.value.result === session.result) {
-        const option = Number.isSafeInteger(effect.value.index) ? session.result.options[effect.value.index] : void 0;
-        if (option) {
-          selectedExplicitly = true;
-          session = {
-            ...session,
-            selected: effect.value.index,
-            acceptance: {
-              identity: completionIdentity(option),
-              activation: effect.value.activation
-            }
-          };
-        }
-      }
-    }
-    return session === previous.session && selectedExplicitly === previous.selectedExplicitly ? previous : { session, selectedExplicitly };
-  }
-});
-var completionSession = StateField.define({
-  /** Observe the initial authoritative session supplied by the same extension provision. */
-  create: (state) => state.field(completionState).session,
-  /** Observe the authoritative owner without reproducing publication or selection rules. */
-  update: (_previous, transaction) => transaction.state.field(completionState).session,
-  /** Include the one authority whenever a consumer mounts the visible session observation. */
-  provide: () => completionState
-});
-function selectedCompletion(state) {
-  const session = state.field(completionSession);
-  return session?.result.options[session.selected] ?? null;
-}
-
-// frontend/sugarprompt/editor/src/prompt-completion-model.ts
-var tagCompletionCatalog = Facet.define({
-  /** Reject multiple catalogs competing to rank the same native completion session. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple tag completion catalogs");
-    return values[0] ?? null;
-  }
-});
-var sceneTitleCatalog = Facet.define({
-  /** Competing title authorities cannot share one native suggestion session. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple scene title catalogs");
-    return values[0] ?? null;
-  }
-});
-var loraCompletionCatalog = Facet.define({
-  /** Catalog replacement is a context change; competing model catalog owners are rejected. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple LoRA completion catalogs");
-    return values[0] ?? null;
-  }
-});
-
-// frontend/sugarprompt/editor/src/presentation.ts
-function validateRichRendering(value) {
-  if (typeof value !== "boolean") throw new TypeError("Rich rendering requires a boolean");
-}
-var richRendering = Facet.define({
-  /** Reject competing presentation owners and use the donor's rich default. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple rich presentation owners");
-    return values[0] ?? true;
-  }
-});
-
-// frontend/sugarprompt/editor/src/ingestion.ts
-function insideCrLf(text, position) {
-  return text[position - 1] === "\r" && text[position] === "\n";
-}
-function insideScalar(text, position) {
-  const before = text.charCodeAt(position - 1), after = text.charCodeAt(position);
-  return before >= 55296 && before <= 56319 && after >= 56320 && after <= 57343;
-}
-function minimalChangedSourceRange(before, after) {
-  let from = 0, beforeTo = before.length, afterTo = after.length;
-  while (from < beforeTo && from < afterTo && before[from] === after[from]) from++;
-  while (beforeTo > from && afterTo > from && before[beforeTo - 1] === after[afterTo - 1]) {
-    beforeTo--;
-    afterTo--;
-  }
-  if (insideCrLf(before, from) || insideCrLf(after, from) || insideScalar(before, from) || insideScalar(after, from))
-    from--;
-  if (insideCrLf(before, beforeTo) || insideCrLf(after, afterTo) || insideScalar(before, beforeTo) || insideScalar(after, afterTo)) {
-    beforeTo++;
-    afterTo++;
-  }
-  return { from, beforeTo, afterTo };
-}
-function minimalSourceReplacement(state, text) {
-  const original = readExactSource(state);
-  if (original === text) return void 0;
-  const changed = minimalChangedSourceRange(original, text);
-  return exactReplacement(
-    state,
-    changed.from,
-    changed.beforeTo,
-    text.slice(changed.from, changed.afterTo)
-  );
-}
-function prepareNativeIngestionState(state) {
-  return state.field(semanticStructures).native ? [] : [
-    state.update({
-      effects: installSemanticStructure.of({
-        purpose: "native",
-        prepared: prepareNativeStructure(state)
-      }),
-      annotations: Transaction.addToHistory.of(false)
-    })
-  ];
-}
-function enteredTextInsertion(state, from, to, text, lexicon, intoValue = false) {
-  const logical = state.doc.toString(), endings = state.field(lineEndings);
-  const start = sourceToDocument(logical, endings, from), end = sourceToDocument(logical, endings, to);
-  if (from > to) throw new RangeError("Reversed insertion range");
-  const canonical = state.facet(richRendering) || intoValue;
-  const transactions = canonical ? [...prepareNativeIngestionState(state)] : [];
-  const current6 = transactions.at(-1)?.state ?? state;
-  const native = current6.field(semanticStructures, false)?.native;
-  if (canonical && native) {
-    const context = {
-      values: native.nativeValues,
-      semantics: native.documentSemantics,
-      enabled: true,
-      composing: false
-    };
-    const admitted = nativeDocumentValueAt(current6, context, {
-      from: start,
-      to: end
-    });
-    if (admitted.status === "ready") {
-      const target = admitted.target, range = target.decodedRange;
-      const provenance = prepareDocumentValuePaste(target, range, text, lexicon);
-      const normal = provenance.normalization;
-      const changed = minimalChangedSourceRange(target.scope.mapping.text, normal.text);
-      const insertedEnd2 = range.from + text.length;
-      const mapped = requireValue(normal.boundaryPositions[insertedEnd2], "ingestion");
-      const caret2 = insideCrLf(normal.text, mapped) ? mapped + 1 : mapped;
-      const outcome = prepareDocumentValueEdit(current6, {
-        context,
-        target,
-        range: { from: changed.from, to: changed.beforeTo },
-        text: normal.text.slice(changed.from, changed.afterTo),
-        publication: { purpose: "paste", normalization: provenance },
-        selection: {
-          ranges: [{ kind: "decoded", anchor: caret2, head: caret2 }],
-          mainIndex: 0
-        }
-      });
-      if (outcome.status === "rejected") throw new Error("decoded-ingestion-command-refused");
-      transactions.push(...outcome.edit.transactions);
-      return Object.freeze({
-        startState: state,
-        transactions: Object.freeze(transactions),
-        edit: outcome.edit
-      });
-    }
-  }
-  const original = readExactSource(current6), proposed = original.slice(0, from) + text + original.slice(to);
-  const insertedEnd = from + text.length, caret = insideCrLf(proposed, insertedEnd) ? insertedEnd + 1 : insertedEnd;
-  const encoded = encodeSource(proposed);
-  const selection = {
-    anchor: sourceToDocument(encoded.logical, encoded.endings, caret)
-  };
-  const source = minimalSourceReplacement(current6, proposed);
-  if (source) delete source.userEvent;
-  transactions.push(current6.update({ ...source, selection, userEvent: "input.paste" }));
-  return Object.freeze({
-    startState: state,
-    transactions: Object.freeze(transactions),
-    edit: null
-  });
-}
-
-// frontend/sugarprompt/editor/src/completion-splice.ts
-function prepareCompletionScope(state) {
-  const semantic = state.field(semanticStructures).native;
-  if (!semantic || state.readOnly || !state.selection.main.empty) return null;
-  const context = Object.freeze({
-    values: semantic.nativeValues,
-    semantics: semantic.documentSemantics,
-    enabled: true,
-    composing: false
-  }), caret = state.selection.main.head, admitted = nativeDocumentValueAt(state, context, {
-    from: caret,
-    to: caret
-  });
-  return admitted.status === "ready" ? Object.freeze({ context, target: admitted.target }) : null;
-}
-function completionPosition(scope, decoded) {
-  return requireValue(scope.target.entry.semanticMapping, "completion-splice").decodedToLogical[decoded] ?? null;
-}
-function prepareScopedCompletionEdit(state, scope, range, text, normalization = null) {
-  const provenance = normalization ? prepareDocumentValuePaste(scope.target, range, text, normalization.lexicon) : null;
-  const normal = provenance?.normalization;
-  const changed = normal ? minimalChangedSourceRange(scope.target.scope.mapping.text, normal.text) : null;
-  const caret = normal ? requireValue(normal.boundaryPositions[range.from + text.length], "completion-splice") : range.from + text.length;
-  const outcome = prepareDocumentValueEdit(state, {
-    context: scope.context,
-    target: scope.target,
-    range: changed ? { from: changed.from, to: changed.beforeTo } : range,
-    text: changed ? requireValue(normal, "completion-splice").text.slice(changed.from, changed.afterTo) : text,
-    selection: {
-      ranges: [
-        {
-          kind: "decoded",
-          anchor: caret,
-          head: caret
-        }
-      ],
-      mainIndex: 0
-    },
-    publication: {
-      purpose: "completion",
-      ...provenance ? { normalization: provenance } : {}
-    }
-  });
-  return outcome.status === "rejected" ? null : outcome.edit;
-}
-
-// frontend/sugarprompt/editor/src/lora-completion-options.ts
-function loraCompletionOptions(state, scope, query, caret, catalog) {
-  const source = scope.target.scope.mapping.text, rows = catalog.search(query.queryText), from = completionPosition(scope, query.replacementRange.from), contentFrom = completionPosition(scope, query.nameRange.from), to = completionPosition(scope, query.nameFieldRange.to);
-  if (!rows.length || from === null || contentFrom === null || to === null) return null;
-  const options = [];
-  for (const row of rows) {
-    const replacement = loraReplacement(source, query, row.scheduleName);
-    options.push(
-      Object.freeze({
-        label: row.display,
-        detail: row.scheduleName,
-        kind: "lora",
-        item: row.item,
-        freshness: state.field(editorFreshness),
-        caret,
-        // The rest of a name is previewed only where typing would continue it: at the name's end.
-        ghost: caret === to ? loraCompletionSuffix(query.queryText, row.display, row.scheduleName) : "",
-        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
-      })
-    );
-  }
-  return options.length ? Object.freeze({
-    surface: "models",
-    from,
-    to: caret,
-    query: Object.freeze({
-      scope: scope.target.scope,
-      kind: "lora",
-      from,
-      contentFrom,
-      to
-    }),
-    options: Object.freeze(options)
-  }) : null;
-}
-
-// frontend/sugarprompt/editor/src/model-completion-popup.ts
-var modelCompletionPopupHost = Facet.define({ combine: (values) => values.at(-1) ?? null });
-function validateModelCompletionPopupHost(value) {
-  if (value == null) return;
-  if (typeof captureRecord(value, ["mount"]).mount !== "function")
-    throw new TypeError("invalid-model-completion-popup-host");
-}
-function captureModelCompletionPopupHost(value) {
-  if (value === null) return null;
-  const mount = captureRecord(value, ["mount"]).mount;
-  if (typeof mount !== "function") throw new TypeError("invalid-model-completion-popup-host");
-  return Object.freeze({
-    mount: (events) => Reflect.apply(mount, value, [events])
-  });
-}
-
-// frontend/sugarprompt/editor/src/lora-presentation.ts
-var installLoraPresentation = StateEffect.define();
-var unavailable = Object.freeze({
-  status: "unavailable",
-  resources: Object.freeze([])
-});
-function prepareLoraPresentation(state, snapshot) {
-  const pages = /* @__PURE__ */ new Map();
-  for (const resource of snapshot.resources) {
-    const page = prepareLoraPage(resource);
-    if (page) pages.set(resource.name, page);
-  }
-  return {
-    sourceIdentity: state.field(editorFreshness).source,
-    snapshot,
-    byName: new Map(snapshot.resources.map((value) => [value.name, value])),
-    pages
-  };
-}
-var loraPresentation = StateField.define({
-  /** No parser, host request or resource acquisition occurs during state creation. */
-  create(state) {
-    return prepareLoraPresentation(state, unavailable);
-  },
-  /** Selection and unrelated transactions reuse the actual index; only source-current publications replace it. */
-  update(prepared4, transaction) {
-    const identity = transaction.state.field(editorFreshness).source;
-    if (prepared4.sourceIdentity !== identity && prepared4.snapshot.resources.length === 0 && prepared4.snapshot.status !== "ready")
-      prepared4 = { ...prepared4, sourceIdentity: identity };
-    for (const effect of transaction.effects)
-      if (effect.is(installLoraPresentation) && effect.value.sourceIdentity === transaction.state.field(editorFreshness).source)
-        prepared4 = effect.value;
-    return prepared4;
-  }
-});
-function projectedLora(state, name2) {
-  const prepared4 = state.field(loraPresentation);
-  const known = prepared4.byName.get(name2);
-  const record2 = prepared4.sourceIdentity === state.field(editorFreshness).source || known && isCatalogStableLoraResource(known) ? known : void 0;
-  return record2 ?? {
-    name: name2,
-    resolution: prepared4.snapshot.status === "unavailable" || prepared4.snapshot.status === "failed" || prepared4.snapshot.status === "disposed" ? "unavailable" : "pending-authority"
-  };
-}
-
-// frontend/sugarprompt/editor/src/lora-schedule.ts
-function captureLoraSchedulingHost(host) {
-  if (!host || typeof host !== "object" || Array.isArray(host) || Object.keys(host).sort().join() !== "catalogRevision,context")
-    throw new TypeError("Invalid scheduling host");
-  if (host.context !== null) assertPreparedLoraSchedulingContext(host.context);
-  if (host.catalogRevision !== null && (typeof host.catalogRevision !== "string" || !host.catalogRevision.trim() || host.catalogRevision.length > 256))
-    throw new TypeError("Invalid scheduling catalog revision");
-  return Object.freeze({
-    context: host.context,
-    catalogRevision: host.catalogRevision
-  });
-}
-var loraSchedulingHost = Facet.define({
-  /** An absent host remains explicitly unavailable. */
-  combine(values) {
-    if (values.length > 1) throw new Error("Multiple LoRA scheduling hosts");
-    return values[0] ?? Object.freeze({ context: null, catalogRevision: null });
-  }
-});
-var installLoraSchedule = StateEffect.define();
-function current2(state, value) {
-  return featureEnabled(state.facet(featureProfile), "lora_trigger_words") && value.freshness === state.field(editorFreshness) && value.host === state.facet(loraSchedulingHost) && value.resources === state.field(loraPresentation);
-}
-var nativeLoraSchedule = StateField.define({
-  /** Baselines await finite off-input preparation. */
-  create() {
-    return null;
-  },
-  /** Accept only publications that still match every native dependency. */
-  update(value, transaction) {
-    if (value && !current2(transaction.state, value)) value = null;
-    for (const effect of transaction.effects)
-      if (effect.is(installLoraSchedule) && current2(transaction.state, effect.value))
-        value = effect.value;
-    return value;
-  }
-});
-
-// frontend/sugarprompt/editor/src/wildcard-catalog.ts
-var wildcardCatalog = Facet.define({
-  /** Select the single explicit mount/reconfiguration authority. */
-  combine(values) {
-    return values[0] ?? null;
-  }
-});
-
-// frontend/sugarprompt/editor/src/wildcard-completion-options.ts
-function wildcardCompletionOptions(state, scope, query, caret, catalog) {
-  if (query.prefix.length > 4096) return null;
-  const result2 = catalog.search(query.prefix);
-  if (result2.status !== "ready") return null;
-  const source = scope.target.scope.mapping.text, from = completionPosition(scope, query.replacementRange.from), contentFrom = completionPosition(scope, query.contentRange.from), to = completionPosition(scope, query.contentFieldRange.to);
-  if (from === null || contentFrom === null || to === null) return null;
-  const options = [];
-  for (const row of result2.suggestions) {
-    const style = row.sourceLabel === "TXT wildcard" ? "simple" : "csv";
-    if (!isWildcardCompletionBody(row.tag, style)) continue;
-    const replacement = wildcardReplacement(source, query, row.tag, style);
-    options.push(
-      Object.freeze({
-        kind: "wildcard",
-        label: row.tag,
-        detail: row.sourceLabel,
-        freshness: state.field(editorFreshness),
-        caret,
-        ghost: wildcardGhostText(source, query, row.tag),
-        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
-      })
-    );
-  }
-  return options.length ? Object.freeze({
-    surface: "words",
-    from,
-    to: caret,
-    query: Object.freeze({
-      scope: scope.target.scope,
-      kind: "wildcard",
-      from,
-      contentFrom,
-      to
-    }),
-    options: Object.freeze(options)
-  }) : null;
-}
-
-// frontend/sugarprompt/editor/src/scene-completion-options.ts
-function sceneCompletionOptions(state, scope, query, caret, catalog) {
-  if (scope.context.values.scopes.values.kind !== "prompt" || !scope.target.scope.sceneQueries)
-    return null;
-  const source = scope.target.scope.mapping.text, titles = catalog.search(query.prefix), from = completionPosition(scope, query.replacementRange.from);
-  if (!titles.length || from === null) return null;
-  const options = [];
-  for (const title of titles) {
-    const replacement = sceneReplacement(source, query, title);
-    options.push(
-      Object.freeze({
-        kind: "scene",
-        label: title,
-        detail: "Scene",
-        freshness: state.field(editorFreshness),
-        caret,
-        ghost: completionSuffix(title, query.prefix),
-        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
-      })
-    );
-  }
-  return options.length ? Object.freeze({
-    surface: "words",
-    from,
-    to: caret,
-    query: Object.freeze({
-      scope: scope.target.scope,
-      kind: "scene",
-      from,
-      contentFrom: from,
-      to: caret
-    }),
-    options: Object.freeze(options)
-  }) : null;
-}
-
-// frontend/sugarprompt/editor/src/completion-options.ts
-function prepareCompletionOptions(state) {
-  const scope = prepareCompletionScope(state);
-  if (!scope) return null;
-  const caret = state.selection.main.head, source = scope.target.scope.mapping.text, decodedCaret = scope.target.decodedRange.from, routed = resolveCompletionQuery(
-    scope.target.scope,
-    state.facet(featureProfile),
-    decodedCaret,
-    false
-  );
-  if (!routed) return null;
-  if (routed.kind === "lora") {
-    const catalog2 = state.facet(loraCompletionCatalog);
-    return catalog2 && state.facet(modelCompletionPopupHost) ? loraCompletionOptions(state, scope, routed.query, caret, catalog2) : null;
-  }
-  if (routed.kind === "wildcard") {
-    const catalog2 = state.facet(wildcardCatalog);
-    return catalog2 ? wildcardCompletionOptions(state, scope, routed.query, caret, catalog2) : null;
-  }
-  if (routed.kind === "scene") {
-    const catalog2 = state.facet(sceneTitleCatalog);
-    return catalog2 ? sceneCompletionOptions(state, scope, routed.query, caret, catalog2) : null;
-  }
-  const catalog = state.facet(tagCompletionCatalog), exactCaret = requireValue(
-    scope.target.scope.mapping.decodedToSource[decodedCaret],
-    "completion-options"
-  ), schedule = state.field(nativeLoraSchedule, false)?.scopes.at(exactCaret)?.snapshot, triggers = schedule?.status === "ready" && featureEnabled(state.facet(featureProfile), "lora_trigger_words") ? schedule.triggers : null;
-  if (!catalog && !triggers) return null;
-  const result2 = findPromptTextCompletions(catalog, triggers, source, routed.query), from = completionPosition(scope, result2.query.replacementRange.from), to = completionPosition(scope, result2.query.activeTagEnd);
-  if (!result2.matches.length || from === null || to === null) return null;
-  const options = [];
-  for (const row of result2.matches) {
-    const word = row.kind === "tag" ? row.value.tag : row.value.word;
-    const prepareEdit = (current6, activation) => {
-      const prepared4 = prepareTagReplacement(source, result2.query, word, activation === "keyboard");
-      const replacement = prepared4.right && prepared4.right.match.consumesVisiblePrefix(result2.query.prefix) ? prepared4.right.replacement : prepared4.retainRight;
-      return prepareScopedCompletionEdit(
-        current6,
-        requireValue(scope, "completion-options"),
-        replacement.range,
-        replacement.text,
-        { lexicon: catalog?.lexicon }
-      );
-    };
-    options.push(
-      Object.freeze({
-        ...row.kind === "tag" ? { kind: "tag" } : { kind: "trigger", backendValue: row.value.backendValue },
-        label: word,
-        detail: row.kind === "trigger" ? row.value.display : row.value.sourceLabel ?? (row.value.popularity === null ? "" : row.value.popularity.toLocaleString("en-US")),
-        freshness: state.field(editorFreshness),
-        caret,
-        ghost: tagGhostText(source, result2.query, word),
-        prepareEdit
-      })
-    );
-  }
-  return options.length ? Object.freeze({
-    surface: "words",
-    from,
-    to: caret,
-    query: Object.freeze({
-      scope: scope.target.scope,
-      kind: "tag",
-      from,
-      contentFrom: from,
-      to
-    }),
-    options: Object.freeze(options)
-  }) : null;
-}
-
-// frontend/sugarprompt/editor/src/focus-handoff.ts
-var nativeFocusHandoff = Facet.define({
-  combine: (values) => {
-    if (values.length > 1) throw new Error("Multiple native focus owners");
-    return values[0] ?? null;
-  }
-});
-function captureFocusHandoff(view, purpose = "panel") {
-  return view.state.facet(nativeFocusHandoff)?.capture(purpose) ?? {
-    restore: () => Promise.resolve(false),
-    cancel: () => void 0
-  };
-}
-function currentFocusHandoff(view, handoff) {
-  return view.state.facet(nativeFocusHandoff)?.current(handoff) ?? true;
-}
-function refocusCapturedHandoff(view, handoff) {
-  return view.state.facet(nativeFocusHandoff)?.refocus(handoff) ?? Promise.resolve(false);
-}
-
 // frontend/sugarprompt/editor/src/prompt-completion-acceptance.ts
 function completionOptionTransaction(state, result2, index, activation) {
   const session = state.field(completionSession), option = Number.isSafeInteger(index) ? result2.options[index] : void 0;
@@ -20027,7 +19639,6 @@ var CompletionGhost = class extends WidgetType {
 var GhostProjection = class {
   decorations = Decoration.none;
   view;
-  shown = false;
   /** Initialize from already prepared native completion metadata. */
   constructor(view) {
     this.view = view;
@@ -20041,14 +19652,24 @@ var GhostProjection = class {
   refresh() {
     const state = this.view.state, prepared4 = selectedCompletion(state), caret = state.selection.main.head;
     const visible = state.selection.main.empty && !state.readOnly && this.view.hasFocus && !this.view.compositionStarted && !this.view.composing && featureEnabled(state.facet(featureProfile), "autocomplete_ghost_text");
-    const text = visible && prepared4?.ghost && prepared4.freshness === state.field(editorFreshness) && prepared4.caret === caret ? prepared4.ghost : (
-      // Typing inside the query keeps the shown ghost mounted but empty until refreshed rows arrive.
-      visible && this.shown && state.field(completionSession)?.phase === "refreshing" ? "" : null
-    );
-    this.shown = text !== null;
-    this.decorations = text === null ? Decoration.none : Decoration.set([
-      Decoration.widget({ widget: new CompletionGhost(text), side: 1 }).range(caret)
-    ]);
+    const session = state.field(completionSession);
+    if (!visible || !prepared4 || !session) {
+      this.decorations = Decoration.none;
+      return;
+    }
+    const preview = session.phase === "refreshing" ? pendingGhost(state, session, prepared4) : prepared4.freshness === state.field(editorFreshness) && prepared4.caret === caret ? prepared4 : null;
+    const widgets = [];
+    if (preview?.ghost)
+      widgets.push(
+        Decoration.widget({ widget: new CompletionGhost(preview.ghost), side: 1 }).range(caret)
+      );
+    if (preview?.afterRight)
+      widgets.push(
+        Decoration.widget({ widget: new CompletionGhost(preview.afterRight), side: 1 }).range(
+          session.query.to
+        )
+      );
+    this.decorations = widgets.length ? Decoration.set(widgets) : Decoration.none;
   }
 };
 var completionGhostProjection = [
@@ -20082,7 +19703,7 @@ function createCompletionOption(option, id, index, count) {
   detail.textContent = option.detail;
   dom.className = "sp-completion-row";
   dom.append(label2, detail);
-  return { dom, label: label2, detail, option };
+  return { dom, label: label2, detail };
 }
 function relabelCompletionRow(node, option, id, index, count) {
   node.dom.id = `${id}-${index}`;
@@ -20090,12 +19711,12 @@ function relabelCompletionRow(node, option, id, index, count) {
   node.dom.setAttribute("aria-label", option.label + (option.detail ? `, ${option.detail}` : ""));
   writeText(node.label, option.label);
   writeText(node.detail, option.detail);
-  node.option = option;
 }
 function writeText(element, text) {
   const only = element.firstChild;
-  if (only?.nodeType === Node.TEXT_NODE && only === element.lastChild) only.nodeValue = text;
-  else element.textContent = text;
+  if (only?.nodeType === Node.TEXT_NODE && only === element.lastChild) {
+    if (only.nodeValue !== text) only.nodeValue = text;
+  } else element.textContent = text;
 }
 
 // frontend/sugarprompt/editor/src/completion-theme.ts
@@ -20504,6 +20125,22 @@ function applyCompletionHeight(dom, height, current6) {
   return current6() ? "changed" : "retired";
 }
 
+// frontend/sugarprompt/editor/src/model-completion-popup.ts
+var modelCompletionPopupHost = Facet.define({ combine: (values) => values.at(-1) ?? null });
+function validateModelCompletionPopupHost(value) {
+  if (value == null) return;
+  if (typeof captureRecord(value, ["mount"]).mount !== "function")
+    throw new TypeError("invalid-model-completion-popup-host");
+}
+function captureModelCompletionPopupHost(value) {
+  if (value === null) return null;
+  const mount = captureRecord(value, ["mount"]).mount;
+  if (typeof mount !== "function") throw new TypeError("invalid-model-completion-popup-host");
+  return Object.freeze({
+    mount: (events) => Reflect.apply(mount, value, [events])
+  });
+}
+
 // frontend/sugarprompt/editor/src/model-completion-tooltip.ts
 var mounted = /* @__PURE__ */ new WeakMap();
 function modelCompletionNeighbor(view, selected, key3) {
@@ -20871,10 +20508,16 @@ var CompletionTooltip = class {
     this.result = session.result;
     this.viewport.id = session.id;
     const count = session.result.options.length;
-    for (const [index, node] of this.nodes)
-      if (index >= count) {
-        node.dom.remove();
-        this.nodes.delete(index);
+    if (relabel)
+      for (const [index, node] of this.nodes) {
+        if (index >= count) {
+          node.dom.style.display = "none";
+          node.dom.removeAttribute("role");
+          node.dom.removeAttribute("aria-selected");
+        } else if (node.dom.style.display === "none") {
+          node.dom.style.display = "";
+          node.dom.setAttribute("role", "option");
+        }
       }
     for (const [index, option] of session.result.options.entries()) {
       let node = this.nodes.get(index);
@@ -20884,7 +20527,6 @@ var CompletionTooltip = class {
         this.nodes.set(index, node);
         this.content.append(node.dom);
       }
-      node.option = option;
       node.dom.setAttribute("aria-selected", String(index === session.selected));
     }
   }
@@ -20913,8 +20555,508 @@ var completionTooltips = [
   completionTheme
 ];
 
-// frontend/sugarprompt/editor/src/prompt-completion.ts
+// frontend/sugarprompt/editor/src/input-settlement.ts
+var inactiveCommand = Object.freeze({
+  /** No accepted input is pending. */
+  finish() {
+  },
+  /** No resource is retained. */
+  cancel() {
+  }
+});
+var inactiveInput = Object.freeze({
+  /** Standalone states have no observed native input lifetime. */
+  hasCompositionInput: () => false,
+  /** No native composition descriptor is retained. */
+  cancelCompositionInput() {
+  },
+  /** No physical key belongs to an unmounted state. */
+  hasHeldKey: () => false,
+  /** Return the inert finite boundary for state-only consumers. */
+  reserveCommand: () => inactiveCommand
+});
+var nativeInputSettlement = Facet.define({
+  /** Reject competing observers that would disagree about native input settlement. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple native input settlement owners");
+    return values[0] ?? inactiveInput;
+  }
+});
+function nativeCompositionStarted(view) {
+  return view.compositionStarted || view.state.facet(nativeInputSettlement).hasCompositionInput(view);
+}
+
+// frontend/sugarprompt/editor/src/prompt-completion-model.ts
+var tagCompletionCatalog = Facet.define({
+  /** Reject multiple catalogs competing to rank the same native completion session. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple tag completion catalogs");
+    return values[0] ?? null;
+  }
+});
+var sceneTitleCatalog = Facet.define({
+  /** Competing title authorities cannot share one native suggestion session. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple scene title catalogs");
+    return values[0] ?? null;
+  }
+});
+var loraCompletionCatalog = Facet.define({
+  /** Catalog replacement is a context change; competing model catalog owners are rejected. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple LoRA completion catalogs");
+    return values[0] ?? null;
+  }
+});
+
+// frontend/sugarprompt/editor/src/presentation.ts
+function validateRichRendering(value) {
+  if (typeof value !== "boolean") throw new TypeError("Rich rendering requires a boolean");
+}
+var richRendering = Facet.define({
+  /** Reject competing presentation owners and use the donor's rich default. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple rich presentation owners");
+    return values[0] ?? true;
+  }
+});
+
+// frontend/sugarprompt/editor/src/ingestion.ts
+function insideCrLf(text, position) {
+  return text[position - 1] === "\r" && text[position] === "\n";
+}
+function insideScalar(text, position) {
+  const before = text.charCodeAt(position - 1), after = text.charCodeAt(position);
+  return before >= 55296 && before <= 56319 && after >= 56320 && after <= 57343;
+}
+function minimalChangedSourceRange(before, after) {
+  let from = 0, beforeTo = before.length, afterTo = after.length;
+  while (from < beforeTo && from < afterTo && before[from] === after[from]) from++;
+  while (beforeTo > from && afterTo > from && before[beforeTo - 1] === after[afterTo - 1]) {
+    beforeTo--;
+    afterTo--;
+  }
+  if (insideCrLf(before, from) || insideCrLf(after, from) || insideScalar(before, from) || insideScalar(after, from))
+    from--;
+  if (insideCrLf(before, beforeTo) || insideCrLf(after, afterTo) || insideScalar(before, beforeTo) || insideScalar(after, afterTo)) {
+    beforeTo++;
+    afterTo++;
+  }
+  return { from, beforeTo, afterTo };
+}
+function minimalSourceReplacement(state, text) {
+  const original = readExactSource(state);
+  if (original === text) return void 0;
+  const changed = minimalChangedSourceRange(original, text);
+  return exactReplacement(
+    state,
+    changed.from,
+    changed.beforeTo,
+    text.slice(changed.from, changed.afterTo)
+  );
+}
+function prepareNativeIngestionState(state) {
+  return state.field(semanticStructures).native ? [] : [
+    state.update({
+      effects: installSemanticStructure.of({
+        purpose: "native",
+        prepared: prepareNativeStructure(state)
+      }),
+      annotations: Transaction.addToHistory.of(false)
+    })
+  ];
+}
+function enteredTextInsertion(state, from, to, text, lexicon, intoValue = false) {
+  const logical = state.doc.toString(), endings = state.field(lineEndings);
+  const start = sourceToDocument(logical, endings, from), end = sourceToDocument(logical, endings, to);
+  if (from > to) throw new RangeError("Reversed insertion range");
+  const canonical = state.facet(richRendering) || intoValue;
+  const transactions = canonical ? [...prepareNativeIngestionState(state)] : [];
+  const current6 = transactions.at(-1)?.state ?? state;
+  const native = current6.field(semanticStructures, false)?.native;
+  if (canonical && native) {
+    const context = {
+      values: native.nativeValues,
+      semantics: native.documentSemantics,
+      enabled: true,
+      composing: false
+    };
+    const admitted = nativeDocumentValueAt(current6, context, {
+      from: start,
+      to: end
+    });
+    if (admitted.status === "ready") {
+      const target = admitted.target, range = target.decodedRange;
+      const provenance = prepareDocumentValuePaste(target, range, text, lexicon);
+      const normal = provenance.normalization;
+      const changed = minimalChangedSourceRange(target.scope.mapping.text, normal.text);
+      const insertedEnd2 = range.from + text.length;
+      const mapped = requireValue(normal.boundaryPositions[insertedEnd2], "ingestion");
+      const caret2 = insideCrLf(normal.text, mapped) ? mapped + 1 : mapped;
+      const outcome = prepareDocumentValueEdit(current6, {
+        context,
+        target,
+        range: { from: changed.from, to: changed.beforeTo },
+        text: normal.text.slice(changed.from, changed.afterTo),
+        publication: { purpose: "paste", normalization: provenance },
+        selection: {
+          ranges: [{ kind: "decoded", anchor: caret2, head: caret2 }],
+          mainIndex: 0
+        }
+      });
+      if (outcome.status === "rejected") throw new Error("decoded-ingestion-command-refused");
+      transactions.push(...outcome.edit.transactions);
+      return Object.freeze({
+        startState: state,
+        transactions: Object.freeze(transactions),
+        edit: outcome.edit
+      });
+    }
+  }
+  const original = readExactSource(current6), proposed = original.slice(0, from) + text + original.slice(to);
+  const insertedEnd = from + text.length, caret = insideCrLf(proposed, insertedEnd) ? insertedEnd + 1 : insertedEnd;
+  const encoded = encodeSource(proposed);
+  const selection = {
+    anchor: sourceToDocument(encoded.logical, encoded.endings, caret)
+  };
+  const source = minimalSourceReplacement(current6, proposed);
+  if (source) delete source.userEvent;
+  transactions.push(current6.update({ ...source, selection, userEvent: "input.paste" }));
+  return Object.freeze({
+    startState: state,
+    transactions: Object.freeze(transactions),
+    edit: null
+  });
+}
+
+// frontend/sugarprompt/editor/src/completion-splice.ts
+function prepareCompletionScope(state) {
+  const semantic = state.field(semanticStructures).native;
+  if (!semantic || state.readOnly || !state.selection.main.empty) return null;
+  const context = Object.freeze({
+    values: semantic.nativeValues,
+    semantics: semantic.documentSemantics,
+    enabled: true,
+    composing: false
+  }), caret = state.selection.main.head, admitted = nativeDocumentValueAt(state, context, {
+    from: caret,
+    to: caret
+  });
+  return admitted.status === "ready" ? Object.freeze({ context, target: admitted.target }) : null;
+}
+function completionPosition(scope, decoded) {
+  return requireValue(scope.target.entry.semanticMapping, "completion-splice").decodedToLogical[decoded] ?? null;
+}
+function prepareScopedCompletionEdit(state, scope, range, text, normalization = null) {
+  const provenance = normalization ? prepareDocumentValuePaste(scope.target, range, text, normalization.lexicon) : null;
+  const normal = provenance?.normalization;
+  const changed = normal ? minimalChangedSourceRange(scope.target.scope.mapping.text, normal.text) : null;
+  const caret = normal ? requireValue(normal.boundaryPositions[range.from + text.length], "completion-splice") : range.from + text.length;
+  const outcome = prepareDocumentValueEdit(state, {
+    context: scope.context,
+    target: scope.target,
+    range: changed ? { from: changed.from, to: changed.beforeTo } : range,
+    text: changed ? requireValue(normal, "completion-splice").text.slice(changed.from, changed.afterTo) : text,
+    selection: {
+      ranges: [
+        {
+          kind: "decoded",
+          anchor: caret,
+          head: caret
+        }
+      ],
+      mainIndex: 0
+    },
+    publication: {
+      purpose: "completion",
+      ...provenance ? { normalization: provenance } : {}
+    }
+  });
+  return outcome.status === "rejected" ? null : outcome.edit;
+}
+
+// frontend/sugarprompt/editor/src/lora-completion-options.ts
+function loraCompletionOptions(state, scope, query, caret, catalog, search = (source, text) => source.search(text)) {
+  const rows = search(catalog, query.queryText);
+  if (!rows) return null;
+  const source = scope.target.scope.mapping.text, from = completionPosition(scope, query.replacementRange.from), contentFrom = completionPosition(scope, query.nameRange.from), to = completionPosition(scope, query.nameFieldRange.to);
+  if (!rows.length || from === null || contentFrom === null || to === null) return null;
+  const options = [];
+  for (const row of rows) {
+    const replacement = loraReplacement(source, query, row.scheduleName);
+    options.push(
+      Object.freeze({
+        label: row.display,
+        detail: row.scheduleName,
+        kind: "lora",
+        item: row.item,
+        freshness: state.field(editorFreshness),
+        caret,
+        // The rest of a name is previewed only where typing would continue it: at the name's end.
+        ghost: caret === to ? loraCompletionSuffix(query.queryText, row.display, row.scheduleName) : "",
+        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
+      })
+    );
+  }
+  return options.length ? Object.freeze({
+    surface: "models",
+    from,
+    to: caret,
+    query: Object.freeze({
+      scope: scope.target.scope,
+      kind: "lora",
+      from,
+      contentFrom,
+      to
+    }),
+    options: Object.freeze(options)
+  }) : null;
+}
+
+// frontend/sugarprompt/editor/src/lora-presentation.ts
+var installLoraPresentation = StateEffect.define();
+var unavailable = Object.freeze({
+  status: "unavailable",
+  resources: Object.freeze([])
+});
+function prepareLoraPresentation(state, snapshot) {
+  const pages = /* @__PURE__ */ new Map();
+  for (const resource of snapshot.resources) {
+    const page = prepareLoraPage(resource);
+    if (page) pages.set(resource.name, page);
+  }
+  return {
+    sourceIdentity: state.field(editorFreshness).source,
+    snapshot,
+    byName: new Map(snapshot.resources.map((value) => [value.name, value])),
+    pages
+  };
+}
+var loraPresentation = StateField.define({
+  /** No parser, host request or resource acquisition occurs during state creation. */
+  create(state) {
+    return prepareLoraPresentation(state, unavailable);
+  },
+  /** Selection and unrelated transactions reuse the actual index; only source-current publications replace it. */
+  update(prepared4, transaction) {
+    const identity = transaction.state.field(editorFreshness).source;
+    if (prepared4.sourceIdentity !== identity && prepared4.snapshot.resources.length === 0 && prepared4.snapshot.status !== "ready")
+      prepared4 = { ...prepared4, sourceIdentity: identity };
+    for (const effect of transaction.effects)
+      if (effect.is(installLoraPresentation) && effect.value.sourceIdentity === transaction.state.field(editorFreshness).source)
+        prepared4 = effect.value;
+    return prepared4;
+  }
+});
+function projectedLora(state, name2) {
+  const prepared4 = state.field(loraPresentation);
+  const known = prepared4.byName.get(name2);
+  const record2 = prepared4.sourceIdentity === state.field(editorFreshness).source || known && isCatalogStableLoraResource(known) ? known : void 0;
+  return record2 ?? {
+    name: name2,
+    resolution: prepared4.snapshot.status === "unavailable" || prepared4.snapshot.status === "failed" || prepared4.snapshot.status === "disposed" ? "unavailable" : "pending-authority"
+  };
+}
+
+// frontend/sugarprompt/editor/src/lora-schedule.ts
+function captureLoraSchedulingHost(host) {
+  if (!host || typeof host !== "object" || Array.isArray(host) || Object.keys(host).sort().join() !== "catalogRevision,context")
+    throw new TypeError("Invalid scheduling host");
+  if (host.context !== null) assertPreparedLoraSchedulingContext(host.context);
+  if (host.catalogRevision !== null && (typeof host.catalogRevision !== "string" || !host.catalogRevision.trim() || host.catalogRevision.length > 256))
+    throw new TypeError("Invalid scheduling catalog revision");
+  return Object.freeze({
+    context: host.context,
+    catalogRevision: host.catalogRevision
+  });
+}
+var loraSchedulingHost = Facet.define({
+  /** An absent host remains explicitly unavailable. */
+  combine(values) {
+    if (values.length > 1) throw new Error("Multiple LoRA scheduling hosts");
+    return values[0] ?? Object.freeze({ context: null, catalogRevision: null });
+  }
+});
+var installLoraSchedule = StateEffect.define();
+function current2(state, value) {
+  return featureEnabled(state.facet(featureProfile), "lora_trigger_words") && value.freshness === state.field(editorFreshness) && value.host === state.facet(loraSchedulingHost) && value.resources === state.field(loraPresentation);
+}
+var nativeLoraSchedule = StateField.define({
+  /** Baselines await finite off-input preparation. */
+  create() {
+    return null;
+  },
+  /** Accept only publications that still match every native dependency. */
+  update(value, transaction) {
+    if (value && !current2(transaction.state, value)) value = null;
+    for (const effect of transaction.effects)
+      if (effect.is(installLoraSchedule) && current2(transaction.state, effect.value))
+        value = effect.value;
+    return value;
+  }
+});
+
+// frontend/sugarprompt/editor/src/wildcard-catalog.ts
+var wildcardCatalog = Facet.define({
+  /** Select the single explicit mount/reconfiguration authority. */
+  combine(values) {
+    return values[0] ?? null;
+  }
+});
+
+// frontend/sugarprompt/editor/src/wildcard-completion-options.ts
+function wildcardCompletionOptions(state, scope, query, caret, catalog) {
+  if (query.prefix.length > 4096) return null;
+  const result2 = catalog.search(query.prefix);
+  if (result2.status !== "ready") return null;
+  const source = scope.target.scope.mapping.text, from = completionPosition(scope, query.replacementRange.from), contentFrom = completionPosition(scope, query.contentRange.from), to = completionPosition(scope, query.contentFieldRange.to);
+  if (from === null || contentFrom === null || to === null) return null;
+  const options = [];
+  for (const row of result2.suggestions) {
+    const style = row.sourceLabel === "TXT wildcard" ? "simple" : "csv";
+    if (!isWildcardCompletionBody(row.tag, style)) continue;
+    const replacement = wildcardReplacement(source, query, row.tag, style);
+    options.push(
+      Object.freeze({
+        kind: "wildcard",
+        label: row.tag,
+        detail: row.sourceLabel,
+        freshness: state.field(editorFreshness),
+        caret,
+        ghost: wildcardGhostText(source, query, row.tag),
+        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
+      })
+    );
+  }
+  return options.length ? Object.freeze({
+    surface: "words",
+    from,
+    to: caret,
+    query: Object.freeze({
+      scope: scope.target.scope,
+      kind: "wildcard",
+      from,
+      contentFrom,
+      to
+    }),
+    options: Object.freeze(options)
+  }) : null;
+}
+
+// frontend/sugarprompt/editor/src/scene-completion-options.ts
+function sceneCompletionOptions(state, scope, query, caret, catalog) {
+  if (scope.context.values.scopes.values.kind !== "prompt" || !scope.target.scope.sceneQueries)
+    return null;
+  const source = scope.target.scope.mapping.text, titles = catalog.search(query.prefix), from = completionPosition(scope, query.replacementRange.from);
+  if (!titles.length || from === null) return null;
+  const options = [];
+  for (const title of titles) {
+    const replacement = sceneReplacement(source, query, title);
+    options.push(
+      Object.freeze({
+        kind: "scene",
+        label: title,
+        detail: "Scene",
+        freshness: state.field(editorFreshness),
+        caret,
+        ghost: completionSuffix(title, query.prefix),
+        prepareEdit: (current6) => prepareScopedCompletionEdit(current6, scope, replacement.range, replacement.text)
+      })
+    );
+  }
+  return options.length ? Object.freeze({
+    surface: "words",
+    from,
+    to: caret,
+    query: Object.freeze({
+      scope: scope.target.scope,
+      kind: "scene",
+      from,
+      contentFrom: from,
+      to: caret
+    }),
+    options: Object.freeze(options)
+  }) : null;
+}
+
+// frontend/sugarprompt/editor/src/completion-options.ts
+function prepareCompletionOptions(state, search) {
+  const scope = prepareCompletionScope(state);
+  if (!scope) return null;
+  const caret = state.selection.main.head, source = scope.target.scope.mapping.text, decodedCaret = scope.target.decodedRange.from, routed = resolveCompletionQuery(
+    scope.target.scope,
+    state.facet(featureProfile),
+    decodedCaret,
+    false
+  );
+  if (!routed) return null;
+  if (routed.kind === "lora") {
+    const catalog2 = state.facet(loraCompletionCatalog);
+    if (!catalog2 || !state.facet(modelCompletionPopupHost)) return null;
+    return loraCompletionOptions(state, scope, routed.query, caret, catalog2, search);
+  }
+  if (routed.kind === "wildcard") {
+    const catalog2 = state.facet(wildcardCatalog);
+    return catalog2 ? wildcardCompletionOptions(state, scope, routed.query, caret, catalog2) : null;
+  }
+  if (routed.kind === "scene") {
+    const catalog2 = state.facet(sceneTitleCatalog);
+    return catalog2 ? sceneCompletionOptions(state, scope, routed.query, caret, catalog2) : null;
+  }
+  const catalog = state.facet(tagCompletionCatalog), exactCaret = requireValue(
+    scope.target.scope.mapping.decodedToSource[decodedCaret],
+    "completion-options"
+  ), schedule = state.field(nativeLoraSchedule, false)?.scopes.at(exactCaret)?.snapshot, triggers = schedule?.status === "ready" && featureEnabled(state.facet(featureProfile), "lora_trigger_words") ? schedule.triggers : null;
+  if (!catalog && !triggers) return null;
+  const result2 = findPromptTextCompletions(catalog, triggers, source, routed.query), from = completionPosition(scope, result2.query.replacementRange.from), to = completionPosition(scope, result2.query.activeTagEnd);
+  if (!result2.matches.length || from === null || to === null) return null;
+  const options = [];
+  const hasSeparator = hasTagSeparator(source, result2.query);
+  const right = source.slice(result2.query.replacementRange.to, result2.query.activeTagEnd);
+  for (const row of result2.matches) {
+    const word = row.kind === "tag" ? row.value.tag : row.value.word;
+    const prepareEdit = (current6, activation) => {
+      const prepared4 = prepareTagReplacement(source, result2.query, word, activation === "keyboard");
+      const replacement = prepared4.right && prepared4.right.match.consumesVisiblePrefix(result2.query.prefix) ? prepared4.right.replacement : prepared4.retainRight;
+      return prepareScopedCompletionEdit(
+        current6,
+        requireValue(scope, "completion-options"),
+        replacement.range,
+        replacement.text,
+        { lexicon: catalog?.lexicon }
+      );
+    };
+    options.push(
+      Object.freeze({
+        ...row.kind === "tag" ? { kind: "tag" } : { kind: "trigger", backendValue: row.value.backendValue },
+        label: word,
+        detail: row.kind === "trigger" ? row.value.display : row.value.sourceLabel ?? (row.value.popularity === null ? "" : row.value.popularity.toLocaleString("en-US")),
+        freshness: state.field(editorFreshness),
+        caret,
+        ...tagKeyboardPreview(result2.query.prefix, word, right, hasSeparator),
+        prepareEdit
+      })
+    );
+  }
+  return options.length ? Object.freeze({
+    surface: "words",
+    from,
+    to: caret,
+    query: Object.freeze({
+      scope: scope.target.scope,
+      kind: "tag",
+      from,
+      contentFrom: from,
+      hasSeparator,
+      to
+    }),
+    options: Object.freeze(options)
+  }) : null;
+}
+
+// frontend/sugarprompt/editor/src/completion-preparation.ts
 var CompletionPreparation = class {
+  watchingModels = false;
   pending = null;
   queued = false;
   disposed = false;
@@ -20925,6 +21067,7 @@ var CompletionPreparation = class {
   }
   /** Retire superseded work and refresh focused queries after native input or specialized catalog publication through the existing semantic owner. */
   update(update) {
+    if (update.docChanged || update.selectionSet) this.watchingModels = false;
     if (this.pending && (this.pending.freshness !== update.state.field(editorFreshness) || this.pending.caret !== update.state.selection.main.head || !update.state.selection.main.empty))
       this.pending = null;
     if (update.focusChanged && !this.view.hasFocus) this.blur();
@@ -20949,7 +21092,7 @@ var CompletionPreparation = class {
   }
   /** Keep an open picker current or reopen the model query after an explicit filter action. */
   refreshModels(requested) {
-    if (!this.view.hasFocus || !requested && this.view.state.field(completionSession)?.result.surface !== "models")
+    if (!this.view.hasFocus || !requested && !this.watchingModels && this.view.state.field(completionSession)?.result.surface !== "models")
       return;
     this.pending = {
       freshness: this.view.state.field(editorFreshness),
@@ -20960,6 +21103,7 @@ var CompletionPreparation = class {
   }
   /** Native blur retires pending intent even when an intervening state update suppresses CM's deferred focus notification; refocus and teardown fence dismissal. */
   blur() {
+    this.watchingModels = false;
     this.pending = null;
     queueMicrotask(() => {
       if (!this.disposed && !this.view.hasFocus) dismissCompletion(this.view);
@@ -20982,6 +21126,7 @@ var CompletionPreparation = class {
   /** Explicit dismissal/navigation retires preparation even before a tooltip has been published. */
   cancel() {
     this.pending = null;
+    this.watchingModels = false;
   }
   /** Semantic preparation and physical key release converge on one microtask, never parsing during input/paint. */
   queue() {
@@ -21006,15 +21151,47 @@ var CompletionPreparation = class {
       this.pending = null;
       return;
     }
-    if (this.view.compositionStarted || this.view.composing || state.facet(nativeInputSettlement).hasHeldKey(this.view) || !state.field(semanticStructures).native)
+    if (this.view.compositionStarted || this.view.composing || pending.searching) return;
+    const search = (catalog, query) => {
+      this.watchingModels = true;
+      if (pending.query === query && pending.rows) return pending.rows;
+      if (!catalog.searchAsync) return catalog.search(query);
+      pending.searching = true;
+      const current7 = () => this.pending === pending;
+      void catalog.searchAsync(query, current7).then((rows) => {
+        if (!current7()) return;
+        pending.searching = false;
+        pending.query = query;
+        pending.rows = rows;
+        this.queue();
+      });
+      return void 0;
+    };
+    if (state.facet(nativeInputSettlement).hasHeldKey(this.view) || !state.field(semanticStructures).native) {
+      const session = state.field(completionSession), catalog = state.facet(loraCompletionCatalog);
+      if (!pending.previewed && session?.phase === "refreshing" && session.result.surface === "models" && catalog?.searchAsync) {
+        const prefix = literalPrefix(state, session);
+        if (prefix === null) return;
+        const rows = search(catalog, prefix);
+        if (rows) {
+          pending.previewed = true;
+          this.view.dispatch({
+            effects: previewModels.of({ session, rows }),
+            annotations: Transaction.addToHistory.of(false)
+          });
+        }
+      }
       return;
-    const result2 = prepareCompletionOptions(state);
+    }
+    this.watchingModels = false;
+    const result2 = prepareCompletionOptions(state, search);
+    if (pending.searching) return;
     if (pending.modelOnly && result2?.surface !== "models") {
       this.pending = null;
       return;
     }
     const resourceStatus = state.field(loraPresentation).snapshot.status, host = state.facet(loraSchedulingHost);
-    if (!result2 && featureEnabled(state.facet(featureProfile), "lora_trigger_words") && host.context?.supported && host.context.catalogRevision === host.catalogRevision && (!state.field(nativeLoraSchedule) || resourceStatus === "idle" || resourceStatus === "loading"))
+    if (!result2 && !this.watchingModels && featureEnabled(state.facet(featureProfile), "lora_trigger_words") && host.context?.supported && host.context.catalogRevision === host.catalogRevision && (!state.field(nativeLoraSchedule) || resourceStatus === "idle" || resourceStatus === "loading"))
       return;
     const previous = state.field(completionSession);
     const request = previous?.acceptance;
@@ -21040,6 +21217,28 @@ function dismissCompletion(view) {
   });
   return true;
 }
+var completionPreparation = ViewPlugin.fromClass(CompletionPreparation, {
+  eventObservers: {
+    /** Actual content focus loss cannot retain suggestions or a queued acceptance request. */
+    blur() {
+      this.blur();
+    },
+    /** Preedit stays wholly native and excludes semantic acceptance. */
+    compositionstart() {
+      this.compositionStart();
+    },
+    /** Committed input follows CodeMirror's native composition flush. */
+    compositionend() {
+      queueMicrotask(() => queueMicrotask(() => this.resume()));
+    },
+    /** Physical key release lets prepared source queries proceed. */
+    keyup() {
+      this.resume();
+    }
+  }
+});
+
+// frontend/sugarprompt/editor/src/prompt-completion.ts
 function acceptSelected(view) {
   const session = view.state.field(completionSession);
   if (!selectedCompletion(view.state) || !session) return false;
@@ -21085,26 +21284,6 @@ function dismissAndNavigate(view) {
   dismissCompletion(view);
   return false;
 }
-var completionPreparation = ViewPlugin.fromClass(CompletionPreparation, {
-  eventObservers: {
-    /** Actual content focus loss cannot retain suggestions or a queued acceptance request. */
-    blur() {
-      this.blur();
-    },
-    /** Preedit stays wholly native and excludes semantic acceptance. */
-    compositionstart() {
-      this.compositionStart();
-    },
-    /** Committed input follows CodeMirror's native composition flush. */
-    compositionend() {
-      queueMicrotask(() => queueMicrotask(() => this.resume()));
-    },
-    /** Physical key release lets prepared source queries proceed. */
-    keyup() {
-      this.resume();
-    }
-  }
-});
 function refreshModelCompletions(view, requested) {
   view.plugin(completionPreparation)?.refreshModels(requested);
 }
@@ -21417,6 +21596,19 @@ var SearchHighlightRanges = class {
   }
 };
 
+// frontend/sugarprompt/editor/src/pending-decorations.ts
+function mapPendingDecorations(decorations2, changes) {
+  changes.iterChangedRanges((from, to) => {
+    if (from === to) return;
+    decorations2 = decorations2.update({
+      filterFrom: from,
+      filterTo: to,
+      filter: (start, end, decoration) => start === end || start < from || end > to || !decoration.spec.inclusive
+    });
+  });
+  return decorations2.map(changes);
+}
+
 // frontend/sugarprompt/editor/src/projection-contracts.ts
 function emptyProjection(sourceIdentity, emphasisEnabled, loraEnabled, wildcardEnabled, loraPresentation2, loraMedia2, wildcardCatalog2, sceneErrors2, documentKind2) {
   return {
@@ -21427,7 +21619,7 @@ function emptyProjection(sourceIdentity, emphasisEnabled, loraEnabled, wildcardE
     wildcardEnabled,
     hasLoras: false,
     sceneSyntax: Decoration.none,
-    sceneBands: Object.freeze([]),
+    sceneBands: RangeSet.empty,
     loraPresentation: loraPresentation2,
     loraMedia: loraMedia2,
     wildcardCatalog: wildcardCatalog2,
@@ -22443,7 +22635,7 @@ var richProjection = StateField.define({
         loraMedia: media
       };
     if (changesExactSource(transaction)) {
-      const all = next.all.map(transaction.changes);
+      const all = mapPendingDecorations(next.all, transaction.changes);
       const atomic2 = next.allAtomic.map(transaction.changes);
       next = {
         ...next,
@@ -22452,6 +22644,7 @@ var richProjection = StateField.define({
         all,
         allAtomic: atomic2,
         tokens: next.tokens.map(transaction.changes),
+        sceneBands: next.sceneBands.map(transaction.changes),
         wildcardDiagnostics: next.wildcardDiagnostics.map(transaction.changes),
         expanded: [],
         decorations: all,
@@ -23987,15 +24180,24 @@ function prepareSceneBands(document2) {
     )
   );
 }
+var SceneBand = class extends RangeValue {
+  startSide = 1;
+  endSide = -1;
+};
+var fill = new SceneBand();
+function indexSceneBands(ranges) {
+  return RangeSet.of(ranges.map(({ from, to }) => fill.range(from, to)));
+}
 function sceneBandIntersectsLine(bands, from, to) {
-  let low = 0, high = bands.length;
-  while (low < high) {
-    const middle = low + high >>> 1;
-    if (requireValue(bands[middle], "scene-line-bands").to <= from) low = middle + 1;
-    else high = middle;
-  }
-  const band = bands[low];
-  return !!band && (from === to ? band.from <= from && from < band.to : from < band.to && band.from < to);
+  let found = false;
+  bands.between(from, to, (start, end) => {
+    if (from < end && (from === to ? start <= from : start < to)) {
+      found = true;
+      return false;
+    }
+    return void 0;
+  });
+  return found;
 }
 
 // frontend/sugarprompt/editor/src/wildcard-column-widget.ts
@@ -24326,7 +24528,7 @@ function prepareProjection(state, structure) {
     const mapping = structure.nativeValues.entries[0]?.semanticMapping;
     const start = mapping?.decodedToLogical[from], end = mapping?.decodedToLogical[to];
     if (start == null || end == null) throw new Error("scene-band-endpoint-unmapped");
-    return Object.freeze({ from: start, to: end });
+    return { from: start, to: end };
   }) : [];
   const region = prepareRegionProjection(state, structure);
   const ranges = [], tokenRanges = [];
@@ -24472,7 +24674,7 @@ function prepareProjection(state, structure) {
     loraPresentation: resources,
     hasLoras,
     sceneSyntax,
-    sceneBands: Object.freeze(sceneBands),
+    sceneBands: indexSceneBands(sceneBands),
     loraMedia: media,
     wildcardCatalog: state.facet(wildcardCatalog),
     sceneErrors: state.field(sceneErrors),
@@ -29469,9 +29671,9 @@ function reorderSceneFragmentContext(preview, start, end) {
 
 // frontend/sugarprompt/editor/src/reorder-row-paint.ts
 function prepareReorderRowPaint(preview, lines, layout, emptyPartitions) {
-  const bands = prepareSceneBands(preview.scenes), paints = preview.capture.projection && preview.capture.prepared.scope.container.location.kind === "prompt" ? preparedRegionPaint(preview.capture.prepared.scope, preview.capture.regionPalette) : [];
+  const bands = indexSceneBands(prepareSceneBands(preview.scenes)), paints = preview.capture.projection && preview.capture.prepared.scope.container.location.kind === "prompt" ? preparedRegionPaint(preview.capture.prepared.scope, preview.capture.regionPalette) : [];
   const result2 = /* @__PURE__ */ new Map();
-  if (!bands.length && !paints.length) return result2;
+  if (!bands.size && !paints.length) return result2;
   const partitions = /* @__PURE__ */ new Map();
   const first = (position) => {
     let low = 0, high = lines.length;
@@ -30672,7 +30874,7 @@ var nativeReorderDisplay = StateField.define({
       return Decoration.none;
     const values = transaction.state.field(semanticStructures).native?.nativeValues;
     if (values) return nativeReorderRecipeDecorations(values);
-    return transaction.docChanged ? value.map(transaction.changes) : value;
+    return transaction.docChanged ? mapPendingDecorations(value, transaction.changes) : value;
   }
 });
 
@@ -31002,11 +31204,11 @@ var SourceLines = class {
   /** Line decorations cover native wrapped rows without parsing or scanning the entire source. */
   decorate() {
     this.currentLine = this.lineIndex();
-    const bands = currentCanonicalProjection(this.view.state)?.sceneBands ?? [];
+    const bands = currentCanonicalProjection(this.view.state)?.sceneBands ?? this.view.state.field(richProjection).sceneBands;
     const preview = this.view.state.field(reorderPreview, false);
     const replacement = preview?.paint && !preview.native ? prepareReorderStoragePaint(preview.paint).replacement : null;
     const chrome2 = this.view.state.facet(sourceLineChrome).enabled;
-    if (!chrome2 && !bands.length) {
+    if (!chrome2 && !bands.size) {
       this.decorations = Decoration.none;
       return;
     }
@@ -31047,22 +31249,24 @@ var SourceLines = class {
   rowMarkers(plane) {
     if (this.disposed) return [];
     const state = this.view.state, projection = currentCanonicalProjection(state), preview = state.field(reorderPreview, false);
-    if (!projection) return [];
+    if (!projection && (plane !== "scene" || preview?.paint)) return [];
+    const bands = projection?.sceneBands ?? state.field(richProjection).sceneBands;
+    const paintScenes = plane === "scene" && bands.size > 0;
     const current6 = () => !this.disposed && this.view.state === state;
     const storage = preview?.paint ? prepareReorderStoragePaint(preview.paint) : null, replacement = preview && !preview.native ? storage?.replacement : null, canonicalCurrent = () => current6() && !this.view.compositionStarted;
     const rows = canonicalCurrent() && preview?.paint && !preview.native ? readCanonicalRowEdges(this.view, canonicalCurrent, plane) : [];
     if (!current6() || !rows && canonicalCurrent()) return [];
-    if ((plane !== "scene" || !projection.sceneBands.length) && !rows?.length) return [];
+    if (!paintScenes && !rows?.length) return [];
     const viewport = this.view.scrollDOM.getBoundingClientRect();
     if (!current6()) return [];
-    const width = this.view.scrollDOM.clientWidth * this.view.scaleX, left = this.view.scrollDOM.scrollLeft * this.view.scaleX, top2 = viewport.top - this.view.scrollDOM.scrollTop * this.view.scaleY, documentTop = plane === "scene" && projection.sceneBands.length ? this.view.documentTop : 0, blocks = plane === "scene" && projection.sceneBands.length ? this.view.viewportLineBlocks : [];
+    const width = this.view.scrollDOM.clientWidth * this.view.scaleX, left = this.view.scrollDOM.scrollLeft * this.view.scaleX, top2 = viewport.top - this.view.scrollDOM.scrollTop * this.view.scaleY, documentTop = paintScenes ? this.view.documentTop : 0, blocks = paintScenes ? this.view.viewportLineBlocks : [];
     if (!current6()) return [];
     const markers = [];
     const hover = state.field(regionHover, false);
     for (const block of blocks) {
       if (!current6()) return [];
       const line = state.doc.lineAt(block.from);
-      if (replacement && line.to >= replacement.from && line.from <= replacement.to || !sceneBandIntersectsLine(projection.sceneBands, line.from, line.to))
+      if (replacement && line.to >= replacement.from && line.from <= replacement.to || !sceneBandIntersectsLine(bands, line.from, line.to))
         continue;
       markers.push(
         new RectangleMarker(
@@ -43929,15 +44133,15 @@ var ReorderMotionResource = class {
       return accepted && this.styles === styles && styles.available && this.owned === (committed ? owned : requireValue(previous, "reorder-motion-resource").owned) && (!previous || this.handoff === (complete ? null : handoff)) && (!previous || scene.node.parentElement === previous.stage && (committed || previous.owned.scene.node.parentElement === previous.stage)) && this.owned === (committed ? owned : requireValue(previous, "reorder-motion-resource").owned) && (!previous || this.handoff === (complete ? null : handoff));
     };
     const current6 = () => (previous && committed || publishable()) && retainedCurrent() && (!previous || this.view.state.field(reorderPreview, false)?.pointer === previous.pointer) && (!owned.mask && !previous || this.view.state.field(reorderPreview, false)?.mask === (owned.mask ?? previous?.owned.mask)) && retainedCurrent();
-    const compatible = () => {
+    const compatible2 = () => {
       const state = this.view.state.field(reorderPreview, false);
       return !!previous && retainedCurrent() && state?.value?.capture === capture && state.pointer === previous.pointer && state.paint === previous.pointer.anchor && retainedCurrent();
     };
     const reject = (reason = "rejected") => {
       const failures = [], owns = () => previous ? this.handoff === handoff : this.owned === owned;
-      if (reason === "rejected" && previous && !committed && !publishable() && owns() && compatible()) {
+      if (reason === "rejected" && previous && !committed && !publishable() && owns() && compatible2()) {
         let mask = owned.mask ?? previous.owned.mask;
-        const rollbackCurrent = () => owns() && compatible() && this.view.state.field(reorderPreview, false)?.mask === mask;
+        const rollbackCurrent = () => owns() && compatible2() && this.view.state.field(reorderPreview, false)?.mask === mask;
         const receipt = prepareReorderVisibilityReceipt(
           this.view,
           requireValue(previous.owned.mask, "reorder-motion-resource"),

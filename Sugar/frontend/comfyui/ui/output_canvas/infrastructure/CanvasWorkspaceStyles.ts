@@ -16,13 +16,21 @@
 /** Style output workspace regions while inheriting Fluent and Comfy appearance tokens. */
 
 import { COMFY_SELECTION_TOOLBOX } from '../../core/ComfyToolbarLandmarks.js';
-import { COMFY_GRAPH_CONTAINER } from '../../core/ComfyGraphContainer.js';
+import {
+  COMFY_GRAPH_CONTAINER,
+  COMFY_GRAPH_DRAWING_LAYERS,
+} from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { MASONRY_STACK_Z_INDEX } from '../../core/OverlayStacking.js';
 import { GRAPH_LAYER_CLIP_PROPERTY } from './ComfyCanvasFrameAllocation.js';
 
 /** Where the canvas pane's left edge sits in the window, published while the pane is shown. */
 export const CANVAS_PANE_LEFT_PROPERTY = '--sc-output-pane-left';
+
+/** Comfy's Nodes 1.0 DOM-widget layer, beside the graph canvas in either placement. */
+const DOM_WIDGET_LAYER = COMFY_GRAPH_DRAWING_LAYERS.map(
+  (layer) => `${layer} > :has(> .dom-widget)`,
+).join(',');
 
 /**
  * Install scoped allocation rules for owned regions and qualified native chrome.
@@ -45,7 +53,7 @@ export function ensureCanvasWorkspaceStyles(document: Document): void {
     .sc-output-canvas-toggle span { width:20px; height:20px; background:currentColor; pointer-events:none;
       mask:var(--sc-output-icon) center / contain no-repeat; }
     .sc-output-workspace-frame { position:fixed; z-index:998; isolation:isolate; pointer-events:none; }
-    ${COMFY_GRAPH_CONTAINER.byId} > :has(> .dom-widget) { clip-path:var(${GRAPH_LAYER_CLIP_PROPERTY},none); }
+    ${DOM_WIDGET_LAYER} { clip-path:var(${GRAPH_LAYER_CLIP_PROPERTY},none); }
     /* ComfyUI centres a selected node's toolbar on ${comfyStyleProperty.tbX}. The canvas pane shows the native image
        through the page, so a toolbar reaching past the pane's edge is cut off there. */
     ${COMFY_GRAPH_CONTAINER.byId} ${COMFY_SELECTION_TOOLBOX} {

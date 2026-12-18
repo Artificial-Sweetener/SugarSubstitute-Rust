@@ -8,11 +8,30 @@ export class WorkflowSceneOutputs {
         if (!member || run.order < Math.max(frontier, this.#scenes?.order ?? 0))
             return;
         if (this.#scenes?.run.id !== member.run.id)
-            this.#scenes = { run: member.run, outputs: new Map(), running: member.key, order: run.order };
+            this.#scenes = {
+                run: member.run,
+                outputs: new Map(),
+                failures: new Map(),
+                running: member.key,
+                order: run.order,
+            };
         else {
             this.#scenes.running = member.key;
             this.#scenes.order = run.order;
         }
+    }
+    /** Remember the outcome only for the displayed group, including jobs removed while queued. */
+    observeStatus(run) {
+        const scenes = this.#scenes;
+        if (!scenes || run.scene?.run.id !== scenes.run.id)
+            return;
+        const key = run.scene.key;
+        if (run.status === 'error')
+            scenes.failures.set(key, 'failed');
+        else if (run.status === 'cancelled')
+            scenes.failures.set(key, 'cancelled');
+        else if (run.status !== 'queued')
+            scenes.failures.delete(key);
     }
     /** Late deliveries can still fill a slot until a different group takes over. */
     owns(member) {
@@ -50,6 +69,7 @@ export class WorkflowSceneOutputs {
                         restoredWorkflowOutput(context, output),
                     ])),
                 ])),
+                failures: new Map(),
                 running: null,
                 order: frontier,
             }
@@ -63,7 +83,9 @@ export class WorkflowSceneOutputs {
         const pending = timeline.pendingScenes(scenes.run.id);
         const next = scenes.run.scenes.map((scene) => Object.freeze({
             ...scene,
-            pending: pending.has(scene.key),
+            emptyReason: pending.has(scene.key)
+                ? 'pending'
+                : (scenes.failures.get(scene.key) ?? 'missing'),
             outputs: Object.freeze([...(scenes.outputs.get(scene.key)?.values() ?? [])]
                 .map(({ output }) => output)
                 .sort((a, b) => a.source.order - b.source.order)),
@@ -75,7 +97,7 @@ export class WorkflowSceneOutputs {
                 const current = next[index];
                 return (!!current &&
                     scene.key === current.key &&
-                    scene.pending === current.pending &&
+                    scene.emptyReason === current.emptyReason &&
                     scene.outputs.length === current.outputs.length &&
                     scene.outputs.every((output, at) => output === current.outputs[at]));
             }))

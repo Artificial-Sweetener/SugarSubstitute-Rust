@@ -17,22 +17,22 @@
 import type {
   SessionBinding,
   SessionOutput,
-  SessionScene,
   SessionSource,
 } from '../../../../../integrations/contracts/SessionProtocol.generated.js';
 import type { DesktopOutputArtifacts } from '../domain/DesktopOutputArtifacts.js';
 import type { WorkflowResultSession } from '../domain/WorkflowResultSession.js';
-import type {
-  WorkflowOutputItem,
-  WorkflowOutputSet,
-  WorkflowOutputSource,
-} from '../domain/WorkflowOutput.js';
+import type { WorkflowOutputItem, WorkflowOutputSet } from '../domain/WorkflowOutput.js';
 import {
   DesktopSessionRefusal,
   type DesktopSessionCancellation,
 } from '../../workflow/domain/DesktopSession.js';
 import type { WorkflowOutputIdentities } from './WorkflowOutputIdentities.js';
 import type { WorkflowSubmissionSnapshots } from './WorkflowSubmissionSnapshots.js';
+
+/** Include previous visible results during scene handoff as well as the new group's finals. */
+function retainedSets(result: WorkflowResultSession): readonly WorkflowOutputSet[] {
+  return [...result.outputs, ...(result.scenes?.scenes.flatMap((scene) => scene.outputs) ?? [])];
+}
 
 /** Materialize only references and facts; byte ownership stays with the artifact adapter. */
 export class WorkflowDesktopOutputs {
@@ -49,10 +49,7 @@ export class WorkflowDesktopOutputs {
     result: WorkflowResultSession,
     outstandingPrompts: ReadonlySet<string>,
   ): void {
-    const sets = [
-      ...result.outputs,
-      ...(result.scenes?.scenes.flatMap((scene) => scene.outputs) ?? []),
-    ];
+    const sets = retainedSets(result);
     const items = sets.flatMap((output) => output.items);
     const prompts = new Set(outstandingPrompts);
     for (const item of items)
@@ -124,36 +121,14 @@ export class WorkflowDesktopOutputs {
       string,
       {
         item: WorkflowOutputItem;
-        source: WorkflowOutputSource;
         set: WorkflowOutputSet;
-        scene: SessionScene | null;
         listIndex: number;
       }
     >();
-    const collect = (sets: readonly WorkflowOutputSet[], scene: SessionScene | null): void => {
-      for (const set of sets)
-        for (const [listIndex, item] of set.items.entries()) {
-          const previous = retained.get(item.id);
-          retained.set(item.id, {
-            item,
-            source: set.source,
-            set,
-            scene: scene ?? previous?.scene ?? item.artifact?.output.scene ?? null,
-            listIndex,
-          });
-        }
-    };
-    collect(result.outputs, null);
-    if (result.scenes)
-      for (const scene of result.scenes.scenes)
-        collect(scene.outputs, {
-          groupId: this.identities.scene(binding.entryId, result.scenes.id, null),
-          sceneId: this.identities.scene(binding.entryId, result.scenes.id, scene.key),
-          order: scene.order,
-          count: result.scenes.scenes.length,
-          title: scene.title,
-        });
-    const planned = Array.from(retained.values(), ({ item, source, set, scene, listIndex }) => {
+    for (const set of retainedSets(result))
+      for (const [listIndex, item] of set.items.entries())
+        retained.set(item.id, { item, set, listIndex });
+    const planned = Array.from(retained.values(), ({ item, set, listIndex }) => {
       if (item.artifact) {
         if (item.artifact.output.entryId !== binding.entryId)
           throw new DesktopSessionRefusal(
@@ -164,9 +139,11 @@ export class WorkflowDesktopOutputs {
       }
       const provenance = item.provenance;
       const prompt = provenance.promptId?.slice('prompt:'.length) ?? null;
+      // A previous group's final stays visible until its replacement delivers an image.
+      const accepted = prompt ? this.submissions.accepted(binding.entryId, prompt) : null;
       const capturedSource = prompt
-        ? this.submissions.source(binding.entryId, prompt, provenance.executionPath)
-        : (this.#snapshotSources.get(set) ?? this.identities.sources(binding, [source])[0]);
+        ? accepted?.sources.find((source) => source.executionPath === provenance.executionPath)
+        : (this.#snapshotSources.get(set) ?? this.identities.sources(binding, [set.source])[0]);
       if (!capturedSource)
         throw new DesktopSessionRefusal(
           'identity-mismatch',
@@ -175,15 +152,17 @@ export class WorkflowDesktopOutputs {
       return {
         kind: 'live',
         item,
-        scene,
+        scene: accepted?.scene ?? null,
+        runOrder: accepted?.runOrder ?? provenance.runOrder,
         listIndex,
         prompt,
         id: this.identities.output(binding.entryId, item.id),
-        runId: this.identities.run(
-          binding.entryId,
-          prompt ??
+        runId:
+          accepted?.runId ??
+          this.identities.run(
+            binding.entryId,
             `snapshot:${provenance.kind === 'workflow-snapshot' ? provenance.snapshotId : item.id}`,
-        ),
+          ),
         sourceId: capturedSource.id,
       } as const;
     });
@@ -211,7 +190,7 @@ export class WorkflowDesktopOutputs {
             backend,
             promptId: prompt,
             runId,
-            runOrder: item.provenance.runOrder,
+            runOrder: plannedItem.runOrder,
             sourceId,
             scene,
             listIndex,

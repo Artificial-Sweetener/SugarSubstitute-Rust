@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Cube prompt editor sessions independently of renderer-specific native controls. */
+import { ModelSearch } from '../model_library/ModelSearch.js';
 import { currentComfyWidgetValue, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
@@ -114,6 +115,7 @@ interface PromptSession {
 /** Share native documents while renderer mounts and workflow ownership remain explicit. */
 export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
   readonly #document: Document;
+  readonly #search: ModelSearch;
   readonly #catalog: Pick<ModelCatalogClient, 'load' | 'watch' | 'prioritize'>;
   readonly #report: (error: unknown) => void;
   readonly #sessions = new Map<ComfyWidget, PromptSession>();
@@ -144,13 +146,15 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
   /** Inject existing model catalog and feedback ownership. */
   constructor(
     document: Document,
-    catalog: Pick<ModelCatalogClient, 'load' | 'watch' | 'prioritize'>,
+    catalog: Pick<ModelCatalogClient, 'load' | 'watch' | 'prioritize'> &
+      Partial<Pick<ModelCatalogClient, 'search'>>,
     report: (error: unknown) => void,
     private readonly appearance: AppearanceSource,
   ) {
     this.#document = document;
     this.#catalog = catalog;
     this.#report = report;
+    this.#search = catalog.search ?? new ModelSearch(report);
   }
 
   /** Use the host notification surface only when an editor action needs feedback. */
@@ -374,6 +378,7 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
     this.#releaseRegions?.();
     this.#releaseRegions = null;
     this.#regions = null;
+    if (!('search' in this.#catalog)) this.#search.dispose();
     this.#stopCatalog?.();
     this.#stopCatalog = null;
     this.#stopWildcards?.();
@@ -547,6 +552,7 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
           if (items.length) void this.#catalog.prioritize(items, 'once').catch(this.#report);
         },
         replaced ?? undefined,
+        this.#search,
       );
       this.#loraCatalog = catalog;
       const imagesChanged = catalog === replaced && promptLoraMediaRevision(catalog) !== images;

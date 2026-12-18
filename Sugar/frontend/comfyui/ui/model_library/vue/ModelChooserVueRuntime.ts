@@ -24,6 +24,7 @@ import { shownModels } from './ShownModels.js';
 import type { ModelContextOptions } from '../ModelMenu.js';
 
 export interface ModelChooserRequest {
+  readonly search?: Pick<import('../ModelSearch.js').ModelSearch, 'browser'>;
   /** The models to choose from; the popup follows them while it is open. */
   readonly items: LiveModels;
   /** Names the popup and its search box. */

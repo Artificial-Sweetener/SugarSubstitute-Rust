@@ -240,7 +240,7 @@ def test_unexpected_preparation_failure_keeps_its_traceback(
     result, thumbnails = _refresh(tmp_path, previews, fallback)
     assert "warning" in result and thumbnails == fallback
     (warning,) = _refresh_warnings(caplog)
-    assert warning.exc_info is not None
+    assert isinstance(warning.exc_info, tuple)
     reported = warning.exc_info[1]
     assert reported is not None and isinstance(reported.__cause__, OSError)
     assert getattr(warning, "cause") == "OSError"

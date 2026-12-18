@@ -112,3 +112,62 @@ test.each(['nodes-1', 'nodes-2'] as const)(
     }
   },
 );
+
+test.each(['nodes-1', 'nodes-2'] as const)(
+  '%s preserves both layers of scene shading throughout typing and clears them on replacement',
+  async (renderer) => {
+    const source =
+      'shared, light\n' +
+      Array.from(
+        { length: 26 },
+        (_, index) => '**Scene ' + String(index) + '\nvalley, flowers, sky, forest, clouds, lake\n',
+      ).join('');
+    const page = await mountPrompt(fixture, renderer, source);
+    try {
+      await page.locator('main .cm-content').focus();
+      await page.keyboard.press('Control+Home');
+      await page.locator('main .sp-scene-native-fill-paint').first().waitFor({ state: 'attached' });
+      await settle(page);
+      const watch = await page.evaluateHandle(() => {
+        const root = document.querySelector('main .cm-editor');
+        if (!root) throw new Error('missing editor');
+        const gaps: string[] = [];
+        const sample = () => {
+          if (!root.querySelector('.sp-scene-native-fill-paint')) gaps.push('rectangles');
+          if (!root.querySelector('.sp-scene-fill')) gaps.push('lines');
+        };
+        const observer = new MutationObserver(sample);
+        observer.observe(root, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['class'],
+        });
+        sample();
+        return { observer, gaps };
+      });
+      const typed = 'silver valley, ';
+      for (const key of typed) {
+        await page.keyboard.insertText(key);
+        await settle(page);
+      }
+      await expectSource(page, typed + source);
+      expect(
+        await watch.evaluate(({ observer, gaps }) => {
+          observer.disconnect();
+          return gaps;
+        }),
+      ).toEqual([]);
+      await watch.dispose();
+      await page.keyboard.press('Control+a');
+      await page.keyboard.insertText('plain');
+      await expectSource(page, 'plain');
+      await settle(page);
+      expect(
+        await page.locator('main .sp-scene-native-fill-paint, main .sp-scene-fill').count(),
+      ).toBe(0);
+    } finally {
+      await page.close();
+    }
+  },
+);

@@ -223,6 +223,19 @@ fn worker_first_actual_retirement_preserves_late_producer_commit_and_rejects_for
     let fixture = Fixture::new()?;
     let expected = fixture.expected()?;
     let source = fixture.capture.reserve_attach_source(&fixture.rig.native_scope, expected)?;
+    // Only the worker can own the attempts lock until we commit below. A concurrent
+    // producer commit would make try_lock fail even when the worker released it.
+    let shared = Arc::downgrade(fixture.capture.shared.as_ref().ok_or("Missing actual owner")?);
+    *lock(&fixture.port.endpoint_probe) = Some(Box::new(move || {
+        let shared = shared.upgrade().ok_or_else(|| {
+            CrashError::invalid(sugarsubstitute_contracts::crash::CaptureOperation::Observation)
+        })?;
+        let attempts = shared.attempts.try_lock().map_err(|_| {
+            CrashError::invalid(sugarsubstitute_contracts::crash::CaptureOperation::Observation)
+        })?;
+        drop(attempts);
+        Ok(())
+    }));
     let boundary: Arc<dyn CaptureEndpointSource> = source.clone();
     let mut job = fixture
         .rig
@@ -286,7 +299,7 @@ fn worker_first_actual_retirement_preserves_late_producer_commit_and_rejects_for
 
 /// Actual endpoint acquisition keeps its retained loan while external work reenters Core.
 #[test]
-fn registered_endpoint_observation_releases_lifetime_and_source_guards() -> TestResult {
+fn registered_endpoint_observation_releases_native_guard_and_retains_loan() -> TestResult {
     let fixture = Fixture::new()?;
     let shared = Arc::downgrade(fixture.capture.shared.as_ref().ok_or("Missing actual owner")?);
     let scope = fixture.rig.scope.clone();
@@ -296,17 +309,13 @@ fn registered_endpoint_observation_releases_lifetime_and_source_guards() -> Test
         let shared = shared.upgrade().ok_or_else(|| {
             CrashError::invalid(sugarsubstitute_contracts::crash::CaptureOperation::Observation)
         })?;
-        // These exact exclusive owners have no competing caller in this fixture.
+        // The producer finishes its native checks before admitting the worker.
         // A locked result detects the old call topology without hanging on reentry.
         let native = shared.native.try_lock().map_err(|_| {
             CrashError::invalid(sugarsubstitute_contracts::crash::CaptureOperation::Observation)
         })?;
         assert!(native.borrowed && native.lease.is_none());
         drop(native);
-        let attempts = shared.attempts.try_lock().map_err(|_| {
-            CrashError::invalid(sugarsubstitute_contracts::crash::CaptureOperation::Observation)
-        })?;
-        drop(attempts);
         assert_eq!(scope.snapshot().reserved_bytes, crate::input::STORAGE_BYTES as u64 + 4096);
         observed.fetch_add(1, Ordering::Release);
         Ok(())

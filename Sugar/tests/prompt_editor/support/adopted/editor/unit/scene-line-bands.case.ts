@@ -48,11 +48,11 @@ for (const specimen of [
       return sceneBandIntersectsLine(bands, line.from, line.to);
     });
     assert.deepEqual(actual, specimen.expected);
-    assert.ok(Object.isFrozen(bands));
+    assert.equal(bands.size, specimen.expected.some(Boolean) ? 1 : 0);
     state = state.update({
       effects: presentation.reconfigure(richRendering.of(false)),
     }).state;
-    assert.deepEqual(prepareProjection(state, prepareNativeStructure(state)).sceneBands, []);
+    assert.equal(prepareProjection(state, prepareNativeStructure(state)).sceneBands.size, 0);
     assert.deepEqual(prepareSceneBands(null), []);
   });
 }
@@ -60,8 +60,8 @@ for (const specimen of [
 test('candidate documents and ordinary source have no scene fill authority', () => {
   for (const kind of ['wildcard-txt', 'wildcard-csv'] as const) {
     const state = projectionState('**One\nbody', undefined, kind);
-    assert.deepEqual(prepareProjection(state, prepareNativeStructure(state)).sceneBands, []);
+    assert.equal(prepareProjection(state, prepareNativeStructure(state)).sceneBands.size, 0);
   }
   const state = projectionState('ordinary\nsource');
-  assert.deepEqual(prepareProjection(state, prepareNativeStructure(state)).sceneBands, []);
+  assert.equal(prepareProjection(state, prepareNativeStructure(state)).sceneBands.size, 0);
 });

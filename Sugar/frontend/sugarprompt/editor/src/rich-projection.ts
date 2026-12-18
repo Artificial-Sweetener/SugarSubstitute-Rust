@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prepared CodeMirror rich projection; editable content remains native source text. */
+import { mapPendingDecorations } from './pending-decorations.js';
 import { requireValue } from '../../core/src/required.js';
 import {
   StateEffect,
@@ -280,7 +281,7 @@ export const richProjection = StateField.define<PreparedProjection>({
         loraMedia: media,
       };
     if (changesExactSource(transaction)) {
-      const all = next.all.map(transaction.changes);
+      const all = mapPendingDecorations(next.all, transaction.changes);
       const atomic = next.allAtomic.map(transaction.changes);
       next = {
         ...next,
@@ -289,6 +290,7 @@ export const richProjection = StateField.define<PreparedProjection>({
         all,
         allAtomic: atomic,
         tokens: next.tokens.map(transaction.changes),
+        sceneBands: next.sceneBands.map(transaction.changes),
         wildcardDiagnostics: next.wildcardDiagnostics.map(transaction.changes),
         expanded: [],
         decorations: all,

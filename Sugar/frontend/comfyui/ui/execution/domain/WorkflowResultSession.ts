@@ -23,7 +23,8 @@ import type { WorkflowScene } from './WorkflowScene.js';
 /** One scene of the current scene run with the latest output of each source it produced. */
 export interface WorkflowSceneResult extends WorkflowScene {
   readonly outputs: readonly WorkflowOutputSet[];
-  readonly pending: boolean;
+  /** What to show for a slot without a final or preview. */
+  readonly emptyReason: 'pending' | 'failed' | 'cancelled' | 'missing';
 }
 
 /** The scene run whose prompts produced the workflow's current results. */

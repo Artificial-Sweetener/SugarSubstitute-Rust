@@ -53,7 +53,9 @@ test('acceptance is observable without any final, and a caller cannot mutate cap
   expect(changes).toBe(1);
   expect(snapshots.read(entry)).toEqual([accepted]);
   expect(Object.isFrozen(snapshots.read(entry)[0]?.sources[0])).toBe(true);
-  expect(snapshots.source(entry, 'accepted', '42:23')?.label).toBe('Saved source');
+  expect(snapshots.accepted(entry, 'accepted')?.sources).toContainEqual(
+    expect.objectContaining({ executionPath: '42:23', label: 'Saved source' }),
+  );
   snapshots.accept(accepted);
   expect(changes).toBe(1);
   expect(() => snapshots.accept({ ...accepted, graphRevision: 8 })).toThrow('cannot change');

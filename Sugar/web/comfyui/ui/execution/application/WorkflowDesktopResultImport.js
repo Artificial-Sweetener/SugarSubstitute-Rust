@@ -120,7 +120,7 @@ export async function restoreDesktopResults(artifacts, entry, binding, context, 
                 key,
                 title: value.scene.title,
                 order: value.scene.order,
-                pending: false,
+                emptyReason: 'missing',
                 outputs: Object.freeze([...value.outputs.values()].sort((a, b) => a.source.order - b.source.order)),
             }))),
         })

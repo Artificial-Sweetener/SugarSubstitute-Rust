@@ -132,4 +132,6 @@ export interface LoraCompletionCatalog {
   readonly authoritative: boolean;
   /** Match literal name-prefix text with prepared scalar substring postings; callers own source/caret freshness. */
   search(query: string): readonly LoraSuggestion[];
+  /** A shared background search can skip a queued request once its editor moves on. */
+  searchAsync?(query: string, current: () => boolean): Promise<readonly LoraSuggestion[]>;
 }

@@ -107,7 +107,7 @@ rationale = "Native sink calls suppress recursive executor events within source-
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics/service/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:bc858341c5b754d03c715f3405f391b9e2ae66bea3115ab82fe806b3aa4def14"
+source_sha256 = "sha256:9fae3255cdae1496a1eb84209fc2ac486bdbf1c7221ce025b9efe9a1d3d8a4c7"
 disposition = "fixture"
 rationale = "Isolated behavioral or native qualification captures test output to assert the owning boundary; runtime construction is unchanged."
 

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mapped inert native decoration lifetime is independent of current semantic/capture authority. */
+import { mapPendingDecorations } from './pending-decorations.js';
 import { StateField } from '@codemirror/state';
 import { Decoration, type DecorationSet } from '@codemirror/view';
 import { semanticStructures } from './structure.js';
@@ -37,6 +38,6 @@ export const nativeReorderDisplay = StateField.define<DecorationSet>({
       return Decoration.none;
     const values = transaction.state.field(semanticStructures).native?.nativeValues;
     if (values) return nativeReorderRecipeDecorations(values);
-    return transaction.docChanged ? value.map(transaction.changes) : value;
+    return transaction.docChanged ? mapPendingDecorations(value, transaction.changes) : value;
   },
 });

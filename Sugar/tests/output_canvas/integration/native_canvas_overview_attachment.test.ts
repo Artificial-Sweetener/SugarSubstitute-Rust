@@ -515,14 +515,14 @@ function sceneCatalog() {
           key: 'morning',
           title: 'Morning',
           order: 0,
-          pending: false,
+          emptyReason: 'missing' as const,
           outputs: [sceneOutput('morning', 1)],
         },
         {
           key: 'night',
           title: 'Night',
           order: 1,
-          pending: false,
+          emptyReason: 'missing' as const,
           outputs: [sceneOutput('night', 2)],
         },
       ],
@@ -573,7 +573,13 @@ test('a native scene grid replaces only its qualified preview cell and keeps pen
     token: 'preview:10',
     dimensions: null,
   };
-  const queued = { key: 'dusk', title: 'Dusk', order: 2, pending: true, outputs: [] };
+  const queued = {
+    key: 'dusk',
+    title: 'Dusk',
+    order: 2,
+    emptyReason: 'pending' as const,
+    outputs: [],
+  };
   const build = (withFinal: boolean) =>
     canvasSceneCatalog(
       {

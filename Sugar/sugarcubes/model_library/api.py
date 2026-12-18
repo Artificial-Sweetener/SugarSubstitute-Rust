@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import sqlite3
 import re
@@ -61,6 +62,19 @@ def register_model_library_routes(
         except (OSError, ValueError, RuntimeError, sqlite3.Error):
             _LOGGER.exception("Model library catalog read failed")
             return _error("Model catalog is unavailable.", 500)
+
+    async def search_candidates(request: web.Request) -> web.Response:
+        """Shortlist large-library matches without exposing the query in request URLs."""
+        revision = request.headers.get("X-SugarCubes-Held-Revision", "")
+        if (
+            not re.fullmatch(r"[0-9]{1,15}", revision)
+            or not request.content_length
+            or request.content_length > 1024
+        ):
+            return _error("Invalid model search.", 400)
+        term = await request.text()
+        ids = await asyncio.to_thread(runtime.search.candidates, int(revision), term)
+        return web.json_response({"ids": ids})
 
     async def refresh(request: web.Request) -> web.Response:
         """Queue a coalesced refresh and return its job identifier immediately."""
@@ -167,6 +181,7 @@ def register_model_library_routes(
 
     routes.get("/sugarcubes/v1/models/capabilities")(capabilities)
     routes.get("/sugarcubes/v1/models")(catalog)
+    routes.post("/sugarcubes/v1/models/search")(search_candidates)
     routes.post("/sugarcubes/v1/models/refresh")(refresh)
     routes.get("/sugarcubes/v1/models/changes")(changes)
     routes.post("/sugarcubes/v1/models/{model_id}/metadata/refresh")(refresh_metadata)

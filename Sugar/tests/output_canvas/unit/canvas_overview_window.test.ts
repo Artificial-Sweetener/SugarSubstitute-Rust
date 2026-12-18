@@ -67,6 +67,34 @@ test('preserves unavailable exact batch positions and source reading order witho
   expect(last.cells.at(-1)?.selection.batchIndex).toBe(2);
 });
 
+test('distinguishes failed and cancelled scenes from missing references while another scene runs', () => {
+  const catalog = canvasCatalogFixture();
+  const entries = (['failed', 'cancelled', 'pending', 'missing'] as const).map((reason) => ({
+    ...catalog.entries[0]!,
+    scene: reason,
+    sceneEmptyReason: reason,
+    items: [],
+    preview: null,
+    summary: { ...catalog.entries[0]!.summary, batchCount: 1 },
+  }));
+  const overview = canvasOverviewWindow(
+    {
+      ...catalog,
+      entries,
+      result: { ...catalog.result, runStatus: 'running' },
+    },
+    600,
+    600,
+    0,
+  );
+  expect(overview.cells.map(canvasOverviewCellStatus)).toEqual([
+    'Generation failed.',
+    'Generation cancelled.',
+    'Waiting for this image.',
+    'This image is missing.',
+  ]);
+});
+
 test.each([13, 25])(
   'keeps position %i when a 26-image event contains one invalid reference',
   (missing) => {

@@ -16,12 +16,11 @@
 /** Safe owned panel rows consume prepared word candidates; they never mutate editable content. */
 import type { WordCompletion } from './prompt-completion-model.js';
 
-/** A row retains the immutable candidate it last showed. */
+/** Retain only reusable display nodes. The session owns candidates and their edit closures. */
 export interface CompletionOptionDOM {
   readonly dom: HTMLElement;
   readonly label: HTMLElement;
   readonly detail: HTMLElement;
-  option: WordCompletion;
 }
 
 /** Render one literal word row. */
@@ -46,7 +45,7 @@ export function createCompletionOption(
   detail.textContent = option.detail;
   dom.className = 'sp-completion-row';
   dom.append(label, detail);
-  return { dom, label, detail, option };
+  return { dom, label, detail };
 }
 
 /**
@@ -68,12 +67,12 @@ export function relabelCompletionRow(
   node.dom.setAttribute('aria-label', option.label + (option.detail ? `, ${option.detail}` : ''));
   writeText(node.label, option.label);
   writeText(node.detail, option.detail);
-  node.option = option;
 }
 
 /** Replace a lone text node's data rather than the node itself. */
 function writeText(element: HTMLElement, text: string): void {
   const only = element.firstChild;
-  if (only?.nodeType === Node.TEXT_NODE && only === element.lastChild) only.nodeValue = text;
-  else element.textContent = text;
+  if (only?.nodeType === Node.TEXT_NODE && only === element.lastChild) {
+    if (only.nodeValue !== text) only.nodeValue = text;
+  } else element.textContent = text;
 }

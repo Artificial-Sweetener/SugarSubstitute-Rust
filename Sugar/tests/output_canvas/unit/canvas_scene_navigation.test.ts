@@ -54,7 +54,7 @@ function sceneResult(empty: readonly string[] = []): WorkflowResultSession {
       running: 'dusk',
       scenes: scenes.map((scene, index) => ({
         ...scene,
-        pending: empty.includes(scene.key),
+        emptyReason: empty.includes(scene.key) ? 'pending' : 'missing',
         outputs: empty.includes(scene.key) ? [] : outputs(scene.key, index + 1),
       })),
     },

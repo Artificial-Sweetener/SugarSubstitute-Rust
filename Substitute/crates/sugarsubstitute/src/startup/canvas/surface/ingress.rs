@@ -73,6 +73,19 @@ impl NativeSurface {
         self.reply(pending.identity, &pending.request, status, pending.claim)
     }
 
+    /// Release the ordinary worker for the final workspace and input saves. Closing has
+    /// already stopped new surface requests, but this request still owns its reply.
+    pub(in crate::startup::canvas) fn withdraw_selection_for_close(
+        &mut self,
+        session: &mut Session,
+    ) -> Result<(), Box<dyn Error>> {
+        if self.pending.as_ref().is_some_and(|pending| matches!(pending.kind, PendingKind::Select))
+        {
+            self.withdraw_pending(session, CanvasSurfaceReplyStatus::Unavailable)?;
+        }
+        Ok(())
+    }
+
     /// Let a release of the attachment end its pending selection or viewport wait, which a
     /// hidden committed attachment defers until it is shown again. The wait is answered
     /// `unavailable` before the release applies. Returns whether a wait was withdrawn.

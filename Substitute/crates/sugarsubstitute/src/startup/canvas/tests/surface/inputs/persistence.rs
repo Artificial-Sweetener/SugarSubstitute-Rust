@@ -217,7 +217,7 @@ fn the_close_save_writes_unsaved_input_edits_while_the_canvas_stays_open()
         "height":3, "mode":{"kind":"scale", "resampling":"nearest"}});
     let latent = synced(&first.workflow(resize)?, "latent")?.clone();
     let cutoff = cutoff_after(&first, 10);
-    first.canvas.begin_close_save(cutoff);
+    first.canvas.begin_close_save(cutoff)?;
     // The final save is owned work submitted before any exit intent or canvas close.
     first.until("The final input save never settled", |inputs| verdict(inputs).is_some())?;
     assert_eq!(verdict(&first), Some(SaveVerdict::Saved));
@@ -246,7 +246,7 @@ fn a_failed_final_input_write_is_reported_failed_and_keeps_the_previous_archive(
     let previous = std::fs::read(&archive)?;
     std::fs::remove_file(&archive)?;
     std::fs::create_dir(&archive)?;
-    first.canvas.begin_close_save(cutoff_after(&first, 10));
+    first.canvas.begin_close_save(cutoff_after(&first, 10))?;
     first.until("The final input save never settled", |inputs| verdict(inputs).is_some())?;
     assert_eq!(verdict(&first), Some(SaveVerdict::Failed(SaveFailure::Storage)));
     std::fs::remove_dir(&archive)?;
@@ -267,7 +267,7 @@ fn a_final_input_save_unfinished_at_the_cutoff_is_stale() -> Result<(), Box<dyn 
     let edited = Moment::from_nanos(first.clock.0.load(Ordering::SeqCst));
     // An already-reached cutoff: the save is stopped before it replaces the archive.
     let cutoff = Moment::from_nanos(first.clock.0.load(Ordering::SeqCst));
-    first.canvas.begin_close_save(cutoff);
+    first.canvas.begin_close_save(cutoff)?;
     first.until("The final input save never settled", |inputs| verdict(inputs).is_some())?;
     assert!(
         matches!(verdict(&first), Some(SaveVerdict::Stale { since }) if since <= edited),

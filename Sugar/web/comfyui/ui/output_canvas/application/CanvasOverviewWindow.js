@@ -93,8 +93,9 @@ export function canvasOverviewWindow(catalog, width, height, scrollTop, referenc
                 const preview = entry.preview !== null && index === 0;
                 const running = ['queued', 'running'].includes(catalog.result.runStatus);
                 const returned = entry.items.some((output) => output.provenance.runOrder >= (entry.preview?.runOrder ?? catalog.result.runOrder));
-                const waiting = entry.scenePending ?? (running && !returned);
-                const availability = preview || item ? undefined : waiting ? 'pending' : 'missing';
+                const availability = preview || item
+                    ? undefined
+                    : (entry.sceneEmptyReason ?? (running && !returned ? 'pending' : 'missing'));
                 const selection = Object.freeze({
                     sourceId: preview ? entry.source.id : (item?.provenance.sourceId ?? entry.source.id),
                     batchIndex: index,
@@ -138,6 +139,10 @@ export function canvasOverviewCellStatus(cell) {
         return 'Waiting for preview.';
     if (cell.availability === 'pending')
         return 'Waiting for this image.';
+    if (cell.availability === 'failed')
+        return 'Generation failed.';
+    if (cell.availability === 'cancelled')
+        return 'Generation cancelled.';
     if (!cell.item)
         return 'This image is missing.';
     if (cell.item.mediaKind === 'unsupported')

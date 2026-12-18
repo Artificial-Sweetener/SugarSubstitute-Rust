@@ -1,8 +1,8 @@
 import {
   ModelKeyRequiredBadge,
   modelKeyRequiredBadgeCss
-} from "./chunk-VHI72ZTE.js";
-import "./chunk-OJTDXCRK.js";
+} from "./chunk-K5NPQDZ5.js";
+import "./chunk-X4RPKKVO.js";
 export {
   ModelKeyRequiredBadge,
   modelKeyRequiredBadgeCss

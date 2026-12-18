@@ -28,6 +28,7 @@ import type { WorkflowRunTimeline } from './WorkflowRunTimeline.js';
 interface SceneOutputs {
   readonly run: WorkflowSceneRun;
   readonly outputs: Map<string, Map<OutputSourceId, RetainedWorkflowOutput>>;
+  readonly failures: Map<string, 'failed' | 'cancelled'>;
   running: string | null;
   order: number;
 }
@@ -41,11 +42,27 @@ export class WorkflowSceneOutputs {
     const member = run.scene;
     if (!member || run.order < Math.max(frontier, this.#scenes?.order ?? 0)) return;
     if (this.#scenes?.run.id !== member.run.id)
-      this.#scenes = { run: member.run, outputs: new Map(), running: member.key, order: run.order };
+      this.#scenes = {
+        run: member.run,
+        outputs: new Map(),
+        failures: new Map(),
+        running: member.key,
+        order: run.order,
+      };
     else {
       this.#scenes.running = member.key;
       this.#scenes.order = run.order;
     }
+  }
+
+  /** Remember the outcome only for the displayed group, including jobs removed while queued. */
+  observeStatus(run: WorkflowRun): void {
+    const scenes = this.#scenes;
+    if (!scenes || run.scene?.run.id !== scenes.run.id) return;
+    const key = run.scene.key;
+    if (run.status === 'error') scenes.failures.set(key, 'failed');
+    else if (run.status === 'cancelled') scenes.failures.set(key, 'cancelled');
+    else if (run.status !== 'queued') scenes.failures.delete(key);
   }
 
   /** Late deliveries can still fill a slot until a different group takes over. */
@@ -96,6 +113,7 @@ export class WorkflowSceneOutputs {
               ),
             ]),
           ),
+          failures: new Map(),
           running: null,
           order: frontier,
         }
@@ -113,7 +131,9 @@ export class WorkflowSceneOutputs {
     const next = scenes.run.scenes.map((scene) =>
       Object.freeze({
         ...scene,
-        pending: pending.has(scene.key),
+        emptyReason: pending.has(scene.key)
+          ? ('pending' as const)
+          : (scenes.failures.get(scene.key) ?? ('missing' as const)),
         outputs: Object.freeze(
           [...(scenes.outputs.get(scene.key)?.values() ?? [])]
             .map(({ output }) => output)
@@ -130,7 +150,7 @@ export class WorkflowSceneOutputs {
         return (
           !!current &&
           scene.key === current.key &&
-          scene.pending === current.pending &&
+          scene.emptyReason === current.emptyReason &&
           scene.outputs.length === current.outputs.length &&
           scene.outputs.every((output, at) => output === current.outputs[at])
         );

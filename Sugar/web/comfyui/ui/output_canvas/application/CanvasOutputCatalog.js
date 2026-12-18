@@ -66,7 +66,7 @@ export function canvasSceneCatalog(result, inventory, inspection, scene) {
             items: Object.freeze(representative?.item ? [representative.item] : []),
             preview,
             scene: entry.key,
-            scenePending: entry.pending,
+            sceneEmptyReason: entry.emptyReason,
             summary: Object.freeze({
                 id: source.id,
                 label: entry.title,

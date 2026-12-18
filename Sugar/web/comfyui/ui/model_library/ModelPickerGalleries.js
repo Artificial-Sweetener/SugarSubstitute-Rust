@@ -86,6 +86,7 @@ export class ModelPickerGalleries {
             const request = {
                 items,
                 label,
+                search: catalog.search,
                 anchor,
                 context: this.#context(),
                 ...(compatibility ? { compatibility } : {}),

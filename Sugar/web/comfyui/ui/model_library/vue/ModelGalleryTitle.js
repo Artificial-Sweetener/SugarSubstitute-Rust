@@ -1,7 +1,7 @@
 import {
   ModelGalleryTitle
-} from "./chunk-P6VGNXE5.js";
-import "./chunk-OJTDXCRK.js";
+} from "./chunk-2SQLZILX.js";
+import "./chunk-X4RPKKVO.js";
 export {
   ModelGalleryTitle
 };

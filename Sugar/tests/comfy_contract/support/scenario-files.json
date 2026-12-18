@@ -100,6 +100,9 @@
     "native-settings-navigation-icons",
     "native-settings-panel-dispatch"
   ],
+  "framed-graph-widget-clip.live.ts": [
+    "graph-widget-clip-edge"
+  ],
   "graph-extras.live.ts": [
     "shared-graph-extras"
   ],
@@ -591,6 +594,10 @@
     "native-named-toggle-segments",
     "native-projected-number-steps",
     "native-projected-numeric-edits"
+  ],
+  "prompt-scene-wildcards.live.ts": [
+    "scene-press-shares-seed",
+    "scene-press-shares-unseeded-draw"
   ],
   "prompt.live.ts": [
     "native-projected-queue-one-scene",

@@ -128,7 +128,7 @@ reason = "Product services poll on their injected clock; this test clock freezes
 
 [[real_time]]
 path = "crates/sugarsubstitute/src/diagnostics/service/tests.rs"
-source_sha256 = "sha256:bc858341c5b754d03c715f3405f391b9e2ae66bea3115ab82fe806b3aa4def14"
+source_sha256 = "sha256:9fae3255cdae1496a1eb84209fc2ac486bdbf1c7221ce025b9efe9a1d3d8a4c7"
 reason = "The diagnostics execution owner sleeps on a real clock; the test jumps that clock past every former bound with an explicit offset, so the held writer outlasts each deadline by construction, not by load."
 
 [[real_time]]
@@ -173,7 +173,7 @@ reason = "The native console performance qualification prints publication, paint
 
 [[real_time]]
 path = "crates/sugarsubstitute/src/startup/canvas/tests/surface/reattached_overview.rs"
-source_sha256 = "sha256:bc2e687f2d5502051e5c2605ec63562539283c7abbb782637434765e4a9b9542"
+source_sha256 = "sha256:7fd97bed50acfc63ebd5f7f7c5942e44695137d34bd3c9886b9081ebbc6582cc"
 reason = "The canvas reports its next wake as a native Instant; the test converts it back to the logical delay and advances its fake clock by that much, so real time only recovers the delay it reached."
 
 [[real_time]]

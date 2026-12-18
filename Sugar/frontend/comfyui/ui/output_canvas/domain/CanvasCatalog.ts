@@ -20,7 +20,10 @@ import type {
   WorkflowOutputSource,
 } from '../../execution/domain/WorkflowOutput.js';
 import type { WorkflowPreview } from '../../execution/domain/WorkflowPreview.js';
-import type { WorkflowResultSession } from '../../execution/domain/WorkflowResultSession.js';
+import type {
+  WorkflowResultSession,
+  WorkflowSceneResult,
+} from '../../execution/domain/WorkflowResultSession.js';
 import type { CanvasSceneSummary, CanvasSourceSummary } from './CanvasViewPort.js';
 import type { CanvasSessionId } from './CanvasIdentity.js';
 
@@ -34,7 +37,7 @@ export interface CanvasCatalogEntry {
   readonly preview: WorkflowPreview | null;
   /** The scene this entry represents in the every-scene overview. */
   readonly scene?: string;
-  readonly scenePending?: boolean;
+  readonly sceneEmptyReason?: WorkflowSceneResult['emptyReason'];
 }
 
 export interface CanvasCatalogSnapshot {

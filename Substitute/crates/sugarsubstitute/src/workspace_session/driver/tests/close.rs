@@ -86,16 +86,13 @@ fn final_close_waits_for_exact_durable_delivery_receipt_and_keeps_host_revision_
         )?;
     }
     let event = driver.receive(
-        driver.message(
-            request.request_id.clone(),
-            SessionOperation::Commit { transfer_id: transfer_id.clone() },
-        ),
+        driver.message(request.request_id.clone(), SessionOperation::Commit { transfer_id }),
         Moment::from_nanos(2),
     )?;
-    let Some(DriverEvent::DecodeCapture { request_id, ticket, transfer, .. }) = event else {
+    let Some(DriverEvent::DecodeCapture { request_id, ticket, transfer }) = event else {
         return Err("Final transfer did not request decoding".into());
     };
-    let mut captured = transfer.finish(&transfer_id, Moment::from_nanos(3))?;
+    let mut captured = transfer.decode()?;
     driver.decoded_capture(&request_id, &ticket, &mut captured, Moment::from_nanos(4))?;
     assert_eq!(captured.checkpoint.previous_id.as_deref(), Some(previous.as_str()));
     assert!(!driver.close_ready(Moment::from_nanos(5)));

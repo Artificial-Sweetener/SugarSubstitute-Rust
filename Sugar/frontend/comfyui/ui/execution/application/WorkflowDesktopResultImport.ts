@@ -171,7 +171,7 @@ export async function restoreDesktopResults(
                   key,
                   title: value.scene.title,
                   order: value.scene.order,
-                  pending: false,
+                  emptyReason: 'missing' as const,
                   outputs: Object.freeze(
                     [...value.outputs.values()].sort((a, b) => a.source.order - b.source.order),
                   ),

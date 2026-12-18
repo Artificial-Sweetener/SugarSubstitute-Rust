@@ -19,7 +19,12 @@
  * @jest-environment node
  */
 import type { Browser, Page } from '@playwright/test';
-import { startPromptBrowser, type PromptBrowserFixture } from '../support/PromptBrowserServer.js';
+import {
+  expectSource,
+  mountPrompt,
+  startPromptBrowser,
+  type PromptBrowserFixture,
+} from '../support/PromptBrowserServer.js';
 
 let fixture: PromptBrowserFixture;
 let browser: Browser;
@@ -730,6 +735,27 @@ test('native typing retains unrelated wrapping DOM while semantic preparation is
   }
 });
 
+test('adjacent typing joins at 899 ms and starts a new undo group at 900 ms', async () => {
+  const page = await mountPrompt(fixture, 'nodes-1', '');
+  try {
+    await page.locator('.cm-content').focus();
+    const start = Date.now();
+    await page.clock.setFixedTime(start);
+    await page.keyboard.type('a');
+    await page.clock.setFixedTime(start + 899);
+    await page.keyboard.type('b');
+    await page.clock.setFixedTime(start + 899 + 900);
+    await page.keyboard.type('c');
+    await expectSource(page, 'abc');
+    await page.keyboard.press('Control+z');
+    await expectSource(page, 'ab');
+    await page.keyboard.press('Control+z');
+    await expectSource(page, '');
+  } finally {
+    await page.close();
+  }
+});
+
 test.each([
   ['nodes-1', 1],
   ['nodes-1', 0.85],
@@ -801,6 +827,9 @@ test.each([
           });
         });
       });
+      // Keep the burst in one history window even if CI stalls between keyboard events.
+      // Fixed Date timestamps leave real animation frames and visibility checks running.
+      await page.clock.setFixedTime(new Date());
       const typed = 'qwertyuiopasdfghjklzxcvbnm'.repeat(4);
       await page.keyboard.type(typed);
       await page.waitForFunction(

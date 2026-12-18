@@ -186,6 +186,7 @@
   "the framed graph toolbar and minimap retain their native controls and shared geometry",
   "the front canvas removes only the grid pixels under a native node at the chosen opacity after panning",
   "the generation queue shows the running node percentage and the pixels of its native preview",
+  "the graph workspace clips Nodes 1.0 DOM widgets at the graph bottom edge in and after the frame",
   "the imported Cube positions its input and output sockets on opposite edges after a renderer remount",
   "the installed Manager toolbar button yields its row to the framed Extensions command and returns on release",
   "the installed application providers serve a projected sampler edit through its native numeric control",

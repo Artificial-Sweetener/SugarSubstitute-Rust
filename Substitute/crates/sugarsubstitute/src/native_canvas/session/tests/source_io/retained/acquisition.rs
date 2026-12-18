@@ -74,7 +74,7 @@ impl SourceAcquirer for BlockingSource {
         _: &MemoryLease,
         context: &JobContext,
     ) -> io::Result<SelectedOriginals> {
-        assert_eq!(context.spec().class, JobClass::InfrastructureOrdinary);
+        assert_eq!(context.spec().class, JobClass::ImageAcquisition);
         let mut state = self.state.lock().map_err(|_| io::Error::other("Source state poisoned"))?;
         state.entered = true;
         self.changed.notify_all();

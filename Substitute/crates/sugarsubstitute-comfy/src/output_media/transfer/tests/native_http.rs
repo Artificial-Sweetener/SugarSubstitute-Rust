@@ -399,7 +399,7 @@ fn actual_http_transfer_requires_the_granted_process_birth_and_retires_its_handl
         JobSpec {
             id: JobId::new(12)?,
             operation: Operation::Infrastructure,
-            class: JobClass::InfrastructureOrdinary,
+            class: JobClass::ImageAcquisition,
             deadline: Some(client.now()?.checked_add(Duration::from_secs(15))?),
             reservation_bytes: OUTPUT_TRANSFER_BYTES,
             replacement: None,

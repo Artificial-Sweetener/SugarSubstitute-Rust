@@ -141,13 +141,13 @@ fn a_failed_final_workspace_publication_is_recorded_before_the_exit_intent() -> 
         message.operation = operation;
         assert!(driver.receive(message.clone(), now)?.is_none());
     }
-    message.operation = SessionOperation::Commit { transfer_id: transfer_id.clone() };
-    let Some(DriverEvent::DecodeCapture { request_id, ticket, transfer, .. }) =
+    message.operation = SessionOperation::Commit { transfer_id };
+    let Some(DriverEvent::DecodeCapture { request_id, ticket, transfer }) =
         driver.receive(message, now)?
     else {
         return Err("Final decode absent".into());
     };
-    let mut captured = transfer.finish(&transfer_id, now)?;
+    let mut captured = transfer.decode()?;
     driver.decoded_capture(&request_id, &ticket, &mut captured, now)?;
     driver.publishing(&ticket, &captured, now)?;
     // Fault injection at the publication's store write: its directory is a file.

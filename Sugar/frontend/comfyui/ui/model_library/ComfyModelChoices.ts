@@ -22,3 +22,18 @@ export async function refreshComfyModelChoices(app: unknown): Promise<void> {
     throw new Error('ComfyUI could not refresh the legal model choices automatically.');
   await app.refreshComboInNodes.call(app);
 }
+
+/** Background discovery needs the native option and extension updates without routine toasts. */
+export async function refreshDiscoveredModelChoices(
+  app: unknown,
+  notifyFailure: () => void,
+): Promise<void> {
+  if (!isRecord(app) || typeof app.reloadNodeDefs !== 'function')
+    return refreshComfyModelChoices(app);
+  try {
+    await app.reloadNodeDefs.call(app);
+  } catch (error) {
+    notifyFailure();
+    throw error;
+  }
+}

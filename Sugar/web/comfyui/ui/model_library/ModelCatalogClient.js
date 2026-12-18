@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Coalesce prepared catalog requests independently of node cards and picker popups. */
+import { ModelSearch } from './ModelSearch.js';
 import { CivitaiCredentialClient } from './CivitaiCredentialClient.js';
 import { applyModelCatalogChanges, continueModelCatalog, decodeModelCatalog, sameModelFiles, } from './ModelCatalog.js';
 import { isRecord } from '../types/common.js';
@@ -7,6 +24,7 @@ import { ModelCatalogSubscription } from './ModelCatalogSubscription.js';
 import { decodeModelReleases } from './ModelReleases.js';
 /** Share one validated snapshot across every graph and masonry model field. */
 export class ModelCatalogClient {
+    search = new ModelSearch((error) => this.#changes.report(error), undefined, (revision, term) => this.searchCandidates(revision, term), () => this.#snapshot?.revision ?? -1);
     credentials;
     #fetch;
     #jobs;
@@ -26,6 +44,31 @@ export class ModelCatalogClient {
             load: (force) => this.load(force),
             apply: (changes) => this.#apply(changes),
         });
+    }
+    /** A shortlist is optional. A missing, timed out or stale index means a local scan. */
+    async searchCandidates(revision, term) {
+        try {
+            const response = await this.#fetch('/sugarcubes/v1/models/search', {
+                method: 'POST',
+                headers: {
+                    'X-SugarCubes-Held-Revision': String(revision),
+                    'Content-Type': 'text/plain;charset=UTF-8',
+                },
+                body: term,
+                signal: AbortSignal.timeout(500),
+            });
+            if (!response.ok)
+                return null;
+            const value = await response.json();
+            return isRecord(value) &&
+                Array.isArray(value.ids) &&
+                value.ids.every((id) => typeof id === 'string')
+                ? value.ids
+                : null;
+        }
+        catch {
+            return null;
+        }
     }
     /** Expose the prepared catalog without starting IO from consumer interaction paths. */
     current() {
