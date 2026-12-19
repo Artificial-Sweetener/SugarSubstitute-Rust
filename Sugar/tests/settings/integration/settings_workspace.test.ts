@@ -130,6 +130,33 @@ test('in plain ComfyUI one SugarCubes row carries the workspace: segmented tabs 
   workspace.dispose();
 });
 
+test('in the frame no settings dialog means no workspace, and a dialog that appears later receives it', async () => {
+  const { app } = comfyApp();
+  contributeCanvasRow(app);
+  const workspace = host(app, true);
+  const unrelated = document.createElement('div');
+  unrelated.setAttribute('role', 'dialog');
+  unrelated.append(document.createElement('nav'));
+  document.body.append(unrelated);
+  workspace.setup();
+  await settle();
+  expect(document.querySelector('.sc-sw, [data-sc-sw-host]')).toBeNull();
+  expect(unrelated.children).toHaveLength(1);
+  const dialog = document.createElement('div');
+  dialog.dataset.testid = 'settings-dialog';
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  grid.append(document.createElement('nav'));
+  dialog.append(grid);
+  document.body.append(dialog);
+  await settle();
+  await settle();
+  expect(dialog.querySelector('.sc-sw[data-mode="frame"]')).not.toBeNull();
+  expect(unrelated.querySelector('.sc-sw')).toBeNull();
+  workspace.dispose();
+  expect(dialog.querySelector('.sc-sw')).toBeNull();
+});
+
 test('in the frame the workspace is the dialog, with ComfyUI’s settings as the same cards', async () => {
   const { app, values } = comfyApp();
   contributeCanvasRow(app);

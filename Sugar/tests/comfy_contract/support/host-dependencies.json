@@ -4172,7 +4172,8 @@
     "DOM lookup '[data-nav-id]'",
     "DOM lookup 'i'",
     "DOM probe [data-nav-id]",
-    "DOM probe i"
+    "DOM probe i",
+    "owner import frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts"
   ],
   "frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts": [
     "module, endpoint or setting Comfy.",

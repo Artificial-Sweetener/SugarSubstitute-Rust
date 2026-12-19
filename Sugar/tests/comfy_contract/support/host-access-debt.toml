@@ -1774,56 +1774,6 @@ reason = "widget value: Live, saved and default values have caller-specific prec
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "2c19057ad26be188"
-path = "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
-dependency = "host selector or token [data-testid=\"settings-dialog\"]"
-scope = "SettingsWorkspaceHost.#openKeybindings.entry"
-expression = "'[data-testid=\"settings-dialog\"][data-nav-id]'"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "594542363dc8f822"
-path = "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
-dependency = "host selector or token [data-testid=\"settings-dialog\"]"
-scope = "SettingsWorkspaceHost.#reconcile.roots"
-expression = "'[data-testid=\"settings-dialog\"]'"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "63f8457fe01b7e58"
-path = "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
-dependency = "host selector or token [data-testid=\"settings-dialog\"]"
-scope = "SettingsWorkspaceHost.setup"
-expression = "'[data-testid=\"settings-dialog\"]'"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "32091e7bba57596e"
-path = "frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts"
-dependency = "module, endpoint or setting Comfy."
-scope = "COMFY_PREFIXES"
-expression = "'Comfy.'"
-phase = "P4"
-reason = "settings namespace: The namespace admits a host setting to the projected catalog"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "325c40c73f2d38fb"
-path = "frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts"
-dependency = "module, endpoint or setting LiteGraph."
-scope = "COMFY_PREFIXES"
-expression = "'LiteGraph.'"
-phase = "P4"
-reason = "settings namespace: The namespace admits a host setting to the projected catalog"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "1214340004ec92a2"
 path = "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts"
 dependency = "host adapter member canvas.graph"

@@ -2019,6 +2019,9 @@
     "host selector or token [data-testid=\"selection-toolbox\"]": [
       "locate-the-native-selection-toolbox"
     ],
+    "host selector or token [data-testid=\"settings-dialog\"]": [
+      "present-settings-workspace-in-native-dialog"
+    ],
     "host selector or token [data-testid=\"slot-connection-dot\"]": [
       "preserve-nodes-2-0-socket-elements-ancestry"
     ],
@@ -2367,6 +2370,9 @@
     "module, endpoint or setting /settings/": [
       "read-the-stored-native-run-progress-bar"
     ],
+    "module, endpoint or setting Comfy.": [
+      "group-comfy-settings-by-their-own-pages"
+    ],
     "module, endpoint or setting Comfy.ClearWorkflow": [
       "identify-native-commands-invoked-or-intercepted-by"
     ],
@@ -2450,6 +2456,9 @@
     ],
     "module, endpoint or setting Comfy.Workflow.Persist.change": [
       "observe-the-desktop-workflow-persistence-preference-at"
+    ],
+    "module, endpoint or setting LiteGraph.": [
+      "group-comfy-settings-by-their-own-pages"
     ],
     "native component AppSingleSelect": [
       "identify-native-vue-components-in-mounted-trees"
@@ -3242,8 +3251,12 @@
       "display-the-installed-comfyui-version-in-about"
     ],
     "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts": [
+      "present-settings-workspace-in-native-dialog",
       "read-the-current-native-binding-for-a",
       "round-trip-the-preview-method-preference-from"
+    ],
+    "frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts": [
+      "group-comfy-settings-by-their-own-pages"
     ],
     "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts": [
       "observe-and-restore-native-canvas-graph-switches"
@@ -4322,6 +4335,7 @@
       "observe-completion-of-comfy-s-multi-address"
     ],
     "native-settings-dialog": [
+      "present-settings-workspace-in-native-dialog",
       "read-the-current-native-binding-for-a",
       "round-trip-the-preview-method-preference-from"
     ],
@@ -4617,10 +4631,12 @@
       "read-and-replace-embedded-definitions-in-a"
     ],
     "settings-native-rebind": [
+      "present-settings-workspace-in-native-dialog",
       "read-the-current-native-binding-for-a",
       "round-trip-the-preview-method-preference-from"
     ],
     "settings-native-typed-category": [
+      "group-comfy-settings-by-their-own-pages",
       "locate-comfy-s-ui-settings-registry",
       "read-register-and-persist-settings-in-comfy"
     ],
@@ -6619,6 +6635,7 @@
     ],
     "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts": [
       "open-current-graph-errors-while-the-native",
+      "present-settings-workspace-in-native-dialog",
       "read-the-current-native-binding-for-a",
       "round-trip-the-preview-method-preference-from"
     ],
@@ -6939,6 +6956,9 @@
       "locate-comfy-s-ui-settings-registry",
       "read-register-and-persist-settings-in-comfy",
       "resolve-the-native-extension-manager"
+    ],
+    "frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts": [
+      "group-comfy-settings-by-their-own-pages"
     ],
     "frontend/comfyui/ui/settings/workspace/SettingsLooks.ts": [
       "use-native-graph-theme-and-control-css"
@@ -11562,6 +11582,43 @@
       },
       "aliases": []
     },
+    "group-comfy-settings-by-their-own-pages": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts"
+      ],
+      "interaction": "Tell ComfyUI's own settings from extension settings in the settings workspace",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "settings-native-typed-category"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts",
+      "forms": [
+        "module, endpoint or setting Comfy.",
+        "module, endpoint or setting LiteGraph."
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/settings/integration/settings_workspace.test.ts::in the frame the workspace is the dialog, with ComfyUI\u2019s settings as the same cards",
+          "tests/comfy_contract/integration/native-host-services.live.ts::registered native setting categories preserve typed option values and unprefixed native color storage"
+        ],
+        "contracts": [
+          "settings-native-typed-category"
+        ]
+      },
+      "aliases": []
+    },
     "guard-and-restore-the-native-properties-panel": {
       "applicability": [
         "1.57.6",
@@ -15208,6 +15265,45 @@
           "native-loader-two-projections",
           "native-restricted-choice-options",
           "native-widget-presentation-lifecycle"
+        ]
+      },
+      "aliases": []
+    },
+    "present-settings-workspace-in-native-dialog": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts"
+      ],
+      "interaction": "Present the SugarCubes settings workspace inside Comfy's settings dialog",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "native-settings-dialog",
+          "settings-native-rebind"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",
+      "forms": [
+        "host selector or token [data-testid=\"settings-dialog\"]"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/settings/integration/settings_workspace.test.ts::in the frame no settings dialog means no workspace, and a dialog that appears later receives it",
+          "tests/settings/integration/settings_workspace.test.ts::in the frame the workspace is the dialog, with ComfyUI\u2019s settings as the same cards",
+          "tests/comfy_contract/integration/workspace.live.ts::Substitute settings mounts inside the native dialog and releases it after search"
+        ],
+        "contracts": [
+          "native-settings-dialog",
+          "settings-native-rebind"
         ]
       },
       "aliases": []

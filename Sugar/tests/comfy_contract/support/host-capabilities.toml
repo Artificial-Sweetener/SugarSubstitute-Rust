@@ -7768,3 +7768,42 @@ outcomes.required = [
 consumers = [
   "frontend/comfyui/ui/model_library/ModelCatalogComposition.ts",
 ]
+
+[[capability]]
+id = "present-settings-workspace-in-native-dialog"
+interaction = "Present the SugarCubes settings workspace inside Comfy's settings dialog"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "native-settings-dialog",
+  "settings-native-rebind",
+]
+consumers = ["frontend/comfyui/ui/relations/WorkflowFieldComposition.ts"]
+
+[[capability]]
+id = "group-comfy-settings-by-their-own-pages"
+interaction = "Tell ComfyUI's own settings from extension settings in the settings workspace"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "settings-native-typed-category",
+]
+consumers = ["frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts"]
