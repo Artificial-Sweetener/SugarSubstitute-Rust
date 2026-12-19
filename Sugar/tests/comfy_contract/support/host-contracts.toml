@@ -123,7 +123,7 @@ steps = [
 ]
 
 [contract.conditions.encoded-names]
-unproven = "No scenario stores a name holding a percent triplet beside its decoded sibling, such as Sky%20Blue.txt beside Sky Blue.txt. Keeping the two files distinct, or refusing the name, is an open obligation of P4."
+unproven = "No scenario stores a name holding a percent triplet beside its decoded sibling, such as Sky%20Blue.txt beside Sky Blue.txt. Keeping the two files distinct, or refusing the name, is an open obligation of P7."
 
 [[contract]]
 id = "output-capabilities"
@@ -570,7 +570,7 @@ repair = "Inspect the publisher's captured send_sync method, the sugarcubes.self
 steps = [{ revisions = [2718], released = 0 }]
 
 [contract.conditions.restart]
-unproven = "No scenario keeps a page open while the backend restarts and reports a revision lower than the one the page holds. Showing the restarted backend's state on that page is an open obligation of P4."
+unproven = "No scenario keeps a page open while the backend restarts and reports a revision lower than the one the page holds. Showing the restarted backend's state on that page is an open obligation of P9."
 
 [[contract]]
 id = "native-graph-topology-observation"
