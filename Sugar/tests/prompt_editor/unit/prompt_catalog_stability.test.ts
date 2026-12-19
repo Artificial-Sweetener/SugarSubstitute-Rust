@@ -56,6 +56,38 @@ test('an editor keeps one completion catalog that searches the library as it is 
   expect(completion.follow(null)).toBeNull();
 });
 
+test('searches reuse one compatibility read until the prompt takes focus or the library changes', async () => {
+  let reads = 0;
+  let filtering = true;
+  const owner = new PromptCompletionCatalog(
+    () => filtering,
+    () => {
+      reads += 1;
+      return null;
+    },
+  );
+  const editor = document.createElement('div');
+  owner.followFocus(editor);
+  const first = library(true, []);
+  const held = owner.follow({ ...first, searchAsync: async () => [] });
+  for (const query of ['e', 'ex', 'e']) held?.search(query);
+  await held?.searchAsync?.('exa', () => true);
+  expect(reads).toBe(1);
+  editor.dispatchEvent(new FocusEvent('focusin'));
+  held?.search('ex');
+  held?.search('exa');
+  expect(reads).toBe(2);
+  // A newer library may answer from another place in the graph.
+  owner.follow({ ...first, searchAsync: async () => [] });
+  held?.search('ex');
+  expect(reads).toBe(3);
+  // With the filter off, searching asks the host nothing.
+  filtering = false;
+  editor.dispatchEvent(new FocusEvent('focusin'));
+  held?.search('e');
+  expect(reads).toBe(3);
+});
+
 test('two resolutions are the same when they show the same models, words and pictures', () => {
   const picture = { status: 'ready', url: 'http://localhost/a.png', width: 4, height: 4 } as const;
   const found: LoraResource = {

@@ -40,12 +40,21 @@ function orderCompatibleModels(items, context, model) {
 // frontend/comfyui/ui/prompt_editor/runtime/PromptCompletionCatalog.ts
 var PROMPT_LIBRARY_REVISION = "library";
 var PromptCompletionCatalog = class {
-  constructor(compatibility = () => null) {
-    this.compatibility = compatibility;
+  /** `filtering` is the person's live setting; `readCompatibility` is the host lookup it guards. */
+  constructor(filtering = () => false, readCompatibility = () => null) {
+    this.filtering = filtering;
+    this.readCompatibility = readCompatibility;
   }
   #current = null;
   #held = null;
   #model = () => null;
+  #compatibility = null;
+  /** Read the prompt's compatibility from the host again each time `editor` takes focus. */
+  followFocus(editor) {
+    editor.addEventListener("focusin", () => {
+      this.#compatibility = null;
+    });
+  }
   /** Change editor configuration only when the catalog's authority changes. */
   present(editor, catalog, model) {
     const previous = this.#held;
@@ -57,6 +66,7 @@ var PromptCompletionCatalog = class {
   follow(next, model) {
     if (model) this.#model = model;
     this.#current = next;
+    this.#compatibility = null;
     if (!next) this.#held = null;
     else if (this.#held?.authoritative !== next.authoritative)
       this.#held = Object.freeze({
@@ -69,18 +79,22 @@ var PromptCompletionCatalog = class {
             if (!current() || source !== this.#current || !rows) return [];
             return orderCompatibleModels(
               rows,
-              this.compatibility(),
+              this.#context(),
               (row) => this.#model(row.item.model.backendValue)
             );
           }
         } : {},
         search: (query) => orderCompatibleModels(
           this.#current?.search(query) ?? [],
-          this.compatibility(),
+          this.#context(),
           (row) => this.#model(row.item.model.backendValue)
         )
       });
     return this.#held;
+  }
+  #context() {
+    if (!this.filtering()) return null;
+    return (this.#compatibility ??= { context: this.readCompatibility() }).context;
   }
 };
 

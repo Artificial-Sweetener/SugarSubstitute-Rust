@@ -222,15 +222,15 @@ test('scheduling a LoRA keeps model filtering in the picker and out of prompt ac
     await page.evaluate(() =>
       window.promptBrowserProof.preferences({ filterLoraCompletions: false }),
     );
-    for (const target of ['', 'Anima', 'Anima']) {
+    const schedule = async (target: string) => {
       await page.evaluate((value) => window.promptBrowserProof.targetModel(value), target);
       await content.click({ button: 'right', position: { x: 300, y: 8 } });
-      const schedule = page.getByRole('menuitem', { name: 'Schedule LoRA' }).first();
-      await schedule.waitFor();
+      const item = page.getByRole('menuitem', { name: 'Schedule LoRA' }).first();
+      await item.waitFor();
       expect(await page.locator('[data-sc-prompt-menu]').innerText()).not.toMatch(
         /Show only Anima|Show all LoRAs/,
       );
-      await schedule.click();
+      await item.click();
       const picker = page.locator('.sc-model-popup:not(.sc-model-popup-inline)');
       await picker.locator('input').first().waitFor();
       if (target) {
@@ -239,7 +239,17 @@ test('scheduling a LoRA keeps model filtering in the picker and out of prompt ac
       }
       await page.keyboard.press('Escape');
       await picker.waitFor({ state: 'detached' });
-    }
+    };
+    for (const target of ['', 'Anima', 'Anima']) await schedule(target);
+    // A profile saved before the filter switch existed fills it on and keeps what it saved.
+    const reloaded = await page.evaluate(() =>
+      window.promptBrowserProof.reloadOlderProfile({ allowed: { emphasis: false } }),
+    );
+    expect(reloaded.filterLoraCompletions).toBe(true);
+    expect(reloaded.allowed.emphasis).toBe(false);
+    for (const target of ['Anima', '']) await schedule(target);
+    const observed = await page.evaluate(() => window.promptBrowserProof.read());
+    expect(observed.errors).toEqual([]);
   } finally {
     await page.close();
   }
@@ -315,8 +325,12 @@ test('inline LoRA suggestions follow the current model and live preference witho
   try {
     const content = page.locator('.cm-content');
     const tile = page.locator('.sp-model-completions .sc-model-tile.sc-model-active');
-    const target = async (value: string) =>
-      page.evaluate((value) => window.promptBrowserProof.targetModel(value), value);
+    // A person changes a Cube's target from the Cube's own controls, which take focus from the prompt.
+    const target = async (value: string) => {
+      await content.blur();
+      await page.evaluate((value) => window.promptBrowserProof.targetModel(value), value);
+      await content.focus();
+    };
     const filter = async (enabled: boolean) =>
       page.evaluate(
         (enabled) => window.promptBrowserProof.preferences({ filterLoraCompletions: enabled }),
@@ -339,6 +353,39 @@ test('inline LoRA suggestions follow the current model and live preference witho
     await target('');
     await page.keyboard.type(', <lora:ex');
     await tile.waitFor();
+  } finally {
+    await page.close();
+  }
+});
+
+test('typing LoRA suggestions in a long prompt reads the graph once until it takes focus again', async () => {
+  const long = Array.from({ length: 600 }, (_, index) => `tag ${String(index)}, `).join('');
+  const page = await mountPrompt(fixture, 'nodes-2', long, 1, true);
+  try {
+    const content = page.locator('.cm-content');
+    const tile = page.locator('.sp-model-completions .sc-model-tile.sc-model-active');
+    const reads = async () => page.evaluate(() => window.promptBrowserProof.graphReads());
+    await page.evaluate(() => window.promptBrowserProof.targetModel('SDXL'));
+    await content.focus();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.type('<lora:e');
+    await tile.waitFor();
+    const warm = await reads();
+    // Each key settles before the next, so every edit searches the library on its own.
+    for (const key of ['x', 'Backspace', 'x', 'a', 'm', 'Backspace', 'm', 'p', 'l', 'e']) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(100);
+      await tile.waitFor();
+    }
+    await expectSource(page, `${long}<lora:example`);
+    expect(await reads()).toBe(warm);
+    await content.blur();
+    await content.focus();
+    await page.keyboard.press('Backspace');
+    await tile.waitFor();
+    expect(await reads()).toBeGreaterThan(warm);
+    const observed = await page.evaluate(() => window.promptBrowserProof.read());
+    expect(observed.errors).toEqual([]);
   } finally {
     await page.close();
   }

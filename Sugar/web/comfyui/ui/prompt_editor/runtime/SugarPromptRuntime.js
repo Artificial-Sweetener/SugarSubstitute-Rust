@@ -32,10 +32,10 @@ import {
 } from "./chunk-OKYT324Q.js";
 import {
   PromptLoraScheduling
-} from "./chunk-DIPOW72W.js";
+} from "./chunk-CDG4SMUZ.js";
 import {
   PromptCompletionCatalog
-} from "./chunk-YJ7ZXJ2M.js";
+} from "./chunk-FQCCUXRN.js";
 import {
   ClipboardSession,
   ConditioningTopology,
@@ -48121,7 +48121,8 @@ var SugarPromptEditor = class {
     this.#options = options;
     this.#promptControl = this.#supportsScheduling();
     this.#completion = new PromptCompletionCatalog(
-      () => options.preferences.current().filterLoraCompletions ? options.loraCompatibility?.() ?? null : null
+      () => options.preferences.current().filterLoraCompletions,
+      () => options.loraCompatibility?.() ?? null
     );
     this.#committedSource = options.source;
     this.element = document2.createElement("div");
@@ -48146,6 +48147,7 @@ var SugarPromptEditor = class {
       media: () => this.#reopenResources()
     });
     this.element.addEventListener("focusin", () => this.#publishScheduling());
+    this.#completion.followFocus(this.element);
     for (const type of ["keydown", "keyup", "pointerdown", "contextmenu", "wheel"]) {
       this.element.addEventListener(type, (event) => event.stopPropagation());
     }

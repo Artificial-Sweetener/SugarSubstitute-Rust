@@ -19,6 +19,10 @@
  * given each of those would treat every one as a new capability, and prepare and draw its whole
  * prompt again. It is given this instead, and a new one only when the library's authority changes,
  * which an editor does show: names it cannot find are unknown until the library is complete.
+ *
+ * Ordering by compatibility needs the prompt's place in the graph. The catalog reads it once and
+ * keeps it while the person types, because the graph cannot change under a focused prompt. It reads
+ * it again after the editor takes focus again and after the library changes.
  */
 import {
   orderCompatibleModels,
@@ -36,10 +40,20 @@ export class PromptCompletionCatalog {
   #current: LoraCompletionCatalog | null = null;
   #held: LoraCompletionCatalog | null = null;
   #model: (backendValue: string) => ModelCatalogItem | null = () => null;
+  #compatibility: { readonly context: ModelCompatibilityContext | null } | null = null;
 
+  /** `filtering` is the person's live setting; `readCompatibility` is the host lookup it guards. */
   constructor(
-    private readonly compatibility: () => ModelCompatibilityContext | null = () => null,
+    private readonly filtering: () => boolean = () => false,
+    private readonly readCompatibility: () => ModelCompatibilityContext | null = () => null,
   ) {}
+
+  /** Read the prompt's compatibility from the host again each time `editor` takes focus. */
+  followFocus(editor: HTMLElement): void {
+    editor.addEventListener('focusin', () => {
+      this.#compatibility = null;
+    });
+  }
 
   /** Change editor configuration only when the catalog's authority changes. */
   present(
@@ -60,6 +74,7 @@ export class PromptCompletionCatalog {
   ): LoraCompletionCatalog | null {
     if (model) this.#model = model;
     this.#current = next;
+    this.#compatibility = null;
     if (!next) this.#held = null;
     else if (this.#held?.authoritative !== next.authoritative)
       this.#held = Object.freeze({
@@ -71,17 +86,22 @@ export class PromptCompletionCatalog {
                 const source = this.#current;
                 const rows = await source?.searchAsync?.(query, current);
                 if (!current() || source !== this.#current || !rows) return [];
-                return orderCompatibleModels(rows, this.compatibility(), (row) =>
+                return orderCompatibleModels(rows, this.#context(), (row) =>
                   this.#model(row.item.model.backendValue),
                 );
               },
             }
           : {}),
         search: (query: string) =>
-          orderCompatibleModels(this.#current?.search(query) ?? [], this.compatibility(), (row) =>
+          orderCompatibleModels(this.#current?.search(query) ?? [], this.#context(), (row) =>
             this.#model(row.item.model.backendValue),
           ),
       });
     return this.#held;
+  }
+
+  #context(): ModelCompatibilityContext | null {
+    if (!this.filtering()) return null;
+    return (this.#compatibility ??= { context: this.readCompatibility() }).context;
   }
 }

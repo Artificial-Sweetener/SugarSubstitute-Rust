@@ -179,10 +179,9 @@ export class SugarPromptEditor {
     installSugarPromptStyles(document);
     this.#options = options;
     this.#promptControl = this.#supportsScheduling();
-    this.#completion = new PromptCompletionCatalog(() =>
-      options.preferences.current().filterLoraCompletions
-        ? (options.loraCompatibility?.() ?? null)
-        : null,
+    this.#completion = new PromptCompletionCatalog(
+      () => options.preferences.current().filterLoraCompletions,
+      () => options.loraCompatibility?.() ?? null,
     );
     this.#committedSource = options.source;
     this.element = document.createElement('div');
@@ -209,6 +208,7 @@ export class SugarPromptEditor {
     });
     // Models loaded ahead of the encoder may change while the prompt is not being edited.
     this.element.addEventListener('focusin', () => this.#publishScheduling());
+    this.#completion.followFocus(this.element);
     for (const type of ['keydown', 'keyup', 'pointerdown', 'contextmenu', 'wheel']) {
       this.element.addEventListener(type, (event) => event.stopPropagation());
     }

@@ -26,6 +26,10 @@ import type {
   PreferencePatch,
 } from '../../../frontend/sugarprompt/services/src/features/contracts.js';
 import { CubePromptEditorHost } from '../../../frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.js';
+import {
+  PROMPT_EDITOR_PREFERENCES_SETTING,
+  PromptEditorPreferences,
+} from '../../../frontend/comfyui/ui/prompt_editor/PromptEditorPreferences.js';
 import { CubePromptTextareaScope } from '../../../frontend/comfyui/ui/surface/CubePromptTextareaScope.js';
 import { ComfyLiteGraphCubeDomWidgetHost } from '../../../frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.js';
 import type { CubeCanvasLayout } from '../../../frontend/comfyui/ui/surface/CubeCanvasLayout.js';
@@ -55,6 +59,8 @@ export interface PromptBrowserProof {
     promptControl?: boolean,
   ): void;
   targetModel(architecture: string): void;
+  /** How many times SugarCubes has looked up the host's graph. */
+  graphReads(): number;
   switchRenderer(renderer: 'nodes-1' | 'nodes-2', scale: number): void;
   replace(source: string): void;
   refresh(): void;
@@ -69,6 +75,11 @@ export interface PromptBrowserProof {
   theme(style: VisualStyle, dark: boolean): void;
   /** Change the person's prompt editor preferences, as Prompt Editing's switches do. */
   preferences(patch: PreferencePatch): void;
+  /**
+   * Load preferences saved before the LoRA filter switch existed, with `patch` applied, through
+   * ComfyUI's settings as a page reload does, and give every editor what was loaded.
+   */
+  reloadOlderProfile(patch: PreferencePatch): Promise<FeaturePreferences>;
   /** Show a whole file in a full-height pane, as the wildcard and list editor does. */
   mountDocument(
     source: string,
@@ -151,9 +162,11 @@ let preferences: FeaturePreferences = applyPreferencePatch(defaultPreferences, {
 });
 const spellingWords: string[] = [];
 let booruAnswer: ((reply: unknown) => void) | null = null;
+let graphReads = 0;
 host.setup(null, {
   app: {
     get graph() {
+      graphReads += 1;
       return node?.graph;
     },
   },
@@ -367,6 +380,7 @@ window.promptBrowserProof = {
     booruAnswer = null;
     answer?.(reply);
   },
+  graphReads: () => graphReads,
   targetModel(architecture) {
     if (!node.graph) throw new Error('Missing graph');
     node.graph.extra = {
@@ -376,6 +390,33 @@ window.promptBrowserProof = {
   preferences(patch): void {
     preferences = applyPreferencePatch(preferences, patch);
     for (const listener of [...preferenceListeners]) listener(preferences);
+  },
+  async reloadOlderProfile(patch) {
+    const { filterLoraCompletions: _added, ...older } = applyPreferencePatch(
+      defaultPreferences,
+      patch,
+    );
+    const stored = new Map<string, unknown>([[PROMPT_EDITOR_PREFERENCES_SETTING, older]]);
+    const loaded = new PromptEditorPreferences(
+      {
+        ui: { settings: Object.assign(new EventTarget(), { addSetting: () => undefined }) },
+        extensionManager: {
+          setting: {
+            settings: {},
+            get: (id: string) => stored.get(id),
+            set: async (id: string, value: unknown) => {
+              stored.set(id, value);
+            },
+          },
+        },
+      },
+      (error) => errors.push(error instanceof Error ? error.message : String(error)),
+    );
+    const settled = new Promise<FeaturePreferences>((resolve) => loaded.subscribe(resolve));
+    loaded.setup();
+    preferences = await settled;
+    for (const listener of [...preferenceListeners]) listener(preferences);
+    return preferences;
   },
   theme(style, dark): void {
     accentStyle.textContent = accentThemeCss('#b63acb', dark);
