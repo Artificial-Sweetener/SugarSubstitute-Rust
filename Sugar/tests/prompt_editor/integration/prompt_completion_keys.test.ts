@@ -216,9 +216,11 @@ test.each(['nodes-1', 'nodes-2'] as const)(
 );
 
 test('scheduling a LoRA keeps model filtering in the picker and out of prompt actions', async () => {
-  const page = await mountPrompt(fixture, 'nodes-2', 'a girl, ', 1, true);
+  const page = await mountPrompt(fixture, 'nodes-2', '(a girl:1.2), ', 1, true);
   try {
     const content = page.locator('.cm-content');
+    const emphasis = page.locator('[data-sc-prompt-editor] .sp-emphasis-weight');
+    await emphasis.first().waitFor();
     await page.evaluate(() =>
       window.promptBrowserProof.preferences({ filterLoraCompletions: false }),
     );
@@ -247,6 +249,9 @@ test('scheduling a LoRA keeps model filtering in the picker and out of prompt ac
     );
     expect(reloaded.filterLoraCompletions).toBe(true);
     expect(reloaded.allowed.emphasis).toBe(false);
+    // The editor takes the reloaded profile once the last picker action has handed focus back;
+    // a gesture started before then would be superseded by that profile change.
+    await emphasis.first().waitFor({ state: 'detached' });
     for (const target of ['Anima', '']) await schedule(target);
     const observed = await page.evaluate(() => window.promptBrowserProof.read());
     expect(observed.errors).toEqual([]);
