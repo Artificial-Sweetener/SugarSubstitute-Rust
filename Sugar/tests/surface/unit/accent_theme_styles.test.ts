@@ -99,3 +99,21 @@ test.each([true, false])('maps distinct checkbox and switch states for dark=%s',
   expect(tokens.colorBrandForegroundLinkPressed).toBe(p.link.pressed);
   expect(tokens.colorNeutralForegroundOnBrand).toBe(p.foreground);
 });
+
+test('paints native checkboxes only inside SugarCubes-owned scopes', () => {
+  for (const dark of [true, false]) {
+    const naming = selectorsNaming(accentThemeCss('#0078d4', dark), '.p-checkbox');
+    expect(naming.length).toBeGreaterThan(0);
+    for (const selector of naming) expect(selector).toMatch(/^:is\(.*\.sugarcubes-cube-face/);
+  }
+});
+
+/** List each selector of a style sheet that names the landmark, split at top-level commas. */
+function selectorsNaming(css: string, landmark: string): string[] {
+  return css
+    .split('}')
+    .map((rule) => rule.split('{')[0] ?? '')
+    .flatMap((selectors) => selectors.split(/,(?![^()]*\))/))
+    .map((selector) => selector.trim())
+    .filter((selector) => selector.includes(landmark));
+}

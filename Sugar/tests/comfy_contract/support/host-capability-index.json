@@ -1893,6 +1893,12 @@
     "host selector or token .minimap-main-container": [
       "locate-native-canvas-navigation-surfaces"
     ],
+    "host selector or token .p-checkbox-box": [
+      "paint-native-checkboxes-with-accent"
+    ],
+    "host selector or token .p-checkbox-checked": [
+      "paint-native-checkboxes-with-accent"
+    ],
     "host selector or token .p-contextmenu": [
       "find-primevue-menu-roots-rows-and-labels"
     ],
@@ -3329,6 +3335,9 @@
     "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts": [
       "wrap-and-restore-the-native-graph-change"
     ],
+    "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts": [
+      "paint-native-checkboxes-with-accent"
+    ],
     "frontend/comfyui/ui/surface/appearance/HostColorPalette.ts": [
       "follow-comfy-s-active-palette-and-its"
     ],
@@ -3682,6 +3691,9 @@
       "read-the-mounted-comfy-vue-application",
       "read-vue-component-ancestry-when-comfy-exposes",
       "read-vue-s-native-render-tree-from"
+    ],
+    "installed-checkbox-held-accent": [
+      "paint-native-checkboxes-with-accent"
     ],
     "installed-clean-overlay-order": [
       "track-native-node-collapse-transitions"
@@ -7723,6 +7735,7 @@
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2",
       "locate-comfy-s-ui-settings-registry",
+      "paint-native-checkboxes-with-accent",
       "read-register-and-persist-settings-in-comfy",
       "resolve-the-current-comfy-canvas-and-its"
     ],
@@ -15068,6 +15081,43 @@
         ],
         "contracts": [
           "masonry"
+        ]
+      },
+      "aliases": []
+    },
+    "paint-native-checkboxes-with-accent": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts"
+      ],
+      "interaction": "Paint native checkboxes with the chosen accent inside SugarCubes surfaces",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "installed-checkbox-held-accent"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts",
+      "forms": [
+        "host selector or token .p-checkbox-box",
+        "host selector or token .p-checkbox-checked"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/accent_theme_styles.test.ts::paints native checkboxes only inside SugarCubes-owned scopes",
+          "tests/comfy_contract/integration/native-profile-controls.live.ts::a pressed installed checked control paints its box and border with the chosen accent"
+        ],
+        "contracts": [
+          "installed-checkbox-held-accent"
         ]
       },
       "aliases": []

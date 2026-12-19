@@ -2027,3 +2027,10 @@ owner = "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"
 dependencies = ["host selector or token .lg-node-slots"]
 behavior = "Only inside a SugarCubes native node card is the host's legacy slot container hidden with its slots and subgraph footer, because the Cube face draws its own ports; graph cards outside a Cube keep their sockets, and a host without the container is unaffected."
 fixtures = ["tests/surface/unit/cube_surface_styles.test.ts::suppresses native ports and subgraph footers while preserving advanced inputs", "tests/comfy_contract/integration/native-face-renderer-style.live.ts::a closed projected native card hides the host slot container while its adjacent graph card keeps its sockets"]
+
+[[interaction]]
+name = "Paint native checkboxes with the chosen accent inside SugarCubes surfaces"
+owner = "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts"
+dependencies = ["host selector or token .p-checkbox-box", "host selector or token .p-checkbox-checked"]
+behavior = "A pressed checked native checkbox paints its box and border with the accent's pressed shade, only inside surfaces SugarCubes owns; checkboxes elsewhere in ComfyUI keep the host paint, and a host without these classes keeps its own pressed paint."
+fixtures = ["tests/surface/unit/accent_theme_styles.test.ts::paints native checkboxes only inside SugarCubes-owned scopes", "tests/comfy_contract/integration/native-profile-controls.live.ts::a pressed installed checked control paints its box and border with the chosen accent"]

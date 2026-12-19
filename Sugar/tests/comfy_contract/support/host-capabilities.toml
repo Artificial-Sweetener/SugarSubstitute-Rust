@@ -7827,3 +7827,22 @@ outcomes.required = [
   "projected-cube-port-layout",
 ]
 consumers = ["frontend/comfyui/ui/surface/CubeSurfacePresenter.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts"]
+
+[[capability]]
+id = "paint-native-checkboxes-with-accent"
+interaction = "Paint native checkboxes with the chosen accent inside SugarCubes surfaces"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "installed-checkbox-held-accent",
+]
+consumers = ["frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts"]

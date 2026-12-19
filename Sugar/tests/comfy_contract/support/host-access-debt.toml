@@ -2194,26 +2194,6 @@ reason = "native widget view: A projected field depends on native widget structu
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "7d01900dcab01512"
-path = "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts"
-dependency = "host selector or token .p-checkbox-box"
-scope = "accentThemeCss"
-expression = ".p-checkbox-box"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "5fe533100d18de49"
-path = "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts"
-dependency = "host selector or token .p-checkbox-checked"
-scope = "accentThemeCss"
-expression = ".p-checkbox-checked:not"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "b81cfccb3106790f"
 path = "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"
 dependency = "host selector or token .p-inputnumber-decrement-button"

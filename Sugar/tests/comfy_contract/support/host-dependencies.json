@@ -5272,6 +5272,7 @@
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
     "owner import frontend/comfyui/ui/core/ComfyUiSettings.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
+    "owner import frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts",
     "product CSS custom property --sugarcubes-accent"
   ],
   "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts": [
