@@ -930,6 +930,13 @@ assumption = "A native save and reopen preserves the full decimal seed, source a
 repair = "Find the first phase that lost digits or links. A change from live to serialized points to Comfy graph serialization. A change from serialized to loaded points to loadGraphData. A change on resave points to the reopened serializer. Compare the unrelated sibling and the browser adapter's identity flags."
 
 [[contract]]
+id = "nested-workflow-reconstruction"
+test = "a nested workflow with duplicate local IDs, a reroute, a malformed link and a stale widget"
+owners = ["frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts", "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyPromptConstructionObserver.ts"]
+assumption = "With SugarCubes installed, a workflow whose two subgraphs request the same local loader ID, with a reroute, a link to nodes that do not exist and a widget value list one entry too long, keeps its links, slots and prompt through a reload, a renderer switch and a save round trip, compared with its saved control. One widget edit reaches the prompt as one undo step, and undoing it restores the control. The forms a host changes are recorded rather than assumed: which ID it gives the duplicate, whether the saved form keeps the malformed link and the stale value, and the root document ID, which may be renewed on load."
+repair = "Compare the saved control with each phase's links, slots, topology and prompt to find the first that differs. A difference after reload points to loadGraphData and SugarCubes' configuration sequence, after the renderer switch to the Vue node projection, after the round trip to serialization. Check the undo depth before and after the edit."
+
+[[contract]]
 id = "backend-workflow-composition"
 test = "saved composition carries export metadata"
 owners = ["sugarcubes/workflow/composition_metadata.py", "sugarcubes/authoring/native_workflow_projection.py", "sugarcubes/authoring/workflow_script_state.py", "sugarcubes/authoring/workflow_sugarscript_projection.py", "sugarcubes/workflow/composed_values.py"]

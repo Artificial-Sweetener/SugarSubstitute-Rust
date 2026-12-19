@@ -22,6 +22,7 @@ import {
   waitForWorkflowRestore,
 } from '../support/NativeWorkflow.js';
 import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 
 /** The installed Comfy workflow exporter used by the saved-definition scenarios. */
 interface WorkflowExporter<T> {
@@ -594,3 +595,250 @@ test('workflow composition preserves exact seed digits and imported links after 
     },
   });
 });
+
+test(
+  'a nested workflow with duplicate local IDs, a reroute, a malformed link and a stale widget keeps its links, slots, prompt and history through reload, renderer switch and a round trip',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as North\nuse "Artificial-Sweetener/Base-Cubes/Invert.cube" as South',
+    );
+    const scene = await page.evaluateHandle(async () => {
+      interface Widget {
+        name: string;
+        value: unknown;
+      }
+      interface Node {
+        id: string | number;
+        type: string;
+        pos: number[];
+        widgets?: Widget[];
+        outputs?: { type?: string }[];
+        inputs?: { type?: string }[];
+        subgraph?: Graph;
+        connect(slot: number, target: Node, targetSlot: number): unknown;
+      }
+      interface Graph {
+        _nodes: Node[];
+        add(node: Node): void;
+        serialize(): Saved;
+      }
+      interface Saved {
+        links?: unknown[];
+        nodes?: { id: unknown; widgets_values?: unknown }[];
+        definitions?: { subgraphs?: { nodes?: { type?: string; widgets_values?: unknown }[] }[] };
+        extra?: Record<string, unknown>;
+      }
+      interface Tracker {
+        checkState(): void;
+        undo(): Promise<unknown>;
+        undoQueue: unknown[];
+      }
+      const { app } = await import('/scripts/app.js');
+      const h = app as unknown as {
+        graph: Graph;
+        canvas: {
+          emitBeforeChange?(): void;
+          emitAfterChange?(): void;
+          selectItems(items: Node[]): void;
+          selectedItems?: Set<Node>;
+        };
+        loadGraphData(data: unknown): Promise<void>;
+        graphToPrompt(): Promise<{ output: Record<string, unknown> }>;
+        extensionManager: { workflow: { activeWorkflow: { changeTracker: Tracker } } };
+      };
+      const tracker = () => h.extensionManager.workflow.activeWorkflow.changeTracker;
+      // Each Cube's own graph gets a loader asking for the same local ID.
+      h.canvas.emitBeforeChange?.();
+      for (const root of h.graph._nodes) {
+        const loader = window.LiteGraph!.createNode('CheckpointLoaderSimple') as unknown as Node;
+        loader.id = 241;
+        loader.pos = [410, 220];
+        root.subgraph!.add(loader);
+      }
+      // The first Cube's first output reaches the second through a reroute when their types meet.
+      const [north, south] = h.graph._nodes;
+      const reroute = window.LiteGraph!.createNode('Reroute') as unknown as Node | null;
+      let rerouted = false;
+      if (reroute && north && south) {
+        reroute.pos = [300, 600];
+        h.graph.add(reroute);
+        const type = north.outputs?.[0]?.type;
+        const slot = south.inputs?.findIndex((input) => input.type === type) ?? -1;
+        if (type && slot >= 0) {
+          north.connect(0, reroute, 0);
+          reroute.connect(0, south, slot);
+          rerouted = true;
+        }
+      }
+      h.canvas.emitAfterChange?.();
+      tracker().checkState();
+      /** Links by their endpoints, and each Cube graph's loaders, as the data a prompt is built from. */
+      const topology = () => {
+        const saved = h.graph.serialize();
+        const nodes = new Set((saved.nodes ?? []).map((node) => String(node.id)));
+        const links = (saved.links ?? [])
+          .map((link) => (Array.isArray(link) ? link : []))
+          .filter((link) => nodes.has(String(link[1])) && nodes.has(String(link[3])))
+          .map((link) => link.slice(1, 6).map(String).join(' '))
+          .sort();
+        const loaders = h.graph._nodes
+          .filter((node) => node.subgraph)
+          .map((node) =>
+            node
+              .subgraph!._nodes.filter((inner) => inner.type === 'CheckpointLoaderSimple')
+              .map((inner) => String(inner.id)),
+          );
+        return { links, loaders };
+      };
+      const prompt = async () => {
+        const { output } = await h.graphToPrompt();
+        return JSON.stringify(
+          Object.keys(output)
+            .sort()
+            .map((key) => [key, output[key]]),
+        );
+      };
+      /** Saved data without the view state, which follows the canvas, not the graph. */
+      const saved = () => {
+        const data = JSON.parse(JSON.stringify(h.graph.serialize())) as Saved;
+        delete data.extra?.ds;
+        return JSON.stringify(data);
+      };
+      return {
+        h,
+        tracker,
+        topology,
+        prompt,
+        saved,
+        rerouted,
+        ids: () =>
+          h.graph._nodes
+            .filter((node) => node.subgraph)
+            .map(
+              (node) =>
+                node.subgraph!._nodes.find((inner) => inner.type === 'CheckpointLoaderSimple')?.id,
+            ),
+        /** Reload the saved form with a link to nodes that do not exist and a widget value too many. */
+        reloadDamaged: async () => {
+          const data = JSON.parse(JSON.stringify(h.graph.serialize())) as Saved;
+          const malformed = [987654, 424242, 0, 424243, 0, 'IMAGE'];
+          data.links = [...(data.links ?? []), malformed];
+          const inner = data.definitions?.subgraphs?.[0]?.nodes?.find(
+            (node) => node.type === 'CheckpointLoaderSimple',
+          );
+          if (inner && Array.isArray(inner.widgets_values))
+            inner.widgets_values = [...(inner.widgets_values as unknown[]), 'stale-extra'];
+          await h.loadGraphData(data);
+          const after = h.graph.serialize();
+          return {
+            malformedKept: (after.links ?? []).some(
+              (link) => Array.isArray(link) && link[0] === 987654,
+            ),
+            staleKept: JSON.stringify(after).includes('stale-extra'),
+          };
+        },
+        /** Change one loader inside the first Cube as one recorded edit. */
+        edit: () => {
+          const north = h.graph._nodes.find((node) => node.subgraph)!;
+          h.canvas.selectItems([north]);
+          const loader = north.subgraph!._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!;
+          const widget = loader.widgets!.find((w) => w.name === 'ckpt_name')!;
+          const depth = tracker().undoQueue.length;
+          widget.value = 'p5-edited.safetensors';
+          tracker().checkState();
+          return { steps: tracker().undoQueue.length - depth };
+        },
+        selected: () => [...(h.canvas.selectedItems ?? [])].map((item) => String(item.id)),
+        roundTrip: async () => {
+          await h.loadGraphData(JSON.parse(JSON.stringify(h.graph.serialize())));
+        },
+      };
+    });
+    const read = () =>
+      scene.evaluate(async (s) => ({ topology: s.topology(), prompt: await s.prompt() }));
+    const control = await read();
+    const ids = await scene.evaluate((s) => s.ids());
+    const damaged = await scene.evaluate((s) => s.reloadDamaged());
+    const reloaded = await read();
+    await setting(page, 'Comfy.VueNodes.Enabled', false);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    const switched = await read();
+    const edit = await scene.evaluate((s) => s.edit());
+    const edited = await read();
+    const selected = await scene.evaluate((s) => s.selected());
+    await scene.evaluate(async (s) => {
+      await s.tracker().undo();
+    });
+    const undone = await read();
+    const before = await scene.evaluate((s) => s.saved());
+    await scene.evaluate((s) => s.roundTrip());
+    const after = await scene.evaluate((s) => s.saved());
+    // Where the saved forms differ, by JSON path, so a changed form is named rather than hidden.
+    const differences = (left: unknown, right: unknown, path = '$'): string[] => {
+      if (JSON.stringify(left) === JSON.stringify(right)) return [];
+      if (
+        typeof left !== 'object' ||
+        typeof right !== 'object' ||
+        left === null ||
+        right === null ||
+        Array.isArray(left) !== Array.isArray(right)
+      )
+        return [
+          `${path}: ${JSON.stringify(left)?.slice(0, 80)} -> ${JSON.stringify(right)?.slice(0, 80)}`,
+        ];
+      const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+      return [...keys].flatMap((key) =>
+        differences(
+          (left as Record<string, unknown>)[key],
+          (right as Record<string, unknown>)[key],
+          `${path}.${key}`,
+        ),
+      );
+    };
+    const changedForms = differences(JSON.parse(before), JSON.parse(after)).slice(0, 20);
+    const rerouted = await scene.evaluate((s) => s.rerouted);
+    const outcome = {
+      reloaded: JSON.stringify(reloaded) === JSON.stringify(control),
+      switched: JSON.stringify(switched) === JSON.stringify(control),
+      editSteps: edit.steps,
+      editReachesPrompt: edited.prompt !== control.prompt,
+      editSelection: selected.length === 1,
+      undone: JSON.stringify(undone) === JSON.stringify(control),
+      // ComfyUI 1.61 gives a reloaded root graph a new document ID ($.id); the rest is the graph.
+      roundTrip: changedForms.every((difference) => difference.startsWith('$.id: ')),
+    };
+    await observeInstalledBehavior(
+      info,
+      // The forms the host changed: reassigned IDs, and whether it kept the damaged parts.
+      {
+        ids,
+        rerouted,
+        damaged,
+        control,
+        reloaded,
+        switched,
+        edited,
+        selected,
+        undone,
+        changedForms,
+      },
+      outcome,
+    );
+    expect(
+      outcome,
+      'Reload, a renderer switch and a round trip keep the links, slots and prompt; one edit is one undo step that restores them',
+    ).toEqual({
+      reloaded: true,
+      switched: true,
+      editSteps: 1,
+      editReachesPrompt: true,
+      editSelection: true,
+      undone: true,
+      roundTrip: true,
+    });
+  },
+);

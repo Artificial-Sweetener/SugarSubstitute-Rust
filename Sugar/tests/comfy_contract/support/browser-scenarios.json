@@ -35,6 +35,7 @@
   "a native mixed-selection context menu protects Cubes and keeps its permitted pin action usable",
   "a native related choice displays the named source while its exact workflow identity survives remount",
   "a native toast remains selectable inside the Substitute frame",
+  "a nested workflow with duplicate local IDs, a reroute, a malformed link and a stale widget keeps its links, slots, prompt and history through reload, renderer switch and a round trip",
   "a nondefault native title height shifts the complete Cube frame and projected card origin",
   "a panned and zoomed projected widget receives the intended native child coordinates",
   "a pressed installed checked control paints its box and border with the chosen accent",
