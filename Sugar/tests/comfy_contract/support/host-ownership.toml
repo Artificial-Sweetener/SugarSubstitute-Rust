@@ -1933,7 +1933,7 @@ fixtures = ["tests/surface/integration/comfy_cube_selection_surface_adapter.test
 [[interaction]]
 name = "Keep native notifications and markdown notes selectable in the frame"
 owner = "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts"
-dependencies = ["host selector or token .comfy-markdown-content", "host selector or token [data-testid=\"toast\"]"]
+dependencies = ["host selector or token .comfy-markdown", "host selector or token .comfy-markdown-content", "host selector or token .p-toast-message-content", "host selector or token [data-testid=\"toast\"]"]
 behavior = "Inside the Substitute frame chrome text cannot be selected, while content stays selectable. A markdown note drawn as a Vue node card and the toast Comfy has shipped since 1.57 are content, alongside the PrimeVue toast and the classic markdown editor of older hosts. Outside the frame Comfy's own selection behaviour is untouched."
 fixtures = ["tests/surface/unit/chrome_text_selection.test.ts::chrome text cannot be selected in the frame, but fields, editors, logs, dialogs, notifications and notes can", "tests/comfy_contract/integration/frame-settings-content.live.ts::a native toast remains selectable inside the Substitute frame", "tests/comfy_contract/integration/frame-settings-content.live.ts::a native markdown note can be selected and copied inside the Substitute frame"]
 
@@ -1968,9 +1968,9 @@ fixtures = ["tests/surface/unit/comfy_properties_panel_adapter.test.ts::masonry 
 [[interaction]]
 name = "Keep the rgthree progress strip clear of the Substitute title bar"
 owner = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
-dependencies = ["host selector or token .comfyui-body-top", "host selector or token .comfyui-body-bottom"]
-behavior = "Inside the frame a pinned rgthree progress bar follows the extension slot below the graph. Closing the frame restores the host grid and addon positioning."
-fixtures = ["tests/surface/integration/substitute_frame_plugin_strips.test.ts::rgthree follows the dock only while the frame is mounted", "tests/comfy_contract/integration/host.live.ts::the Substitute frame docks a third-party strip below the live workspace and restores its native position"]
+dependencies = ["host selector or token .comfyui-body-left", "host selector or token .comfyui-body-right", "host selector or token .comfyui-body-top", "host selector or token .comfyui-body-bottom", "host selector or token [data-testid=\"linear-progress-overall\"]", "host selector or token [data-testid=\"queue-inline-progress\"]", "host selector or token [data-testid=\"queue-notification-banner\"]"]
+behavior = "Inside the frame the body grid keeps its side panels and graph in the first row, so a pinned rgthree progress bar follows the extension slot below the graph, and Comfy's inline progress, overall progress bar and queue banner stay hidden because the frame shows progress itself. Closing the frame restores the host grid, addon positioning and native progress."
+fixtures = ["tests/surface/integration/substitute_frame_plugin_strips.test.ts::rgthree follows the dock only while the frame is mounted", "tests/surface/unit/frame_queue_notices.test.ts::no queue notice (queuing, queued, failed, completed) shows in the Substitute frame", "tests/comfy_contract/integration/host.live.ts::the Substitute frame docks a third-party strip below the live workspace and restores its native position"]
 
 [[interaction]]
 name = "Place controls in the active action region"

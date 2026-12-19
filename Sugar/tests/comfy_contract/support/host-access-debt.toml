@@ -2344,26 +2344,6 @@ reason = "native landmark: The host owns this DOM shape, including its relations
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "2314671bf7494c0b"
-path = "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts"
-dependency = "host selector or token .comfy-markdown"
-scope = "SELECTABLE_CONTENT"
-expression = "'.comfy-markdown'"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "43e0d6ad15ee0163"
-path = "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts"
-dependency = "host selector or token .p-toast-message-content"
-scope = "SELECTABLE_CONTENT"
-expression = "'.p-toast-message-content'"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "5442140d9d93dd69"
 path = "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts"
 dependency = "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"
@@ -2394,22 +2374,12 @@ reason = "native landmark: The host owns this DOM shape, including its relations
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "0db98b40b9a7cc10"
-path = "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts"
-dependency = "scoped native DOM probe .side-bar-panel querySelector(\"[data-testid=\\\"job-history-sidebar\\\"]\")"
-scope = "SidebarPanelClose.#attach"
-expression = "COMFY_JOB_HISTORY_PANEL"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "751d569b14054953"
 path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
 dependency = "host selector or token .comfyui-body"
 scope = "substituteFrameCss"
 expression = ".comfyui-body"
-phase = "P4"
+phase = "P7"
 reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
 expires = 2027-06-30
 
@@ -2419,7 +2389,7 @@ path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
 dependency = "host selector or token .comfyui-body"
 scope = "substituteFrameCss"
 expression = ".comfyui-body"
-phase = "P4"
+phase = "P7"
 reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
 expires = 2027-06-30
 
@@ -2429,57 +2399,7 @@ path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
 dependency = "host selector or token .comfyui-body"
 scope = "substituteFrameCss"
 expression = ".comfyui-body"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "aaf923d61bfe071d"
-path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
-dependency = "host selector or token .comfyui-body-left"
-scope = "substituteFrameCss"
-expression = ".comfyui-body-left"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "b2ddc437135ec833"
-path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
-dependency = "host selector or token .comfyui-body-right"
-scope = "substituteFrameCss"
-expression = ".comfyui-body-right"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "fa69c0b5fa7c71ff"
-path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
-dependency = "host selector or token [data-testid=\"linear-progress-overall\"]"
-scope = "substituteFrameCss"
-expression = ":root[data-sc-substitute-frame]:has(>[data-testid=\"linear-progress-overall\"]){display:none!important;}"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "3eff31f47cd44dfa"
-path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
-dependency = "host selector or token [data-testid=\"queue-inline-progress\"]"
-scope = "substituteFrameCss"
-expression = ":root[data-sc-substitute-frame][data-testid=\"queue-inline-progress\"],"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "3f42e20b2ada2eeb"
-path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
-dependency = "host selector or token [data-testid=\"queue-notification-banner\"]"
-scope = "substituteFrameCss"
-expression = ":root[data-sc-substitute-frame][data-testid=\"queue-notification-banner\"],"
-phase = "P4"
+phase = "P7"
 reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
 expires = 2027-06-30
 

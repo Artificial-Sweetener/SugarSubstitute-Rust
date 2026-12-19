@@ -21,7 +21,7 @@
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { createFluentIcon } from '../../core/FluentIcons.js';
-import { COMFY_JOB_HISTORY_PANEL, COMFY_SIDEBAR_PANEL } from '../../core/ComfySidebarPanels.js';
+import { COMFY_SIDEBAR_PANEL, showsComfyJobHistory } from '../../core/ComfySidebarPanels.js';
 
 const STYLE_ID = 'sugarcubes-sidebar-close-styles';
 
@@ -79,7 +79,7 @@ export class SidebarPanelClose {
 
   readonly #attach = (): void => {
     const panel = this.document.querySelector<HTMLElement>(COMFY_SIDEBAR_PANEL);
-    if (!panel || panel.querySelector(COMFY_JOB_HISTORY_PANEL)) {
+    if (!panel || showsComfyJobHistory(panel)) {
       this.#button.remove();
       return;
     }

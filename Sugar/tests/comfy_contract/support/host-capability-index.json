@@ -1836,6 +1836,9 @@
     "host selector or token .actionbar-container": [
       "locate-comfy-s-action-bar-and-workflow"
     ],
+    "host selector or token .comfy-markdown": [
+      "keep-native-notifications-and-markdown-notes-selectable"
+    ],
     "host selector or token .comfy-markdown-content": [
       "keep-native-notifications-and-markdown-notes-selectable"
     ],
@@ -1843,6 +1846,12 @@
       "locate-a-sidebar-tab-s-header-actions"
     ],
     "host selector or token .comfyui-body-bottom": [
+      "keep-the-rgthree-progress-strip-clear-of"
+    ],
+    "host selector or token .comfyui-body-left": [
+      "keep-the-rgthree-progress-strip-clear-of"
+    ],
+    "host selector or token .comfyui-body-right": [
       "keep-the-rgthree-progress-strip-clear-of"
     ],
     "host selector or token .comfyui-body-top": [
@@ -1932,6 +1941,9 @@
     "host selector or token .p-tieredmenu-item-content": [
       "find-primevue-menu-roots-rows-and-labels"
     ],
+    "host selector or token .p-toast-message-content": [
+      "keep-native-notifications-and-markdown-notes-selectable"
+    ],
     "host selector or token .p-toolbar-start": [
       "locate-a-sidebar-tab-s-header-actions"
     ],
@@ -1971,6 +1983,9 @@
     "host selector or token [data-testid=\"legacy-topbar-container\"]": [
       "legacy-run-strip"
     ],
+    "host selector or token [data-testid=\"linear-progress-overall\"]": [
+      "keep-the-rgthree-progress-strip-clear-of"
+    ],
     "host selector or token [data-testid=\"node-collapse-button\"]": [
       "locate-native-card-controls-for-collapse-advanced"
     ],
@@ -1988,6 +2003,12 @@
     ],
     "host selector or token [data-testid=\"queue-button\"]": [
       "find-the-native-run-button-among-the"
+    ],
+    "host selector or token [data-testid=\"queue-inline-progress\"]": [
+      "keep-the-rgthree-progress-strip-clear-of"
+    ],
+    "host selector or token [data-testid=\"queue-notification-banner\"]": [
+      "keep-the-rgthree-progress-strip-clear-of"
     ],
     "host selector or token [data-testid=\"queue-overlay-toggle\"]": [
       "find-the-native-queue-toggle-in-the"
@@ -12643,7 +12664,9 @@
       "safety": "read-only",
       "owner": "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts",
       "forms": [
+        "host selector or token .comfy-markdown",
         "host selector or token .comfy-markdown-content",
+        "host selector or token .p-toast-message-content",
         "host selector or token [data-testid=\"toast\"]"
       ],
       "proof": {
@@ -12739,11 +12762,17 @@
       "owner": "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
       "forms": [
         "host selector or token .comfyui-body-bottom",
-        "host selector or token .comfyui-body-top"
+        "host selector or token .comfyui-body-left",
+        "host selector or token .comfyui-body-right",
+        "host selector or token .comfyui-body-top",
+        "host selector or token [data-testid=\"linear-progress-overall\"]",
+        "host selector or token [data-testid=\"queue-inline-progress\"]",
+        "host selector or token [data-testid=\"queue-notification-banner\"]"
       ],
       "proof": {
         "fixtures": [
           "tests/surface/integration/substitute_frame_plugin_strips.test.ts::rgthree follows the dock only while the frame is mounted",
+          "tests/surface/unit/frame_queue_notices.test.ts::no queue notice (queuing, queued, failed, completed) shows in the Substitute frame",
           "tests/comfy_contract/integration/host.live.ts::the Substitute frame docks a third-party strip below the live workspace and restores its native position"
         ],
         "contracts": [

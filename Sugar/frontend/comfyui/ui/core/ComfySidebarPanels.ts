@@ -18,6 +18,11 @@ export const COMFY_SIDEBAR_PANEL = '.side-bar-panel';
 /** Comfy's job history panel inside the sidebar. */
 export const COMFY_JOB_HISTORY_PANEL = '[data-testid="job-history-sidebar"]';
 
+/** Whether the open sidebar panel is Comfy's job history, which the pinned queue keeps for itself. */
+export function showsComfyJobHistory(panel: ParentNode): boolean {
+  return panel.querySelector(COMFY_JOB_HISTORY_PANEL) !== null;
+}
+
 /** The header Comfy gives every sidebar tab. */
 const COMFY_SIDEBAR_TAB_HEADER = '.comfy-vue-side-bar-header';
 

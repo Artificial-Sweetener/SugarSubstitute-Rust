@@ -651,11 +651,13 @@
   ],
   "frontend/comfyui/ui/core/ComfySidebarPanels.ts": [
     "DOM lookup \".comfy-vue-side-bar-header\"",
+    "DOM lookup \"[data-testid=\\\"job-history-sidebar\\\"]\"",
     "DOM lookup '.p-toolbar-start > .ml-auto'",
     "DOM lookup '.p-toolbar-start'",
     "DOM probe .comfy-vue-side-bar-header",
     "DOM probe .p-toolbar-start",
     "DOM probe .p-toolbar-start > .ml-auto",
+    "DOM probe [data-testid=\"job-history-sidebar\"]",
     "DOM selector declaration .comfy-vue-side-bar-header",
     "DOM selector declaration .side-bar-panel",
     "DOM selector declaration [data-testid=\"job-history-sidebar\"]",
@@ -6903,15 +6905,12 @@
   ],
   "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts": [
     "DOM lookup \".side-bar-panel\"",
-    "DOM lookup \"[data-testid=\\\"job-history-sidebar\\\"]\"",
     "DOM probe .side-bar-panel",
-    "DOM probe [data-testid=\"job-history-sidebar\"]",
     "native CSS consumer --fg-color",
     "owner import frontend/comfyui/ui/core/ComfySidebarPanels.ts",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
     "product CSS custom property --sc-accent-color",
-    "product CSS custom property --sc-text",
-    "scoped native DOM probe .side-bar-panel querySelector(\"[data-testid=\\\"job-history-sidebar\\\"]\")"
+    "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts": [
     "DOM lookup \".lg-node .comfy-markdown-content\"",
