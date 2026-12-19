@@ -443,15 +443,23 @@ test(
       // a prompt of its own, ending in a different correctly spelt word.
       const endings = ['meadow', 'forest', 'river', 'garden'];
       let attempt = 0;
-      await expect(async () => {
+      const rewrite = async (prompt: Locator) => {
         const ending = endings[attempt++ % endings.length] ?? 'garden';
-        await outage.press('ControlOrMeta+a');
-        await pasteText(outage, `zorblax beautful ${ending}`);
-        await expect(diagnostic('beautful')).toBeVisible({ timeout: 1_000 });
-      }, 'Spelling resumes on the same page once the dictionary is served').toPass({
-        intervals: [500, 1_000, 2_000],
-        timeout: 20_000,
-      });
+        await prompt.press('ControlOrMeta+a');
+        await pasteText(prompt, `zorblax beautful ${ending}`);
+      };
+      await expect
+        .poll(
+          async () => {
+            await rewrite(outage);
+            return dictionary.served;
+          },
+          { message: 'Editing asks for the restored dictionary', intervals: [500, 1_000, 2_000] },
+        )
+        .toBeGreaterThan(0);
+      // The prompt written while it loaded may have been checked before it was ready.
+      await rewrite(outage);
+      await expect(diagnostic('beautful'), 'Spelling resumes on the same page').toBeVisible();
       log.step('missing-dictionary', {
         phase: 'restored',
         attempts: attempt,
@@ -466,20 +474,27 @@ test(
       await expectSugarLoaded(page);
       const refusedBefore = dictionary.refused;
       const persistent = await edit();
-      const started = Date.now();
-      // Eight seconds of steady editing span the first two retry waits and no more.
-      while (Date.now() - started < 8_000) {
+      const keepEditing = async () => {
         await persistent.press('End');
         await persistent.pressSequentially('s');
         await persistent.press('Backspace');
-        await page.waitForTimeout(500);
-      }
+      };
+      // Steady editing reaches the first load and both short retry waits; the last wait is long.
+      await expect
+        .poll(
+          async () => {
+            await keepEditing();
+            return dictionary.refused - refusedBefore;
+          },
+          { message: 'Editing retries the dictionary', intervals: [500] },
+        )
+        .toBe(3);
       const loads = dictionary.refused - refusedBefore;
-      await page.waitForTimeout(3_000);
+      for (let edit = 0; edit < 12; edit++) await keepEditing();
       log.step('missing-dictionary', {
         phase: 'persistent outage',
         loads,
-        withinBudget: loads >= 1 && loads <= 3,
+        withinBudget: loads === 3,
         quietAfterEditing: dictionary.refused - refusedBefore === loads,
         workers: spellcheckWorkers(),
         edited:
