@@ -225,6 +225,7 @@
   "two mounted projections share the native loader controls until the last projection releases",
   "two native loader pickers with the same local ID apply only to their own Cube",
   "two selected native graph nodes settle within their group without moving an unselected member",
+  "typing begun in a projected legacy prompt continues at its caret in the editor that replaces it",
   "undoing the shared seed mode focuses the replacement native numeric input with the original mode restored",
   "uxp editor panel negotiates Plugin Mode and reserved geometry through real extension setup",
   "visible legacy extension content alone reserves width beside native Run",

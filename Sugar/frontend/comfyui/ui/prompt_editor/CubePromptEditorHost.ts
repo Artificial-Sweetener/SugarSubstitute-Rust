@@ -564,12 +564,19 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
     }
   }
 
-  /** Hide only the native editing control while retaining its host-facing value contract. */
+  /**
+   * Hide only the native editing control while retaining its host-facing value contract.
+   *
+   * A person may already be typing in the textarea; the editor takes its focus and caret before
+   * the textarea hides, or the rest of their typing would reach the page.
+   */
   #present(session: PromptSession, surface: PromptEditorSurface): void {
     if (!session.editor || session.disposed) return;
+    const typing = surface.textarea.ownerDocument.activeElement === surface.textarea;
     session.editor.attach(surface.textarea);
     // The editor outlives a remount of its card; the node may have been retitled meanwhile.
     session.editor.setLabel(surface.node.title ?? 'Cube prompt');
+    if (typing) session.editor.takeFocusFrom(surface.textarea);
     if (!surface.textarea.hidden) surface.textarea.hidden = true;
     if (
       surface.textarea.style.getPropertyValue('display') !== 'none' ||

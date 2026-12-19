@@ -494,6 +494,10 @@ const textCases = [
     'the same native textarea moves into the projected Cube and returns to its original graph mount',
   ],
   ['margin', 'the legacy prompt allocation follows a custom native margin on all four sides'],
+  [
+    'handover',
+    'typing begun in a projected legacy prompt continues at its caret in the editor that replaces it',
+  ],
 ] as const;
 for (const [mode, title] of textCases)
   test(title, { tag: '@browser' }, async ({ loaded: page }, info) => {
@@ -569,6 +573,21 @@ for (const [mode, title] of textCases)
           sync();
           return measure();
         },
+        // Mounting and focusing in one task puts a person in the textarea before its editor exists.
+        mountTyping: (caret: number) => {
+          sync();
+          textarea?.focus();
+          textarea?.setSelectionRange(caret, caret);
+          return {
+            ...measure(),
+            editor: !!textarea
+              ?.closest('[data-sugarcubes-cube-face-dom-widget]')
+              ?.querySelector('[data-sc-prompt-editor]'),
+          };
+        },
+        editorFocused: () =>
+          !!document.activeElement?.closest('[data-sugarcubes-cube-face-dom-widget]') &&
+          !!document.activeElement?.closest('[data-sc-prompt-editor]'),
         lock: (on: boolean) => {
           cv.read_only = on;
           sync();
@@ -602,7 +621,12 @@ for (const [mode, title] of textCases)
       hadNative: p.hadNative,
       zoom: p.zoom,
     }));
-    const mounted = await projection.evaluate((p) => p.mount());
+    // The native textarea holds focus before projection; typing there is the person's own text.
+    if (mode === 'handover') await page.keyboard.type('carried over');
+    const mounted = await projection.evaluate(
+      (p, handover) => (handover ? p.mountTyping(0) : { ...p.mount(), editor: false }),
+      mode === 'handover',
+    );
     const receipts: Record<string, unknown> = { initial, mounted };
     const field = page.locator('[data-sugarcubes-cube-face-dom-widget]');
     // The prompt editor takes the projected textarea over once its editor exists, hiding the
@@ -668,6 +692,27 @@ for (const [mode, title] of textCases)
         refocused: true,
         retained: 'one native editor',
       };
+    } else if (mode === 'handover') {
+      // Typing continues without anyone focusing the editor: focus must already be there.
+      const editor = await field.locator('[data-sc-prompt-editor] .cm-content').isVisible();
+      if (editor) await page.keyboard.type('well ');
+      await expect
+        .poll(() => projection.evaluate((p) => p.measure().value))
+        .toBe('well carried over')
+        .catch(() => {});
+      const edit = await projection.evaluate((p) => ({
+        ...p.measure(),
+        inEditor: p.editorFocused(),
+      }));
+      const after = await projection.evaluate((p) => p.release());
+      Object.assign(receipts, { edit, after });
+      outcome = {
+        typing: mounted.focused && mounted.text === 'carried over' && !mounted.editor,
+        editor,
+        value: edit.value,
+        inEditor: edit.inEditor,
+      };
+      expected = { typing: true, editor: true, value: 'well carried over', inEditor: true };
     } else {
       const small = await projection.evaluate((p) => p.margin(3)),
         large = await projection.evaluate((p) => p.margin(17));

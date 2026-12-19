@@ -78,6 +78,7 @@
   "native-palette-transitions",
   "native-pointer-cube-placement",
   "native-prompt-card-role-and-order",
+  "native-prompt-editor-focus-handover",
   "native-prompt-margin-allocation",
   "native-properties-button",
   "native-proximity-current-container",

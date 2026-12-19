@@ -2825,6 +2825,13 @@ assumption = "The original native textarea receives focus and edits on the Cube,
 repair = "Compare the original DOM reference, owner, sibling, focus, saved value and projection wrapper across release."
 
 [[contract]]
+id = "native-prompt-editor-focus-handover"
+test = "typing begun in a projected legacy prompt"
+owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"]
+assumption = "A person already typing in a projected native prompt before its editor exists keeps typing at the same caret in the editor that replaces it. The text typed before and after the takeover reaches the native widget value, and focus stays in the editor."
+repair = "Compare the textarea focus, text and caret when the Cube mounts, the editor that replaced it, the focused element after the takeover and the native widget value."
+
+[[contract]]
 id = "native-prompt-margin-allocation"
 test = "the legacy prompt allocation follows"
 owners = ["frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts"]

@@ -48259,6 +48259,23 @@ var SugarPromptEditor = class {
     if (!parent || parent === this.element.parentElement) return;
     relocateControl(this.element, parent, textarea);
   }
+  /**
+   * Continue where a person was typing in the native textarea this editor is replacing.
+   *
+   * The caret keeps its place when the textarea shows this editor's source, and goes to the end
+   * otherwise. Focus moves before the textarea hides, so later keystrokes reach this editor
+   * instead of the page.
+   */
+  takeFocusFrom(textarea) {
+    if (this.#disposed) return;
+    const { source } = this.#api.snapshot();
+    if (textarea.value === source) {
+      const { selectionStart: start, selectionEnd: end } = textarea;
+      if (textarea.selectionDirection === "backward") this.#api.selectSource(end, start);
+      else this.#api.selectSource(start, end);
+    } else this.#api.selectSource(source.length);
+    void this.#api.focus().catch(this.#options.report);
+  }
   /** Adopt an external workflow value without normalizing stored source or echoing another widget edit. */
   refresh(source, readOnly2) {
     if (this.#disposed) return;

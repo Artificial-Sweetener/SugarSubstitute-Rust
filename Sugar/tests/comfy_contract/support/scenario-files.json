@@ -358,6 +358,7 @@
     "legacy-nested-pointer-release",
     "legacy-transformed-widget-target",
     "native-focused-textarea-lock",
+    "native-prompt-editor-focus-handover",
     "native-prompt-margin-allocation",
     "native-textarea-projection-release"
   ],
