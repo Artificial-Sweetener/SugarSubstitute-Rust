@@ -27,12 +27,23 @@ export function captureComfyGraphHistory(readGraph) {
         after: captureComfyHistoryMethod(readGraph(), 'afterChange'),
     };
 }
-/** Widget editors capture both methods before reading the field and finish every entered write. */
+/**
+ * Bracket one widget write in the graph's native history step.
+ *
+ * Both hooks are taken when the edit starts, before the editor reads the field, and that pair
+ * opens and closes the step even if a hook is replaced during the write, so the step always
+ * balances. A graph with no history hooks has no undo to keep and its write runs alone; a graph
+ * offering only one of them cannot keep the step and the edit is refused before it changes anything.
+ */
 export function captureComfyGraphEdit(graph) {
     const before = graph?.beforeChange;
     const after = graph?.afterChange;
-    if (typeof before !== 'function' || typeof after !== 'function')
+    const hasBefore = typeof before === 'function';
+    const hasAfter = typeof after === 'function';
+    if (!hasBefore && !hasAfter)
         return (write) => write();
+    if (!hasBefore || !hasAfter)
+        throw new TypeError('Comfy graph history is incomplete; the field was not changed.');
     return (write) => {
         before.call(graph);
         try {

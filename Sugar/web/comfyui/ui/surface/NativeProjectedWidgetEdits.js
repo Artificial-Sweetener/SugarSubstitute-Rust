@@ -18,8 +18,14 @@ import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import { captureComfyWidgetTransaction } from '../graph/ComfyWidgetTransaction.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
-/** Preserve extracted host metadata while replacing copy-only edits with authoritative writes. */
-export function projectNativeWidgetEdits(node, widgets) {
+/**
+ * Preserve extracted host metadata while replacing copy-only edits with authoritative writes.
+ *
+ * Comfy keeps rendered node data after a card unmounts, so a field can still call back once its
+ * card is gone, after the graph was replaced or the renderer remounted. Such a call reaches
+ * nothing: only an edit made while `current` holds is written.
+ */
+export function projectNativeWidgetEdits(node, widgets, current) {
     if (!Array.isArray(widgets))
         return widgets;
     return widgets.map((projected) => {
@@ -34,6 +40,8 @@ export function projectNativeWidgetEdits(node, widgets) {
             sugarcubesNativeWidgetOwner: () => ({ node, name: comfyWidgetName(owner) }),
             /** Capture the complete native value change before exposing its completed history state. */
             callback(value) {
+                if (!current())
+                    return;
                 const transaction = captureComfyWidgetTransaction(node);
                 transaction(() => {
                     assignComfyWidgetValue(owner, value);

@@ -80,6 +80,7 @@ export class ComfyVueNodeCardRenderer {
         let pending = null;
         // Comfy retains rendered nodeData beyond unmount; its callbacks must not retain this mount.
         const advancedRefresh = revocableCallback(() => renderCard());
+        const mounted = () => !disposed;
         /** Prepare one current native projection for both geometry admission and rendering. */
         const prepareCard = () => {
             const nodeData = createCubeFaceNodeData(withNativePresentationWidgets(node, () => {
@@ -90,11 +91,11 @@ export class ComfyVueNodeCardRenderer {
                     widgets: Array.isArray(data.widgets) ? [...data.widgets] : data.widgets,
                 };
             }), node, advancedRefresh.invoke, options.allowCollapse);
-            nodeData.widgets = projectNativeWidgetEdits(node, nodeData.widgets);
-            nodeData.sugarcubesEditorWidgets = projectNativeWidgetEdits(node, nodeData.sugarcubesEditorWidgets);
+            nodeData.widgets = projectNativeWidgetEdits(node, nodeData.widgets, mounted);
+            nodeData.sugarcubesEditorWidgets = projectNativeWidgetEdits(node, nodeData.sugarcubesEditorWidgets, mounted);
             for (const source of options.widgetSources ?? []) {
                 const ownerData = createCubeFaceNodeData(this.#runtime.extractVueNodeData(source.node), source.node);
-                ownerData.widgets = projectNativeWidgetEdits(source.node, ownerData.widgets);
+                ownerData.widgets = projectNativeWidgetEdits(source.node, ownerData.widgets, mounted);
                 const widget = Array.isArray(ownerData.widgets)
                     ? ownerData.widgets.find((value) => isRecord(value) && value.name === source.name)
                     : undefined;

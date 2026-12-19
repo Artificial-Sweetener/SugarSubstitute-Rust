@@ -44,7 +44,7 @@ test('maps forwarded aliases to their actual nested owner without guessing from 
       { id: 20, subgraph: { _nodes: [source] } },
     ],
   };
-  const widgets = projectNativeWidgetEdits(source, [{ name: 'width' }]);
+  const widgets = projectNativeWidgetEdits(source, [{ name: 'width' }], () => true);
   if (!Array.isArray(widgets) || !isRecord(widgets[0])) throw new Error('Missing projection');
   const renamed = { ...widgets[0], name: 'output_width' };
   expect(nativeDimensionTargets(renamed, graph)).toEqual([{ nodeId: '20:1', inputName: 'width' }]);
