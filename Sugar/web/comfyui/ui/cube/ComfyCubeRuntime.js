@@ -410,18 +410,24 @@ export function createComfyCubeRuntime(options) {
         restoreLegacy: (batch) => legacyMigration.restore(batch),
         detectLegacyBlueprints: () => blueprintMigration.scan(graph),
         dispose: () => {
-            chain.dispose();
-            outputSurfaceSynchronizer.dispose();
-            editorNavigation.dispose();
-            metadataHud?.dispose();
-            presenter.dispose();
-            legacyContainerMigration.dispose();
-            nodeLifecycle.dispose();
-            nativeGeometry.dispose();
-            canvasGraphChanges.dispose();
-            structuralGuard.dispose();
-            productIdentity.dispose();
-            hostPlacementGuard.dispose();
+            try {
+                chain.dispose();
+                outputSurfaceSynchronizer.dispose();
+                editorNavigation.dispose();
+                metadataHud?.dispose();
+                presenter.dispose();
+                legacyContainerMigration.dispose();
+                nodeLifecycle.dispose();
+                nativeGeometry.dispose();
+                canvasGraphChanges.dispose();
+                structuralGuard.dispose();
+                productIdentity.dispose();
+                hostPlacementGuard.dispose();
+            }
+            finally {
+                // Work still held by a released collaborator must not reach the graph it was built for.
+                rootMutations.retire();
+            }
         },
     };
 }

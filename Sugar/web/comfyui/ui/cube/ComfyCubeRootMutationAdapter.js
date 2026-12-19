@@ -23,6 +23,7 @@ export class ComfyCubeRootMutationAdapter {
     #getNodeById;
     #getLink;
     #graph;
+    #retired = false;
     /** Bind one graph while allowing its native lifecycle hooks to attach and retire. */
     constructor(graph) {
         const topology = bindNativeGraphTopology(graph);
@@ -32,8 +33,16 @@ export class ComfyCubeRootMutationAdapter {
         this.#getLink = requireGraphLinkReader(graph);
         this.#graph = graph;
     }
+    /**
+     * Refuse every later lookup and change: the runtime that owned this graph was released, and the
+     * graph may now be another open workflow's document or no document at all.
+     */
+    retire() {
+        this.#retired = true;
+    }
     /** Insert one native Cube node into the authoritative root graph. */
     add(node) {
+        this.#requireCurrent();
         this.#add(node);
     }
     /**
@@ -43,18 +52,27 @@ export class ComfyCubeRootMutationAdapter {
      * until the transaction calls {@link releaseDefinitions} for the removals it made final.
      */
     remove(node) {
+        this.#requireCurrent();
         removeNativeNodeRetainingDefinitions(this.#remove, node);
     }
     /** Release the definitions that finally removed Cubes left without a live instance. */
     releaseDefinitions(nodes) {
+        this.#requireCurrent();
         releaseUnusedNativeDefinitions(this.#graph, nodes);
     }
     /** Return a root node without imposing Cube identity on the lookup result. */
     getNodeById(id) {
+        this.#requireCurrent();
         return this.#getNodeById(id);
     }
     /** Return one normalized Comfy link record. */
     getLink(id) {
+        this.#requireCurrent();
         return this.#getLink(id);
+    }
+    /** Throw before any graph contact once the adapter is retired. */
+    #requireCurrent() {
+        if (this.#retired)
+            throw new Error('The Comfy root graph of this Cube runtime was replaced; the change was not made.');
     }
 }

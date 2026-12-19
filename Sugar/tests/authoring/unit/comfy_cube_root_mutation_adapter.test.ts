@@ -149,3 +149,82 @@ test('leaves release to removal itself on hosts without a release method', () =>
   ).not.toThrow();
   expect(olderHost.subgraphs.size).toBe(2);
 });
+
+type GraphMethod = 'getNodeById' | 'getLink' | 'add' | 'remove';
+const methods: readonly GraphMethod[] = ['getNodeById', 'getLink', 'add', 'remove'];
+
+/** A root graph whose four methods record their receiver and the version that answered. */
+function versionedGraph() {
+  const calls: [GraphMethod, string, unknown][] = [];
+  const graph: Record<string, unknown> = {};
+  const install = (name: GraphMethod, version: string): void => {
+    graph[name] = function (this: unknown, ...args: unknown[]) {
+      calls.push([name, version, this]);
+      return name === 'getLink' ? { id: args[0], version } : version;
+    };
+  };
+  for (const name of methods) install(name, 'v1');
+  return { graph, calls, install };
+}
+
+function invoke(adapter: ComfyCubeRootMutationAdapter, name: GraphMethod): void {
+  const node = { id: 7 } as CubeNode;
+  if (name === 'add') adapter.add(node);
+  else if (name === 'remove') adapter.remove(node);
+  else if (name === 'getNodeById') adapter.getNodeById(7);
+  else adapter.getLink(7);
+}
+
+test.each(methods)(
+  '%s alone follows its replacement on the bound graph while the other methods keep theirs',
+  (name) => {
+    const { graph, calls, install } = versionedGraph();
+    const adapter = new ComfyCubeRootMutationAdapter(graph);
+    install(name, 'v2');
+    for (const each of methods) invoke(adapter, each);
+    expect(calls).toEqual(methods.map((each) => [each, each === name ? 'v2' : 'v1', graph]));
+  },
+);
+
+test.each(methods)(
+  '%s alone fails when its method is removed and the others still work',
+  (name) => {
+    const { graph, calls } = versionedGraph();
+    const adapter = new ComfyCubeRootMutationAdapter(graph);
+    Reflect.deleteProperty(graph, name);
+    expect(() => invoke(adapter, name)).toThrow(`LGraph.${name} is unavailable.`);
+    for (const each of methods.filter((other) => other !== name)) invoke(adapter, each);
+    expect(calls.map(([each]) => each)).toEqual(methods.filter((other) => other !== name));
+  },
+);
+
+test('a graph without a required method is refused when the adapter binds', () => {
+  for (const name of methods) {
+    const { graph } = versionedGraph();
+    Reflect.deleteProperty(graph, name);
+    expect(() => new ComfyCubeRootMutationAdapter(graph)).toThrow(`LGraph.${name} is unavailable.`);
+  }
+});
+
+test('a replaced graph receives nothing from the adapter of the runtime it retired', () => {
+  const retired = versionedGraph();
+  const adapter = new ComfyCubeRootMutationAdapter(retired.graph);
+  const subgraphs = new Map();
+  const releaseSubgraphs = jest.fn();
+  Object.assign(retired.graph, { subgraphs, releaseSubgraphs, _nodes: [] });
+  adapter.retire();
+  for (const name of methods)
+    expect(() => invoke(adapter, name)).toThrow(
+      'Comfy root graph of this Cube runtime was replaced',
+    );
+  expect(() => adapter.releaseDefinitions([{ id: 'cube' } as CubeNode])).toThrow(
+    'Comfy root graph of this Cube runtime was replaced',
+  );
+  expect(retired.calls).toEqual([]);
+  expect(releaseSubgraphs).not.toHaveBeenCalled();
+  // The runtime built for the next graph addresses only that graph.
+  const next = versionedGraph();
+  for (const name of methods) invoke(new ComfyCubeRootMutationAdapter(next.graph), name);
+  expect(next.calls.every(([, , receiver]) => receiver === next.graph)).toBe(true);
+  expect(retired.calls).toEqual([]);
+});
