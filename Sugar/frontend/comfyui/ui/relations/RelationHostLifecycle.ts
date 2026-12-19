@@ -233,6 +233,7 @@ export class RelationHostLifecycle {
     for (const observer of this.#graphs.values()) observer.dispose();
     this.#graphs.clear();
     this.#cards.dispose();
+    this.#toolbar.retireWorkflowControls();
     this.#views.clear();
     this.#visibility.dispose();
     this.#seedModes.dispose();

@@ -43,6 +43,7 @@
   "a projected native hit test distinguishes the height arrow from empty space on the same card",
   "a real wheel gesture zooms the graph-only native canvas at the pointer and leaves the dialog alone",
   "a running native node keeps its execution stroke in masonry while the same job is observed",
+  "a toolbar seed choice delivered after another workflow replaces its own edits neither workflow, and the next choice edits the new one once",
   "advanced native controls keep their underlying owner when the active footer is removed",
   "an embedded native widget receives graph coordinates and saves its edited value",
   "an existing native conversion shortcut follows Cube, ordinary subgraph and released command ownership",

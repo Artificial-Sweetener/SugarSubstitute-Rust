@@ -506,7 +506,8 @@
     "native-companion-override-lease",
     "native-controlled-seed-generation",
     "native-seed-menu-admission",
-    "native-seed-undo-focus"
+    "native-seed-undo-focus",
+    "override-seed-workflow-replacement"
   ],
   "native-selected-output-thumbnail.live.ts": [
     "native-selected-nested-output-thumbnail"

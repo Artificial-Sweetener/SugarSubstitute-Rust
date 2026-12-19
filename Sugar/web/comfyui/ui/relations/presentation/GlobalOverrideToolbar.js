@@ -198,11 +198,19 @@ export class GlobalOverrideToolbar {
         this.#drag.dispose();
         this.#placement.dispose();
         this.#disclosure.dispose();
+        this.retireWorkflowControls();
+        this.#menu.close();
+        this.element.remove();
+    }
+    /**
+     * Unmount the fields of a workflow that is being replaced. A field's choice can settle after the
+     * replacement; unmounted, it reaches no workflow. The next refresh mounts the next one's fields.
+     */
+    retireWorkflowControls() {
         for (const control of this.#controls.values())
             control.dispose();
         this.#controls.clear();
-        this.#menu.close();
-        this.element.remove();
+        this.#signature = '';
     }
     /** Measure intrinsic layout widths so graph zoom never changes field wrapping. */
     #measureLabels = () => {
@@ -220,7 +228,15 @@ export class GlobalOverrideToolbar {
         root.className = 'sc-override-control';
         root.dataset.semantic = group.members[0]?.semantic ?? '';
         root.dataset.overrideKey = group.key;
-        const mount = this.widgets.mount(root, group, (value) => this.#run(() => this.relations.setOverrideValue(group.key, value)), (mode) => this.#run(() => this.relations.setSeedMode(group.key, mode)));
+        // ComfyUI can still hold this field's callbacks once it is unmounted; they then edit nothing.
+        let mounted = true;
+        const mount = this.widgets.mount(root, group, (value) => {
+            if (mounted)
+                this.#run(() => this.relations.setOverrideValue(group.key, value));
+        }, (mode) => {
+            if (mounted)
+                this.#run(() => this.relations.setSeedMode(group.key, mode));
+        });
         return {
             root,
             update: (next) => {
@@ -228,6 +244,7 @@ export class GlobalOverrideToolbar {
                 mount.update(next);
             },
             dispose: () => {
+                mounted = false;
                 mount.dispose();
                 root.remove();
             },

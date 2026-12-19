@@ -16,7 +16,7 @@
 
 import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { test, expect } from '../support/LiveComfy.js';
-import { waitForWorkflowRestore, setting } from '../support/NativeWorkflow.js';
+import { command, waitForWorkflowRestore, setting } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { Page } from '@playwright/test';
 import type { SubmittedSeed } from '../../../frontend/comfyui/ui/execution/domain/WorkflowSeed.js';
@@ -542,6 +542,226 @@ test(
       focused: true,
       replaced: true,
       after: [{ role: 'spinbutton', focused: true }],
+    });
+  },
+);
+test(
+  'a toolbar seed choice delivered after another workflow replaces its own edits neither workflow, and the next choice edits the new one once',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'comfy');
+    const field = page
+      .getByRole('toolbar', { name: 'Global overrides' })
+      .locator('[data-semantic="seed"] input[role=spinbutton]');
+    const scene = await page.evaluateHandle(async () => {
+      const { app } = await import('/scripts/app.js');
+      interface Tracker {
+        checkState(): void;
+        undo(): Promise<unknown>;
+        undoQueue: unknown[];
+        activeState: unknown;
+      }
+      interface Workflow {
+        path: string;
+        isModified?: boolean;
+        changeTracker: Tracker;
+      }
+      const h = app as unknown as Host & {
+        graph: { extra?: Record<string, unknown> };
+        graphToPrompt(): Promise<{ output: unknown }>;
+        extensionManager: { workflow: { activeWorkflow: Workflow } };
+      };
+      const u = '/extensions/SugarCubes/comfyui/ui/';
+      const {
+        WorkflowRelations,
+      }: typeof import('../../../frontend/comfyui/ui/relations/application/WorkflowRelations.js') =
+        await import(u + 'relations/application/WorkflowRelations.js');
+      const {
+        readNativeWidgetMount,
+      }: typeof import('../../../frontend/comfyui/ui/surface/NativeWidgetMountBoundary.js') =
+        await import(u + 'surface/NativeWidgetMountBoundary.js');
+      let owner: InstanceType<typeof WorkflowRelations> | undefined;
+      let modeEdits = 0;
+      const p = WorkflowRelations.prototype,
+        reconcile = p.reconcile,
+        setSeedMode = p.setSeedMode;
+      p.reconcile = function (...args) {
+        owner = this;
+        return reconcile.apply(this, args);
+      };
+      p.setSeedMode = function (...args) {
+        modeEdits++;
+        return setSeedMode.apply(this, args);
+      };
+      const active = () => h.extensionManager.workflow.activeWorkflow;
+      /** Comfy's widget value store, on a frontend whose fields read their widgets from it. */
+      const store = () => {
+        const vue: unknown = Reflect.get(document.getElementById('vue-app') ?? {}, '__vue_app__');
+        const stores = (
+          vue as { config?: { globalProperties?: { $pinia?: { _s?: Map<string, unknown> } } } }
+        )?.config?.globalProperties?.$pinia?._s;
+        return (stores?.get('widgetValue') ?? null) as {
+          getWidgetRenderState?(id: string): { control?: unknown } | undefined;
+          setValue?(id: string, value: unknown): unknown;
+        } | null;
+      };
+      /** The mounted toolbar seed field: its element, mode callback and stored mode control. */
+      const mounted = () => {
+        const root = document.querySelector<HTMLElement>(
+          '.sc-overrides-toolbar [data-semantic="seed"]',
+        );
+        const mount = root ? readNativeWidgetMount(root) : null;
+        const id = (mount?.vnode.props as { widgetId?: unknown } | undefined)?.widgetId;
+        const control =
+          typeof id === 'string' ? store()?.getWidgetRenderState?.(id)?.control : undefined;
+        return {
+          root,
+          writeMode: mount?.seed?.writeMode ?? null,
+          control: typeof control === 'string' ? control : null,
+        };
+      };
+      /** Choose a mode the way the host does: through its store when it has one. */
+      const choose = (field: ReturnType<typeof mounted>, mode: 'randomize' | 'increment') => {
+        const values = store();
+        if (field.control && values?.setValue) values.setValue(field.control, mode);
+        else field.writeMode?.(mode);
+      };
+      const build = () => {
+        const add = (type: string, x: number) => {
+          const n = window.LiteGraph!.createNode(type) as unknown as NativeNode;
+          n.pos = [x, 140];
+          h.graph.add(n);
+          return n;
+        };
+        const noise = add('RandomNoise', 150);
+        const image = add('EmptyImage', 750),
+          save = add('PreviewImage', 1180);
+        for (const w of image.widgets) if (['width', 'height'].includes(w.name)) w.value = 16;
+        image.connect(0, save, 0);
+        noise.widgets.find((w) => w.name === 'noise_seed')!.value = 207;
+      };
+      const pin = () => {
+        owner!.setOverrideEnabled('seed', true);
+        owner!.setOverrideValue('seed', 207);
+        owner!.setSeedMode('seed', 'fixed');
+        active().changeTracker.checkState();
+      };
+      /** Everything a stray edit could reach in the presented workflow. */
+      const presented = async () => {
+        active().changeTracker.checkState();
+        return {
+          path: active().path,
+          relations: JSON.stringify(h.graph.extra?.sugarcubes_relations ?? null),
+          depth: active().changeTracker.undoQueue.length,
+          modified: active().isModified ?? null,
+          prompt: JSON.stringify((await h.graphToPrompt()).output),
+        };
+      };
+      const ready = () => owner?.snapshot().groups.some((g) => g.key === 'seed') ?? false;
+      return {
+        h,
+        active,
+        build,
+        pin,
+        ready,
+        mounted,
+        choose,
+        presented,
+        modeEdits: () => modeEdits,
+        seedMode: () => owner?.snapshot().groups.find((g) => g.key === 'seed')?.seedMode ?? null,
+        release: () => {
+          p.reconcile = reconcile;
+          p.setSeedMode = setSeedMode;
+        },
+      };
+    });
+    const open = async () => {
+      await command(page, 'Comfy.NewBlankWorkflow');
+      await scene.evaluate((s) => s.build());
+      await expect.poll(() => scene.evaluate((s) => s.ready())).toBe(true);
+      await scene.evaluate((s) => s.pin());
+      await field.waitFor({ state: 'visible', timeout: OPERATION_HANG_GUARD_MS }).catch(() => {});
+    };
+    await open();
+    const first = await scene.evaluateHandle((s) => ({ workflow: s.active(), field: s.mounted() }));
+    const firstSaved = await first.evaluate((f) =>
+      JSON.stringify(f.workflow.changeTracker.activeState),
+    );
+    // The second workflow pins the same seed alike, so its toolbar group reads the same.
+    await open();
+    const remounted = await scene.evaluate((s, f) => {
+      const next = s.mounted();
+      return { root: next.root !== f.field.root, control: next.control !== f.field.control };
+    }, first);
+    const before = await scene.evaluate((s) => s.presented());
+    const editsBefore = await scene.evaluate((s) => s.modeEdits());
+    // The first workflow's field delivers the choice it was raised for, after the replacement.
+    const delivered = await scene.evaluate((s, f) => {
+      s.choose(f.field, 'randomize');
+      return { stored: f.field.control !== null };
+    }, first);
+    await page.evaluate(
+      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+    );
+    const afterStale = await scene.evaluate((s) => s.presented());
+    const staleEdits = (await scene.evaluate((s) => s.modeEdits())) - editsBefore;
+    const firstAfter = await first.evaluate((f) =>
+      JSON.stringify(f.workflow.changeTracker.activeState),
+    );
+    // A fresh choice in the field mounted now edits the presented workflow once.
+    await scene.evaluate((s) => s.choose(s.mounted(), 'increment'));
+    const fresh = await scene.evaluate(async (s) => ({
+      state: await s.presented(),
+      mode: s.seedMode(),
+    }));
+    const freshEdits = (await scene.evaluate((s) => s.modeEdits())) - editsBefore;
+    await scene.evaluate(async (s) => {
+      await s.active().changeTracker.undo();
+    });
+    await expect
+      .poll(() => scene.evaluate((s) => s.seedMode()))
+      .toBe('fixed')
+      .catch(() => {});
+    const undone = await scene.evaluate(async (s) => ({
+      state: await s.presented(),
+      mode: s.seedMode(),
+    }));
+    await scene.evaluate((s) => s.release());
+    const outcome = {
+      remounted: remounted.root,
+      staleEdits,
+      unchanged: JSON.stringify(afterStale) === JSON.stringify(before),
+      firstUnchanged: firstAfter === firstSaved,
+      freshEdits,
+      freshMode: fresh.mode,
+      freshSteps: fresh.state.depth - before.depth,
+      freshPath: fresh.state.path === before.path,
+      undoneMode: undone.mode,
+      undoneRelations: undone.state.relations === before.relations,
+      undoneDepth: undone.state.depth === before.depth,
+    };
+    await observeInstalledBehavior(
+      info,
+      { remounted, delivered, before, afterStale, fresh, undone },
+      outcome,
+    );
+    expect(
+      outcome,
+      'The replaced workflow’s field edits nothing once delivered; the new field changes the presented workflow once, as one undo step that restores it',
+    ).toEqual({
+      remounted: true,
+      staleEdits: 0,
+      unchanged: true,
+      firstUnchanged: true,
+      freshEdits: 1,
+      freshMode: 'increment',
+      freshSteps: 1,
+      freshPath: true,
+      undoneMode: 'fixed',
+      undoneRelations: true,
+      undoneDepth: true,
     });
   },
 );

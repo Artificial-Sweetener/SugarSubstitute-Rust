@@ -3011,6 +3011,13 @@ assumption = "Undo restores fixed mode and the replacement native seed spinbutto
 repair = "Compare the old and new native spinbuttons, actual focus, history depth and saved generation mode before and after undo."
 
 [[contract]]
+id = "override-seed-workflow-replacement"
+test = "a toolbar seed choice delivered after another workflow replaces"
+owners = ["frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts", "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"]
+assumption = "A seed mode choice held by the global override field of a workflow that another workflow then replaces changes nothing once delivered: the presented graph, its dirty state, its undo history and its prompt, and the saved first workflow, all stay as they were. The next choice in the new field changes the presented workflow once, as one undo step that restores it."
+repair = "Check that configuring the second workflow unmounted the first workflow's toolbar fields, then which path delivered the held choice: the widget value store's after-hook on hosts that have one, the field's own callback otherwise. Compare the presented seed mode, relations, undo depth, dirty flag and prompt before and after the delivery."
+
+[[contract]]
 id = "interrupted-native-cube-transaction"
 test = "interrupted removal of adjacent installed Cubes"
 owners = ["frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts", "frontend/comfyui/ui/graph/ComfyGraphTopology.ts"]

@@ -20,6 +20,7 @@ import { WorkflowSessionStore } from '../../../frontend/comfyui/ui/execution/app
 import { RelationHostLifecycle } from '../../../frontend/comfyui/ui/relations/RelationHostLifecycle.js';
 import { NativeRelationInventory } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.js';
 import { CubeRelationPresenter } from '../../../frontend/comfyui/ui/relations/presentation/CubeRelationPresenter.js';
+import { GlobalOverrideToolbar } from '../../../frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.js';
 import { refreshNativeNodeCards } from '../../../frontend/comfyui/ui/surface/NativeNodeCardRefresh.js';
 import type { ComfyGraph, ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 import type { ObservableNativeSubgraph } from '../../../frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.js';
@@ -71,6 +72,24 @@ test('workflow restoration and native additions retire stale override cards befo
   } finally {
     host.dispose();
   }
+});
+
+test('configuring another workflow unmounts the global override fields of the one it replaces', () => {
+  const retire = jest.spyOn(GlobalOverrideToolbar.prototype, 'retireWorkflowControls');
+  const host = new RelationHostLifecycle({
+    seeds: new WorkflowSeedHistory(),
+    sessions: new WorkflowSessionStore(),
+    app: { graph: { _nodes: [], extra: {} } },
+    document,
+    logger: console,
+    reportError: jest.fn(),
+    getCardState: () => null,
+  });
+  host.setup();
+  retire.mockClear();
+  host.beforeConfigureGraph();
+  expect(retire).toHaveBeenCalledTimes(1);
+  host.dispose();
 });
 
 test('blocks queued discovery and DOM value refresh throughout graph restoration', async () => {
