@@ -403,6 +403,39 @@ test(
       await command(page, 'Comfy.Graph.ExitSubgraph');
       changes.push(await values());
     }
+    // Each loader's file in the prompt ComfyUI builds, under the execution address it gives it.
+    const prompted = async () =>
+      page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const h = app as unknown as {
+          graphToPrompt(): Promise<{
+            output: Record<string, { class_type?: string; inputs?: Record<string, unknown> }>;
+          }>;
+        };
+        const { output } = await h.graphToPrompt();
+        return Object.entries(output)
+          .filter(([, entry]) => entry.class_type === 'CheckpointLoaderSimple')
+          .map(([key, entry]) => ({ key, value: String(entry.inputs?.ckpt_name) }));
+      });
+    const owns = (entries: { key: string; value: string }[], files: unknown[] | undefined) =>
+      entries.length === 2 &&
+      setup.every((loader, i) =>
+        entries.some(
+          (entry) => entry.key.endsWith(':' + String(loader.id)) && entry.value === files?.[i],
+        ),
+      );
+    const prompt = await prompted();
+    // Reloading the saved workflow brings each loader back under its own Cube with its own file.
+    const reloaded = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const h = app as unknown as Host;
+      await h.loadGraphData(JSON.parse(JSON.stringify(h.graph.serialize())));
+      return h.graph._nodes.map((root) => {
+        const loader = root.subgraph._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!;
+        return { root: String(root.id), id: loader.id, value: loader.widgets[0]?.value };
+      });
+    });
+    const reloadedPrompt = await prompted();
     const actual = {
       bothMounted: setup.length === 2,
       distinctRoot: setup[0]!.root !== setup[1]!.root,
@@ -412,6 +445,12 @@ test(
         changes[0]?.[1] === setup[1]?.initial,
       ],
       final: changes[1],
+      prompt: owns(prompt, changes[1]),
+      reloaded: reloaded.map((loader) => loader.value),
+      reloadedAddresses: reloaded.every(
+        (loader, i) => loader.root === setup[i]!.root && loader.id === setup[i]!.id,
+      ),
+      reloadedPrompt: owns(reloadedPrompt, changes[1]),
     };
     const addressMode =
       setup[0]!.id === setup[1]!.id
@@ -425,6 +464,11 @@ test(
         changes,
         requestedLocalId: 241,
         addressMode,
+        // The shared-ID claim is proven live only on a host that kept both requested IDs.
+        precondition: { sharedLocalId: setup[0]!.id === setup[1]!.id },
+        prompt,
+        reloaded,
+        reloadedPrompt,
         // Read back from the graphs the host built: the report decides from these whether the
         // loaders shared one ID or the host renumbered the duplicate.
         addresses: {
@@ -438,13 +482,17 @@ test(
     );
     expect(
       actual,
-      'S109: picking a checkpoint inside each real nested graph addresses its own loader when both request the same local ID',
+      'S109: picking a checkpoint inside each real nested graph addresses its own loader when both request the same local ID, in the prompt and after a reload',
     ).toEqual({
       bothMounted: true,
       distinctRoot: true,
       distinctGraphs: true,
       first: [true, true],
       final: ['compatibility-sd3.safetensors', 'diffusers-only.safetensors'],
+      prompt: true,
+      reloaded: ['compatibility-sd3.safetensors', 'diffusers-only.safetensors'],
+      reloadedAddresses: true,
+      reloadedPrompt: true,
     });
   },
 );

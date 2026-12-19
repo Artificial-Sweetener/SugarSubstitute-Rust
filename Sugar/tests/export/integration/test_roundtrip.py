@@ -494,3 +494,56 @@ def test_export_allows_alias_divergence() -> None:
     assert groups[0]["title"] == "Demo Alias"
     assert groups[0]["sugarcubes"]["default_alias"] == "Demo"
     assert "alias" not in groups[0]["sugarcubes"]
+
+
+def test_export_import_roundtrip_keeps_fields_sugarcubes_does_not_know(
+    tmp_path: Path,
+) -> None:
+    """A field a newer ComfyUI writes into a subgraph body survives export and import."""
+    subgraph_id = "c3d8f0f2-5a8e-4a54-9c51-7a1f0d6be9a1"
+    cube_id = "artificial-sweetener/base-cubes/demo.cube"
+    prompt = {
+        "1": {
+            "class_type": "SugarCubes.CubeInput",
+            "inputs": {"cube_id": cube_id, "default_alias": "Demo"},
+        },
+        "2": {
+            "class_type": "SugarCubes.CubeOutput",
+            "inputs": {"cube_id": cube_id, "default_alias": "Demo", "value": ["10", 0]},
+        },
+    }
+    workflow = {
+        "nodes": [
+            {"id": 10, "type": subgraph_id, "inputs": [{"name": "value", "link": 1}]},
+        ],
+        "links": [[1, 1, 0, 10, 0, "ANY"]],
+        "definitions": {
+            "subgraphs": [
+                {
+                    "id": subgraph_id,
+                    "nodes": [
+                        {
+                            "id": 1,
+                            "type": "KSampler",
+                            "future_node_field": [1, "two"],
+                            "properties": {"future_property": "kept"},
+                        }
+                    ],
+                    "links": [],
+                    "inputs": [],
+                    "outputs": [],
+                    "future_subgraph_field": {"version": 2},
+                }
+            ]
+        },
+    }
+
+    cubes = export_cubes(
+        prompt, workflow=workflow, definition_resolver=_definition_resolver
+    )
+    saved = write_cubes(cubes, tmp_path, overwrite=True)
+    body = prepare_import(load_cube(saved[0]["path"]), drop_origin=(0, 0)).subgraphs[0]
+
+    assert body["future_subgraph_field"] == {"version": 2}
+    assert body["nodes"][0]["future_node_field"] == [1, "two"]
+    assert body["nodes"][0]["properties"]["future_property"] == "kept"
