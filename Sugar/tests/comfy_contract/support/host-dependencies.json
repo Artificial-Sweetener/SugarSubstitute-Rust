@@ -5897,6 +5897,7 @@
     "owner import frontend/comfyui/ui/surface/ComfyNodeCardProps.ts",
     "owner import frontend/comfyui/ui/surface/ComfyProjectedWidget.ts",
     "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts",
+    "owner import frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts",
     "product CSS custom property --sc-field-column",
     "product CSS custom property --sc-field-row",
     "product CSS custom property --sc-field-span"

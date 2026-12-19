@@ -577,6 +577,38 @@ test('adapts a numeric field whose frame is the first element of its component f
   expect(readNativeNumericField(field.row, widget, elsewhere)).toBeNull();
 });
 
+test('adapts a numeric field whose native step buttons are missing and still owns its value', () => {
+  const { root, field, controls } = fixture();
+  field.input.setAttribute('role', 'spinbutton');
+  field.increment?.remove();
+  field.decrement?.remove();
+  const numeric = {
+    type: { __name: 'ScrubableNumberInput' },
+    component: {
+      props: { modelValue: 0.2, step: 0.01 },
+      proxy: { $watch: jest.fn(() => jest.fn()) },
+      emit: jest.fn(),
+      subTree: { el: field.spinner },
+    },
+  };
+  const widget = {
+    component: {
+      props: { widget: { name: 'denoise', options: { min: 0, max: 1 } } },
+      subTree: { children: [numeric] },
+    },
+  };
+  const adapted = readNativeNumericField(field.row, widget, field.container);
+  if (!adapted) throw new Error('A field without step buttons was rejected');
+  expect(adapted.increment).toBeNull();
+  expect(adapted.decrement).toBeNull();
+  expect(adapted.input).toBe(field.input);
+  controls.reconcile(root, [{ ...field, increment: null, decrement: null }], new Set());
+  expect(field.input.hasAttribute('data-sc-number-input')).toBe(true);
+  expect(root.querySelector('[data-sc-number-increment], [data-sc-number-decrement]')).toBeNull();
+  controls.clear();
+  expect(field.input.hasAttribute('data-sc-number-input')).toBe(false);
+});
+
 test('styles late-mounted and replaced native buttons without replacing the input or slider', () => {
   const { root, field, controls } = fixture();
   const input = field.input;

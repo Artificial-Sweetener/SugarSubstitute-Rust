@@ -2034,3 +2034,10 @@ owner = "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts"
 dependencies = ["host selector or token .p-checkbox-box", "host selector or token .p-checkbox-checked"]
 behavior = "A pressed checked native checkbox paints its box and border with the accent's pressed shade, only inside surfaces SugarCubes owns; checkboxes elsewhere in ComfyUI keep the host paint, and a host without these classes keeps its own pressed paint."
 fixtures = ["tests/surface/unit/accent_theme_styles.test.ts::paints native checkboxes only inside SugarCubes-owned scopes", "tests/comfy_contract/integration/native-profile-controls.live.ts::a pressed installed checked control paints its box and border with the chosen accent"]
+
+[[interaction]]
+name = "Read the step buttons of a native numeric field"
+owner = "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"
+dependencies = ["host selector or token .p-inputnumber-decrement-button", "host selector or token .p-inputnumber-increment-button", "host selector or token [data-testid=\"decrement\"]", "host selector or token [data-testid=\"increment\"]"]
+behavior = "A native numeric field's step buttons are taken from its own spinner under either host form, so the themed field styles and keeps the buttons Comfy delegates steps to. A spinner without step buttons still adapts its input and value, and styling skips the missing buttons."
+fixtures = ["tests/surface/unit/native_numeric_controls.test.ts::adapts a numeric field whose native step buttons are missing and still owns its value", "tests/surface/unit/native_numeric_controls.test.ts::adapts the live numeric component model and watcher while rejecting unknown component markup", "tests/comfy_contract/integration/projected-field-models.live.ts::both denoise step buttons delegate exactly one native step and respect each endpoint"]

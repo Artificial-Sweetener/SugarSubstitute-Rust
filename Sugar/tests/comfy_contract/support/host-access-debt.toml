@@ -2194,46 +2194,6 @@ reason = "native widget view: A projected field depends on native widget structu
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "b81cfccb3106790f"
-path = "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"
-dependency = "host selector or token .p-inputnumber-decrement-button"
-scope = "readNativeNumericField.decrement"
-expression = "'[data-testid=\"decrement\"],.p-inputnumber-decrement-button'"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "8c7ff7df86d61dfd"
-path = "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"
-dependency = "host selector or token .p-inputnumber-increment-button"
-scope = "readNativeNumericField.increment"
-expression = "'[data-testid=\"increment\"],.p-inputnumber-increment-button'"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "a4e7f239501b3ac4"
-path = "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"
-dependency = "host selector or token [data-testid=\"decrement\"]"
-scope = "readNativeNumericField.decrement"
-expression = "'[data-testid=\"decrement\"],.p-inputnumber-decrement-button'"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "915bb74938be84c9"
-path = "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"
-dependency = "host selector or token [data-testid=\"increment\"]"
-scope = "readNativeNumericField.increment"
-expression = "'[data-testid=\"increment\"],.p-inputnumber-increment-button'"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "6174e44d5ee4f563"
 path = "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts"
 dependency = "host selector or token [data-testid=\"widget-select-default-search-input\"]"

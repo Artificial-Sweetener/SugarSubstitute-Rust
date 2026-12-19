@@ -7846,3 +7846,22 @@ outcomes.required = [
   "installed-checkbox-held-accent",
 ]
 consumers = ["frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts"]
+
+[[capability]]
+id = "read-native-numeric-step-buttons"
+interaction = "Read the step buttons of a native numeric field"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "native-projected-number-steps",
+]
+consumers = ["frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts"]

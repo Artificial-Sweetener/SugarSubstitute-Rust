@@ -1920,6 +1920,12 @@
     "host selector or token .p-dialog-title": [
       "build-and-locate-the-primevue-dialog-shell"
     ],
+    "host selector or token .p-inputnumber-decrement-button": [
+      "read-native-numeric-step-buttons"
+    ],
+    "host selector or token .p-inputnumber-increment-button": [
+      "read-native-numeric-step-buttons"
+    ],
     "host selector or token .p-menu": [
       "find-primevue-menu-roots-rows-and-labels"
     ],
@@ -1974,6 +1980,9 @@
     "host selector or token [data-testid=\"color-picker-current-color\"]": [
       "match-the-native-colour-button-s-chevron"
     ],
+    "host selector or token [data-testid=\"decrement\"]": [
+      "read-native-numeric-step-buttons"
+    ],
     "host selector or token [data-testid=\"error-overlay\"]": [
       "open-current-graph-errors-while-the-native"
     ],
@@ -1982,6 +1991,9 @@
     ],
     "host selector or token [data-testid=\"graph-canvas-gutter\"]": [
       "locate-the-reka-splitter-that-replaced-primevue"
+    ],
+    "host selector or token [data-testid=\"increment\"]": [
+      "read-native-numeric-step-buttons"
     ],
     "host selector or token [data-testid=\"job-assets-list\"]": [
       "resolve-a-native-job-row-for-adopting"
@@ -3338,6 +3350,9 @@
     "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts": [
       "paint-native-checkboxes-with-accent"
     ],
+    "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts": [
+      "read-native-numeric-step-buttons"
+    ],
     "frontend/comfyui/ui/surface/appearance/HostColorPalette.ts": [
       "follow-comfy-s-active-palette-and-its"
     ],
@@ -4206,6 +4221,9 @@
     ],
     "native-project-storage": [
       "address-native-user-files-and-preserve-each"
+    ],
+    "native-projected-number-steps": [
+      "read-native-numeric-step-buttons"
     ],
     "native-projected-numeric-edits": [
       "read-the-mounted-vue-component-and-its",
@@ -7892,6 +7910,7 @@
       "preserve-nodes-2-0-socket-elements-ancestry",
       "read-and-update-the-native-widget-options",
       "read-model-and-field-metadata-from-a",
+      "read-native-numeric-step-buttons",
       "read-the-mounted-vue-component-and-its",
       "resolve-mounted-comfy-vue-components-and-their",
       "resolve-the-field-widget-projected-by-a",
@@ -17700,6 +17719,46 @@
           "native-batched-preview-files",
           "native-encoded-model-output",
           "native-image-inputs"
+        ]
+      },
+      "aliases": []
+    },
+    "read-native-numeric-step-buttons": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts"
+      ],
+      "interaction": "Read the step buttons of a native numeric field",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-projected-number-steps"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts",
+      "forms": [
+        "host selector or token .p-inputnumber-decrement-button",
+        "host selector or token .p-inputnumber-increment-button",
+        "host selector or token [data-testid=\"decrement\"]",
+        "host selector or token [data-testid=\"increment\"]"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/native_numeric_controls.test.ts::adapts a numeric field whose native step buttons are missing and still owns its value",
+          "tests/surface/unit/native_numeric_controls.test.ts::adapts the live numeric component model and watcher while rejecting unknown component markup",
+          "tests/comfy_contract/integration/projected-field-models.live.ts::both denoise step buttons delegate exactly one native step and respect each endpoint"
+        ],
+        "contracts": [
+          "native-projected-number-steps"
         ]
       },
       "aliases": []
