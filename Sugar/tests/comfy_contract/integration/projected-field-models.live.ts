@@ -348,11 +348,24 @@ test(
         { id, width },
       );
     const labels = row.locator('[data-sc-style-caption]');
+    const neighbours = async () =>
+      Object.fromEntries(
+        await Promise.all(
+          ['seed', 'steps', 'cfg', 'sampler_name', 'scheduler'].map(
+            async (name) => [name, await widget(page, id, name)] as const,
+          ),
+        ),
+      );
     const widths = [];
     const log = new WitnessLog();
     // Name each part from the mounted element itself, so a measurement of another row's control
     // or of a clipped caption is recorded as what it is.
-    const witness = async (outcome: string, stage: string, effect?: Pick<Witness, 'requested'>) => {
+    const witness = async (
+      outcome: string,
+      stage: string,
+      width: number,
+      effect?: Pick<Witness, 'requested'>,
+    ) => {
       const parts = await row.evaluate((element) => {
         const label = element.querySelector<HTMLElement>('[data-sc-style-caption]');
         const spin = element.querySelector<HTMLElement>('[data-sc-number-pair] > :first-child');
@@ -361,8 +374,16 @@ test(
           width: part?.offsetWidth ?? 0,
           height: part?.offsetHeight ?? 0,
         });
+        // Each style's slider reports its value as a property or, failing that, as ARIA.
+        const sliderValue = track
+          ? Number(
+              (track as HTMLElement & { value?: unknown }).value ??
+                track.getAttribute('aria-valuenow'),
+            )
+          : null;
         return {
           slider: track?.tagName.toLowerCase() ?? '',
+          sliderValue,
           measured: [
             {
               subject: 'Denoise',
@@ -389,12 +410,16 @@ test(
       for (const part of parts.measured) {
         const acted = effect && part.subject === 'spinbutton';
         log.add(outcome, {
-          context: { slider: parts.slider, stage },
+          context: { slider: parts.slider, stage, width },
           ...part,
           ...(acted
             ? {
                 requested: effect.requested,
-                observed: [await widget(page, id, 'denoise'), Number(await input.inputValue())],
+                observed: [
+                  await widget(page, id, 'denoise'),
+                  Number(await input.inputValue()),
+                  parts.sliderValue,
+                ],
               }
             : {}),
         });
@@ -432,6 +457,7 @@ test(
       await expect(labels).toHaveText('Denoise');
       await expect.poll(async () => (await measure()).track).toBeGreaterThan(70);
       const wide = await measure();
+      await witness('wide', 'wide', 420);
       const capture = async (width: number) => {
         if (style !== 'fluent') return;
         await info.attach('denoise-' + String(width), {
@@ -448,6 +474,7 @@ test(
           return result.labelFits && result.track >= 40 && result.track <= wide.track;
         })
         .toBe(true);
+      await witness('narrowed', 'narrowed', 270);
       await capture(270);
       await resize(235);
       await expect
@@ -457,29 +484,35 @@ test(
         })
         .toBe(true);
       const reduced = await measure();
-      await witness('readable', 'reduced');
+      await witness('readable', 'reduced', 235);
       await resize(200);
       await expect(slider).toBeHidden();
       await expect
         .poll(measure)
         .toMatchObject({ labelFits: true, spin: wide.spin, track: 0, aligned: true });
       const compact = await measure();
-      await witness('compact', 'compact');
+      await witness('compact', 'compact', 200);
       await capture(200);
-      const value = style === 'spectrum' || style === 'gimp' ? 0.42 : 0.63;
+      // A value of its own per style, so a commit that never happened cannot pass on the last one.
+      const value = { fluent: 0.63, spectrum: 0.42, photopro: 0.71, gimp: 0.28 }[style];
+      const before = await neighbours();
       await enter(input, value);
       await expect.poll(() => widget(page, id, 'denoise')).toBe(value);
       await resize(420);
       await expect(slider).toBeVisible();
       await expect.poll(async () => Number(await input.inputValue())).toBe(value);
       await expect.poll(measure).toEqual(wide);
-      await witness('restored', 'restored', { requested: value });
-      widths.push({ style, wide, reduced, compact });
+      await witness('restored', 'restored', 420, { requested: value });
+      const after = await neighbours();
+      expect(after, 'Committing Denoise leaves the other sampler widgets as they were').toEqual(
+        before,
+      );
+      widths.push({ style, value, wide, reduced, compact, neighbours: { before, after } });
     }
     await observeInstalledBehavior(
       info,
       { widths, witnesses: log.witnesses },
-      { readable: true, compact: true, restored: true },
+      { wide: true, narrowed: true, readable: true, compact: true, restored: true },
     );
   },
 );

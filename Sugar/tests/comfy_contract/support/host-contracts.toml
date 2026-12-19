@@ -3443,22 +3443,33 @@ effects = ["sampler_name", "scheduler", "steps", "cfg", "seed"]
 id = "native-denoise-width"
 test = "Denoise keeps its label and spinbox when a native card narrows and widens"
 owners = ["frontend/comfyui/ui/surface/appearance/ControlGeometry.ts", "frontend/comfyui/ui/surface/appearance/NativeNumericControls.ts", "frontend/comfyui/ui/surface/appearance/OwnedControlAppearanceStyles.ts", "frontend/comfyui/ui/surface/appearance/PhotoProAppearanceStyles.ts", "frontend/comfyui/ui/surface/appearance/GimpNumericStyles.ts", "frontend/comfyui/ui/surface/appearance/NativeFieldLayoutStyles.ts"]
-required_outcomes = ["readable", "compact", "restored"]
-assumption = "Denoise keeps its caption, gives up track width before hiding the slider, accepts spinbox edits in compact mode and restores the selected value on expansion."
-repair = "Compare the caption content width, spinbox edge and slider width as the native KSampler changes size in Fluent, PhotoPro and GIMP."
+required_outcomes = ["wide", "narrowed", "readable", "compact", "restored"]
+assumption = "Denoise keeps its caption, gives up track width before hiding the slider, accepts a spinbox edit of its own value per style in compact mode without changing the other sampler widgets, and restores that value to the graph, the spinbox and the slider on expansion."
+repair = "Compare the caption content width, spinbox edge and slider width as the native KSampler changes size in Fluent, Spectrum, PhotoPro and GIMP, then the committed value as the graph, the spinbox and the slider report it."
 
-# The compact slider is hidden at no width, so only the caption and the spinbox are owed there.
+# Each witness names the card width it was measured at. The compact slider is hidden at no
+# width, so only the caption and the spinbox are owed there.
+[contract.witnesses.wide]
+contexts = [{ slider = "fluent-slider", stage = "wide", width = 420 }, { slider = "sc-spectrum-slider", stage = "wide", width = 420 }, { slider = "input", stage = "wide", width = 420 }, { slider = "sc-gimp-slider", stage = "wide", width = 420 }]
+subjects = ["Denoise", "spinbutton", "slider"]
+min_widths = { slider = 70 }
+
+[contract.witnesses.narrowed]
+contexts = [{ slider = "fluent-slider", stage = "narrowed", width = 270 }, { slider = "sc-spectrum-slider", stage = "narrowed", width = 270 }, { slider = "input", stage = "narrowed", width = 270 }, { slider = "sc-gimp-slider", stage = "narrowed", width = 270 }]
+subjects = ["Denoise", "spinbutton", "slider"]
+min_widths = { slider = 40 }
+
 [contract.witnesses.readable]
-contexts = [{ slider = "fluent-slider", stage = "reduced" }, { slider = "sc-spectrum-slider", stage = "reduced" }, { slider = "input", stage = "reduced" }, { slider = "sc-gimp-slider", stage = "reduced" }]
+contexts = [{ slider = "fluent-slider", stage = "reduced", width = 235 }, { slider = "sc-spectrum-slider", stage = "reduced", width = 235 }, { slider = "input", stage = "reduced", width = 235 }, { slider = "sc-gimp-slider", stage = "reduced", width = 235 }]
 subjects = ["Denoise", "spinbutton", "slider"]
 min_widths = { slider = 40 }
 
 [contract.witnesses.compact]
-contexts = [{ slider = "fluent-slider", stage = "compact" }, { slider = "sc-spectrum-slider", stage = "compact" }, { slider = "input", stage = "compact" }, { slider = "sc-gimp-slider", stage = "compact" }]
+contexts = [{ slider = "fluent-slider", stage = "compact", width = 200 }, { slider = "sc-spectrum-slider", stage = "compact", width = 200 }, { slider = "input", stage = "compact", width = 200 }, { slider = "sc-gimp-slider", stage = "compact", width = 200 }]
 subjects = ["Denoise", "spinbutton"]
 
 [contract.witnesses.restored]
-contexts = [{ slider = "fluent-slider", stage = "restored" }, { slider = "sc-spectrum-slider", stage = "restored" }, { slider = "input", stage = "restored" }, { slider = "sc-gimp-slider", stage = "restored" }]
+contexts = [{ slider = "fluent-slider", stage = "restored", width = 420 }, { slider = "sc-spectrum-slider", stage = "restored", width = 420 }, { slider = "input", stage = "restored", width = 420 }, { slider = "sc-gimp-slider", stage = "restored", width = 420 }]
 subjects = ["Denoise", "spinbutton", "slider"]
 effects = ["spinbutton"]
 min_widths = { slider = 70 }
