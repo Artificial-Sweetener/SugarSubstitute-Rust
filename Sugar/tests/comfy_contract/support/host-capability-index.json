@@ -1944,6 +1944,9 @@
     "host selector or token .p-panel-content": [
       "frame-panel-padding"
     ],
+    "host selector or token .p-scrollpanel-bar": [
+      "replace-native-scrollpanel-bars"
+    ],
     "host selector or token .p-splitterpanel": [
       "locate-the-native-splitter-panel-for-docking"
     ],
@@ -3374,6 +3377,9 @@
     "frontend/comfyui/ui/surface/appearance/PhotoshopThemeColors.ts": [
       "map-embedding-color-variables-onto-native-spectrum"
     ],
+    "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts": [
+      "replace-native-scrollpanel-bars"
+    ],
     "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts": [
       "keep-native-notifications-and-markdown-notes-selectable"
     ],
@@ -3769,6 +3775,9 @@
     ],
     "installed-readonly-library-menu": [
       "register-the-sugarcubes-ui-lifecycle"
+    ],
+    "installed-sidebar-scrollbar": [
+      "replace-native-scrollpanel-bars"
     ],
     "installed-widget-components": [
       "identify-native-vue-components-in-mounted-trees"
@@ -7898,6 +7907,7 @@
       "locate-native-select-and-autocomplete-popups-over",
       "locate-the-mounted-native-card-body-field",
       "locate-the-native-node-state-outline",
+      "replace-native-scrollpanel-bars",
       "style-the-native-vue-widget-wrapper",
       "use-native-graph-theme-and-control-css"
     ],
@@ -8086,6 +8096,9 @@
       "find-and-style-primevue-tooltip-parts",
       "find-place-and-relabel-reka-tooltips",
       "resolve-the-shown-primevue-tooltip-through-its"
+    ],
+    "frontend/comfyui/ui/surface/appearance/OverlayScrollbarHost.ts": [
+      "replace-native-scrollpanel-bars"
     ],
     "frontend/comfyui/ui/surface/appearance/OwnedColorScheme.ts": [
       "recognize-comfy-s-native-light-and-dark",
@@ -19683,6 +19696,43 @@
         ],
         "contracts": [
           "native-waiting-queue-order"
+        ]
+      },
+      "aliases": []
+    },
+    "replace-native-scrollpanel-bars": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts",
+        "frontend/comfyui/ui/surface/appearance/OverlayScrollbarHost.ts"
+      ],
+      "interaction": "Replace native scroll panel bars with themed scrollbars",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "installed-sidebar-scrollbar"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts",
+      "forms": [
+        "host selector or token .p-scrollpanel-bar"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/fluent_scrollbars.test.ts::bounds the thumb and maps native scroll range to pointer travel",
+          "tests/comfy_contract/integration/native-navigation-surfaces.live.ts::the native node library scrolls to both ends using its themed replacement scrollbar"
+        ],
+        "contracts": [
+          "installed-sidebar-scrollbar"
         ]
       },
       "aliases": []

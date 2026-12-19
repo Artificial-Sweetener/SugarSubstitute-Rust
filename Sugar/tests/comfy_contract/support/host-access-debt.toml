@@ -2194,16 +2194,6 @@ reason = "native widget view: A projected field depends on native widget structu
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "287c3b268ffc5cde"
-path = "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts"
-dependency = "host selector or token .p-scrollpanel-bar"
-scope = "nativeScrollbarCss"
-expression = ".p-scrollpanel-bar"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "5442140d9d93dd69"
 path = "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts"
 dependency = "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"

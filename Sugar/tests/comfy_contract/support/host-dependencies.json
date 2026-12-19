@@ -5802,6 +5802,7 @@
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
     "owner import frontend/comfyui/ui/core/ComfyWidgetSelect.ts",
+    "owner import frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts",
     "product CSS custom property --sc-accent-toggle-hover",
     "product CSS custom property --sc-border-subtle",
     "product CSS custom property --sc-brand-border",
@@ -6136,7 +6137,8 @@
     "DOM lookup '*'",
     "DOM lookup '.sp-completion-viewport'",
     "DOM probe *",
-    "DOM probe .sp-completion-viewport"
+    "DOM probe .sp-completion-viewport",
+    "owner import frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts"
   ],
   "frontend/comfyui/ui/surface/appearance/OwnedColorScheme.ts": [
     "DOM lookup \".light-theme\"",

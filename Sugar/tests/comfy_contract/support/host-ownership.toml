@@ -2055,3 +2055,10 @@ owner = "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts"
 dependencies = ["host selector or token [data-testid=\"widget-select-default-viewport\"]"]
 behavior = "Under the PhotoPro style the native choice list's viewport loses its gap and padding, only inside choice menus SugarCubes presents, so long option lists scroll with Photoshop's compact rows; other styles and other popups keep the host spacing."
 fixtures = ["tests/surface/unit/photo_pro_style.test.ts::sizes the native choice viewport only inside PhotoPro-owned choice menus", "tests/comfy_contract/integration/native-choice-gestures.live.ts::the PhotoPro sampler viewport scrolls all native options with compact spacing"]
+
+[[interaction]]
+name = "Replace native scroll panel bars with themed scrollbars"
+owner = "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts"
+dependencies = ["host selector or token .p-scrollpanel-bar"]
+behavior = "While a SugarCubes visual style is applied, native scrollbars and PrimeVue scroll panel bars are hidden and the themed overlay scrollbar scrolls the same content to both ends; removing the style restores them."
+fixtures = ["tests/surface/unit/fluent_scrollbars.test.ts::bounds the thumb and maps native scroll range to pointer travel", "tests/comfy_contract/integration/native-navigation-surfaces.live.ts::the native node library scrolls to both ends using its themed replacement scrollbar"]
