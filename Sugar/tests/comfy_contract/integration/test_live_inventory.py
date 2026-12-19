@@ -46,6 +46,7 @@ from tools.compatibility.ownership import (
     check_legacy_growth,
     interaction_for_touch,
     pending_entries,
+    requires_owner,
     verify_ownership,
 )
 
@@ -4535,3 +4536,56 @@ def test_native_wire_queue_positions_require_their_declared_owner() -> None:
         for entry in contacts
         if entry.kind == "native queue entry slot"
     } == {(3, "PROMPT_ID_SLOT = 1"), (3, "EXTRA_DATA_SLOT = 3")}
+
+
+def test_documented_node_fields_admit_plain_reads_but_never_their_writes(
+    tmp_path: Path,
+) -> None:
+    """A field the frontend documents for reading gives no authority to change it."""
+    graph = tmp_path / "frontend/comfyui/ui/types/graph.ts"
+    graph.parent.mkdir(parents=True)
+    graph.write_text(
+        "export interface ComfyNode {title?:string;pos:number[];size:number[];collapse():void}\n"
+    )
+    (tmp_path / "tsconfig.json").write_text('{"files":[]}')
+    (tmp_path / "fixture.ts").write_text(
+        "import type {ComfyNode} from './frontend/comfyui/ui/types/graph.js';\n"
+        "declare const node:ComfyNode;\n"
+        "export const reads = [() => node.title, () => node.pos, () => node.size];\n"
+        "node.title = 'renamed';\n"
+        "node.pos = [1, 2];\n"
+        "node.size = [3, 4];\n"
+        "node.collapse();\n"
+        "delete node.title;\n"
+    )
+    contacts = [
+        Touch(**row)
+        for row in json.loads(
+            subprocess.check_output(
+                [
+                    "node",
+                    str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                    str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+                ],
+                cwd=tmp_path,
+                input=json.dumps(["fixture.ts"]),
+                text=True,
+            )
+        )
+    ]
+    typed = [entry for entry in contacts if entry.kind == "typed host member"]
+    # Only the title read is admitted here; the position and size reads stay reviewable too.
+    assert {(e.line, e.assumption) for e in typed if documented_read(e)} == {
+        (3, "ComfyNode.title"),
+    }
+    changes = {(e.line, e.assumption) for e in typed if e.line >= 4}
+    assert changes == {
+        (4, "ComfyNode.title"),
+        (5, "ComfyNode.pos"),
+        (6, "ComfyNode.size"),
+        (7, "ComfyNode.collapse"),
+        (8, "ComfyNode.title"),
+    }
+    assert all(
+        requires_owner(entry, {}) for entry in typed if entry.line >= 4
+    ), "a write, call or delete of a documented field must name an owner"
