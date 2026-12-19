@@ -1869,6 +1869,9 @@
     "host selector or token .lg-node-header": [
       "address-native-node-headers-and-titles"
     ],
+    "host selector or token .lg-node-slots": [
+      "hide-legacy-slot-container-on-cube-cards"
+    ],
     "host selector or token .lg-node-widget": [
       "style-the-native-vue-widget-wrapper"
     ],
@@ -3314,6 +3317,9 @@
       "apply-the-native-node-and-dom-widget",
       "read-and-override-native-advanced-widget-disclosure"
     ],
+    "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": [
+      "hide-legacy-slot-container-on-cube-cards"
+    ],
     "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts": [
       "expose-advanced-disclosure-for-the-projected-node"
     ],
@@ -3994,6 +4000,9 @@
       "locate-the-native-node-state-outline",
       "style-the-native-vue-widget-wrapper"
     ],
+    "native-face-legacy-slot-container": [
+      "hide-legacy-slot-container-on-cube-cards"
+    ],
     "native-file-view": [
       "address-native-media-files"
     ],
@@ -4509,6 +4518,7 @@
     ],
     "projected-cube-port-layout": [
       "consume-ordered-native-node-input-and-output",
+      "hide-legacy-slot-container-on-cube-cards",
       "preserve-the-live-node-layout-when-the",
       "rebase-a-copied-comfy-module-s-imports",
       "rebase-installed-renderer-module-imports-and-expose",
@@ -7501,6 +7511,7 @@
     ],
     "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts": [
       "convert-native-canvas-points-to-graph-offsets",
+      "hide-legacy-slot-container-on-cube-cards",
       "read-and-assign-native-graph-local-node",
       "read-and-mutate-the-active-litegraph-canvas",
       "read-and-rebind-the-subgraph-attached-to",
@@ -8510,6 +8521,7 @@
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts": [
+      "hide-legacy-slot-container-on-cube-cards",
       "participate-in-the-native-canvas-wheel-capture"
     ],
     "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts": [
@@ -11692,6 +11704,45 @@
           "tests/surface/unit/comfy_slot_anchor_sync.test.ts::keeps the per-card measuring function where the host has one"
         ],
         "contracts": []
+      },
+      "aliases": []
+    },
+    "hide-legacy-slot-container-on-cube-cards": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts"
+      ],
+      "interaction": "Hide the legacy slot container on projected Cube cards",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "native-face-legacy-slot-container",
+          "projected-cube-port-layout"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
+      "forms": [
+        "host selector or token .lg-node-slots"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/cube_surface_styles.test.ts::suppresses native ports and subgraph footers while preserving advanced inputs",
+          "tests/comfy_contract/integration/native-face-renderer-style.live.ts::a closed projected native card hides the host slot container while its adjacent graph card keeps its sockets"
+        ],
+        "contracts": [
+          "native-face-legacy-slot-container",
+          "projected-cube-port-layout"
+        ]
       },
       "aliases": []
     },

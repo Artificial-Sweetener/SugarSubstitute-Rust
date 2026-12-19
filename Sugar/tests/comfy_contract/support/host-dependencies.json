@@ -4996,6 +4996,7 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
+    "owner import frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
     "typed host member ComfyNode.title"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceRendererLifecycle.ts": [
@@ -7269,6 +7270,7 @@
     "DOM probe [data-masonry-card]",
     "DOM probe input,textarea,select,button,[contenteditable=true]",
     "owner import frontend/comfyui/ui/core/ComfyWheelCapture.ts",
+    "owner import frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
     "product CSS custom property --sc-masonry-section-height",
     "product CSS custom property --sc-masonry-stack-gap",
     "product CSS custom property --sugarcubes-masonry-column-width",

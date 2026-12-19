@@ -2020,3 +2020,10 @@ owner = "frontend/comfyui/ui/settings/workspace/ComfySettingsPages.ts"
 dependencies = ["module, endpoint or setting Comfy.", "module, endpoint or setting LiteGraph."]
 behavior = "A settings category counts as ComfyUI's own only while every setting in it carries ComfyUI's Comfy. or LiteGraph. identifier prefix; any other setting makes its page an extension page, so a renamed or unprefixed setting is never presented as core."
 fixtures = ["tests/settings/integration/settings_workspace.test.ts::in the frame the workspace is the dialog, with ComfyUI’s settings as the same cards", "tests/comfy_contract/integration/native-host-services.live.ts::registered native setting categories preserve typed option values and unprefixed native color storage"]
+
+[[interaction]]
+name = "Hide the legacy slot container on projected Cube cards"
+owner = "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"
+dependencies = ["host selector or token .lg-node-slots"]
+behavior = "Only inside a SugarCubes native node card is the host's legacy slot container hidden with its slots and subgraph footer, because the Cube face draws its own ports; graph cards outside a Cube keep their sockets, and a host without the container is unaffected."
+fixtures = ["tests/surface/unit/cube_surface_styles.test.ts::suppresses native ports and subgraph footers while preserving advanced inputs", "tests/comfy_contract/integration/native-face-renderer-style.live.ts::a closed projected native card hides the host slot container while its adjacent graph card keeps its sockets"]

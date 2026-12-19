@@ -7807,3 +7807,23 @@ outcomes.required = [
   "settings-native-typed-category",
 ]
 consumers = ["frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts"]
+
+[[capability]]
+id = "hide-legacy-slot-container-on-cube-cards"
+interaction = "Hide the legacy slot container on projected Cube cards"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "native-face-legacy-slot-container",
+  "projected-cube-port-layout",
+]
+consumers = ["frontend/comfyui/ui/surface/CubeSurfacePresenter.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts"]

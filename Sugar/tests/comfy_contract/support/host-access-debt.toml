@@ -2034,16 +2034,6 @@ reason = "reached through a local type that extends the host type. Found when th
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "2ff7ec3e657304c4"
-path = "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"
-dependency = "host selector or token .lg-node-slots"
-scope = "ensureCubeSurfaceStyles"
-expression = ".lg-node-slots"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "f9af9c10667fdd50"
 path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
 dependency = "typed host member ComfyWidget.element"
