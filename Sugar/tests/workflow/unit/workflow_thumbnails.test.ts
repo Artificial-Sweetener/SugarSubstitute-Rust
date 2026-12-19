@@ -15,7 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Only successful, attributable images can update the saved-workflow index. */
 import { jest } from '@jest/globals';
-import { WorkflowThumbnails } from '../../../frontend/comfyui/ui/workflow/application/WorkflowThumbnails.js';
+import {
+  savedPathOfGeneration,
+  WorkflowThumbnails,
+} from '../../../frontend/comfyui/ui/workflow/application/WorkflowThumbnails.js';
 import { ComfyWorkflowPreviewIndex } from '../../../frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowPreviewIndex.js';
 import {
   outputSourceId,
@@ -154,4 +157,114 @@ test('a transient Windows replacement failure retries against the latest user fi
   expect(write).toHaveBeenCalledTimes(2);
   expect(JSON.parse(text)).toEqual({ [other]: file, [session.path]: file });
   expect(warn).not.toHaveBeenCalled();
+});
+
+/** One shared user file whose reads can be held so two pages read before either writes. */
+function sharedIndex() {
+  let text = '{}';
+  const held: (() => void)[] = [];
+  let holding = 0;
+  const folder = {
+    read: async () => {
+      if (holding > 0) {
+        holding--;
+        await new Promise<void>((resolve) => held.push(resolve));
+      }
+      return text;
+    },
+    write: jest.fn(async (_path: string, value: string) => {
+      text = value;
+    }),
+  };
+  return {
+    folder,
+    hold: (reads: number) => (holding = reads),
+    release: () => held.splice(0).forEach((resolve) => resolve()),
+    entries: () => Object.keys(JSON.parse(text) as object).sort(),
+    set: (value: object) => (text = JSON.stringify(value)),
+  };
+}
+
+test('two pages that read the index before either writes both leave their preview for a fresh reader', async () => {
+  const shared = sharedIndex();
+  const warn = jest.fn();
+  const first = new ComfyWorkflowPreviewIndex(shared.folder, warn);
+  const second = new ComfyWorkflowPreviewIndex(shared.folder, warn);
+  shared.hold(2);
+  const writes = Promise.all([
+    first.remember('workflows/A.json', file),
+    second.remember('workflows/B.json', { ...file, filename: 'b.png' }),
+  ]);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  // Both pages now hold an empty index; releasing them writes A and then B over it.
+  shared.release();
+  await writes;
+  const fresh = await new ComfyWorkflowPreviewIndex(shared.folder, warn).read();
+  expect([...fresh.keys()].sort()).toEqual(['workflows/A.json', 'workflows/B.json']);
+  expect(warn).not.toHaveBeenCalled();
+});
+
+test('a newer preview another page wrote for the same workflow is kept', async () => {
+  const shared = sharedIndex();
+  const newer = { ...file, filename: 'newer.png' };
+  const index = new ComfyWorkflowPreviewIndex(shared.folder, jest.fn());
+  shared.folder.write.mockImplementationOnce(async () => {
+    // The other page's later run lands right after this page's write.
+    shared.set({ [session.path]: newer });
+  });
+  await index.remember(session.path, file);
+  expect(shared.folder.write).toHaveBeenCalledTimes(1);
+  expect(
+    (await new ComfyWorkflowPreviewIndex(shared.folder, jest.fn()).read()).get(session.path),
+  ).toEqual(newer);
+});
+
+test('a preview the index keeps losing is written a bounded number of times and nothing else changes', async () => {
+  const shared = sharedIndex();
+  shared.set({ 'workflows/Other.json': file });
+  shared.folder.write.mockImplementation(async () => {
+    // Another page keeps replacing the index with its own content.
+    shared.set({ 'workflows/Other.json': file });
+  });
+  const warn = jest.fn();
+  await new ComfyWorkflowPreviewIndex(shared.folder, warn).remember(session.path, file);
+  expect(shared.folder.write).toHaveBeenCalledTimes(3);
+  expect(shared.entries()).toEqual(['workflows/Other.json']);
+  expect(warn).not.toHaveBeenCalled();
+});
+
+test('a run attaches its preview only to its own tab on the generation it ran in', () => {
+  const save = jest.fn();
+  let open = [session];
+  const saved = jest.fn(() => session.path);
+  const thumbnails = new WorkflowThumbnails(
+    savedPathOfGeneration(() => open, saved),
+    save,
+  );
+  thumbnails.receive(output(run(1), file.filename));
+  // The tab now shows another workflow: the earlier run's image belongs to neither document.
+  open = [{ ...session, generation: session.generation + 1 }];
+  thumbnails.receive({ type: 'terminal', run: run(1, 'complete') });
+  thumbnails.refresh(open);
+  expect(save).not.toHaveBeenCalled();
+  expect(saved).not.toHaveBeenCalled();
+  // A closed tab takes nothing either.
+  open = [];
+  thumbnails.refresh([session]);
+  expect(save).not.toHaveBeenCalled();
+});
+
+test('a finished run in a tab whose generation changed is never offered again by refresh', () => {
+  const save = jest.fn();
+  let path = session.path;
+  const thumbnails = new WorkflowThumbnails(() => path, save);
+  thumbnails.receive(output(run(1), file.filename));
+  thumbnails.receive({ type: 'terminal', run: run(1, 'complete') });
+  expect(save).toHaveBeenCalledTimes(1);
+  // The tab was saved under a new name while it shows another generation.
+  path = 'workflows/Renamed.json';
+  thumbnails.refresh([{ ...session, path, generation: session.generation + 1 }]);
+  expect(save).toHaveBeenCalledTimes(1);
+  thumbnails.refresh([{ ...session, path }]);
+  expect(save).toHaveBeenLastCalledWith(path, file);
 });

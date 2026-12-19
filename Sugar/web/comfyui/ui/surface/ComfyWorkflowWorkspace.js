@@ -16,7 +16,7 @@
 /** Compose workflow view persistence and presentation adapters around one committed session boundary. */
 import { WorkflowStartPage } from './WorkflowStartPage.js';
 import { ComfyWorkflowPreviewIndex } from '../workflow/infrastructure/ComfyWorkflowPreviewIndex.js';
-import { WorkflowThumbnails } from '../workflow/application/WorkflowThumbnails.js';
+import { savedPathOfGeneration, WorkflowThumbnails, } from '../workflow/application/WorkflowThumbnails.js';
 import { ComfyWorkflowLibrary } from '../core/ComfyWorkflowOpening.js';
 import { savedWorkflowPath } from '../core/ComfyWorkflowStore.js';
 import { ComfySettingMethods, comfySettingsRecord } from '../core/ComfyUiSettings.js';
@@ -52,14 +52,7 @@ export class ComfyWorkflowWorkspace {
             throw new Error('The workflow workspace needs a browser window.');
         const previews = new ComfyWorkflowPreviewIndex(options.previewFolder, (error) => logger.warn('Could not access workflow thumbnails.', error));
         this.startPage = new WorkflowStartPage(options.document, new ComfyWorkflowLibrary(options.app), previews);
-        this.#thumbnails = new WorkflowThumbnails(({ sessionId, generation }) => {
-            const current = options.execution.sessions
-                .read()
-                .open.find((item) => item.sessionId === sessionId);
-            return current?.generation === generation
-                ? savedWorkflowPath(options.execution.workflowDocuments.readHostWorkflow(sessionId))
-                : null;
-        }, (path, file) => {
+        this.#thumbnails = new WorkflowThumbnails(savedPathOfGeneration(() => options.execution.sessions.read().open, (sessionId) => savedWorkflowPath(options.execution.workflowDocuments.readHostWorkflow(sessionId))), (path, file) => {
             void previews.remember(path, file);
         });
         this.changeTracker = new ComfyWorkflowChangeTracker(options.app, view, options.report);

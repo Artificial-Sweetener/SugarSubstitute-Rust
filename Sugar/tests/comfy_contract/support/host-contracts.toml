@@ -3358,8 +3358,8 @@ id = "workflow-start"
 test = "workflow start page opens a saved Comfy file without a preview"
 registered_commands = ["SugarCubes.WorkflowStart"]
 owners = ["frontend/comfyui/ui/SugarCubesCommands.ts", "frontend/comfyui/ui/surface/WorkflowStartPage.ts", "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts", "frontend/comfyui/ui/core/ComfyWorkflowStore.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowPreviewIndex.ts", "frontend/comfyui/ui/workflow/application/WorkflowThumbnails.ts"]
-assumption = "Comfy lists a file saved under a nested workflow folder. Its start card activates that exact document without a previous generation."
-repair = "Check the user folder write, native workflow inventory and selected workflow after activation."
+assumption = "Comfy lists a file saved under a nested workflow folder. Its start card activates that exact document without a previous generation. After a fresh page open, a card whose shared preview entry names a file the server no longer has, and a card with no entry, each open their own saved document and its graph."
+repair = "Check the user folder write, native workflow inventory and selected workflow after activation. Where a fresh open shows the wrong graph, compare the activated workflow path and its node titles with the card, then the preview index entry the card read; the document and graph never come from the index."
 
 [[contract]]
 id = "toolbar-substitute-input"

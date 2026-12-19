@@ -16,7 +16,10 @@
 /** Compose workflow view persistence and presentation adapters around one committed session boundary. */
 import { WorkflowStartPage } from './WorkflowStartPage.js';
 import { ComfyWorkflowPreviewIndex } from '../workflow/infrastructure/ComfyWorkflowPreviewIndex.js';
-import { WorkflowThumbnails } from '../workflow/application/WorkflowThumbnails.js';
+import {
+  savedPathOfGeneration,
+  WorkflowThumbnails,
+} from '../workflow/application/WorkflowThumbnails.js';
 import { ComfyWorkflowLibrary } from '../core/ComfyWorkflowOpening.js';
 import { savedWorkflowPath } from '../core/ComfyWorkflowStore.js';
 import type { ComfyUserFolder } from '../core/user_files/ComfyUserFolder.js';
@@ -79,14 +82,11 @@ export class ComfyWorkflowWorkspace {
       previews,
     );
     this.#thumbnails = new WorkflowThumbnails(
-      ({ sessionId, generation }) => {
-        const current = options.execution.sessions
-          .read()
-          .open.find((item) => item.sessionId === sessionId);
-        return current?.generation === generation
-          ? savedWorkflowPath(options.execution.workflowDocuments.readHostWorkflow(sessionId))
-          : null;
-      },
+      savedPathOfGeneration(
+        () => options.execution.sessions.read().open,
+        (sessionId) =>
+          savedWorkflowPath(options.execution.workflowDocuments.readHostWorkflow(sessionId)),
+      ),
       (path, file) => {
         void previews.remember(path, file);
       },

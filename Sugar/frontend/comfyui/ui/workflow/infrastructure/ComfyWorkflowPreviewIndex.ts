@@ -20,6 +20,8 @@ import type { OutputFileReference } from '../../execution/domain/WorkflowOutput.
 import { isRecord } from '../../types/common.js';
 
 const indexFile = 'latest-v1.json';
+/** Writes of one preview, each read back, before a lost entry is left to the next run. */
+const MERGE_ATTEMPTS = 3;
 
 /** Serialize updates to the current Comfy user's index without storing images or changing graphs. */
 export class ComfyWorkflowPreviewIndex {
@@ -66,24 +68,39 @@ export class ComfyWorkflowPreviewIndex {
     }
   }
 
+  /**
+   * Record a saved workflow's latest preview in the shared index.
+   *
+   * Another page of the same user can replace the index between this page's read and write, which
+   * drops this entry. The write is read back and merged again while the entry is missing; an entry
+   * that now names a different file is a newer preview and is kept. A preview lost all the same is
+   * only a missing thumbnail: the workflow file, and the graph opened from it, never come from here.
+   */
   remember(path: string, file: OutputFileReference): Promise<void> {
     this.#recent.set(path, file);
     this.#writes = this.#writes
       .then(async () => {
-        const merge = async (): Promise<void> => {
-          const entries = await this.#read();
-          entries.set(path, file);
-          await this.folder.write(indexFile, JSON.stringify(Object.fromEntries(entries)));
-        };
-        try {
-          await merge();
-        } catch {
-          // Windows can refuse Comfy's atomic replace while another reader holds the file.
-          await new Promise<void>((resolve) => setTimeout(resolve, 120));
-          await merge();
+        for (let attempt = 0; attempt < MERGE_ATTEMPTS; attempt++) {
+          await this.#merge(path, file);
+          if ((await this.#read()).has(path)) return;
         }
       })
       .catch(this.warn);
     return this.#writes;
+  }
+
+  async #merge(path: string, file: OutputFileReference): Promise<void> {
+    const merge = async (): Promise<void> => {
+      const entries = await this.#read();
+      entries.set(path, file);
+      await this.folder.write(indexFile, JSON.stringify(Object.fromEntries(entries)));
+    };
+    try {
+      await merge();
+    } catch {
+      // Windows can refuse Comfy's atomic replace while another reader holds the file.
+      await new Promise<void>((resolve) => setTimeout(resolve, 120));
+      await merge();
+    }
   }
 }

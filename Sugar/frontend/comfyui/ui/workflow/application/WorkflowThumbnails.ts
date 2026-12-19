@@ -26,6 +26,20 @@ interface Candidate {
   readonly file: OutputFileReference;
 }
 
+/**
+ * The saved path a run's preview may attach to: only while the tab it ran in is still open on the
+ * same generation, so a tab replaced by another workflow never takes the earlier run's image.
+ */
+export function savedPathOfGeneration(
+  open: () => readonly WorkflowSessionContext[],
+  savedPath: (sessionId: WorkflowSessionId) => string | null,
+): (session: WorkflowSessionContext) => string | null {
+  return ({ sessionId, generation }) =>
+    open().find((item) => item.sessionId === sessionId)?.generation === generation
+      ? savedPath(sessionId)
+      : null;
+}
+
 /** Keep only one image per unfinished prompt and the latest success per open tab. */
 export class WorkflowThumbnails {
   readonly #pending = new Map<PromptId, Candidate>();
