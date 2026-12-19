@@ -180,13 +180,16 @@ export class SugarCubesUI {
       ),
     );
 
-    this.legacyMarkers = new LegacyMarkerWorkspace({
-      adapter: this.adapter,
-      events: this.events,
-      scheduler: this.scheduler,
-      libraryCatalog: this.libraryCatalog,
-      definitionStore: this.definitionStore,
-    });
+    this.legacyMarkers = new LegacyMarkerWorkspace(
+      {
+        adapter: this.adapter,
+        events: this.events,
+        scheduler: this.scheduler,
+        libraryCatalog: this.libraryCatalog,
+        definitionStore: this.definitionStore,
+      },
+      () => availableComfyApplicationGraph(this.adapter.getApp()),
+    );
     const legacyFor = (graph: import('./types/graph.js').ComfyGraph) =>
       this.legacyMarkers.forGraph(graph);
     const markerChanges = {

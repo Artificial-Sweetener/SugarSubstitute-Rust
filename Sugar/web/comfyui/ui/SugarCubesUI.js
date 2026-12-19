@@ -140,7 +140,7 @@ export class SugarCubesUI {
             scheduler: this.scheduler,
             libraryCatalog: this.libraryCatalog,
             definitionStore: this.definitionStore,
-        });
+        }, () => availableComfyApplicationGraph(this.adapter.getApp()));
         const legacyFor = (graph) => this.legacyMarkers.forGraph(graph);
         const markerChanges = {
             requestRefresh: (options) => this.scheduleCubeDirtyRefresh(options),

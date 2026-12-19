@@ -27,13 +27,26 @@ export function hasLegacyMarkers(graph) {
 /** Native workflows never activate group reconciliation, marker snapshots or their event listeners. */
 export class LegacyMarkerWorkspace {
     options;
+    presented;
     #active = null;
-    constructor(options) {
+    constructor(options, 
+    /** The root graph Comfy presents now. */
+    presented) {
         this.options = options;
+        this.presented = presented;
     }
-    /** Detect direct marker creation, including markers pasted after graph configuration. */
+    /**
+     * Detect direct marker creation, including markers pasted after graph configuration.
+     *
+     * A request can arrive late from a graph Comfy no longer presents, such as the previous workflow.
+     * While the owners serve the presented graph, such a request reaches nothing and leaves them in
+     * place; any other graph a caller names is served as before.
+     */
     forGraph(graph) {
         if (!graph)
+            return null;
+        const active = this.#active;
+        if (active && active.graph !== graph && active.graph === this.presented())
             return null;
         const present = hasLegacyMarkers(graph);
         if (!present) {

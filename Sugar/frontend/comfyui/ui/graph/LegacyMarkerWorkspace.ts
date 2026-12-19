@@ -42,11 +42,21 @@ export class LegacyMarkerWorkspace {
   constructor(
     private readonly options: ConstructorParameters<typeof DirtyManager>[0] &
       ConstructorParameters<typeof InstanceManager>[0],
+    /** The root graph Comfy presents now. */
+    private readonly presented: () => ComfyGraph | null,
   ) {}
 
-  /** Detect direct marker creation, including markers pasted after graph configuration. */
+  /**
+   * Detect direct marker creation, including markers pasted after graph configuration.
+   *
+   * A request can arrive late from a graph Comfy no longer presents, such as the previous workflow.
+   * While the owners serve the presented graph, such a request reaches nothing and leaves them in
+   * place; any other graph a caller names is served as before.
+   */
   forGraph(graph: ComfyGraph | null | undefined): MarkerOwners | null {
     if (!graph) return null;
+    const active = this.#active;
+    if (active && active.graph !== graph && active.graph === this.presented()) return null;
     const present = hasLegacyMarkers(graph);
     if (!present) {
       if (this.#active?.graph === graph) this.dispose();
