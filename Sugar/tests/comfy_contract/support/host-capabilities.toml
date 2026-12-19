@@ -7865,3 +7865,41 @@ outcomes.required = [
   "native-projected-number-steps",
 ]
 consumers = ["frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts"]
+
+[[capability]]
+id = "place-native-combo-search-inline"
+interaction = "Place the native combo search over its field"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "fluent-native-sampler-search",
+]
+consumers = ["frontend/comfyui/ui/surface/appearance/NativeComboPopupAppearance.ts"]
+
+[[capability]]
+id = "compact-native-choice-viewport-in-photopro"
+interaction = "Compact the native choice viewport in PhotoPro menus"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "photopro-native-long-select",
+]
+consumers = ["frontend/comfyui/ui/surface/appearance/ThemeService.ts"]

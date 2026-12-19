@@ -101,6 +101,36 @@ test('leaves custom comboboxes unchanged and releases detached native inputs', (
   presentation.clear();
 });
 
+test('leaves a native popup without its search input untouched and presents the next one that has it', () => {
+  jest.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+  const trigger = document.createElement('button');
+  trigger.dataset.testid = 'widget-select-default-trigger';
+  trigger.setAttribute('aria-label', 'Sampler');
+  const popup = document.createElement('div');
+  const unlabelled = document.createElement('input');
+  popup.append(unlabelled);
+  document.body.append(trigger, popup);
+  const before = popup.outerHTML;
+  const presentation = new NativeInlineComboSearch(document);
+  expect(() => presentation.present(trigger, popup)).not.toThrow();
+  expect(popup.outerHTML).toBe(before);
+  expect(trigger.getAttribute('aria-label')).toBe('Sampler');
+  expect(
+    document.querySelector('[data-sc-inline-search], [data-sc-inline-search-shell]'),
+  ).toBeNull();
+  const next = document.createElement('div');
+  const shell = document.createElement('div');
+  const input = document.createElement('input');
+  input.dataset.testid = 'widget-select-default-search-input';
+  shell.append(input);
+  next.append(shell);
+  document.body.append(next);
+  presentation.present(trigger, next);
+  expect(input.hasAttribute('data-sc-inline-search')).toBe(true);
+  presentation.clear();
+  expect(input.hasAttribute('data-sc-inline-search')).toBe(false);
+});
+
 test('keeps every chin\u2019s rounding at the single card boundary in both palettes', () => {
   for (const dark of [true, false]) {
     const css = fluentAppearanceCss(dark);

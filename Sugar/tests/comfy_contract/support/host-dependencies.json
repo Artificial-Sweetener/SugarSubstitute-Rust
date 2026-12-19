@@ -5927,7 +5927,8 @@
     "DOM probe .sc-model-field, .sc-model-popup, [role=\"listbox\"]",
     "DOM probe [role=\"combobox\"]",
     "DOM selector declaration [role=\"combobox\"]",
-    "owner import frontend/comfyui/ui/core/ComfyWidgetSelect.ts"
+    "owner import frontend/comfyui/ui/core/ComfyWidgetSelect.ts",
+    "owner import frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeFieldCaptions.ts": [
     "product CSS custom property --sc-field-caption-width"
@@ -6581,6 +6582,7 @@
     "CSS custom property --mod-tabs-height",
     "CSS custom property --mod-tabs-item-height",
     "CSS custom property --mod-tabs-item-horizontal-spacing",
+    "owner import frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts",
     "product CSS custom property --sc-border",
     "product CSS custom property --sc-control-radius",
     "product CSS custom property --sc-frame-hover",

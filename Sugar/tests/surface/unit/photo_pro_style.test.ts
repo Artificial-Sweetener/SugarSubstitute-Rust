@@ -313,3 +313,16 @@ test('uses native PhotoPro inputs with one value and keyboard selection owner', 
   expect(changes).toBe(1);
   segments.release();
 });
+
+test('sizes the native choice viewport only inside PhotoPro-owned choice menus', () => {
+  const naming = photoProMenuCss()
+    .split('}')
+    .map((rule) => rule.split('{')[0] ?? '')
+    .flatMap((selectors) => selectors.split(/,(?![^()]*\))/))
+    .map((selector) => selector.trim())
+    .filter((selector) => selector.includes('widget-select-default-viewport'));
+  expect(naming).toHaveLength(1);
+  expect(naming[0]).toMatch(
+    /^html\[data-sc-visual-style="photopro"\] :is\(\[data-sc-menu-surface=/,
+  );
+});

@@ -2194,26 +2194,6 @@ reason = "native widget view: A projected field depends on native widget structu
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "6174e44d5ee4f563"
-path = "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts"
-dependency = "host selector or token [data-testid=\"widget-select-default-search-input\"]"
-scope = "NativeInlineComboSearch.present.input"
-expression = "'[data-testid=\"widget-select-default-search-input\"]'"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "0bcef9813c202a66"
-path = "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts"
-dependency = "host selector or token [data-testid=\"widget-select-default-viewport\"]"
-scope = "photoProMenuCss"
-expression = "${surface}[data-testid=\"widget-select-default-viewport\"]{gap:0;padding:0;}"
-phase = "P4"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "287c3b268ffc5cde"
 path = "frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts"
 dependency = "host selector or token .p-scrollpanel-bar"
