@@ -225,7 +225,7 @@ export class NativeRelationWidgetRenderer {
                     : null;
                 const definition = runtime.components.get(component);
                 if (takesStoredWidget(definition)) {
-                    stored ??= ComfyStoredWidgetMount.of(mountedComfyStore(appRoot, 'widgetValue'));
+                    stored ??= ComfyStoredWidgetMount.of(mountedComfyStore(appRoot, 'widgetValue'), this.reportError);
                     if (!stored)
                         throw new Error('Comfy widget value store is unavailable.');
                 }

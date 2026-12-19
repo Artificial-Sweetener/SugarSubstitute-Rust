@@ -40,21 +40,29 @@ export class ComfySettingStore {
         const settings = this.#api().settings;
         return Object.values(settings).filter((value) => isRecord(value) && typeof value.id === 'string');
     }
-    /** Follow one setting's changes, whoever makes them. */
+    /** Follow one setting's changes, whoever makes them, until the returned stop runs. */
     subscribe(id, listener) {
         const target = this.#events();
+        let following = true;
         // An older host announces a change before it commits the value; the listener reads the
-        // setting, so it runs once the value it was told about is the one stored.
+        // setting, so it runs once the value it was told about is the one stored. A stop between
+        // the announcement and that moment retires the listener with its subscription.
         const handler = (event) => {
             const detail = event instanceof CustomEvent ? event.detail : null;
             const announced = isRecord(detail) && 'value' in detail;
             if (announced && !Object.is(detail.value, this.#api().get(id)))
-                queueMicrotask(listener);
+                queueMicrotask(() => {
+                    if (following)
+                        listener();
+                });
             else
                 listener();
         };
         target.addEventListener(`${id}.change`, handler);
-        return () => target.removeEventListener(`${id}.change`, handler);
+        return () => {
+            following = false;
+            target.removeEventListener(`${id}.change`, handler);
+        };
     }
     /**
      * Register a setting. SugarCubes' settings belong to feature instances created after ComfyUI

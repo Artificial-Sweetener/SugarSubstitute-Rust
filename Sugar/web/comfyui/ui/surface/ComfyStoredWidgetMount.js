@@ -30,20 +30,22 @@ export function takesStoredWidget(component) {
 /** One mounted field's stored widget, with the seed mode control it carries. */
 export class ComfyStoredWidgetMount {
     store;
+    report;
     #graphId = `sugarcubes-field-${++mounts}`;
     #stopControl = null;
-    #controlId = null;
-    #controlUpdate = null;
+    #control = null;
     #writing = false;
+    #reportedNoActions = false;
     /** Bind Comfy's widget value store, which must offer registration, values and clearing. */
-    constructor(store) {
+    constructor(store, report) {
         this.store = store;
+        this.report = report;
     }
     /** Resolve the store's registration surface, or null where Comfy offers none. */
-    static of(store) {
+    static of(store, report) {
         return isRecord(store) &&
             ['registerWidget', 'getWidget', 'setValue', 'clearGraph'].every((method) => typeof store[method] === 'function')
-            ? new ComfyStoredWidgetMount(store)
+            ? new ComfyStoredWidgetMount(store, report)
             : null;
     }
     /** Store `widget` and its seed mode control, returning the props the field component takes. */
@@ -60,13 +62,11 @@ export class ComfyStoredWidgetMount {
                 value: control.value,
                 options: { values: ['fixed', 'increment', 'decrement', 'randomize'] },
             });
-            this.#controlUpdate =
-                typeof control.update === 'function'
-                    ? (mode) => Reflect.apply(control.update, control, [mode])
-                    : null;
-            this.#followControl(controlId);
+            this.#bindControl(controlId, control);
             render = { control: controlId };
         }
+        else
+            this.#control = null;
         this.#store(id, {
             name,
             type: widget.type,
@@ -77,8 +77,9 @@ export class ComfyStoredWidgetMount {
         }, render);
         return { widgetId: id, displayLabel: widget.label };
     }
-    /** Release every widget this field stored. */
+    /** Release every widget this field stored; a mode choice still in flight reaches no control. */
     dispose() {
+        this.#control = null;
         this.#stopControl?.();
         this.#stopControl = null;
         this.#call('clearGraph', this.#graphId);
@@ -100,24 +101,50 @@ export class ComfyStoredWidgetMount {
             }
         }
     }
+    /** Keep the binding while the same control renders again; another control replaces it. */
+    #bindControl(id, control) {
+        const current = this.#control;
+        if (current?.id !== id || current.control !== control) {
+            const update = control.update;
+            this.#control = {
+                id,
+                control,
+                update: typeof update === 'function'
+                    ? (mode) => Reflect.apply(update, control, [mode])
+                    : null,
+            };
+        }
+        this.#followControl();
+    }
     /** Hand every mode the field's native control commits back to the seed's own owner. */
-    #followControl(controlId) {
-        this.#controlId = controlId;
+    #followControl() {
         if (this.#stopControl)
             return;
         const follow = this.store.$onAction;
-        if (typeof follow !== 'function')
+        if (typeof follow !== 'function') {
+            if (!this.#reportedNoActions) {
+                this.#reportedNoActions = true;
+                this.report(new Error('Comfy’s widget value store reports no actions, so a seed mode chosen in a SugarCubes field does not reach its seed.'));
+            }
             return;
+        }
         const stop = Reflect.apply(follow, this.store, [
             (context) => {
                 if (!isRecord(context) || context.name !== 'setValue' || this.#writing)
                     return;
                 const args = context.args;
-                if (!Array.isArray(args) || args[0] !== this.#controlId)
+                const raised = this.#control;
+                if (!raised || !Array.isArray(args) || args[0] !== raised.id)
                     return;
                 const after = context.after;
                 if (typeof after === 'function')
-                    Reflect.apply(after, context, [() => this.#controlUpdate?.(args[1])]);
+                    Reflect.apply(after, context, [
+                        () => {
+                            // Comfy can settle the action after the field rebound or unmounted.
+                            if (this.#control === raised)
+                                raised.update?.(args[1]);
+                        },
+                    ]);
             },
         ]);
         this.#stopControl =

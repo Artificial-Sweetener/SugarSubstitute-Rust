@@ -59,19 +59,27 @@ export class ComfySettingStore {
     );
   }
 
-  /** Follow one setting's changes, whoever makes them. */
+  /** Follow one setting's changes, whoever makes them, until the returned stop runs. */
   subscribe(id: string, listener: () => void): () => void {
     const target = this.#events();
+    let following = true;
     // An older host announces a change before it commits the value; the listener reads the
-    // setting, so it runs once the value it was told about is the one stored.
+    // setting, so it runs once the value it was told about is the one stored. A stop between
+    // the announcement and that moment retires the listener with its subscription.
     const handler = (event: Event): void => {
       const detail: unknown = event instanceof CustomEvent ? event.detail : null;
       const announced = isRecord(detail) && 'value' in detail;
-      if (announced && !Object.is(detail.value, this.#api().get(id))) queueMicrotask(listener);
+      if (announced && !Object.is(detail.value, this.#api().get(id)))
+        queueMicrotask(() => {
+          if (following) listener();
+        });
       else listener();
     };
     target.addEventListener(`${id}.change`, handler);
-    return () => target.removeEventListener(`${id}.change`, handler);
+    return () => {
+      following = false;
+      target.removeEventListener(`${id}.change`, handler);
+    };
   }
 
   /**
