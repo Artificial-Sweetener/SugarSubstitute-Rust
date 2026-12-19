@@ -3455,7 +3455,6 @@
     "host member liteGraph?.LGraphNode",
     "host member liteGraph?.LGraphNode?.prototype",
     "host prototype member LGraphNode.collapse",
-    "host type erasure ComfyCanvas",
     "owner import frontend/comfyui/ui/graph/ComfyDrawingSurface.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeFlags.ts",
     "typed host member ComfyGraph.__sugarcubes_dirty_wrapped",

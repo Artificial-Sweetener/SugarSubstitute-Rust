@@ -33,6 +33,7 @@ import type { CommittedGroupEntry } from './OverlayGroupBoundsController.js';
 interface HookAdapter {
   getApp?(): { canvas?: ComfyCanvas | null; clean?: HostCallback } | null;
   getLiteGraph?(): LiteGraphHost | null;
+  getConsole?(): Pick<Console, 'error'> | null;
 }
 interface HookScheduler {
   timeout?(callback: () => void, delayMs: number): number | null;
@@ -99,10 +100,19 @@ interface HookOptions {
   collisionService: CubeCollisionService | null;
 }
 
-/** Install host callbacks while delegating behavior to focused owners. */
+/**
+ * Install host callbacks while delegating behavior to focused owners.
+ *
+ * Every host member it wraps is released by {@link dispose}, newest first, and put back only while
+ * its wrapper is still the installed one: a wrapper another extension built on top of it keeps
+ * its chain, and this wrapper then forwards straight to the host. A SugarCubes failure inside a
+ * wrapper is reported and the host callback still runs; the host's own errors pass through.
+ */
 export class OverlayGraphHookLifecycle {
   private cleanHooked = false;
-  private readonly hookedCanvases = new WeakSet<object>();
+  private hookedCanvases = new WeakSet<object>();
+  readonly #releases: (() => void)[] = [];
+  #disposed = false;
   private readonly adapter: HookAdapter | null;
   private readonly scheduler: HookScheduler | null;
   private readonly target: GraphHookTarget;
@@ -130,8 +140,50 @@ export class OverlayGraphHookLifecycle {
     this.collisionService = options.collisionService;
   }
 
+  /** Release every hook this lifecycle installed, newest first. */
+  dispose(): void {
+    this.#disposed = true;
+    for (const release of this.#releases.splice(0).reverse()) this.#isolate(release);
+    this.hookedCanvases = new WeakSet<object>();
+    this.cleanHooked = false;
+  }
+
+  /** Whether a wrapper still adds SugarCubes behavior; after disposal it only forwards. */
+  get #active(): boolean {
+    return !this.#disposed;
+  }
+
+  /** Log a SugarCubes failure that a host callback absorbed, through the adapter's console. */
+  #report(error: unknown): void {
+    (this.adapter?.getConsole?.() ?? console).error(
+      'SugarCubes could not follow a ComfyUI canvas change.',
+      error,
+    );
+  }
+
+  /** Run SugarCubes work inside a host callback without letting its failure stop the host. */
+  #isolate<T>(work: () => T): T | undefined {
+    try {
+      return work();
+    } catch (error: unknown) {
+      this.#report(error);
+      return undefined;
+    }
+  }
+
+  /** Install `wrapper` as `owner[key]` and register its release. */
+  #install(owner: object, key: string, wrapper: unknown, original: unknown): void {
+    const own = Object.prototype.hasOwnProperty.call(owner, key);
+    Reflect.set(owner, key, wrapper);
+    this.#releases.push(() => {
+      if (Reflect.get(owner, key) !== wrapper) return;
+      if (own) Reflect.set(owner, key, original);
+      else Reflect.deleteProperty(owner, key);
+    });
+  }
+
   ensureCleanHook(attempt = 0): void {
-    if (this.cleanHooked) {
+    if (this.cleanHooked || this.#disposed) {
       return;
     }
     const appRef = this.adapter?.getApp?.() || null;
@@ -143,16 +195,22 @@ export class OverlayGraphHookLifecycle {
       }
       return;
     }
-    const manager = this;
+    const lifecycle = this;
     const originalClean = appRef.clean as HostCallback;
-    appRef.clean = function sugarcubesPatchedClean(this: UnknownRecord, ...args: unknown[]) {
-      manager.proximity?.resetOverlayState?.();
-      return originalClean.call(this, ...args);
-    };
+    this.#install(
+      appRef,
+      'clean',
+      function sugarcubesPatchedClean(this: UnknownRecord, ...args: unknown[]) {
+        if (lifecycle.#active) lifecycle.#isolate(() => lifecycle.proximity?.resetOverlayState?.());
+        return originalClean.call(this, ...args);
+      },
+      originalClean,
+    );
     this.cleanHooked = true;
   }
 
   ensureCollapseHook(attempt = 0): void {
+    if (this.#disposed) return;
     const liteGraph = this.adapter?.getLiteGraph?.() || null;
     const nodeProto = (liteGraph?.LGraphNode?.prototype as MutablePrototype | undefined) ?? null;
     const MAX_RETRIES = 60;
@@ -165,43 +223,60 @@ export class OverlayGraphHookLifecycle {
     }
     if (!nodeProto.__sugarcubes_collapse_hooked) {
       const originalCollapse = nodeProto.collapse;
-      nodeProto.collapse = function sugarcubesPatchedCollapse(
-        this: UnknownRecord,
-        ...args: unknown[]
-      ) {
-        const wasCollapsed = checkedComfyNodeCollapsed(this);
-        const result = originalCollapse.call(this, ...args);
-        const isCollapsed = checkedComfyNodeCollapsed(this);
-        if (wasCollapsed !== isCollapsed) {
+      // Released after the wrapper below is put back: releases run newest first.
+      this.#releases.push(() => {
+        if (nodeProto.collapse === originalCollapse) delete nodeProto.__sugarcubes_collapse_hooked;
+      });
+      const report = (error: unknown): void => this.#report(error);
+      this.#install(
+        nodeProto,
+        'collapse',
+        function sugarcubesPatchedCollapse(this: UnknownRecord, ...args: unknown[]) {
           const collapseManager = nodeProto.__sugarcubes_collapse_manager as
             | GraphHookTarget
             | undefined;
-          if (collapseManager?.onNodeCollapseToggled) {
-            collapseManager.onNodeCollapseToggled({
-              node: this,
-              wasCollapsed,
-              isCollapsed,
-            });
+          if (!collapseManager) return originalCollapse.call(this, ...args);
+          let wasCollapsed: boolean | undefined;
+          try {
+            wasCollapsed = checkedComfyNodeCollapsed(this);
+          } catch (error: unknown) {
+            report(error);
           }
-        }
-        return result;
-      };
+          const result = originalCollapse.call(this, ...args);
+          try {
+            const isCollapsed = checkedComfyNodeCollapsed(this);
+            if (wasCollapsed !== undefined && wasCollapsed !== isCollapsed)
+              collapseManager.onNodeCollapseToggled?.({ node: this, wasCollapsed, isCollapsed });
+          } catch (error: unknown) {
+            report(error);
+          }
+          return result;
+        },
+        originalCollapse,
+      );
       nodeProto.__sugarcubes_collapse_hooked = true;
     }
     nodeProto.__sugarcubes_collapse_manager = this.target;
+    const target = this.target;
+    this.#releases.push(() => {
+      if (nodeProto.__sugarcubes_collapse_manager === target)
+        delete nodeProto.__sugarcubes_collapse_manager;
+    });
   }
 
   ensureGraphHooks(attempt = 0): void {
+    if (this.#disposed) return;
     const appRef = this.adapter?.getApp?.() || null;
-    const canvas = appRef?.canvas as GraphHookCanvas | undefined;
+    const hostCanvas = appRef?.canvas;
     const MAX_RETRIES = 60;
     const RETRY_DELAY_MS = 250;
-    if (!canvas) {
+    if (!hostCanvas) {
       if (attempt < MAX_RETRIES) {
         this.scheduler?.timeout?.(() => this.ensureGraphHooks(attempt + 1), RETRY_DELAY_MS);
       }
       return;
     }
+    const canvas = hostCanvas as GraphHookCanvas;
     if (this.hookedCanvases.has(canvas)) {
       // The canvas is hooked; its graph may be one the host put there since.
       this.wrapGraphCallbacks(canvas.graph);
@@ -225,6 +300,12 @@ export class OverlayGraphHookLifecycle {
       canvasElement.addEventListener('pointerdown', handler, true);
       canvasElement.addEventListener('mousedown', handler, true);
       canvasElement.__sugarcubes_chrome_listener = handler;
+      this.#releases.push(() => {
+        canvasElement.removeEventListener('pointerdown', handler, true);
+        canvasElement.removeEventListener('mousedown', handler, true);
+        if (canvasElement.__sugarcubes_chrome_listener === handler)
+          delete canvasElement.__sugarcubes_chrome_listener;
+      });
     }
     if (canvasElement && !canvasElement.__sugarcubes_chrome_move_listener) {
       const moveHandler = (event: MouseEvent | PointerEvent): void => {
@@ -235,103 +316,97 @@ export class OverlayGraphHookLifecycle {
       canvasElement.addEventListener('pointermove', moveHandler, true);
       canvasElement.addEventListener('mousemove', moveHandler, true);
       canvasElement.__sugarcubes_chrome_move_listener = moveHandler;
+      this.#releases.push(() => {
+        canvasElement.removeEventListener('pointermove', moveHandler, true);
+        canvasElement.removeEventListener('mousemove', moveHandler, true);
+        if (canvasElement.__sugarcubes_chrome_move_listener === moveHandler)
+          delete canvasElement.__sugarcubes_chrome_move_listener;
+      });
     }
 
     const originalAfterChange = canvas.onAfterChange;
-    canvas.onAfterChange = function onAfterChange(this: GraphHookCanvas, ...args: unknown[]) {
-      const managedSnapshot = manager.snapshotManagedGroupBounds(this.graph);
-      const preCommit = manager.commitSelectedGroupBounds(this.graph, this);
-      const result = originalAfterChange?.call(this, ...args);
-      const postCommit = manager.commitSelectedGroupBounds(this.graph, this);
-      const committedSet = new Map<string, CommittedGroupEntry>();
-      const recordCommitted = (entry: CommittedGroupEntry | null): void => {
-        const instanceId = entry?.metadata?.instance_id;
-        if (!instanceId) {
-          return;
-        }
-        committedSet.set(String(instanceId), entry);
-      };
-      recordCommitted(preCommit);
-      recordCommitted(postCommit);
-      for (const entry of manager.commitManagedGroupBoundsChanges(this.graph, managedSnapshot)) {
-        recordCommitted(entry);
-      }
-      if (
-        committedSet.size &&
-        lifecycle.containmentService &&
-        lifecycle.collisionService &&
-        this.graph
-      ) {
-        const index = lifecycle.containmentService.buildIndex(this.graph);
-        for (const instanceId of committedSet.keys()) {
-          lifecycle.collisionService.resolveCollisions({
-            graph: this.graph,
-            activeInstanceId: instanceId,
-            index,
-          });
-        }
-      }
-      manager.ensureOverlayHook();
-      manager.enqueueNodeMove(this.graph, null, this);
-      manager.flushNodeMoves(this.graph);
-      lifecycle.proximity.schedulePreview({ verbose: true, graph: this.graph });
-      manager.scheduleBoundsReconcile(this.graph);
-      lifecycle.events?.emit?.('cube:instances:refresh', {
-        graph: this.graph,
-        reason: 'graph-change',
-      });
-      lifecycle.requestDirtyRefresh?.({ graph: this.graph, reason: 'graph-change' });
-      return result;
-    };
+    this.#install(
+      canvas,
+      'onAfterChange',
+      function onAfterChange(this: GraphHookCanvas, ...args: unknown[]) {
+        if (!lifecycle.#active) return originalAfterChange?.call(this, ...args);
+        const before = lifecycle.#isolate(() => ({
+          managed: manager.snapshotManagedGroupBounds(this.graph),
+          committed: manager.commitSelectedGroupBounds(this.graph, this),
+        }));
+        const result = originalAfterChange?.call(this, ...args);
+        lifecycle.#isolate(() => lifecycle.#afterGraphChange(this, before ?? null));
+        return result;
+      },
+      originalAfterChange,
+    );
 
     const originalNodeMoved = canvas.onNodeMoved;
-    canvas.onNodeMoved = function onNodeMoved(
-      this: GraphHookCanvas,
-      node: unknown,
-      ...args: unknown[]
-    ) {
-      const response =
-        typeof originalNodeMoved === 'function'
-          ? originalNodeMoved.call(this, node, ...args)
-          : undefined;
-      manager.enqueueNodeMove(this.graph, node, this);
-      return response;
-    };
+    this.#install(
+      canvas,
+      'onNodeMoved',
+      function onNodeMoved(this: GraphHookCanvas, node: unknown, ...args: unknown[]) {
+        const response =
+          typeof originalNodeMoved === 'function'
+            ? originalNodeMoved.call(this, node, ...args)
+            : undefined;
+        if (lifecycle.#active)
+          lifecycle.#isolate(() => manager.enqueueNodeMove(this.graph, node, this));
+        return response;
+      },
+      originalNodeMoved,
+    );
 
     const originalProcessMouseDown = canvas.processMouseDown;
     if (typeof originalProcessMouseDown === 'function') {
-      canvas.processMouseDown = function processMouseDown(
-        this: GraphHookCanvas,
-        event: MouseEvent | PointerEvent,
-        ...args: unknown[]
-      ) {
-        if (lifecycle.chrome?.handleMouseDown?.(event, this)) {
-          manager.clearGroupDragState();
-          return true;
-        }
-        const result = originalProcessMouseDown.call(this, event, ...args);
-        manager.captureGroupDragState(this);
-        return result;
-      };
+      this.#install(
+        canvas,
+        'processMouseDown',
+        function processMouseDown(
+          this: GraphHookCanvas,
+          event: MouseEvent | PointerEvent,
+          ...args: unknown[]
+        ) {
+          if (!lifecycle.#active) return originalProcessMouseDown.call(this, event, ...args);
+          if (lifecycle.#isolate(() => lifecycle.chrome?.handleMouseDown?.(event, this)) === true) {
+            lifecycle.#isolate(() => manager.clearGroupDragState());
+            return true;
+          }
+          const result = originalProcessMouseDown.call(this, event, ...args);
+          lifecycle.#isolate(() => manager.captureGroupDragState(this));
+          return result;
+        },
+        originalProcessMouseDown,
+      );
     }
 
     const originalProcessMouseUp = canvas.processMouseUp;
     if (typeof originalProcessMouseUp === 'function') {
-      canvas.processMouseUp = function processMouseUp(this: GraphHookCanvas, ...args: unknown[]) {
-        const committed =
-          manager.commitGroupDrag(this.graph, this) ||
-          manager.commitSelectedGroupBounds(this.graph, this);
-        const result = originalProcessMouseUp.call(this, ...args);
-        if (committed?.group && committed?.bounds) {
-          writeCanonicalBounds({
-            group: committed.group,
-            metadata: committed.metadata,
-            bounds: committed.bounds,
+      this.#install(
+        canvas,
+        'processMouseUp',
+        function processMouseUp(this: GraphHookCanvas, ...args: unknown[]) {
+          if (!lifecycle.#active) return originalProcessMouseUp.call(this, ...args);
+          const committed = lifecycle.#isolate(
+            () =>
+              manager.commitGroupDrag(this.graph, this) ||
+              manager.commitSelectedGroupBounds(this.graph, this),
+          );
+          const result = originalProcessMouseUp.call(this, ...args);
+          lifecycle.#isolate(() => {
+            if (committed?.group && committed?.bounds) {
+              writeCanonicalBounds({
+                group: committed.group,
+                metadata: committed.metadata,
+                bounds: committed.bounds,
+              });
+            }
+            manager.scheduleBoundsReconcile(this.graph);
           });
-        }
-        manager.scheduleBoundsReconcile(this.graph);
-        return result;
-      };
+          return result;
+        },
+        originalProcessMouseUp,
+      );
     }
 
     this.wrapGraphCallbacks(canvas.graph);
@@ -339,6 +414,49 @@ export class OverlayGraphHookLifecycle {
     if (this.proximity.isProximityEnabled()) {
       this.proximity.schedulePreview({ immediate: true, verbose: true, graph: canvas.graph });
     }
+  }
+
+  /** Reconcile managed groups and refresh SugarCubes state after the host finished a change. */
+  #afterGraphChange(
+    canvas: GraphHookCanvas,
+    before: {
+      managed: Map<string, import('../types/common.js').RectBounds>;
+      committed: CommittedGroupEntry | null;
+    } | null,
+  ): void {
+    const manager = this.target;
+    const graph = canvas.graph;
+    const postCommit = manager.commitSelectedGroupBounds(graph, canvas);
+    const committedSet = new Map<string, CommittedGroupEntry>();
+    const recordCommitted = (entry: CommittedGroupEntry | null): void => {
+      const instanceId = entry?.metadata?.instance_id;
+      if (!instanceId) {
+        return;
+      }
+      committedSet.set(String(instanceId), entry);
+    };
+    recordCommitted(before?.committed ?? null);
+    recordCommitted(postCommit);
+    for (const entry of manager.commitManagedGroupBoundsChanges(graph, before?.managed ?? null)) {
+      recordCommitted(entry);
+    }
+    if (committedSet.size && this.containmentService && this.collisionService && graph) {
+      const index = this.containmentService.buildIndex(graph);
+      for (const instanceId of committedSet.keys()) {
+        this.collisionService.resolveCollisions({
+          graph,
+          activeInstanceId: instanceId,
+          index,
+        });
+      }
+    }
+    manager.ensureOverlayHook();
+    manager.enqueueNodeMove(graph, null, canvas);
+    manager.flushNodeMoves(graph);
+    this.proximity.schedulePreview({ verbose: true, graph });
+    manager.scheduleBoundsReconcile(graph);
+    this.events?.emit?.('cube:instances:refresh', { graph, reason: 'graph-change' });
+    this.requestDirtyRefresh?.({ graph, reason: 'graph-change' });
   }
 
   /** Deliver legacy dirty notifications from the same callbacks as proximity changes. */

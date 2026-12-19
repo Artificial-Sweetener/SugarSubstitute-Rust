@@ -224,6 +224,8 @@ export class OverlayManager {
   }
 
   dispose(): void {
+    // Release in the reverse of setup: the host callbacks went in last.
+    this.graphHooks.dispose();
     this.proximityGraphMutations.dispose();
     this.drawHooks.dispose();
     this.chrome?.dispose?.();

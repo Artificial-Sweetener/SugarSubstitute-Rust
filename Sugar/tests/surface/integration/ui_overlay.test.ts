@@ -403,6 +403,29 @@ describe('ui overlay rendering', () => {
     expect(schedulePreview).toHaveBeenCalledWith({ graph });
   });
 
+  test('overlay manager disposal hands every canvas callback back to ComfyUI', async () => {
+    const { OverlayManager } = await import(
+      '../../../frontend/comfyui/ui/overlays/OverlayManager.js'
+    );
+    const canvas = testCanvas() as unknown as Record<string, unknown>;
+    const callbacks = ['onAfterChange', 'onNodeMoved', 'processMouseDown', 'processMouseUp'];
+    const hostCallbacks = callbacks.map((key) => canvas[key]);
+    const manager = new OverlayManager({
+      adapter: {
+        getApp: () => app as unknown as ComfyApplication,
+        getLiteGraph: () => globalThis.LiteGraph,
+        getConsole: () => console,
+      },
+      scheduler: { raf: () => 1, timeout: () => 1 },
+    });
+    manager.ensureGraphHooks();
+    expect(callbacks.map((key) => canvas[key])).not.toEqual(hostCallbacks);
+
+    manager.dispose();
+
+    expect(callbacks.map((key) => canvas[key])).toEqual(hostCallbacks);
+  });
+
   test('tracks link removal after Comfy switches the active workflow graph', async () => {
     const { OverlayManager } = await import(
       '../../../frontend/comfyui/ui/overlays/OverlayManager.js'

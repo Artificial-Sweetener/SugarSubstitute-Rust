@@ -1224,16 +1224,6 @@ reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler bel
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "93b94f6db554c251"
-path = "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
-dependency = "host type erasure ComfyCanvas"
-scope = "OverlayGraphHookLifecycle.ensureGraphHooks.canvas"
-expression = "appRef?.canvasasGraphHookCanvas|undefined"
-phase = "P5"
-reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "8189215b2e5712e9"
 path = "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
 dependency = "typed host member ComfyGraph.__sugarcubes_dirty_wrapped"
