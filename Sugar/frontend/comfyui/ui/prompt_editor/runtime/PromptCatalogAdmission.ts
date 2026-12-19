@@ -31,10 +31,7 @@ export interface PromptCatalogTarget {
  * Replacing an editor's catalog closes its menu and completion popup and cancels a drag in
  * progress, so:
  * - a new catalog waits while the prompt has focus, its menu is open or a pointer is held on it;
- * - new chip images wait only while its menu is open or a pointer is held on it;
- * - a new tag catalog waits like a catalog, since it also retires work the prompt has begun, such
- *   as a paste still reading the clipboard or a held reorder, but it enters as soon as an edit of
- *   the person's lands, because that edit has already retired the work.
+ * - new chip images wait only while its menu is open or a pointer is held on it.
  * Whatever waited is applied, newest only, the moment the prompt is free.
  */
 export class PromptCatalogAdmission {
@@ -48,15 +45,12 @@ export class PromptCatalogAdmission {
   #admitted = false;
   readonly #updates = new Map<'tags' | 'preferences' | 'wildcards' | 'completions', () => void>();
 
-  /**
-   * Only the newest revision of each source can enter after the active gesture settles; tags also
-   * wait while the prompt has focus, until the person's next edit lands.
-   */
+  /** Only the newest revision of each source can enter after the active gesture settles. */
   offerUpdate(
     source: 'tags' | 'preferences' | 'wildcards' | 'completions',
     apply: () => void,
   ): void {
-    if (this.#busy(source === 'tags')) this.#updates.set(source, apply);
+    if (this.#busy(false)) this.#updates.set(source, apply);
     else {
       this.#updates.delete(source);
       apply();
@@ -78,17 +72,6 @@ export class PromptCatalogAdmission {
   menuPresented(open: boolean): void {
     this.#menuOpen = open;
     if (!open) this.#settleSoon();
-  }
-
-  /** Admit a waiting tag catalog once the person's edit has landed, outside the editor's update. */
-  sourceEdited(): void {
-    if (!this.#updates.has('tags')) return;
-    queueMicrotask(() => {
-      const apply = this.#updates.get('tags');
-      if (!apply || this.#busy(false)) return;
-      this.#updates.delete('tags');
-      apply();
-    });
   }
 
   /** Apply a catalog now, or keep the newest one until the prompt is free. */
@@ -129,10 +112,11 @@ export class PromptCatalogAdmission {
   }
 
   #settle(): void {
-    for (const [source, apply] of this.#updates) {
-      if (this.#busy(source === 'tags')) continue;
-      this.#updates.delete(source);
-      apply();
+    if (!this.#busy(false)) {
+      for (const [source, apply] of this.#updates) {
+        this.#updates.delete(source);
+        apply();
+      }
     }
     if (this.#catalog && !this.#busy(this.#admitted)) this.#applyCatalog(this.#catalog);
     else if (this.#media && !this.#busy(false)) {

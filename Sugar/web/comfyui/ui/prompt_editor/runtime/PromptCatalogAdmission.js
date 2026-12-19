@@ -1,6 +1,6 @@
 import {
   PromptCatalogAdmission
-} from "./chunk-PROQSPKW.js";
+} from "./chunk-CLYJCOPU.js";
 export {
   PromptCatalogAdmission
 };

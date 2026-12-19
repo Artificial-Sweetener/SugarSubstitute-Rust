@@ -69,7 +69,7 @@ class RecordedPromptEditor {
 
 jest.unstable_mockModule(
   '../../../frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.js',
-  () => ({ SugarPromptEditor: RecordedPromptEditor }),
+  () => ({ SugarPromptEditor: RecordedPromptEditor, promptTagsPrepared: async () => undefined }),
 );
 const { CubePromptEditorHost } = await import(
   '../../../frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.js'

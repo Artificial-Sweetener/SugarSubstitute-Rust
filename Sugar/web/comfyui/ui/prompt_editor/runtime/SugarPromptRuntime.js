@@ -12,8 +12,9 @@ import {
 } from "./chunk-5N7RXSME.js";
 import {
   followPromptTagCatalog,
-  promptTagConfiguration
-} from "./chunk-CYPXS4UX.js";
+  promptTagConfiguration,
+  promptTagsPrepared
+} from "./chunk-FULJJLKZ.js";
 import "./chunk-X7PWSW56.js";
 import {
   clipboardRefusalObserver
@@ -23,7 +24,7 @@ import {
 } from "./chunk-74D7X3OT.js";
 import {
   PromptCatalogAdmission
-} from "./chunk-PROQSPKW.js";
+} from "./chunk-CLYJCOPU.js";
 import {
   PromptLineGutter,
   promptDocumentKind,
@@ -48391,9 +48392,7 @@ var SugarPromptEditor = class {
   /** Publish committed changes only; selection and unfinished preedit never write workflow values. */
   #observe(snapshot) {
     markComfyPromptInput(this.element);
-    const edited = snapshot.source !== this.#snapshot?.source;
     this.#snapshot = snapshot;
-    if (edited && snapshot.focused && !snapshot.composing) this.#admission.sourceEdited();
     if (!snapshot.composing && !this.#publishing && !this.#pendingRefresh) {
       this.#committedSource = snapshot.source;
       this.#options.commit(snapshot.source);
@@ -48546,5 +48545,6 @@ var SugarPromptEditor = class {
   }
 };
 export {
-  SugarPromptEditor
+  SugarPromptEditor,
+  promptTagsPrepared
 };

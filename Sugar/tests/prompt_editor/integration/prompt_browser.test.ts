@@ -269,7 +269,6 @@ test.each(['nodes-1', 'nodes-2'] as const)(
       await page.goto(address);
       await page.waitForFunction(() => !!window.promptBrowserProof);
       await page.evaluate((renderer) => window.promptBrowserProof.mount(renderer, 1, ''), renderer);
-      await page.waitForFunction(() => window.promptBrowserProof.tagCatalogReady());
       await page.locator('.cm-content').focus();
       await page.keyboard.type('blue_ey');
       const option = page.getByRole('option', { name: /^blue eyes,/ });
@@ -323,7 +322,6 @@ test.each([
         { renderer, prefix },
       );
       await page.locator('[data-sc-prompt-editor] .cm-content').waitFor({ state: 'visible' });
-      await page.waitForFunction(() => window.promptBrowserProof.tagCatalogReady());
       await page.locator('.cm-content').focus();
       await page.keyboard.press('Control+End');
       await page.keyboard.type('re:');

@@ -14,7 +14,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Prove editors show before the tag catalog exists and adopt the newest one once it is prepared. */
+/** Prove editors wait for the page's tag catalog, share it, and adopt the newest one. */
 import { expect, jest, test } from '@jest/globals';
 import {
   followPromptTagCatalog,
@@ -101,6 +101,35 @@ test('newer lists supersede a catalog still being prepared while the older one s
     ['older tag'],
     ['newer tag'],
   ]);
+});
+
+test('an editor waits for the first catalog, then mounts at once while newer lists are prepared', async () => {
+  const held = heldPreparation();
+  const catalogs = new PromptTagCatalogs(held.prepare);
+  let mounted = false;
+  const waiting = catalogs.prepared(null, jest.fn()).then(() => {
+    mounted = true;
+  });
+  await settle();
+  expect(mounted).toBe(false);
+  held.requests[0]?.answer();
+  await waiting;
+  expect(catalogs.catalog(null, jest.fn(), jest.fn())).not.toBeNull();
+  await catalogs.prepared(lists('4', 'later'), jest.fn());
+  expect(held.requests).toHaveLength(1);
+});
+
+test('an editor whose catalog cannot be prepared mounts without one once the failure is heard', async () => {
+  const held = heldPreparation();
+  const catalogs = new PromptTagCatalogs(held.prepare);
+  const report = jest.fn();
+  const waiting = catalogs.prepared(null, report);
+  const sharing = catalogs.prepared(null, jest.fn());
+  held.requests[0]?.fail();
+  await Promise.all([waiting, sharing]);
+  expect(report).toHaveBeenCalledTimes(1);
+  expect(held.requests).toHaveLength(1);
+  expect(catalogs.catalog(null, jest.fn(), jest.fn())).toBeNull();
 });
 
 test('a failed preparation is reported, and the next request prepares again', async () => {

@@ -129,8 +129,6 @@ export async function mountPrompt(
     { renderer, scale, source, promptControl },
   );
   await page.locator('[data-sc-prompt-editor] .cm-content').waitFor({ state: 'visible' });
-  // Typing proofs start from a prompt that already has the page's tag list.
-  await page.waitForFunction(() => window.promptBrowserProof.tagCatalogReady());
   return page;
 }
 

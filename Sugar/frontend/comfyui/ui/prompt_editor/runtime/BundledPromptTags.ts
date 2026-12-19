@@ -17,8 +17,8 @@
  * Share one prepared tag catalog across editor and renderer lifetimes, per autocomplete lists.
  *
  * Preparing the bundled snapshot takes most of a second, so a dedicated worker prepares it and
- * the page only opens the packed result. Editors show and accept typing meanwhile, and adopt the
- * catalog once it arrives.
+ * the page only opens the packed result. The page stays responsive meanwhile, and its native
+ * prompt boxes take typing until an editor with the catalog replaces them.
  */
 import {
   openTagCatalog,
@@ -46,7 +46,7 @@ export class PromptTagCatalogs {
     readonly lists: PromptTagLists | null;
     readonly catalog: TagCompletionCatalog;
   } | null = null;
-  #preparing: { readonly lists: PromptTagLists | null } | null = null;
+  #preparing: Preparing | null = null;
   readonly #ready = new Set<() => void>();
   readonly #prepare: PromptTagPreparation;
 
@@ -68,19 +68,37 @@ export class PromptTagCatalogs {
   ): TagCompletionCatalog | null {
     if (this.#newest?.lists === lists) return this.#newest.catalog;
     this.#ready.add(ready);
-    if (this.#preparing?.lists !== lists) {
-      const preparing = { lists };
-      this.#preparing = preparing;
-      void this.#prepareFor(preparing, report);
-    }
+    this.#request(lists, report);
     return this.#newest?.catalog ?? null;
   }
 
+  /**
+   * Wait until an editor can mount with a catalog: the page has one, or the preparation that
+   * would give it one has ended. An editor mounted after a failure that `report` heard has no
+   * tag completion, and takes the catalog if a later preparation succeeds.
+   */
+  async prepared(lists: PromptTagLists | null, report: (cause: unknown) => void): Promise<void> {
+    if (this.#newest) return;
+    await this.#request(lists, report).settled;
+  }
+
+  /** Start preparing `lists` unless it is already being prepared. */
+  #request(lists: PromptTagLists | null, report: (cause: unknown) => void): Preparing {
+    if (this.#preparing?.lists === lists) return this.#preparing;
+    let settle = (): void => undefined;
+    const preparing: Preparing = {
+      lists,
+      settled: new Promise<void>((resolve) => {
+        settle = resolve;
+      }),
+    };
+    this.#preparing = preparing;
+    void this.#prepareFor(preparing, report).finally(settle);
+    return preparing;
+  }
+
   /** Prepare the catalog of one lists revision; a newer request supersedes it. */
-  async #prepareFor(
-    preparing: { readonly lists: PromptTagLists | null },
-    report: (cause: unknown) => void,
-  ): Promise<void> {
+  async #prepareFor(preparing: Preparing, report: (cause: unknown) => void): Promise<void> {
     const { lists } = preparing;
     try {
       const packed = readPackedTagCatalog(
@@ -105,6 +123,12 @@ export class PromptTagCatalogs {
     this.#ready.clear();
     for (const listener of ready) listener();
   }
+}
+
+/** One lists revision being prepared, and when its preparation ends, however it ends. */
+interface Preparing {
+  readonly lists: PromptTagLists | null;
+  readonly settled: Promise<void>;
 }
 
 /** Prepare a catalog in a dedicated worker that ends once it has answered. */
@@ -150,6 +174,14 @@ async function prepareAwayFromInput(
 /** Every editor of the page shares these catalogs. */
 export const promptTagCatalogs = new PromptTagCatalogs(prepareAwayFromInput);
 
+/** Wait until an editor following `lists` can mount with the page's tag catalog. */
+export function promptTagsPrepared(
+  lists: PromptTagListSource,
+  report: (cause: unknown) => void,
+): Promise<void> {
+  return promptTagCatalogs.prepared(lists.current(), report);
+}
+
 /**
  * Keep one editor on the catalog of the current autocomplete lists.
  *
@@ -158,7 +190,7 @@ export const promptTagCatalogs = new PromptTagCatalogs(prepareAwayFromInput);
  * @param adopt Installs a catalog in the editor.
  * @param report Hears why a catalog could not be prepared.
  * @param catalogs The page's shared catalogs.
- * @returns The catalog to mount with, null while the first one is prepared, and the release.
+ * @returns The catalog to mount with, null until the first one is prepared, and the release.
  */
 export function followPromptTagCatalog(
   lists: PromptTagListSource,
@@ -197,7 +229,7 @@ export interface PromptTagConfiguration {
 }
 
 /**
- * Configure an editor for `catalog`, null while the first catalog is prepared.
+ * Configure an editor for `catalog`, null when the page has none.
  *
  * Spellcheck waits for the catalog, whose lexicon keeps tag words from being underlined; checking
  * without it would underline them until it arrived.

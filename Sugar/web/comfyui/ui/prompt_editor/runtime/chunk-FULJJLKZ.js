@@ -26,12 +26,31 @@ var PromptTagCatalogs = class {
   catalog(lists, ready, report) {
     if (this.#newest?.lists === lists) return this.#newest.catalog;
     this.#ready.add(ready);
-    if (this.#preparing?.lists !== lists) {
-      const preparing = { lists };
-      this.#preparing = preparing;
-      void this.#prepareFor(preparing, report);
-    }
+    this.#request(lists, report);
     return this.#newest?.catalog ?? null;
+  }
+  /**
+   * Wait until an editor can mount with a catalog: the page has one, or the preparation that
+   * would give it one has ended. An editor mounted after a failure that `report` heard has no
+   * tag completion, and takes the catalog if a later preparation succeeds.
+   */
+  async prepared(lists, report) {
+    if (this.#newest) return;
+    await this.#request(lists, report).settled;
+  }
+  /** Start preparing `lists` unless it is already being prepared. */
+  #request(lists, report) {
+    if (this.#preparing?.lists === lists) return this.#preparing;
+    let settle = () => void 0;
+    const preparing = {
+      lists,
+      settled: new Promise((resolve) => {
+        settle = resolve;
+      })
+    };
+    this.#preparing = preparing;
+    void this.#prepareFor(preparing, report).finally(settle);
+    return preparing;
   }
   /** Prepare the catalog of one lists revision; a newer request supersedes it. */
   async #prepareFor(preparing, report) {
@@ -93,6 +112,9 @@ async function prepareAwayFromInput(request, report) {
   }
 }
 var promptTagCatalogs = new PromptTagCatalogs(prepareAwayFromInput);
+function promptTagsPrepared(lists, report) {
+  return promptTagCatalogs.prepared(lists.current(), report);
+}
 function followPromptTagCatalog(lists, offer, adopt, report, catalogs = promptTagCatalogs) {
   let following = true;
   let adopted = null;
@@ -125,6 +147,7 @@ function promptTagConfiguration(catalog, spellcheck) {
 export {
   PromptTagCatalogs,
   promptTagCatalogs,
+  promptTagsPrepared,
   followPromptTagCatalog,
   promptTagConfiguration
 };

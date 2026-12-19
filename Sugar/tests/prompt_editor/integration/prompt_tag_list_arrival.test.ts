@@ -15,7 +15,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /**
- * Prove that a prompt takes typing before the bundled tag list is ready and suggests once it is.
+ * Prove that a prompt box keeps its typing while the bundled tag list is prepared, and that the
+ * editor replacing it arrives with tag completion.
  * @jest-environment node
  */
 import {
@@ -35,31 +36,40 @@ afterAll(async () => {
 });
 
 test.each(['nodes-1', 'nodes-2'] as const)(
-  '%s takes typing while the tag list is prepared and suggests once the next keystroke lands after it arrives',
+  '%s keeps the native box while the tag list is prepared, then continues in an editor that completes tags',
   async (renderer) => {
     const page = await fixture.browser.newPage();
     let release = (): void => undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
+    let requested = (): void => undefined;
+    const preparing = new Promise<void>((resolve) => {
+      requested = resolve;
+    });
     await page.route('**/PromptTagCatalogWorker.js', async (route) => {
+      requested();
       await held;
       await route.continue();
     });
     try {
       await page.goto(fixture.address);
       await page.waitForFunction(() => !!window.promptBrowserProof);
-      await page.evaluate((renderer) => window.promptBrowserProof.mount(renderer, 1, ''), renderer);
-      await page.locator('[data-sc-prompt-editor] .cm-content').waitFor({ state: 'visible' });
-      await page.locator('.cm-content').focus();
-      await page.keyboard.type('blue_e');
-      await expectSource(page, 'blue_e');
-      expect(await page.getByRole('option').count()).toBe(0);
+      await page.evaluate((renderer) => {
+        window.promptBrowserProof.mount(renderer, 1, 'blue_e');
+        const native = document.querySelector<HTMLTextAreaElement>('main textarea');
+        native?.focus();
+        native?.setSelectionRange(6, 6);
+      }, renderer);
+      await preparing;
+      const waiting = await page.evaluate(() => ({
+        editor: !!document.querySelector('[data-sc-prompt-editor]'),
+        native: document.activeElement?.tagName,
+      }));
+      expect(waiting).toEqual({ editor: false, native: 'TEXTAREA' });
 
-      // The prepared list waits while the person is in the prompt, so nothing they began is retired.
       release();
-      await page.waitForFunction(() => window.promptBrowserProof.tagCatalogReady());
-      expect(await page.getByRole('option').count()).toBe(0);
+      await page.locator('[data-sc-prompt-editor] .cm-content').waitFor({ state: 'visible' });
       await page.keyboard.type('y');
       await page
         .getByRole('option', { name: /^blue eyes,/ })

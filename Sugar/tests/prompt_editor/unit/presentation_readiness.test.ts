@@ -64,7 +64,7 @@ class ControlledPromptEditor {
 
 jest.unstable_mockModule(
   '../../../frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.js',
-  () => ({ SugarPromptEditor: ControlledPromptEditor }),
+  () => ({ SugarPromptEditor: ControlledPromptEditor, promptTagsPrepared: async () => undefined }),
 );
 const { CubePromptEditorHost } = await import(
   '../../../frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.js'

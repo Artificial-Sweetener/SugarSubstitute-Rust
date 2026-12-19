@@ -403,9 +403,17 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
     if (this.#sessions.get(widget) === session) this.#sessions.delete(widget);
   }
 
-  /** Load the bundled engine once and adapt the current shared model snapshot outside input. */
+  /**
+   * Load the bundled engine once and adapt the current shared model snapshot outside input.
+   *
+   * The editor mounts with the page's tag catalog, which a worker prepares; the native textarea
+   * takes typing meanwhile, and the editor continues it.
+   */
   async #create(session: PromptSession, surface: PromptEditorSurface): Promise<void> {
-    const { SugarPromptEditor } = await import('./runtime/SugarPromptRuntime.js');
+    const { SugarPromptEditor, promptTagsPrepared } = await import(
+      './runtime/SugarPromptRuntime.js'
+    );
+    await promptTagsPrepared(this.#tagLists, this.#report);
     if (session.disposed || !session.active) return;
     const textarea = session.active.textarea;
     session.editor = new SugarPromptEditor(this.#document, {
@@ -451,7 +459,10 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
       changed(source: string): void;
     },
   ): Promise<SugarPromptEditor> {
-    const { SugarPromptEditor } = await import('./runtime/SugarPromptRuntime.js');
+    const { SugarPromptEditor, promptTagsPrepared } = await import(
+      './runtime/SugarPromptRuntime.js'
+    );
+    await promptTagsPrepared(this.#tagLists, this.#report);
     const editor = new SugarPromptEditor(this.#document, {
       ...this.#services(),
       place: (element) => parent.append(element),

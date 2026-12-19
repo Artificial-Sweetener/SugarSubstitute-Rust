@@ -56,6 +56,7 @@ jest.unstable_mockModule(
   '../../../frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.js',
   () => ({
     SugarPromptEditor: RecordedPromptEditor,
+    promptTagsPrepared: async () => undefined,
   }),
 );
 const { CubePromptEditorHost } = await import(

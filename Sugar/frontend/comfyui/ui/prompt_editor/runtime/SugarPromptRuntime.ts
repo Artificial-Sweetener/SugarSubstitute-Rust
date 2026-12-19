@@ -58,6 +58,8 @@ import { applyOwnedTheme } from '../../surface/appearance/ThemeService.js';
 import { markComfyPromptInput } from './ComfyPromptInput.js';
 import { PromptMountReadiness } from '../PromptMountReadiness.js';
 import { followPromptTagCatalog, promptTagConfiguration } from './BundledPromptTags.js';
+// The prompt host loads this module on demand and waits through it for the page's tag catalog.
+export { promptTagsPrepared } from './BundledPromptTags.js';
 import type { PromptTagListSource } from '../PromptTagListSource.js';
 import type { BooruPostLookup } from '../../../../sugarprompt/services/src/booru/links.js';
 import {
@@ -211,7 +213,6 @@ export class SugarPromptEditor {
       this.element.addEventListener(type, (event) => event.stopPropagation());
     }
     const preferences = options.preferences.current();
-    // The editor shows and takes typing while the page's tag catalog is still being prepared.
     // One adoption keeps the suggestions it refreshes at the caret from a second replacement.
     const tags = followPromptTagCatalog(
       options.tagLists,
@@ -480,9 +481,7 @@ export class SugarPromptEditor {
   /** Publish committed changes only; selection and unfinished preedit never write workflow values. */
   #observe(snapshot: EditorSnapshot): void {
     markComfyPromptInput(this.element);
-    const edited = snapshot.source !== this.#snapshot?.source;
     this.#snapshot = snapshot;
-    if (edited && snapshot.focused && !snapshot.composing) this.#admission.sourceEdited();
     if (!snapshot.composing && !this.#publishing && !this.#pendingRefresh) {
       this.#committedSource = snapshot.source;
       this.#options.commit(snapshot.source);
