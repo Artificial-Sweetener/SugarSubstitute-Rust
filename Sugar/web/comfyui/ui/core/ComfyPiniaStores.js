@@ -15,10 +15,22 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve native command, queue, node data, node definition, field value and canvas stores on the caller's mounted Vue application. */
 import { isRecord } from '../types/common.js';
-import { queryVueMount, mountedVueApplication } from './ComfyVueMount.js';
+import { queryVueMounts, mountedVueApplication } from './ComfyVueMount.js';
 /** Each consumer observes the current map, including store replacement after initial mount. */
 export function mountedComfyStore(root, store) {
     return applicationComfyStore(root ? mountedVueApplication(root) : null, store);
+}
+/**
+ * Resolve a store of ComfyUI's own application: the first mounted application whose Pinia holds
+ * it. Other applications on the page, SugarCubes' choosers among them, hold no ComfyUI store.
+ */
+export function hostComfyStore(document, store) {
+    for (const root of queryVueMounts(document)) {
+        const found = mountedComfyStore(root, store);
+        if (found != null)
+            return found;
+    }
+    return null;
 }
 /** Resolve a store of the application that mounted `component`, a Comfy Vue component instance. */
 export function componentComfyStore(component, store) {
@@ -39,9 +51,18 @@ function applicationComfyStore(vue, store) {
     const stores = isRecord(pinia) ? pinia._s : null;
     return stores instanceof Map ? stores.get(store) : null;
 }
-/** Ask the host combo to match an event, respecting reserved text input and unbound defaults. */
+/**
+ * Ask the host combo to match an event, respecting reserved text input and unbound defaults.
+ *
+ * Comfy reserves every key pressed without Ctrl, Cmd or Alt for the text field that has focus, so
+ * typing is answered from the event alone and never reads the host's stores.
+ */
 export function matchesComfyBinding(document, event, primary, fallback) {
-    const store = mountedComfyStore(queryVueMount(document, true), 'keybinding');
+    const target = event.composedPath()[0];
+    const editingText = target instanceof HTMLElement && (target.isContentEditable || target.matches('textarea,input'));
+    if (editingText && !event.ctrlKey && !event.metaKey && !event.altKey)
+        return false;
+    const store = hostComfyStore(document, 'keybinding');
     if (!isRecord(store) || typeof store.getKeybindingByCommandId !== 'function')
         return false;
     const binding = store.getKeybindingByCommandId(primary) ?? store.getKeybindingByCommandId(fallback);
@@ -54,10 +75,7 @@ export function matchesComfyBinding(document, event, primary, fallback) {
     const pressed = fromEvent(event);
     if (!isRecord(pressed) || pressed.isModifier)
         return false;
-    const target = event.composedPath()[0];
-    if (target instanceof HTMLElement &&
-        (target.isContentEditable || target.matches('textarea,input')) &&
-        pressed.isReservedByTextInput)
+    if (editingText && pressed.isReservedByTextInput)
         return false;
     return combo.equals(pressed) === true;
 }

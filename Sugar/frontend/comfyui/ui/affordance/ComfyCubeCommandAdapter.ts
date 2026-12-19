@@ -16,8 +16,7 @@
 /** Route stable Comfy command objects through Cube policy while preserving native behavior. */
 
 import { comfyCommandIds } from '../core/ComfyCommandIds.js';
-import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
-import { queryVueMount } from '../core/ComfyVueMount.js';
+import { hostComfyStore } from '../core/ComfyPiniaStores.js';
 import type { CubeAffordancePolicy, CubeHostActionId } from './CubeAffordancePolicy.js';
 import type { CubeHostAffordanceController } from './CubeHostAffordanceController.js';
 import { displayedEditorGraph, type ComfyEditorCanvas } from '../surface/ComfyEditorGraph.js';
@@ -50,7 +49,18 @@ interface OriginalCommandState {
   execute: HostCommand['function'];
   label: DynamicText;
   menubarLabel: DynamicText;
+  wrapper: HostCommand['function'];
 }
+
+/**
+ * The native command function and labels behind each installed wrapper. A second adapter, as a
+ * reattached runtime or a second integration makes, wraps ComfyUI's own command instead of the first
+ * wrapper, so one gesture runs Cube policy once.
+ */
+const nativeCommands = new WeakMap<
+  HostCommand['function'],
+  { execute: HostCommand['function']; label: DynamicText; menubarLabel: DynamicText }
+>();
 
 /** Own command and keybinding routing at Comfy's stable command-object boundary. */
 export class ComfyCubeCommandAdapter {
@@ -85,22 +95,29 @@ export class ComfyCubeCommandAdapter {
       if (!command || typeof command.function !== 'function') {
         throw new Error(`Comfy command '${binding.commandId}' is unavailable.`);
       }
-      const original: OriginalCommandState = {
-        command,
+      const native = nativeCommands.get(command.function) ?? {
         execute: command.function,
         label: command._label,
         menubarLabel: command._menubarLabel,
       };
+      const wrapper: HostCommand['function'] = (metadata) =>
+        this.#originals.includes(original)
+          ? binding.execute(native.execute, metadata)
+          : native.execute(metadata);
+      const original: OriginalCommandState = { command, ...native, wrapper };
+      nativeCommands.set(wrapper, native);
       this.#originals.push(original);
-      command.function = (metadata) => binding.execute(original.execute, metadata);
+      command.function = wrapper;
       command._label = () => this.#decision(binding.actionId).label;
       command._menubarLabel = () => this.#decision(binding.actionId).label;
     }
   }
 
-  /** Restore the exact native command objects and functions. */
+  /** Restore the exact native command objects and functions this adapter still holds. */
   dispose(): void {
     for (const original of this.#originals) {
+      // A later adapter owns the command now and restores it itself.
+      if (original.command.function !== original.wrapper) continue;
       original.command.function = original.execute;
       original.command._label = original.label;
       original.command._menubarLabel = original.menubarLabel;
@@ -209,10 +226,9 @@ export class ComfyCubeCommandAdapter {
   }
 }
 
-/** Resolve the mounted Pinia store by its stable store id and Vue application root. */
+/** Resolve ComfyUI's command store by its stable store id. */
 function requireCommandStore(documentRef: Document): HostCommandStore {
-  const appRoot = queryVueMount(documentRef, true);
-  const commandStore = mountedComfyStore(appRoot, 'command');
+  const commandStore = hostComfyStore(documentRef, 'command');
   if (!isRecord(commandStore) || typeof commandStore.getCommand !== 'function') {
     throw new Error('Comfy command store compatibility contract is unavailable.');
   }

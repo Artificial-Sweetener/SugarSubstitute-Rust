@@ -1508,14 +1508,12 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
-  "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
   "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
   "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
-  "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
   "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
@@ -1543,14 +1541,12 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
-  "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
   "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
   "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
-  "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
   "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
@@ -1578,14 +1574,12 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
-  "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
   "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
   "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
-  "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
   "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
@@ -1613,14 +1607,12 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
-  "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
   "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
   "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
-  "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
   "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",

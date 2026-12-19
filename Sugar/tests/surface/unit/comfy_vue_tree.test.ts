@@ -24,7 +24,11 @@ import {
 } from '../../../frontend/comfyui/ui/surface/ComfyMountedComponent.js';
 import { mountedCardNodeData } from '../../../frontend/comfyui/ui/surface/ComfyNodeCardProps.js';
 import { describe, expect, test } from '@jest/globals';
-import { queryVueMount, vueMountById } from '../../../frontend/comfyui/ui/core/ComfyVueMount.js';
+import {
+  queryVueMount,
+  queryVueMounts,
+  vueMountById,
+} from '../../../frontend/comfyui/ui/core/ComfyVueMount.js';
 import { mountedComfyStore } from '../../../frontend/comfyui/ui/core/ComfyPiniaStores.js';
 
 import {
@@ -42,13 +46,13 @@ describe('Comfy Vue tree boundaries', () => {
     const alternative = page.createElement('main');
     alternative.setAttribute('data-v-app', '');
     page.body.append(alternative);
-    expect(queryVueMount(page, true)).toBe(alternative);
+    expect(queryVueMounts(page)).toEqual([alternative]);
     expect(queryVueMount(page)).toBeNull();
     expect(vueMountById(page)).toBeNull();
     const primary = page.createElement('main');
     primary.id = 'vue-app';
     page.body.append(primary);
-    expect(queryVueMount(page, true)).toBe(primary);
+    expect(queryVueMounts(page)).toEqual([primary, alternative]);
     expect(vueMountById(page)).toBe(primary);
     expect(queryVueMount(page)).toBe(primary);
   });

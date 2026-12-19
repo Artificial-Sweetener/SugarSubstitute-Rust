@@ -4724,12 +4724,8 @@
     ],
     "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts": [
       "identify-native-commands-invoked-or-intercepted-by",
-      "locate-comfy-s-vue-mount-within-the",
       "read-comfy-s-native-command-keybinding-and",
       "read-the-graph-displayed-by-the-native",
-      "read-the-mounted-comfy-vue-application",
-      "read-vue-component-ancestry-when-comfy-exposes",
-      "read-vue-s-native-render-tree-from",
       "suspend-root-only-controls-in-a-nested"
     ],
     "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts": [
@@ -7052,11 +7048,7 @@
       "read-and-supply-litegraph-graph-coordinates-on"
     ],
     "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts": [
-      "locate-comfy-s-vue-mount-within-the",
-      "read-comfy-s-native-command-keybinding-and",
-      "read-the-mounted-comfy-vue-application",
-      "read-vue-component-ancestry-when-comfy-exposes",
-      "read-vue-s-native-render-tree-from"
+      "read-comfy-s-native-command-keybinding-and"
     ],
     "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts": [
       "preserve-the-live-node-layout-when-the",
@@ -13103,14 +13095,12 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
         "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
         "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
         "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
-        "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
         "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
@@ -18234,14 +18224,12 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
         "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
         "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
         "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
-        "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
         "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
@@ -18635,14 +18623,12 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
         "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
         "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
         "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
-        "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
         "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
@@ -18688,14 +18674,12 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
         "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
         "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
         "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
-        "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
         "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",

@@ -84,7 +84,7 @@ test('native application and card tree paths resolve the same installed node ins
     let alternative = false;
     try {
       alternative =
-        mounts.queryVueMount(document, true) === host && mounts.queryVueMount(document) === null;
+        mounts.queryVueMounts(document)[0] === host && mounts.queryVueMount(document) === null;
     } finally {
       host.id = 'vue-app';
     }

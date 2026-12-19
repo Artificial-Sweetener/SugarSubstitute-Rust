@@ -17,8 +17,7 @@ var _a;
 /** Present the current workflow's native error details while masonry excludes the side panel. */
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { raiseHostSurface } from '../menus/FloatingSurface.js';
-import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
-import { queryVueMount } from '../core/ComfyVueMount.js';
+import { hostComfyStore } from '../core/ComfyPiniaStores.js';
 import { ConfirmDialog } from '../dialogs/ConfirmDialog.js';
 import { isRecord } from '../types/common.js';
 const overlaySelector = '[data-testid="error-overlay"]';
@@ -117,7 +116,7 @@ export class ComfyMasonryErrors {
             !(event.target instanceof Element) ||
             !event.target.closest('[data-testid="error-overlay-see-errors"]'))
             return;
-        const store = mountedComfyStore(queryVueMount(this.document, true), 'executionError');
+        const store = hostComfyStore(this.document, 'executionError');
         if (!isRecord(store))
             return;
         const message = currentDetails(store);

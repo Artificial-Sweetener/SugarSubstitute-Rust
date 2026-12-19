@@ -76,7 +76,6 @@
     "host command store lookup getCommand",
     "owner import frontend/comfyui/ui/core/ComfyCommandIds.ts",
     "owner import frontend/comfyui/ui/core/ComfyPiniaStores.ts",
-    "owner import frontend/comfyui/ui/core/ComfyVueMount.ts",
     "owner import frontend/comfyui/ui/surface/ComfyEditorGraph.ts"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts": [
@@ -4467,8 +4466,7 @@
     "DOM selector declaration [data-testid=\"error-overlay\"]",
     "host selector or token [data-testid=\"error-overlay\"]",
     "host selector or token [data-testid=\"error-overlay-see-errors\"]",
-    "owner import frontend/comfyui/ui/core/ComfyPiniaStores.ts",
-    "owner import frontend/comfyui/ui/core/ComfyVueMount.ts"
+    "owner import frontend/comfyui/ui/core/ComfyPiniaStores.ts"
   ],
   "frontend/comfyui/ui/surface/ComfyMountedComponent.ts": [
     "host Vue field emitter emit",

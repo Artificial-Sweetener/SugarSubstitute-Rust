@@ -22,12 +22,19 @@ export function vueMountById(document: Document): HTMLElement | null {
   return document.getElementById(MOUNT_ID);
 }
 
-/** Query the ID first and include Vue's alternative marker only for callers supporting it. */
-export function queryVueMount(root: ParentNode, allowVueMarker = false): HTMLElement | null {
-  return (
-    root.querySelector<HTMLElement>(`#${MOUNT_ID}`) ??
-    (allowVueMarker ? root.querySelector<HTMLElement>('[data-v-app]') : null)
-  );
+/** Query the application mount by its native document ID. */
+export function queryVueMount(root: ParentNode): HTMLElement | null {
+  return root.querySelector<HTMLElement>(`#${MOUNT_ID}`);
+}
+
+/**
+ * Every application mount in `root`: the native ID first, then each element Vue marked when it
+ * mounted an application. Other applications share the marker, so a caller verifies what it finds.
+ */
+export function queryVueMounts(root: ParentNode): HTMLElement[] {
+  const byId = queryVueMount(root);
+  const marked = [...root.querySelectorAll<HTMLElement>('[data-v-app]')];
+  return byId ? [byId, ...marked.filter((element) => element !== byId)] : marked;
 }
 
 /** Read the current render tree each time the caller inspects a mount. */

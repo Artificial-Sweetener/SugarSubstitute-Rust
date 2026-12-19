@@ -19,10 +19,18 @@ const MOUNT_ID = 'vue-app';
 export function vueMountById(document) {
     return document.getElementById(MOUNT_ID);
 }
-/** Query the ID first and include Vue's alternative marker only for callers supporting it. */
-export function queryVueMount(root, allowVueMarker = false) {
-    return (root.querySelector(`#${MOUNT_ID}`) ??
-        (allowVueMarker ? root.querySelector('[data-v-app]') : null));
+/** Query the application mount by its native document ID. */
+export function queryVueMount(root) {
+    return root.querySelector(`#${MOUNT_ID}`);
+}
+/**
+ * Every application mount in `root`: the native ID first, then each element Vue marked when it
+ * mounted an application. Other applications share the marker, so a caller verifies what it finds.
+ */
+export function queryVueMounts(root) {
+    const byId = queryVueMount(root);
+    const marked = [...root.querySelectorAll('[data-v-app]')];
+    return byId ? [byId, ...marked.filter((element) => element !== byId)] : marked;
 }
 /** Read the current render tree each time the caller inspects a mount. */
 export function mountedVueTree(root) {

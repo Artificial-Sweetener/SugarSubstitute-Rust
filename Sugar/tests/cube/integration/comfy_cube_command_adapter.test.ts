@@ -179,6 +179,84 @@ test('routes Cube commands and retains captured native functions for ordinary Su
   );
 });
 
+test('a second adapter, a held wrapper and other Vue apps never run Cube policy twice or in the wrong app', async () => {
+  document.body.replaceChildren();
+  // A SugarCubes chooser mounts its own Vue app ahead of ComfyUI's, which carries no ID here.
+  const chooser = document.createElement('div');
+  chooser.setAttribute('data-v-app', '');
+  Object.defineProperty(chooser, '__vue_app__', { value: { config: { globalProperties: {} } } });
+  const comfy = document.createElement('div');
+  comfy.setAttribute('data-v-app', '');
+  const publish = jest.fn<NativeCommand>();
+  const commands = new Map<string, TestCommand>(
+    COMMAND_IDS.map((id) => [
+      id,
+      { function: id === 'Comfy.PublishSubgraph' ? publish : jest.fn<NativeCommand>(), _label: id },
+    ]),
+  );
+  Object.defineProperty(comfy, '__vue_app__', {
+    value: {
+      config: {
+        globalProperties: {
+          $pinia: { _s: new Map([['command', { getCommand: (id: string) => commands.get(id) }]]) },
+        },
+      },
+    },
+  });
+  document.body.append(chooser, comfy);
+  const cube = cubeNode();
+  const catalog = new CubeNodeCatalog();
+  catalog.add(cube);
+  const contexts = new CubeEditorContextResolver(catalog);
+  const save = jest.fn(async () => ({ status: 'saved' }));
+  const controller = new CubeHostAffordanceController({
+    getRuntime: () => ({
+      contexts,
+      metadataHud: {} as unknown as CubeEditorMetadataHud,
+      nodes: catalog,
+    }),
+    cubeCreation: { saveDraft: jest.fn(async () => null) },
+    cubeSave: { save },
+    confirm: { open: jest.fn(async () => false) },
+    feedback: { push: jest.fn() },
+    prepareGraphClear: jest.fn(),
+    markGraphDirty: jest.fn(),
+    announceGraphCleared: jest.fn(),
+  });
+  const canvas = {
+    graph: { id: 'root' },
+    selectedItems: new Set<unknown>([cube]),
+    getNodeMenuOptions: () => [],
+    getCanvasMenuOptions: () => [],
+  };
+  const adapter = () =>
+    new ComfyCubeCommandAdapter({
+      document,
+      canvas,
+      contexts,
+      policy: new CubeAffordancePolicy(),
+      controller,
+    });
+  const run = async () => commands.get('Comfy.PublishSubgraph')?.function();
+  const first = adapter();
+  first.install();
+  const held = commands.get('Comfy.PublishSubgraph')?.function;
+  const second = adapter();
+  second.install();
+  await run();
+  expect(save).toHaveBeenCalledTimes(1);
+  first.dispose();
+  // The later adapter still owns the command; the first one's wrapper now does only what ComfyUI does.
+  await run();
+  expect(save).toHaveBeenCalledTimes(2);
+  await held?.();
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(publish).toHaveBeenCalledTimes(1);
+  second.dispose();
+  expect(commands.get('Comfy.PublishSubgraph')?.function).toBe(publish);
+  expect(commands.get('Comfy.PublishSubgraph')?._label).toBe('Comfy.PublishSubgraph');
+});
+
 /** Read a wrapped command's current dynamic presentation. */
 function dynamicLabel(commands: ReadonlyMap<string, TestCommand>, id: string): string | undefined {
   const label = commands.get(id)?._label;

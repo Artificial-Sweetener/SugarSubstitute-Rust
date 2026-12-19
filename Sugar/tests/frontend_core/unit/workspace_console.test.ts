@@ -21,7 +21,10 @@ import {
   CONSOLE_LINE_LIMIT,
   ConsolePanel,
 } from '../../../frontend/comfyui/ui/console/ConsolePanel.js';
-import { COMFY_LOGS_COMMAND } from '../../../frontend/comfyui/ui/console/ComfyConsoleBinding.js';
+import {
+  COMFY_LOGS_COMMAND,
+  ComfyConsoleBinding,
+} from '../../../frontend/comfyui/ui/console/ComfyConsoleBinding.js';
 import { WorkspaceConsole } from '../../../frontend/comfyui/ui/console/WorkspaceConsole.js';
 import { sugarCubesCommandRegistration } from '../../../frontend/comfyui/ui/SugarCubesCommands.js';
 
@@ -175,6 +178,70 @@ test('without a native binding the frame leaves the former console shortcut alon
   expect(pressConsoleKey()).toBe(true);
   expect(execute).not.toHaveBeenCalled();
   console.dispose();
+});
+
+/** A key combination as ComfyUI's keybinding store builds and compares them. */
+class HostCombo {
+  constructor(
+    readonly key: string,
+    readonly ctrl: boolean,
+    readonly alt: boolean,
+    readonly shift: boolean,
+  ) {}
+  static fromEvent(event: KeyboardEvent): HostCombo {
+    return new HostCombo(event.key, event.ctrlKey || event.metaKey, event.altKey, event.shiftKey);
+  }
+  get isModifier(): boolean {
+    return ['Control', 'Alt', 'Shift', 'Meta'].includes(this.key);
+  }
+  get isReservedByTextInput(): boolean {
+    const held = [this.ctrl, this.alt, this.shift].filter(Boolean).length;
+    return held === 0 || (this.shift && held === 1);
+  }
+  equals(other: unknown): boolean {
+    return (
+      other instanceof HostCombo &&
+      other.key.toUpperCase() === this.key.toUpperCase() &&
+      other.ctrl === this.ctrl &&
+      other.alt === this.alt &&
+      other.shift === this.shift
+    );
+  }
+}
+
+test('typing in a text field inside the frame never reads ComfyUI’s keybinding store', () => {
+  document.documentElement.setAttribute('data-sc-substitute-frame', '');
+  let reads = 0;
+  const keybinding = {
+    getKeybindingByCommandId: (command: string) => {
+      reads += 1;
+      return command === COMFY_LOGS_COMMAND
+        ? { combo: new HostCombo('`', true, false, false) }
+        : null;
+    },
+  };
+  const mount = document.createElement('div');
+  mount.id = 'vue-app';
+  Reflect.set(mount, '__vue_app__', {
+    config: { globalProperties: { $pinia: { _s: new Map([['keybinding', keybinding]]) } } },
+  });
+  const field = document.createElement('textarea');
+  document.body.append(mount, field);
+  const execute = jest.fn();
+  const binding = new ComfyConsoleBinding(document, execute);
+  binding.setup();
+  const press = (init: KeyboardEventInit) => {
+    const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    field.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  for (const key of ['a', 'B', '`', 'Backspace', 'Enter']) expect(press({ key })).toBe(false);
+  expect(press({ key: 'A', shiftKey: true })).toBe(false);
+  expect(reads).toBe(0);
+  expect(press({ key: '`', ctrlKey: true })).toBe(true);
+  expect(execute).toHaveBeenCalledTimes(1);
+  expect(reads).toBeGreaterThan(0);
+  binding.dispose();
 });
 
 test('outside the frame ComfyUI’s console key reaches ComfyUI untouched', () => {
