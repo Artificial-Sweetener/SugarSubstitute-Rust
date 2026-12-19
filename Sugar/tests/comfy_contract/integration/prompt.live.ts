@@ -18,6 +18,7 @@ import { readFile } from 'node:fs/promises';
 import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { expectSugarLoaded } from '../support/BrowserStartup.js';
+import { expectBrowserError } from '../support/BrowserErrorGate.js';
 import type { Locator, Page } from '@playwright/test';
 import { expect, expectAppearance, test } from '../support/LiveComfy.js';
 import {
@@ -398,7 +399,96 @@ test(
           (window as unknown as { __sugarWorkerEntryListeners: string[] })
             .__sugarWorkerEntryListeners,
       );
+    // The dictionary the worker reads, refused with a 503 while `outage` holds; the page reports
+    // each refusal, which this scenario provokes on purpose.
+    expectBrowserError(info, 'HTTP 503');
+    const dictionary = { outage: true, refused: 0, served: 0 };
+    const dictionaryRoute = '**/spellcheck/en_US.dic';
+    await page.context().route(dictionaryRoute, async (route) => {
+      if (!dictionary.outage) {
+        dictionary.served += 1;
+        await route.continue();
+        return;
+      }
+      dictionary.refused += 1;
+      await route.fulfill({ status: 503, body: 'dictionary outage' });
+    });
+    const marks = async () =>
+      [...new Set(await page.locator('.sp-spelling-diagnostic:visible').allTextContents())].sort();
+    const spellcheckWorkers = () =>
+      page.workers().filter((worker) => worker.url().includes('/spellcheck/SpellcheckWorker.js'))
+        .length;
     try {
+      await seed({ [prefs]: null, [words]: [] });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expectSugarLoaded(page);
+      await page.evaluate(() => Object.defineProperty(window, '__sugarSpellingPage', { value: 1 }));
+      const outage = await edit();
+      await expect
+        .poll(() => dictionary.refused, 'The worker asked for the dictionary and was refused')
+        .toBeGreaterThan(0);
+      await outage.press('End');
+      await outage.pressSequentially(' moss');
+      const typed = () => editableRows(outage.locator('.cm-line'));
+      await expect
+        .poll(typed, { message: 'Editing works while the dictionary is unavailable' })
+        .toEqual(['zorblax beautful garden moss']);
+      log.step('missing-dictionary', {
+        phase: 'outage',
+        edited: (await typed()).join('\n') === 'zorblax beautful garden moss',
+        marked: await marks(),
+      });
+      dictionary.outage = false;
+      // The retry follows use. An unchanged prompt is not checked again, so each attempt writes
+      // a prompt of its own, ending in a different correctly spelt word.
+      const endings = ['meadow', 'forest', 'river', 'garden'];
+      let attempt = 0;
+      await expect(async () => {
+        const ending = endings[attempt++ % endings.length] ?? 'garden';
+        await outage.press('ControlOrMeta+a');
+        await pasteText(outage, `zorblax beautful ${ending}`);
+        await expect(diagnostic('beautful')).toBeVisible({ timeout: 1_000 });
+      }, 'Spelling resumes on the same page once the dictionary is served').toPass({
+        intervals: [500, 1_000, 2_000],
+        timeout: 20_000,
+      });
+      log.step('missing-dictionary', {
+        phase: 'restored',
+        attempts: attempt,
+        refused: dictionary.refused,
+        samePage: await page.evaluate(() => '__sugarSpellingPage' in window),
+        workers: spellcheckWorkers(),
+        served: dictionary.served > 0,
+        marked: await marks(),
+      });
+      dictionary.outage = true;
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expectSugarLoaded(page);
+      const refusedBefore = dictionary.refused;
+      const persistent = await edit();
+      const started = Date.now();
+      // Eight seconds of steady editing span the first two retry waits and no more.
+      while (Date.now() - started < 8_000) {
+        await persistent.press('End');
+        await persistent.pressSequentially('s');
+        await persistent.press('Backspace');
+        await page.waitForTimeout(500);
+      }
+      const loads = dictionary.refused - refusedBefore;
+      await page.waitForTimeout(3_000);
+      log.step('missing-dictionary', {
+        phase: 'persistent outage',
+        loads,
+        withinBudget: loads >= 1 && loads <= 3,
+        quietAfterEditing: dictionary.refused - refusedBefore === loads,
+        workers: spellcheckWorkers(),
+        edited:
+          (await editableRows(persistent.locator('.cm-line'))).join('\n') ===
+          'zorblax beautful garden',
+        marked: await marks(),
+      });
+      dictionary.outage = false;
+      await page.context().unroute(dictionaryRoute);
       await seed({ [prefs]: null, [words]: [] });
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expectSugarLoaded(page);
@@ -466,6 +556,7 @@ test(
         body: JSON.stringify({ conditions: log.conditions }),
         contentType: 'application/json',
       });
+      await page.context().unroute(dictionaryRoute);
       await seed({ [prefs]: before[prefs] ?? null, [words]: before[words] ?? [] });
     }
   },

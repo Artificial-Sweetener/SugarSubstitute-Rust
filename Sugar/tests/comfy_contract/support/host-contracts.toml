@@ -1158,8 +1158,8 @@ repair = "Inspect the installed release identity, active user settings and the f
 id = "prompt-spelling-preferences"
 test = "the mounted prompt spellchecker retains added words"
 owners = ["frontend/comfyui/ui/prompt_editor/PromptEditorPreferences.ts", "frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts", "frontend/comfyui/ui/prompt_editor/spellcheck/WorkerSpellcheckGateway.ts", "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"]
-assumption = "The projected prompt underlines misspellings. Adding a word through its menu removes only that underline, writes the personal dictionary and recognizes it after reload. Switching off spellcheck in the Comfy settings page persists the switch and removes the remaining diagnostic."
-repair = "Follow the first failed phase through the projected editor, deployed worker and dictionary, native context menu or active user settings. Compare the stored word list and preferences with the marks shown before and after remount."
+assumption = "The projected prompt underlines misspellings. A dictionary the server refuses leaves the prompt editable without marks; once it is served again, spelling resumes on the same page from the same worker, and a lasting refusal is retried only on use, at most three times in eight seconds. Adding a word through its menu removes only that underline, writes the personal dictionary and recognizes it after reload. Switching off spellcheck in the Comfy settings page persists the switch and removes the remaining diagnostic."
+repair = "Follow the first failed phase through the projected editor, deployed worker and dictionary, native context menu or active user settings. For a dictionary phase compare the refused and served dictionary requests with WorkerSpellcheckGateway's retry waits and the page's spellcheck workers. Compare the stored word list and preferences with the marks shown before and after remount."
 
 # The words the server stores and the words the editor underlines, at each phase.
 [contract.conditions.persistence]
@@ -1170,8 +1170,15 @@ steps = [
     { phase = "switched off", words = ["zorblax"], spellcheck = false, marked = [] },
 ]
 
+# The deployed dictionary refused with a 503: editing goes on, spelling resumes on the same page
+# once it is served, and an outage that lasts tries it at most three times in eight seconds of
+# editing, from one worker.
 [contract.conditions.missing-dictionary]
-unproven = "No scenario removes or delays the deployed dictionary. A dictionary that never loads, and one that loads after a failed first attempt on the same page, are open obligations of P4."
+steps = [
+    { phase = "outage", edited = true, marked = [] },
+    { phase = "restored", samePage = true, workers = 1, served = true, marked = ["beautful", "zorblax"] },
+    { phase = "persistent outage", withinBudget = true, quietAfterEditing = true, workers = 1, edited = true, marked = [] },
+]
 
 [[contract]]
 id = "page-load-observer"

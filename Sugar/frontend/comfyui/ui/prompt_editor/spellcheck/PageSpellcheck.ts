@@ -57,18 +57,18 @@ export function startPageSpellcheck(
     defaultValue: [],
   });
   const deployed = (path: string): string => new URL(path, import.meta.url).href;
-  const worker = new Worker(deployed('./SpellcheckWorker.js'), {
-    type: 'module',
-    name: 'SugarCubes spellchecker',
-  });
-  return new WorkerSpellcheckGateway(
-    worker,
-    {
+  return new WorkerSpellcheckGateway({
+    startWorker: () =>
+      new Worker(deployed('./SpellcheckWorker.js'), {
+        type: 'module',
+        name: 'SugarCubes spellchecker',
+      }),
+    files: {
       module: deployed('../../../../spellcheck/sugarcubes-spellcheck.wasm'),
       aff: deployed('../../../../spellcheck/en_US.aff'),
       dic: deployed('../../../../spellcheck/en_US.dic'),
     },
-    new ComfySpellingWords(store),
+    words: new ComfySpellingWords(store),
     report,
-  );
+  });
 }

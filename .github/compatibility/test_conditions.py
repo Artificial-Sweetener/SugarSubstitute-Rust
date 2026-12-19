@@ -298,8 +298,8 @@ class RegisteredConditionTests(unittest.TestCase):
                 "updater-worker-websocket": (["delivery"], ["restart"]),
                 "wildcard-storage": (["names"], ["encoded-names"]),
                 "prompt-spelling-preferences": (
-                    ["persistence"],
-                    ["missing-dictionary"],
+                    ["missing-dictionary", "persistence"],
+                    [],
                 ),
                 "settings-native-rebind": (["rebinding"], []),
                 "graph-widget-clip-edge": (["frame"], []),

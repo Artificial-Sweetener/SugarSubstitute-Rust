@@ -105,3 +105,37 @@ test('an unreadable dictionary fails the load with its address and status', asyn
     globalThis.fetch = previousFetch;
   }
 });
+
+test('a load that failed is forgotten, so the next load reads the restored dictionary', async () => {
+  const previousFetch = globalThis.fetch;
+  let outage = true;
+  globalThis.fetch = jest.fn((input: RequestInfo | URL) => {
+    const url = String(input);
+    const file = files[url];
+    if (url === '/en_US.dic' && outage) return Promise.resolve(new Response(null, { status: 503 }));
+    return Promise.resolve(
+      file ? new Response(readFileSync(file)) : new Response(null, { status: 404 }),
+    );
+  });
+  try {
+    const { ask } = transport();
+    await expect(ask({ id: 1, kind: 'load', load })).resolves.toMatchObject({
+      id: 1,
+      status: 'failed',
+      message: expect.stringMatching(/en_US\.dic \(503\)/),
+    });
+    outage = false;
+    await expect(ask({ id: 2, kind: 'load', load })).resolves.toEqual({
+      id: 2,
+      status: 'ready',
+      value: true,
+    });
+    await expect(ask({ id: 3, kind: 'check', words: ['garden', 'beautful'] })).resolves.toEqual({
+      id: 3,
+      status: 'ready',
+      value: [true, false],
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});

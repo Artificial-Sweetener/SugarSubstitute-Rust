@@ -162,21 +162,21 @@ host.setup(null, {
     new Promise((resolve) => {
       booruAnswer = resolve;
     }),
-  spellcheck: new WorkerSpellcheckGateway(
-    new Worker('/spellcheck-worker.js', { type: 'module' }),
-    {
+  spellcheck: new WorkerSpellcheckGateway({
+    startWorker: () => new Worker('/spellcheck-worker.js', { type: 'module' }),
+    files: {
       module: '/spellcheck/sugarcubes-spellcheck.wasm',
       aff: '/spellcheck/en_US.aff',
       dic: '/spellcheck/en_US.dic',
     },
-    {
+    words: {
       read: () => spellingWords,
       add: async (word) => {
         spellingWords.push(word);
       },
     },
-    (error) => errors.push(error instanceof Error ? error.message : String(error)),
-  ),
+    report: (error) => errors.push(error instanceof Error ? error.message : String(error)),
+  }),
   preferences: {
     current: () => preferences,
     subscribe: (listener) => {

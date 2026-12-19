@@ -48,15 +48,23 @@ async function load(files: SpellcheckLoad): Promise<SpellcheckModule> {
   return loaded;
 }
 
-/** Answer the page's requests on this port with one speller loaded on the first load request. */
+/**
+ * Answer the page's requests on this port with one speller, loaded by the first load request that
+ * succeeds: a load that fails is forgotten, so the page's next load request reads the files again.
+ */
 export function installSpellcheckWorker(port: DedicatedWorkerPort): void {
   let speller: Promise<SpellcheckModule> | null = null;
 
   /** Answer one request. */
   const answer = async (request: SpellcheckRequest): Promise<unknown> => {
     if (request.kind === 'load') {
-      speller ??= load(request.load);
-      await speller;
+      const loading = (speller ??= load(request.load));
+      try {
+        await loading;
+      } catch (error) {
+        if (speller === loading) speller = null;
+        throw error;
+      }
       return true;
     }
     if (!speller) throw new Error('The spellchecker was asked before it was loaded.');

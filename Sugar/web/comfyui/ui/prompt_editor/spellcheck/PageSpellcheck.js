@@ -33,13 +33,17 @@ export function startPageSpellcheck(app, report) {
         defaultValue: [],
     });
     const deployed = (path) => new URL(path, import.meta.url).href;
-    const worker = new Worker(deployed('./SpellcheckWorker.js'), {
-        type: 'module',
-        name: 'SugarCubes spellchecker',
+    return new WorkerSpellcheckGateway({
+        startWorker: () => new Worker(deployed('./SpellcheckWorker.js'), {
+            type: 'module',
+            name: 'SugarCubes spellchecker',
+        }),
+        files: {
+            module: deployed('../../../../spellcheck/sugarcubes-spellcheck.wasm'),
+            aff: deployed('../../../../spellcheck/en_US.aff'),
+            dic: deployed('../../../../spellcheck/en_US.dic'),
+        },
+        words: new ComfySpellingWords(store),
+        report,
     });
-    return new WorkerSpellcheckGateway(worker, {
-        module: deployed('../../../../spellcheck/sugarcubes-spellcheck.wasm'),
-        aff: deployed('../../../../spellcheck/en_US.aff'),
-        dic: deployed('../../../../spellcheck/en_US.dic'),
-    }, new ComfySpellingWords(store), report);
 }
