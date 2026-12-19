@@ -3724,6 +3724,14 @@
     "owner import frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
   ],
+  "frontend/comfyui/ui/prompt_editor/runtime/BundledPromptTagSource.ts": [
+    "dynamic member censored",
+    "dynamic member custom",
+    "dynamic member revision"
+  ],
+  "frontend/comfyui/ui/prompt_editor/runtime/BundledPromptTags.ts": [
+    "worker entry frontend/comfyui/ui/prompt_editor/runtime/PromptTagCatalogWorker.ts"
+  ],
   "frontend/comfyui/ui/prompt_editor/runtime/ComfyPromptInput.ts": [
     "DOM lookup '.cm-content'",
     "DOM probe .cm-content",

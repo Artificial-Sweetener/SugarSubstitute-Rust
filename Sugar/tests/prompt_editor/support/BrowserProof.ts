@@ -31,6 +31,7 @@ import { ComfyLiteGraphCubeDomWidgetHost } from '../../../frontend/comfyui/ui/su
 import type { CubeCanvasLayout } from '../../../frontend/comfyui/ui/surface/CubeCanvasLayout.js';
 import type { ComfyNode, ComfyWidget } from '../../../frontend/comfyui/ui/types/graph.js';
 import { promptCatalogFixture } from './PromptCatalogFixture.js';
+import { promptTagCatalogs } from '../../../frontend/comfyui/ui/prompt_editor/runtime/BundledPromptTags.js';
 import { mountModelGallery } from '../../../frontend/comfyui/ui/model_library/vue/ModelGalleryVueRuntime.js';
 import { modelPickerCss } from '../../../frontend/comfyui/ui/model_library/ModelPickerStyles.js';
 import { openModelChooser } from '../../../frontend/comfyui/ui/model_library/vue/ModelChooserVueRuntime.js';
@@ -79,6 +80,8 @@ export interface PromptBrowserProof {
   /** Keep a second native prompt editable alongside the main widget. */
   mountCopySource(source: string): void;
   copySourceText(): unknown;
+  /** Whether the page's shared tag catalog has been prepared. */
+  tagCatalogReady(): boolean;
   /** Every error the page's editors reported. */
   errors(): readonly string[];
   /** Whether a pasted Danbooru link is waiting for its post. */
@@ -343,6 +346,12 @@ window.promptBrowserProof = {
     window.addEventListener('pagehide', () => scope.dispose(), { once: true });
   },
   copySourceText: () => copySource?.value,
+  tagCatalogReady: () =>
+    promptTagCatalogs.catalog(
+      null,
+      () => undefined,
+      (cause) => errors.push(String(cause)),
+    ) !== null,
   async mountDocument(source, kind): Promise<void> {
     documentEditor?.dispose();
     const pane = document.createElement('section');

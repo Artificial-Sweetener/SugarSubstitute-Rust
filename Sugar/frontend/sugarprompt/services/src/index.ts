@@ -45,7 +45,13 @@ export type {
   WildcardSuggestion,
   WildcardCatalog,
 } from './wildcards/contracts.js';
-export { prepareTagCompletionCatalog } from './completion/catalog.js';
+export {
+  prepareTagCompletionCatalog,
+  packTagCatalog,
+  openTagCatalog,
+  readPackedTagCatalog,
+} from './completion/catalog.js';
+export type { PackedTagCatalog } from './completion/catalog.js';
 export { prepareSceneTitleCatalog } from './completion/scene-catalog.js';
 export { resolveCompletionQuery } from './completion/query-routing.js';
 export type { CompletionQueryIndexes, RoutedCompletionQuery } from './completion/query-routing.js';

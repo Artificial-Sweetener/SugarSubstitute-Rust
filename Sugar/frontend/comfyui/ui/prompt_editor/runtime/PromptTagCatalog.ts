@@ -15,9 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt the committed tag dataset to SugarPrompt's immutable ranking and exact-tag owner. */
 import {
-  prepareTagCompletionCatalog,
+  packTagCatalog,
   type BundledTag,
-  type TagCompletionCatalog,
+  type PackedTagCatalog,
 } from '../../../../sugarprompt/services/src/index.js';
 
 /** Read the packaged rows, rejecting damaged ones rather than publishing an incomplete catalog. */
@@ -36,14 +36,14 @@ export function bundledPromptTags(source: string): readonly BundledTag[] {
   return Object.freeze(bundled);
 }
 
-/** Rank the bundled tags with the custom tags first and the censored tags left out. */
-export function preparePromptTagCatalog(
+/** Rank the bundled tags with the custom tags first and the censored tags left out, packed. */
+export function packPromptTagCatalog(
   bundled: readonly BundledTag[],
   revision: string,
   customTags: readonly string[],
   censoredTags: readonly string[],
-): TagCompletionCatalog {
-  return prepareTagCompletionCatalog({
+): PackedTagCatalog {
+  return packTagCatalog({
     revision,
     bundled: [...bundled],
     customTags: [...customTags],

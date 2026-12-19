@@ -1,19 +1,20 @@
 import {
-  spellcheckSessionFor
-} from "./chunk-DXEXNRMY.js";
+  PromptSearchPainter
+} from "./chunk-3Y3NCOJU.js";
 import {
   SugarPromptMenu
 } from "./chunk-CHP3IUC5.js";
 import {
   installSugarPromptStyles
-} from "./chunk-J4WSNUZS.js";
+} from "./chunk-FHAFBHCT.js";
 import {
   SugarPromptTooltip
 } from "./chunk-5N7RXSME.js";
 import {
-  promptTagCatalog
-} from "./chunk-KEIFR32O.js";
-import "./chunk-6MVSCNNS.js";
+  followPromptTagCatalog,
+  promptTagConfiguration
+} from "./chunk-CYPXS4UX.js";
+import "./chunk-X7PWSW56.js";
 import {
   clipboardRefusalObserver
 } from "./chunk-BHDD52XD.js";
@@ -22,15 +23,15 @@ import {
 } from "./chunk-74D7X3OT.js";
 import {
   PromptCatalogAdmission
-} from "./chunk-CLYJCOPU.js";
+} from "./chunk-PROQSPKW.js";
 import {
   PromptLineGutter,
   promptDocumentKind,
   promptDocumentPreferences
-} from "./chunk-5PFOQFKP.js";
+} from "./chunk-OKYT324Q.js";
 import {
   PromptLoraScheduling
-} from "./chunk-QSB434BH.js";
+} from "./chunk-DIPOW72W.js";
 import {
   PromptCompletionCatalog
 } from "./chunk-YJ7ZXJ2M.js";
@@ -150,10 +151,7 @@ import {
   wildcardGhostText,
   wildcardReplacement,
   wildcardSuffix
-} from "./chunk-IYN2GRD6.js";
-import {
-  PromptSearchPainter
-} from "./chunk-3Y3NCOJU.js";
+} from "./chunk-L7Y4VI3F.js";
 
 // frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts
 import { decodeModelPixels } from "../../model_library/ModelImagePresentation.js";
@@ -21078,7 +21076,7 @@ var CompletionPreparation = class {
         freshness: update.state.field(editorFreshness),
         caret: update.state.selection.main.head
       };
-    if ((update.state.facet(loraCompletionCatalog) !== update.startState.facet(loraCompletionCatalog) || update.state.facet(wildcardCatalog) !== update.startState.facet(wildcardCatalog) || update.state.facet(sceneTitleCatalog) !== update.startState.facet(sceneTitleCatalog)) && this.view.hasFocus && !update.state.readOnly && update.state.selection.main.empty)
+    if ((update.state.facet(loraCompletionCatalog) !== update.startState.facet(loraCompletionCatalog) || update.state.facet(wildcardCatalog) !== update.startState.facet(wildcardCatalog) || update.state.facet(sceneTitleCatalog) !== update.startState.facet(sceneTitleCatalog) || update.state.facet(tagCompletionCatalog) !== update.startState.facet(tagCompletionCatalog)) && this.view.hasFocus && !update.state.readOnly && update.state.selection.main.empty)
       this.pending = {
         freshness: update.state.field(editorFreshness),
         caret: update.state.selection.main.head
@@ -48151,7 +48149,16 @@ var SugarPromptEditor = class {
       this.element.addEventListener(type, (event) => event.stopPropagation());
     }
     const preferences = options.preferences.current();
-    const tagCatalog = promptTagCatalog(options.tagLists.current());
+    const tags3 = followPromptTagCatalog(
+      options.tagLists,
+      (apply) => this.#admission.offerUpdate("tags", apply),
+      (catalog) => this.#api.updateHost({
+        mode: "preserve",
+        configuration: promptTagConfiguration(catalog, options.spellcheck)
+      }),
+      options.report
+    );
+    this.#stopTagLists = tags3.stop;
     this.#api = mountEditor(this.#content, {
       source: options.source,
       menuPresentation: (root) => new SugarPromptMenu(
@@ -48179,13 +48186,11 @@ var SugarPromptEditor = class {
         },
         onSourceLines: (lines) => this.#numberLines(lines)
       } : {},
-      spellcheckSession: spellcheckSessionFor(options.spellcheck),
       booruPostLookup: options.booruPostLookup,
-      tagCompletionCatalog: tagCatalog,
+      ...promptTagConfiguration(tags3.initial, options.spellcheck),
       wildcardCatalog: options.wildcardCatalog,
       modelCompletionPopupHost: options.modelCompletions,
       fieldActionUtilities: options.pickLora ? { scheduleLora: (handoff) => this.#scheduleLora(handoff) } : null,
-      tagLexicon: tagCatalog.lexicon,
       clipboardObserver: clipboardRefusalObserver(options.clipboardRefused, options.report),
       onUpdate: (snapshot) => this.#observe(snapshot),
       onSearchRefresh: (request) => this.#search?.refresh(request),
@@ -48196,14 +48201,6 @@ var SugarPromptEditor = class {
       regionAccent: options.regionAccent
     });
     this.#regionAccent = options.regionAccent;
-    this.#stopTagLists = options.tagLists.subscribe(() => {
-      if (this.#disposed) return;
-      this.#admission.offerUpdate("tags", () => {
-        const catalog = promptTagCatalog(options.tagLists.current());
-        this.#api.setTagCompletionCatalog(catalog);
-        this.#api.setTagLexicon(catalog.lexicon);
-      });
-    });
     let filterLoras = preferences.filterLoraCompletions;
     this.#stopPreferences = options.preferences.subscribe((changed) => {
       if (this.#disposed) return;
@@ -48377,7 +48374,9 @@ var SugarPromptEditor = class {
   /** Publish committed changes only; selection and unfinished preedit never write workflow values. */
   #observe(snapshot) {
     markComfyPromptInput(this.element);
+    const edited = snapshot.source !== this.#snapshot?.source;
     this.#snapshot = snapshot;
+    if (edited && snapshot.focused && !snapshot.composing) this.#admission.sourceEdited();
     if (!snapshot.composing && !this.#publishing && !this.#pendingRefresh) {
       this.#committedSource = snapshot.source;
       this.#options.commit(snapshot.source);

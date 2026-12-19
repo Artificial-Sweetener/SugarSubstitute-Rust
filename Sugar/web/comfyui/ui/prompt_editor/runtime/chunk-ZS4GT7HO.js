@@ -1,6 +1,6 @@
 import {
-  prepareTagCompletionCatalog
-} from "./chunk-IYN2GRD6.js";
+  packTagCatalog
+} from "./chunk-L7Y4VI3F.js";
 
 // frontend/comfyui/ui/prompt_editor/runtime/PromptTagCatalog.ts
 function bundledPromptTags(source) {
@@ -17,8 +17,8 @@ function bundledPromptTags(source) {
   if (!bundled.length) throw new TypeError("The bundled prompt tag catalog is empty.");
   return Object.freeze(bundled);
 }
-function preparePromptTagCatalog(bundled, revision, customTags, censoredTags) {
-  return prepareTagCompletionCatalog({
+function packPromptTagCatalog(bundled, revision, customTags, censoredTags) {
+  return packTagCatalog({
     revision,
     bundled: [...bundled],
     customTags: [...customTags],
@@ -28,5 +28,5 @@ function preparePromptTagCatalog(bundled, revision, customTags, censoredTags) {
 
 export {
   bundledPromptTags,
-  preparePromptTagCatalog
+  packPromptTagCatalog
 };

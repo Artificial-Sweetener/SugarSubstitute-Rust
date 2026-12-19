@@ -1,3 +1,4 @@
+/** @jest-environment node */
 //    SugarCubes - composable workflow units for ComfyUI
 //    Copyright (C) 2026  Artificial Sweetener and contributors
 //
@@ -18,8 +19,20 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import {
   bundledPromptTags,
-  preparePromptTagCatalog,
+  packPromptTagCatalog,
 } from '../../../frontend/comfyui/ui/prompt_editor/runtime/PromptTagCatalog.js';
+import { openTagCatalog } from '../../../frontend/sugarprompt/services/src/index.js';
+import type { BundledTag } from '../../../frontend/sugarprompt/services/src/index.js';
+
+/** Open the catalog a worker would send, after the copy it makes crossing to the page. */
+function preparePromptTagCatalog(
+  bundled: readonly BundledTag[],
+  revision: string,
+  custom: readonly string[],
+  censored: readonly string[],
+) {
+  return openTagCatalog(structuredClone(packPromptTagCatalog(bundled, revision, custom, censored)));
+}
 
 const source = readFileSync('frontend/comfyui/ui/prompt_editor/assets/danbooru-tags.txt', 'utf8');
 

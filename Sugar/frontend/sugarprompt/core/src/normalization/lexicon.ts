@@ -35,21 +35,41 @@ export function normalizeTagPrefix(text: string): string {
   return key && last && (last === '_' || whitespace.test(last)) ? key + ' ' : key;
 }
 
-/** Capture prepared tags without retaining caller-owned mutable data; empty tags never match. */
-export function prepareTagLexicon(tags: readonly string[]): TagLexicon {
-  const identities = new Set(tags.map(normalizeTagIdentity));
-  identities.delete('');
-  // Words are cut the way spellcheck cuts prompt text, so a tag's every word is a known word.
+/** Prepared membership a lexicon answers from: nonempty normalized identities and their words. */
+export interface TagLexiconMembership {
+  hasIdentity(identity: string): boolean;
+  hasWord(word: string): boolean;
+}
+
+/** The words of normalized identities, cut the way spellcheck cuts prompt text. */
+export function tagLexiconWords(identities: Iterable<string>): Set<string> {
   const words = new Set<string>();
   for (const identity of identities)
     for (const word of identity.matchAll(tagWords)) words.add(word[0]);
+  return words;
+}
+
+/** Answer exact-tag and word questions from prepared membership; empty tags never match. */
+export function tagLexiconOf(membership: TagLexiconMembership): TagLexicon {
   return Object.freeze({
     /** Inspect one normalized exact identity without traversing the catalog. */
     contains(text: string): boolean {
-      return identities.has(normalizeTagIdentity(text));
+      const identity = normalizeTagIdentity(text);
+      return identity !== '' && membership.hasIdentity(identity);
     },
     containsWord(word: string): boolean {
-      return words.has(caseFold(word));
+      return membership.hasWord(caseFold(word));
     },
+  });
+}
+
+/** Capture prepared tags without retaining caller-owned mutable data; empty tags never match. */
+export function prepareTagLexicon(tags: readonly string[]): TagLexicon {
+  const identities = new Set(tags.map(normalizeTagIdentity));
+  // A tag's every word is a known word, so spellcheck accepts the words of known tags.
+  const words = tagLexiconWords(identities);
+  return tagLexiconOf({
+    hasIdentity: (identity) => identities.has(identity),
+    hasWord: (word) => words.has(word),
   });
 }

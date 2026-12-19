@@ -9,9 +9,12 @@ var PromptCatalogAdmission = class {
   #media = false;
   #admitted = false;
   #updates = /* @__PURE__ */ new Map();
-  /** Only the newest revision of each source can enter after the active gesture settles. */
+  /**
+   * Only the newest revision of each source can enter after the active gesture settles; tags also
+   * wait while the prompt has focus, until the person's next edit lands.
+   */
   offerUpdate(source, apply) {
-    if (this.#busy(false)) this.#updates.set(source, apply);
+    if (this.#busy(source === "tags")) this.#updates.set(source, apply);
     else {
       this.#updates.delete(source);
       apply();
@@ -31,6 +34,16 @@ var PromptCatalogAdmission = class {
   menuPresented(open) {
     this.#menuOpen = open;
     if (!open) this.#settleSoon();
+  }
+  /** Admit a waiting tag catalog once the person's edit has landed, outside the editor's update. */
+  sourceEdited() {
+    if (!this.#updates.has("tags")) return;
+    queueMicrotask(() => {
+      const apply = this.#updates.get("tags");
+      if (!apply || this.#busy(false)) return;
+      this.#updates.delete("tags");
+      apply();
+    });
   }
   /** Apply a catalog now, or keep the newest one until the prompt is free. */
   offerCatalog(adapter) {
@@ -64,11 +77,10 @@ var PromptCatalogAdmission = class {
     queueMicrotask(() => this.#settle());
   }
   #settle() {
-    if (!this.#busy(false)) {
-      for (const [source, apply] of this.#updates) {
-        this.#updates.delete(source);
-        apply();
-      }
+    for (const [source, apply] of this.#updates) {
+      if (this.#busy(source === "tags")) continue;
+      this.#updates.delete(source);
+      apply();
     }
     if (this.#catalog && !this.#busy(this.#admitted)) this.#applyCatalog(this.#catalog);
     else if (this.#media && !this.#busy(false)) {

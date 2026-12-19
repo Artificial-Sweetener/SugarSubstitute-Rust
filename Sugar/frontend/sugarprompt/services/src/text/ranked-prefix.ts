@@ -16,46 +16,89 @@
 /** Prepared prefix intervals plus rank minima return top matches without catalog traversal during lookup. */
 import { requireValue } from '../../../core/src/required.js';
 import { compareScalarText } from './scalar.js';
-/** One prepared comparison key points to its immutable value and original rank. */
-interface RankedEntry<T> {
-  readonly key: string;
-  readonly rank: number;
-  readonly value: T;
+
+/**
+ * Keys in lexical order with the rank each holds and a range-minimum tree over those ranks.
+ *
+ * Plain arrays, so a worker can prepare the table and a page can search it without rebuilding.
+ */
+export interface RankedPrefixTable {
+  /** The keys in lexical order. */
+  readonly keys: readonly string[];
+  /** The original rank of the key at each lexical position. */
+  readonly ranks: Int32Array;
+  /** The lexical position with the best rank under each tree node; -1 where a node is empty. */
+  readonly minima: Int32Array;
 }
+
+/** Order keys given in rank order lexically and build their minimum tree once. */
+export function prepareRankedPrefixTable(rankedKeys: readonly string[]): RankedPrefixTable {
+  const order = rankedKeys
+    .map((key, rank) => ({ key, rank }))
+    .sort((a, b) => compareScalarText(a.key, b.key));
+  const ranks = Int32Array.from(order, (entry) => entry.rank);
+  const size = 2 ** Math.ceil(Math.log2(Math.max(1, order.length)));
+  const minima = new Int32Array(size * 2).fill(-1);
+  for (let index = 0; index < order.length; index++) minima[size + index] = index;
+  for (let index = size - 1; index > 0; index--)
+    minima[index] = betterRank(
+      ranks,
+      requireValue(minima[index * 2], 'ranked-prefix'),
+      requireValue(minima[index * 2 + 1], 'ranked-prefix'),
+    );
+  return { keys: order.map((entry) => entry.key), ranks, minima };
+}
+
+/** Select the lexical position with the lower original rank, treating -1 as absent. */
+function betterRank(ranks: Int32Array, left: number, right: number): number {
+  return left < 0
+    ? right
+    : right < 0
+      ? left
+      : requireValue(ranks[left], 'ranked-prefix') < requireValue(ranks[right], 'ranked-prefix')
+        ? left
+        : right;
+}
+
 /** Immutable range-minimum index; query cost depends on prefix length/result count and logarithmic catalog size. */
 export class RankedPrefixIndex<T> {
-  private readonly entries: readonly RankedEntry<T>[];
+  private readonly ranks: Int32Array;
   private readonly minima: Int32Array;
   private readonly size: number;
-  /** Capture original ranked values and build the separate lexical range index once. */
-  constructor(ranked: readonly T[], key: (value: T) => string) {
-    this.entries = ranked
-      .map((value, rank) => ({
-        key: key(value),
-        rank,
-        value,
-      }))
-      .sort((a, b) => compareScalarText(a.key, b.key));
-    this.size = 2 ** Math.ceil(Math.log2(Math.max(1, ranked.length)));
-    this.minima = new Int32Array(this.size * 2).fill(-1);
-    for (let index = 0; index < this.entries.length; index++)
-      this.minima[this.size + index] = index;
-    for (let index = this.size - 1; index > 0; index--)
-      this.minima[index] = this.best(
-        requireValue(this.minima[index * 2], 'ranked-prefix'),
-        requireValue(this.minima[index * 2 + 1], 'ranked-prefix'),
-      );
+  private readonly count: number;
+  private readonly keyAt: (position: number) => string;
+  private readonly valueAt: (rank: number) => T;
+  /**
+   * Search a prepared table whose keys are read by lexical position and values by rank.
+   *
+   * @param table Ranks and minima prepared by `prepareRankedPrefixTable`.
+   * @param keyAt The key at a lexical position, as the table ordered it.
+   * @param valueAt The value of an original rank.
+   */
+  constructor(
+    table: Pick<RankedPrefixTable, 'ranks' | 'minima'>,
+    keyAt: (position: number) => string,
+    valueAt: (rank: number) => T,
+  ) {
+    this.keyAt = keyAt;
+    this.valueAt = valueAt;
+    this.ranks = table.ranks;
+    this.minima = table.minima;
+    this.size = table.minima.length / 2;
+    this.count = table.ranks.length;
+  }
+  /** Index ranked values by the key each one derives. */
+  static of<T>(ranked: readonly T[], key: (value: T) => string): RankedPrefixIndex<T> {
+    const table = prepareRankedPrefixTable(ranked.map(key));
+    return new RankedPrefixIndex(
+      table,
+      (position) => requireValue(table.keys[position], 'ranked-prefix'),
+      (rank) => requireValue(ranked[rank], 'ranked-prefix'),
+    );
   }
   /** Select the lower original rank, treating an empty range as absent. */
   private best(left: number, right: number): number {
-    return left < 0
-      ? right
-      : right < 0
-        ? left
-        : requireValue(this.entries[left], 'ranked-prefix').rank <
-            requireValue(this.entries[right], 'ranked-prefix').rank
-          ? left
-          : right;
+    return betterRank(this.ranks, left, right);
   }
   /** Find the highest-ranked lexical entry in one half-open interval. */
   private minimum(from: number, to: number): number {
@@ -74,20 +117,12 @@ export class RankedPrefixIndex<T> {
   }
   /** Return the next ranked row from a bounded set of disjoint candidate intervals. */
   search(prefix: string, limit: number): readonly T[] {
-    let lower = 0,
-      upper = this.entries.length;
-    while (lower < upper) {
-      const middle = (lower + upper) >>> 1;
-      if (compareScalarText(requireValue(this.entries[middle], 'ranked-prefix').key, prefix) < 0)
-        lower = middle + 1;
-      else upper = middle;
-    }
+    let lower = this.lowerBound(prefix),
+      upper = this.count;
     const from = lower;
-    upper = this.entries.length;
     while (lower < upper) {
       const middle = (lower + upper) >>> 1;
-      if (requireValue(this.entries[middle], 'ranked-prefix').key.startsWith(prefix))
-        lower = middle + 1;
+      if (this.keyAt(middle).startsWith(prefix)) lower = middle + 1;
       else upper = middle;
     }
     const pending = [{ from, to: lower, best: this.minimum(from, lower) }];
@@ -104,7 +139,7 @@ export class RankedPrefixIndex<T> {
       }
       if (chosen < 0) break;
       const interval = requireValue(pending.splice(chosen, 1)[0], 'ranked-prefix');
-      result.push(requireValue(this.entries[best], 'ranked-prefix').value);
+      result.push(this.valueAt(requireValue(this.ranks[best], 'ranked-prefix')));
       if (interval.from < best)
         pending.push({
           from: interval.from,
@@ -119,5 +154,21 @@ export class RankedPrefixIndex<T> {
         });
     }
     return Object.freeze(result);
+  }
+  /** Whether a key equal to `key` is indexed. */
+  has(key: string): boolean {
+    const position = this.lowerBound(key);
+    return position < this.count && this.keyAt(position) === key;
+  }
+  /** The first lexical position whose key does not sort before `key`. */
+  private lowerBound(key: string): number {
+    let lower = 0,
+      upper = this.count;
+    while (lower < upper) {
+      const middle = (lower + upper) >>> 1;
+      if (compareScalarText(this.keyAt(middle), key) < 0) lower = middle + 1;
+      else upper = middle;
+    }
+    return lower;
   }
 }

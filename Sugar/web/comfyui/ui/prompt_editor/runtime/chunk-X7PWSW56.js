@@ -1,6 +1,6 @@
 import {
   SpellcheckSession
-} from "./chunk-IYN2GRD6.js";
+} from "./chunk-L7Y4VI3F.js";
 
 // frontend/comfyui/ui/prompt_editor/runtime/PromptSpellcheckSessions.ts
 var sessions = /* @__PURE__ */ new WeakMap();

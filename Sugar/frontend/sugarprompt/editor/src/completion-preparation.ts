@@ -35,7 +35,11 @@ import { loraSchedulingHost, nativeLoraSchedule } from './lora-schedule.js';
 import { type LoraSuggestion, featureEnabled } from '../../services/src/index.js';
 import { featureProfile } from './features.js';
 import { wildcardCatalog } from './wildcard-catalog.js';
-import { loraCompletionCatalog, sceneTitleCatalog } from './prompt-completion-model.js';
+import {
+  loraCompletionCatalog,
+  sceneTitleCatalog,
+  tagCompletionCatalog,
+} from './prompt-completion-model.js';
 /** Physical input and semantic readiness share one finite coalesced preparation, with no retained text buffer. */
 export class CompletionPreparation {
   private watchingModels = false;
@@ -83,7 +87,9 @@ export class CompletionPreparation {
       (update.state.facet(loraCompletionCatalog) !==
         update.startState.facet(loraCompletionCatalog) ||
         update.state.facet(wildcardCatalog) !== update.startState.facet(wildcardCatalog) ||
-        update.state.facet(sceneTitleCatalog) !== update.startState.facet(sceneTitleCatalog)) &&
+        update.state.facet(sceneTitleCatalog) !== update.startState.facet(sceneTitleCatalog) ||
+        update.state.facet(tagCompletionCatalog) !==
+          update.startState.facet(tagCompletionCatalog)) &&
       this.view.hasFocus &&
       !update.state.readOnly &&
       update.state.selection.main.empty

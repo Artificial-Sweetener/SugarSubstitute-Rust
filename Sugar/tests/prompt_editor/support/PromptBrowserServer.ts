@@ -55,9 +55,11 @@ export async function startPromptBrowser(): Promise<PromptBrowserFixture> {
     entryPoints: {
       'spellcheck-worker': 'frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts',
       ModelSearchWorker: 'frontend/comfyui/ui/model_library/ModelSearchWorker.ts',
+      PromptTagCatalogWorker: 'frontend/comfyui/ui/prompt_editor/runtime/PromptTagCatalogWorker.ts',
     },
     outdir: 'workers',
     bundle: true,
+    loader: { '.txt': 'text' },
     format: 'esm',
     platform: 'browser',
     target: 'es2022',
@@ -127,6 +129,8 @@ export async function mountPrompt(
     { renderer, scale, source, promptControl },
   );
   await page.locator('[data-sc-prompt-editor] .cm-content').waitFor({ state: 'visible' });
+  // Typing proofs start from a prompt that already has the page's tag list.
+  await page.waitForFunction(() => window.promptBrowserProof.tagCatalogReady());
   return page;
 }
 

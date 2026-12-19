@@ -172,6 +172,13 @@ deployed = "Sugar/web/comfyui/ui/model_library/ModelSearchWorker.js"
 review = "P6"
 
 [[worker]]
+loader = "Sugar/frontend/comfyui/ui/prompt_editor/runtime/BundledPromptTags.ts"
+script = "./PromptTagCatalogWorker.js"
+source = "Sugar/frontend/comfyui/ui/prompt_editor/runtime/PromptTagCatalogWorker.ts"
+deployed = "Sugar/web/comfyui/ui/prompt_editor/runtime/PromptTagCatalogWorker.js"
+review = "P6"
+
+[[worker]]
 loader = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts"
 script = "./SpellcheckWorker.js"
 source = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts"

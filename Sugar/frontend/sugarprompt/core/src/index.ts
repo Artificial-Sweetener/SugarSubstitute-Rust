@@ -100,9 +100,12 @@ export { normalizeWeights } from './normalization/weights.js';
 export { implicitWeight } from './normalization/decimals.js';
 export {
   prepareTagLexicon,
+  tagLexiconOf,
+  tagLexiconWords,
   normalizeTagIdentity,
   normalizeTagPrefix,
 } from './normalization/lexicon.js';
+export type { TagLexiconMembership } from './normalization/lexicon.js';
 export { canonicalizeParentheses, isExplicitEmphasis } from './normalization/parentheses.js';
 export { normalizeForStorage } from './normalization/storage.js';
 export { normalizePasteRange, normalizeTypedEdit } from './normalization/local.js';

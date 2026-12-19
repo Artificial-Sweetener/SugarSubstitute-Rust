@@ -69,7 +69,7 @@ export function prepareSceneTitleCatalog(input: SceneTitleCatalogInput): SceneTi
     }
   }
   const { status, revision } = input;
-  const index = new RankedPrefixIndex(titles, (title) => caseFold(strip(title)));
+  const index = RankedPrefixIndex.of(titles, (title) => caseFold(strip(title)));
   const memo = new Map<string, readonly string[]>();
   return Object.freeze({
     status,

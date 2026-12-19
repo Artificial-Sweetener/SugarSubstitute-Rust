@@ -1,9 +1,9 @@
 import {
   bundledPromptTags,
-  preparePromptTagCatalog
-} from "./chunk-6MVSCNNS.js";
-import "./chunk-IYN2GRD6.js";
+  packPromptTagCatalog
+} from "./chunk-ZS4GT7HO.js";
+import "./chunk-L7Y4VI3F.js";
 export {
   bundledPromptTags,
-  preparePromptTagCatalog
+  packPromptTagCatalog
 };

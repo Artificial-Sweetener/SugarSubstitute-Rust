@@ -42,7 +42,6 @@ import type {
   FeatureProfile,
   SpellcheckGateway,
 } from '../../../../sugarprompt/services/src/index.js';
-import { spellcheckSessionFor } from './PromptSpellcheckSessions.js';
 import type { PromptEditorPreferenceSource } from '../PromptEditorPreferences.js';
 import { promptLoraModel } from '../PromptLoraCatalog.js';
 import { SugarPromptMenu } from './SugarPromptMenu.js';
@@ -58,7 +57,7 @@ import type { AppearanceSource } from '../../surface/appearance/AppearanceState.
 import { applyOwnedTheme } from '../../surface/appearance/ThemeService.js';
 import { markComfyPromptInput } from './ComfyPromptInput.js';
 import { PromptMountReadiness } from '../PromptMountReadiness.js';
-import { promptTagCatalog } from './BundledPromptTags.js';
+import { followPromptTagCatalog, promptTagConfiguration } from './BundledPromptTags.js';
 import type { PromptTagListSource } from '../PromptTagListSource.js';
 import type { BooruPostLookup } from '../../../../sugarprompt/services/src/booru/links.js';
 import {
@@ -212,7 +211,19 @@ export class SugarPromptEditor {
       this.element.addEventListener(type, (event) => event.stopPropagation());
     }
     const preferences = options.preferences.current();
-    const tagCatalog = promptTagCatalog(options.tagLists.current());
+    // The editor shows and takes typing while the page's tag catalog is still being prepared.
+    // One adoption keeps the suggestions it refreshes at the caret from a second replacement.
+    const tags = followPromptTagCatalog(
+      options.tagLists,
+      (apply) => this.#admission.offerUpdate('tags', apply),
+      (catalog) =>
+        this.#api.updateHost({
+          mode: 'preserve',
+          configuration: promptTagConfiguration(catalog, options.spellcheck),
+        }),
+      options.report,
+    );
+    this.#stopTagLists = tags.stop;
     this.#api = mountEditor(this.#content, {
       source: options.source,
       menuPresentation: (root) =>
@@ -243,15 +254,13 @@ export class SugarPromptEditor {
             onSourceLines: (lines: SourceLineSnapshot) => this.#numberLines(lines),
           }
         : {}),
-      spellcheckSession: spellcheckSessionFor(options.spellcheck),
       booruPostLookup: options.booruPostLookup,
-      tagCompletionCatalog: tagCatalog,
+      ...promptTagConfiguration(tags.initial, options.spellcheck),
       wildcardCatalog: options.wildcardCatalog,
       modelCompletionPopupHost: options.modelCompletions,
       fieldActionUtilities: options.pickLora
         ? { scheduleLora: (handoff) => this.#scheduleLora(handoff) }
         : null,
-      tagLexicon: tagCatalog.lexicon,
       clipboardObserver: clipboardRefusalObserver(options.clipboardRefused, options.report),
       onUpdate: (snapshot) => this.#observe(snapshot),
       onSearchRefresh: (request) => this.#search?.refresh(request),
@@ -262,14 +271,6 @@ export class SugarPromptEditor {
       regionAccent: options.regionAccent,
     });
     this.#regionAccent = options.regionAccent;
-    this.#stopTagLists = options.tagLists.subscribe(() => {
-      if (this.#disposed) return;
-      this.#admission.offerUpdate('tags', () => {
-        const catalog = promptTagCatalog(options.tagLists.current());
-        this.#api.setTagCompletionCatalog(catalog);
-        this.#api.setTagLexicon(catalog.lexicon);
-      });
-    });
     let filterLoras = preferences.filterLoraCompletions;
     this.#stopPreferences = options.preferences.subscribe((changed) => {
       if (this.#disposed) return;
@@ -462,7 +463,9 @@ export class SugarPromptEditor {
   /** Publish committed changes only; selection and unfinished preedit never write workflow values. */
   #observe(snapshot: EditorSnapshot): void {
     markComfyPromptInput(this.element);
+    const edited = snapshot.source !== this.#snapshot?.source;
     this.#snapshot = snapshot;
+    if (edited && snapshot.focused && !snapshot.composing) this.#admission.sourceEdited();
     if (!snapshot.composing && !this.#publishing && !this.#pendingRefresh) {
       this.#committedSource = snapshot.source;
       this.#options.commit(snapshot.source);

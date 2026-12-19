@@ -1515,8 +1515,8 @@ revision = "038083381dd5e7bd8a86b2123d294bbcc3c054f5"
 source_paths = ["substitute/infrastructure/persistence/assets/prompt_autocomplete.txt"]
 source_sha256 = "38a5b8d1ff959d927d47423191575ea1281ee0c5e1a77e5773967ca1dfab5f82"
 vendored_file = "frontend/comfyui/ui/prompt_editor/assets/danbooru-tags.txt"
-modifications = "None; the complete 157516-row snapshot is embedded in the browser build. SugarPrompt prepares its shared immutable ranking and exact-tag index before editing."
-runtime_files = ["web/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.js", "web/comfyui/ui/prompt_editor/runtime/BundledPromptTags.js"]
+modifications = "None; the complete 157516-row snapshot is embedded in the browser build. A dedicated worker prepares SugarPrompt's shared immutable ranking and exact-tag index while editors already accept typing."
+runtime_files = ["web/comfyui/ui/prompt_editor/runtime/BundledPromptTagSource.js", "web/comfyui/ui/prompt_editor/runtime/PromptTagCatalogWorker.js"]
 
 [[component]]
 name = "@codemirror/commands"

@@ -114,3 +114,37 @@ test('the first catalog and the newest updates wait for the active menu', async 
   expect(applied).toEqual(['tags', 'completions', 'preferences', 'wildcards', 'first']);
   admission.dispose();
 });
+
+test('a tag catalog waits while the prompt has focus and enters once an edit has landed', async () => {
+  const { element, field, applied, admission, settle } = mount();
+  admission.offerUpdate('tags', () => applied.push('unfocused tags'));
+  expect(applied).toEqual(['unfocused tags']);
+  field.focus();
+  admission.offerUpdate('tags', () => applied.push('old tags'));
+  admission.offerUpdate('tags', () => applied.push('tags'));
+  admission.offerUpdate('preferences', () => applied.push('preferences'));
+  expect(applied).toEqual(['unfocused tags', 'preferences']);
+  // An edit under a held pointer has not landed yet.
+  element.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  admission.sourceEdited();
+  await settle();
+  expect(applied).toEqual(['unfocused tags', 'preferences']);
+  window.dispatchEvent(new Event('pointerup'));
+  await settle();
+  expect(applied).toEqual(['unfocused tags', 'preferences']);
+  admission.sourceEdited();
+  await settle();
+  expect(applied).toEqual(['unfocused tags', 'preferences', 'tags']);
+  admission.dispose();
+});
+
+test('a tag catalog held by focus enters when the prompt loses it', async () => {
+  const { field, elsewhere, applied, admission, settle } = mount();
+  field.focus();
+  admission.offerUpdate('tags', () => applied.push('tags'));
+  expect(applied).toEqual([]);
+  elsewhere.focus();
+  await settle();
+  expect(applied).toEqual(['tags']);
+  admission.dispose();
+});

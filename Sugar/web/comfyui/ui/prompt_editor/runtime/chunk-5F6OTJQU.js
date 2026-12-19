@@ -1,7 +1,7 @@
 import {
   bundledPromptTags,
-  preparePromptTagCatalog
-} from "./chunk-6MVSCNNS.js";
+  packPromptTagCatalog
+} from "./chunk-ZS4GT7HO.js";
 
 // frontend/comfyui/ui/prompt_editor/assets/danbooru-tags.txt
 var danbooru_tags_default = `1girl,5889398 (danbooru:General)
@@ -157522,23 +157522,22 @@ diorama_(medium),20 (danbooru:Meta)
 dutch_commentary,20 (danbooru:Meta)
 `;
 
-// frontend/comfyui/ui/prompt_editor/runtime/BundledPromptTags.ts
-var BUNDLED_REVISION = "sha256:38a5b8d1ff959d927d47423191575ea1281ee0c5e1a77e5773967ca1dfab5f82";
+// frontend/comfyui/ui/prompt_editor/runtime/BundledPromptTagSource.ts
+function readPromptTagCatalogRequest(value) {
+  const strings = (list) => Array.isArray(list) && list.every((item) => typeof item === "string");
+  if (value === null || typeof value !== "object") throw new TypeError("Invalid tag request");
+  const revision = Reflect.get(value, "revision"), custom = Reflect.get(value, "custom"), censored = Reflect.get(value, "censored");
+  if (typeof revision !== "string" || !strings(custom) || !strings(censored))
+    throw new TypeError("Invalid tag request");
+  return { revision, custom, censored };
+}
 var bundled;
-var prepared;
-function promptTagCatalog(lists) {
-  if (prepared?.lists === lists) return prepared.catalog;
+function packBundledPromptTags(request) {
   bundled ??= bundledPromptTags(danbooru_tags_default);
-  const catalog = preparePromptTagCatalog(
-    bundled,
-    lists ? `${BUNDLED_REVISION}:lists:${lists.revision}` : BUNDLED_REVISION,
-    lists?.custom ?? [],
-    lists?.censored ?? []
-  );
-  prepared = { lists, catalog };
-  return catalog;
+  return packPromptTagCatalog(bundled, request.revision, request.custom, request.censored);
 }
 
 export {
-  promptTagCatalog
+  readPromptTagCatalogRequest,
+  packBundledPromptTags
 };

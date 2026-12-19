@@ -2829,19 +2829,21 @@ function normalizeTagPrefix(text) {
   const last = text.at(-1);
   return key && last && (last === "_" || whitespace.test(last)) ? key + " " : key;
 }
-function prepareTagLexicon(tags) {
-  const identities = new Set(tags.map(normalizeTagIdentity));
-  identities.delete("");
+function tagLexiconWords(identities) {
   const words = /* @__PURE__ */ new Set();
   for (const identity of identities)
     for (const word of identity.matchAll(tagWords)) words.add(word[0]);
+  return words;
+}
+function tagLexiconOf(membership) {
   return Object.freeze({
     /** Inspect one normalized exact identity without traversing the catalog. */
     contains(text) {
-      return identities.has(normalizeTagIdentity(text));
+      const identity = normalizeTagIdentity(text);
+      return identity !== "" && membership.hasIdentity(identity);
     },
     containsWord(word) {
-      return words.has(caseFold(word));
+      return membership.hasWord(caseFold(word));
     }
   });
 }
@@ -5139,30 +5141,57 @@ function compareScalarText(left, right) {
 }
 
 // frontend/sugarprompt/services/src/text/ranked-prefix.ts
-var RankedPrefixIndex = class {
-  entries;
+function prepareRankedPrefixTable(rankedKeys) {
+  const order = rankedKeys.map((key, rank2) => ({ key, rank: rank2 })).sort((a, b) => compareScalarText(a.key, b.key));
+  const ranks = Int32Array.from(order, (entry) => entry.rank);
+  const size = 2 ** Math.ceil(Math.log2(Math.max(1, order.length)));
+  const minima = new Int32Array(size * 2).fill(-1);
+  for (let index = 0; index < order.length; index++) minima[size + index] = index;
+  for (let index = size - 1; index > 0; index--)
+    minima[index] = betterRank(
+      ranks,
+      requireValue(minima[index * 2], "ranked-prefix"),
+      requireValue(minima[index * 2 + 1], "ranked-prefix")
+    );
+  return { keys: order.map((entry) => entry.key), ranks, minima };
+}
+function betterRank(ranks, left, right) {
+  return left < 0 ? right : right < 0 ? left : requireValue(ranks[left], "ranked-prefix") < requireValue(ranks[right], "ranked-prefix") ? left : right;
+}
+var RankedPrefixIndex = class _RankedPrefixIndex {
+  ranks;
   minima;
   size;
-  /** Capture original ranked values and build the separate lexical range index once. */
-  constructor(ranked2, key) {
-    this.entries = ranked2.map((value, rank2) => ({
-      key: key(value),
-      rank: rank2,
-      value
-    })).sort((a, b) => compareScalarText(a.key, b.key));
-    this.size = 2 ** Math.ceil(Math.log2(Math.max(1, ranked2.length)));
-    this.minima = new Int32Array(this.size * 2).fill(-1);
-    for (let index = 0; index < this.entries.length; index++)
-      this.minima[this.size + index] = index;
-    for (let index = this.size - 1; index > 0; index--)
-      this.minima[index] = this.best(
-        requireValue(this.minima[index * 2], "ranked-prefix"),
-        requireValue(this.minima[index * 2 + 1], "ranked-prefix")
-      );
+  count;
+  keyAt;
+  valueAt;
+  /**
+   * Search a prepared table whose keys are read by lexical position and values by rank.
+   *
+   * @param table Ranks and minima prepared by `prepareRankedPrefixTable`.
+   * @param keyAt The key at a lexical position, as the table ordered it.
+   * @param valueAt The value of an original rank.
+   */
+  constructor(table, keyAt, valueAt) {
+    this.keyAt = keyAt;
+    this.valueAt = valueAt;
+    this.ranks = table.ranks;
+    this.minima = table.minima;
+    this.size = table.minima.length / 2;
+    this.count = table.ranks.length;
+  }
+  /** Index ranked values by the key each one derives. */
+  static of(ranked2, key) {
+    const table = prepareRankedPrefixTable(ranked2.map(key));
+    return new _RankedPrefixIndex(
+      table,
+      (position) => requireValue(table.keys[position], "ranked-prefix"),
+      (rank2) => requireValue(ranked2[rank2], "ranked-prefix")
+    );
   }
   /** Select the lower original rank, treating an empty range as absent. */
   best(left, right) {
-    return left < 0 ? right : right < 0 ? left : requireValue(this.entries[left], "ranked-prefix").rank < requireValue(this.entries[right], "ranked-prefix").rank ? left : right;
+    return betterRank(this.ranks, left, right);
   }
   /** Find the highest-ranked lexical entry in one half-open interval. */
   minimum(from, to) {
@@ -5179,19 +5208,11 @@ var RankedPrefixIndex = class {
   }
   /** Return the next ranked row from a bounded set of disjoint candidate intervals. */
   search(prefix, limit) {
-    let lower = 0, upper = this.entries.length;
-    while (lower < upper) {
-      const middle = lower + upper >>> 1;
-      if (compareScalarText(requireValue(this.entries[middle], "ranked-prefix").key, prefix) < 0)
-        lower = middle + 1;
-      else upper = middle;
-    }
+    let lower = this.lowerBound(prefix), upper = this.count;
     const from = lower;
-    upper = this.entries.length;
     while (lower < upper) {
       const middle = lower + upper >>> 1;
-      if (requireValue(this.entries[middle], "ranked-prefix").key.startsWith(prefix))
-        lower = middle + 1;
+      if (this.keyAt(middle).startsWith(prefix)) lower = middle + 1;
       else upper = middle;
     }
     const pending = [{ from, to: lower, best: this.minimum(from, lower) }];
@@ -5207,7 +5228,7 @@ var RankedPrefixIndex = class {
       }
       if (chosen < 0) break;
       const interval = requireValue(pending.splice(chosen, 1)[0], "ranked-prefix");
-      result.push(requireValue(this.entries[best], "ranked-prefix").value);
+      result.push(this.valueAt(requireValue(this.ranks[best], "ranked-prefix")));
       if (interval.from < best)
         pending.push({
           from: interval.from,
@@ -5222,6 +5243,21 @@ var RankedPrefixIndex = class {
         });
     }
     return Object.freeze(result);
+  }
+  /** Whether a key equal to `key` is indexed. */
+  has(key) {
+    const position = this.lowerBound(key);
+    return position < this.count && this.keyAt(position) === key;
+  }
+  /** The first lexical position whose key does not sort before `key`. */
+  lowerBound(key) {
+    let lower = 0, upper = this.count;
+    while (lower < upper) {
+      const middle = lower + upper >>> 1;
+      if (compareScalarText(this.keyAt(middle), key) < 0) lower = middle + 1;
+      else upper = middle;
+    }
+    return lower;
   }
 };
 
@@ -5272,12 +5308,77 @@ function readRows(input) {
   }
   return { revision: input.revision, ranked: Object.freeze(ranked2) };
 }
-function prepareTagCompletionCatalog(input) {
-  const prepared = readRows(input), index = new RankedPrefixIndex(prepared.ranked, (row) => normalizeTagIdentity(row.tag));
+function packStrings(values) {
+  const ends = new Uint32Array(values.length);
+  let end = 0;
+  for (const [index, value] of values.entries()) ends[index] = end += value.length;
+  return { text: values.join(""), ends };
+}
+function packedReader(text, ends) {
+  return (index) => text.slice(index ? requireValue(ends[index - 1], "catalog") : 0, ends[index]);
+}
+function sortedHas(at, count, value) {
+  let lower = 0, upper = count;
+  while (lower < upper) {
+    const middle = lower + upper >>> 1;
+    if (compareScalarText(at(middle), value) < 0) lower = middle + 1;
+    else upper = middle;
+  }
+  return lower < count && at(lower) === value;
+}
+function packTagCatalog(input) {
+  const { revision, ranked: ranked2 } = readRows(input);
+  const table = prepareRankedPrefixTable(ranked2.map((row) => normalizeTagIdentity(row.tag)));
+  const tags = packStrings(ranked2.map((row) => row.tag)), keys = packStrings(table.keys), words = packStrings([...tagLexiconWords(table.keys)].sort(compareScalarText));
+  return {
+    revision,
+    tags: tags.text,
+    tagEnds: tags.ends,
+    popularity: Float64Array.from(ranked2, (row) => row.popularity ?? Number.NaN),
+    customCount: ranked2.filter((row) => row.sourceLabel === "custom").length,
+    keys: keys.text,
+    keyEnds: keys.ends,
+    ranks: table.ranks,
+    minima: table.minima,
+    words: words.text,
+    wordEnds: words.ends
+  };
+}
+function readPackedTagCatalog(value) {
+  if (value === null || typeof value !== "object")
+    throw new TypeError("Invalid packed tag catalog");
+  const field = (name) => Reflect.get(value, name);
+  const ranks = field("ranks"), wordEnds = field("wordEnds"), popularity = field("popularity"), minima = field("minima"), customCount = field("customCount");
+  const typed = (item, kind) => ArrayBuffer.isView(item) && Object.prototype.toString.call(item) === `[object ${kind}]`;
+  const count = typed(ranks, "Int32Array") ? ranks.length : -1;
+  const list = (text, ends, length) => typeof text === "string" && typed(ends, "Uint32Array") && ends.length === length && (length === 0 ? text.length === 0 : ends[length - 1] === text.length);
+  if (typeof field("revision") !== "string" || count < 0 || !list(field("tags"), field("tagEnds"), count) || !list(field("keys"), field("keyEnds"), count) || !typed(wordEnds, "Uint32Array") || !list(field("words"), wordEnds, wordEnds.length) || !typed(popularity, "Float64Array") || popularity.length !== count || !typed(minima, "Int32Array") || minima.length !== 2 * 2 ** Math.ceil(Math.log2(Math.max(1, count))) || typeof customCount !== "number" || !Number.isSafeInteger(customCount) || customCount < 0 || customCount > count)
+    throw new TypeError("Invalid packed tag catalog");
+  return value;
+}
+function openTagCatalog(packed) {
+  const tagAt = packedReader(packed.tags, packed.tagEnds), wordAt = packedReader(packed.words, packed.wordEnds);
+  const suggestions = [];
+  const suggestionAt = (rank2) => {
+    const popularity = requireValue(packed.popularity[rank2], "catalog");
+    return suggestions[rank2] ??= Object.freeze({
+      tag: tagAt(rank2),
+      popularity: Number.isNaN(popularity) ? null : popularity,
+      sourceLabel: rank2 < packed.customCount ? "custom" : null
+    });
+  };
+  const index = new RankedPrefixIndex(
+    packed,
+    packedReader(packed.keys, packed.keyEnds),
+    suggestionAt
+  );
   const memo = /* @__PURE__ */ new Map();
   return Object.freeze({
-    revision: prepared.revision,
-    lexicon: prepareTagLexicon(prepared.ranked.map((row) => row.tag)),
+    revision: packed.revision,
+    lexicon: tagLexiconOf({
+      hasIdentity: (identity) => index.has(identity),
+      hasWord: (word) => sortedHas(wordAt, packed.wordEnds.length, word)
+    }),
     /** Reuse actual immutable output for normalized prefix/limit identities; the bounded memo retains at most 64 queries. */
     search(prefix, limit = 10) {
       if (typeof prefix !== "string" || !Number.isSafeInteger(limit) || limit < 0 || limit > 50)
@@ -7637,7 +7738,9 @@ export {
   validatePreparedSceneQueue,
   prepareSceneQueue,
   SceneQueueSession,
-  prepareTagCompletionCatalog,
+  packTagCatalog,
+  readPackedTagCatalog,
+  openTagCatalog,
   featureDefinitions,
   resolveFeatureProfile,
   featureEnabled,
