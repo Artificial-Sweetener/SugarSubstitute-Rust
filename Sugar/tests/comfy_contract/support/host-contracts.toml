@@ -2445,6 +2445,24 @@ assumption = "The populated native Vue registration hook places all projected Cu
 repair = "Compare the observed indices, native type registrations and factory results following real Comfy combo publication."
 
 [[contract]]
+id = "model-picker-file-identity"
+test = "model choices that read alike are told apart by file"
+owners = ["frontend/comfyui/ui/model_library/ModelFileLabels.ts", "frontend/comfyui/ui/model_library/vue/ModelPickerWall.ts", "frontend/comfyui/ui/model_library/vue/ModelPickerField.ts"]
+assumption = "Two checkpoints whose adjacent metadata gives them the same title and version, and two checkpoints sharing a filename in different native roots, each show their file and announce a name no other option has. A pointer picks one twin by that name and the keyboard picks one namesake by its folder; after a catalog refresh and a workflow reload each Cube keeps the file picked for it and the generated prompt asks for exactly those files."
+repair = "Compare the option names and file lines the open wall shows with ModelFileLabels over the field's choices, then the value each Cube's loader holds after the pick, the refresh, the reload and graphToPrompt."
+
+# What the wall shows for both collisions, what each pick leaves in its field, and the files the
+# Cubes hold after a reload and in the generated prompt.
+[contract.conditions.identity]
+steps = [
+    { phase = "listed", files = ["twin-a.safetensors", "twin-b.safetensors", "active/same-name.safetensors", "secondary/same-name.safetensors"], distinctNames = true },
+    { phase = "pointer", field = "Twin Checkpoint - v1 (twin-b.safetensors)" },
+    { phase = "keyboard", field = "same-name (secondary/same-name.safetensors)" },
+    { phase = "reloaded", values = ["twins/twin-b.safetensors", "secondary/same-name.safetensors"] },
+    { phase = "prompt", values = ["twins/twin-b.safetensors", "secondary/same-name.safetensors"] },
+]
+
+[[contract]]
 id = "nested-model-selection-owner"
 test = "two native loader pickers with the same local ID"
 owners = ["frontend/comfyui/ui/model_library/ComfyModelGraph.ts"]

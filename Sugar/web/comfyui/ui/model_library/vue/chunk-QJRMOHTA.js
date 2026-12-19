@@ -13,10 +13,15 @@ import {
 } from "./chunk-BISKQGAQ.js";
 import {
   ModelPickerPopupContent
-} from "./chunk-GRHWAUM3.js";
+} from "./chunk-YPYEYFPN.js";
 import {
   useModelContext
 } from "./chunk-GAH7HQT2.js";
+import {
+  modelChoiceName,
+  modelFileLabels,
+  sharedModelNames
+} from "./chunk-HZBLXIOX.js";
 import {
   ModelUpdateButton
 } from "./chunk-A7RKHMCH.js";
@@ -380,6 +385,8 @@ var ModelPickerField = defineComponent({
     const opensBelow = ref(true);
     const popupId = useId();
     const currentItem = computed(() => props.items.find((item) => item.value === current.value));
+    const fileLabels = computed(() => modelFileLabels(props.items));
+    const sharedNames = computed(() => sharedModelNames(props.items));
     const hovering = ref(false);
     useModelSelectionUpdates(() => currentItem.value, props.updates, props.feedback);
     emit("contextReady", () => currentItem.value ? context.project(currentItem.value) : []);
@@ -518,7 +525,9 @@ var ModelPickerField = defineComponent({
         MODEL_BANNER_SIZE
       ) : null;
       const waiting = !banner && (item?.image?.state === "pending" || item?.image?.state === "retrying");
-      const label = item ? [item.title, item.version].filter(Boolean).join(" - ") : current.value;
+      const name = item ? modelChoiceName(item) : current.value;
+      const file = item ? fileLabels.value.get(item.value) : void 0;
+      const label = file && sharedNames.value.has(name.toLowerCase()) ? `${name} (${file})` : name;
       return h(
         "div",
         {
@@ -616,6 +625,7 @@ var ModelPickerField = defineComponent({
                     input.value?.focus();
                   },
                   visible: visible.value,
+                  labelPeers: props.items,
                   folder: folder.value,
                   selected: current.value,
                   active: active.value,

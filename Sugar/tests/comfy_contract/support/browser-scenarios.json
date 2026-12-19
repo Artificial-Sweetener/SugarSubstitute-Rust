@@ -111,6 +111,7 @@
   "metadata row on the native Cube breadcrumb focuses its metadata editor once",
   "modal backdrop wheel zooms the installed canvas at the cursor and leaves dialog wheel input alone",
   "modal navigation honors both legacy active canvas holders and forwards wheel coordinates and redraw",
+  "model choices that read alike are told apart by file and keep the intended file in each Cube",
   "mounted card colors follow native palette changes and PhotoPro retains its chosen palette",
   "mounted numeric edits and independent graph writes synchronize the same denoise field",
   "native Cube wire attachment points follow the actual local input and output socket centers",

@@ -161,6 +161,7 @@ export const ModelChooser = defineComponent({
           h(ModelPickerPopupContent, {
             items: browsing.navigable.value,
             visible: browsing.visible.value,
+            labelPeers: props.items,
             folder: browsing.folder.value,
             selected: '',
             active: browsing.active.value,

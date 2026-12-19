@@ -28,6 +28,8 @@ export const ModelPickerPopupContent = defineComponent({
   props: {
     items: { type: Array as PropType<readonly ModelCatalogItem[]>, required: true },
     visible: { type: Array as PropType<readonly ModelCatalogItem[]>, required: true },
+    /** Every choice of the field, which file labels tell apart whatever is visible. */
+    labelPeers: { type: Array as PropType<readonly ModelCatalogItem[]>, required: true },
     folder: { type: String, required: true },
     selected: { type: String, required: true },
     active: { type: Number, required: true },
@@ -119,6 +121,7 @@ export const ModelPickerPopupContent = defineComponent({
         props.visible.length
           ? h(ModelPickerWall, {
               items: props.visible,
+              labelPeers: props.labelPeers,
               selected: props.selected,
               active: props.active,
               optionPrefix: props.optionPrefix,

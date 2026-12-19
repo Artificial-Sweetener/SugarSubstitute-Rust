@@ -682,6 +682,7 @@
   "frontend/comfyui/ui/model_library/ModelDiscoveryView.ts",
   "frontend/comfyui/ui/model_library/ModelEmptyPickerDiscovery.ts",
   "frontend/comfyui/ui/model_library/ModelFieldRecognition.ts",
+  "frontend/comfyui/ui/model_library/ModelFileLabels.ts",
   "frontend/comfyui/ui/model_library/ModelGalleryLayout.ts",
   "frontend/comfyui/ui/model_library/ModelImagePresentation.ts",
   "frontend/comfyui/ui/model_library/ModelJobClient.ts",

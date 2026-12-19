@@ -307,6 +307,7 @@ class RegisteredConditionTests(unittest.TestCase):
                 "scene-press-shares-unseeded-draw": (["presses"], []),
                 "background-model-choice-refresh": (["refresh"], []),
                 "model-search-worker": (["search"], []),
+                "model-picker-file-identity": (["identity"], []),
             },
         )
 

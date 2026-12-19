@@ -448,6 +448,162 @@ test(
     });
   },
 );
+/** Rescan the installed checkpoints and wait for the scan to finish. */
+async function refreshCheckpointCatalog(request: APIRequestContext): Promise<void> {
+  const scan = await request.post('/sugarcubes/v1/models/refresh?kind=checkpoints');
+  await expect(scan).toBeOK();
+  const { jobId } = (await scan.json()) as { jobId: string };
+  await expect
+    .poll(async () => await (await request.get('/sugarcubes/v1/models/jobs/' + jobId)).json())
+    .toMatchObject({ status: 'completed', error: null });
+}
+
+test(
+  'model choices that read alike are told apart by file and keep the intended file in each Cube',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    const twin = 'twins/twin-b.safetensors';
+    const namesake = 'secondary/same-name.safetensors';
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    // The adjacent metadata names both twins alike only once the catalog has read it.
+    await refreshCheckpointCatalog(request);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as North\nuse "Artificial-Sweetener/Base-Cubes/Invert.cube" as South',
+    );
+    const loaders = await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const h = app as unknown as Host;
+      h.canvas.emitBeforeChange?.();
+      for (const root of h.graph._nodes) {
+        const loader = window.LiteGraph!.createNode('CheckpointLoaderSimple') as unknown as Node;
+        loader.pos = [410, 220];
+        root.subgraph.add(loader);
+      }
+      h.canvas.emitAfterChange?.();
+      return h.graph._nodes.map((root) => ({
+        root: String(root.id),
+        id: root.subgraph._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!.id,
+      }));
+    });
+    const values = async () =>
+      page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        return (app as unknown as Host).graph._nodes.map((n) =>
+          // Comfy on Windows names a model in a folder with a backslash.
+          String(
+            n.subgraph._nodes.find((x) => x.type === 'CheckpointLoaderSimple')!.widgets[0]?.value,
+          ).replaceAll('\\', '/'),
+        );
+      });
+    const openLoader = async (index: number) => {
+      await page.evaluate(async (index) => {
+        const { app } = await import('/scripts/app.js');
+        const h = app as unknown as Host,
+          owner = h.graph._nodes[index]!,
+          g = owner.subgraph;
+        h.canvas.openSubgraph(g, owner);
+        h.canvas.centerOnNode(g._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!);
+      }, index);
+      const row = fieldCard(page, loaders[index]!.id);
+      await expect(row).toBeVisible();
+      return row.locator('[role=combobox][aria-label=ckpt_name]:visible').first();
+    };
+    const wall = page.getByRole('listbox', { name: 'Models' });
+    // What one open wall shows for the option announced by this name.
+    const option = (name: string) =>
+      wall.getByRole('option', { name, exact: true }).evaluate((tile) => ({
+        name: tile.getAttribute('aria-label'),
+        file: tile.querySelector('.sc-model-file')?.textContent ?? null,
+      }));
+    const log = new ConditionLog();
+    try {
+      const north = await openLoader(0);
+      await north.click();
+      await expect(wall).toBeVisible();
+      // The wall mounts only its visible rows, so each pair is brought into view by a search.
+      await north.fill('same-name');
+      await expect(wall.getByRole('option')).toHaveCount(2);
+      const namesakes = [
+        await option('same-name, active/same-name.safetensors'),
+        await option('same-name, secondary/same-name.safetensors'),
+      ];
+      await north.fill('twin');
+      await expect(wall.getByRole('option')).toHaveCount(2);
+      const twins = [
+        await option('Twin Checkpoint, v1, twin-a.safetensors'),
+        await option('Twin Checkpoint, v1, twin-b.safetensors'),
+      ];
+      const shown = [...twins, ...namesakes];
+      log.step('identity', {
+        phase: 'listed',
+        files: shown.map((entry) => entry.file),
+        names: shown.map((entry) => entry.name),
+        distinctNames: new Set(shown.map((entry) => entry.name)).size === shown.length,
+      });
+      // The accessible name alone finds the twin; no hover reveals it.
+      await wall.getByRole('option', { name: 'Twin Checkpoint, v1, twin-b.safetensors' }).click();
+      await expect(north).toHaveValue('Twin Checkpoint - v1 (twin-b.safetensors)');
+      log.step('identity', {
+        phase: 'pointer',
+        field: await north.inputValue(),
+        values: await values(),
+      });
+      await command(page, 'Comfy.Graph.ExitSubgraph');
+      await refreshCheckpointCatalog(request);
+      const south = await openLoader(1);
+      await south.click();
+      await expect(wall).toBeVisible();
+      await south.pressSequentially('secondary/same');
+      await expect(wall.getByRole('option')).toHaveCount(1);
+      await south.press('Enter');
+      await expect(south).toHaveValue('same-name (secondary/same-name.safetensors)');
+      log.step('identity', {
+        phase: 'keyboard',
+        field: await south.inputValue(),
+        values: await values(),
+      });
+      await command(page, 'Comfy.Graph.ExitSubgraph');
+      await page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const h = app as unknown as Host;
+        await h.loadGraphData(h.graph.serialize());
+      });
+      log.step('identity', { phase: 'reloaded', values: await values() });
+      const prompted = await page.evaluate(
+        async (roots) => {
+          const { app } = await import('/scripts/app.js');
+          const { output } = (await (
+            app as unknown as { graphToPrompt(): Promise<{ output: Record<string, unknown> }> }
+          ).graphToPrompt()) as {
+            output: Record<string, { class_type: string; inputs: Record<string, unknown> }>;
+          };
+          // Each Cube's loader is prompted under its Cube's node ID.
+          return roots.map(
+            (root) =>
+              Object.entries(output).find(
+                ([key, node]) =>
+                  key.startsWith(root + ':') && node.class_type === 'CheckpointLoaderSimple',
+              )?.[1].inputs.ckpt_name ?? null,
+          );
+        },
+        loaders.map((loader) => loader.root),
+      );
+      log.step('identity', {
+        phase: 'prompt',
+        values: prompted.map((value) => String(value).replaceAll('\\', '/')),
+      });
+    } finally {
+      await info.attach('measured-host-state', {
+        body: JSON.stringify({ loaders, conditions: log.conditions }),
+        contentType: 'application/json',
+      });
+    }
+    expect(log.conditions.identity?.at(-1)).toEqual({ phase: 'prompt', values: [twin, namesake] });
+  },
+);
+
 test('the real sampler exposes its native number domain and ordered choices while excluding its execution control', async ({
   loaded: page,
   request,

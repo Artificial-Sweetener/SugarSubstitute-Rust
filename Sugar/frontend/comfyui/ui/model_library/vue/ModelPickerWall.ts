@@ -38,12 +38,18 @@ import type { ModelUpdateOffer } from '../ModelUpdates.js';
 import { ModelUpdateButton } from './ModelUpdateButton.js';
 import { ModelGalleryTitle } from './ModelGalleryTitle.js';
 import { shownModels } from './ShownModels.js';
+import { modelFileLabels } from '../ModelFileLabels.js';
 
 /** Keep image decoding and mounted DOM bounded to the wall's visible rows. */
 export const ModelPickerWall = defineComponent({
   name: 'SugarCubesModelPickerWall',
   props: {
     items: { type: Array as PropType<readonly ModelCatalogItem[]>, required: true },
+    /** Every choice the shown items are told apart from; a search shows some of them. */
+    labelPeers: {
+      type: Array as PropType<readonly ModelCatalogItem[] | null>,
+      default: null,
+    },
     selected: { type: String, required: true },
     active: { type: Number, required: true },
     optionPrefix: { type: String, required: true },
@@ -68,6 +74,7 @@ export const ModelPickerWall = defineComponent({
     const height = ref(580);
     const scrollTop = ref(0);
     const rows = computed(() => layoutModelGallery(props.items, width.value, props.profile));
+    const fileLabels = computed(() => modelFileLabels(props.labelPeers ?? props.items));
     // The model under the pointer, by identity, so a republished catalog keeps it.
     const hovered = ref<string | null>(null);
     let observer: ResizeObserver | null = null;
@@ -165,6 +172,7 @@ export const ModelPickerWall = defineComponent({
                 Math.max(tile.width, tile.height) * devicePixelRatio,
               );
               const state = item.image?.state ?? 'none';
+              const file = fileLabels.value.get(item.value) ?? '';
               return h(
                 'div',
                 {
@@ -183,7 +191,7 @@ export const ModelPickerWall = defineComponent({
                     },
                   ],
                   'aria-selected': item.value === props.selected,
-                  'aria-label': [item.title, item.version].filter(Boolean).join(', '),
+                  'aria-label': [item.title, item.version, file].filter(Boolean).join(', '),
                   title: item.relativePath,
                   'data-model-value': item.value,
                   style: {
@@ -216,6 +224,7 @@ export const ModelPickerWall = defineComponent({
                       active: tile.index === props.active,
                     }),
                     item.version ? h('span', { class: 'sc-model-version' }, item.version) : null,
+                    file ? h('span', { class: 'sc-model-file' }, file) : null,
                   ]),
                   props.updateOffers.some((offer) => offer.modelId === item.id)
                     ? h(ModelUpdateButton, {

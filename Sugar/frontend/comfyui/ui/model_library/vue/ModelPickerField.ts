@@ -50,6 +50,7 @@ import type { ModelTransferState } from '../ModelTransfer.js';
 import { useModelSelectionUpdates } from './ModelSelectionUpdates.js';
 import { acquireComboToggle } from '../../surface/appearance/ComboToggleController.js';
 import { FIELD_MENU_OWNER } from '../../menus/TextFieldEditMenu.js';
+import { modelChoiceName, modelFileLabels, sharedModelNames } from '../ModelFileLabels.js';
 
 /** Share the same searchable field in graph and masonry without owning workflow values. */
 export const ModelPickerField = defineComponent({
@@ -96,6 +97,8 @@ export const ModelPickerField = defineComponent({
     const opensBelow = ref(true);
     const popupId = useId();
     const currentItem = computed(() => props.items.find((item) => item.value === current.value));
+    const fileLabels = computed(() => modelFileLabels(props.items));
+    const sharedNames = computed(() => sharedModelNames(props.items));
     const hovering = ref(false);
     useModelSelectionUpdates(() => currentItem.value, props.updates, props.feedback);
     emit('contextReady', () => (currentItem.value ? context.project(currentItem.value) : []));
@@ -261,7 +264,10 @@ export const ModelPickerField = defineComponent({
         : null;
       const waiting =
         !banner && (item?.image?.state === 'pending' || item?.image?.state === 'retrying');
-      const label = item ? [item.title, item.version].filter(Boolean).join(' - ') : current.value;
+      const name = item ? modelChoiceName(item) : current.value;
+      // A name another choice shares also says which file it is.
+      const file = item ? fileLabels.value.get(item.value) : undefined;
+      const label = file && sharedNames.value.has(name.toLowerCase()) ? `${name} (${file})` : name;
       return h(
         'div',
         {
@@ -374,6 +380,7 @@ export const ModelPickerField = defineComponent({
                         input.value?.focus();
                       },
                       visible: visible.value,
+                      labelPeers: props.items,
                       folder: folder.value,
                       selected: current.value,
                       active: active.value,

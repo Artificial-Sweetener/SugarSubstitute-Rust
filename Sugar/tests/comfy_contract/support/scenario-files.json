@@ -385,6 +385,7 @@
   "native-model-and-seed-fields.live.ts": [
     "background-model-choice-refresh",
     "installed-native-field-domain",
+    "model-picker-file-identity",
     "model-search-worker",
     "mounted-loader-combo-refresh",
     "nested-model-selection-owner",

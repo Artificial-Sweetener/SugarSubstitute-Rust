@@ -46,6 +46,7 @@ test('omits empty navigation and keeps a compact Show all row when the filter is
       h(ModelPickerPopupContent, {
         items,
         visible: items,
+        labelPeers: items,
         folder: '',
         selected: 'alpha.safetensors',
         active: 0,
@@ -178,6 +179,7 @@ test('shares the filter with child folders or leaf breadcrumbs and gives it a ro
       h(ModelPickerPopupContent, {
         items: items.value,
         visible: items.value,
+        labelPeers: items.value,
         folder: folder.value,
         selected: '',
         active: 0,

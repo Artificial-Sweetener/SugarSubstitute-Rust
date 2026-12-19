@@ -4,7 +4,7 @@ import {
 } from "./chunk-BISKQGAQ.js";
 import {
   ModelPickerPopupContent
-} from "./chunk-GRHWAUM3.js";
+} from "./chunk-YPYEYFPN.js";
 import {
   useModelContext
 } from "./chunk-GAH7HQT2.js";
@@ -139,6 +139,7 @@ var ModelChooser = defineComponent({
         h(ModelPickerPopupContent, {
           items: browsing.navigable.value,
           visible: browsing.visible.value,
+          labelPeers: props.items,
           folder: browsing.folder.value,
           selected: "",
           active: browsing.active.value,

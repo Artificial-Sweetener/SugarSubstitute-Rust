@@ -166,6 +166,15 @@ def running_host(
         write_shape_checkpoint(
             directory / "same-name.safetensors", {"sample": [channels]}
         )
+    # Two checkpoints whose adjacent metadata gives them the same title and version.
+    twins = checkpoints / "twins"
+    twins.mkdir()
+    for name, channels in (("twin-a", 2), ("twin-b", 3)):
+        write_shape_checkpoint(twins / f"{name}.safetensors", {"sample": [channels]})
+        (twins / f"{name}.json").write_text(
+            json.dumps({"title": "Twin Checkpoint", "version": "v1"}),
+            encoding="utf-8",
+        )
     extra_config = scratch / "extra_model_paths.yaml"
     extra_config.write_text(
         "compatibility:\n  checkpoints: " + json.dumps(extra.as_posix()) + "\n",

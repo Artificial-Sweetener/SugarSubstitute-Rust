@@ -3,7 +3,7 @@ import {
 } from "./chunk-5NSVLCDJ.js";
 import {
   ModelPickerWall
-} from "./chunk-6HTM6UNO.js";
+} from "./chunk-HZBLXIOX.js";
 import {
   modelChoiceFolders
 } from "./chunk-7HUUELUQ.js";
@@ -18,6 +18,8 @@ var ModelPickerPopupContent = defineComponent({
   props: {
     items: { type: Array, required: true },
     visible: { type: Array, required: true },
+    /** Every choice of the field, which file labels tell apart whatever is visible. */
+    labelPeers: { type: Array, required: true },
     folder: { type: String, required: true },
     selected: { type: String, required: true },
     active: { type: Number, required: true },
@@ -93,6 +95,7 @@ var ModelPickerPopupContent = defineComponent({
         ]) : null,
         props.visible.length ? h(ModelPickerWall, {
           items: props.visible,
+          labelPeers: props.labelPeers,
           selected: props.selected,
           active: props.active,
           optionPrefix: props.optionPrefix,

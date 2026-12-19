@@ -35,10 +35,60 @@ import {
 
 // frontend/comfyui/ui/model_library/vue/ModelPickerWall.ts
 import { menuBinding } from "../../menus/MenuDispatcher.js";
+
+// frontend/comfyui/ui/model_library/ModelFileLabels.ts
+function segments(choice) {
+  if (!choice.relativePath) return [];
+  return choice.value.replaceAll("\\", "/").split("/").filter(Boolean);
+}
+function suffix(path, size) {
+  return path.slice(-size).join("/").toLowerCase();
+}
+function modelFileLabels(choices) {
+  const paths = /* @__PURE__ */ new Map();
+  for (const choice of choices) {
+    const parts = segments(choice);
+    if (parts.length) paths.set(choice.value, parts);
+  }
+  const byName = /* @__PURE__ */ new Map();
+  for (const parts of paths.values()) {
+    const name = suffix(parts, 1);
+    byName.set(name, [...byName.get(name) ?? [], parts]);
+  }
+  const labels = /* @__PURE__ */ new Map();
+  for (const [value, parts] of paths) {
+    const peers = (byName.get(suffix(parts, 1)) ?? []).filter((peer) => peer !== parts);
+    let depth = 1;
+    while (depth < parts.length && peers.some((peer) => suffix(peer, depth) === suffix(parts, depth)))
+      depth += 1;
+    labels.set(value, parts.slice(-depth).join("/"));
+  }
+  return labels;
+}
+function modelChoiceName(choice) {
+  return [choice.title, choice.version].filter(Boolean).join(" - ");
+}
+function sharedModelNames(choices) {
+  const seen = /* @__PURE__ */ new Set();
+  const shared = /* @__PURE__ */ new Set();
+  for (const choice of choices) {
+    const name = modelChoiceName(choice).toLowerCase();
+    if (seen.has(name)) shared.add(name);
+    seen.add(name);
+  }
+  return shared;
+}
+
+// frontend/comfyui/ui/model_library/vue/ModelPickerWall.ts
 var ModelPickerWall = defineComponent({
   name: "SugarCubesModelPickerWall",
   props: {
     items: { type: Array, required: true },
+    /** Every choice the shown items are told apart from; a search shows some of them. */
+    labelPeers: {
+      type: Array,
+      default: null
+    },
     selected: { type: String, required: true },
     active: { type: Number, required: true },
     optionPrefix: { type: String, required: true },
@@ -63,6 +113,7 @@ var ModelPickerWall = defineComponent({
     const height = ref(580);
     const scrollTop = ref(0);
     const rows = computed(() => layoutModelGallery(props.items, width.value, props.profile));
+    const fileLabels = computed(() => modelFileLabels(props.labelPeers ?? props.items));
     const hovered = ref(null);
     let observer = null;
     onMounted(() => {
@@ -152,6 +203,7 @@ var ModelPickerWall = defineComponent({
               Math.max(tile.width, tile.height) * devicePixelRatio
             );
             const state = item.image?.state ?? "none";
+            const file = fileLabels.value.get(item.value) ?? "";
             return h(
               "div",
               {
@@ -167,7 +219,7 @@ var ModelPickerWall = defineComponent({
                   }
                 ],
                 "aria-selected": item.value === props.selected,
-                "aria-label": [item.title, item.version].filter(Boolean).join(", "),
+                "aria-label": [item.title, item.version, file].filter(Boolean).join(", "),
                 title: item.relativePath,
                 "data-model-value": item.value,
                 style: {
@@ -197,7 +249,8 @@ var ModelPickerWall = defineComponent({
                     title: item.title,
                     active: tile.index === props.active
                   }),
-                  item.version ? h("span", { class: "sc-model-version" }, item.version) : null
+                  item.version ? h("span", { class: "sc-model-version" }, item.version) : null,
+                  file ? h("span", { class: "sc-model-file" }, file) : null
                 ]),
                 props.updateOffers.some((offer) => offer.modelId === item.id) ? h(ModelUpdateButton, {
                   onOpen: () => emit("family", item),
@@ -213,5 +266,8 @@ var ModelPickerWall = defineComponent({
 });
 
 export {
+  modelFileLabels,
+  modelChoiceName,
+  sharedModelNames,
   ModelPickerWall
 };
