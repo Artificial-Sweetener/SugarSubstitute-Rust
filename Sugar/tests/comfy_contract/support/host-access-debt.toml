@@ -29,7 +29,7 @@ path = "frontend/comfyui/ui.ts"
 dependency = "typed host member ComfyApplication.canvas"
 scope = "cubeAffordanceController.markGraphDirty"
 expression = "appRef?.canvas"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -39,7 +39,7 @@ path = "frontend/comfyui/ui.ts"
 dependency = "typed host member ComfyApplication.canvas"
 scope = "cubeAffordances.getCanvas"
 expression = "appRef?.canvas"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -59,7 +59,7 @@ path = "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "readCubeTitle"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -89,7 +89,7 @@ path = "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeInstanceRenameGuard.#onFocusIn.instanceTitle"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -99,7 +99,7 @@ path = "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeInstanceRenameGuard.#restore"
 expression = "session.node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -109,7 +109,7 @@ path = "frontend/comfyui/ui/affordance/CubeMissingNodeLabelAdapter.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeMissingNodeLabelAdapter.adapt.title"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -139,7 +139,7 @@ path = "frontend/comfyui/ui/core/CubeLibraryApi.ts"
 dependency = "typed host member ComfyHostApi.fetchApi"
 scope = "CubeLibraryApi.fetchJson"
 expression = "api?.fetchApi"
-phase = "P4"
+phase = "P9"
 reason = "transport binding: A caller injects a bound host transport with base and user context"
 expires = 2027-06-30
 
@@ -149,7 +149,7 @@ path = "frontend/comfyui/ui/core/CubeLibraryApi.ts"
 dependency = "typed host member ComfyHostApi.fetchApi"
 scope = "CubeLibraryApi.fetchJson.response"
 expression = "api.fetchApi"
-phase = "P4"
+phase = "P9"
 reason = "transport binding: A caller injects a bound host transport with base and user context"
 expires = 2027-06-30
 
@@ -169,7 +169,7 @@ path = "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "ComfyCubeAuthoringAdapter.restoreDraft.identity.defaultAlias"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -179,7 +179,7 @@ path = "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "ComfyCubeGraphBuilder.build"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -219,7 +219,7 @@ path = "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts"
 dependency = "host type erasure ComfyNode"
 scope = "ComfyCubeChainCommitHost.commit"
 expression = "connection.targetasunknown"
-phase = "P4"
+phase = "P5"
 reason = "host type erasure: a node typed by a local subtype of the host node is cast through unknown to a private interface to call the host's documented disconnectInput. Found when the P1 erasure rule followed local types to the host type they extend, in code that predates it."
 expires = 2027-06-30
 
@@ -229,7 +229,7 @@ path = "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts"
 dependency = "host type erasure ComfyNode"
 scope = "ComfyCubeChainCommitHost.commit"
 expression = "targetasunknown"
-phase = "P4"
+phase = "P5"
 reason = "host type erasure: a node typed by a local subtype of the host node is cast through unknown to a private interface to call the host's documented disconnectInput. Found when the P1 erasure rule followed local types to the host type they extend, in code that predates it."
 expires = 2027-06-30
 
@@ -239,7 +239,7 @@ path = "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "ComfyCubeChainCommitHost.commit"
 expression = "target.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -249,7 +249,7 @@ path = "frontend/comfyui/ui/cube/chain/CubeChainService.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeChainService.#rewire.cubes.title"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -319,7 +319,7 @@ path = "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "ComfyCubeNodeFactory.#configure"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -329,7 +329,7 @@ path = "frontend/comfyui/ui/cube/node/CubeNodeIdentityWriter.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "updateCubeNodeIdentityForIds"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -339,7 +339,7 @@ path = "frontend/comfyui/ui/cube/node/CubeNodeInstanceCatalog.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "listCubeNodeInstances.defaultAlias"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -349,7 +349,7 @@ path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeInstanceActions.#duplicateTitle.taken"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -359,7 +359,7 @@ path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeInstanceActions.duplicate"
 expression = "clone.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -369,7 +369,7 @@ path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeInstanceActions.duplicate.title"
 expression = "source.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -379,7 +379,7 @@ path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeInstanceActions.rename"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -389,7 +389,7 @@ path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeInstanceActions.rename"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -399,7 +399,7 @@ path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeInstanceActions.rename"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -409,7 +409,7 @@ path = "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeInstanceActions.rename"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -459,7 +459,7 @@ path = "frontend/comfyui/ui/cube/version/CubeVersionSwitchService.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "readAlias"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -469,7 +469,7 @@ path = "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts"
 dependency = "typed host member ComfyHostApi.fetchApi"
 scope = "createEditorActionsRuntime"
 expression = "api?.fetchApi"
-phase = "P4"
+phase = "P9"
 reason = "transport binding: A caller injects a bound host transport with base and user context"
 expires = 2027-06-30
 
@@ -479,7 +479,7 @@ path = "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts"
 dependency = "typed host member ComfyHostApi.fetchApi"
 scope = "createEditorActionsRuntime.fetchApi"
 expression = "api.fetchApi"
-phase = "P4"
+phase = "P9"
 reason = "transport binding: A caller injects a bound host transport with base and user context"
 expires = 2027-06-30
 
@@ -679,7 +679,7 @@ path = "frontend/comfyui/ui/graph/ComfyActiveGraph.ts"
 dependency = "typed host member ComfyCanvas.graph"
 scope = "comfyCanvasGraphOr"
 expression = "canvas.graph"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -1069,7 +1069,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts"
 dependency = "typed host member LiteGraphHost.LGraphGroup"
 scope = "CubeChromeGroupTitleHook.installGroupTitleIconRenderer.GroupRef"
 expression = "liteGraph?.LGraphGroup"
-phase = "P4"
+phase = "P5"
 reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
 expires = 2027-06-30
 
@@ -1079,7 +1079,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts"
 dependency = "typed host member LiteGraphHost.LGraphGroup"
 scope = "CubeChromeGroupTitleHook.releaseGroupTitleIconRenderer.GroupRef"
 expression = "liteGraph?.LGraphGroup"
-phase = "P4"
+phase = "P5"
 reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
 expires = 2027-06-30
 
@@ -1089,7 +1089,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
 dependency = "typed host member ComfyGroup.bgcolor"
 scope = "resolveGroupTitleColor.bg"
 expression = "group.bgcolor"
-phase = "P4"
+phase = "P5"
 reason = "native group appearance: Group customization affects drawing and change detection"
 expires = 2027-06-30
 
@@ -1099,7 +1099,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
 dependency = "typed host member ComfyGroup.bgcolor"
 scope = "resolveGroupTitleColor.bg"
 expression = "group?.bgcolor"
-phase = "P4"
+phase = "P5"
 reason = "native group appearance: Group customization affects drawing and change detection"
 expires = 2027-06-30
 
@@ -1109,7 +1109,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
 dependency = "typed host member ComfyGroup.color"
 scope = "resolveGroupTitleColor.color"
 expression = "group.color"
-phase = "P4"
+phase = "P5"
 reason = "native group appearance: Group customization affects drawing and change detection"
 expires = 2027-06-30
 
@@ -1119,7 +1119,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
 dependency = "typed host member ComfyGroup.color"
 scope = "resolveGroupTitleColor.color"
 expression = "group?.color"
-phase = "P4"
+phase = "P5"
 reason = "native group appearance: Group customization affects drawing and change detection"
 expires = 2027-06-30
 
@@ -1129,7 +1129,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
 dependency = "typed host member LiteGraphHost.GROUP_FONT"
 scope = "resolveGroupFontFamily.font"
 expression = "liteGraph.GROUP_FONT"
-phase = "P4"
+phase = "P5"
 reason = "native group appearance: Group customization affects drawing and change detection"
 expires = 2027-06-30
 
@@ -1139,7 +1139,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
 dependency = "typed host member LiteGraphHost.GROUP_FONT"
 scope = "resolveGroupFontFamily.font"
 expression = "liteGraph?.GROUP_FONT"
-phase = "P4"
+phase = "P5"
 reason = "native group appearance: Group customization affects drawing and change detection"
 expires = 2027-06-30
 
@@ -1149,7 +1149,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromeLayout.ts"
 dependency = "typed host member LiteGraphHost.LGraphGroup"
 scope = "resolveGroupTitlePadding.padding"
 expression = "liteGraph?.LGraphGroup"
-phase = "P4"
+phase = "P5"
 reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
 expires = 2027-06-30
 
@@ -1159,7 +1159,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromeOverlay.ts"
 dependency = "typed host member ComfyApplication.canvas"
 scope = "CubeChromeOverlay.requestRedraw"
 expression = "this.adapter?.getApp?.()?.canvas"
-phase = "P4"
+phase = "P5"
 reason = "canvas selection: The displayed canvas can be replaced independently"
 expires = 2027-06-30
 
@@ -1169,7 +1169,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromePainter.ts"
 dependency = "typed host member ComfyGroup.font_size"
 scope = "CubeChromePainter.drawGroupTitleIcon.fontSize"
 expression = "group?.font_size"
-phase = "P4"
+phase = "P5"
 reason = "native group appearance: Group customization affects drawing and change detection"
 expires = 2027-06-30
 
@@ -1179,7 +1179,7 @@ path = "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts"
 dependency = "typed host member ComfyGroup.font_size"
 scope = "CubeChromeRenderer.renderHeader.groupTitleSize"
 expression = "group?.font_size"
-phase = "P4"
+phase = "P5"
 reason = "native group appearance: Group customization affects drawing and change detection"
 expires = 2027-06-30
 
@@ -1189,7 +1189,7 @@ path = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
 dependency = "host type erasure ComfyCanvas"
 scope = "OverlayDrawHookLifecycle.ensureOverlayHook.canvas"
 expression = "currentComfyApplicationCanvas(appRef)asDrawHookCanvas|null"
-phase = "P4"
+phase = "P5"
 reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
 expires = 2027-06-30
 
@@ -1199,7 +1199,7 @@ path = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
 dependency = "host type erasure ComfyCanvas"
 scope = "OverlayDrawHookLifecycle.startOverlayWatchdog.canvas"
 expression = "currentComfyApplicationCanvas(appRef)asDrawHookCanvas|null"
-phase = "P4"
+phase = "P5"
 reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
 expires = 2027-06-30
 
@@ -1209,7 +1209,7 @@ path = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
 dependency = "typed host member LiteGraphHost.LGraphCanvas"
 scope = "OverlayDrawHookLifecycle.ensureOverlayHook.canvasProto"
 expression = "liteGraph?.LGraphCanvas"
-phase = "P4"
+phase = "P5"
 reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
 expires = 2027-06-30
 
@@ -1219,7 +1219,7 @@ path = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
 dependency = "typed host member LiteGraphHost.LGraphCanvas"
 scope = "OverlayDrawHookLifecycle.isOverlayHookActive.proto"
 expression = "liteGraph?.LGraphCanvas"
-phase = "P4"
+phase = "P5"
 reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler belong to a specific host lifetime"
 expires = 2027-06-30
 
@@ -1259,7 +1259,7 @@ path = "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts"
 dependency = "typed host member ComfyCanvas.selected_nodes"
 scope = "OverlayNodeMovementCoordinator.collectMovedNodes.legacySelected"
 expression = "canvas?.selected_nodes"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -1269,7 +1269,7 @@ path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
 dependency = "typed host member ComfyApplication.canvas"
 scope = "ProximityOverlay.updateOverlay"
 expression = "app?.canvas"
-phase = "P4"
+phase = "P5"
 reason = "canvas selection: The displayed canvas can be replaced independently"
 expires = 2027-06-30
 
@@ -1279,7 +1279,7 @@ path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
 dependency = "typed host member ComfyApplication.canvas"
 scope = "ProximityOverlay.updateOverlay"
 expression = "app?.canvas"
-phase = "P4"
+phase = "P5"
 reason = "canvas selection: The displayed canvas can be replaced independently"
 expires = 2027-06-30
 
@@ -1289,7 +1289,7 @@ path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
 dependency = "typed host member ComfyApplication.graph"
 scope = "ProximityOverlay.applyProximityToPrompt.matches"
 expression = "this.adapter?.getApp?.()?.graph"
-phase = "P4"
+phase = "P5"
 reason = "graph root: Workflow and root graph can diverge"
 expires = 2027-06-30
 
@@ -1299,7 +1299,7 @@ path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
 dependency = "typed host member ComfyCanvas.graph"
 scope = "ProximityOverlay.updateOverlay"
 expression = "app?.canvas?.graph"
-phase = "P4"
+phase = "P5"
 reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
 expires = 2027-06-30
 
@@ -1349,7 +1349,7 @@ path = "frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "applyHostCreationOptions"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -1359,7 +1359,7 @@ path = "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts"
 dependency = "host adapter member app.publishNodeDefs"
 scope = "ComfyCubePickerDefinitionAdapter.#reconcile"
 expression = "this.#app.publishNodeDefs"
-phase = "P4"
+phase = "P9"
 reason = "picker registration: The host registry can replace node definitions"
 expires = 2027-06-30
 
@@ -1369,7 +1369,7 @@ path = "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts"
 dependency = "host adapter member app.publishNodeDefs"
 scope = "ComfyCubePickerDefinitionAdapter.#reconcile"
 expression = "this.#app.publishNodeDefs"
-phase = "P4"
+phase = "P9"
 reason = "picker registration: The host registry can replace node definitions"
 expires = 2027-06-30
 
@@ -1379,7 +1379,7 @@ path = "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts"
 dependency = "host adapter member app.registerNodeDef"
 scope = "ComfyCubePickerDefinitionAdapter.#reconcile.registerNodeDef"
 expression = "this.#app.registerNodeDef"
-phase = "P4"
+phase = "P9"
 reason = "picker registration: The host registry can replace node definitions"
 expires = 2027-06-30
 
@@ -1389,7 +1389,7 @@ path = "frontend/comfyui/ui/picker/infrastructure/CubeStackCartFactory.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "existingRow"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -1399,7 +1399,7 @@ path = "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubePromptEditorHost.#create.label"
 expression = "surface.node.title"
-phase = "P4"
+phase = "P5"
 reason = "native node title: Presentation and search read a live title"
 expires = 2027-06-30
 
@@ -1409,7 +1409,7 @@ path = "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubePromptEditorHost.#present"
 expression = "surface.node.title"
-phase = "P4"
+phase = "P5"
 reason = "native node title: Presentation and search read a live title"
 expires = 2027-06-30
 
@@ -1419,7 +1419,7 @@ path = "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"
 dependency = "typed host member ComfyWidget.computedDisabled"
 scope = "CubePromptEditorHost.#readOnly"
 expression = "surface.widget.computedDisabled"
-phase = "P4"
+phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
@@ -1429,7 +1429,7 @@ path = "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
 dependency = "typed host member ComfyApplication.graph"
 scope = "RelationHostLifecycle.#observeGraphs"
 expression = "this.options.app?.graph"
-phase = "P4"
+phase = "P5"
 reason = "graph root: Workflow and root graph can diverge"
 expires = 2027-06-30
 
@@ -1439,7 +1439,7 @@ path = "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
 dependency = "typed host member ComfyApplication.graph"
 scope = "RelationHostLifecycle.constructor"
 expression = "options.app?.graph"
-phase = "P4"
+phase = "P5"
 reason = "graph root: Workflow and root graph can diverge"
 expires = 2027-06-30
 
@@ -1449,7 +1449,7 @@ path = "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
 dependency = "typed host member ComfyGraph.serialize"
 scope = "RelationHostLifecycle.constructor"
 expression = "options.app?.graph?.serialize"
-phase = "P4"
+phase = "P5"
 reason = "graph persistence: Host configuration and serialization callbacks retain receiver and graph identity"
 expires = 2027-06-30
 
@@ -1519,7 +1519,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.
 dependency = "typed host member ComfyApplication.canvas"
 scope = "placeNativeOverridePin.canvas"
 expression = "app?.canvas"
-phase = "P4"
+phase = "P5"
 reason = "canvas selection: The displayed canvas can be replaced independently"
 expires = 2027-06-30
 
@@ -1529,7 +1529,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.
 dependency = "typed host member ComfyApplication.canvas"
 scope = "placeNativeOverridePin.transform"
 expression = "app?.canvas"
-phase = "P4"
+phase = "P5"
 reason = "canvas selection: The displayed canvas can be replaced independently"
 expires = 2027-06-30
 
@@ -1539,7 +1539,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.t
 dependency = "typed host member ComfyWidget.last_y"
 scope = "canvasFields.y"
 expression = "widget.last_y"
-phase = "P4"
+phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
@@ -1549,7 +1549,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.t
 dependency = "typed host member ComfyWidget.y"
 scope = "canvasFields.y"
 expression = "widget.y"
-phase = "P4"
+phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
@@ -1559,7 +1559,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.t
 dependency = "typed host member ComfyWidget.y"
 scope = "canvasFields.y"
 expression = "widget.y"
-phase = "P4"
+phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
@@ -1569,7 +1569,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts"
 dependency = "typed host member ComfyLink.id"
 scope = "NativeRelationIdentity.read.link"
 expression = "link.id"
-phase = "P4"
+phase = "P5"
 reason = "graph links: A native link key and type must survive graph changes"
 expires = 2027-06-30
 
@@ -1579,7 +1579,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "NativeRelationInventory.read"
 expression = "root.title"
-phase = "P4"
+phase = "P5"
 reason = "native node title: Presentation and search read a live title"
 expires = 2027-06-30
 
@@ -1589,7 +1589,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "NativeRelationInventory.read.cubeLabel"
 expression = "root.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -1599,7 +1599,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "NativeRelationInventory.read.label"
 expression = "root.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -1609,7 +1609,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "NativeRelationInventory.#field"
 expression = "widget.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -1619,7 +1619,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "NativeRelationInventory.#field.contract.value"
 expression = "widget.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -1629,7 +1629,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "NativeRelationInventory.#field.read"
 expression = "widget.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -1639,7 +1639,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "NativeRelationInventory.#field.read"
 expression = "widget.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -1649,7 +1649,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "writeNativeField"
 expression = "widget.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -1659,7 +1659,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts
 dependency = "typed host member ComfyWidget.linkedWidgets"
 scope = "NativeRelationVisibility.reconcile"
 expression = "owner.widget.linkedWidgets"
-phase = "P4"
+phase = "P5"
 reason = "node fields: The host controls widget order and binding lifetime"
 expires = 2027-06-30
 
@@ -1669,7 +1669,7 @@ path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts
 dependency = "typed host member ComfyWidget.linkedWidgets"
 scope = "NativeRelationVisibility.reconcile"
 expression = "owner.widget.linkedWidgets"
-phase = "P4"
+phase = "P5"
 reason = "node fields: The host controls widget order and binding lifetime"
 expires = 2027-06-30
 
@@ -1739,7 +1739,7 @@ path = "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "MasonrySearchCorpus.refreshCards.description.title"
 expression = "card.node.title"
-phase = "P4"
+phase = "P5"
 reason = "native node title: Presentation and search read a live title"
 expires = 2027-06-30
 
@@ -1749,7 +1749,7 @@ path = "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "MasonrySearchCorpus.read.fields.text"
 expression = "field.widget.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -1759,7 +1759,7 @@ path = "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "MasonrySearchCorpus.read.fields.text"
 expression = "field.widget.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -1769,7 +1769,7 @@ path = "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "MasonrySearchCorpus.read.fields.text"
 expression = "field.widget.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -1949,7 +1949,7 @@ path = "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeCanvasChromeRenderer.draw.identity.instanceTitle"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -1959,7 +1959,7 @@ path = "frontend/comfyui/ui/surface/CubeEditorMetadataHud.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeEditorMetadataHud.#render.title.title"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -1969,7 +1969,7 @@ path = "frontend/comfyui/ui/surface/CubeEditorMetadataHud.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "readValues.defaultAlias"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -1979,7 +1979,7 @@ path = "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "resolveCubeFaceCardPresentation.label"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "native node title: Presentation and search read a live title"
 expires = 2027-06-30
 
@@ -1989,7 +1989,7 @@ path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
 dependency = "typed host member ComfyWidget.label"
 scope = "applyDurableWidgetLabels"
 expression = "widget.label"
-phase = "P4"
+phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
@@ -1999,7 +1999,7 @@ path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
 dependency = "typed host member ComfyWidget.label"
 scope = "applyDurableWidgetLabels"
 expression = "widget.label"
-phase = "P4"
+phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
@@ -2009,7 +2009,7 @@ path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
 dependency = "typed host member ComfyWidget.label"
 scope = "applyDurableWidgetLabels"
 expression = "widget.label"
-phase = "P4"
+phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
@@ -2019,7 +2019,7 @@ path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
 dependency = "typed host member ComfyWidget.label"
 scope = "applyDurableWidgetLabels.value"
 expression = "widget.label"
-phase = "P4"
+phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
@@ -2029,7 +2029,7 @@ path = "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "hasPromptToken"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "native node title: Presentation and search read a live title"
 expires = 2027-06-30
 
@@ -2039,7 +2039,7 @@ path = "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "promptRoleFor.evidence"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "native node title: Presentation and search read a live title"
 expires = 2027-06-30
 
@@ -2049,7 +2049,7 @@ path = "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"
 dependency = "typed host member ComfyWidget.element"
 scope = "isEditableMultilineWidget.element"
 expression = "widget.element"
-phase = "P4"
+phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
@@ -2059,7 +2059,7 @@ path = "frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts"
 dependency = "typed host member ComfyWidget.margin"
 scope = "CubePromptDomWidgetSizingHost.reconcile.margin"
 expression = "widget.margin"
-phase = "P4"
+phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
@@ -2069,7 +2069,7 @@ path = "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "CubeSurfacePresenter.#mountView.identity.instanceTitle"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -2079,7 +2079,7 @@ path = "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "buildCubeSurfacePresentationSignature"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -2099,7 +2099,7 @@ path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
 dependency = "typed host member ComfyWidget.element"
 scope = "NativeForwardedWidgetLease.constructor.afterNativeEdit.element"
 expression = "internal.element"
-phase = "P4"
+phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
@@ -2109,7 +2109,7 @@ path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "NativeForwardedWidgetLease.constructor.forward"
 expression = "internal.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -2119,7 +2119,7 @@ path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "NativeForwardedWidgetLease.constructor.forward"
 expression = "internal.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -2129,7 +2129,7 @@ path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "NativeForwardedWidgetLease.constructor.forward"
 expression = "internal.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -2139,7 +2139,7 @@ path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "NativeForwardedWidgetLease.constructor.forward"
 expression = "internal.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -2149,7 +2149,7 @@ path = "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts"
 dependency = "typed host member ComfyWidget.value"
 scope = "NativeForwardedWidgetLease.constructor.forward"
 expression = "owner.value"
-phase = "P4"
+phase = "P5"
 reason = "widget value: Live, saved and default values have caller-specific precedence"
 expires = 2027-06-30
 
@@ -2669,7 +2669,7 @@ path = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "projectWorkflowMasonry.label"
 expression = "cube.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -2689,7 +2689,7 @@ path = "frontend/comfyui/ui/surface/stack/CubeStackCommands.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "createCubeStackCommands.contextMenu.entries.select.name.initialValue"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -2699,7 +2699,7 @@ path = "frontend/comfyui/ui/surface/stack/CubeStackProjection.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "projectCubeStackRows.identity.instanceTitle"
 expression = "node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -2739,7 +2739,7 @@ path = "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "canonicalBoundarySlot.title"
 expression = "cube.placed.node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
@@ -2749,7 +2749,7 @@ path = "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
 dependency = "typed host member ComfyNode.title"
 scope = "refuseUnavailableNodes.title"
 expression = "cube.placed.node.title"
-phase = "P4"
+phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
