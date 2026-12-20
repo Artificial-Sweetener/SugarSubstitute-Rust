@@ -175,3 +175,21 @@ test('a store without actions keeps the field and reports once that its seed mod
   mount.dispose();
   expect(store.widgets.size).toBe(0);
 });
+
+test('a replaced value store cannot finish an old seed action or accept a fresh binding', () => {
+  const store = valueStore({ held: true });
+  const update = jest.fn();
+  let live = true;
+  const mount = ComfyStoredWidgetMount.of(store, report, () => live);
+  if (!mount) throw new Error('store refused');
+  const { widgetId } = mount.props(seedWidget('fixed', update));
+  const id = store.getWidgetRenderState(widgetId)?.control as string;
+  store.setValue(id, 'increment');
+  live = false;
+  store.release();
+  expect(update).not.toHaveBeenCalled();
+  expect(() => mount.props(seedWidget('fixed', update))).toThrow(/retired/);
+  mount.dispose();
+  mount.dispose();
+  expect(store.widgets.size).toBe(0);
+});

@@ -25,7 +25,10 @@ import {
   registerNativePresentationWidget,
   withNativePresentationWidgets,
 } from '../../../frontend/comfyui/ui/surface/NativePresentationWidgets.js';
-import { buildCubeSurfaceTopologySignature } from '../../../frontend/comfyui/ui/surface/CubeSurfaceSignatures.js';
+import {
+  buildCubeSurfaceTopologySignature,
+  CubeSurfaceMountAttempts,
+} from '../../../frontend/comfyui/ui/surface/CubeSurfaceSignatures.js';
 import { NativeWidgetPresentation } from '../../../frontend/comfyui/ui/surface/NativeWidgetPresentation.js';
 import { refreshNativeNodeCards } from '../../../frontend/comfyui/ui/surface/NativeNodeCardRefresh.js';
 import { CubeSurfacePresenter } from '../../../frontend/comfyui/ui/surface/CubeSurfacePresenter.js';
@@ -809,6 +812,61 @@ describe('CubeSurfacePresenter', () => {
     expect(internalNode.animatedImages).toEqual([false, false]);
     expect(internalNode.imageIndex).toBeNull();
     presenter.dispose();
+  });
+
+  test('a returned Cube rejects stale completions and gets one attempt after a failed visit', () => {
+    const node = cubeNode(9, 'cube-1', [nativeNode('inner', 'KSampler')]);
+    const attempts = new CubeSurfaceMountAttempts();
+    const old = attempts.begin(node);
+    expect(old?.current()).toBe(true);
+    attempts.retain(new Set());
+    const next = attempts.begin(node);
+    old?.fail();
+    old?.finish();
+    expect(old?.current()).toBe(false);
+    expect(next?.current()).toBe(true);
+    expect(attempts.begin(node)).toBeNull();
+    next?.fail();
+    next?.finish();
+    expect(attempts.begin(node)).toBeNull();
+    attempts.retain(new Set());
+    expect(attempts.begin(node)?.current()).toBe(true);
+  });
+
+  test('retired renderer failures cannot mark a replacement surface unavailable', async () => {
+    const pane = createTransformPane();
+    const node = cubeNode(9, 'cube-1', [nativeNode('inner', 'KSampler')]);
+    const shell = createNativeNodeShell(String(node.id));
+    pane.append(shell.root);
+    const nodes = new CubeNodeCatalog();
+    nodes.add(node);
+    const rootGraph = {};
+    const error = jest.fn();
+    const warn = jest.fn();
+    let reject!: (reason: Error) => void;
+    const createRenderer = () =>
+      new Promise<NativeNodeCardRenderer>((_, fail) => {
+        reject = fail;
+      });
+    const presenter = new CubeSurfacePresenter({
+      images: testCanvasImages(),
+      document,
+      openEditor: jest.fn(),
+      rootGraph,
+      getCurrentGraph: () => rootGraph,
+      nodes,
+      logger: { debug: jest.fn(), error, warn },
+      createRenderer,
+      requestSlotLayoutSync: () => undefined,
+    });
+
+    await flushMount();
+    presenter.dispose();
+    reject(new Error('late renderer'));
+    await flushMount();
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    expect(shell.genericContent.hidden).toBe(false);
   });
 
   test('retains native node content and reports one failure when renderer loading fails', async () => {

@@ -176,8 +176,12 @@ test('the installed widget registry supplies numeric, select, text and toggle co
       loadComfyNativeWidgetRuntime,
     }: typeof import('../../../frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.js') =
       await import(path);
-    const runtime = await loadComfyNativeWidgetRuntime(document);
+    const [runtime, peer] = await Promise.all([
+      loadComfyNativeWidgetRuntime(document),
+      loadComfyNativeWidgetRuntime(document),
+    ]);
     return {
+      shared: peer === runtime,
       vue: [typeof runtime.h, typeof runtime.render],
       controls: [...runtime.components].map(([key, component]) => ({
         key,
@@ -185,7 +189,9 @@ test('the installed widget registry supplies numeric, select, text and toggle co
       })),
     };
   });
+  await observeInstalledBehavior(test.info(), actual, actual);
   expect(actual).toEqual({
+    shared: true,
     vue: ['function', 'function'],
     controls: ['WidgetInputNumber', 'WidgetSelect', 'WidgetInputText', 'WidgetToggleSwitch'].map(
       (key) => ({ key, matches: true }),

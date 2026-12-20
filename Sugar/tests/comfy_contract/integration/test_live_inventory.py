@@ -4732,3 +4732,31 @@ def test_resolve_installed_settings_controls_also_owns_an_inlined_copy(
         (owner, "Settings component declaration"),
         ("consumer.ts", "Settings component declaration"),
     }
+
+
+def test_resolve_installed_widget_family_also_owns_an_inlined_copy(
+    tmp_path: Path,
+) -> None:
+    owner = "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts"
+    (tmp_path / owner).parent.mkdir(parents=True)
+    (tmp_path / "tsconfig.json").write_text('{"files":[]}')
+    (tmp_path / owner).write_text("const WIDGET_IMPORT = /known-v/;")
+    (tmp_path / "consumer.ts").write_text("/known-v/.test(body);")
+    result = subprocess.check_output(
+        [
+            "node",
+            str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+            str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+        ],
+        cwd=tmp_path,
+        input=json.dumps([owner, "consumer.ts"]),
+        text=True,
+    )
+    assert {
+        (row["path"], row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] == "host bundle source convention"
+    } == {
+        (owner, "lazy widget import"),
+        ("consumer.ts", "lazy widget import"),
+    }

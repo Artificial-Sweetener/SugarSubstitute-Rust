@@ -2548,7 +2548,7 @@ repair = "Trace each promoted input link to the correct RandomNoise widget and c
 [[contract]]
 id = "installed-native-field-domain"
 test = "the real sampler exposes its native number domain"
-owners = ["frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts", "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts"]
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts", "frontend/comfyui/ui/graph/ComfyWidgetSpec.ts", "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts"]
 assumption = "A mounted sampler publishes its integer steps range and complete ordered sampler choices from the installed schema, and excludes control_after_generate."
 repair = "Compare the native sampler widget options and constructor nodeData with the backend object_info and the domain admitted by NativeFieldContract."
 

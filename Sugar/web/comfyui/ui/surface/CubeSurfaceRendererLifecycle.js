@@ -72,7 +72,7 @@ export class CubeSurfaceRendererLifecycle {
         if (!renderer)
             return;
         void renderer
-            .then((resolved) => resolved.dispose())
+            .then((resolved) => resolved.dispose(), () => undefined)
             .catch((error) => {
             const reason = error instanceof Error ? error.message : String(error);
             this.options.logger.warn(`SugarCubes failed to dispose a replaced Nodes 2 renderer: ${reason}`, { reason, error });

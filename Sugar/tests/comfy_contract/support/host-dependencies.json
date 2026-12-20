@@ -2366,6 +2366,10 @@
     "typed host member ComfyWidget.computedDisabled",
     "typed host member ComfyWidget.element"
   ],
+  "frontend/comfyui/ui/graph/ComfyWidgetSpec.ts": [
+    "host member widget.spec",
+    "typed host member ComfyWidget.spec"
+  ],
   "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": [
     "host member node.rootGraph",
     "host node root graph rootGraph",
@@ -3808,14 +3812,12 @@
   "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts": [
     "dynamic member constructor",
     "dynamic member nodeData",
-    "host member widget.spec",
-    "host member widget.value",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetSpec.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetType.ts",
-    "typed host member ComfyWidget.spec",
-    "typed host member ComfyWidget.value"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeLinkChoiceLabels.ts": [
     "DOM lookup `${COMFY_SELECT_TRIGGER} > span`",
@@ -3953,6 +3955,7 @@
     "owner import frontend/comfyui/ui/core/ComfyVueComponents.ts",
     "owner import frontend/comfyui/ui/core/ComfyVueMount.ts",
     "owner import frontend/comfyui/ui/surface/ComfyChoiceOptions.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
     "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.ts": [
@@ -4477,6 +4480,7 @@
     "owner import frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
   ],
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts": [
+    "host bundle source convention lazy widget import",
     "native component consumer WidgetInputNumber",
     "native component consumer WidgetInputText",
     "native component consumer WidgetSelect",
@@ -4541,6 +4545,10 @@
     "host layout source symbol getNodeLayoutRef",
     "host layout source symbol useNodeLayout",
     "native component consumer LGraphNode",
+    "native component consumer WidgetInputNumber",
+    "native component consumer WidgetInputText",
+    "native component consumer WidgetSelect",
+    "native component consumer WidgetToggleSwitch",
     "native function consumer extractVueNodeData",
     "native function consumer requestSlotLayoutSyncForAllNodes",
     "owner import frontend/comfyui/ui/core/ComfyVueComponents.ts",

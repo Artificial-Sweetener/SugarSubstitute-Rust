@@ -48,6 +48,7 @@ function sibling(entry: string, url: string): boolean {
 
 /** Retain one bounded read per URL until replacement or explicit readiness invalidation. */
 export class ComfyRuntimeDiscovery {
+  readonly #received = new Set<string>();
   readonly #sources = new Map<string, Promise<string>>();
   readonly #waiting: PendingRead[] = [];
   readonly #active = new Set<PendingRead>();
@@ -83,6 +84,11 @@ export class ComfyRuntimeDiscovery {
     this.#pump();
     return pending;
   };
+
+  /** Only a completed read in this generation can confer provenance on an asset or registry. */
+  received(url: string): boolean {
+    return this.#received.has(url);
+  }
 
   /** Expose aggregate counters without retaining request bodies in diagnostics. */
   cost() {
@@ -138,6 +144,7 @@ export class ComfyRuntimeDiscovery {
       });
       if (this.#stopped) return;
       if (this.#elapsed() >= MAXIMUM_ACTIVE_MS) return this.#deadline();
+      this.#received.add(job.url);
       job.resolve(source);
     } catch (error: unknown) {
       job.reject(error);
@@ -170,6 +177,7 @@ export class ComfyRuntimeDiscovery {
     this.#active.clear();
     this.#waiting.length = 0;
     this.#sources.clear();
+    this.#received.clear();
   }
 }
 

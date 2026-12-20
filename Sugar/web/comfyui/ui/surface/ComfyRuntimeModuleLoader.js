@@ -104,22 +104,16 @@ export async function loadComfyNativeNodeComponent(documentRef, fetchText = comf
     if (!usesInstalledComponentFactory(graphView, vue))
         throw new NativeRendererCompatibilityError('Comfy graph component is not linked to the installed Vue factory.');
     const moduleSource = buildNativeNodeComponentModule(graphView.source, graphView.url);
-    const moduleUrl = URL.createObjectURL(new Blob([moduleSource], { type: 'text/javascript' }));
-    try {
-        const loaded = await importModule(moduleUrl);
-        const component = loaded[NATIVE_NODE_COMPONENT_EXPORT];
-        if (!isRecord(component) ||
-            !matchesComfyVueComponent(component, comfyVueComponent.graphNode) ||
-            typeof component.setup !== 'function' ||
-            !isRecord(component.props) ||
-            !Object.hasOwn(component.props, 'nodeData')) {
-            throw new NativeRendererCompatibilityError('Comfy native node component export was not an object.');
-        }
-        return component;
+    const loaded = await importProjection(moduleSource, importModule);
+    const component = loaded[NATIVE_NODE_COMPONENT_EXPORT];
+    if (!isRecord(component) ||
+        !matchesComfyVueComponent(component, comfyVueComponent.graphNode) ||
+        typeof component.setup !== 'function' ||
+        !isRecord(component.props) ||
+        !Object.hasOwn(component.props, 'nodeData')) {
+        throw new NativeRendererCompatibilityError('Comfy native node component export was not an object.');
     }
-    finally {
-        URL.revokeObjectURL(moduleUrl);
-    }
+    return component;
 }
 /**
  * Expose the installed component while keeping every renderer dependency native.
@@ -229,19 +223,13 @@ async function loadNodeDataFunction(owner, module, importModule) {
     if (Object.values(module).some((value) => typeof value === 'function' && value.name === comfyRuntimeFunctionName.nodeData))
         return null;
     const moduleSource = buildPrivateNodeDataModule(owner.source, owner.url);
-    const transformedUrl = URL.createObjectURL(new Blob([moduleSource], { type: 'text/javascript' }));
-    try {
-        const loaded = await importModule(transformedUrl);
-        const value = loaded[NODE_DATA_FUNCTION_EXPORT];
-        if (typeof value !== 'function' ||
-            value.name !== comfyRuntimeFunctionName.nodeData ||
-            value.length !== 1)
-            return null;
-        return (...args) => Reflect.apply(value, undefined, args);
-    }
-    finally {
-        URL.revokeObjectURL(transformedUrl);
-    }
+    const loaded = await importProjection(moduleSource, importModule);
+    const value = loaded[NODE_DATA_FUNCTION_EXPORT];
+    if (typeof value !== 'function' ||
+        value.name !== comfyRuntimeFunctionName.nodeData ||
+        value.length !== 1)
+        return null;
+    return (...args) => Reflect.apply(value, undefined, args);
 }
 /** Discover Vue alone so unrelated private capabilities cannot block component rendering. */
 async function discoverComfyVueRuntimeAsset(documentRef, fetchText) {
@@ -262,18 +250,47 @@ function exposesSlotLayoutCapability(module) {
 function exposesNativeNodeComponent(module) {
     return NATIVE_NODE_COMPONENT_PATTERN.test(module.source);
 }
+const projections = new Map();
+/** Only the operation which produced this validated projection can evaluate its temporary URL. */
+async function importProjection(source, load) {
+    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+    projections.set(url, load);
+    try {
+        return await load(url);
+    }
+    finally {
+        projections.delete(url);
+        URL.revokeObjectURL(url);
+    }
+}
+/** Bind lazy widgets to the four declared direct children of the completed registry. */
+function registeredWidget(url, registry) {
+    const file = url.slice(url.lastIndexOf('/') + 1);
+    return (/^[\w-]{1,160}\.js$/.test(file) &&
+        new URL(file, registry.url).href === url &&
+        [
+            comfyVueComponent.widgetNumber,
+            comfyVueComponent.widgetSelect,
+            comfyVueComponent.widgetText,
+            comfyVueComponent.widgetToggleSwitch,
+        ].some((name) => file.startsWith(name + '-') && registry.entries.get(name) === url));
+}
 /** Refuse to evaluate a source obtained by another reader, application, or document. */
-export function installedImporter(document, fetchText) {
-    const assertCurrent = () => {
-        if (comfyRuntimeDiscovery(document).read !== fetchText)
+export function installedImporter(document, fetchText, widgets) {
+    const load = async (url) => {
+        const session = comfyRuntimeDiscovery(document);
+        if (session.read !== fetchText)
             throw new NativeRendererCompatibilityError('Comfy runtime discovery was superseded.');
-    };
-    return async (url) => {
-        assertCurrent();
+        if (!session.received(url) &&
+            projections.get(url) !== load &&
+            !(widgets && session.received(widgets.url) && registeredWidget(url, widgets)))
+            throw new NativeRendererCompatibilityError('Unverified Comfy module address.');
         const module = await importRuntimeModule(url);
-        assertCurrent();
+        if (comfyRuntimeDiscovery(document) !== session)
+            throw new NativeRendererCompatibilityError('Comfy runtime discovery was superseded.');
         return module;
     };
+    return load;
 }
 /** Import a same-origin installed Comfy module by its discovered URL. */
 async function importRuntimeModule(url) {

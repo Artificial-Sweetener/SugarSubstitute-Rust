@@ -31,6 +31,9 @@ const owners: Record<string, Record<string, string>> = {
     DEFINITIONS: 'Settings component declaration',
     PRIME_DEFINITIONS: 'PrimeVue Settings declaration',
   },
+  'ComfyNativeWidgetRuntime.ts': {
+    WIDGET_IMPORT: 'lazy widget import',
+  },
   'ComfyRuntimeModuleLoader.ts': {
     NATIVE_NODE_COMPONENT_EXPORT: 'projected component export name',
     NODE_DATA_FUNCTION_EXPORT: 'retained node data export name',

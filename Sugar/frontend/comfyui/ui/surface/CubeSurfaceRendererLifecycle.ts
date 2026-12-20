@@ -82,7 +82,10 @@ export class CubeSurfaceRendererLifecycle {
     this.#assets = null;
     if (!renderer) return;
     void renderer
-      .then((resolved) => resolved.dispose())
+      .then(
+        (resolved) => resolved.dispose(),
+        () => undefined,
+      )
       .catch((error: unknown) => {
         const reason = error instanceof Error ? error.message : String(error);
         this.options.logger.warn(

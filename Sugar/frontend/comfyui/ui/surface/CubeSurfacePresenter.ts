@@ -37,7 +37,7 @@ import { ensureCubeSurfaceStyles } from './CubeSurfaceStyles.js';
 import { CubeSurfaceView } from './CubeSurfaceView.js';
 import { parseCubeSurfaceState, serializeCubeSurfaceState } from './CubeSurfaceState.js';
 import {
-  buildCubeSurfaceMountAttemptSignature,
+  CubeSurfaceMountAttempts,
   buildCubeSurfacePresentationSignature,
   buildCubeSurfaceTopologySignature,
 } from './CubeSurfaceSignatures.js';
@@ -142,9 +142,7 @@ export class CubeSurfacePresenter {
   readonly #nodePresenceObserver: ComfyRendererPresenceObserver;
   readonly #slotLayoutCoordinator: ComfyNativeSlotLayoutCoordinator;
   readonly #rendererStabilizer: CubeRendererTransitionStabilizer;
-  readonly #mountGenerations = new Map<CubeNode, number>();
-  readonly #mountsInFlight = new Set<CubeNode>();
-  readonly #mountFailureSignatures = new Map<CubeNode, string>();
+  readonly #attempts = new CubeSurfaceMountAttempts();
   #presentedRendererMode: ComfyRendererMode | null = null;
 
   /** Bind native Cube nodes to their Nodes 2.0 custom-content seam. */
@@ -262,9 +260,8 @@ export class CubeSurfacePresenter {
     this.#nodePresenceObserver.dispose();
     this.#slotLayoutCoordinator.dispose();
     this.#rendererStabilizer.dispose();
-    this.#mountGenerations.clear();
-    this.#mountsInFlight.clear();
-    this.#mountFailureSignatures.clear();
+    this.#attempts.reset();
+
     for (const surface of this.#views.values()) {
       surface.dropTargets?.dispose();
       surface.view.dispose();
@@ -301,6 +298,7 @@ export class CubeSurfacePresenter {
     for (const node of [...this.#views.keys()]) {
       if (!nodes.has(node)) this.#unmount(node);
     }
+    this.#attempts.retain(nodes);
     const atRoot = this.#getCurrentGraph() === this.#rootGraph;
     const rendererMode = this.#getRendererMode();
     const previousRendererMode = this.#presentedRendererMode;
@@ -320,11 +318,11 @@ export class CubeSurfacePresenter {
     const shouldPresentLegacy = rendererMode === 'litegraph' && atRoot;
     const replaced = this.#renderers.superseded;
     if (!shouldPresentVue || replaced) {
+      this.#attempts.reset();
       for (const node of [...this.#views.keys()]) this.#unmount(node);
     }
     if (replaced || (rendererChanged && previousRendererMode === 'vue')) {
       this.#renderers.release();
-      this.#mountFailureSignatures.clear();
     }
     this.#legacyHost?.setEnabled(shouldPresentLegacy);
     this.#legacyHost?.sync();
@@ -333,12 +331,9 @@ export class CubeSurfacePresenter {
     for (const node of nodes) {
       const surface = this.#views.get(node);
       const root = this.#host.getRoot(node);
-      const failureSignature = buildCubeSurfaceMountAttemptSignature(node);
       if (!surface || !root || surface.root !== root) {
         if (surface) this.#unmount(node);
-        if (this.#mountFailureSignatures.get(node) !== failureSignature) {
-          void this.#mountView(node);
-        }
+        void this.#mountView(node);
         continue;
       }
       const signature = buildCubeSurfaceTopologySignature(node);
@@ -347,9 +342,7 @@ export class CubeSurfacePresenter {
         surface.topologySignature !== signature ||
         surface.presentationSignature !== presentationSignature
       ) {
-        if (this.#mountFailureSignatures.get(node) !== failureSignature) {
-          void this.#mountView(node);
-        }
+        void this.#mountView(node);
         continue;
       }
       surface.view.renderHeaderActions();
@@ -360,22 +353,18 @@ export class CubeSurfacePresenter {
 
   /** Mount exact internal nodes using Comfy's active native component. */
   async #mountView(node: CubeNode): Promise<void> {
-    if (this.#mountsInFlight.has(node)) return;
-    this.#mountsInFlight.add(node);
-    const generation = (this.#mountGenerations.get(node) ?? 0) + 1;
-    this.#mountGenerations.set(node, generation);
+    const attempt = this.#attempts.begin(node);
+    if (!attempt) return;
+    const current = () =>
+      attempt.current() &&
+      this.#nodes.list().includes(node) &&
+      this.#getCurrentGraph() === this.#rootGraph &&
+      this.#getRendererMode() === 'vue';
     let pendingView: CubeSurfaceView | null = null;
     let pendingDropTargets: ComfyVueCubeDropTargetBridge | null = null;
     try {
       const renderer = await this.#renderers.getRenderer();
-      if (
-        generation !== this.#mountGenerations.get(node) ||
-        !this.#nodes.list().includes(node) ||
-        this.#getCurrentGraph() !== this.#rootGraph ||
-        this.#getRendererMode() !== 'vue'
-      ) {
-        return;
-      }
+      if (!current()) return;
       const surfaceState = requireCubeSurface(node);
       const state = parseCubeSurfaceState(surfaceState);
       pendingView = new CubeSurfaceView({
@@ -451,7 +440,7 @@ export class CubeSurfacePresenter {
       }
       this.#host.reconcileBoundary(node);
       this.#onBoundaryGeometryChange();
-      this.#mountFailureSignatures.delete(node);
+
       pendingView = null;
       pendingDropTargets = null;
     } catch (error: unknown) {
@@ -464,19 +453,17 @@ export class CubeSurfacePresenter {
       }
       pendingDropTargets?.dispose();
       pendingView?.dispose();
+      if (!current()) return;
       this.#host.unmount(node);
-      const failureSignature = buildCubeSurfaceMountAttemptSignature(node);
-      if (this.#mountFailureSignatures.get(node) !== failureSignature) {
-        this.#mountFailureSignatures.set(node, failureSignature);
-        const reason = error instanceof Error ? error.message : String(error);
-        this.#logger.error(`SugarCubes failed to mount a Cube node surface: ${reason}`, {
-          nodeId: comfyNodeId(node),
-          reason,
-          error,
-        });
-      }
+      attempt.fail();
+      const reason = error instanceof Error ? error.message : String(error);
+      this.#logger.error(`SugarCubes failed to mount a Cube node surface: ${reason}`, {
+        nodeId: comfyNodeId(node),
+        reason,
+        error,
+      });
     } finally {
-      this.#mountsInFlight.delete(node);
+      attempt.finish();
     }
   }
 
@@ -550,8 +537,7 @@ export class CubeSurfacePresenter {
     this.#views.delete(node);
     this.#observers.get(node)?.dispose();
     this.#observers.delete(node);
-    this.#mountGenerations.delete(node);
-    this.#mountFailureSignatures.delete(node);
+    this.#attempts.retire(node);
     this.#host.unmount(node);
   }
 }

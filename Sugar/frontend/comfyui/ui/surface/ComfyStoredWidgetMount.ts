@@ -46,26 +46,33 @@ export class ComfyStoredWidgetMount {
   #stopControl: (() => void) | null = null;
   #control: ControlBinding | null = null;
   #writing = false;
+  #disposed = false;
   #reportedNoActions = false;
 
   /** Bind Comfy's widget value store, which must offer registration, values and clearing. */
   constructor(
     private readonly store: UnknownRecord,
     private readonly report: (error: unknown) => void,
+    private readonly current: () => boolean,
   ) {}
 
   /** Resolve the store's registration surface, or null where Comfy offers none. */
-  static of(store: unknown, report: (error: unknown) => void): ComfyStoredWidgetMount | null {
+  static of(
+    store: unknown,
+    report: (error: unknown) => void,
+    current: () => boolean = () => true,
+  ): ComfyStoredWidgetMount | null {
     return isRecord(store) &&
       ['registerWidget', 'getWidget', 'setValue', 'clearGraph'].every(
         (method) => typeof store[method] === 'function',
       )
-      ? new ComfyStoredWidgetMount(store, report)
+      ? new ComfyStoredWidgetMount(store, report, current)
       : null;
   }
 
   /** Store `widget` and its seed mode control, returning the props the field component takes. */
   props(widget: UnknownRecord): { widgetId: string; displayLabel: unknown } {
+    if (this.#disposed || !this.current()) throw new Error('Comfy widget binding was retired.');
     const name = typeof widget.name === 'string' ? widget.name : 'value';
     const id = this.#id(name);
     const control = isRecord(widget.controlWidget) ? widget.controlWidget : null;
@@ -98,10 +105,15 @@ export class ComfyStoredWidgetMount {
 
   /** Release every widget this field stored; a mode choice still in flight reaches no control. */
   dispose(): void {
+    if (this.#disposed) return;
+    this.#disposed = true;
     this.#control = null;
-    this.#stopControl?.();
-    this.#stopControl = null;
-    this.#call('clearGraph', this.#graphId);
+    try {
+      this.#stopControl?.();
+    } finally {
+      this.#stopControl = null;
+      this.#call('clearGraph', this.#graphId);
+    }
   }
 
   #id(name: string): string {
@@ -112,7 +124,8 @@ export class ComfyStoredWidgetMount {
   #store(id: string, state: UnknownRecord, render: UnknownRecord = {}): void {
     this.#call('registerWidget', id, state, render);
     const stored = this.#call('getWidget', id);
-    if (isRecord(stored) && !Object.is(stored.value, state.value)) {
+    if (!isRecord(stored)) throw new Error('Comfy did not register the field widget.');
+    if (!Object.is(stored.value, state.value)) {
       this.#writing = true;
       try {
         this.#call('setValue', id, state.value);
@@ -165,7 +178,7 @@ export class ComfyStoredWidgetMount {
           Reflect.apply(after, context, [
             () => {
               // Comfy can settle the action after the field rebound or unmounted.
-              if (this.#control === raised) raised.update?.(args[1]);
+              if (this.#control === raised && this.current()) raised.update?.(args[1]);
             },
           ]);
       },

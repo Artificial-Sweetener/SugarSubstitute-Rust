@@ -2244,3 +2244,17 @@ owner = "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"
 dependencies = ["host bundle source convention Settings component declaration", "host bundle source convention PrimeVue Settings declaration"]
 behavior = "Require the exported control linked to the installed Vue factory or PrimeVue family and validate its props and updates. Share acquisitions for one generation. Only the current owner can write or unmount."
 fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the same PrimeVue Select and AutoComplete component family used by Settings", "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the select Comfy defines itself, in either exported form, ahead of a PrimeVue bundle", "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads every part of Comfy's own tag input and fails when one is no longer exported", "tests/settings/unit/installed_settings_mount.test.ts::two Settings owners share one flight and only the current owner can clear or edit its target", "tests/settings/unit/installed_settings_mount.test.ts::Settings failures remain local to a generation and warm updates never traverse scripts"]
+
+[[interaction]]
+name = "Resolve the native widgets declared by the installed registry"
+owner = "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts"
+dependencies = ["host bundle source convention lazy widget import"]
+behavior = "Require one literal import per widget role at a single loader pair before loading controls. Require a distinct matching model contract and the same storage representation across controls."
+fixtures = ["tests/surface/unit/comfy_widget_bindings.test.ts::the complete registry loads once and a quoted decoy cannot select an unrelated widget", "tests/surface/unit/comfy_widget_bindings.test.ts::a second widget owner or unrelated factory blocks every import", "tests/surface/unit/comfy_widget_bindings.test.ts::a widget with conflicting inputs cannot bind and remains negative for that application", "tests/relations/unit/native_widget_runtime_recovery.test.ts::only the newest widget can write after takeover or a readiness change"]
+
+[[interaction]]
+name = "Read a native field specification when its schema omits constraints"
+owner = "frontend/comfyui/ui/graph/ComfyWidgetSpec.ts"
+dependencies = ["typed host member ComfyWidget.spec"]
+behavior = "Read the object once only when the node definition omits field constraints. Missing specifications leave range and precision with the native options."
+fixtures = ["tests/relations/unit/native_field_domain.test.ts::native fields read only the live value and capture one fallback specification", "tests/relations/unit/native_field_domain.test.ts::native fields use an installed constructor range without consulting the fallback"]

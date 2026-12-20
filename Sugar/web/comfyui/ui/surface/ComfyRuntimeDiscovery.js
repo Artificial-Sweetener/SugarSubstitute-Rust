@@ -36,6 +36,7 @@ function sibling(entry, url) {
 export class ComfyRuntimeDiscovery {
     entry;
     request;
+    #received = new Set();
     #sources = new Map();
     #waiting = [];
     #active = new Set();
@@ -72,6 +73,10 @@ export class ComfyRuntimeDiscovery {
         this.#pump();
         return pending;
     };
+    /** Only a completed read in this generation can confer provenance on an asset or registry. */
+    received(url) {
+        return this.#received.has(url);
+    }
     /** Expose aggregate counters without retaining request bodies in diagnostics. */
     cost() {
         return {
@@ -127,6 +132,7 @@ export class ComfyRuntimeDiscovery {
                 return;
             if (this.#elapsed() >= MAXIMUM_ACTIVE_MS)
                 return this.#deadline();
+            this.#received.add(job.url);
             job.resolve(source);
         }
         catch (error) {
@@ -161,6 +167,7 @@ export class ComfyRuntimeDiscovery {
         this.#active.clear();
         this.#waiting.length = 0;
         this.#sources.clear();
+        this.#received.clear();
     }
 }
 const installed = new WeakMap();

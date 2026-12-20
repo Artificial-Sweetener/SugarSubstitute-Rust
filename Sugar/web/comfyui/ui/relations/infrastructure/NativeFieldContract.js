@@ -16,6 +16,8 @@
 /** Validate Comfy widget contracts before editable values enter relation policy. */
 import { isTransientComfyWidget } from '../../graph/ComfyWidgetPersistence.js';
 import { comfyWidgetType } from '../../graph/ComfyWidgetType.js';
+import { currentComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
+import { comfyWidgetSpec } from '../../graph/ComfyWidgetSpec.js';
 import { comfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../../types/common.js';
@@ -24,9 +26,7 @@ export function nativeFieldDomain(node, widget, inputName = comfyWidgetName(widg
     if (/^unknown(?:_\d+)?$/.test(comfyWidgetName(widget)) ||
         comfyWidgetName(widget) === 'control_after_generate')
         return null;
-    if (isTransientComfyWidget(widget) ||
-        comfyWidgetName(widget) === 'control_after_generate' ||
-        !isFieldValue(widget.value))
+    if (isTransientComfyWidget(widget) || !isFieldValue(currentComfyWidgetValue(widget)))
         return null;
     const constructor = Reflect.get(node, 'constructor');
     const definition = typeof constructor === 'function' ? Reflect.get(constructor, 'nodeData') : null;
@@ -34,11 +34,7 @@ export function nativeFieldDomain(node, widget, inputName = comfyWidgetName(widg
     const required = isRecord(input.required) ? input.required : {}, optional = isRecord(input.optional) ? input.optional : {};
     const schema = required[inputName] ?? optional[inputName];
     const type = Array.isArray(schema) ? schema[0] : null;
-    const spec = Array.isArray(schema) && isRecord(schema[1])
-        ? schema[1]
-        : isRecord(widget.spec)
-            ? widget.spec
-            : {};
+    const spec = Array.isArray(schema) && isRecord(schema[1]) ? schema[1] : (comfyWidgetSpec(widget) ?? {});
     const options = comfyWidgetOptions(widget) ?? {};
     const values = typeof options.values === 'function' ? options.values.call(widget, node) : options.values;
     if (Array.isArray(values) && values.every((value) => typeof value === 'string'))

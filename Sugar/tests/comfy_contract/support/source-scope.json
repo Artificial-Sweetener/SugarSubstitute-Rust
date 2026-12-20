@@ -491,6 +491,7 @@
   "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts",
+  "frontend/comfyui/ui/graph/ComfyWidgetSpec.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetType.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetValue.ts",

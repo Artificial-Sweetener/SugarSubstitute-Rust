@@ -88,3 +88,50 @@ test('a widget asset the connection has yet to deliver is retried, not reported,
     jest.useRealTimers();
   }
 });
+
+test('only the newest widget can write after takeover or a readiness change', async () => {
+  document.body.replaceChildren();
+  const app = document.createElement('div');
+  app.id = 'vue-app';
+  Reflect.set(app, '__vue_app__', { _context: {} });
+  const root = document.createElement('div');
+  document.body.append(app, root);
+  const report = jest.fn();
+  const change = jest.fn();
+  load.mockClear().mockResolvedValue(runtime);
+  runtime.h.mockClear();
+  runtime.render.mockClear();
+  const settle = async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  };
+  const renderer = new NativeRelationWidgetRenderer(document, report);
+  const first = renderer.mount(root, group(), change, jest.fn());
+  await settle();
+  const edit = () =>
+    runtime.h.mock.calls.at(-1)?.[1]['onUpdate:modelValue'] as (value: number) => void;
+  const stale = edit();
+  const second = renderer.mount(root, group(), change, jest.fn());
+  await settle();
+  first.dispose();
+  const previous = edit();
+  stale(4);
+  previous(7);
+  expect(change).toHaveBeenCalledTimes(1);
+  expect(change).toHaveBeenLastCalledWith(7);
+  advanceComfyRuntimeReadiness(document);
+  await settle();
+  previous(8);
+  edit()(11);
+  expect(change).toHaveBeenCalledTimes(2);
+  expect(change).toHaveBeenLastCalledWith(11);
+  const current = edit();
+  second.dispose();
+  current(9);
+  advanceComfyRuntimeReadiness(document);
+  await settle();
+  expect(change).toHaveBeenCalledTimes(2);
+  expect(load).toHaveBeenCalledTimes(3);
+  expect(report).not.toHaveBeenCalled();
+  expect(runtime.render.mock.calls.filter(([vnode]) => vnode === null)).toHaveLength(3);
+  expect(readNativeWidgetMount(root)).toBeFalsy();
+});

@@ -414,36 +414,6 @@ reason = "picker registration: The host registry can replace node definitions"
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "7751973b28ccdc10"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
-dependency = "typed host member ComfyWidget.spec"
-scope = "nativeFieldDomain.spec"
-expression = "widget.spec"
-phase = "P6"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "d724a394b93a129d"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
-dependency = "typed host member ComfyWidget.spec"
-scope = "nativeFieldDomain.spec"
-expression = "widget.spec"
-phase = "P6"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "aaf864b096561ab3"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
-dependency = "typed host member ComfyWidget.value"
-scope = "nativeFieldDomain"
-expression = "widget.value"
-phase = "P6"
-reason = "widget value: Live, saved and default values have caller-specific precedence"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "5396e4b19a4f9d4c"
 path = "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphNode.ts"
 dependency = "typed host member ComfyNode.collapse"

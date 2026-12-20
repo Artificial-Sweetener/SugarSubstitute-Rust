@@ -57,3 +57,50 @@ export function buildCubeSurfacePresentationSignature(node) {
 export function buildCubeSurfaceMountAttemptSignature(node) {
     return `${buildCubeSurfaceTopologySignature(node)}|${buildCubeSurfacePresentationSignature(node)}`;
 }
+/** Retain one pending renderer and at most one failed contract per current Cube. */
+export class CubeSurfaceMountAttempts {
+    #pending = new Map();
+    #failed = new Map();
+    /** Release pending work for nodes that left the displayed workflow. */
+    retain(nodes) {
+        for (const node of this.#pending.keys())
+            if (!nodes.has(node))
+                this.retire(node);
+        for (const node of this.#failed.keys())
+            if (!nodes.has(node))
+                this.#failed.delete(node);
+    }
+    /** Release all pending commits when leaving the renderer or its graph. */
+    reset() {
+        this.#pending.clear();
+        this.#failed.clear();
+    }
+    /** Revoke the old token before the same object can return to the graph. */
+    retire(node) {
+        this.#pending.delete(node);
+        this.#failed.delete(node);
+    }
+    /** Compute a signature only after a failure, and never during an ordinary refresh. */
+    begin(node) {
+        if (this.#pending.has(node))
+            return null;
+        const previous = this.#failed.get(node);
+        if (previous !== undefined && previous === buildCubeSurfaceMountAttemptSignature(node))
+            return null;
+        this.#failed.delete(node);
+        const token = Symbol();
+        this.#pending.set(node, token);
+        const current = () => this.#pending.get(node) === token;
+        return {
+            current,
+            fail: () => {
+                if (current())
+                    this.#failed.set(node, buildCubeSurfaceMountAttemptSignature(node));
+            },
+            finish: () => {
+                if (current())
+                    this.#pending.delete(node);
+            },
+        };
+    }
+}

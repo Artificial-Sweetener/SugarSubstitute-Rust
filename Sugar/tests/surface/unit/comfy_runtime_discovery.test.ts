@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise the document's shared discovery limits without importing a host module. */
+import { installedImporter } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
 import { TextDecoder } from 'node:util';
 import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { NativeRendererAcquisition } from '../../../frontend/comfyui/ui/surface/NativeRendererAcquisition.js';
@@ -221,6 +222,33 @@ test('cyclic dependencies terminate and excessive links fail before walking chil
     );
     expect(wide).toHaveBeenCalledTimes(1);
   } finally {
+    script.remove();
+  }
+});
+
+test('the execution boundary refuses unrelated URLs and cannot borrow another operation’s blob', async () => {
+  const script = document.createElement('script');
+  script.type = 'module';
+  script.src = '/assets/index-ready.js';
+  document.head.append(script);
+  try {
+    const session = comfyRuntimeDiscovery(document);
+    const load = installedImporter(document, session.read);
+    const code = 'data:text/javascript,globalThis.__unverifiedRun=1';
+    for (const url of [
+      code,
+      'blob:' + location.origin + '/foreign',
+      new URL('unread.js', script.src).href,
+      new URL('/extensions/plugin.js', script.src).href,
+      'https://other.test/assets/main.js',
+      script.src + '?retry=1',
+    ])
+      await expect(load(url)).rejects.toThrow(/unverified/i);
+    expect(Object.hasOwn(globalThis, '__unverifiedRun')).toBe(false);
+    advanceComfyRuntimeReadiness(document);
+    await expect(load(script.src)).rejects.toThrow(/superseded/i);
+  } finally {
+    retireComfyRuntimeDiscovery(document);
     script.remove();
   }
 });

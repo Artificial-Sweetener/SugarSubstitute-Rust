@@ -2433,6 +2433,7 @@ consumers = [
   "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
   "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
   "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
   "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
@@ -8684,3 +8685,25 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["native-settings-select", "native-settings-multi-value"]
 consumers = ["frontend/comfyui/ui/controls/ComfySettingsSession.ts"]
+
+[[capability]]
+id = "resolve-installed-widget-family"
+interaction = "Resolve the native widgets declared by the installed registry"
+operation = "observe"
+authority = "private"
+applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = ["installed-widget-components"]
+consumers = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts"]
+
+[[capability]]
+id = "read-native-field-specification"
+interaction = "Read a native field specification when its schema omits constraints"
+operation = "observe"
+authority = "private"
+applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = ["installed-native-field-domain"]
+consumers = ["frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"]

@@ -26,12 +26,14 @@ import { NativeSeedWidgetMode } from './NativeSeedWidgetMode.js';
 import { NativeLinkChoiceLabels } from './NativeLinkChoiceLabels.js';
 import { scopeNativeVueMountContext } from '../../surface/NativeVueMountContext.js';
 import { findComfyNodeCardProvisions, findComfyVueAppContext } from '../../surface/ComfyVueTree.js';
-import { loadComfyNativeWidgetRuntime, } from '../../surface/ComfyNativeWidgetRuntime.js';
-import { NativeRendererAcquisition } from '../../surface/NativeRendererAcquisition.js';
+import { loadComfyNativeWidgetRuntime } from '../../surface/ComfyNativeWidgetRuntime.js';
+import { comfyRuntimeReadiness } from '../../core/ComfyRuntimeReadiness.js';
+import { ComfyRuntimeAssetUnavailableError } from '../../surface/ComfyRuntimeAssetRequest.js';
 import { registerNativeWidgetMount, releaseNativeWidgetMount, } from '../../surface/NativeWidgetMountBoundary.js';
 import { NativeChoiceRestrictions } from '../../surface/NativeChoiceRestrictions.js';
 import { prepareNativePresentation } from '../../surface/NativePresentationReady.js';
 import { choiceRestrictions } from '../domain/FieldCompatibility.js';
+const owners = new WeakMap();
 /** Delegate component rendering and menu interaction to Comfy while relations own only value policy. */
 export class NativeRelationWidgetRenderer {
     document;
@@ -40,8 +42,6 @@ export class NativeRelationWidgetRenderer {
     appearance;
     exact;
     #labelLayout;
-    #acquisition;
-    #runtime = null;
     /** Bind the host; resolve its native capabilities when the first surface mounts. */
     constructor(document, reportError, reuse, appearance, exact) {
         this.document = document;
@@ -50,7 +50,6 @@ export class NativeRelationWidgetRenderer {
         this.appearance = appearance;
         this.exact = exact;
         this.#labelLayout = new NativeLinkLabelLayout(document, reportError);
-        this.#acquisition = new NativeRendererAcquisition(document);
     }
     /** Mount one native field backed by an automatically discovered shared value. */
     mount(root, initial, change, changeMode) {
@@ -179,12 +178,16 @@ export class NativeRelationWidgetRenderer {
     }
     /** Own native Vue mounting once for toolbar fields, linked fields, and titlebar selectors. */
     #mount(root, request, change) {
+        owners.get(root)?.();
         root.classList.add('sugarcubes-native-widget');
         const retainInteraction = (event) => event.stopPropagation();
         const events = ['pointerdown', 'mousedown', 'click', 'contextmenu'];
         for (const name of events)
             root.addEventListener(name, retainInteraction);
         let disposed = false;
+        let epoch = 0;
+        let ready;
+        let active = () => false;
         let render = null;
         let unmount = null;
         // A Comfy whose fields read their widget from its value store gets this field's widget there.
@@ -194,97 +197,178 @@ export class NativeRelationWidgetRenderer {
         const appearance = this.appearance?.();
         const stopAppearance = appearance?.subscribeAppearance(() => {
             if (request().seed)
-                render?.();
+                refresh();
         });
         const constraints = new NativeChoiceRestrictions(root);
-        // Comfy's widget assets can arrive late while the page starts or reconnects; acquisition waits.
-        this.#runtime ??= this.#acquisition.acquire(() => loadComfyNativeWidgetRuntime(this.document));
-        void this.#runtime
-            .then((runtime) => {
-            if (disposed || !runtime)
-                return;
-            const appRoot = vueMountById(root.ownerDocument);
-            const context = appRoot ? findComfyVueAppContext(appRoot) : null;
-            if (!context)
-                throw new Error('Comfy widget application context is unavailable.');
-            // Comfy's widgets take what its application root provides to every card, such as the
-            // tooltip provider; the bare application context does not carry it.
-            const provides = appRoot ? findComfyNodeCardProvisions(appRoot) : null;
-            const scopedContext = scopeNativeVueMountContext(provides ? { ...context, provides } : context);
-            render = () => {
-                if (disposed)
-                    return;
-                const { component, widget, value, seed, choices } = request();
-                const previousKey = seedMode.key;
-                const focused = root.contains(this.document.activeElement)
-                    ? this.document.activeElement
-                    : null;
-                const key = seed
-                    ? seedMode.prepare(widget, seed, root.querySelector('[data-sc-seed-split]') !== null ||
-                        (appearance !== undefined && appearance.appearance.style !== 'comfy'))
-                    : null;
-                const definition = runtime.components.get(component);
-                if (takesStoredWidget(definition)) {
-                    stored ??= ComfyStoredWidgetMount.of(mountedComfyStore(appRoot, 'widgetValue'), this.reportError);
-                    if (!stored)
-                        throw new Error('Comfy widget value store is unavailable.');
-                }
-                const vnode = runtime.h(definition, {
-                    ...(key === null ? {} : { key }),
-                    ...(stored && takesStoredWidget(definition) ? stored.props(widget) : { widget }),
-                    modelValue: value,
-                    'onUpdate:modelValue': (next) => {
-                        if (typeof next === 'string' || typeof next === 'number' || typeof next === 'boolean')
-                            change(next);
-                    },
-                });
-                if (!isRecord(vnode))
-                    throw new TypeError('Comfy returned an invalid widget VNode.');
-                vnode.appContext = scopedContext;
-                runtime.render(vnode, root);
-                // WidgetWithControl initializes its local mode once; restore focus when history requires reinitialization.
-                if (seedMode.key !== previousKey && focused instanceof HTMLElement) {
-                    if (focused instanceof HTMLInputElement) {
-                        const input = root.querySelector('input[role="spinbutton"]');
-                        input?.focus({ preventScroll: true });
-                        if (input?.type === 'text' &&
-                            focused.selectionStart !== null &&
-                            focused.selectionEnd !== null)
-                            input.setSelectionRange(focused.selectionStart, focused.selectionEnd);
-                    }
-                    else
-                        root
-                            .querySelector(COMFY_VALUE_CONTROL)
-                            ?.focus({ preventScroll: true });
-                }
-                registerNativeWidgetMount(root, { vnode, seed });
-                constraints.update(choices);
-                if (!presentationQueued) {
-                    presentationQueued = true;
-                    queueMicrotask(() => {
-                        presentationQueued = false;
-                        if (!disposed)
-                            prepareNativePresentation(root);
-                    });
-                }
-            };
-            unmount = () => runtime.render(null, root);
-            render();
-        })
-            .catch(this.reportError);
-        return {
-            refresh: () => render?.(),
-            dispose: () => {
-                disposed = true;
-                stopAppearance?.();
-                constraints.dispose();
-                releaseNativeWidgetMount(root);
-                for (const name of events)
-                    root.removeEventListener(name, retainInteraction);
-                unmount?.();
+        const release = () => {
+            epoch++;
+            ready?.removeEventListener('abort', reconnect);
+            ready = undefined;
+            active = () => false;
+            render = null;
+            releaseNativeWidgetMount(root);
+            const clear = unmount;
+            unmount = null;
+            try {
+                clear?.();
+            }
+            finally {
                 stored?.dispose();
-                root.classList.remove('sugarcubes-native-widget');
-            },
+                stored = null;
+            }
         };
+        const dispose = () => {
+            if (disposed)
+                return;
+            disposed = true;
+            owners.delete(root);
+            stopAppearance?.();
+            constraints.dispose();
+            for (const name of events)
+                root.removeEventListener(name, retainInteraction);
+            root.classList.remove('sugarcubes-native-widget');
+            release();
+        };
+        const reconnect = () => {
+            release();
+            queueMicrotask(() => {
+                if (disposed || ready)
+                    return;
+                if (root.isConnected)
+                    acquire();
+                else
+                    dispose();
+            });
+        };
+        const refresh = () => {
+            if (disposed)
+                return;
+            if (!active())
+                return reconnect();
+            render?.();
+        };
+        const acquire = () => {
+            const current = ++epoch;
+            const appRoot = vueMountById(this.document);
+            const context = appRoot ? findComfyVueAppContext(appRoot) : null;
+            const watch = comfyRuntimeReadiness(this.document);
+            ready = watch;
+            watch.addEventListener('abort', reconnect, { once: true });
+            let store = mountedComfyStore(appRoot, 'widgetValue');
+            let usesStore = false;
+            const currentHost = () => !disposed &&
+                current === epoch &&
+                !watch.aborted &&
+                root.ownerDocument === this.document &&
+                vueMountById(this.document) === appRoot &&
+                (appRoot ? findComfyVueAppContext(appRoot) : null) === context &&
+                (!usesStore || mountedComfyStore(appRoot, 'widgetValue') === store);
+            active = currentHost;
+            if (!appRoot || !context || root.ownerDocument !== this.document)
+                return;
+            void loadComfyNativeWidgetRuntime(this.document)
+                .then((runtime) => {
+                if (disposed || current !== epoch)
+                    return;
+                if (!root.isConnected)
+                    return dispose();
+                if (!currentHost())
+                    return reconnect();
+                store = mountedComfyStore(appRoot, 'widgetValue');
+                // Comfy's widgets take what its application root provides to every card, such as the
+                // tooltip provider; the bare application context does not carry it.
+                const provides = appRoot ? findComfyNodeCardProvisions(appRoot) : null;
+                const scopedContext = scopeNativeVueMountContext(provides ? { ...context, provides } : context);
+                render = () => {
+                    if (!currentHost())
+                        return;
+                    const { component, widget, value, seed, choices } = request();
+                    const previousKey = seedMode.key;
+                    const focused = root.contains(this.document.activeElement)
+                        ? this.document.activeElement
+                        : null;
+                    const key = seed
+                        ? seedMode.prepare(widget, seed, root.querySelector('[data-sc-seed-split]') !== null ||
+                            (appearance !== undefined && appearance.appearance.style !== 'comfy'))
+                        : null;
+                    const definition = runtime.components.get(component);
+                    if (!definition)
+                        throw new Error('Comfy widget definition is unavailable.');
+                    usesStore = takesStoredWidget(definition);
+                    if (usesStore) {
+                        stored ??= ComfyStoredWidgetMount.of(store, this.reportError, () => currentHost() && root.isConnected);
+                        if (!stored)
+                            throw new Error('Comfy widget value store is unavailable.');
+                    }
+                    const vnode = runtime.h(definition, {
+                        ...(key === null ? {} : { key }),
+                        ...(stored && takesStoredWidget(definition) ? stored.props(widget) : { widget }),
+                        modelValue: value,
+                        'onUpdate:modelValue': (next) => {
+                            if (currentHost() &&
+                                root.isConnected &&
+                                (typeof next === 'string' ||
+                                    typeof next === 'number' ||
+                                    typeof next === 'boolean'))
+                                change(next);
+                        },
+                    });
+                    if (!isRecord(vnode))
+                        throw new TypeError('Comfy returned an invalid widget VNode.');
+                    vnode.appContext = scopedContext;
+                    runtime.render(vnode, root);
+                    // WidgetWithControl initializes its local mode once; restore focus when history requires reinitialization.
+                    if (seedMode.key !== previousKey && focused instanceof HTMLElement) {
+                        if (focused instanceof HTMLInputElement) {
+                            const input = root.querySelector('input[role="spinbutton"]');
+                            input?.focus({ preventScroll: true });
+                            if (input?.type === 'text' &&
+                                focused.selectionStart !== null &&
+                                focused.selectionEnd !== null)
+                                input.setSelectionRange(focused.selectionStart, focused.selectionEnd);
+                        }
+                        else
+                            root
+                                .querySelector(COMFY_VALUE_CONTROL)
+                                ?.focus({ preventScroll: true });
+                    }
+                    registerNativeWidgetMount(root, { vnode, seed });
+                    constraints.update(choices);
+                    if (!presentationQueued) {
+                        presentationQueued = true;
+                        queueMicrotask(() => {
+                            presentationQueued = false;
+                            if (currentHost() && root.isConnected)
+                                prepareNativePresentation(root);
+                        });
+                    }
+                };
+                unmount = () => runtime.render(null, root);
+                render();
+            })
+                .catch((error) => {
+                if (disposed || current !== epoch)
+                    return;
+                if (!currentHost())
+                    return reconnect();
+                if (error instanceof ComfyRuntimeAssetUnavailableError)
+                    return;
+                const clear = unmount;
+                unmount = null;
+                render = null;
+                releaseNativeWidgetMount(root);
+                try {
+                    clear?.();
+                }
+                finally {
+                    stored?.dispose();
+                    stored = null;
+                }
+                this.reportError(error);
+            });
+        };
+        owners.set(root, dispose);
+        acquire();
+        return { refresh, dispose };
     }
 }

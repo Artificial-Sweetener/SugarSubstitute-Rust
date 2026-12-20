@@ -16,6 +16,8 @@
 /** Validate Comfy widget contracts before editable values enter relation policy. */
 import { isTransientComfyWidget } from '../../graph/ComfyWidgetPersistence.js';
 import { comfyWidgetType } from '../../graph/ComfyWidgetType.js';
+import { currentComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
+import { comfyWidgetSpec } from '../../graph/ComfyWidgetSpec.js';
 import { comfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import type { ComfyNode, ComfyWidget } from '../../types/graph.js';
@@ -33,12 +35,7 @@ export function nativeFieldDomain(
     comfyWidgetName(widget) === 'control_after_generate'
   )
     return null;
-  if (
-    isTransientComfyWidget(widget) ||
-    comfyWidgetName(widget) === 'control_after_generate' ||
-    !isFieldValue(widget.value)
-  )
-    return null;
+  if (isTransientComfyWidget(widget) || !isFieldValue(currentComfyWidgetValue(widget))) return null;
   const constructor: unknown = Reflect.get(node, 'constructor');
   const definition: unknown =
     typeof constructor === 'function' ? Reflect.get(constructor, 'nodeData') : null;
@@ -48,11 +45,7 @@ export function nativeFieldDomain(
   const schema: unknown = required[inputName] ?? optional[inputName];
   const type: unknown = Array.isArray(schema) ? schema[0] : null;
   const spec =
-    Array.isArray(schema) && isRecord(schema[1])
-      ? schema[1]
-      : isRecord(widget.spec)
-        ? widget.spec
-        : {};
+    Array.isArray(schema) && isRecord(schema[1]) ? schema[1] : (comfyWidgetSpec(widget) ?? {});
   const options = comfyWidgetOptions(widget) ?? {};
   const values: unknown =
     typeof options.values === 'function' ? options.values.call(widget, node) : options.values;

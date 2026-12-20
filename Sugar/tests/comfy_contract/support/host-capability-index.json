@@ -867,6 +867,9 @@
     "host bundle source convention copied module source address": [
       "rebase-a-copied-comfy-module-s-imports"
     ],
+    "host bundle source convention lazy widget import": [
+      "resolve-installed-widget-family"
+    ],
     "host bundle source convention linked frontend import": [
       "recognize-the-native-frontend-entry-script-and"
     ],
@@ -3063,6 +3066,9 @@
     "typed host member ComfyWidget.serialize": [
       "identify-transient-native-widget-fields"
     ],
+    "typed host member ComfyWidget.spec": [
+      "read-native-field-specification"
+    ],
     "typed host member ComfyWidget.type": [
       "read-native-field-control-kinds"
     ],
@@ -3460,6 +3466,9 @@
     "frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts": [
       "read-the-mounted-native-field"
     ],
+    "frontend/comfyui/ui/graph/ComfyWidgetSpec.ts": [
+      "read-native-field-specification"
+    ],
     "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": [
       "apply-a-native-widget-edit-within-its"
     ],
@@ -3566,6 +3575,9 @@
       "read-the-mounted-vue-component-and-its",
       "subscribe-to-mounted-field-changes-through-the",
       "write-the-mounted-field-model-through-its"
+    ],
+    "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts": [
+      "resolve-installed-widget-family"
     ],
     "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts": [
       "read-model-and-field-metadata-from-a"
@@ -4053,7 +4065,8 @@
       "resolve-a-native-job-row-for-adopting"
     ],
     "installed-native-field-domain": [
-      "identify-transient-native-widget-fields"
+      "identify-transient-native-widget-fields",
+      "read-native-field-specification"
     ],
     "installed-native-overlay-lifetime": [
       "paint-overlays-during-the-native-canvas-foreground"
@@ -4083,7 +4096,8 @@
       "replace-native-scrollpanel-bars"
     ],
     "installed-widget-components": [
-      "identify-native-vue-components-in-mounted-trees"
+      "identify-native-vue-components-in-mounted-trees",
+      "resolve-installed-widget-family"
     ],
     "installed-workflow-event-owner-replacement": [
       "follow-native-job-execution-progress-and-preview"
@@ -7290,8 +7304,10 @@
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts": [
       "identify-transient-native-widget-fields",
+      "read-a-widget-value-from-current-and",
       "read-and-update-the-native-widget-options",
       "read-native-field-control-kinds",
+      "read-native-field-specification",
       "read-project-and-restore-live-native-node",
       "read-the-exact-identity-of-a-native"
     ],
@@ -7447,6 +7463,7 @@
       "read-the-mounted-comfy-vue-application",
       "read-vue-component-ancestry-when-comfy-exposes",
       "read-vue-s-native-render-tree-from",
+      "resolve-installed-widget-family",
       "resolve-mounted-comfy-vue-components-and-their",
       "style-the-native-vue-widget-wrapper"
     ],
@@ -17361,6 +17378,7 @@
         "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
         "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
         "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
         "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
@@ -19249,6 +19267,42 @@
         ],
         "contracts": [
           "native-detached-graph-fields"
+        ]
+      },
+      "aliases": []
+    },
+    "read-native-field-specification": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
+      ],
+      "interaction": "Read a native field specification when its schema omits constraints",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "installed-native-field-domain"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/graph/ComfyWidgetSpec.ts",
+      "forms": [
+        "typed host member ComfyWidget.spec"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/relations/unit/native_field_domain.test.ts::native fields read only the live value and capture one fallback specification",
+          "tests/relations/unit/native_field_domain.test.ts::native fields use an installed constructor range without consulting the fallback"
+        ],
+        "contracts": [
+          "installed-native-field-domain"
         ]
       },
       "aliases": []
@@ -22169,6 +22223,44 @@
         "contracts": [
           "native-settings-multi-value",
           "native-settings-select"
+        ]
+      },
+      "aliases": []
+    },
+    "resolve-installed-widget-family": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts"
+      ],
+      "interaction": "Resolve the native widgets declared by the installed registry",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "installed-widget-components"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+      "forms": [
+        "host bundle source convention lazy widget import"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/comfy_widget_bindings.test.ts::the complete registry loads once and a quoted decoy cannot select an unrelated widget",
+          "tests/surface/unit/comfy_widget_bindings.test.ts::a second widget owner or unrelated factory blocks every import",
+          "tests/surface/unit/comfy_widget_bindings.test.ts::a widget with conflicting inputs cannot bind and remains negative for that application",
+          "tests/relations/unit/native_widget_runtime_recovery.test.ts::only the newest widget can write after takeover or a readiness change"
+        ],
+        "contracts": [
+          "installed-widget-components"
         ]
       },
       "aliases": []
