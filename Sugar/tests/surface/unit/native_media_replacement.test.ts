@@ -51,3 +51,19 @@ test('suppresses only the leased card and restores exact native media properties
   root.remove();
   other.remove();
 });
+
+test('two projected cards release the media rule after the final owner and preserve later changes', () => {
+  const a = document.createElement('div'),
+    b = document.createElement('div');
+  const one = new NativeNodeMediaReplacement(a),
+    two = new NativeNodeMediaReplacement(b);
+  const style = document.querySelector('#sc-native-media-presentation');
+  expect(style?.isConnected).toBe(true);
+  a.dataset.scNativeMedia = 'later';
+  one.dispose();
+  one.dispose();
+  expect(style?.isConnected).toBe(true);
+  expect(a.dataset.scNativeMedia).toBe('later');
+  two.dispose();
+  expect(style?.isConnected).toBe(false);
+});

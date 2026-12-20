@@ -1953,6 +1953,9 @@
     "host selector or token .lg-node": [
       "identify-the-native-vue-node-card"
     ],
+    "host selector or token .lg-node-content": [
+      "locate-the-mounted-native-card-body-field"
+    ],
     "host selector or token .lg-node-header": [
       "address-native-node-headers-and-titles"
     ],
@@ -2871,6 +2874,9 @@
     "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelectorAll(\"i[class~=\\\"icon-[lucide--expand]\\\"], i[class~=\\\"icon-[lucide--shrink]\\\"], i[class~=\\\"icon-[lucide--info]\\\"]\")": [
       "adapt-the-native-quick-actions-for-a"
     ],
+    "scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")": [
+      "bind-current-cube-footer"
+    ],
     "typed host member ComfyApplication.canvas": [
       "resolve-the-current-comfy-canvas-and-its"
     ],
@@ -2967,8 +2973,17 @@
     "typed host member ComfyLink.type": [
       "supply-the-missing-type-on-a-reconstructed-link"
     ],
+    "typed host member ComfyNode.addCustomWidget": [
+      "present-and-release-native-field-visibility"
+    ],
     "typed host member ComfyNode.class_type": [
       "resolve-native-workflow-types-and-registered-node"
+    ],
+    "typed host member ComfyNode.collapse": [
+      "collapse-current-projected-node"
+    ],
+    "typed host member ComfyNode.collapsible": [
+      "collapse-current-projected-node"
     ],
     "typed host member ComfyNode.getWidgetOnPos": [
       "hit-test-projected-native-fields"
@@ -3381,6 +3396,9 @@
     "frontend/comfyui/ui/graph/ComfyLinkTuple.ts": [
       "decode-and-update-positional-comfy-workflow-links"
     ],
+    "frontend/comfyui/ui/graph/ComfyNodeCollapse.ts": [
+      "collapse-current-projected-node"
+    ],
     "frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts": [
       "read-and-change-the-native-node-execution"
     ],
@@ -3604,6 +3622,9 @@
     ],
     "frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts": [
       "enter-a-cube-s-native-subgraph"
+    ],
+    "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts": [
+      "bind-current-cube-footer"
     ],
     "frontend/comfyui/ui/surface/ComfyVueTree.ts": [
       "resolve-mounted-comfy-vue-components-and-their"
@@ -4015,7 +4036,8 @@
       "locate-comfy-s-vue-mount-within-the",
       "read-the-mounted-comfy-vue-application",
       "read-vue-component-ancestry-when-comfy-exposes",
-      "read-vue-s-native-render-tree-from"
+      "read-vue-s-native-render-tree-from",
+      "resolve-mounted-comfy-vue-components-and-their"
     ],
     "installed-checkbox-held-accent": [
       "paint-native-checkboxes-with-accent"
@@ -4292,6 +4314,9 @@
       "identify-native-commands-invoked-or-intercepted-by",
       "intercept-native-command-objects-while-preserving-keybinding"
     ],
+    "native-cube-forwarded-dimensions": [
+      "resolve-mounted-comfy-vue-components-and-their"
+    ],
     "native-cube-instance-title": [
       "read-and-restore-native-node-titles"
     ],
@@ -4360,6 +4385,9 @@
       "acquire-the-application-root-workflow-graph",
       "capture-native-workflow-from-selected-graph",
       "select-the-displayed-canvas-graph-before-a"
+    ],
+    "native-draft-footer-routing": [
+      "bind-current-cube-footer"
     ],
     "native-editor-roundtrip": [
       "enter-a-cube-s-native-subgraph",
@@ -4526,6 +4554,12 @@
       "serve-managed-images-through-native-media-routes",
       "stage-the-managed-mask-original-for-the"
     ],
+    "native-masonry-scrolled-content": [
+      "locate-the-mounted-native-card-body-field"
+    ],
+    "native-media-surface-isolation": [
+      "locate-the-mounted-native-card-body-field"
+    ],
     "native-menu-properties": [
       "find-primevue-menu-roots-rows-and-labels",
       "map-primevue-menu-properties-to-the-active",
@@ -4551,6 +4585,7 @@
     "native-nested-collapse-owner": [
       "address-native-node-headers-and-titles",
       "address-the-native-seed-mode-control-within",
+      "collapse-current-projected-node",
       "identify-the-native-vue-node-card",
       "locate-a-native-card-s-field-list",
       "locate-native-card-controls-for-collapse-advanced",
@@ -4995,6 +5030,7 @@
     ],
     "plugin-override-persistence": [
       "capture-and-restore-native-graph-workflow-callbacks",
+      "collapse-current-projected-node",
       "identify-virtual-presentation-nodes"
     ],
     "portable-transient-widget-values": [
@@ -7316,6 +7352,7 @@
       "locate-native-select-and-autocomplete-popups-over"
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphNode.ts": [
+      "collapse-current-projected-node",
       "consume-ordered-native-node-input-and-output",
       "measure-and-resize-native-nodes",
       "resolve-native-workflow-types-and-registered-node"
@@ -7808,7 +7845,9 @@
       "read-a-widget-value-from-current-and",
       "read-and-assign-native-graph-local-node",
       "read-and-update-the-native-widget-options",
+      "read-comfy-graph-groups",
       "read-comfy-s-native-command-keybinding-and",
+      "read-live-comfy-graph-nodes-with-the",
       "read-native-field-control-kinds",
       "read-native-graph-identities",
       "read-project-and-restore-live-native-node",
@@ -7816,6 +7855,8 @@
       "read-the-mounted-comfy-vue-application",
       "read-vue-component-ancestry-when-comfy-exposes",
       "read-vue-s-native-render-tree-from",
+      "resolve-a-native-graph-node-without-changing",
+      "resolve-and-enumerate-native-graph-links",
       "resolve-the-graph-to-which-a-native"
     ],
     "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts": [
@@ -7932,6 +7973,7 @@
     "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts": [
       "address-native-node-headers-and-titles",
       "address-the-native-seed-mode-control-within",
+      "bind-current-cube-footer",
       "identify-native-vue-components-in-mounted-trees",
       "identify-the-native-vue-node-card",
       "locate-a-native-card-s-field-list",
@@ -8356,7 +8398,15 @@
       "read-the-exact-identity-of-a-native"
     ],
     "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts": [
-      "read-and-temporarily-suppress-live-comfy-node"
+      "address-native-node-headers-and-titles",
+      "address-the-native-seed-mode-control-within",
+      "identify-the-native-vue-node-card",
+      "locate-a-native-card-s-field-list",
+      "locate-native-card-controls-for-collapse-advanced",
+      "locate-the-mounted-native-card-body-field",
+      "locate-the-native-node-state-outline",
+      "read-and-temporarily-suppress-live-comfy-node",
+      "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/surface/NativePresentationWidgets.ts": [
       "read-project-and-restore-live-native-node",
@@ -8377,6 +8427,7 @@
     "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts": [
       "address-native-node-headers-and-titles",
       "address-the-native-seed-mode-control-within",
+      "collapse-current-projected-node",
       "enter-and-finish-changes-on-the-native",
       "identify-the-native-vue-node-card",
       "locate-a-native-card-s-field-list",
@@ -8384,6 +8435,11 @@
       "locate-the-mounted-native-card-body-field",
       "locate-the-native-node-state-outline",
       "preserve-native-collapse-expanded-widget-eligibility-and",
+      "read-and-assign-native-graph-local-node",
+      "read-comfy-graph-groups",
+      "read-live-comfy-graph-nodes-with-the",
+      "resolve-a-native-graph-node-without-changing",
+      "resolve-and-enumerate-native-graph-links",
       "resolve-the-graph-to-which-a-native",
       "style-the-native-vue-widget-wrapper"
     ],
@@ -9251,19 +9307,27 @@
       "read-and-assign-native-graph-local-node"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts": [
+      "address-native-node-headers-and-titles",
+      "address-the-native-seed-mode-control-within",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
+      "identify-the-native-vue-node-card",
+      "locate-a-native-card-s-field-list",
       "locate-comfy-s-action-bar-and-workflow",
       "locate-native-canvas-navigation-surfaces",
+      "locate-native-card-controls-for-collapse-advanced",
+      "locate-the-mounted-native-card-body-field",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-canvas-panel",
       "locate-the-native-graph-container-and-its",
+      "locate-the-native-node-state-outline",
       "locate-the-native-running-job-control",
       "locate-the-native-selection-toolbox",
       "locate-the-native-splitter-panel-for-docking",
       "locate-the-reka-splitter-that-replaced-primevue",
       "scope-mounted-frame-styles-to-the-native",
+      "style-the-native-vue-widget-wrapper",
       "use-native-graph-theme-and-control-css"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts": [
@@ -9966,6 +10030,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
         "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
         "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+        "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
         "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -9997,6 +10062,7 @@
         "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
         "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
@@ -10197,6 +10263,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
         "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
         "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+        "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
         "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -10228,6 +10295,7 @@
         "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
         "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
@@ -10662,6 +10730,41 @@
           "toolbar-native-actions",
           "toolbar-native-input",
           "toolbar-substitute-input"
+        ]
+      },
+      "aliases": []
+    },
+    "bind-current-cube-footer": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts"
+      ],
+      "interaction": "Bind a unique subgraph action on the owning card",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "native-draft-footer-routing"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts",
+      "forms": [
+        "scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/comfy_vue_cube_editor_footer.test.ts::duplicate footer actions retain native labels until one owner remains"
+        ],
+        "contracts": [
+          "native-draft-footer-routing"
         ]
       },
       "aliases": []
@@ -11138,6 +11241,47 @@
         ],
         "contracts": [
           "native-queue-observers"
+        ]
+      },
+      "aliases": []
+    },
+    "collapse-current-projected-node": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphNode.ts",
+        "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"
+      ],
+      "interaction": "Bind the native collapse method for projected and virtual cards",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "native-nested-collapse-owner",
+          "plugin-override-persistence"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/graph/ComfyNodeCollapse.ts",
+      "forms": [
+        "typed host member ComfyNode.collapse",
+        "typed host member ComfyNode.collapsible"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/relations/integration/plugin_override_graph_surface.test.ts::the same override controls float in a native node with no connections",
+          "tests/relations/integration/plugin_override_graph_surface.test.ts::a replaced Overrides constructor cannot reuse the registration of another host",
+          "tests/surface/integration/workflow_masonry_disclosure.test.ts::a replaced native collapse target never mutates the stale card or the new node"
+        ],
+        "contracts": [
+          "native-nested-collapse-owner",
+          "plugin-override-persistence"
         ]
       },
       "aliases": []
@@ -13381,6 +13525,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
         "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
         "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+        "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
         "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -13412,6 +13557,7 @@
         "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
         "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
@@ -14196,6 +14342,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
         "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
         "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+        "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
         "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -14227,6 +14374,7 @@
         "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
         "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
@@ -14612,6 +14760,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
         "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
         "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+        "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
         "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -14643,6 +14792,7 @@
         "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
         "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
@@ -14969,6 +15119,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
         "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
         "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+        "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
         "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -15000,6 +15151,7 @@
         "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
         "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
@@ -15009,6 +15161,8 @@
       "operation": "observe",
       "outcomes": {
         "required": [
+          "native-masonry-scrolled-content",
+          "native-media-surface-isolation",
           "host-card-replaced-header",
           "native-cube-socket-pointer-link",
           "native-executing-masonry-outline",
@@ -15029,11 +15183,15 @@
         "host node landmark node-body-",
         "host node landmark node-inner-wrapper",
         "host node landmark widget-layout-field-label",
+        "host selector or token .lg-node-content",
         "host selector or token [data-testid=\"widget-layout-field-label\"]",
         "host selector or token [data-testid^=\"node-body-\"]"
       ],
       "proof": {
         "fixtures": [
+          "tests/surface/unit/native_media_replacement.test.ts::two projected cards release the media rule after the final owner and preserve later changes",
+          "tests/comfy_contract/integration/native-input-media-ownership.live.ts::a native media replacement hides only its own decoded image and restores both cards",
+          "tests/comfy_contract/integration/native-widget-identity.live.ts::a projected masonry card retains visible native content and its saved text after scrolling out and back",
           "tests/surface/unit/native_node_field_labels.test.ts::field lookup prefers the native control name, falls back to the trimmed field label and excludes nested cards",
           "tests/surface/unit/native_body_accessories.test.ts::places previews before the native body and commands after it without moving or replacing fields",
           "tests/surface/unit/fluent_card_spacing.test.ts::preserves custom bodies outside recognized native field layouts"
@@ -15042,6 +15200,8 @@
           "host-card-replaced-header",
           "native-cube-socket-pointer-link",
           "native-executing-masonry-outline",
+          "native-masonry-scrolled-content",
+          "native-media-surface-isolation",
           "native-nested-collapse-owner",
           "native-seed-menu-admission",
           "native-selected-card-outline",
@@ -15273,6 +15433,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
         "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
         "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+        "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
         "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -15304,6 +15465,7 @@
         "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
         "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
@@ -16828,11 +16990,13 @@
       "forms": [
         "host widget flag disabled",
         "host widget flag hidden",
+        "typed host member ComfyNode.addCustomWidget",
         "typed host member ComfyWidget.disabled",
         "typed host member ComfyWidget.hidden"
       ],
       "proof": {
         "fixtures": [
+          "tests/surface/unit/native_presentation_fields.test.ts::native presentation rejects a graph widget returned as a field before changing it",
           "tests/surface/unit/native_presentation_fields.test.ts::renders native fields through the card widget scope while live graph values and identity stay unchanged",
           "tests/comfy_contract/integration/host-members.live.ts::advanced disclosure and native field visibility survive a full widget lifecycle"
         ],
@@ -17508,6 +17672,7 @@
         "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
         "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
         "frontend/comfyui/ui/surface/NativeNodeCardHost.ts",
+        "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/NodeCardIconHost.ts",
         "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
@@ -18767,6 +18932,7 @@
         "frontend/comfyui/ui/save/CubeSaveReconciler.ts",
         "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts",
         "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+        "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
         "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
         "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
         "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
@@ -18778,6 +18944,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
         "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
         "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+        "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
         "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
@@ -19018,6 +19185,7 @@
         "frontend/comfyui/ui/save/CubeSaveReconciler.ts",
         "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts",
         "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+        "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
         "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
         "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
         "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
@@ -19029,6 +19197,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
         "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
         "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+        "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
         "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
@@ -21708,6 +21877,7 @@
         "frontend/comfyui/ui/save/CubeSaveReconciler.ts",
         "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts",
         "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+        "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
         "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
         "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
         "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
@@ -21719,6 +21889,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
         "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
         "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+        "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
         "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
@@ -21980,6 +22151,7 @@
         "frontend/comfyui/ui/save/CubeSaveReconciler.ts",
         "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts",
         "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+        "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
         "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
         "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
         "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
@@ -21991,6 +22163,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
         "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
         "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+        "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
         "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
@@ -22297,6 +22470,8 @@
       "operation": "observe",
       "outcomes": {
         "required": [
+          "host-vue-mount-identities",
+          "native-cube-forwarded-dimensions",
           "native-provider-backed-fields"
         ]
       },
@@ -22310,9 +22485,14 @@
       "proof": {
         "fixtures": [
           "tests/surface/unit/comfy_vue_tree.test.ts::widget targeting prefers the mounted subtree and falls back to the native VNode element",
-          "tests/surface/unit/comfy_vue_tree.test.ts::stops singular discovery at the first match and batches component types in one walk"
+          "tests/surface/unit/comfy_vue_tree.test.ts::stops singular discovery at the first match and batches component types in one walk",
+          "tests/surface/unit/comfy_vue_tree.test.ts::card provisions require one live provider and a complete walk",
+          "tests/surface/unit/comfy_vue_tree.test.ts::the node index refuses different component instances claiming the same card",
+          "tests/surface/unit/comfy_forwarded_field_lists.test.ts::two different mounted list definitions cannot authorize a forwarded field"
         ],
         "contracts": [
+          "host-vue-mount-identities",
+          "native-cube-forwarded-dimensions",
           "native-provider-backed-fields"
         ]
       },
@@ -22637,6 +22817,8 @@
       ],
       "proof": {
         "fixtures": [
+          "tests/surface/unit/comfy_projected_widget.test.ts::stored metadata and live values belong to the current field, store and application",
+          "tests/surface/unit/comfy_projected_widget.test.ts::cyclic and excessively deep promotions stop without guessing a field spec",
           "tests/surface/unit/native_fluent_card_adapter.test.ts::projected fields preserve native prop and option identity across getter replacements",
           "tests/surface/unit/native_fluent_card_adapter.test.ts::recognizes the original field layouts in order and leaves nested, custom and unknown components alone",
           "tests/editor_actions/integration/native_editor_fields.test.ts::adapts only known native fields of the requested node and writes through its Vue emitter",
@@ -23572,6 +23754,7 @@
         "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
         "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
         "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+        "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
         "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -23603,6 +23786,7 @@
         "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
         "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"

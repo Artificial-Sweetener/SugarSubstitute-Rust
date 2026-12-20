@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove the Plugin Mode card uses one unconnected native graph node and preserves workflow data. */
 import { afterEach, expect, jest, test } from '@jest/globals';
+import { createNativeOverrideGraphNode } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphNode.js';
 import { NativeOverrideGraphSurface } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.js';
 import type { ComfyGraph, ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
@@ -134,6 +135,9 @@ test('the same override controls float in a native node with no connections', ()
   expect(node?.inputs).toEqual([]);
   expect(node?.outputs).toEqual([]);
   expect(node?.collapsible).toBe(false);
+  if (typeof node?.collapse !== 'function') throw new Error('Missing collapse guard');
+  node.collapse();
+  expect(node.flags?.collapsed).toBe(false);
   expect(node?.clonable).toBe(false);
   expect(node?.block_delete).toBe(true);
   const RegisteredNode = f.runtime.registerNodeType.mock.calls[0]?.[1];
@@ -322,4 +326,16 @@ test('removes restored presentation nodes when Plugin Mode is disabled without d
   f.surface.detach();
   expect(f.graph._nodes).toEqual([f.existing]);
   expect(f.graph.onSerialize).toBe(f.previousSerialize);
+});
+
+test('a replaced Overrides constructor cannot reuse the registration of another host', () => {
+  const f = fixture();
+  const create = () => createNativeOverrideGraphNode(f.runtime, f.root, () => 100);
+  const first = create();
+  const base = f.runtime.LGraphNode;
+  f.runtime.LGraphNode = class extends base {};
+  expect(create).toThrow(/replaced/);
+  f.runtime.LGraphNode = base;
+  expect(create().constructor).toBe(first.constructor);
+  expect(f.runtime.registerNodeType).toHaveBeenCalledTimes(1);
 });

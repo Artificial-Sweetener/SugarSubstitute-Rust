@@ -272,7 +272,7 @@ repair = "Follow the command to the active frame's dock and Comfy log subscripti
 [[contract]]
 id = "native-components"
 test = "projected cards can acquire the real native component"
-owners = ["frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts", "frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.ts", "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts", "frontend/comfyui/ui/core/ComfyRuntimeReadiness.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/NativeVueNodeData.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeProjection.ts", "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts", "frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.ts", "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts", "frontend/comfyui/ui/core/ComfyRuntimeReadiness.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/NativeVueNodeData.ts"]
 assumption = "The shipped frontend bundles expose a native LGraphNode and compatible Vue render, node data extraction, and layout functions that projected cards can acquire."
 repair = "Compare the separately reported component acquisition and runtime acquisition. The native-module-discovery attachment lists the entry, the production traversal in visit order, the chunks containing each marker and whether the native component export can be built from them. Match the candidate component and functions against the bundled source maps, then verify the projected renderer mounts and edits a real control."
 
@@ -505,7 +505,7 @@ repair = "Compare the serialized group with the reopened group's metadata in mea
 [[contract]]
 id = "plugin-override-persistence"
 test = "Plugin Mode saves Overrides placement without adding its presentation node to the workflow"
-owners = ["frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts", "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts", "frontend/comfyui/ui/relations/infrastructure/OverrideGraphLayout.ts", "frontend/comfyui/ui/graph/ComfyNodePresentation.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyNodeCollapse.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphNode.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts", "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts", "frontend/comfyui/ui/relations/infrastructure/OverrideGraphLayout.ts", "frontend/comfyui/ui/graph/ComfyNodePresentation.ts"]
 assumption = "Enabling Plugin Mode mounts the native virtual Overrides card. Saving a graph with that card retains executable nodes and unrelated workflow metadata, stores the card at x=320 and y=480 with its 400-unit width, and omits the presentation node. Leaving Plugin Mode restores the preceding serializer."
 repair = "Compare the live card's native presence with the nodes and extra fields in measured-host-state. Inspect how the graph changes on Plugin Mode entry and exit, the callback installed at onSerialize, and ownership of the preceding callback when the card detaches."
 
@@ -648,7 +648,7 @@ repair = "Inspect the selected canvas, scale, offset storage type and before/aft
 [[contract]]
 id = "projected-layout-lifetime"
 test = "closing projected masonry keeps the native graph card moving"
-owners = ["frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeProjection.ts", "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts"]
 assumption = "Closing a projected loose node releases its own renderer. The native graph card continues to follow the serialized node position during dragging, across repeated projection mounts."
 repair = "Compare each drag's serialized coordinates, zoom and visible header bounds. Inspect the installed useNodeLayout body. The graph owns disposal of its shared getNodeLayoutRef handle. In the projection remove only the corresponding cleanupNodeRef call. Exercise the older body without cleanup and the ambiguous-body rejection in projected_layout_lifetime.test.ts."
 
@@ -678,7 +678,7 @@ id = "projected-cube-port-layout"
 appearance_states = ["initial", "remounted"]
 appearance_reference = "invert-cube-graph-ports"
 test = "the imported Cube positions its input and output sockets on opposite edges after a renderer remount"
-owners = ["frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts", "frontend/comfyui/ui/graph/ComfyNodeSockets.ts", "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts", "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeProjection.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts", "frontend/comfyui/ui/graph/ComfyNodeSockets.ts", "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts", "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"]
 assumption = "The imported Invert Cube exposes its image input at the left edge and its image output at the right edge. After the animation settles, input 0 is 12 CSS pixels from the row top and output 0 is 20 pixels from it. Each accepts pointer events and regains its coordinates after switching renderers."
 repair = "If the Cube element never appears, inspect the browser mount error and replay the projected-card renderer discovery contract. Check the installed GraphView component export and the node-data capability that supplies extractVueNodeData. After the Cube mounts, compare each slot direction, native index, computed top, resolved --sugarcube-boundary-position and measured edge offset before and after remount. Check the native slot row and attachment points before adjusting the Cube boundary host or its CSS."
 
@@ -2555,7 +2555,7 @@ repair = "Compare the native sampler widget options and constructor nodeData wit
 [[contract]]
 id = "host-vue-mount-identities"
 test = "native application and card tree paths"
-owners = ["frontend/comfyui/ui/core/ComfyVueMount.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyVueMount.ts", "frontend/comfyui/ui/surface/ComfyVueTree.ts"]
 assumption = "The native app ID and Vue marker identify the same app; production and development Vue tree paths resolve two separate real card instances."
 repair = "Inspect #vue-app, data-v-app, __vue_app__, _vnode and __vueParentComponent on the installed app and both graph cards."
 
@@ -2597,7 +2597,7 @@ repair = "Inspect the imgs array identity before suppression, during the native 
 [[contract]]
 id = "native-media-surface-isolation"
 test = "a native media replacement hides only"
-owners = ["frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts"]
 assumption = "Only the red image is hidden during replacement. Releasing it restores both visible originals with their original files and pixel colors."
 repair = "Inspect the media wrapper on each installed Comfy card and compare computed visibility and the sampled native image pixels."
 
@@ -2968,7 +2968,7 @@ repair = "Inspect the native wrapper styles, owning and adjacent tokens and exac
 [[contract]]
 id = "native-nested-collapse-owner"
 test = "the native projected collapse gesture"
-owners = ["frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts", "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/graph/ComfyNodeFlags.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyNodeCollapse.ts", "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts", "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/graph/ComfyNodeFlags.ts"]
 assumption = "The clicked nested card collapses. Its adjacent node remains expanded and its noncollapsible control is disabled or unavailable."
 repair = "Compare native collapsed flags, mounted toggle availability and recipients before and after the actual collapse gesture."
 
@@ -2996,7 +2996,7 @@ repair = "Compare the replaced and current widget objects, value before and afte
 [[contract]]
 id = "native-masonry-scrolled-content"
 test = "a projected masonry card retains visible"
-owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"]
 assumption = "The actual projected native card scrolls outside the masonry viewport, keeps its content visible and returns to its original location with the exact saved string."
 repair = "Compare the initial card acquisition, content owner, before/away/after rectangles, string value and each effective native content-visibility."
 
@@ -3249,7 +3249,7 @@ repair = "Inspect the hit-tested event targets and native link origin, target, a
 [[contract]]
 id = "native-moved-socket-layout-sync"
 test = "the extracted native slot layout sync"
-owners = ["frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts", "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeProjection.ts", "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts", "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts"]
 assumption = "Moving the projected input dot by 64 local pixels moves the attached native wire endpoint to that dot while its upstream endpoint stays fixed."
 repair = "Inspect native drawLink endpoints in CSS pixels, both actual socket centers and extraction errors before and after asking the installed Vue runtime to synchronize layout."
 
@@ -3305,7 +3305,7 @@ repair = "Compare qualified execution paths, selected native node identity and b
 [[contract]]
 id = "native-cube-forwarded-dimensions"
 test = "editing the two promoted native dimension fields"
-owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts", "frontend/comfyui/ui/surface/ComfyVueTree.ts", "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts"]
 assumption = "Width and height remain independent editable controls on the projected EmptyImage. Values 112 and 80 reach the correct outer inputs and compiled inner fields and survive remounting the native card."
 repair = "Compare promoted source/target names, individual displayed values, native Cube widgets and compiled execution inputs before and after reopening."
 

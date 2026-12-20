@@ -75,11 +75,16 @@ export class ComfyNodeVNodeIndex {
 /** Map each mounted node component by its root element without descending into node subtrees. */
 function indexNodeVNodes(value: unknown): ReadonlyMap<HTMLElement, ComfyMountedVNode> {
   const nodes = new Map<HTMLElement, ComfyMountedVNode>();
+  const ambiguous = new Set<HTMLElement>();
   const desired = new Set([comfyVueComponent.graphNode]);
   for (const candidate of mountedVueNodes(value, (vnode) => hasVueComponentName(vnode, desired))) {
     if (!hasVueComponentName(candidate, desired)) continue;
     const element = resolveVueElement(candidate);
-    if (element) nodes.set(element, candidate);
+    if (!element || ambiguous.has(element)) continue;
+    if (nodes.has(element)) {
+      nodes.delete(element);
+      ambiguous.add(element);
+    } else nodes.set(element, candidate);
   }
   return nodes;
 }
@@ -153,9 +158,55 @@ export function findComfyVueAppContext(root: HTMLElement): UnknownRecord | null 
  * from the application context, so a card rendered on its own needs its real parent's provisions.
  */
 export function findComfyNodeCardProvisions(root: HTMLElement): UnknownRecord | null {
-  const canvas = findVueComponent(mountedVueTree(root), comfyVueComponent.graphCanvas);
-  const component = canvas ? mountedVueComponent(canvas, null) : null;
-  return isRecord(component?.provides) ? component.provides : null;
+  const context = findComfyVueAppContext(root);
+  if (!context) return null;
+  return (
+    uniqueMountedBinding(root, context, comfyVueComponent.graphCanvas, (_type, instance) =>
+      isRecord(instance.provides) ? instance.provides : null,
+    ) ?? null
+  );
+}
+
+const MAX_BINDING_EDGES = 16384;
+
+/** Resolve a binding only after inspecting the complete bounded scope. Repeated mounts
+ * can share a component definition. Distinct definitions or providers are ambiguous. */
+export function uniqueMountedBinding(
+  root: HTMLElement,
+  context: UnknownRecord,
+  name: typeof comfyVueComponent.nodeWidgets | typeof comfyVueComponent.graphCanvas,
+  select: (
+    type: UnknownRecord,
+    instance: UnknownRecord,
+    element: HTMLElement,
+  ) => UnknownRecord | null,
+): UnknownRecord | null | undefined {
+  const names = new Set([name]);
+  const matches = (node: ComfyMountedVNode) => hasVueComponentName(node, names);
+  const budget = { remaining: MAX_BINDING_EDGES };
+  let result: UnknownRecord | undefined;
+  for (const node of mountedVueNodes(mountedVueTree(root), matches, budget)) {
+    if (!matches(node)) continue;
+    const instance = mountedVueComponent(node, null);
+    const type = node.type;
+    if (
+      !instance ||
+      !isRecord(type) ||
+      instance.type !== type ||
+      instance.vnode !== node ||
+      instance.appContext !== context ||
+      instance.isMounted !== true ||
+      instance.isUnmounted !== false
+    )
+      return null;
+    const element = resolveVueComponentElement(node);
+    if (!element || !root.contains(element) || element.ownerDocument !== root.ownerDocument)
+      return null;
+    const value = select(type, instance, element);
+    if (!value || (result && result !== value)) return null;
+    result = value;
+  }
+  return budget.remaining < 0 ? null : result;
 }
 
 /** Visit each mounted VNode once and return the requested component VNode. */
@@ -189,6 +240,7 @@ function hasVueComponentName(candidate: UnknownRecord, desired: ReadonlySet<stri
 function* mountedVueNodes(
   value: unknown,
   isLeaf: (vnode: ComfyMountedVNode) => boolean = () => false,
+  budget?: { remaining: number },
 ): Generator<ComfyMountedVNode> {
   const pending: unknown[] = [value];
   const visited = new Set<object>();
@@ -197,21 +249,36 @@ function* mountedVueNodes(
     if (!isRecord(candidate) || visited.has(candidate)) continue;
     visited.add(candidate);
     yield candidate;
-    if (!isLeaf(candidate)) enqueueVueChildren(candidate, pending);
+    if (!isLeaf(candidate) && !enqueueVueChildren(candidate, pending, budget)) return;
   }
 }
 
-/** Add known Vue tree edges without invoking slots or component code. */
-function enqueueVueChildren(vnode: ComfyMountedVNode, pending: unknown[]): void {
+/** Charge edges before growing the stack, including repeated references. */
+function enqueueVueChildren(
+  vnode: ComfyMountedVNode,
+  pending: unknown[],
+  budget?: { remaining: number },
+): boolean {
+  const children = vnode.children;
+  const dynamic = vnode.dynamicChildren;
+  if (budget) {
+    // At most two component links and four suspense links.
+    budget.remaining -=
+      6 +
+      (Array.isArray(children) ? children.length : 0) +
+      (Array.isArray(dynamic) ? dynamic.length : 0);
+    if (budget.remaining < 0) return false;
+  }
   const component = mountedVueComponent(vnode, null);
   if (component) {
     pending.push(component.subTree, component.vnode);
   }
-  if (Array.isArray(vnode.children)) pending.push(...vnode.children);
-  if (Array.isArray(vnode.dynamicChildren)) pending.push(...vnode.dynamicChildren);
+  if (Array.isArray(children)) pending.push(...children);
+  if (Array.isArray(dynamic)) pending.push(...dynamic);
   pending.push(vnode.ssContent, vnode.ssFallback);
   const suspense = isRecord(vnode.suspense) ? vnode.suspense : null;
   if (suspense) pending.push(suspense.activeBranch, suspense.pendingBranch);
+  return true;
 }
 
 /** Suspend only the effects of a detached card, never the surrounding graph or app. */

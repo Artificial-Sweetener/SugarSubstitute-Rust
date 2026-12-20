@@ -588,6 +588,7 @@
     "host node outline landmark node-state-outline-overlay",
     "host node widget wrapper lg-node-widget",
     "host selector or token .lg-node",
+    "host selector or token .lg-node-content",
     "host selector or token .lg-node-header",
     "host selector or token .lg-node-widget",
     "host selector or token [data-testid=\"advanced-inputs-button\"]",
@@ -2161,6 +2162,12 @@
   ],
   "frontend/comfyui/ui/graph/ComfyLinkTuple.ts": [
     "host serialized link positional tuple"
+  ],
+  "frontend/comfyui/ui/graph/ComfyNodeCollapse.ts": [
+    "host member node.collapse",
+    "host member node.collapsible",
+    "typed host member ComfyNode.collapse",
+    "typed host member ComfyNode.collapsible"
   ],
   "frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts": [
     "host member node.mode",
@@ -3830,11 +3837,10 @@
     "product CSS custom property --sc-link-preferred-width"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphNode.ts": [
-    "host member this.collapse",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeCollapse.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
-    "typed host member ComfyNode.collapse"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
@@ -4506,7 +4512,8 @@
     "owner import frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetType.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts": [
     "host Vue field widget prop widget",
@@ -4667,6 +4674,7 @@
     "owner import frontend/comfyui/ui/core/ComfyVueSlotElements.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts",
     "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts"
   ],
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeResizeHost.ts": [
@@ -5130,7 +5138,6 @@
   "frontend/comfyui/ui/surface/NativeNodeFields.ts": [
     "host member owner.widget.disabled",
     "host member owner.widget.hidden",
-    "host member owner.widget.value",
     "host member this.node.addCustomWidget",
     "host widget flag disabled",
     "host widget flag hidden",
@@ -5143,11 +5150,10 @@
     "owner import frontend/comfyui/ui/surface/ComfyChoiceOptions.ts",
     "typed host member ComfyNode.addCustomWidget",
     "typed host member ComfyWidget.disabled",
-    "typed host member ComfyWidget.hidden",
-    "typed host member ComfyWidget.value"
+    "typed host member ComfyWidget.hidden"
   ],
   "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts": [
-    "host selector or token .lg-node-content",
+    "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts"
   ],
   "frontend/comfyui/ui/surface/NativePresentationWidgets.ts": [
@@ -5166,15 +5172,14 @@
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts": [
     "DOM lookup \"[data-testid=\\\"node-collapse-button\\\"]\"",
     "DOM probe [data-testid=\"node-collapse-button\"]",
-    "host member this.#node.collapse",
-    "host member this.#node.collapsible",
     "native selector consumer [data-testid=\"node-collapse-button\"]",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeCollapse.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeFlags.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
-    "typed host member ComfyNode.collapse",
-    "typed host member ComfyNode.collapsible"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts": [
     "DOM lookup \".lg-node-header\"",
@@ -7233,7 +7238,6 @@
     "DOM lookup \"[data-testid=\\\"selection-toolbox\\\"]\"",
     "DOM probe [aria-label=\"Canvas Toolbar\"], .minimap-main-container",
     "DOM probe [data-testid=\"selection-toolbox\"]",
-    "host selector or token .lg-node-content",
     "native CSS consumer --base-foreground",
     "native CSS consumer --border-color",
     "native CSS consumer --border-subtle",
@@ -7249,6 +7253,7 @@
     "native selector consumer graph-canvas-container",
     "owner import frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
     "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts",
+    "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
     "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
     "product CSS custom property --sc-console-inset",

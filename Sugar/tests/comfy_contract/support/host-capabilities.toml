@@ -758,6 +758,7 @@ consumers = [
   "frontend/comfyui/ui/save/CubeSaveReconciler.ts",
   "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts",
   "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+  "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
   "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
   "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
   "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
@@ -769,6 +770,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
   "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
   "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
   "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
@@ -907,6 +909,7 @@ consumers = [
   "frontend/comfyui/ui/save/CubeSaveReconciler.ts",
   "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts",
   "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+  "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
   "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
   "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
   "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
@@ -918,6 +921,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
   "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
   "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
   "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
@@ -1008,6 +1012,7 @@ consumers = [
   "frontend/comfyui/ui/save/CubeSaveReconciler.ts",
   "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts",
   "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+  "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
   "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
   "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
   "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
@@ -1019,6 +1024,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
   "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
   "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
   "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
@@ -1318,6 +1324,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
   "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+  "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
   "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -1349,6 +1356,7 @@ consumers = [
   "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
   "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
   "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts",
@@ -1674,7 +1682,7 @@ applicability = [
 ]
 safety = "read-only"
 lifecycle = "owned"
-outcomes.required = ["native-provider-backed-fields"]
+outcomes.required = ["host-vue-mount-identities", "native-cube-forwarded-dimensions", "native-provider-backed-fields"]
 consumers = [
   "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -1918,6 +1926,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
   "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
   "frontend/comfyui/ui/surface/NativeNodeCardHost.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/NodeCardIconHost.ts",
   "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
@@ -1991,6 +2000,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
   "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+  "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
   "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -2022,6 +2032,7 @@ consumers = [
   "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
   "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
   "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts",
@@ -3131,6 +3142,8 @@ applicability = [
 safety = "read-only"
 lifecycle = "owned"
 outcomes.required = [
+  "native-masonry-scrolled-content",
+  "native-media-surface-isolation",
   "host-card-replaced-header",
   "native-cube-socket-pointer-link",
   "native-executing-masonry-outline",
@@ -3178,6 +3191,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
   "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+  "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
   "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -3209,6 +3223,7 @@ consumers = [
   "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
   "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
   "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts",
@@ -3315,6 +3330,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
   "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+  "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
   "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -3346,6 +3362,7 @@ consumers = [
   "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
   "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
   "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts",
@@ -4380,6 +4397,7 @@ consumers = [
   "frontend/comfyui/ui/save/CubeSaveReconciler.ts",
   "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts",
   "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+  "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
   "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
   "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
   "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
@@ -4391,6 +4409,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
   "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
   "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts",
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
   "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
@@ -4972,6 +4991,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
   "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+  "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
   "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -5003,6 +5023,7 @@ consumers = [
   "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
   "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
   "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts",
@@ -5863,6 +5884,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
   "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+  "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
   "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -5894,6 +5916,7 @@ consumers = [
   "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
   "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
   "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts",
@@ -6663,6 +6686,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
   "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+  "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
   "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -6694,6 +6718,7 @@ consumers = [
   "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
   "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
   "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts",
@@ -7591,6 +7616,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
   "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+  "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
   "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
@@ -7622,6 +7648,7 @@ consumers = [
   "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
   "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
   "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts",
@@ -8707,3 +8734,25 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["installed-native-field-domain"]
 consumers = ["frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"]
+
+[[capability]]
+id = "collapse-current-projected-node"
+interaction = "Bind the native collapse method for projected and virtual cards"
+operation = "mutate"
+authority = "private"
+applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = ["native-nested-collapse-owner", "plugin-override-persistence"]
+consumers = ["frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphNode.ts", "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"]
+
+[[capability]]
+id = "bind-current-cube-footer"
+interaction = "Bind a unique subgraph action on the owning card"
+operation = "mutate"
+authority = "private"
+applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = ["native-draft-footer-routing"]
+consumers = ["frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts"]

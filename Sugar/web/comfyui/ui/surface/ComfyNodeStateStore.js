@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read a node's render state from the store Comfy's Nodes 2.0 renderer draws from. */
+import { captureGraphNodeReader } from '../graph/GraphQuery.js';
 import { comfyGraphId } from '../graph/ComfyGraphIdentity.js';
 import { comfyWidgetType } from '../graph/ComfyWidgetType.js';
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
@@ -34,9 +35,11 @@ export function currentComfyNodeHost(document) {
     const app = root && mountedVueApplication(root);
     const store = mountedComfyStore(root, 'nodeData');
     const lookup = isRecord(store) ? store.getGraphNodesFor : null;
+    const values = mountedComfyStore(root, 'widgetValue');
     return () => vueMountById(document) === root &&
         (root && mountedVueApplication(root)) === app &&
         mountedComfyStore(root, 'nodeData') === store &&
+        mountedComfyStore(root, 'widgetValue') === values &&
         (!isRecord(store) || store.getGraphNodesFor === lookup);
 }
 /** The id of the root graph the mounted canvas shows, as Comfy's own canvas store states it. */
@@ -47,10 +50,19 @@ export function comfyRootGraphId(document) {
 /** Resolve the mounted application's lookup, or null when this Comfy keeps no node data store. */
 export function comfyNodeStateLookup(document) {
     const store = mountedComfyStore(vueMountById(document), 'nodeData');
-    if (!isRecord(store) || typeof store.getGraphNodesFor !== 'function')
+    if (store == null)
         return null;
+    const current = currentComfyNodeHost(document);
+    const installed = () => isRecord(store) &&
+        store.$id === 'nodeData' &&
+        typeof store.ownsNode === 'function' &&
+        typeof store.getGraphNodesFor === 'function';
+    // An invalid registered store cannot authorize a search for a legacy extraction function.
+    if (!installed() || !isRecord(store) || typeof store.getGraphNodesFor !== 'function')
+        return Object.assign(() => null, { current: () => false });
     const lookup = store.getGraphNodesFor;
-    return (rootGraphId, owningGraphId) => Reflect.apply(lookup, store, [rootGraphId, owningGraphId]);
+    const valid = () => current() && installed();
+    return Object.assign((rootGraphId, owningGraphId) => valid() ? Reflect.apply(lookup, store, [rootGraphId, owningGraphId]) : null, { current: valid });
 }
 const DETACHED_GRAPH = 'sugarcubes-presentation';
 const detachedStates = new WeakMap();
@@ -83,10 +95,31 @@ export function registeredComfyNodeState(lookup, node) {
     if (!graph)
         return null;
     const root = Reflect.get(graph, 'rootGraph');
-    const states = lookup(isRecord(root) ? comfyGraphId(root) : comfyGraphId(graph), comfyGraphId(graph));
+    const owner = comfyGraphId(graph);
+    const workflow = isRecord(root) ? comfyGraphId(root) : owner;
+    const id = comfyNodeId(node);
+    if (owner == null || workflow == null || id == null || !lookup.current())
+        return null;
+    const read = captureGraphNodeReader(graph);
+    if (!read || read(id) !== node)
+        return null;
+    const states = lookup(workflow, owner);
     if (!Array.isArray(states))
         return null;
-    return (states.find((state) => isRecord(state) && state.id === comfyNodeId(node)) ?? null);
+    let result = null;
+    for (const state of states) {
+        if (!isRecord(state) || state.id !== id)
+            continue;
+        if (state.graphId !== owner || (result && result !== state))
+            return null;
+        result = state;
+    }
+    return lookup.current() &&
+        comfyNodeGraph(node) === graph &&
+        comfyNodeId(node) === id &&
+        captureGraphNodeReader(graph)?.(id) === node
+        ? result
+        : null;
 }
 /**
  * Describe a node's live fields as plain records.

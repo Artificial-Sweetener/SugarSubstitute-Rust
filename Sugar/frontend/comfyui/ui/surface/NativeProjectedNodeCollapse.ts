@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route projected collapse gestures to the exact native node instead of the active graph's ID lookup. */
+import { comfyNodeCollapse } from '../graph/ComfyNodeCollapse.js';
+import { captureGraphNodeReader } from '../graph/GraphQuery.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { comfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
 import { COMFY_CARD_ACTIONS } from '../core/ComfyNodeCardLandmarks.js';
@@ -27,6 +30,7 @@ import { settleNativeDisclosure } from './NativeDisclosureSettlement.js';
 /** Adapt a native collapse button while leaving flags, history, and graph geometry with Comfy. */
 export class NativeProjectedNodeCollapse {
   readonly #target: HTMLElement;
+  #disposed = false;
   readonly #node: ComfyNode;
   readonly #refresh: () => void;
   readonly #motion: CardDisclosureMotion;
@@ -60,40 +64,50 @@ export class NativeProjectedNodeCollapse {
         )
           button.style.setProperty('display', 'none', 'important');
       } else button.style.removeProperty('display');
-      const disabled =
-        button.hidden ||
-        typeof this.#node.collapse !== 'function' ||
-        this.#node.collapsible === false;
+      const disabled = button.hidden || typeof comfyNodeCollapse(this.#node) !== 'function';
       if (button.disabled !== disabled) button.disabled = disabled;
     }
   }
 
   /** Release the host-facing listener before the Vue mount is unmounted. */
   dispose(): void {
+    this.#disposed = true;
     this.#target.removeEventListener('click', this.#collapse, true);
   }
 
   /** Invoke the authoritative node transition without consulting ambiguous numeric IDs. */
   readonly #collapse = (event: Event): void => {
-    if (!(event.target instanceof Element)) return;
+    if (this.#disposed || !(event.target instanceof Element)) return;
     const button = event.target.closest<HTMLButtonElement>(COMFY_CARD_ACTIONS.collapse);
-    if (
-      !button ||
-      !this.#target.contains(button) ||
-      button.disabled ||
-      typeof this.#node.collapse !== 'function'
-    )
-      return;
+    if (!button || !this.#target.contains(button) || button.disabled) return;
     event.stopImmediatePropagation();
+    const node = this.#node;
+    const graph = comfyNodeGraph(node);
+    const id = comfyNodeId(node);
+    const collapse = comfyNodeCollapse(node);
+    if (!graph || id == null || typeof collapse !== 'function') return;
+    const current = () =>
+      !this.#disposed &&
+      this.#target.isConnected &&
+      this.#target.contains(button) &&
+      comfyNodeGraph(node) === graph &&
+      comfyNodeId(node) === id &&
+      captureGraphNodeReader(graph)?.(id) === node &&
+      comfyNodeCollapse(node) === collapse;
+    if (!current()) return;
     this.#motion.toggle(
       comfyNodeCollapsed(this.#node),
       (collapsed) => {
+        if (!current()) return;
         if (collapsed !== comfyNodeCollapsed(this.#node)) {
-          beginComfyGraphChange(comfyNodeGraph(this.#node));
-          this.#node.collapse?.();
-          finishComfyGraphChange(comfyNodeGraph(this.#node));
+          beginComfyGraphChange(graph);
+          try {
+            if (current()) collapse.call(node);
+          } finally {
+            finishComfyGraphChange(graph);
+          }
         }
-        this.#refresh();
+        if (!this.#disposed) this.#refresh();
       },
       { settle: () => settleNativeDisclosure(this.#target) },
     );

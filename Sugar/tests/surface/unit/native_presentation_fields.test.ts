@@ -325,3 +325,14 @@ test('failed native extraction restores inherited reactive widgets and their ori
   expect(items).toEqual([original]);
   release();
 });
+
+test('native presentation rejects a graph widget returned as a field before changing it', () => {
+  const f = fixture();
+  const before = JSON.stringify(f.original);
+  f.node.addCustomWidget = () => f.original;
+  expect(() =>
+    f.fields.mountChoice(document.createElement('article'), 'Source', jest.fn()),
+  ).toThrow(/invalid native field/);
+  expect(JSON.stringify(f.original)).toBe(before);
+  expect(f.node.widgets).toEqual([f.original]);
+});

@@ -20,6 +20,7 @@ import {
   ComfyRuntimeAssetUnavailableError,
   isComfyModuleTransportFailure,
 } from './ComfyRuntimeAssetRequest.js';
+import { importProjection, projectionOwner } from './ComfyRuntimeProjection.js';
 import { comfyRuntimeDiscovery } from './ComfyRuntimeDiscovery.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -209,7 +210,7 @@ export async function loadComfyNativeNodeComponent(
       'Comfy graph component is not linked to the installed Vue factory.',
     );
   const moduleSource = buildNativeNodeComponentModule(graphView.source, graphView.url);
-  const loaded = await importProjection(moduleSource, importModule);
+  const loaded = await importProjection(graphView.url, moduleSource, importModule);
   const component = loaded[NATIVE_NODE_COMPONENT_EXPORT];
   if (
     !isRecord(component) ||
@@ -378,7 +379,7 @@ async function loadNodeDataFunction(
   )
     return null;
   const moduleSource = buildPrivateNodeDataModule(owner.source, owner.url);
-  const loaded = await importProjection(moduleSource, importModule);
+  const loaded = await importProjection(owner.url, moduleSource, importModule);
   const value = loaded[NODE_DATA_FUNCTION_EXPORT];
   if (
     typeof value !== 'function' ||
@@ -415,23 +416,6 @@ function exposesNativeNodeComponent(module: ComfyFrontendModule): boolean {
   return NATIVE_NODE_COMPONENT_PATTERN.test(module.source);
 }
 
-const projections = new Map<string, RuntimeModuleImporter>();
-
-/** Only the operation which produced this validated projection can evaluate its temporary URL. */
-async function importProjection(
-  source: string,
-  load: RuntimeModuleImporter,
-): Promise<UnknownRecord> {
-  const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-  projections.set(url, load);
-  try {
-    return await load(url);
-  } finally {
-    projections.delete(url);
-    URL.revokeObjectURL(url);
-  }
-}
-
 interface WidgetRegistry {
   readonly url: string;
   readonly entries: ReadonlyMap<string, string>;
@@ -462,9 +446,10 @@ export function installedImporter(
     const session = comfyRuntimeDiscovery(document);
     if (session.read !== fetchText)
       throw new NativeRendererCompatibilityError('Comfy runtime discovery was superseded.');
+    const parent = projectionOwner(url, load);
     if (
       !session.received(url) &&
-      projections.get(url) !== load &&
+      !(parent && session.received(parent)) &&
       !(widgets && session.received(widgets.url) && registeredWidget(url, widgets))
     )
       throw new NativeRendererCompatibilityError('Unverified Comfy module address.');

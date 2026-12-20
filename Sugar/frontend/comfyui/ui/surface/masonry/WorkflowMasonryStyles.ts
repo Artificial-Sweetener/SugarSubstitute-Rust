@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own masonry layout rules and workspace stacking independently of renderer appearance. */
+import { COMFY_NODE_CONTENT } from '../../core/ComfyNodeCardLandmarks.js';
 import {
   COMFY_GRAPH_CONTAINER,
   closestComfyGraphContainer,
@@ -314,7 +315,7 @@ export function ensureWorkflowMasonryStyles(documentRef: Document): void {
     }
     .sugarcubes-workflow-masonry [data-sc-surface-moving],
     .sugarcubes-workflow-masonry [data-sc-surface-moving] * { pointer-events:none !important; }
-    .sugarcubes-workflow-masonry__card .lg-node-content { content-visibility:visible; }
+    .sugarcubes-workflow-masonry__card ${COMFY_NODE_CONTENT} { content-visibility:visible; }
     .sugarcubes-workflow-masonry__card:has([data-reka-popper-content-wrapper]) { z-index:10; }
     [${MASONRY_HIDES_ATTRIBUTE}],
     [${MASONRY_HIDES_ATTRIBUTE}] * {

@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify a native Comfy Vue node card within the caller's renderer and search root. */
 export const COMFY_NODE_CARD = '.lg-node';
+/** Native content inside a card, shared by media replacement and masonry visibility. */
+export const COMFY_NODE_CONTENT = '.lg-node-content';
 /** Native observer attribute for the canonical graph node. */
 export const COMFY_NODE_ID_ATTRIBUTE = 'data-node-id';
 /** Select an element carrying a native graph node identity. */

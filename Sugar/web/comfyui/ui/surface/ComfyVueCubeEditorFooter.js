@@ -31,6 +31,7 @@ export class ComfyVueCubeEditorFooter {
     #hadTitle = false;
     #pointerStart = null;
     #suppressClick = false;
+    #disposed = false;
     /** Bind one native node root while preserving Comfy's subgraph navigation command. */
     constructor(root, node, openEditor) {
         this.#root = root;
@@ -44,6 +45,8 @@ export class ComfyVueCubeEditorFooter {
     }
     /** Rebind when Vue replaces its native footer subtree. */
     reconcile() {
+        if (this.#disposed)
+            return;
         const button = findOwningFooterButton(this.#root);
         if (button !== this.#button) {
             this.#releaseButton();
@@ -71,15 +74,26 @@ export class ComfyVueCubeEditorFooter {
     }
     /** Restore the native footer before releasing the host seam. */
     dispose() {
+        this.#disposed = true;
         this.#root.removeEventListener('pointerdown', this.#onPointerDown, true);
         this.#root.removeEventListener('pointerup', this.#onPointerUp, true);
         this.#root.removeEventListener('pointercancel', this.#onPointerCancel, true);
         this.#root.removeEventListener('click', this.#onClick, true);
         this.#releaseButton();
     }
+    /** A Vue replacement can receive a gesture before the mutation observer runs. */
+    #ownsAction(target) {
+        if (!(target instanceof Element) || this.#disposed)
+            return false;
+        const button = target.closest(COMFY_CARD_ACTIONS.enterSubgraph);
+        if (!button || button.closest(COMFY_NODE_CARD) !== this.#root)
+            return false;
+        this.reconcile();
+        return this.#button === button;
+    }
     /** Capture pointer origin while leaving Comfy's native drag interaction intact. */
     #onPointerDown = (event) => {
-        if (!findOwningFooterButtonFromTarget(this.#root, event.target))
+        if (!this.#ownsAction(event.target))
             return;
         this.#pointerStart = {
             id: event.pointerId,
@@ -104,7 +118,7 @@ export class ComfyVueCubeEditorFooter {
     };
     /** Route clicks through SugarCubes' permission-checked editor entry. */
     #onClick = (event) => {
-        if (!findOwningFooterButtonFromTarget(this.#root, event.target))
+        if (!this.#ownsAction(event.target))
             return;
         const suppress = this.#suppressClick;
         this.#suppressClick = false;
@@ -152,20 +166,17 @@ export class ComfyVueCubeEditorFooter {
         this.#suppressClick = false;
     }
 }
-/** Resolve a footer event without coupling interaction lifetime to one Vue subtree. */
-function findOwningFooterButtonFromTarget(root, target) {
-    if (!(target instanceof Element))
-        return null;
-    const button = target.closest(COMFY_CARD_ACTIONS.enterSubgraph);
-    return button && button.closest(COMFY_NODE_CARD) === root ? button : null;
-}
-/** Locate the footer owned by the parent Cube rather than a nested native face card. */
+/** Keep native navigation if the card has more than one candidate. */
 function findOwningFooterButton(root) {
+    let found = null;
     for (const button of root.querySelectorAll(COMFY_CARD_ACTIONS.enterSubgraph)) {
-        if (button.closest(COMFY_NODE_CARD) === root)
-            return button;
+        if (button.closest(COMFY_NODE_CARD) !== root)
+            continue;
+        if (found || !(button instanceof HTMLButtonElement))
+            return null;
+        found = button;
     }
-    return null;
+    return found;
 }
 /** Parse one computed length without allowing invalid geometry to propagate. */
 function finite(value) {

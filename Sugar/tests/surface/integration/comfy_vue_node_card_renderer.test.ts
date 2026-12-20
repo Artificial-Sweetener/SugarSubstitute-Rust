@@ -703,6 +703,15 @@ describe('ComfyVueNodeCardRenderer', () => {
         flags.collapsed = !flags.collapsed;
       }),
     };
+    let member = node;
+    const beforeChange = jest.fn();
+    const afterChange = jest.fn();
+    node.graph = {
+      getNodeById: (id: unknown) => (id === member.id ? member : null),
+      beforeChange,
+      afterChange,
+    };
+    document.body.append(target);
     const mount = renderer.mount(target, node);
     const hostAction = jest.fn();
     collapseButton.addEventListener('click', hostAction);
@@ -713,7 +722,14 @@ describe('ComfyVueNodeCardRenderer', () => {
     expect(hostAction).not.toHaveBeenCalled();
     expect(node.flags).toBe(flags);
     expect(flags).toEqual({ collapsed: true, pinned: true });
+    member = { ...node };
+    collapseButton.click();
+    expect(beforeChange).toHaveBeenCalledTimes(1);
+    expect(afterChange).toHaveBeenCalledTimes(1);
+    expect(node.collapse).toHaveBeenCalledTimes(1);
+    expect(hostAction).not.toHaveBeenCalled();
     mount.unmount();
+    target.remove();
     collapseButton.click();
     expect(node.collapse).toHaveBeenCalledTimes(1);
   });

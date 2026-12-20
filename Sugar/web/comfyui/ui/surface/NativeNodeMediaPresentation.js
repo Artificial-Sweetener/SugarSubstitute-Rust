@@ -14,7 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replace native media in an exact projected card without modifying its graph-owned image state. */
+import { COMFY_NODE_CONTENT } from '../core/ComfyNodeCardLandmarks.js';
 import { withHiddenNodePreviewMedia } from '../graph/ComfyNodePreviewMedia.js';
+const styles = new WeakMap();
 const attribute = 'data-sc-native-media';
 const owners = new WeakMap();
 /** Read the nearest projected media replacement without discovering nodes from DOM state. */
@@ -25,6 +27,7 @@ export function isNativeNodeMediaPresented(element) {
 export class NativeNodeMediaReplacement {
     root;
     #previous;
+    #document;
     /** Suppress Comfy's source-file media only inside the owning card's replacement surface. */
     constructor(root) {
         this.root = root;
@@ -34,11 +37,16 @@ export class NativeNodeMediaReplacement {
         this.#previous = root.getAttribute(attribute);
         root.setAttribute(attribute, 'replaced');
         const document = root.ownerDocument;
-        if (!document.getElementById('sc-native-media-presentation')) {
+        this.#document = document;
+        const active = styles.get(document);
+        if (active)
+            active.count++;
+        else {
             const style = document.createElement('style');
             style.id = 'sc-native-media-presentation';
-            style.textContent = `[${attribute}="replaced"] .lg-node-content{display:none!important;}`;
+            style.textContent = `[${attribute}="replaced"] ${COMFY_NODE_CONTENT}{display:none!important;}`;
             document.head.append(style);
+            styles.set(document, { element: style, count: 1 });
         }
     }
     /** Restore only the exact media presentation lease still owned by this lifetime. */
@@ -46,6 +54,13 @@ export class NativeNodeMediaReplacement {
         if (owners.get(this.root) !== this)
             return;
         owners.delete(this.root);
+        const active = styles.get(this.#document);
+        if (active && !--active.count) {
+            active.element.remove();
+            styles.delete(this.#document);
+        }
+        if (this.root.getAttribute(attribute) !== 'replaced')
+            return;
         if (this.#previous === null)
             this.root.removeAttribute(attribute);
         else

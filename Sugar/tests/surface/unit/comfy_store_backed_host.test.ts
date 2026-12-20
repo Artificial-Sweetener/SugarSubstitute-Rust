@@ -70,8 +70,10 @@ test('a node state is found by its root and owning graph, and only when the stor
   const mount = document.getElementById('vue-app')!;
   expect(comfyNodeStateLookup(document)).toBeNull();
   const calls: unknown[][] = [];
-  const state = { id: 4, title: 'Stored' };
+  const state = { id: 4, graphId: 'subgraph', title: 'Stored' };
   const store = {
+    $id: 'nodeData',
+    ownsNode: () => true,
     getGraphNodesFor(this: unknown, root: unknown, owner: unknown) {
       calls.push([this === store, root, owner]);
       return [{ id: 3 }, state];
@@ -81,11 +83,13 @@ test('a node state is found by its root and owning graph, and only when the stor
     config: { globalProperties: { $pinia: { _s: new Map([['nodeData', store]]) } } },
   });
   const lookup = comfyNodeStateLookup(document)!;
-  const nested = { id: 4, graph: { id: 'subgraph', rootGraph: { id: 'root' } } } as ComfyNode;
+  const nested = {
+    id: 4,
+    graph: { id: 'subgraph', getNodeById: () => nested, rootGraph: { id: 'root' } },
+  } as ComfyNode;
   expect(registeredComfyNodeState(lookup, nested)).toBe(state);
-  expect(
-    registeredComfyNodeState(lookup, { id: 9, graph: { id: 'root' } } as ComfyNode),
-  ).toBeNull();
+  const missing = { id: 9, graph: { id: 'root', getNodeById: () => missing } } as ComfyNode;
+  expect(registeredComfyNodeState(lookup, missing)).toBeNull();
   expect(registeredComfyNodeState(lookup, { id: 4 } as ComfyNode)).toBeNull();
   expect(calls).toEqual([
     [true, 'root', 'subgraph'],
@@ -170,4 +174,32 @@ test('the rebuilt card module resolves backtick imports and its own address agai
   expect(transformed).toContain('import(`http://127.0.0.1:8188/assets/WidgetTextarea-next.js`)');
   expect(transformed).toContain('deps,' + JSON.stringify(url) + ')');
   expect(transformed).not.toContain('import.meta.url');
+});
+
+test('duplicate stored identities and a replaced graph subject never authorize a card', () => {
+  document.body.innerHTML = '<div id="vue-app"></div>';
+  const mount = document.getElementById('vue-app')!;
+  const first = { id: 2, graphId: 'g' };
+  let states: unknown[] = [first, first];
+  const store = { $id: 'nodeData', ownsNode: () => true, getGraphNodesFor: () => states };
+  const stores = new Map<string, unknown>([['nodeData', store]]);
+  Reflect.set(mount, '__vue_app__', { config: { globalProperties: { $pinia: { _s: stores } } } });
+  let live: unknown;
+  const node = { id: 2, graph: { id: 'g', getNodeById: () => live } } as ComfyNode;
+  live = node;
+  const lookup = comfyNodeStateLookup(document)!;
+  expect(registeredComfyNodeState(lookup, node)).toBe(first);
+  for (const other of [{ ...first }, { ...first, graphId: 'different' }]) {
+    states = [first, other];
+    expect(registeredComfyNodeState(lookup, node)).toBeNull();
+  }
+  states = [first];
+  live = { ...node };
+  expect(registeredComfyNodeState(lookup, node)).toBeNull();
+  live = node;
+  stores.set('nodeData', { ...store });
+  expect(registeredComfyNodeState(lookup, node)).toBeNull();
+  expect(registeredComfyNodeState(comfyNodeStateLookup(document)!, node)).toBe(first);
+  stores.set('nodeData', { getGraphNodesFor: store.getGraphNodesFor });
+  expect(registeredComfyNodeState(comfyNodeStateLookup(document)!, node)).toBeNull();
 });

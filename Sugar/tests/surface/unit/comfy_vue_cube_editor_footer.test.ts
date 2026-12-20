@@ -39,3 +39,30 @@ test.each([
   expect(root.querySelector('button')?.getAttribute('aria-label')).toBe('Edit Cube');
   footer.dispose();
 });
+
+test('duplicate footer actions retain native labels until one owner remains', () => {
+  document.body.innerHTML =
+    '<div class="lg-node">' + button + button + '<div class="lg-node">' + button + '</div></div>';
+  const root = document.querySelector<HTMLElement>('.lg-node')!;
+  const buttons = root.querySelectorAll('button');
+  let calls = 0;
+  const footer = new ComfyVueCubeEditorFooter(root, {} as CubeNode, () => {
+    calls++;
+  });
+  buttons[0]!.click();
+  expect(calls).toBe(0);
+  expect(buttons[0]!.textContent).toBe('Enter');
+  buttons[1]!.remove();
+  buttons[2]!.click();
+  buttons[0]!.click();
+  expect(calls).toBe(1);
+  root.append(buttons[1]!);
+  buttons[0]!.click();
+  expect(calls).toBe(1);
+  expect(buttons[0]!.textContent).toBe('Enter');
+  footer.dispose();
+  footer.reconcile();
+  buttons[0]!.click();
+  expect(calls).toBe(1);
+  expect(buttons[0]!.textContent).toBe('Enter');
+});

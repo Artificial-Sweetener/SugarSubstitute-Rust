@@ -16,6 +16,7 @@
 /** Resolve the installed Comfy runtime modules used by native Nodes 2.0. */
 import { comfyVueComponent, matchesComfyVueComponent } from '../core/ComfyVueComponents.js';
 import { ComfyRuntimeAssetUnavailableError, isComfyModuleTransportFailure, } from './ComfyRuntimeAssetRequest.js';
+import { importProjection, projectionOwner } from './ComfyRuntimeProjection.js';
 import { comfyRuntimeDiscovery } from './ComfyRuntimeDiscovery.js';
 import { isRecord } from '../types/common.js';
 import { comfyRuntimeFunctionName, exportsComfyNodeData, comfyVueFactoryExport, isNodeDataOwner, isGlobalSlotOwner, resolveComfyVueRenderRuntime, resolveComfyNodeDataFunction, resolveComfySlotLayoutFunction, } from './ComfyRuntimeFunctions.js';
@@ -104,7 +105,7 @@ export async function loadComfyNativeNodeComponent(documentRef, fetchText = comf
     if (!usesInstalledComponentFactory(graphView, vue))
         throw new NativeRendererCompatibilityError('Comfy graph component is not linked to the installed Vue factory.');
     const moduleSource = buildNativeNodeComponentModule(graphView.source, graphView.url);
-    const loaded = await importProjection(moduleSource, importModule);
+    const loaded = await importProjection(graphView.url, moduleSource, importModule);
     const component = loaded[NATIVE_NODE_COMPONENT_EXPORT];
     if (!isRecord(component) ||
         !matchesComfyVueComponent(component, comfyVueComponent.graphNode) ||
@@ -223,7 +224,7 @@ async function loadNodeDataFunction(owner, module, importModule) {
     if (Object.values(module).some((value) => typeof value === 'function' && value.name === comfyRuntimeFunctionName.nodeData))
         return null;
     const moduleSource = buildPrivateNodeDataModule(owner.source, owner.url);
-    const loaded = await importProjection(moduleSource, importModule);
+    const loaded = await importProjection(owner.url, moduleSource, importModule);
     const value = loaded[NODE_DATA_FUNCTION_EXPORT];
     if (typeof value !== 'function' ||
         value.name !== comfyRuntimeFunctionName.nodeData ||
@@ -250,19 +251,6 @@ function exposesSlotLayoutCapability(module) {
 function exposesNativeNodeComponent(module) {
     return NATIVE_NODE_COMPONENT_PATTERN.test(module.source);
 }
-const projections = new Map();
-/** Only the operation which produced this validated projection can evaluate its temporary URL. */
-async function importProjection(source, load) {
-    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-    projections.set(url, load);
-    try {
-        return await load(url);
-    }
-    finally {
-        projections.delete(url);
-        URL.revokeObjectURL(url);
-    }
-}
 /** Bind lazy widgets to the four declared direct children of the completed registry. */
 function registeredWidget(url, registry) {
     const file = url.slice(url.lastIndexOf('/') + 1);
@@ -281,8 +269,9 @@ export function installedImporter(document, fetchText, widgets) {
         const session = comfyRuntimeDiscovery(document);
         if (session.read !== fetchText)
             throw new NativeRendererCompatibilityError('Comfy runtime discovery was superseded.');
+        const parent = projectionOwner(url, load);
         if (!session.received(url) &&
-            projections.get(url) !== load &&
+            !(parent && session.received(parent)) &&
             !(widgets && session.received(widgets.url) && registeredWidget(url, widgets)))
             throw new NativeRendererCompatibilityError('Unverified Comfy module address.');
         const module = await importRuntimeModule(url);

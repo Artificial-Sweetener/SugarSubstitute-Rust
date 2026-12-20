@@ -20,6 +20,7 @@ import { mountedVueProps } from './ComfyMountedComponent.js';
 /** A stored widget's id: its root graph, its node and its name, each URI-encoded. */
 const STORED_WIDGET_ID = /^([^:]+):([^:]+):([^:]+)$/u;
 const storedViews = new WeakMap();
+const MAX_PROMOTIONS = 16;
 /**
  * Read the field's widget again, preserving accessor replacements and native widget identity.
  *
@@ -30,79 +31,150 @@ const storedViews = new WeakMap();
  */
 export function comfyProjectedWidget(component) {
     const props = mountedVueProps(component);
-    if (isRecord(props.widget))
+    if (isRecord(props.widget)) {
+        storedViews.delete(component);
         return props.widget;
-    return typeof props.widgetId === 'string' ? storedWidget(component, props.widgetId) : {};
+    }
+    const id = props.widgetId;
+    if (typeof id === 'string') {
+        try {
+            const found = storedWidget(component, id);
+            if (found)
+                return found;
+        }
+        catch {
+            // A retired Pinia instance can reject reads during a field remount.
+        }
+    }
+    storedViews.delete(component);
+    return {};
 }
 function storedWidget(component, id) {
     const values = componentComfyStore(component, 'widgetValue');
-    const state = storeCall(values, 'getWidget', id);
-    if (!isRecord(state))
-        return {};
-    const known = storedViews.get(state);
-    if (known)
-        return known;
     const address = storedWidgetAddress(id);
+    if (!address ||
+        !isRecord(values) ||
+        values.$id !== 'widgetValue' ||
+        typeof values.getWidget !== 'function' ||
+        typeof values.getWidgetRenderState !== 'function')
+        return null;
+    const state = storeCall(values, 'getWidget', id);
+    if (!isRecord(state) || typeof state.name !== 'string')
+        return null;
+    const context = component.appContext;
+    const reader = values.getWidget;
+    const render = values.getWidgetRenderState;
+    const known = storedViews.get(component);
+    if (known?.id === id &&
+        known.context === context &&
+        known.reader === reader &&
+        known.render === render &&
+        known.store === values &&
+        known.state === state)
+        return known.widget;
+    const read = (resolve) => {
+        try {
+            if (storedViews.get(component)?.widget === view &&
+                component.appContext === context &&
+                mountedVueProps(component).widgetId === id &&
+                values.getWidget === reader &&
+                values.getWidgetRenderState === render &&
+                componentComfyStore(component, 'widgetValue') === values &&
+                values.$id === 'widgetValue' &&
+                storeCall(values, 'getWidget', id) === state)
+                return resolve();
+        }
+        catch {
+            // Drop the binding below. Only the mounted component can acquire a new one.
+        }
+        if (storedViews.get(component)?.widget === view)
+            storedViews.delete(component);
+        return undefined;
+    };
     const host = () => {
-        if (!address)
-            return null;
         const nodes = componentComfyStore(component, 'nodeData');
+        if (!isRecord(nodes) || nodes.$id !== 'nodeData')
+            return null;
         const raw = address.nodeId;
+        let found = null;
         // Comfy keys its node store by the node's own id, a number wherever the id reads as one.
         for (const nodeId of /^-?\d+$/u.test(raw) ? [Number(raw), raw] : [raw]) {
             const node = storeCall(nodes, 'getNode', address.graphId, nodeId);
-            if (isRecord(node))
-                return node;
+            if (isRecord(node)) {
+                if (found && found !== node)
+                    return null;
+                found = node;
+            }
         }
-        return null;
+        return found;
     };
     const view = {
         get name() {
-            return state.name;
+            return read(() => state.name);
         },
         get label() {
-            return state.label;
+            return read(() => state.label);
         },
         get type() {
-            return state.type;
+            return read(() => state.type);
         },
         get value() {
-            return state.value;
+            return read(() => state.value);
         },
         get options() {
-            const options = isRecord(state.options) ? state.options : {};
-            return state.disabled === true ? { ...options, disabled: true } : options;
+            return read(() => {
+                const options = isRecord(state.options) ? state.options : {};
+                return state.disabled === true ? { ...options, disabled: true } : options;
+            });
         },
         get spec() {
-            return storedSpec(component, values, id, host);
+            return read(() => storedSpec(component, values, id, host));
         },
         get nodeLocatorId() {
-            if (!address)
-                return undefined;
-            const graphId = host()?.graphId;
-            return typeof graphId === 'string' && graphId !== address.graphId
-                ? `${graphId}:${address.nodeId}`
-                : address.nodeId;
+            return read(() => {
+                const graphId = host()?.graphId;
+                if (typeof graphId !== 'string')
+                    return undefined;
+                return graphId !== address.graphId ? `${graphId}:${address.nodeId}` : address.nodeId;
+            });
         },
     };
-    storedViews.set(state, view);
+    storedViews.set(component, { context, reader, render, id, store: values, state, widget: view });
     return view;
 }
 /** The input spec Comfy draws a stored widget from: its own, its promoted source's, or its node's. */
 function storedSpec(component, values, id, host) {
-    const render = storeCall(values, 'getWidgetRenderState', id);
-    if (isRecord(render) && isRecord(render.spec))
-        return render.spec;
-    const promotion = isRecord(render) ? render.promotion : null;
-    if (isRecord(promotion) && typeof promotion.sourceWidgetId === 'string')
-        return storedSpec(component, values, promotion.sourceWidgetId, () => null);
+    const visited = new Set();
+    let source = id;
+    for (;;) {
+        if (visited.has(source) || visited.size > MAX_PROMOTIONS)
+            return undefined;
+        visited.add(source);
+        const render = storeCall(values, 'getWidgetRenderState', source);
+        if (isRecord(render) && isRecord(render.spec))
+            return render.spec;
+        const promotion = isRecord(render) ? render.promotion : null;
+        if (!isRecord(promotion))
+            break;
+        const next = promotion.sourceWidgetId;
+        if (typeof next !== 'string' || !storedWidgetAddress(next))
+            return undefined;
+        source = next;
+    }
+    if (source !== id)
+        return undefined;
     const type = host()?.type;
     const state = storeCall(values, 'getWidget', id);
     const definitions = componentComfyStore(component, 'nodeDef');
-    const byName = isRecord(definitions) ? definitions.nodeDefsByName : null;
-    const definition = isRecord(byName) && typeof type === 'string' ? byName[type] : null;
+    const byName = isRecord(definitions) && definitions.$id === 'nodeDef' ? definitions.nodeDefsByName : null;
+    const definition = isRecord(byName) && typeof type === 'string' && Object.hasOwn(byName, type)
+        ? byName[type]
+        : null;
     const inputs = isRecord(definition) ? definition.inputs : null;
-    return isRecord(inputs) && isRecord(state) && typeof state.name === 'string'
+    return isRecord(inputs) &&
+        isRecord(state) &&
+        typeof state.name === 'string' &&
+        Object.hasOwn(inputs, state.name)
         ? inputs[state.name]
         : undefined;
 }

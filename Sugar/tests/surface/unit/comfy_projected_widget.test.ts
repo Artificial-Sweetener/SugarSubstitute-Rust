@@ -30,17 +30,22 @@ function host(widgets: Record<string, StoredWidget>, nodes: Record<string, unkno
     [
       'widgetValue',
       {
+        $id: 'widgetValue',
         getWidget: (id: string) => widgets[id]?.state,
         getWidgetRenderState: (id: string) => widgets[id]?.render,
       },
     ],
     [
       'nodeData',
-      { getNode: (graphId: string, nodeId: unknown) => nodes[`${graphId}/${String(nodeId)}`] },
+      {
+        $id: 'nodeData',
+        getNode: (graphId: string, nodeId: unknown) => nodes[`${graphId}/${String(nodeId)}`],
+      },
     ],
     [
       'nodeDef',
       {
+        $id: 'nodeDef',
         nodeDefsByName: {
           KSampler: { inputs: { seed: { type: 'INT', control_after_generate: true } } },
         },
@@ -116,4 +121,77 @@ test('a field whose widget is neither handed over nor stored has no widget', () 
   expect(comfyProjectedWidget({ props: {} })).toEqual({});
   expect(comfyProjectedWidget(host({})(`${ROOT}:9:missing`))).toEqual({});
   expect(comfyProjectedWidget({ props: { widgetId: `${ROOT}:9:x` } })).toEqual({});
+});
+
+test('stored metadata and live values belong to the current field, store and application', () => {
+  const id = ROOT + ':7:seed';
+  const state = { name: 'seed', value: 42 };
+  const field = (kind: string) => host({ [id]: { state, render: { spec: { type: kind } } } })(id);
+  const first = field('INT');
+  const second = field('FLOAT');
+  const left = comfyProjectedWidget(first);
+  const right = comfyProjectedWidget(second);
+  expect(right.spec).toEqual({ type: 'FLOAT' });
+  expect(left.spec).toEqual({ type: 'INT' });
+  const stores = first.appContext.app.config.globalProperties.$pinia._s;
+  stores.set(
+    'widgetValue',
+    second.appContext.app.config.globalProperties.$pinia._s.get('widgetValue'),
+  );
+  expect(left.value).toBeUndefined();
+  expect(left.spec).toBeUndefined();
+  expect(comfyProjectedWidget(first).spec).toEqual({ type: 'FLOAT' });
+  expect(right.value).toBe(42);
+  second.props.widgetId = ROOT + ':9:removed';
+  expect(right.value).toBeUndefined();
+});
+
+test('cyclic and excessively deep promotions stop without guessing a field spec', () => {
+  const id = (n: number) => ROOT + ':' + String(n) + ':seed';
+  const widgets: Record<string, StoredWidget> = {};
+  for (let n = 0; n < 40; n++)
+    widgets[id(n)] = {
+      state: { name: 'seed' },
+      render: { promotion: { sourceWidgetId: id(n + 1) } },
+    };
+  widgets[id(40)] = { state: { name: 'seed' }, render: { spec: { type: 'INT' } } };
+  const field = comfyProjectedWidget(host(widgets)(id(0)));
+  expect(field.spec).toBeUndefined();
+  widgets[id(1)] = { state: { name: 'seed' }, render: { promotion: { sourceWidgetId: id(0) } } };
+  expect(field.spec).toBeUndefined();
+  widgets[id(1)] = { state: { name: 'seed' }, render: { spec: { type: 'INT' } } };
+  expect(field.spec).toEqual({ type: 'INT' });
+});
+
+test('invalid addresses and untrusted value stores leave fields native', () => {
+  const broken = ROOT + ':%zz:seed';
+  expect(comfyProjectedWidget(host({ [broken]: { state: { name: 'seed' } } })(broken))).toEqual({});
+  const id = ROOT + ':3:cfg';
+  const field = host({})(id);
+  const stores = field.appContext.app.config.globalProperties.$pinia._s;
+  const read = () => {
+    throw new Error('stale reader');
+  };
+  stores.set('widgetValue', { $id: 'other', getWidget: read, getWidgetRenderState: read });
+  expect(comfyProjectedWidget(field)).toEqual({});
+  stores.set('widgetValue', { $id: 'widgetValue', getWidget: read, getWidgetRenderState: read });
+  expect(comfyProjectedWidget(field)).toEqual({});
+});
+
+test('ambiguous node keys supply no locator and replacing the field retires the view', () => {
+  const id = ROOT + ':4:cfg';
+  const field = host({ [id]: { state: { name: 'cfg', value: 42 } } })(id);
+  const stores = field.appContext.app.config.globalProperties.$pinia._s;
+  stores.set('nodeData', {
+    $id: 'nodeData',
+    getNode: (_graph: string, key: number | string) => ({
+      graphId: typeof key === 'string' ? ROOT : SUBGRAPH,
+    }),
+  });
+  const view = comfyProjectedWidget(field);
+  expect(view.nodeLocatorId).toBeUndefined();
+  const direct = { name: 'value' };
+  Object.assign(field.props, { widget: direct });
+  expect(comfyProjectedWidget(field)).toBe(direct);
+  expect(view.value).toBeUndefined();
 });

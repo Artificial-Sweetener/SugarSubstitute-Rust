@@ -26,7 +26,7 @@ import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { COMFY_CARD_FIELDS } from '../core/ComfyNodeCardLandmarks.js';
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { comfyVueComponent } from '../core/ComfyVueComponents.js';
-import { mountedVueTree, vueMountById } from '../core/ComfyVueMount.js';
+import { vueMountById } from '../core/ComfyVueMount.js';
 import { comfyGraphId } from '../graph/ComfyGraphIdentity.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -36,7 +36,7 @@ import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
 import { comfyStoredFieldAddress } from '../graph/ComfyStoredFieldAddress.js';
 import { notifyComfyWidgetValue } from '../graph/ComfyWidgetChange.js';
 import { comfyNodeStateLookup, detachedComfyNodeState, registeredComfyNodeState, } from './ComfyNodeStateStore.js';
-import { findVueComponent } from './ComfyVueTree.js';
+import { findComfyVueAppContext, uniqueMountedBinding } from './ComfyVueTree.js';
 /** Mark the element that holds one forwarded field with the name it is shown under. */
 export const FORWARDED_FIELD_ATTRIBUTE = 'data-sc-forwarded-field';
 /** Resolve Comfy's stored field ids, or null on a Comfy that keeps no such store. */
@@ -47,7 +47,11 @@ function comfyFieldValueStore(document) {
         typeof store.getWidget !== 'function')
         return null;
     const ids = store.getNodeWidgetIds, widget = store.getWidget;
+    const current = () => mountedComfyStore(vueMountById(document), 'widgetValue') === store &&
+        store.getNodeWidgetIds === ids &&
+        store.getWidget === widget;
     return {
+        current,
         ids: (rootGraphId, nodeId) => {
             const found = Reflect.apply(ids, store, [rootGraphId, nodeId]);
             return Array.isArray(found) ? found : [];
@@ -56,7 +60,7 @@ function comfyFieldValueStore(document) {
             const state = Reflect.apply(widget, store, [id]);
             return isRecord(state) ? state.name : undefined;
         },
-        onSet: (listener) => {
+        onSet: (prepare) => {
             const follow = store.$onAction;
             if (typeof follow !== 'function')
                 return () => undefined;
@@ -68,7 +72,16 @@ function comfyFieldValueStore(document) {
                     const values = context.args;
                     if (typeof after !== 'function' || !Array.isArray(values))
                         return;
-                    Reflect.apply(after, context, [() => listener(values[0], values[1])]);
+                    if (!current())
+                        return;
+                    const commit = prepare(values[0], values[1]);
+                    if (commit)
+                        Reflect.apply(after, context, [
+                            () => {
+                                if (current())
+                                    commit();
+                            },
+                        ]);
                 },
             ]);
             return typeof stop === 'function'
@@ -89,13 +102,13 @@ export function comfyStoredFieldId(store, node, name) {
         return undefined;
     const root = Reflect.get(graph, 'rootGraph');
     const rootGraphId = isRecord(root) ? comfyGraphId(root) : comfyGraphId(graph);
-    return store.ids(rootGraphId, comfyNodeId(node)).find((id) => store.name(id) === name);
+    const ids = new Set(store.ids(rootGraphId, comfyNodeId(node)).filter((id) => store.name(id) === name));
+    return ids.size === 1 ? [...ids][0] : undefined;
 }
 /** Mark a row of the card's own list that a forwarded field stands in for. */
 export const FORWARDED_REPLACED_ATTRIBUTE = 'data-sc-forwarded-replaced';
 /** Keep one mounted set of forwarded field lists on a projected card. */
 export class ComfyForwardedFieldLists {
-    document;
     vue;
     appContext;
     #host;
@@ -103,13 +116,13 @@ export class ComfyForwardedFieldLists {
     #store;
     #shown = [];
     #root = null;
+    #definition = null;
     #revision = 0;
     #labels = null;
     #commits = null;
     #replaced = new Set();
     /** Bind the lists to the card's document, Vue renderer and application context. */
     constructor(document, vue, appContext) {
-        this.document = document;
         this.vue = vue;
         this.appContext = appContext;
         this.#host = document.createElement('div');
@@ -119,7 +132,7 @@ export class ComfyForwardedFieldLists {
     }
     /** Whether this Comfy draws fields from stored ids, so forwarded fields need their own lists. */
     get applies() {
-        return this.#lookup !== null && this.#store !== null;
+        return !!this.#lookup?.current() && !!this.#store?.current();
     }
     /**
      * Show exactly these forwarded fields after the card's own, or none.
@@ -129,9 +142,15 @@ export class ComfyForwardedFieldLists {
      */
     reconcile(target, fields, leading = false, hiddenOwn = []) {
         const lookup = this.#lookup, store = this.#store;
-        if (!lookup || !store)
-            return;
-        const component = this.#fieldList(target);
+        if (target.ownerDocument !== this.#host.ownerDocument ||
+            !lookup?.current() ||
+            !store?.current())
+            return this.dispose();
+        const component = fields.length ? mountedForwardedList(target, this.appContext) : null;
+        if (fields.length && !component)
+            return this.dispose();
+        if (this.#definition && this.#definition !== component)
+            this.dispose();
         const shown = component
             ? fields.flatMap((field) => {
                 const registered = registeredComfyNodeState(lookup, field.node);
@@ -182,10 +201,18 @@ export class ComfyForwardedFieldLists {
         }
         if (shown.some((field) => field.widget))
             this.#commits ??= store.onSet((id, value) => {
-                const field = this.#shown.find((entry) => entry.widget && entry.ids[0] === id);
-                // Comfy commits a field it draws from stored state to the store alone.
-                if (field?.widget)
-                    notifyComfyWidgetValue(field.widget, () => value);
+                const matches = this.#shown.filter((entry) => entry.widget && entry.ids[0] === id);
+                const [field] = matches;
+                if (matches.length !== 1 || !field?.widget)
+                    return null;
+                const widget = field.widget;
+                return () => {
+                    if (this.#host.isConnected &&
+                        this.applies &&
+                        this.#shown.includes(field) &&
+                        comfyOwnFieldId(store, widget) === id)
+                        notifyComfyWidgetValue(widget, () => value);
+                };
             });
         this.#labels ??= this.#observeLabels();
         const unchanged = this.#root !== null &&
@@ -194,6 +221,7 @@ export class ComfyForwardedFieldLists {
         this.#shown = shown;
         if (unchanged)
             return;
+        this.#definition = component;
         this.#root ??= Object.assign(() => this.#describe(component), { props: ['revision'] });
         const vnode = this.vue.h(this.#root, { revision: ++this.#revision });
         if (isRecord(vnode))
@@ -220,6 +248,7 @@ export class ComfyForwardedFieldLists {
         if (this.#root)
             this.vue.render(null, this.#host);
         this.#root = null;
+        this.#definition = null;
         this.#host.remove();
     }
     /**
@@ -262,20 +291,30 @@ export class ComfyForwardedFieldLists {
                     node.nodeValue = field.targetName;
         }
     }
-    /** Comfy's field list component, taken from a mounted card of the same application. */
-    #fieldList(target) {
-        const mount = target.closest('.sugarcubes-cube-face__native-card-mount') ?? target;
-        const app = vueMountById(this.document);
-        for (const root of [mount, app]) {
-            const tree = root ? mountedVueTree(root) : null;
-            const found = findVueComponent(tree, comfyVueComponent.nodeWidgets);
-            if (found && isRecord(found.type))
-                return found.type;
-        }
-        return null;
-    }
     /** One list per forwarded field, each naming the field it stands in for. */
     #describe(component) {
         return this.vue.h('div', { class: 'sugarcubes-forwarded-fields__lists' }, this.#shown.map((field) => this.vue.h('div', { key: field.targetName, [FORWARDED_FIELD_ATTRIBUTE]: field.targetName }, [this.vue.h(component, { nodeData: field.state, widgetIds: field.ids })])));
     }
+}
+/** Resolve one installed explicit-id list, preferring this card's private render container. */
+function mountedForwardedList(target, context) {
+    const select = (type, instance, element) => {
+        const props = type.props;
+        return isRecord(props) &&
+            Object.hasOwn(props, 'widgetIds') &&
+            Object.hasOwn(props, 'nodeData') &&
+            isRecord(instance.props) &&
+            isRecord(instance.props.nodeData) &&
+            element.matches(COMFY_CARD_FIELDS.list)
+            ? type
+            : null;
+    };
+    const local = uniqueMountedBinding(target, context, comfyVueComponent.nodeWidgets, select);
+    if (local !== undefined)
+        return local;
+    const root = vueMountById(target.ownerDocument);
+    const app = root && findComfyVueAppContext(root);
+    if (!root || !app)
+        return null;
+    return uniqueMountedBinding(root, app, comfyVueComponent.nodeWidgets, select) ?? null;
 }

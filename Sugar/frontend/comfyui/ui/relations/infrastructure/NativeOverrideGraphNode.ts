@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's native virtual-node and DOM-widget capabilities for the existing override card. */
+import { preventComfyNodeCollapse } from '../../graph/ComfyNodeCollapse.js';
 import { clearComfyNodeSockets } from '../../graph/ComfyNodeSockets.js';
 import { hasComfyNodeSizeSetter } from '../../graph/ComfyNodeSize.js';
 import { setComfyNodeType } from '../../graph/ComfyNodeType.js';
@@ -37,7 +38,10 @@ export interface OverrideGraphNode extends ComfyNode {
 }
 
 type NativeNodeConstructor = new (title?: string) => OverrideGraphNode;
-const constructors = new WeakMap<object, NativeNodeConstructor>();
+const constructors = new WeakMap<
+  object,
+  { base: NativeNodeConstructor; register: unknown; create: NativeNodeConstructor }
+>();
 const OVERRIDE_NODE_TYPE = 'SugarCubes/GlobalOverrides';
 
 /** Recognize live and serialized cards independently of the host's numeric ID conversion. */
@@ -72,8 +76,13 @@ function overrideConstructor(runtime: unknown): NativeNodeConstructor {
   )
     throw new Error('ComfyUI native DOM widget nodes are unavailable for Global Overrides.');
   const existing = constructors.get(runtime);
-  if (existing) return existing;
   const Base = runtime.LGraphNode;
+  const register = runtime.registerNodeType;
+  if (existing) {
+    if (existing.base !== Base || existing.register !== register)
+      throw new Error('Comfy replaced the registered Overrides node host.');
+    return existing.create;
+  }
   /** Supply native renderer identity while retaining all native movement and widget behavior. */
   class GlobalOverridesNode extends Base {
     static title = 'Global Overrides';
@@ -91,8 +100,7 @@ function overrideConstructor(runtime: unknown): NativeNodeConstructor {
       this.clonable = false;
       this.removable = false;
       this.block_delete = true;
-      Object.defineProperty(this, 'collapsible', { value: false, configurable: true });
-      this.collapse = preventCollapse;
+      preventComfyNodeCollapse(this);
     }
 
     /** Refuse native clone paths that bypass the canvas clonable affordance. */
@@ -100,8 +108,8 @@ function overrideConstructor(runtime: unknown): NativeNodeConstructor {
       return null;
     }
   }
-  runtime.registerNodeType.call(runtime, OVERRIDE_NODE_TYPE, GlobalOverridesNode);
-  constructors.set(runtime, GlobalOverridesNode);
+  register.call(runtime, OVERRIDE_NODE_TYPE, GlobalOverridesNode);
+  constructors.set(runtime, { base: Base, register, create: GlobalOverridesNode });
   return GlobalOverridesNode;
 }
 
@@ -114,6 +122,3 @@ function isNativeNodeConstructor(value: unknown): value is NativeNodeConstructor
     hasComfyNodeSizeSetter(prototype)
   );
 }
-
-/** Keep the Plugin Mode card expanded while native graph movement remains available. */
-function preventCollapse(): void {}

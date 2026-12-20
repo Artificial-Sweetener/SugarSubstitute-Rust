@@ -414,106 +414,6 @@ reason = "picker registration: The host registry can replace node definitions"
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "5396e4b19a4f9d4c"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphNode.ts"
-dependency = "typed host member ComfyNode.collapse"
-scope = "overrideConstructor.GlobalOverridesNode.constructor"
-expression = "this.collapse"
-phase = "P6"
-reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "bd1948ba667b3c84"
-path = "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts"
-dependency = "scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")"
-scope = "findOwningFooterButton"
-expression = "COMFY_NODE_CARD"
-phase = "P6"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "d768ad00a89f619f"
-path = "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts"
-dependency = "scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")"
-scope = "findOwningFooterButtonFromTarget"
-expression = "COMFY_NODE_CARD"
-phase = "P6"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "0a603d65911379be"
-path = "frontend/comfyui/ui/surface/NativeNodeFields.ts"
-dependency = "typed host member ComfyNode.addCustomWidget"
-scope = "NativeNodeFields.#field.add"
-expression = "this.node.addCustomWidget"
-phase = "P6"
-reason = "node fields: The host controls widget order and binding lifetime"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "dd4bc837d2e521bb"
-path = "frontend/comfyui/ui/surface/NativeNodeFields.ts"
-dependency = "typed host member ComfyWidget.value"
-scope = "NativeNodeFields.#update"
-expression = "owner.widget.value"
-phase = "P6"
-reason = "widget value: Live, saved and default values have caller-specific precedence"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "011ad2ef407f15cf"
-path = "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts"
-dependency = "host selector or token .lg-node-content"
-scope = "NativeNodeMediaReplacement.constructor"
-expression = "`[${attribute}=\"replaced\"].lg-node-content{display:none!important;}`"
-phase = "P6"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "15be612c8b43aa6e"
-path = "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"
-dependency = "typed host member ComfyNode.collapse"
-scope = "NativeProjectedNodeCollapse.#collapse"
-expression = "this.#node.collapse"
-phase = "P6"
-reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "d27b33be5e478efd"
-path = "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"
-dependency = "typed host member ComfyNode.collapse"
-scope = "NativeProjectedNodeCollapse.#collapse"
-expression = "this.#node.collapse"
-phase = "P6"
-reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "079d696c57c29283"
-path = "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"
-dependency = "typed host member ComfyNode.collapse"
-scope = "NativeProjectedNodeCollapse.reconcile.disabled"
-expression = "this.#node.collapse"
-phase = "P6"
-reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "2f058668ee4451bf"
-path = "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"
-dependency = "typed host member ComfyNode.collapsible"
-scope = "NativeProjectedNodeCollapse.reconcile.disabled"
-expression = "this.#node.collapsible"
-phase = "P6"
-reason = "node lifecycle: Native callbacks and collapsed state must return to the right instance"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "5442140d9d93dd69"
 path = "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts"
 dependency = "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"
@@ -691,16 +591,6 @@ scope = "ComfyQueueJobSource.subscribe"
 expression = "this.api.removeEventListener(type,this.#onRefresh)"
 phase = "P8"
 reason = "queue signal: The event name and listener lifetime select native queue changes."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "f15514c362ca8e2f"
-path = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
-dependency = "host selector or token .lg-node-content"
-scope = "ensureWorkflowMasonryStyles"
-expression = ".lg-node-content"
-phase = "P7"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
 expires = 2027-06-30
 
 [[debt]]

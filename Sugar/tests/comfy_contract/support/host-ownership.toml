@@ -120,9 +120,9 @@ fixtures = ["tests/surface/unit/cube_face_widget_policy.test.ts::only boolean tr
 [[interaction]]
 name = "Present and release native field visibility"
 owner = "frontend/comfyui/ui/surface/NativeNodeFields.ts"
-dependencies = ["host widget flag hidden", "host widget flag disabled", "typed host member ComfyWidget.hidden", "typed host member ComfyWidget.disabled"]
-behavior = "Mounted fields expose their current value and visibility through Comfy's native widget. A hidden field can be shown again. The final release clears, hides and disables it while preserving the graph's original widget list and serialized values."
-fixtures = ["tests/surface/unit/native_presentation_fields.test.ts::renders native fields through the card widget scope while live graph values and identity stay unchanged", "tests/comfy_contract/integration/host-members.live.ts::advanced disclosure and native field visibility survive a full widget lifecycle"]
+dependencies = ["host widget flag hidden", "host widget flag disabled", "typed host member ComfyWidget.hidden", "typed host member ComfyWidget.disabled", "typed host member ComfyNode.addCustomWidget"]
+behavior = "Accept a new native widget only for the requested name and type. Mounted fields expose their current value and visibility through Comfy's native widget. A hidden field can be shown again. The final release clears, hides and disables it while preserving the graph's original widget list and serialized values."
+fixtures = ["tests/surface/unit/native_presentation_fields.test.ts::native presentation rejects a graph widget returned as a field before changing it", "tests/surface/unit/native_presentation_fields.test.ts::renders native fields through the card widget scope while live graph values and identity stay unchanged", "tests/comfy_contract/integration/host-members.live.ts::advanced disclosure and native field visibility survive a full widget lifecycle"]
 
 [[interaction]]
 name = "Resolve native workflow types and registered node classes"
@@ -374,8 +374,14 @@ fixtures = ["tests/comfy_contract/integration/console-delivery.live.ts::the open
 name = "Resolve mounted Comfy Vue components and their rendered elements"
 owner = "frontend/comfyui/ui/surface/ComfyVueTree.ts"
 dependencies = ["host private member subTree", "host private member ssContent", "host private member ssFallback"]
-behavior = "Walk native component and suspense edges once per node, stopping at the first requested match for singular lookups. Card presentation and model fields require the rendered component subtree. Widget targeting can also use a direct VNode element. Only HTML elements qualify."
-fixtures = ["tests/surface/unit/comfy_vue_tree.test.ts::widget targeting prefers the mounted subtree and falls back to the native VNode element", "tests/surface/unit/comfy_vue_tree.test.ts::stops singular discovery at the first match and batches component types in one walk"]
+behavior = "Read mounted elements through the scoped Vue tree. Singular element queries stop at a match. A card claimed by two distinct VNodes is unavailable. The provider and forwarded field list require a unique live binding in the same context and container within a bounded traversal."
+fixtures = [
+  "tests/surface/unit/comfy_vue_tree.test.ts::widget targeting prefers the mounted subtree and falls back to the native VNode element",
+  "tests/surface/unit/comfy_vue_tree.test.ts::stops singular discovery at the first match and batches component types in one walk",
+  "tests/surface/unit/comfy_vue_tree.test.ts::card provisions require one live provider and a complete walk",
+  "tests/surface/unit/comfy_vue_tree.test.ts::the node index refuses different component instances claiming the same card",
+  "tests/surface/unit/comfy_forwarded_field_lists.test.ts::two different mounted list definitions cannot authorize a forwarded field",
+]
 
 [[interaction]]
 name = "Read and temporarily suppress live Comfy node preview images"
@@ -862,9 +868,9 @@ fixtures = ["tests/comfy_contract/integration/workflow-persistence.live.ts::reop
 [[interaction]]
 name = "Locate the mounted native card body, field label and inner wrapper"
 owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
-dependencies = ['host selector or token [data-testid="widget-layout-field-label"]', 'host selector or token [data-testid^="node-body-"]', "host node landmark widget-layout-field-label", "host node landmark node-body-", "host node landmark node-inner-wrapper", 'DOM selector declaration [data-testid="widget-layout-field-label"]', 'DOM selector declaration [data-testid^="node-body-"]', 'DOM selector declaration [data-testid="node-inner-wrapper"]', 'DOM selector declaration [data-testid^="node-inner-wrapper"]']
-behavior = "Field lookup uses each native card's own rows, preferring the control's accessible name before its trimmed native label. Native content and accessories use the ID-prefixed body. Card styles preserve the original exact and prefix inner-wrapper selectors, direct-child and sibling geometry, and the same mounted DOM through disclosure."
-fixtures = ["tests/surface/unit/native_node_field_labels.test.ts::field lookup prefers the native control name, falls back to the trimmed field label and excludes nested cards", "tests/surface/unit/native_body_accessories.test.ts::places previews before the native body and commands after it without moving or replacing fields", "tests/surface/unit/fluent_card_spacing.test.ts::preserves custom bodies outside recognized native field layouts"]
+dependencies = ["host selector or token .lg-node-content", 'host selector or token [data-testid="widget-layout-field-label"]', 'host selector or token [data-testid^="node-body-"]', "host node landmark widget-layout-field-label", "host node landmark node-body-", "host node landmark node-inner-wrapper", 'DOM selector declaration [data-testid="widget-layout-field-label"]', 'DOM selector declaration [data-testid^="node-body-"]', 'DOM selector declaration [data-testid="node-inner-wrapper"]', 'DOM selector declaration [data-testid^="node-inner-wrapper"]']
+behavior = "Media replacement hides only the owning card content and releases its style on final disposal. Masonry keeps that same content visible while scrolling. Field lookup uses each native card's own rows, preferring the control's accessible name before its trimmed native label. Native content and accessories use the ID-prefixed body. Card styles preserve the original exact and prefix inner-wrapper selectors, direct-child and sibling geometry, and the same mounted DOM through disclosure."
+fixtures = ["tests/surface/unit/native_media_replacement.test.ts::two projected cards release the media rule after the final owner and preserve later changes", "tests/comfy_contract/integration/native-input-media-ownership.live.ts::a native media replacement hides only its own decoded image and restores both cards", "tests/comfy_contract/integration/native-widget-identity.live.ts::a projected masonry card retains visible native content and its saved text after scrolling out and back", "tests/surface/unit/native_node_field_labels.test.ts::field lookup prefers the native control name, falls back to the trimmed field label and excludes nested cards", "tests/surface/unit/native_body_accessories.test.ts::places previews before the native body and commands after it without moving or replacing fields", "tests/surface/unit/fluent_card_spacing.test.ts::preserves custom bodies outside recognized native field layouts"]
 
 [[interaction]]
 name = "Enter and finish changes on the native graph history"
@@ -1857,8 +1863,8 @@ fixtures = ["tests/surface/unit/native_fluent_card_adapter.test.ts::projected fi
 name = "Resolve the field widget projected by a native Vue component"
 owner = "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts"
 dependencies = ["host Vue field widget prop widget"]
-behavior = "Rendered fields validate component.props.widget as an object, accept arrays and inherited objects, and read the accepted prop again. Rejected props yield an independent empty record. Consumers retain their own component selection, value precedence and update events."
-fixtures = ["tests/surface/unit/native_fluent_card_adapter.test.ts::projected fields preserve native prop and option identity across getter replacements", "tests/surface/unit/native_fluent_card_adapter.test.ts::recognizes the original field layouts in order and leaves nested, custom and unknown components alone", "tests/editor_actions/integration/native_editor_fields.test.ts::adapts only known native fields of the requested node and writes through its Vue emitter", "tests/comfy_contract/integration/native-host.live.ts::the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename"]
+behavior = "Rendered fields validate component.props.widget as an object, accept arrays and inherited objects, and read the accepted prop again. Rejected props yield an independent empty record. Consumers retain their own component selection, value precedence and update events. For a stored ID only a current widgetValue binding on this component supplies a view. Retire it on state, address or store change. Bound promotion traversal and leave invalid fields native."
+fixtures = ["tests/surface/unit/comfy_projected_widget.test.ts::stored metadata and live values belong to the current field, store and application", "tests/surface/unit/comfy_projected_widget.test.ts::cyclic and excessively deep promotions stop without guessing a field spec", "tests/surface/unit/native_fluent_card_adapter.test.ts::projected fields preserve native prop and option identity across getter replacements", "tests/surface/unit/native_fluent_card_adapter.test.ts::recognizes the original field layouts in order and leaves nested, custom and unknown components alone", "tests/editor_actions/integration/native_editor_fields.test.ts::adapts only known native fields of the requested node and writes through its Vue emitter", "tests/comfy_contract/integration/native-host.live.ts::the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename"]
 
 [[interaction]]
 name = "Read the mounted Vue component and its current props"
@@ -2258,3 +2264,17 @@ owner = "frontend/comfyui/ui/graph/ComfyWidgetSpec.ts"
 dependencies = ["typed host member ComfyWidget.spec"]
 behavior = "Read the object once only when the node definition omits field constraints. Missing specifications leave range and precision with the native options."
 fixtures = ["tests/relations/unit/native_field_domain.test.ts::native fields read only the live value and capture one fallback specification", "tests/relations/unit/native_field_domain.test.ts::native fields use an installed constructor range without consulting the fallback"]
+
+[[interaction]]
+name = "Bind the native collapse method for projected and virtual cards"
+owner = "frontend/comfyui/ui/graph/ComfyNodeCollapse.ts"
+dependencies = ["typed host member ComfyNode.collapse", "typed host member ComfyNode.collapsible"]
+behavior = "A delayed collapse requires the original graph member and installed method. Bracket changes with history on that graph. Keep the registered virtual Overrides card expanded through its native lifetime."
+fixtures = ["tests/relations/integration/plugin_override_graph_surface.test.ts::the same override controls float in a native node with no connections", "tests/relations/integration/plugin_override_graph_surface.test.ts::a replaced Overrides constructor cannot reuse the registration of another host", "tests/surface/integration/workflow_masonry_disclosure.test.ts::a replaced native collapse target never mutates the stale card or the new node"]
+
+[[interaction]]
+name = "Bind a unique subgraph action on the owning card"
+owner = "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts"
+dependencies = ["scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")"]
+behavior = "Reject ambiguous and nested actions. Retain the installed label and restore it on release."
+fixtures = ["tests/surface/unit/comfy_vue_cube_editor_footer.test.ts::duplicate footer actions retain native labels until one owner remains"]

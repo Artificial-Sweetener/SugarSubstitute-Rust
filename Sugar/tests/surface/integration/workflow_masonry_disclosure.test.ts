@@ -172,6 +172,8 @@ function promptDisclosureFixture() {
   document.body.append(cubeRoot);
   const flags = { collapsed: true };
   const node: ComfyNode = {
+    id: 7,
+    graph: { getNodeById: () => node },
     flags,
     collapse: () => {
       flags.collapsed = !flags.collapsed;
@@ -392,4 +394,15 @@ test('uses the outer disclosure destination when an inner field is also disclosi
   publishDisclosureHeight(mount, null);
   publishDisclosureHeight(fields, null);
   expect(measureDisclosureCardHeight(card)).toBe(200);
+});
+
+test('a replaced native collapse target never mutates the stale card or the new node', () => {
+  const { button, node, flags, collapse, motion } = promptDisclosureFixture();
+  const replacement = { ...node, collapse: jest.fn() };
+  node.graph!.getNodeById = () => replacement;
+  button.click();
+  expect(flags.collapsed).toBe(true);
+  expect(replacement.collapse).not.toHaveBeenCalled();
+  collapse.dispose();
+  motion.dispose();
 });

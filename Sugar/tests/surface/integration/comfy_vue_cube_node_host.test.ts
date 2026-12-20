@@ -201,7 +201,8 @@ describe('ComfyVueCubeNodeHost', () => {
   test('keeps the Cube editor action live while Vue replaces the footer subtree', () => {
     const { footerButton } = nativeCubeRoot('cube-node');
     const nativeEnterSubgraph = jest.fn();
-    const host = createHost();
+    const openEditor = jest.fn();
+    const host = createHost(undefined, openEditor);
     const node = cubeNode('cube-node');
     host.mount(node);
     const replacement = createFooterButton();
@@ -209,6 +210,9 @@ describe('ComfyVueCubeNodeHost', () => {
     footerButton.replaceWith(replacement.button);
     replacement.button.addEventListener('click', nativeEnterSubgraph);
     replacement.button.click();
+
+    expect(openEditor).toHaveBeenCalledWith(node);
+    expect(openEditor).toHaveBeenCalledTimes(1);
 
     expect(nativeEnterSubgraph).not.toHaveBeenCalled();
     host.dispose();

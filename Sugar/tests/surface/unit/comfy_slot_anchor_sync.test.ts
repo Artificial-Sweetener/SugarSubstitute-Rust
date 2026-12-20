@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove a host that places link ends from published anchors receives a Cube card's measured sockets. */
+import {
+  importProjection,
+  projectionOwner,
+} from '../../../frontend/comfyui/ui/surface/ComfyRuntimeProjection.js';
 import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { expect, jest, test } from '@jest/globals';
 
@@ -160,14 +164,39 @@ test('keeps the per-card measuring function where the host has one', async () =>
   };
   const readOwn = async (url: string): Promise<string> => own[url] ?? '';
   // The older form imports a copy of the host chunk from a blob, which jsdom cannot mint.
-  Object.assign(URL, { createObjectURL: () => 'blob:copy', revokeObjectURL: () => undefined });
-  const remeasure = await loadRestyledCardSlotRemeasure(document, readOwn, async () => ({
-    sugarcubesSyncSlotOffsets: function syncSlotOffsets(e: unknown, t: unknown, n: unknown) {
-      sync(e, t, n);
-    },
-  }));
-  remeasure();
-  expect(sync.mock.calls.map(([, root, node]) => [root, node])).toEqual([['root', 'cube-1']]);
+  const revoke = jest.fn();
+  const previous = Object.getOwnPropertyDescriptors(URL);
+  Object.assign(URL, { createObjectURL: () => 'blob:copy', revokeObjectURL: revoke });
+  const importOwn = async (url: string) => {
+    expect(projectionOwner(url, importOwn)).toBe('http://host/assets/slots-c.js');
+    expect(projectionOwner(url, async () => ({}))).toBeUndefined();
+    return {
+      sugarcubesSyncSlotOffsets: function syncSlotOffsets(e: unknown, t: unknown, n: unknown) {
+        sync(e, t, n);
+      },
+    };
+  };
+  try {
+    const remeasure = await loadRestyledCardSlotRemeasure(document, readOwn, importOwn);
+    expect(projectionOwner('blob:copy', importOwn)).toBeUndefined();
+    expect(revoke).toHaveBeenCalledWith('blob:copy');
+    remeasure();
+    remeasure.dispose?.();
+    expect(sync.mock.calls.map(([, root, node]) => [root, node])).toEqual([['root', 'cube-1']]);
+    const fail = async (url: string): Promise<never> => {
+      expect(projectionOwner(url, fail)).toBe(ENTRY);
+      throw new Error('import failed');
+    };
+    await expect(importProjection(ENTRY, '', fail)).rejects.toThrow('import failed');
+    expect(projectionOwner('blob:copy', fail)).toBeUndefined();
+    expect(revoke).toHaveBeenCalledTimes(2);
+  } finally {
+    for (const key of ['createObjectURL', 'revokeObjectURL'] as const) {
+      const descriptor = previous[key];
+      if (descriptor) Object.defineProperty(URL, key, descriptor);
+      else Reflect.deleteProperty(URL, key);
+    }
+  }
 });
 
 test('publishes a themed graph card’s sockets, leaves one shown off the graph, and keeps measuring once the theme is gone', async () => {

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's native virtual-node and DOM-widget capabilities for the existing override card. */
+import { preventComfyNodeCollapse } from '../../graph/ComfyNodeCollapse.js';
 import { clearComfyNodeSockets } from '../../graph/ComfyNodeSockets.js';
 import { hasComfyNodeSizeSetter } from '../../graph/ComfyNodeSize.js';
 import { setComfyNodeType } from '../../graph/ComfyNodeType.js';
@@ -44,9 +45,13 @@ function overrideConstructor(runtime) {
         typeof runtime.registerNodeType !== 'function')
         throw new Error('ComfyUI native DOM widget nodes are unavailable for Global Overrides.');
     const existing = constructors.get(runtime);
-    if (existing)
-        return existing;
     const Base = runtime.LGraphNode;
+    const register = runtime.registerNodeType;
+    if (existing) {
+        if (existing.base !== Base || existing.register !== register)
+            throw new Error('Comfy replaced the registered Overrides node host.');
+        return existing.create;
+    }
     /** Supply native renderer identity while retaining all native movement and widget behavior. */
     class GlobalOverridesNode extends Base {
         static title = 'Global Overrides';
@@ -63,16 +68,15 @@ function overrideConstructor(runtime) {
             this.clonable = false;
             this.removable = false;
             this.block_delete = true;
-            Object.defineProperty(this, 'collapsible', { value: false, configurable: true });
-            this.collapse = preventCollapse;
+            preventComfyNodeCollapse(this);
         }
         /** Refuse native clone paths that bypass the canvas clonable affordance. */
         clone() {
             return null;
         }
     }
-    runtime.registerNodeType.call(runtime, OVERRIDE_NODE_TYPE, GlobalOverridesNode);
-    constructors.set(runtime, GlobalOverridesNode);
+    register.call(runtime, OVERRIDE_NODE_TYPE, GlobalOverridesNode);
+    constructors.set(runtime, { base: Base, register, create: GlobalOverridesNode });
     return GlobalOverridesNode;
 }
 /** Validate native construction and DOM-widget methods before touching the graph. */
@@ -82,5 +86,3 @@ function isNativeNodeConstructor(value) {
         typeof prototype.addDOMWidget === 'function' &&
         hasComfyNodeSizeSetter(prototype));
 }
-/** Keep the Plugin Mode card expanded while native graph movement remains available. */
-function preventCollapse() { }

@@ -34,7 +34,9 @@ import { mountedComfyStore } from '../../../frontend/comfyui/ui/core/ComfyPiniaS
 import {
   findVueComponent,
   findComfyVueAppContext,
+  findComfyNodeCardProvisions,
   findMountedNodeVNode,
+  ComfyNodeVNodeIndex,
   findVueComponents,
   resolveVueElement,
   resolveVueComponentElement,
@@ -288,4 +290,59 @@ test('mounted Vue field bindings retain native receivers, getter order and watch
   expect(() =>
     mountedVuePostWatcher({ $watch: () => 0 })?.(read, changed, 'invalid numeric disposer'),
   ).toThrow(new TypeError('invalid numeric disposer'));
+});
+
+test('card provisions require one live provider and a complete walk', () => {
+  const context = {};
+  const root = document.createElement('div');
+  const el = document.createElement('div');
+  root.append(el);
+  function makeCanvas() {
+    const type = { __name: 'GraphCanvas' };
+    const component = {
+      appContext: context,
+      type,
+      subTree: { el },
+      provides: {},
+      isMounted: true,
+      isUnmounted: false,
+    };
+    const node = { type, component };
+    Object.assign(component, { vnode: node });
+    return node;
+  }
+  const canvas = makeCanvas();
+  const tree = { children: [canvas, canvas] };
+  Object.assign(root, { __vue_app__: { _context: context }, _vnode: tree });
+  expect(findComfyNodeCardProvisions(root)).toBe(canvas.component.provides);
+  tree.children.unshift(makeCanvas());
+  expect(findComfyNodeCardProvisions(root)).toBeNull();
+  tree.children.shift();
+  canvas.component.appContext = {};
+  expect(findComfyNodeCardProvisions(root)).toBeNull();
+  canvas.component.appContext = context;
+  Object.assign(root, { _vnode: { children: [{ children: new Array(200000) }, canvas] } });
+  expect(findComfyNodeCardProvisions(root)).toBeNull();
+  Object.assign(root, { _vnode: tree });
+  expect(findComfyNodeCardProvisions(root)).toBe(canvas.component.provides);
+});
+
+test('the node index refuses different component instances claiming the same card', () => {
+  const root = document.createElement('div');
+  const app = document.createElement('div');
+  app.id = 'vue-app';
+  document.body.append(app);
+  try {
+    app.append(root);
+    const type = { __name: 'LGraphNode' };
+    const first = { type, component: { subTree: { el: root } } };
+    const second = { type, component: { subTree: { el: root } } };
+    const tree = { children: [first, second, first] };
+    Object.assign(app, { _vnode: tree });
+    expect(new ComfyNodeVNodeIndex().resolve(root)).toBeNull();
+    tree.children.splice(1, 1);
+    expect(new ComfyNodeVNodeIndex().resolve(root)).toBe(first);
+  } finally {
+    app.remove();
+  }
 });

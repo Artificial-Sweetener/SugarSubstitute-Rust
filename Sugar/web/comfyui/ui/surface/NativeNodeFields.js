@@ -19,7 +19,7 @@ import { markComfyWidgetTransient } from '../graph/ComfyWidgetPersistence.js';
 import { comfyWidgetType } from '../graph/ComfyWidgetType.js';
 import { comfyWidgetOptions, updateComfyPresentationOptions } from '../graph/ComfyWidgetOptions.js';
 import { clearComfyChoiceOptions, comfyChoiceOptions } from './ComfyChoiceOptions.js';
-import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
+import { assignComfyWidgetValue, currentComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import { comfyWidgetName, comfyNodeWidgets, restoreComfyNodeWidgets, } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 import { nativeNodeFieldRows } from './NativeNodeFieldRows.js';
@@ -166,7 +166,10 @@ export class NativeNodeFields {
             finally {
                 restoreComfyNodeWidgets(this.node, original, items);
             }
-            if (!isNativeWidget(widget))
+            if (!isNativeWidget(widget) ||
+                comfyWidgetName(widget) !== name ||
+                items.includes(widget) ||
+                comfyWidgetType(widget) !== type)
                 throw new Error('Comfy returned an invalid native field.');
             markComfyWidgetTransient(widget);
             setComfyWidgetLabel(widget, label);
@@ -187,9 +190,11 @@ export class NativeNodeFields {
         const field = owner;
         if (!field.callbacks.size)
             field.release = registerNativePresentationWidget(this.node, field.widget, this.beforeField);
-        field.callbacks.add(change);
+        const commit = (value) => change(value);
+        field.callbacks.add(commit);
         return () => {
-            owner.callbacks.delete(change);
+            if (!owner.callbacks.delete(commit))
+                return;
             if (owner.callbacks.size)
                 return;
             owner.release();
@@ -207,7 +212,7 @@ export class NativeNodeFields {
     }
     /** Synchronize accepted values without replacing options retained by native widget stores. */
     #update(owner, value, details, options) {
-        if (owner.widget.value !== value)
+        if (currentComfyWidgetValue(owner.widget) !== value)
             assignComfyWidgetValue(owner.widget, value);
         const signature = JSON.stringify([value, details]);
         if (owner.signature === signature)

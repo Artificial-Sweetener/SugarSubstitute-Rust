@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep the link ends of the cards SugarCubes restyles on the sockets those cards show. */
+import { importProjection } from './ComfyRuntimeProjection.js';
 import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 
 import { COMFY_NODE_CARD, comfyCardNodeId } from '../core/ComfyNodeCardLandmarks.js';
@@ -184,22 +185,17 @@ async function loadComfySlotOffsetSync(
   )
     throw new Error('Unexpected Comfy card socket measurement.');
   const source = `${resolveComfyModuleReferences(owner.source, owner.url)}\nexport{${SLOT_OFFSETS_FUNCTION} as ${SLOT_OFFSETS_EXPORT}};\n`;
-  const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-  try {
-    const sync = (await importModule(url))[SLOT_OFFSETS_EXPORT];
-    if (typeof sync !== 'function' || sync.name !== SLOT_OFFSETS_FUNCTION || sync.length !== 3)
-      throw new Error('Invalid Comfy socket export.');
-    return !lifetime.aborted
-      ? (cards, rootGraphId) => {
-          for (const card of cards) {
-            const nodeId = comfyCardNodeId(card);
-            if (nodeId) Reflect.apply(sync, undefined, [card, rootGraphId, nodeId]);
-          }
+  const sync = (await importProjection(owner.url, source, importModule))[SLOT_OFFSETS_EXPORT];
+  if (typeof sync !== 'function' || sync.name !== SLOT_OFFSETS_FUNCTION || sync.length !== 3)
+    throw new Error('Invalid Comfy socket export.');
+  return !lifetime.aborted
+    ? (cards, rootGraphId) => {
+        for (const card of cards) {
+          const nodeId = comfyCardNodeId(card);
+          if (nodeId) Reflect.apply(sync, undefined, [card, rootGraphId, nodeId]);
         }
-      : null;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+      }
+    : null;
 }
 
 interface InstalledAnchors {

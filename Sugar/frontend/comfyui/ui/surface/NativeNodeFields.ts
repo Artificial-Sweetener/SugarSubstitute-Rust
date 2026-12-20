@@ -19,7 +19,7 @@ import { markComfyWidgetTransient } from '../graph/ComfyWidgetPersistence.js';
 import { comfyWidgetType } from '../graph/ComfyWidgetType.js';
 import { comfyWidgetOptions, updateComfyPresentationOptions } from '../graph/ComfyWidgetOptions.js';
 import { clearComfyChoiceOptions, comfyChoiceOptions } from './ComfyChoiceOptions.js';
-import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
+import { assignComfyWidgetValue, currentComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import {
   comfyWidgetName,
   comfyNodeWidgets,
@@ -222,7 +222,13 @@ export class NativeNodeFields {
       } finally {
         restoreComfyNodeWidgets(this.node, original, items);
       }
-      if (!isNativeWidget(widget)) throw new Error('Comfy returned an invalid native field.');
+      if (
+        !isNativeWidget(widget) ||
+        comfyWidgetName(widget) !== name ||
+        items.includes(widget) ||
+        comfyWidgetType(widget) !== type
+      )
+        throw new Error('Comfy returned an invalid native field.');
       markComfyWidgetTransient(widget);
       setComfyWidgetLabel(widget, label);
       field = {
@@ -243,9 +249,10 @@ export class NativeNodeFields {
     const field = owner;
     if (!field.callbacks.size)
       field.release = registerNativePresentationWidget(this.node, field.widget, this.beforeField);
-    field.callbacks.add(change);
+    const commit = (value: unknown) => change(value);
+    field.callbacks.add(commit);
     return () => {
-      owner.callbacks.delete(change);
+      if (!owner.callbacks.delete(commit)) return;
       if (owner.callbacks.size) return;
       owner.release();
       owner.signature = '';
@@ -268,7 +275,8 @@ export class NativeNodeFields {
     details: readonly unknown[],
     options: Record<string, unknown>,
   ): void {
-    if (owner.widget.value !== value) assignComfyWidgetValue(owner.widget, value);
+    if (currentComfyWidgetValue(owner.widget) !== value)
+      assignComfyWidgetValue(owner.widget, value);
     const signature = JSON.stringify([value, details]);
     if (owner.signature === signature) return;
     owner.signature = signature;

@@ -37,15 +37,29 @@ afterEach(() => {
 function host(withStores: boolean) {
   document.body.innerHTML = '<div id="vue-app"></div>';
   const app = document.getElementById('vue-app')!;
-  const fieldList = { __name: 'NodeWidgets' };
-  const graph = { id: 'root-graph' };
+  const context = { provides: {} };
+  const fieldList = { __name: 'NodeWidgets', props: { nodeData: {}, widgetIds: {} } };
+  const element = document.createElement('div');
+  element.dataset.testid = 'node-widgets';
+  app.append(element);
+  const instance = {
+    type: fieldList,
+    appContext: context,
+    props: { nodeData: {} },
+    subTree: { el: element },
+    isMounted: true,
+    isUnmounted: false,
+  };
+  const original = { type: fieldList, component: instance };
+  Object.assign(instance, { vnode: original });
+  const graph = { id: 'root-graph', getNodeById: () => cube };
   const cube = { id: 7, graph } as unknown as ComfyNode;
-  const state = { id: 7, title: 'Cube' };
+  const state = { id: 7, graphId: graph.id, title: 'Cube' };
   const names: Record<string, string> = { 'a:7:input.width': 'input.width', 'a:7:seed': 'seed' };
   const stores = new Map<string, unknown>(
     withStores
       ? [
-          ['nodeData', { getGraphNodesFor: () => [state] }],
+          ['nodeData', { $id: 'nodeData', ownsNode: () => true, getGraphNodesFor: () => [state] }],
           [
             'widgetValue',
             {
@@ -58,8 +72,8 @@ function host(withStores: boolean) {
       : [],
   );
   Object.assign(app, {
-    __vue_app__: { config: { globalProperties: { $pinia: { _s: stores } } } },
-    _vnode: { type: fieldList, component: { subTree: {} } },
+    __vue_app__: { _context: context, config: { globalProperties: { $pinia: { _s: stores } } } },
+    _vnode: original,
   });
   const rendered: (Described | null)[] = [];
   const vue = {
@@ -83,8 +97,21 @@ function host(withStores: boolean) {
   own.append(linked, kept);
   target.append(own);
   document.body.append(target);
-  const context = { provides: {} };
-  return { cube, state, fieldList, rendered, vue, target, own, linked, kept, context };
+
+  return {
+    app,
+    original,
+    cube,
+    state,
+    fieldList,
+    rendered,
+    vue,
+    target,
+    own,
+    linked,
+    kept,
+    context,
+  };
 }
 
 test('each forwarded field is one explicit-id field list after the card’s own fields', () => {
@@ -163,4 +190,52 @@ test('a forwarded field’s row is found under the name it is shown as', () => {
   root.append(holder);
   document.body.append(root);
   expect(nativeNodeFieldRows(root).get('width')).toBe(row);
+});
+
+test('two different mounted list definitions cannot authorize a forwarded field', () => {
+  const f = host(true);
+  const lists = new ComfyForwardedFieldLists(document, f.vue, f.context);
+  const { app, original } = f;
+  const other = { ...original, type: { ...original.type }, component: { ...original.component } };
+  Object.assign(other.component, { type: other.type, vnode: other });
+  Object.assign(app, { _vnode: { children: [original, other] } });
+  const fields = [{ node: f.cube, name: 'input.width', targetName: 'width' }];
+  lists.reconcile(f.target, fields);
+  expect(f.rendered).toEqual([]);
+  expect(f.linked.hasAttribute('data-sc-forwarded-replaced')).toBe(false);
+  Object.assign(app, { _vnode: original });
+  lists.reconcile(f.target, fields);
+  expect(f.rendered).toHaveLength(1);
+  Object.assign(app, { _vnode: other });
+  lists.reconcile(f.target, fields);
+  expect(f.rendered.at(-2)).toBeNull();
+  const tree = (f.rendered.at(-1)!.component as () => Described)();
+  const children = tree.children as Described[];
+  expect((children[0]!.children as Described[])[0]?.component).toBe(other.type);
+  other.component.isUnmounted = true;
+  lists.reconcile(f.target, fields);
+  expect(f.rendered.at(-1)).toBeNull();
+  expect(f.linked.hasAttribute('data-sc-forwarded-replaced')).toBe(false);
+  lists.dispose();
+});
+
+test('a stale or unrelated list on the card prevents fallback to another list', () => {
+  const f = host(true);
+  const lists = new ComfyForwardedFieldLists(document, f.vue, f.context);
+  const fields = [{ node: f.cube, name: 'input.width', targetName: 'width' }];
+  const type = { __name: 'NodeWidgets', props: { nodeData: {} } };
+  const component = { ...f.original.component, subTree: { el: f.own }, type };
+  const lookalike = { type, component };
+  Object.assign(component, { vnode: lookalike });
+  Object.assign(f.target, { _vnode: lookalike });
+  lists.reconcile(f.target, fields);
+  expect(f.rendered).toEqual([]);
+  Object.assign(type.props, { widgetIds: {} });
+  component.appContext = { provides: {} };
+  lists.reconcile(f.target, fields);
+  expect(f.rendered).toEqual([]);
+  component.appContext = f.context;
+  lists.reconcile(f.target, fields);
+  expect(f.rendered).toHaveLength(1);
+  lists.dispose();
 });
