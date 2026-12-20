@@ -91,3 +91,10 @@ export function resolveComfyViewportCanvas(
     candidates.find((candidate): candidate is ComfyViewportCanvas => isRecord(candidate)) ?? null
   );
 }
+
+/** Read just the application's editor canvas, preserving an absent canvas during setup. */
+export function optionalComfyApplicationCanvas(
+  app: ComfyApplication | null | undefined,
+): ComfyCanvas | undefined {
+  return app?.canvas;
+}

@@ -16,7 +16,9 @@
 /**
  * Own the SugarCubes overlay rendering layer in `frontend/comfyui/ui/overlays/ProximityOverlay.js`.
  */
-import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
+import { activeComfyGraph, displayedComfyCanvasGraph } from '../graph/ComfyActiveGraph.js';
+import { optionalComfyApplicationCanvas } from '../core/ComfyApplicationCanvas.js';
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { redrawAttachedComfyCanvas, redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { isRecord } from '../types/common.js';
 import { ProximityMatcher } from './proximity/ProximityMatcher.js';
@@ -141,7 +143,7 @@ export class ProximityOverlay {
             this.updateOverlay([]);
             return data;
         }
-        const matches = this.computeMatches(this.adapter?.getApp?.()?.graph, this.settings);
+        const matches = this.computeMatches(optionalComfyApplicationGraph(this.adapter?.getApp?.()), this.settings);
         this.updateOverlay(matches);
         if (!matches.length) {
             this.promptMatches = [];
@@ -253,8 +255,8 @@ export class ProximityOverlay {
                 `${positions ? ` at ${positions}` : ''}.`);
         }
         const app = this.adapter?.getApp?.();
-        redrawAttachedComfyCanvas(app?.canvas);
-        redrawAttachedComfyGraph(app?.canvas?.graph);
+        redrawAttachedComfyCanvas(optionalComfyApplicationCanvas(app));
+        redrawAttachedComfyGraph(displayedComfyCanvasGraph(optionalComfyApplicationCanvas(app)));
     }
     resetOverlayState() {
         this.previewScheduled = false;
@@ -264,7 +266,7 @@ export class ProximityOverlay {
     }
     /** Resolve Comfy's visible workflow graph before its root compatibility alias. */
     #currentGraph() {
-        return activeComfyGraph(this.adapter?.getApp?.(), () => this.adapter?.getApp?.()?.graph);
+        return activeComfyGraph(this.adapter?.getApp?.(), () => optionalComfyApplicationGraph(this.adapter?.getApp?.()));
     }
     /** Schedule the initial preview only when no preview state exists. */
     ensurePreview(graph) {

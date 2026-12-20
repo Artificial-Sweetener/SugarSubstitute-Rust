@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Publish Comfy canvas graph transitions without polling graph state. */
+import { displayedComfyCanvasGraph } from '../graph/ComfyActiveGraph.js';
 /** Dispatched by Comfy on its drawing element before it leaves a graph for a subgraph. */
 const SUBGRAPH_OPENING = 'subgraph-opening';
 /**
@@ -78,9 +79,9 @@ export class ComfyCanvasGraphChangeAdapter {
     }
     /** Preserve Comfy's receiver and notify only after a successful transition. */
     #setGraph(graph, args) {
-        const previous = this.#canvas.graph;
+        const previous = displayedComfyCanvasGraph(this.#canvas);
         const result = this.#originalSetGraph.call(this.#canvas, graph, ...args);
-        if (previous !== this.#canvas.graph)
+        if (previous !== displayedComfyCanvasGraph(this.#canvas))
             for (const listener of this.#listeners)
                 listener();
         return result;

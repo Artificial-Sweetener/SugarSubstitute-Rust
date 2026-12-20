@@ -14,8 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate native workflow imports and SugarScript host adapters. */
-import { nullableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
-import { ComfyCanvasDropOriginAdapter, } from './ComfyCanvasDropOriginAdapter.js';
+import { nullableComfyApplicationGraph, optionalComfyApplicationGraph, } from '../core/ComfyApplicationGraph.js';
+import { ComfyCanvasDropOriginAdapter } from './ComfyCanvasDropOriginAdapter.js';
 import { SugarScriptAuthoringApi } from '../sugarscript/SugarScriptAuthoringApi.js';
 import { SugarScriptFileDropAdapter } from '../sugarscript/SugarScriptFileDropAdapter.js';
 import { WorkflowFileDragAcceptor } from './WorkflowFileDragAcceptor.js';
@@ -104,7 +104,7 @@ export class CubeImportHostCoordinator {
     #buildScript(response, source, origin) {
         const runtime = this.#getRuntime();
         runtime.graphScope.assertCurrentRoot('SugarScript import');
-        const graph = this.#app?.graph;
+        const graph = optionalComfyApplicationGraph(this.#app);
         if (!graph)
             throw new Error('Comfy root graph is unavailable.');
         return new SugarScriptImportService(this.#nativeWorkflowMaterializer(runtime, graph), {
@@ -137,7 +137,7 @@ export class CubeImportHostCoordinator {
     #legacyWorkflows() {
         const runtime = this.#getRuntime();
         runtime.graphScope.assertCurrentRoot('persisted Cube workflow import');
-        const graph = this.#app?.graph;
+        const graph = optionalComfyApplicationGraph(this.#app);
         if (!graph)
             throw new Error('Comfy root graph is unavailable.');
         return new LegacyWorkflowImportService(this.#legacyWorkflowApi, this.#nativeWorkflowMaterializer(runtime, graph), (fields) => recordExactIntegers(graph, fields), (instanceIds, links) => this.#relations().adoptNodeLinks(instanceIds, links));

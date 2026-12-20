@@ -531,6 +531,9 @@
     "native-settings-multi-value",
     "native-settings-select"
   ],
+  "native-stored-seed-lifecycle.live.ts": [
+    "delayed-seed-workflow-remount"
+  ],
   "native-subgraph-boundaries.live.ts": [
     "guard-native-subgraph-convert",
     "guard-native-subgraph-unpack",

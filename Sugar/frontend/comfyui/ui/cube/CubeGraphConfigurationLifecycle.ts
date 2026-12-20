@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own host graph configuration lifecycle orchestration. */
 
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
 import type { SugarCubesUI } from '../SugarCubesUI.js';
 import type { CubeHostFeedback } from '../core/CubeHostFeedback.js';
@@ -95,7 +96,10 @@ export class CubeGraphConfigurationLifecycle {
         );
       }
       options.affordances.adaptMissingNodes(missingNodeTypes);
-      const graph = activeComfyGraph(options.app, () => comfyApp.graph ?? options.app?.graph);
+      const graph = activeComfyGraph(
+        options.app,
+        () => optionalComfyApplicationGraph(comfyApp) ?? optionalComfyApplicationGraph(options.app),
+      );
       options.preconfiguration.restoreWidgets(graph);
       options.overlays.proximity.refreshOverlayState({
         recompute: true,

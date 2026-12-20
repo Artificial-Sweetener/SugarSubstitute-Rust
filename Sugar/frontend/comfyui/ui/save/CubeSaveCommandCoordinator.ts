@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate backend save execution and user-facing outcomes. */
 
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { backendFailure } from '../core/BackendFailure.js';
 import { isCanonicalCubeId } from '../core/CubeId.js';
 import { normalizeCubeVersion } from '../core/CubeDefinitionKey.js';
@@ -68,8 +69,8 @@ export class CubeSaveCommandCoordinator {
     setBusy(true);
     try {
       const appRef = this.dependencies.adapter.getApp?.();
-      const graph = appRef?.graph;
-      if (!graph) throw new Error('Unable to access the current graph');
+      const graph = optionalComfyApplicationGraph(appRef);
+      if (!appRef || !graph) throw new Error('Unable to access the current graph');
 
       const legacy = this.dependencies.legacyFor?.(graph) ?? null;
       const { assigned, replacements, markers } = await this.options.identities.ensureCubeIds(

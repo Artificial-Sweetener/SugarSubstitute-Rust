@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build canonical workflow requests for authoritative SugarCubes execution. */
+import { requireComfyGraphSerializer } from '../../graph/ComfyGraphSerialization.js';
 import { isCubeKind } from '../CubeKind.js';
 import { enrichWorkflowPayload } from '../../graph/WorkflowPayloadBuilder.js';
 import { isRecord } from '../../types/common.js';
@@ -38,12 +39,9 @@ export class CubeDirectExecutionService {
         const graph = this.options.getGraph();
         if (!graph)
             throw new TypeError('The active Comfy graph is unavailable.');
-        const serialize = graph.serialize;
-        if (typeof serialize !== 'function') {
-            throw new TypeError('The active Comfy graph cannot be serialized.');
-        }
+        const serialize = requireComfyGraphSerializer(graph);
         const stack = this.options.getStack() ?? { order: [], proximity_connections: [] };
-        const serialized = enrichWorkflowPayload(serialize.call(graph), graph);
+        const serialized = enrichWorkflowPayload(serialize(), graph);
         const scene = this.options.sceneWorkflow
             ? this.options.sceneWorkflow(comfyPayload, serialized)
             : serialized;

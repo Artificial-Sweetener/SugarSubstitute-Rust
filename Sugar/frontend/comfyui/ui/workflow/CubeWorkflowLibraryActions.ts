@@ -15,13 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate explicit library operations for workflow-owned Cube definitions. */
 
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { backendFailure } from '../core/BackendFailure.js';
 import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import type { ApiJsonResult } from '../core/CubeLibraryApi.js';
 import { parseCanonicalCubeId } from '../core/CubeId.js';
 import { enrichWorkflowPayload } from '../graph/WorkflowPayloadBuilder.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
-import type { ComfyApplication, ComfyGraph } from '../types/graph.js';
+import type { ComfyApplication } from '../types/graph.js';
 import {
   CubeWorkflowLibraryState,
   type WorkflowCubeClassification,
@@ -203,7 +204,9 @@ export class CubeWorkflowLibraryActions {
   /** Capture one immutable, definition-complete workflow from Comfy's public seam. */
   async #workflowSnapshot(): Promise<UnknownRecord> {
     const app = this.#host.getApp?.();
-    const graph = isRecord(app?.graph) ? (app.graph as ComfyGraph) : null;
+    const graph = isRecord(optionalComfyApplicationGraph(app))
+      ? optionalComfyApplicationGraph(app)
+      : null;
     const result = await app?.graphToPrompt?.();
     const record = isRecord(result) ? result : {};
     if (!isRecord(record.workflow)) throw new Error('Current workflow payload is unavailable.');

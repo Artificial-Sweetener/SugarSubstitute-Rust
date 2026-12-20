@@ -119,3 +119,72 @@ test('overlapping presentations of a retained workflow await the same input bind
   expect(ready).toBe(true);
   expect(calls.filter((call) => call === 'masonry.after')).toHaveLength(1);
 });
+
+test.each(['begin', 'lifecycle', 'input'] as const)(
+  'releases history and preserves a failed %s hook for the next load',
+  async (where) => {
+    const bound = { value: null as unknown };
+    const { owners, calls } = recordingOwners(bound);
+    const sequence = new HostGraphConfigurationSequence(owners);
+    const failure = new Error('native load failed');
+    const fail = () => {
+      throw failure;
+    };
+    const original = { ...owners };
+    if (where === 'begin') owners.relations = { ...owners.relations, beforeConfigureGraph: fail };
+    if (where === 'lifecycle')
+      owners.lifecycle = { ...owners.lifecycle, afterConfigureGraph: fail };
+    if (where === 'input')
+      owners.canvasInputs = { ...owners.canvasInputs, afterConfigureGraph: async () => fail() };
+    const old = { graph: { id: 'failed' } } as never;
+    await expect(sequence.adoptPresented(old)).rejects.toBe(failure);
+    expect(calls.at(-1)).toBe('history.false');
+    Object.assign(owners, original);
+    const next = { id: 'next' };
+    await sequence.adoptPresented({ graph: next } as never);
+    expect(bound.value).toBe(next);
+    expect(calls.filter((c) => c === 'history.false')).toHaveLength(2);
+  },
+);
+
+test.each([false, true])(
+  'settling the preceding input binding cannot end the newer load (reject=%s)',
+  async (reject) => {
+    const { owners, calls } = recordingOwners({ value: {} });
+    const queue: Array<{ resolve: () => void; reject: (e: Error) => void }> = [];
+    owners.canvasInputs.afterConfigureGraph = () =>
+      new Promise<void>((resolve, reject) => queue.push({ resolve, reject }));
+    const sequence = new HostGraphConfigurationSequence(owners);
+    const a = sequence.adoptPresented({ graph: { id: 'a' } } as never);
+    const b = sequence.adoptPresented({ graph: { id: 'b' } } as never);
+    if (reject) {
+      const failure = new Error('old binding');
+      queue[0]!.reject(failure);
+      await expect(a).rejects.toBe(failure);
+    } else {
+      queue[0]!.resolve();
+      await a;
+    }
+    expect(calls).not.toContain('history.false');
+    queue[1]!.resolve();
+    await b;
+    expect(calls.filter((c) => c === 'history.false')).toHaveLength(1);
+  },
+);
+
+test('a late host completion cannot bind the previous graph or unpause the current load', async () => {
+  const bound = { value: null as unknown };
+  const { owners, calls } = recordingOwners(bound);
+  const sequence = new HostGraphConfigurationSequence(owners);
+  const previous: unknown[] = [];
+  const current: unknown[] = [];
+  sequence.begin({}, previous);
+  sequence.begin({}, current);
+  await sequence.finish(previous, { graph: { id: 'previous' } } as never);
+  expect(bound.value).toBeNull();
+  expect(calls).not.toContain('history.false');
+  const graph = { id: 'current' };
+  await sequence.finish(current, { graph } as never);
+  expect(bound.value).toBe(graph);
+  expect(calls.filter((c) => c === 'history.false')).toHaveLength(1);
+});

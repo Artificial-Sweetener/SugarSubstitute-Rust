@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove a workflow tab that Comfy presents again keeps its Cubes working. */
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { test, expect } from '../support/LiveComfy.js';
 import {
   command,
@@ -24,7 +25,7 @@ import {
 
 test('returning to a workflow tab keeps its Cube card and masonry working', async ({
   loaded: page,
-}) => {
+}, info) => {
   await waitForWorkflowRestore(page);
   await setting(page, 'Comfy.VueNodes.Enabled', true);
   await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Invert.cube" as Inverter');
@@ -42,10 +43,27 @@ test('returning to a workflow tab keeps its Cube card and masonry working', asyn
     .filter({ has: page.locator('.workflow-label').getByText(cubeTabName, { exact: true }) });
   const face = page.locator('.lg-node[data-sugarcube-node="true"] [data-sugarcube-face-host]');
   await expect(face, 'The imported Cube presents its face on the graph').toHaveCount(1);
+  const root = await page.evaluateHandle(async () => (await import('/scripts/app.js')).app.graph);
+  const read = async () =>
+    page.evaluate(async (original) => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as {
+        graph: { _nodes: { id: string | number }[] };
+        extensionManager: { workflow: { activeWorkflow: { path: string } } };
+      };
+      return {
+        sameRoot: host.graph === original,
+        path: host.extensionManager.workflow.activeWorkflow.path,
+        nodes: host.graph._nodes.map((n) => n.id),
+      };
+    }, root);
+  const before = await read();
   await page.getByRole('button', { name: 'Create a new blank workflow', exact: true }).click();
   await expect(face, 'The blank workflow shows no Cube').toHaveCount(0);
+  const blank = await read();
   await cubeTab.click();
   await expect(face, 'Returning to the Cube tab presents its Cube face again').toHaveCount(1);
+  const returnedFaces = await face.count();
   await command(page, 'SugarCubes.ToggleMasonry');
   const masonry = page.getByRole('region', { name: 'Workflow masonry' });
   await expect(
@@ -53,4 +71,27 @@ test('returning to a workflow tab keeps its Cube card and masonry working', asyn
     'The masonry lists the Cube of the workflow shown again',
   ).toBeVisible();
   await expect(masonry.getByRole('button', { name: 'Open Inverter', exact: true })).toBeVisible();
+  const after = await read();
+  const result = {
+    departed: before.path !== blank.path,
+    restored: before.path === after.path,
+    face: returnedFaces,
+    open: await masonry.getByRole('button', { name: 'Open Inverter', exact: true }).isVisible(),
+  };
+  await observeInstalledBehavior(
+    info,
+    {
+      before,
+      blank,
+      after,
+      tab: cubeTabName,
+      returnedToOriginal: after.sameRoot,
+      distinctRoots: !blank.sameRoot,
+    },
+    result,
+  );
+  expect(result).toEqual({ departed: true, restored: true, face: 1, open: true });
+  expect(after.nodes).toEqual(before.nodes);
+  if (!blank.sameRoot) expect(after.sameRoot).toBe(true);
+  await root.dispose();
 });

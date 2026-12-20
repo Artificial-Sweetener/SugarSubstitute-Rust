@@ -17,7 +17,10 @@
  * Own the SugarCubes overlay rendering layer in `frontend/comfyui/ui/overlays/ProximityOverlay.js`.
  */
 
-import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
+import { activeComfyGraph, displayedComfyCanvasGraph } from '../graph/ComfyActiveGraph.js';
+import { optionalComfyApplicationCanvas } from '../core/ComfyApplicationCanvas.js';
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
+
 import { redrawAttachedComfyCanvas, redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyApplication, ComfyGraph } from '../types/graph.js';
@@ -215,7 +218,10 @@ export class ProximityOverlay {
       return data;
     }
 
-    const matches = this.computeMatches(this.adapter?.getApp?.()?.graph, this.settings);
+    const matches = this.computeMatches(
+      optionalComfyApplicationGraph(this.adapter?.getApp?.()),
+      this.settings,
+    );
     this.updateOverlay(matches);
 
     if (!matches.length) {
@@ -345,8 +351,8 @@ export class ProximityOverlay {
       );
     }
     const app = this.adapter?.getApp?.();
-    redrawAttachedComfyCanvas(app?.canvas);
-    redrawAttachedComfyGraph(app?.canvas?.graph);
+    redrawAttachedComfyCanvas(optionalComfyApplicationCanvas(app));
+    redrawAttachedComfyGraph(displayedComfyCanvasGraph(optionalComfyApplicationCanvas(app)));
   }
 
   resetOverlayState(): void {
@@ -358,7 +364,9 @@ export class ProximityOverlay {
 
   /** Resolve Comfy's visible workflow graph before its root compatibility alias. */
   #currentGraph(): ProximityGraph | undefined {
-    return activeComfyGraph(this.adapter?.getApp?.(), () => this.adapter?.getApp?.()?.graph);
+    return activeComfyGraph(this.adapter?.getApp?.(), () =>
+      optionalComfyApplicationGraph(this.adapter?.getApp?.()),
+    );
   }
 
   /** Schedule the initial preview only when no preview state exists. */

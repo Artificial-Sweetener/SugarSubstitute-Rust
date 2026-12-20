@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate workflow relation discovery and presentation across native host lifecycles. */
+import { optionalComfyGraphSnapshot } from '../graph/ComfyGraphSerialization.js';
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { COMFY_IDENTIFIED_NODE_CARD, isWorkflowEditTarget, } from '../core/ComfyNodeCardLandmarks.js';
@@ -74,13 +76,13 @@ export class RelationHostLifecycle {
     /** Compose explicit collaborators against the root workflow rather than the navigated canvas graph. */
     constructor(options) {
         this.options = options;
-        this.#port = new NativeRelationWorkflowPort(() => options.app?.graph, options.document, options.logger, options.getCardState, options.getConnections, options.getCubeOrder);
+        this.#port = new NativeRelationWorkflowPort(() => optionalComfyApplicationGraph(options.app), options.document, options.logger, options.getCardState, options.getConnections, options.getCubeOrder);
         this.relations = new WorkflowRelations(this.#port);
         this.seedReuse = new NativeWorkflowSeedReuse(options.app, options.sessions, options.seeds, this.relations, this.#port.inventorySource, options.document, options.reportError);
-        this.exactSeeds = new NativeExactSeeds(() => options.app?.graph, this.relations, this.#port.inventorySource);
-        this.jobSeeds = new NativeJobSeedAdoption(() => options.app?.graph, this.relations, this.#port.inventorySource);
+        this.exactSeeds = new NativeExactSeeds(() => optionalComfyApplicationGraph(options.app), this.relations, this.#port.inventorySource);
+        this.jobSeeds = new NativeJobSeedAdoption(() => optionalComfyApplicationGraph(options.app), this.relations, this.#port.inventorySource);
         this.#seedMenus = new NativeSeedMenuHost(options.app, options.document, (node, name) => this.seedReuse.field(node, name), options.reportError);
-        this.#execution = new NativeRelationExecution(this.relations, this.#port.inventorySource, options.logger, () => options.app?.graph?.serialize?.());
+        this.#execution = new NativeRelationExecution(this.relations, this.#port.inventorySource, options.logger, () => optionalComfyGraphSnapshot(optionalComfyApplicationGraph(options.app)));
         const widgets = new NativeRelationWidgetRenderer(options.document, options.reportError, (key) => this.seedReuse.group(key), options.appearance, (key) => this.exactSeeds.group(key));
         this.#views = new NativeRelationViews(options.document);
         this.#overrideGraph = new NativeOverrideGraphSurface(options.document, () => options.app, () => options.getLiteGraph?.());
@@ -267,7 +269,7 @@ export class RelationHostLifecycle {
                         this.#scheduleValues();
                 }, (kind) => kind !== 'change' || !this.#port.editing));
         };
-        visit(this.options.app?.graph);
+        visit(optionalComfyApplicationGraph(this.options.app));
         for (const [graph, observer] of this.#graphs)
             if (!active.has(graph)) {
                 observer.dispose();

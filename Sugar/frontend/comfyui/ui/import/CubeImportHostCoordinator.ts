@@ -15,16 +15,16 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate native workflow imports and SugarScript host adapters. */
 
-import { nullableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
+import {
+  nullableComfyApplicationGraph,
+  optionalComfyApplicationGraph,
+} from '../core/ComfyApplicationGraph.js';
 import type { SugarCubesUI } from '../SugarCubesUI.js';
 import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import { CubeHostFeedback } from '../core/CubeHostFeedback.js';
 import type { ComfyApplication } from '../types/graph.js';
 import type { Vec2 } from '../types/common.js';
-import {
-  ComfyCanvasDropOriginAdapter,
-  type CubePlacementCanvas,
-} from './ComfyCanvasDropOriginAdapter.js';
+import { ComfyCanvasDropOriginAdapter } from './ComfyCanvasDropOriginAdapter.js';
 import { SugarScriptAuthoringApi } from '../sugarscript/SugarScriptAuthoringApi.js';
 import { SugarScriptFileDropAdapter } from '../sugarscript/SugarScriptFileDropAdapter.js';
 import { WorkflowFileDragAcceptor } from './WorkflowFileDragAcceptor.js';
@@ -99,7 +99,7 @@ export class CubeImportHostCoordinator {
     this.#openWorkflow = options.openWorkflow;
     const { adapter } = this.#ui;
     this.#dropOrigin = new ComfyCanvasDropOriginAdapter({
-      getCanvas: () => adapter.getCanvas() as CubePlacementCanvas | null,
+      getCanvas: () => adapter.getCanvas(),
       logger: options.logger,
     });
     this.#sugarScriptApi = new SugarScriptAuthoringApi(this.#ui.api);
@@ -170,7 +170,7 @@ export class CubeImportHostCoordinator {
   ): NativeWorkflowMaterializationResult {
     const runtime = this.#getRuntime();
     runtime.graphScope.assertCurrentRoot('SugarScript import');
-    const graph = this.#app?.graph;
+    const graph = optionalComfyApplicationGraph(this.#app);
     if (!graph) throw new Error('Comfy root graph is unavailable.');
     return new SugarScriptImportService(this.#nativeWorkflowMaterializer(runtime, graph), {
       recordExact: (fields) => recordExactIntegers(graph, fields),
@@ -215,7 +215,7 @@ export class CubeImportHostCoordinator {
   #legacyWorkflows(): LegacyWorkflowImportService {
     const runtime = this.#getRuntime();
     runtime.graphScope.assertCurrentRoot('persisted Cube workflow import');
-    const graph = this.#app?.graph;
+    const graph = optionalComfyApplicationGraph(this.#app);
     if (!graph) throw new Error('Comfy root graph is unavailable.');
     return new LegacyWorkflowImportService(
       this.#legacyWorkflowApi,

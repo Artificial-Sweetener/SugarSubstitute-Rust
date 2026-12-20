@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind submitted seed history to native and shared owners without storing widget references in history. */
+import { optionalComfyApplicationGraph } from '../../core/ComfyApplicationGraph.js';
 import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
 import type { UnknownRecord } from '../../types/common.js';
 import type { ComfyApplication } from '../../types/graph.js';
@@ -49,7 +50,7 @@ export class NativeWorkflowSeedReuse {
       return (
         active?.sessionId === context.sessionId &&
         active.generation === context.generation &&
-        nativeSeedPath(this.app?.graph, node) !== null
+        nativeSeedPath(optionalComfyApplicationGraph(this.app), node) !== null
       );
     };
     const fieldId = (): string | null => {
@@ -75,7 +76,14 @@ export class NativeWorkflowSeedReuse {
           if (value === null) return;
           const id = fieldId();
           if (id) this.relations.reuseSeed(id, value);
-          else restoreNativeSeed(this.app?.graph, this.document, node, name, value);
+          else
+            restoreNativeSeed(
+              optionalComfyApplicationGraph(this.app),
+              this.document,
+              node,
+              name,
+              value,
+            );
         }),
     };
   }
@@ -125,8 +133,8 @@ export class NativeWorkflowSeedReuse {
     const owner = resolveNativeSeedOwner(node, name);
     if (!owner || typeof owner.widget.name !== 'string') return [];
     const paths = new Set([
-      nativeSeedPath(this.app?.graph, owner.node),
-      nativeSeedPath(this.app?.graph, owner.node, true),
+      nativeSeedPath(optionalComfyApplicationGraph(this.app), owner.node),
+      nativeSeedPath(optionalComfyApplicationGraph(this.app), owner.node, true),
     ]);
     return [...paths].flatMap((path) => (path ? [{ path, name: String(owner.widget.name) }] : []));
   }

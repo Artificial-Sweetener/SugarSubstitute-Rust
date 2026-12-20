@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve the graph displayed by the native canvas for graph-scoped work. */
+import { optionalComfyApplicationCanvas } from '../core/ComfyApplicationCanvas.js';
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
 import type { ComfyApplication, ComfyCanvas, ComfyGraph } from '../types/graph.js';
 
@@ -28,9 +30,9 @@ export function comfyCanvasGraphOr<Root>(
 /** An application may have no mounted canvas while Comfy initializes or changes the workflow. */
 export function activeComfyGraph(
   app: ComfyApplication | null | undefined,
-  root: () => ComfyGraph | undefined = () => app?.graph,
+  root: () => ComfyGraph | undefined = () => optionalComfyApplicationGraph(app),
 ): ComfyGraph | undefined {
-  const canvas = app?.canvas;
+  const canvas = optionalComfyApplicationCanvas(app);
   return canvas == null ? root() : comfyCanvasGraphOr(canvas, root);
 }
 
@@ -40,4 +42,11 @@ export function comfyRecordCanvasGraphOr<Root>(
   root: Root,
 ): UnknownRecord | Root {
   return isRecord(canvas.graph) ? canvas.graph : root;
+}
+
+/** Observe a displayed graph without substituting the workflow root during a canvas switch. */
+export function displayedComfyCanvasGraph<Graph>(
+  canvas: { readonly graph?: Graph } | null | undefined,
+): Graph | undefined {
+  return canvas?.graph;
 }

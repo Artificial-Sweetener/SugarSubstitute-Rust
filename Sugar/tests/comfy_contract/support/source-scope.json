@@ -447,6 +447,7 @@
   "frontend/comfyui/ui/graph/ComfyGraphMethod.ts",
   "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts",
   "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
+  "frontend/comfyui/ui/graph/ComfyGraphSerialization.ts",
   "frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
   "frontend/comfyui/ui/graph/ComfyGroupTitle.ts",
   "frontend/comfyui/ui/graph/ComfyHistoryMethod.ts",

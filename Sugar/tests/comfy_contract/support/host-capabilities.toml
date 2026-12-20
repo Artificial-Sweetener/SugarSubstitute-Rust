@@ -3658,16 +3658,25 @@ outcomes.required = [
   "modal-viewport-pan",
 ]
 consumers = [
+  "frontend/comfyui/ui.ts",
   "frontend/comfyui/ui/core/ComfyAdapter.ts",
   "frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts",
+  "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
+  "frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
   "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts",
+  "frontend/comfyui/ui/overlays/CubeChromeOverlay.ts",
   "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts",
+  "frontend/comfyui/ui/overlays/ProximityOverlay.ts",
   "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts",
   "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts",
+  "frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
   "frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts",
   "frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts",
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocumentAdoption.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts",
 ]
@@ -3993,11 +4002,16 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["native-document-graph-scope", "native-workflow-view-history"]
 consumers = [
+  "frontend/comfyui/ui.ts",
   "frontend/comfyui/ui/SugarCubesUI.ts",
   "frontend/comfyui/ui/core/ComfyAdapter.ts",
+  "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts",
+  "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts",
+  "frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts",
   "frontend/comfyui/ui/debug/SugarCubesDebugApi.ts",
   "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts",
   "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
+  "frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
   "frontend/comfyui/ui/import/CubeImportHostCoordinator.ts",
   "frontend/comfyui/ui/layout/CubeLayoutService.ts",
   "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
@@ -4005,10 +4019,19 @@ consumers = [
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts",
   "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts",
   "frontend/comfyui/ui/overlays/OverlaySwapCoordinator.ts",
+  "frontend/comfyui/ui/overlays/ProximityOverlay.ts",
+  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+  "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts",
+  "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts",
+  "frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
+  "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts",
   "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts",
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts",
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts",
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
+  "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts",
@@ -4112,8 +4135,7 @@ applicability = [
 ]
 safety = "read-only"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyActiveGraph.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5."
+outcomes.required = ["native-document-graph-scope", "native-editor-roundtrip"]
 consumers = [
   "frontend/comfyui/ui.ts",
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
@@ -4121,6 +4143,9 @@ consumers = [
   "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts",
   "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts",
   "frontend/comfyui/ui/overlays/ProximityOverlay.ts",
+  "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts",
+  "frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
+  "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts",
   "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
 ]
 
@@ -7922,3 +7947,17 @@ outcomes.required = [
   "installed-sidebar-scrollbar",
 ]
 consumers = ["frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts", "frontend/comfyui/ui/surface/appearance/OverlayScrollbarHost.ts"]
+
+[[capability]]
+id = "capture-native-workflow-from-selected-graph"
+interaction = "Capture a native workflow from its selected graph"
+operation = "observe"
+authority = "private"
+applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = ["native-document-graph-scope", "browser-direct-service-metadata", "scene-press-shares-seed"]
+consumers = [
+  "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
+  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+]

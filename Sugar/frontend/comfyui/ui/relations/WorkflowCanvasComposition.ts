@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose workflow execution, native fields and optional canvas inputs at their shared host boundary. */
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { PromptEditorPreferences } from '../prompt_editor/PromptEditorPreferences.js';
 import { AutocompleteListLibrary } from '../autocomplete_lists/application/AutocompleteListLibrary.js';
 import { AUTOCOMPLETE_LIST_FOLDER } from '../autocomplete_lists/domain/AutocompleteList.js';
@@ -171,7 +172,7 @@ export function createWorkflowCanvasComposition(
     subscribeAccent: (listener) => workflowFields.appearance.palette.subscribe(listener),
     notice: (title, message) => options.notify('warn', title, message),
     legacyHost: (id) => workflowExecution.canvases.maskHost(id),
-    graph: () => options.app?.graph,
+    graph: () => optionalComfyApplicationGraph(options.app),
     report: options.reportPresentationError,
     logger: options.logger,
     memory: options.memory,

@@ -1,4 +1,21 @@
-import { nullableComfyApplicationGraph } from '../../core/ComfyApplicationGraph.js';
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
+import { optionalComfyApplicationCanvas } from '../../core/ComfyApplicationCanvas.js';
+import { nullableComfyApplicationGraph, optionalComfyApplicationGraph, } from '../../core/ComfyApplicationGraph.js';
 import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import { bindComfySubgraphOpener } from '../ComfySubgraphNavigation.js';
 import { isInsideComfyEditor } from '../ComfyEditorGraph.js';
@@ -58,7 +75,7 @@ export class WorkflowMasonryHostLifecycle {
             bindScroll: () => options.presentation.bindScroll(),
             isNodes2: () => this.#isNodes2(),
             getSections: () => {
-                const graph = options.app?.graph;
+                const graph = optionalComfyApplicationGraph(options.app);
                 return graph
                     ? projectWorkflowMasonry(graph, options.getCubes(), options.getConnections(graph), options.stack.getChain()?.order() ?? null)
                     : [];
@@ -66,7 +83,7 @@ export class WorkflowMasonryHostLifecycle {
             getRenderer: options.getRenderer,
             createLinkMotion: (container) => {
                 const layer = closestComfyGraphContainer(container) ?? container;
-                const snapshot = captureMasonryLinkPaths(options.app?.canvas, layer);
+                const snapshot = captureMasonryLinkPaths(optionalComfyApplicationCanvas(options.app), layer);
                 if (!snapshot)
                     return null;
                 try {
@@ -239,7 +256,7 @@ export class WorkflowMasonryHostLifecycle {
     #observeGraphs() {
         this.#unsubscribeCards ??=
             this.#options.getCardState()?.subscribe(this.#onCardsChanged) ?? null;
-        const graph = this.#options.app?.graph;
+        const graph = optionalComfyApplicationGraph(this.#options.app);
         const candidates = [
             graph,
             ...this.#options.getCubes().map((cube) => nativeNodeSubgraph(cube)),
@@ -296,7 +313,7 @@ export class WorkflowMasonryHostLifecycle {
     };
     /** Enter the native Cube editor through Comfy's validated host API. */
     #openCube(cube) {
-        const openSubgraph = bindComfySubgraphOpener(this.#options.app?.canvas, 'action');
+        const openSubgraph = bindComfySubgraphOpener(optionalComfyApplicationCanvas(this.#options.app), 'action');
         if (!openSubgraph) {
             this.#options.reportError(new Error('Comfy Cube editor navigation is unavailable.'));
             return;

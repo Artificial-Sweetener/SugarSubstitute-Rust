@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the displayed native graph for Cube commands and root-only workflow surfaces. */
+import { displayedComfyCanvasGraph } from '../graph/ComfyActiveGraph.js';
+import { optionalComfyApplicationCanvas } from '../core/ComfyApplicationCanvas.js';
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import type { ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
 import type { ComfyApplication } from '../types/graph.js';
 
@@ -30,5 +33,9 @@ export function displayedEditorGraph(canvas: ComfyEditorCanvas): object | null {
 
 /** Reconcile root-only surfaces against the current canvas after host graph replacement. */
 export function isInsideComfyEditor(app: ComfyApplication | null | undefined): boolean {
-  return !!app?.canvas?.graph && app.canvas.graph !== app.graph;
+  return (
+    !!displayedComfyCanvasGraph(optionalComfyApplicationCanvas(app)) &&
+    displayedComfyCanvasGraph(optionalComfyApplicationCanvas(app)) !==
+      optionalComfyApplicationGraph(app)
+  );
 }

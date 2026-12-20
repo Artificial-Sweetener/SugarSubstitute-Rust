@@ -4,56 +4,6 @@
 schema = 1
 
 [[debt]]
-fingerprint = "80f232072a70e8f5"
-path = "frontend/comfyui/ui.ts"
-dependency = "host type erasure ComfyApplication"
-scope = "appRef"
-expression = "adapter.getApp()asSugarCubesHostApp|null"
-phase = "P6"
-reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "77b260ee3562948f"
-path = "frontend/comfyui/ui.ts"
-dependency = "host type erasure ComfyGraph"
-scope = "assertNoNestedCubes"
-expression = "rootGraphasCubeInventoryGraph"
-phase = "P5"
-reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "72affd0787d676c4"
-path = "frontend/comfyui/ui.ts"
-dependency = "typed host member ComfyApplication.canvas"
-scope = "cubeAffordanceController.markGraphDirty"
-expression = "appRef?.canvas"
-phase = "P5"
-reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "b465eca44c360d60"
-path = "frontend/comfyui/ui.ts"
-dependency = "typed host member ComfyApplication.canvas"
-scope = "cubeAffordances.getCanvas"
-expression = "appRef?.canvas"
-phase = "P5"
-reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "1555dd699166b76f"
-path = "frontend/comfyui/ui.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "createCubeRuntime.runtime.proximityMatches"
-expression = "appRef.graph"
-phase = "P7"
-reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "e24c3f17c542a14c"
 path = "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"
 dependency = "typed host member ComfyNode.title"
@@ -194,26 +144,6 @@ reason = "node factory: The diagnostic string names an existing factory lookup"
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "f7b519680adfed21"
-path = "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "CubeGraphConfigurationLifecycle.afterConfigureGraph.graph"
-expression = "comfyApp.graph"
-phase = "P5"
-reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "7cd76dca923decfb"
-path = "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "CubeGraphConfigurationLifecycle.afterConfigureGraph.graph"
-expression = "options.app?.graph"
-phase = "P5"
-reason = "graph root: Workflow and root graph can diverge"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "584dc396f585aede"
 path = "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts"
 dependency = "host type erasure ComfyNode"
@@ -251,16 +181,6 @@ scope = "CubeChainService.#rewire.cubes.title"
 expression = "node.title"
 phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "c648bfdeb6b22ce6"
-path = "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"
-dependency = "typed host member ComfyGraph.serialize"
-scope = "CubeDirectExecutionService.queue.serialize"
-expression = "graph.serialize"
-phase = "P8"
-reason = "graph persistence: Host configuration and serialization callbacks retain receiver and graph identity"
 expires = 2027-06-30
 
 [[debt]]
@@ -654,16 +574,6 @@ reason = "extension transport: Sugar owns the endpoint payload. The host owns di
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "9d9c363439ae5c41"
-path = "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts"
-dependency = "typed host member ComfyApplication.canvas"
-scope = "FlavorGraphProjection.applyValues"
-expression = "this.adapter?.getApp?.()?.canvas"
-phase = "P5"
-reason = "canvas selection: The displayed canvas can be replaced independently"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "9dd9692f0440579b"
 path = "frontend/comfyui/ui/graph/AliasAllocator.ts"
 dependency = "typed host member ComfyGroup.__sugarcubes_imported"
@@ -671,16 +581,6 @@ scope = "isImportedGroup"
 expression = "group?.__sugarcubes_imported"
 phase = "P5"
 reason = "host extension marker: Sugar writes its own marker on a native object"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "23d31c7df4f41ab8"
-path = "frontend/comfyui/ui/graph/ComfyActiveGraph.ts"
-dependency = "typed host member ComfyCanvas.graph"
-scope = "comfyCanvasGraphOr"
-expression = "canvas.graph"
-phase = "P5"
-reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
 [[debt]]
@@ -891,16 +791,6 @@ scope = "isSerializedWidget"
 expression = "widget.serialize"
 phase = "P5"
 reason = "widget serialization: A hidden or synthetic field may change serialized bytes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "2d72c912cea3c1cc"
-path = "frontend/comfyui/ui/import/CubeImportHostCoordinator.ts"
-dependency = "host type erasure ComfyCanvas"
-scope = "CubeImportHostCoordinator.constructor.getCanvas"
-expression = "adapter.getCanvas()asCubePlacementCanvas|null"
-phase = "P5"
-reason = "host type erasure: a local interface stands in for the host type, so the members read through it are not observed. Found by the P1 erasure rule in code that predates it."
 expires = 2027-06-30
 
 [[debt]]
@@ -1154,16 +1044,6 @@ reason = "LiteGraph hooks: The prototype, wrapper receiver and prior handler bel
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "49f8337f1f2ad4aa"
-path = "frontend/comfyui/ui/overlays/CubeChromeOverlay.ts"
-dependency = "typed host member ComfyApplication.canvas"
-scope = "CubeChromeOverlay.requestRedraw"
-expression = "this.adapter?.getApp?.()?.canvas"
-phase = "P5"
-reason = "canvas selection: The displayed canvas can be replaced independently"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "eced24d715636a2c"
 path = "frontend/comfyui/ui/overlays/CubeChromePainter.ts"
 dependency = "typed host member ComfyGroup.font_size"
@@ -1251,46 +1131,6 @@ scope = "OverlayNodeMovementCoordinator.collectMovedNodes.legacySelected"
 expression = "canvas?.selected_nodes"
 phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "054e4d2fae7cc4a7"
-path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
-dependency = "typed host member ComfyApplication.canvas"
-scope = "ProximityOverlay.updateOverlay"
-expression = "app?.canvas"
-phase = "P5"
-reason = "canvas selection: The displayed canvas can be replaced independently"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "5232163202322430"
-path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
-dependency = "typed host member ComfyApplication.canvas"
-scope = "ProximityOverlay.updateOverlay"
-expression = "app?.canvas"
-phase = "P5"
-reason = "canvas selection: The displayed canvas can be replaced independently"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "e797fa23df9795ef"
-path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "ProximityOverlay.applyProximityToPrompt.matches"
-expression = "this.adapter?.getApp?.()?.graph"
-phase = "P5"
-reason = "graph root: Workflow and root graph can diverge"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "d71ee1cde643afec"
-path = "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
-dependency = "typed host member ComfyCanvas.graph"
-scope = "ProximityOverlay.updateOverlay"
-expression = "app?.canvas?.graph"
-phase = "P5"
-reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
 expires = 2027-06-30
 
 [[debt]]
@@ -1414,36 +1254,6 @@ reason = "native widget view: A projected field depends on native widget structu
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "fb7e25c9993fea48"
-path = "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "RelationHostLifecycle.#observeGraphs"
-expression = "this.options.app?.graph"
-phase = "P5"
-reason = "graph root: Workflow and root graph can diverge"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "c66023f28eb406c6"
-path = "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "RelationHostLifecycle.constructor"
-expression = "options.app?.graph"
-phase = "P5"
-reason = "graph root: Workflow and root graph can diverge"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "a666ce63548c8e56"
-path = "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
-dependency = "typed host member ComfyGraph.serialize"
-scope = "RelationHostLifecycle.constructor"
-expression = "options.app?.graph?.serialize"
-phase = "P5"
-reason = "graph persistence: Host configuration and serialization callbacks retain receiver and graph identity"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "8a9e9a1f9d581ecf"
 path = "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
 dependency = "typed host member ComfyWidget.serialize"
@@ -1491,36 +1301,6 @@ scope = "overrideConstructor.GlobalOverridesNode.constructor"
 expression = "this.collapse"
 phase = "P6"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "efec069185dc6738"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts"
-dependency = "typed host member ComfyApplication.canvas"
-scope = "NativeOverrideGraphSurface.attach"
-expression = "app?.canvas"
-phase = "P5"
-reason = "canvas selection: The displayed canvas can be replaced independently"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "e022b3fa263134a4"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts"
-dependency = "typed host member ComfyApplication.canvas"
-scope = "placeNativeOverridePin.canvas"
-expression = "app?.canvas"
-phase = "P5"
-reason = "canvas selection: The displayed canvas can be replaced independently"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "e1ba1300f7bf6322"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts"
-dependency = "typed host member ComfyApplication.canvas"
-scope = "placeNativeOverridePin.transform"
-expression = "app?.canvas"
-phase = "P5"
-reason = "canvas selection: The displayed canvas can be replaced independently"
 expires = 2027-06-30
 
 [[debt]]
@@ -1664,46 +1444,6 @@ reason = "node fields: The host controls widget order and binding lifetime"
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "0609706dba273c49"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "NativeWorkflowSeedReuse.#inputs.paths"
-expression = "this.app?.graph"
-phase = "P7"
-reason = "graph root: Workflow and root graph can diverge"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "b6c55430faed79d6"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "NativeWorkflowSeedReuse.#inputs.paths"
-expression = "this.app?.graph"
-phase = "P7"
-reason = "graph root: Workflow and root graph can diverge"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "b1d208cd29bbb661"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "NativeWorkflowSeedReuse.field.current"
-expression = "this.app?.graph"
-phase = "P7"
-reason = "graph root: Workflow and root graph can diverge"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "fae47c6d48fff0f3"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "NativeWorkflowSeedReuse.field.reuse"
-expression = "this.app?.graph"
-phase = "P7"
-reason = "graph root: Workflow and root graph can diverge"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "f1f45d42d8216d0a"
 path = "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts"
 dependency = "typed host member ComfyApplication.graphToPrompt"
@@ -1764,26 +1504,6 @@ reason = "widget value: Live, saved and default values have caller-specific prec
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "1214340004ec92a2"
-path = "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts"
-dependency = "host adapter member canvas.graph"
-scope = "ComfyCanvasGraphChangeAdapter.#setGraph"
-expression = "this.#canvas.graph"
-phase = "P5"
-reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "de2b4126ce23207d"
-path = "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts"
-dependency = "host adapter member canvas.graph"
-scope = "ComfyCanvasGraphChangeAdapter.#setGraph.previous"
-expression = "this.#canvas.graph"
-phase = "P5"
-reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "e5b20b249e2f2a29"
 path = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts"
 dependency = "typed host member LiteGraphHost.NODE_SLOT_HEIGHT"
@@ -1821,26 +1541,6 @@ scope = "ComfyLiteGraphCubeDomWidgetHost.#asNativeDomWidget.element"
 expression = "widget.element"
 phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "13001981f203b320"
-path = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"
-dependency = "host adapter member canvas.graph"
-scope = "ComfyLiteGraphCubeNodeHost.#mount.installedForeground"
-expression = "this.#canvas.graph"
-phase = "P5"
-reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "ca2ef8cbd8364a39"
-path = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"
-dependency = "host adapter member canvas.graph"
-scope = "ComfyLiteGraphCubeNodeHost.sync.active"
-expression = "this.#canvas.graph"
-phase = "P5"
-reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
 expires = 2027-06-30
 
 [[debt]]
@@ -2394,26 +2094,6 @@ reason = "canvas binding: Canvas commands depend on the current graph, editabili
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "bb90c9b2a9d25fe1"
-path = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts"
-dependency = "typed host member ComfyApplication.canvas"
-scope = "WorkflowMasonryHostLifecycle.#openCube.openSubgraph"
-expression = "this.#options.app?.canvas"
-phase = "P7"
-reason = "canvas selection: The displayed canvas can be replaced independently"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "137f8f8d7c3483d4"
-path = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts"
-dependency = "typed host member ComfyApplication.canvas"
-scope = "WorkflowMasonryHostLifecycle.constructor.createLinkMotion.snapshot"
-expression = "options.app?.canvas"
-phase = "P7"
-reason = "canvas selection: The displayed canvas can be replaced independently"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "5d578ac6bd2c4944"
 path = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts"
 dependency = "typed host member ComfyNode.sugarcubesPresentationOnly"
@@ -2461,26 +2141,6 @@ scope = "projectCubeStackRows.identity.instanceTitle"
 expression = "node.title"
 phase = "P5"
 reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "042281210ee28f74"
-path = "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "CubeWorkflowLibraryActions.#workflowSnapshot.graph"
-expression = "app.graph"
-phase = "P7"
-reason = "graph root: Workflow and root graph can diverge"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "d4b113f746502c6c"
-path = "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
-dependency = "typed host member ComfyApplication.graph"
-scope = "CubeWorkflowLibraryActions.#workflowSnapshot.graph"
-expression = "app?.graph"
-phase = "P7"
-reason = "graph root: Workflow and root graph can diverge"
 expires = 2027-06-30
 
 [[debt]]

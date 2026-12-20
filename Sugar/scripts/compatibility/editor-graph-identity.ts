@@ -43,6 +43,24 @@ function graphOrigin(checker: ts.TypeChecker, receiver: ts.Expression): GraphOri
   }
 }
 
+/** Resolve the adapter declaration so aliases keep their origin and namesakes stay local. */
+function ownedGraphRead(checker: ts.TypeChecker, call: ts.CallExpression): GraphOrigin | undefined {
+  const declaration = checker.getResolvedSignature(call)?.declaration;
+  if (!declaration || !ts.isFunctionDeclaration(declaration)) return;
+  const file = declaration.getSourceFile().fileName.replaceAll('\\', '/');
+  const name = declaration.name?.text;
+  if (
+    name === 'optionalComfyApplicationGraph' &&
+    file.endsWith('/frontend/comfyui/ui/core/ComfyApplicationGraph.ts')
+  )
+    return 'ComfyApplication';
+  if (
+    name === 'displayedComfyCanvasGraph' &&
+    file.endsWith('/frontend/comfyui/ui/graph/ComfyActiveGraph.ts')
+  )
+    return 'ComfyCanvas';
+}
+
 function readGraph(
   checker: ts.TypeChecker,
   operand: ts.Expression,
@@ -57,6 +75,8 @@ function readGraph(
     ts.isTypeAssertionExpression(operand)
   )
     return readGraph(checker, operand.expression, seen);
+  if (ts.isCallExpression(operand) && operand.arguments.length === 1)
+    return ownedGraphRead(checker, operand);
   if (ts.isPropertyAccessExpression(operand))
     return operand.name.text === 'graph' ? graphOrigin(checker, operand.expression) : undefined;
   if (ts.isElementAccessExpression(operand)) {

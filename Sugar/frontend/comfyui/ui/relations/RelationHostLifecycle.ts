@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate workflow relation discovery and presentation across native host lifecycles. */
+import { optionalComfyGraphSnapshot } from '../graph/ComfyGraphSerialization.js';
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import {
@@ -100,7 +102,7 @@ export class RelationHostLifecycle {
   /** Compose explicit collaborators against the root workflow rather than the navigated canvas graph. */
   constructor(private readonly options: RelationHostOptions) {
     this.#port = new NativeRelationWorkflowPort(
-      () => options.app?.graph,
+      () => optionalComfyApplicationGraph(options.app),
       options.document,
       options.logger,
       options.getCardState,
@@ -118,12 +120,12 @@ export class RelationHostLifecycle {
       options.reportError,
     );
     this.exactSeeds = new NativeExactSeeds(
-      () => options.app?.graph,
+      () => optionalComfyApplicationGraph(options.app),
       this.relations,
       this.#port.inventorySource,
     );
     this.jobSeeds = new NativeJobSeedAdoption(
-      () => options.app?.graph,
+      () => optionalComfyApplicationGraph(options.app),
       this.relations,
       this.#port.inventorySource,
     );
@@ -137,7 +139,7 @@ export class RelationHostLifecycle {
       this.relations,
       this.#port.inventorySource,
       options.logger,
-      () => options.app?.graph?.serialize?.(),
+      () => optionalComfyGraphSnapshot(optionalComfyApplicationGraph(options.app)),
     );
     const widgets = new NativeRelationWidgetRenderer(
       options.document,
@@ -375,7 +377,7 @@ export class RelationHostLifecycle {
           ),
         );
     };
-    visit(this.options.app?.graph);
+    visit(optionalComfyApplicationGraph(this.options.app));
     for (const [graph, observer] of this.#graphs)
       if (!active.has(graph)) {
         observer.dispose();

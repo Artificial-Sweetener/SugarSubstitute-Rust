@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose workflow view persistence and presentation adapters around one committed session boundary. */
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { WorkflowStartPage } from './WorkflowStartPage.js';
 import { ComfyWorkflowPreviewIndex } from '../workflow/infrastructure/ComfyWorkflowPreviewIndex.js';
 import {
@@ -119,7 +120,7 @@ export class ComfyWorkflowWorkspace {
       retention: {
         memory: options.memory,
         sessions: options.execution.sessions,
-        graph: () => masonry.app?.graph,
+        graph: () => optionalComfyApplicationGraph(masonry.app),
       },
       presentation: this.#presentation,
       getContainer: () => this.canvas.content,

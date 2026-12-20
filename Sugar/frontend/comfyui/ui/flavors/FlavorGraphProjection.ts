@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Flavor value collection and application against the live graph. */
 
+import { optionalComfyApplicationCanvas } from '../core/ComfyApplicationCanvas.js';
 import { availableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { readWidgetValue } from '../graph/Markers.js';
 import { readComfyNodeProperty, writeComfyInputValue } from '../graph/ComfyNodeProperty.js';
@@ -109,7 +110,7 @@ export class FlavorGraphProjection {
       });
     }
     redrawComfyGraph(graph);
-    redrawAttachedComfyCanvas(this.adapter?.getApp?.()?.canvas);
+    redrawAttachedComfyCanvas(optionalComfyApplicationCanvas(this.adapter?.getApp?.()));
   }
 
   selectionNeedsApplication(metadata: FlavorMetadata, flavor: FlavorOption | null): boolean {

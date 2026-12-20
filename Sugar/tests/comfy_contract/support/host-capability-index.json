@@ -2778,6 +2778,15 @@
     "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelectorAll(\"i[class~=\\\"icon-[lucide--expand]\\\"], i[class~=\\\"icon-[lucide--shrink]\\\"], i[class~=\\\"icon-[lucide--info]\\\"]\")": [
       "adapt-the-native-quick-actions-for-a"
     ],
+    "typed host member ComfyApplication.canvas": [
+      "resolve-the-current-comfy-canvas-and-its"
+    ],
+    "typed host member ComfyApplication.graph": [
+      "acquire-the-application-root-workflow-graph"
+    ],
+    "typed host member ComfyCanvas.graph": [
+      "select-the-displayed-canvas-graph-before-a"
+    ],
     "typed host member ComfyGraph._links": [
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -2795,6 +2804,9 @@
     ],
     "typed host member ComfyGraph.links": [
       "resolve-and-enumerate-native-graph-links"
+    ],
+    "typed host member ComfyGraph.serialize": [
+      "capture-native-workflow-from-selected-graph"
     ],
     "typed host member ComfyGroup._bounding": [
       "read-and-update-native-group-bounds-in"
@@ -3139,6 +3151,9 @@
     "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts": [
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2"
+    ],
+    "frontend/comfyui/ui/graph/ComfyGraphSerialization.ts": [
+      "capture-native-workflow-from-selected-graph"
     ],
     "frontend/comfyui/ui/graph/ComfyGraphTopology.ts": [
       "recognize-graph-insertion-and-removal-capabilities"
@@ -3566,6 +3581,7 @@
       "native-model-choice-refresh"
     ],
     "browser-direct-service-metadata": [
+      "capture-native-workflow-from-selected-graph",
       "preserve-direct-execution-client-and-service-metadata"
     ],
     "canvas-selection-actions": [
@@ -4021,13 +4037,16 @@
       "scope-mounted-frame-styles-to-the-native"
     ],
     "native-document-graph-scope": [
-      "acquire-the-application-root-workflow-graph"
+      "acquire-the-application-root-workflow-graph",
+      "capture-native-workflow-from-selected-graph",
+      "select-the-displayed-canvas-graph-before-a"
     ],
     "native-editor-roundtrip": [
       "enter-a-cube-s-native-subgraph",
       "identify-the-mounted-comfy-subgraph-breadcrumb-and",
       "observe-and-restore-native-canvas-graph-switches",
       "read-the-graph-displayed-by-the-native",
+      "select-the-displayed-canvas-graph-before-a",
       "suspend-root-only-controls-in-a-nested"
     ],
     "native-editor-route": [
@@ -4688,6 +4707,9 @@
     "saved-workflow-definition-removal": [
       "read-and-mutate-comfy-workflow-definition-envelopes"
     ],
+    "scene-press-shares-seed": [
+      "capture-native-workflow-from-selected-graph"
+    ],
     "selected-project-workflow": [
       "capture-the-native-workflow-tab-reorder-action",
       "read-the-native-workflow-tabs-in-host",
@@ -4822,10 +4844,12 @@
   },
   "by_consumer": {
     "frontend/comfyui/ui.ts": [
+      "acquire-the-application-root-workflow-graph",
       "contribute-command-definitions-and-menu-placement",
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2",
       "notify-comfy-after-clearing-a-cube-root",
+      "resolve-the-current-comfy-canvas-and-its",
       "select-the-displayed-canvas-graph-before-a"
     ],
     "frontend/comfyui/ui/SugarCubesUI.ts": [
@@ -5185,9 +5209,11 @@
       "read-the-native-subgraph-boundary-definitions-independently"
     ],
     "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts": [
+      "acquire-the-application-root-workflow-graph",
       "select-the-displayed-canvas-graph-before-a"
     ],
     "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts": [
+      "acquire-the-application-root-workflow-graph",
       "select-the-displayed-canvas-graph-before-a"
     ],
     "frontend/comfyui/ui/cube/CubeIdentityPresentation.ts": [
@@ -5232,6 +5258,9 @@
       "access-the-native-graph-extra-metadata-slot",
       "read-and-replace-embedded-definitions-in-a",
       "resolve-native-workflow-types-and-registered-node"
+    ],
+    "frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts": [
+      "acquire-the-application-root-workflow-graph"
     ],
     "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts": [
       "consume-ordered-native-node-input-and-output",
@@ -5292,6 +5321,9 @@
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-socket-names-and-display-labels"
+    ],
+    "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts": [
+      "capture-native-workflow-from-selected-graph"
     ],
     "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts": [
       "preserve-direct-execution-client-and-service-metadata"
@@ -5704,7 +5736,8 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "resolve-a-native-graph-node-without-changing",
-      "resolve-and-enumerate-native-graph-links"
+      "resolve-and-enumerate-native-graph-links",
+      "resolve-the-current-comfy-canvas-and-its"
     ],
     "frontend/comfyui/ui/geometry/AuthoredLayoutBaseline.ts": [
       "preserve-native-collapse-expanded-widget-eligibility-and"
@@ -5750,6 +5783,10 @@
       "measure-and-resize-native-nodes",
       "preserve-native-collapse-expanded-widget-eligibility-and",
       "read-and-reposition-native-nodes"
+    ],
+    "frontend/comfyui/ui/graph/ComfyActiveGraph.ts": [
+      "acquire-the-application-root-workflow-graph",
+      "resolve-the-current-comfy-canvas-and-its"
     ],
     "frontend/comfyui/ui/graph/ComfyGraphTopology.ts": [
       "read-and-rebind-the-subgraph-attached-to",
@@ -6485,7 +6522,8 @@
     "frontend/comfyui/ui/overlays/CubeChromeOverlay.ts": [
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2",
-      "render-managed-group-title-icons"
+      "render-managed-group-title-icons",
+      "resolve-the-current-comfy-canvas-and-its"
     ],
     "frontend/comfyui/ui/overlays/CubeChromePainter.ts": [
       "measure-a-node-whose-geometry-comfy-lends",
@@ -6545,8 +6583,10 @@
       "resolve-the-graph-to-which-a-native"
     ],
     "frontend/comfyui/ui/overlays/ProximityOverlay.ts": [
+      "acquire-the-application-root-workflow-graph",
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2",
+      "resolve-the-current-comfy-canvas-and-its",
       "select-the-displayed-canvas-graph-before-a"
     ],
     "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts": [
@@ -6694,9 +6734,11 @@
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": [
+      "acquire-the-application-root-workflow-graph",
       "address-native-node-headers-and-titles",
       "address-the-native-seed-mode-control-within",
       "bind-active-toolbar",
+      "capture-native-workflow-from-selected-graph",
       "identify-the-native-vue-node-card",
       "locate-a-native-card-s-field-list",
       "locate-native-card-controls-for-collapse-advanced",
@@ -6711,6 +6753,9 @@
       "resolve-and-enumerate-native-graph-links",
       "style-the-native-vue-widget-wrapper",
       "wrap-and-restore-the-native-graph-change"
+    ],
+    "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts": [
+      "acquire-the-application-root-workflow-graph"
     ],
     "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts": [
       "open-current-graph-errors-while-the-native",
@@ -6739,6 +6784,7 @@
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts": [
       "access-the-native-graph-extra-metadata-slot",
+      "acquire-the-application-root-workflow-graph",
       "capture-and-restore-native-graph-workflow-callbacks",
       "convert-native-canvas-points-to-graph-offsets",
       "invalidate-foreground-and-background-on-the-live",
@@ -6750,7 +6796,8 @@
       "read-live-comfy-graph-nodes-with-the",
       "recognize-graph-insertion-and-removal-capabilities",
       "resolve-a-native-graph-node-without-changing",
-      "resolve-and-enumerate-native-graph-links"
+      "resolve-and-enumerate-native-graph-links",
+      "resolve-the-current-comfy-canvas-and-its"
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts": [
       "address-native-node-headers-and-titles",
@@ -6764,6 +6811,7 @@
       "measure-and-resize-native-nodes",
       "read-and-mutate-the-active-litegraph-canvas",
       "read-and-reposition-native-nodes",
+      "resolve-the-current-comfy-canvas-and-its",
       "resolve-the-current-dom-drawing-element-on",
       "style-the-native-vue-widget-wrapper"
     ],
@@ -6893,6 +6941,7 @@
       "read-the-exact-identity-of-a-native"
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts": [
+      "acquire-the-application-root-workflow-graph",
       "read-project-and-restore-live-native-node",
       "read-the-exact-identity-of-a-native"
     ],
@@ -6952,6 +7001,9 @@
       "locate-the-native-selection-toolbox",
       "style-the-native-vue-widget-wrapper",
       "use-native-graph-theme-and-control-css"
+    ],
+    "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts": [
+      "acquire-the-application-root-workflow-graph"
     ],
     "frontend/comfyui/ui/save/CubeSaveForkCoordinator.ts": [
       "preserve-native-group-workflow-serialization",
@@ -7051,6 +7103,9 @@
     "frontend/comfyui/ui/sugarscript/SugarScriptWorkflowCompanion.ts": [
       "access-the-native-graph-extra-metadata-slot"
     ],
+    "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts": [
+      "select-the-displayed-canvas-graph-before-a"
+    ],
     "frontend/comfyui/ui/surface/ComfyCanvasGraphFocusAdapter.ts": [
       "convert-native-canvas-points-to-graph-offsets",
       "read-and-mutate-the-active-litegraph-canvas"
@@ -7083,6 +7138,11 @@
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
       "resolve-the-graph-to-which-a-native"
+    ],
+    "frontend/comfyui/ui/surface/ComfyEditorGraph.ts": [
+      "acquire-the-application-root-workflow-graph",
+      "resolve-the-current-comfy-canvas-and-its",
+      "select-the-displayed-canvas-graph-before-a"
     ],
     "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts": [
       "address-native-node-headers-and-titles",
@@ -7142,7 +7202,8 @@
       "measure-and-resize-native-nodes",
       "read-and-assign-native-graph-local-node",
       "read-and-reposition-native-nodes",
-      "resolve-the-current-dom-drawing-element-on"
+      "resolve-the-current-dom-drawing-element-on",
+      "select-the-displayed-canvas-graph-before-a"
     ],
     "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeInteraction.ts": [
       "convert-native-canvas-points-to-graph-offsets",
@@ -7363,6 +7424,7 @@
       "write-the-mounted-field-model-through-its"
     ],
     "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts": [
+      "acquire-the-application-root-workflow-graph",
       "capture-the-native-workflow-tab-reorder-action",
       "locate-comfy-s-ui-settings-registry",
       "read-register-and-persist-settings-in-comfy",
@@ -8541,6 +8603,7 @@
       "read-the-installed-node-s-subgraph-predicate",
       "recognize-graph-insertion-and-removal-capabilities",
       "resolve-and-observe-the-native-node-renderer",
+      "resolve-the-current-comfy-canvas-and-its",
       "scope-mounted-frame-styles-to-the-native",
       "suspend-root-only-controls-in-a-nested",
       "wrap-and-restore-the-native-graph-change"
@@ -8644,6 +8707,7 @@
       "access-the-native-graph-extra-metadata-slot"
     ],
     "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts": [
+      "acquire-the-application-root-workflow-graph",
       "apply-comfy-s-primevue-button-and-text"
     ],
     "frontend/comfyui/ui/workflow/CubeWorkflowLibraryState.ts": [
@@ -8974,11 +9038,16 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui.ts",
         "frontend/comfyui/ui/SugarCubesUI.ts",
         "frontend/comfyui/ui/core/ComfyAdapter.ts",
+        "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts",
+        "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts",
+        "frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts",
         "frontend/comfyui/ui/debug/SugarCubesDebugApi.ts",
         "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts",
         "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
+        "frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
         "frontend/comfyui/ui/import/CubeImportHostCoordinator.ts",
         "frontend/comfyui/ui/layout/CubeLayoutService.ts",
         "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
@@ -8986,10 +9055,19 @@
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts",
         "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts",
         "frontend/comfyui/ui/overlays/OverlaySwapCoordinator.ts",
+        "frontend/comfyui/ui/overlays/ProximityOverlay.ts",
+        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+        "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts",
+        "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts",
+        "frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
+        "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts",
         "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts",
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts",
         "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts",
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
+        "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts",
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts",
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts",
         "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
@@ -9008,7 +9086,8 @@
       "forms": [
         "host application graph fallback graph",
         "host application root graph rootGraph",
-        "host checked application graph graph"
+        "host checked application graph graph",
+        "typed host member ComfyApplication.graph"
       ],
       "proof": {
         "fixtures": [
@@ -9020,7 +9099,8 @@
           "tests/model_library/unit/model_output_thumbnails.test.ts::thumbnail discovery follows the application root and falls back only while it is absent",
           "tests/workflow/unit/workflow_view_document.test.ts::a missing workflow root leaves the displayed graph and its history untouched",
           "tests/workflow/unit/workflow_view_document.test.ts::a workflow with no edits shows unsaved after a switch, its opened copy keeping its view",
-          "tests/comfy_contract/integration/host-storage.live.ts::switching the saved workflow view updates its root document and keeps native undo depth"
+          "tests/comfy_contract/integration/host-storage.live.ts::switching the saved workflow view updates its root document and keeps native undo depth",
+          "tests/graph/unit/comfy_active_graph.test.ts::the application root, editor canvas and displayed graph follow independent replacements"
         ],
         "contracts": [
           "native-document-graph-scope",
@@ -10210,6 +10290,47 @@
         ],
         "contracts": [
           "mounted-tooltip-relabel"
+        ]
+      },
+      "aliases": []
+    },
+    "capture-native-workflow-from-selected-graph": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
+        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
+      ],
+      "interaction": "Capture a native workflow from its selected graph",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-document-graph-scope",
+          "browser-direct-service-metadata",
+          "scene-press-shares-seed"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/graph/ComfyGraphSerialization.ts",
+      "forms": [
+        "typed host member ComfyGraph.serialize"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/graph/unit/comfy_graph_serialization.test.ts::direct requests capture a serializer while relation projection reads the current method",
+          "tests/graph/unit/comfy_graph_serialization.test.ts::an unavailable optional graph and a required queue serializer have distinct failure paths"
+        ],
+        "contracts": [
+          "browser-direct-service-metadata",
+          "native-document-graph-scope",
+          "scene-press-shares-seed"
         ]
       },
       "aliases": []
@@ -20545,16 +20666,25 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui.ts",
         "frontend/comfyui/ui/core/ComfyAdapter.ts",
         "frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts",
+        "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
+        "frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
         "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts",
+        "frontend/comfyui/ui/overlays/CubeChromeOverlay.ts",
         "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts",
+        "frontend/comfyui/ui/overlays/ProximityOverlay.ts",
         "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts",
         "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts",
+        "frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
         "frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts",
         "frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts",
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocumentAdoption.ts",
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts"
       ],
@@ -20574,7 +20704,8 @@
       "forms": [
         "host active viewport singleton active_canvas",
         "host application canvas attached canvas",
-        "host application canvas record canvas"
+        "host application canvas record canvas",
+        "typed host member ComfyApplication.canvas"
       ],
       "proof": {
         "fixtures": [
@@ -20585,7 +20716,8 @@
           "tests/comfy_contract/integration/host-members.live.ts::modal backdrop panning moves the native viewport by the drag distance at its current zoom",
           "tests/frontend_core/unit/core_services.test.ts::the primary canvas skips the root graph getter until the application canvas is absent",
           "tests/settings/integration/modal_graph_navigation.test.ts::modal navigation reads all canvas candidates and gives the first valid viewport precedence",
-          "tests/settings/integration/modal_graph_navigation.test.ts::backdrop drag and wheel change only the viewport and preserve the modal"
+          "tests/settings/integration/modal_graph_navigation.test.ts::backdrop drag and wheel change only the viewport and preserve the modal",
+          "tests/graph/unit/comfy_active_graph.test.ts::the application root, editor canvas and displayed graph follow independent replacements"
         ],
         "contracts": [
           "legacy-graph-only-wheel",
@@ -21372,28 +21504,38 @@
         "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts",
         "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts",
         "frontend/comfyui/ui/overlays/ProximityOverlay.ts",
+        "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts",
+        "frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
+        "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts",
         "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"
       ],
       "interaction": "Select the displayed canvas graph before a workflow root",
       "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
-        "required": []
+        "required": [
+          "native-document-graph-scope",
+          "native-editor-roundtrip"
+        ]
       },
       "safety": "read-only",
-      "unproven": "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyActiveGraph.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5.",
       "owner": "frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
       "forms": [
         "host active graph selection canvas before fallback",
-        "host active graph selection validated canvas graph"
+        "host active graph selection validated canvas graph",
+        "typed host member ComfyCanvas.graph"
       ],
       "proof": {
         "fixtures": [
           "tests/surface/integration/ui_overlay.test.ts::proximity reads a replacement application only when the displayed graph is missing",
           "tests/graph/unit/comfy_active_graph.test.ts::native graph selection preserves missing fields, fallback timing and validated rereads",
-          "tests/comfy_contract/integration/editor-navigation.live.ts::opening a masonry Cube suspends root presentation and Back restores the same native workflow"
+          "tests/comfy_contract/integration/editor-navigation.live.ts::opening a masonry Cube suspends root presentation and Back restores the same native workflow",
+          "tests/graph/unit/comfy_active_graph.test.ts::the application root, editor canvas and displayed graph follow independent replacements"
         ],
-        "contracts": []
+        "contracts": [
+          "native-document-graph-scope",
+          "native-editor-roundtrip"
+        ]
       },
       "aliases": []
     },

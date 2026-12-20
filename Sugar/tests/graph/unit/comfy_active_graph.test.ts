@@ -14,10 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep native root choice and getter timing visible across editor generations. */
+import { optionalComfyApplicationCanvas } from '../../../frontend/comfyui/ui/core/ComfyApplicationCanvas.js';
+import { optionalComfyApplicationGraph } from '../../../frontend/comfyui/ui/core/ComfyApplicationGraph.js';
 import { jest } from '@jest/globals';
 import {
   activeComfyGraph,
   comfyCanvasGraphOr,
+  displayedComfyCanvasGraph,
   comfyRecordCanvasGraphOr,
 } from '../../../frontend/comfyui/ui/graph/ComfyActiveGraph.js';
 
@@ -42,4 +45,21 @@ test('native graph selection preserves missing fields, fallback timing and valid
   expect(comfyRecordCanvasGraphOr(canvas, null)).toBeNull();
   expect(comfyRecordCanvasGraphOr(canvas, null)).toBe(visible);
   expect(values).toHaveLength(0);
+});
+
+test('the application root, editor canvas and displayed graph follow independent replacements', () => {
+  const root = { id: 'root' };
+  const nested = { id: 'nested' };
+  const app = { graph: root, canvas: { graph: nested } };
+  expect(displayedComfyCanvasGraph(optionalComfyApplicationCanvas(app))).toBe(nested);
+  expect(optionalComfyApplicationGraph(app)).toBe(root);
+  const replacement = { id: 'replacement' };
+  app.graph = replacement;
+  app.canvas = { graph: root };
+  expect(optionalComfyApplicationGraph(app)).toBe(replacement);
+  expect(displayedComfyCanvasGraph(optionalComfyApplicationCanvas(app))).toBe(root);
+  expect(displayedComfyCanvasGraph({ graph: null })).toBeNull();
+  expect(displayedComfyCanvasGraph(undefined)).toBeUndefined();
+  expect(optionalComfyApplicationCanvas({ graph: { canvas: app.canvas } })).toBeUndefined();
+  expect(optionalComfyApplicationGraph(null)).toBeUndefined();
 });

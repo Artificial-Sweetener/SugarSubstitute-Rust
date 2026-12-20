@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Publish Comfy canvas graph transitions without polling graph state. */
 
+import { displayedComfyCanvasGraph } from '../graph/ComfyActiveGraph.js';
 /** Native graph switching slot backed by the installed LiteGraph canvas. */
 interface ComfyNavigationCanvas {
   graph?: unknown;
@@ -97,9 +98,10 @@ export class ComfyCanvasGraphChangeAdapter implements CanvasGraphChangeSource {
 
   /** Preserve Comfy's receiver and notify only after a successful transition. */
   #setGraph(graph: object, args: readonly unknown[]): unknown {
-    const previous = this.#canvas.graph;
+    const previous = displayedComfyCanvasGraph(this.#canvas);
     const result = this.#originalSetGraph.call(this.#canvas, graph, ...args);
-    if (previous !== this.#canvas.graph) for (const listener of this.#listeners) listener();
+    if (previous !== displayedComfyCanvasGraph(this.#canvas))
+      for (const listener of this.#listeners) listener();
     return result;
   }
 }

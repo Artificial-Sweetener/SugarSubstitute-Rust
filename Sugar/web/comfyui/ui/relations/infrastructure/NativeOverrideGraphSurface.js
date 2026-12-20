@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount one existing override card inside a movable, unconnected native graph node. */
+import { optionalComfyApplicationCanvas } from '../../core/ComfyApplicationCanvas.js';
+import { optionalComfyApplicationGraph } from '../../core/ComfyApplicationGraph.js';
 import { comfyGraphExtra, setComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
 import { attachedCanvasTransform } from '../../core/ComfyCanvasTransform.js';
 import { exposesNativeGraphPlacement, insertNativeGraphItem, optionallyRemoveNativeGraphItem, } from '../../graph/ComfyGraphTopology.js';
@@ -50,7 +52,7 @@ export class NativeOverrideGraphSurface {
     /** Reuse the mounted card and create only the native graph container when needed. */
     attach(root) {
         const app = this.application();
-        const graph = app?.graph;
+        const graph = optionalComfyApplicationGraph(app);
         if (!exposesNativeGraphPlacement(graph)) {
             this.detach();
             return false;
@@ -69,7 +71,9 @@ export class NativeOverrideGraphSurface {
         content.className = 'sc-overrides-graph-content';
         const node = createNativeOverrideGraphNode(this.runtime(), content, () => this.#height);
         const saved = readOverrideGraphLayout(comfyGraphExtra(graph));
-        assignComfyNodePosition(node, saved ? [saved.x, saved.y] : graphOrigin(attachedCanvasTransform(app?.canvas)));
+        assignComfyNodePosition(node, saved
+            ? [saved.x, saved.y]
+            : graphOrigin(attachedCanvasTransform(optionalComfyApplicationCanvas(app))));
         setRequiredComfyNodeSize(node, () => [saved?.width ?? 400, this.#height + 40]);
         this.#graph = graph;
         this.#node = node;
@@ -93,7 +97,7 @@ export class NativeOverrideGraphSurface {
     }
     /** Lend the existing controls while retaining the native frame as the shared animation endpoint. */
     showInMasonry(root, slot) {
-        const graph = this.application()?.graph;
+        const graph = optionalComfyApplicationGraph(this.application());
         if (graph !== this.#graph || !this.#node || !nativeGraphNodes(graph)?.includes(this.#node))
             if (!this.attach(root))
                 return false;
@@ -122,7 +126,7 @@ export class NativeOverrideGraphSurface {
             this.#removeStaleNodes(graph, null);
             this.#serializeBinding?.restoreIfCurrent(this.#serialize);
         }
-        const current = this.application()?.graph;
+        const current = optionalComfyApplicationGraph(this.application());
         if (current && current !== graph)
             this.#removeStaleNodes(current, null);
         this.#content?.remove();
@@ -138,7 +142,7 @@ export class NativeOverrideGraphSurface {
     }
     /** Reconcile restored or pasted cards only when the workflow topology changes. */
     reconcile() {
-        const graph = this.application()?.graph;
+        const graph = optionalComfyApplicationGraph(this.application());
         if (graph)
             this.#removeStaleNodes(graph, graph === this.#graph ? this.#node : null);
     }

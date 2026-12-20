@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Sequence every graph owner around Comfy configuring a graph or presenting a retained one. */
+import { nullableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import type { SugarCubesHostApp } from '../types/extension.js';
 
 /** An owner that releases its graph before configuration and binds the next one after it. */
@@ -40,34 +41,55 @@ export interface HostGraphConfigurationOwners {
 
 /** Release and rebind graph owners for each graph Comfy configures or presents. */
 export class HostGraphConfigurationSequence {
+  readonly #loads = new WeakMap<unknown[], number>();
+  #generation = 0;
   #adopting: { graph: unknown; done: Promise<void> } | null = null;
 
   constructor(private readonly owners: HostGraphConfigurationOwners) {}
 
   /** Release the previous graph's owners before Comfy configures the next one. */
-  readonly begin = (graphData?: unknown): void => {
+  readonly begin = (graphData?: unknown, missingNodeTypes?: unknown[]): void => {
     const owners = this.owners;
-    owners.canvasInputs.beforeConfigureGraph();
-    owners.history.setConfiguring(true);
-    owners.relations.beforeConfigureGraph();
-    owners.masonry.beforeConfigureGraph();
-    owners.canvas.beforeConfigureGraph();
-    owners.picker.closeAddMenu();
-    owners.lifecycle.beforeConfigureGraph(graphData);
+    const generation = ++this.#generation;
+    // Both host protocols forward the load's own missing-node list to each configure hook.
+    if (Array.isArray(missingNodeTypes)) this.#loads.set(missingNodeTypes, generation);
+    this.#adopting = null;
+    try {
+      owners.canvasInputs.beforeConfigureGraph();
+      owners.history.setConfiguring(true);
+      owners.relations.beforeConfigureGraph();
+      owners.masonry.beforeConfigureGraph();
+      owners.canvas.beforeConfigureGraph();
+      owners.picker.closeAddMenu();
+      owners.lifecycle.beforeConfigureGraph(graphData);
+    } catch (error) {
+      if (this.#generation === generation) {
+        this.#generation++;
+        owners.history.setConfiguring(false);
+      }
+      throw error;
+    }
   };
 
-  /** Bind every graph owner to the graph Comfy has just configured or presented. */
+  /** Bind only the newest workflow. Retired completions cannot release another load's history. */
   readonly finish = async (
     missingNodeTypes: unknown[],
     app: Pick<SugarCubesHostApp, 'graph'>,
   ): Promise<void> => {
+    const generation = this.#loads.get(missingNodeTypes) ?? this.#generation;
+    if (generation !== this.#generation) return;
     const owners = this.owners;
-    owners.lifecycle.afterConfigureGraph(missingNodeTypes, app);
-    void owners.canvas.afterConfigureGraph();
-    void owners.masonry.afterConfigureGraph();
-    void owners.relations.afterConfigureGraph();
-    await owners.canvasInputs.afterConfigureGraph();
-    owners.history.setConfiguring(false);
+    try {
+      owners.lifecycle.afterConfigureGraph(missingNodeTypes, app);
+      await Promise.all([
+        owners.canvas.afterConfigureGraph(),
+        owners.masonry.afterConfigureGraph(),
+        owners.relations.afterConfigureGraph(),
+        owners.canvasInputs.afterConfigureGraph(),
+      ]);
+    } finally {
+      if (generation === this.#generation) owners.history.setConfiguring(false);
+    }
   };
 
   /**
@@ -77,7 +99,7 @@ export class HostGraphConfigurationSequence {
    */
   async adoptPresented(app: Pick<SugarCubesHostApp, 'graph'> | null): Promise<void> {
     if (!app) return;
-    const graph = app.graph;
+    const graph = nullableComfyApplicationGraph(app);
     const pending = this.#adopting;
     if (pending && pending.graph === graph) return pending.done;
     if (!this.owners.boundElsewhere(graph)) return;

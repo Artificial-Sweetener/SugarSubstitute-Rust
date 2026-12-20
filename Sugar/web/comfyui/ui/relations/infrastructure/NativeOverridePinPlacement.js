@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Align the existing override menu with the native title bar in either graph renderer. */
+import { optionalComfyApplicationCanvas } from '../../core/ComfyApplicationCanvas.js';
 import { attachedCanvasTransform } from '../../core/ComfyCanvasTransform.js';
 import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
@@ -38,8 +39,8 @@ export function placeNativeOverridePin(root, node, app, runtime) {
         right = title.right;
     }
     else {
-        const canvas = comfyDrawingElement(app?.canvas);
-        const transform = attachedCanvasTransform(app?.canvas);
+        const canvas = comfyDrawingElement(optionalComfyApplicationCanvas(app));
+        const transform = attachedCanvasTransform(optionalComfyApplicationCanvas(app));
         if (!canvas ||
             !isRecord(transform) ||
             typeof transform.scale !== 'number' ||

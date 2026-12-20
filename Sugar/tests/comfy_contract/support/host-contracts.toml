@@ -512,7 +512,7 @@ repair = "Compare the live card's native presence with the nodes and extra field
 [[contract]]
 id = "native-editor-roundtrip"
 test = "opening a masonry Cube suspends root presentation and Back restores the same native workflow"
-owners = ["frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts", "frontend/comfyui/ui/surface/ComfyEditorGraph.ts", "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts", "frontend/comfyui/ui/core/ComfyBreadcrumbLandmarks.ts", "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts", "frontend/comfyui/ui/surface/ComfyEditorGraph.ts", "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts", "frontend/comfyui/ui/core/ComfyBreadcrumbLandmarks.ts", "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts", "frontend/comfyui/ui/graph/ComfyActiveGraph.ts"]
 assumption = "The Open action on the Swatch card enters its native Cube graph, keeps the original root graph alive, hides masonry, names Compatibility as the current breadcrumb and exposes Back to parent graph. Back restores that same root object and its Swatch card."
 repair = "Trace the named card action to the native openSubgraph call, compare app.canvas.graph with the retained app.graph, and follow the parent button to Comfy's breadcrumb. Check the saved root masonry choice after the return."
 
@@ -1002,7 +1002,7 @@ repair = "Compare each captured leaf inputName, proximity slotName and alias as 
 [[contract]]
 id = "native-document-graph-scope"
 test = "Flavor and host lookups keep the workflow root while the native canvas edits a nested Cube"
-owners = ["frontend/comfyui/ui/core/ComfyApplicationGraph.ts", "frontend/comfyui/ui/core/ComfyAdapter.ts", "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyApplicationGraph.ts", "frontend/comfyui/ui/core/ComfyAdapter.ts", "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts", "frontend/comfyui/ui/graph/ComfyActiveGraph.ts", "frontend/comfyui/ui/graph/ComfyGraphSerialization.ts"]
 assumption = "Entering a native Cube switches the displayed canvas to the subgraph. Flavor projection and the host adapter continue to return the same workflow root object. Reading either service after leaving the Cube returns that root again."
 repair = "Compare the canvas, Flavor and adapter identity observations before entry, inside the Cube and after returning. Inspect the installed canvas openSubgraph and setGraph methods alongside app.graph. Keep workflow-wide reads bound to the document when the displayed canvas is nested."
 
@@ -1934,7 +1934,7 @@ repair = "Compare both actual HTTP routes and prompt IDs, the retained transport
 [[contract]]
 id = "browser-direct-service-metadata"
 test = "displayed Cube passes the real browser client"
-owners = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"]
+owners = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "frontend/comfyui/ui/graph/ComfyGraphSerialization.ts"]
 assumption = "The outgoing direct submission carries the installed client ID, both service fields and the displayed Cube stack."
 repair = "Compare receipt acceptance and transmitted client, service and stack metadata at the queue request. Test service values are unique public fixtures."
 
@@ -1976,7 +1976,7 @@ steps = [
 [[contract]]
 id = "scene-press-shares-seed"
 test = "every scene of one queued prompt shares the seed"
-owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts", "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts"]
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts", "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts", "frontend/comfyui/ui/graph/ComfyGraphSerialization.ts"]
 assumption = "One press of Comfy's queue on a three-scene prompt with a RandomNoise seed sends three prompts with one seed and one pick for each wildcard. Each of three presses gets its own seed."
 repair = "Compare the noise_seed and resolved text of every /prompt request one press sends. Trace where the queue bridge prepares scene prompts and where relations advance shared seeds."
 
@@ -3139,6 +3139,14 @@ test = "native graph change callbacks forward"
 owners = ["frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"]
 assumption = "On initial and replacement canvases, all four graph callbacks forward the same receiver, arguments and return values. Native adds, connections and removals request a refresh on the correct graph."
 repair = "Inspect OverlayGraphHookLifecycle registration for the new canvas, each callback chain and the recorded native mutation notifications."
+
+[[contract]]
+id = "delayed-seed-workflow-remount"
+test = "delayed seed action survives a workflow switch and field remount"
+case_prefixes = ["litegraph", "vue"]
+owners = ["frontend/comfyui/ui/surface/ComfyStoredWidgetMount.ts", "frontend/comfyui/ui/relations/RelationHostLifecycle.ts", "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts", "frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts"]
+assumption = "The original toolbar field retires across a renderer and workflow switch. Completing its held native seed action leaves both workflows, prompt, dirty state and undo history intact. A fresh value changes one override and prompt in one undoable edit."
+repair = "Check the original control binding, workflow root lifetime, actual toolbar remount, stored versus direct callback route and the active tracker before and after undo."
 
 [[contract]]
 id = "native-mixed-workflow-history"

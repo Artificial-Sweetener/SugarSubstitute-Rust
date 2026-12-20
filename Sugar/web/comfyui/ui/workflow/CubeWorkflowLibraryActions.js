@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate explicit library operations for workflow-owned Cube definitions. */
+import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { backendFailure } from '../core/BackendFailure.js';
 import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import { parseCanonicalCubeId } from '../core/CubeId.js';
@@ -126,7 +127,9 @@ export class CubeWorkflowLibraryActions {
     /** Capture one immutable, definition-complete workflow from Comfy's public seam. */
     async #workflowSnapshot() {
         const app = this.#host.getApp?.();
-        const graph = isRecord(app?.graph) ? app.graph : null;
+        const graph = isRecord(optionalComfyApplicationGraph(app))
+            ? optionalComfyApplicationGraph(app)
+            : null;
         const result = await app?.graphToPrompt?.();
         const record = isRecord(result) ? result : {};
         if (!isRecord(record.workflow))

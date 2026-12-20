@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install custom Cube faces into real Nodes 1.0 node draw lifecycles. */
+import { displayedComfyCanvasGraph } from '../graph/ComfyActiveGraph.js';
 import { redrawComfyCanvas } from '../graph/ComfyGraphRedraw.js';
 import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
@@ -133,7 +134,7 @@ export class ComfyLiteGraphCubeNodeHost {
     }
     /** Reconcile draw hooks and current face geometry with graph navigation. */
     sync() {
-        const active = this.#enabled && this.#canvas.graph === this.#rootGraph;
+        const active = this.#enabled && displayedComfyCanvasGraph(this.#canvas) === this.#rootGraph;
         const nodes = active ? new Set(this.#nodes.list()) : new Set();
         for (const mounted of [...this.#hooks.keys()]) {
             if (!nodes.has(mounted))
@@ -188,7 +189,7 @@ export class ComfyLiteGraphCubeNodeHost {
             titleButtons: drawNode.title_buttons,
         };
         const installedForeground = (context) => {
-            if (!this.#enabled || this.#canvas.graph !== this.#rootGraph) {
+            if (!this.#enabled || displayedComfyCanvasGraph(this.#canvas) !== this.#rootGraph) {
                 originalHooks.foreground?.call(drawNode, context, this.#canvas, comfyDrawingElement(this.#canvas));
                 return;
             }

@@ -329,12 +329,28 @@ test('Flavor and host lookups keep the workflow root while the native canvas edi
     };
     const adapter = new ComfyAdapter({ app: host });
     const flavors = new FlavorGraphProjection(adapter);
-    const read = () => ({
-      displaysRoot: canvas.graph === root,
-      displaysCube: canvas.graph === cube.subgraph,
-      adapterRoot: adapter.getGraph() === root,
-      flavorRoot: flavors.getGraph() === root,
-    });
+    const {
+      activeComfyGraph,
+    }: typeof import('../../../frontend/comfyui/ui/graph/ComfyActiveGraph.js') = await import(
+      base + 'graph/ComfyActiveGraph.js'
+    );
+    const {
+      optionalComfyGraphSnapshot,
+    }: typeof import('../../../frontend/comfyui/ui/graph/ComfyGraphSerialization.js') =
+      await import(base + 'graph/ComfyGraphSerialization.js');
+    const read = () => {
+      const saved = optionalComfyGraphSnapshot(adapter.getGraph()) as {
+        nodes: Array<{ id: unknown }>;
+      };
+      return {
+        displayedOwner: activeComfyGraph(host) === canvas.graph,
+        savedRoot: saved.nodes.some((node) => String(node.id) === String(cube.id)),
+        displaysRoot: canvas.graph === root,
+        displaysCube: canvas.graph === cube.subgraph,
+        adapterRoot: adapter.getGraph() === root,
+        flavorRoot: flavors.getGraph() === root,
+      };
+    };
     const before = read();
     let inside;
     try {
@@ -349,7 +365,14 @@ test('Flavor and host lookups keep the workflow root while the native canvas edi
     body: JSON.stringify(scopes),
     contentType: 'application/json',
   });
-  const root = { displaysRoot: true, displaysCube: false, adapterRoot: true, flavorRoot: true };
+  const root = {
+    displayedOwner: true,
+    savedRoot: true,
+    displaysRoot: true,
+    displaysCube: false,
+    adapterRoot: true,
+    flavorRoot: true,
+  };
   expect(scopes).toEqual({
     before: root,
     inside: { ...root, displaysRoot: false, displaysCube: true },

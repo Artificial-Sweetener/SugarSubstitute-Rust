@@ -107,6 +107,7 @@
   "interrupt of a running native job reaches the installed generation queue once with its exact identity",
   "late native navigation preserves its inert state and opacity priority after framed masonry release",
   "legacy relation controls follow the measured native row through zoom scroll and historical widget coordinates",
+  "litegraph delayed seed action survives a workflow switch and field remount",
   "loading a historical registered Blueprint preserves its ordinary node and reports the Sugar marker once",
   "masonry finder reads native prompt values and restores its query after reopening",
   "masonry finder selects distinct text in the installed native textarea and single-line field and excludes combo search",
@@ -235,6 +236,7 @@
   "undoing the shared seed mode focuses the replacement native numeric input with the original mode restored",
   "uxp editor panel negotiates Plugin Mode and reserved geometry through real extension setup",
   "visible legacy extension content alone reserves width beside native Run",
+  "vue delayed seed action survives a workflow switch and field remount",
   "workflow start page opens a saved Comfy file without a preview",
   "workflow start page opens a saved Comfy file without a preview or with a stale one after a fresh page open, with its own graph"
 ]

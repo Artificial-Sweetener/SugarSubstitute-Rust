@@ -17,6 +17,8 @@
  * Own the SugarCubes host integration layer in `frontend/comfyui/ui.js`.
  */
 
+import { optionalComfyApplicationCanvas } from './ui/core/ComfyApplicationCanvas.js';
+import { optionalComfyApplicationGraph } from './ui/core/ComfyApplicationGraph.js';
 import { redrawAttachedComfyCanvas } from './ui/graph/ComfyGraphRedraw.js';
 import { activeComfyGraph } from './ui/graph/ComfyActiveGraph.js';
 import { app } from '/scripts/app.js';
@@ -47,7 +49,7 @@ import { CubeAffordanceHostLifecycle } from './ui/affordance/CubeAffordanceHostL
 import { notifyComfyGraphCleared } from './ui/affordance/ComfyGraphClearNotifier.js';
 import { createComfyCubePickerIntegration } from './ui/picker/ComfyCubePickerComposition.js';
 import { CubeCatalogInvalidationCoordinator } from './ui/core/CubeCatalogInvalidationCoordinator.js';
-import { CubeGraphInventory, type CubeInventoryGraph } from './ui/cube/node/CubeGraphInventory.js';
+import { CubeGraphInventory } from './ui/cube/node/CubeGraphInventory.js';
 import { CubeGraphConfigurationLifecycle } from './ui/cube/CubeGraphConfigurationLifecycle.js';
 import { CubeExtensionSetupLifecycle } from './ui/cube/CubeExtensionSetupLifecycle.js';
 import { CubeHostFeedback } from './ui/core/CubeHostFeedback.js';
@@ -96,7 +98,7 @@ const cubeAuthoringCommands = new CubeAuthoringHostCommands({
   createEmptyCube: () => ui.cubeCreation.startCreateEmptyCube(),
 });
 const { adapter, overlayManager, workflowPreconfiguration: cubePreconfiguration } = ui;
-const appRef = adapter.getApp() as SugarCubesHostApp | null;
+const appRef: SugarCubesHostApp | null = adapter.getApp();
 const windowRef = adapter.getWindow();
 const documentRef = adapter.getDocument();
 const logger = adapter.getConsole() ?? console;
@@ -161,7 +163,7 @@ const { queue: promptQueueBridge, prepareAnalysisPrompt } = createCubeHostExecut
   execution: workflowExecution,
   logger,
   boundaryResolver: nativeBoundaryResolver,
-  getGraph: () => appRef?.graph,
+  getGraph: () => optionalComfyApplicationGraph(appRef),
   getCubes: () => cubeRuntimeLifecycle.current()?.nodes.list() ?? [],
   getStack: () => cubeRuntimeLifecycle.current()?.chain.view() ?? null,
   applyProximity: (payload) => overlayManager.proximity.applyProximityToPrompt(payload),
@@ -190,9 +192,9 @@ const { queue: promptQueueBridge, prepareAnalysisPrompt } = createCubeHostExecut
 
 /** Validate persisted nesting without requiring renderer or node-factory capabilities. */
 function assertNoNestedCubes(action: string): void {
-  const rootGraph = appRef?.graph;
+  const rootGraph = optionalComfyApplicationGraph(appRef);
   if (!rootGraph) return;
-  new CubeGraphInventory(rootGraph as CubeInventoryGraph).assertNoNestedCubes(action);
+  new CubeGraphInventory(rootGraph).assertNoNestedCubes(action);
 }
 const cubeAffordanceController = new CubeHostAffordanceController({
   getRuntime: () => cubeRuntimeLifecycle.current(),
@@ -202,7 +204,7 @@ const cubeAffordanceController = new CubeHostAffordanceController({
   feedback: ui.toast,
   prepareGraphClear: () => appRef?.clean?.(),
   markGraphDirty: () => {
-    redrawAttachedComfyCanvas(appRef?.canvas);
+    redrawAttachedComfyCanvas(optionalComfyApplicationCanvas(appRef));
     const graph = activeComfyGraph(appRef);
     ui.scheduleCubeDirtyRefresh({ ...(graph ? { graph } : {}), reason: 'cube-affordance' });
   },
@@ -210,7 +212,7 @@ const cubeAffordanceController = new CubeHostAffordanceController({
 });
 const cubeAffordances = new CubeAffordanceHostLifecycle({
   getDocument: () => documentRef,
-  getCanvas: () => appRef?.canvas ?? null,
+  getCanvas: () => optionalComfyApplicationCanvas(appRef) ?? null,
   controller: cubeAffordanceController,
   logger,
   libraryActions: ui.workflowLibraryActions,
@@ -226,7 +228,8 @@ function createCubeRuntime(): ComfyCubeRuntime {
     app: appRef,
     api,
     caches: ui.runtimeCaches,
-    proximityMatches: () => overlayManager.proximity.liveMatches(appRef.graph),
+    proximityMatches: () =>
+      overlayManager.proximity.liveMatches(optionalComfyApplicationGraph(appRef)),
     isProximityStrict: () => Boolean(overlayManager.proximity.settings.strict),
     reconcileCubeMembership: () => relations.reconcileCubeMembership(),
     liteGraph,

@@ -4589,3 +4589,45 @@ def test_documented_node_fields_admit_plain_reads_but_never_their_writes(
     assert all(
         requires_owner(entry, {}) for entry in typed if entry.line >= 4
     ), "a write, call or delete of a documented field must name an owner"
+
+
+def test_editor_root_check_follows_owned_readers_and_ignores_local_names(
+    tmp_path: Path,
+) -> None:
+    """A new caller still owns its editor identity comparison when it uses the graph adapters."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    base = "frontend/comfyui/ui/"
+    for module, name in (
+        ("core/ComfyApplicationGraph", "optionalComfyApplicationGraph"),
+        ("graph/ComfyActiveGraph", "displayedComfyCanvasGraph"),
+    ):
+        source = tmp_path / f"{base}{module}.ts"
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text(f"export function {name}(host: object) {{return host;}}")
+    (tmp_path / "caller.ts").write_text(
+        "import {optionalComfyApplicationGraph as root} from './frontend/comfyui/ui/core/ComfyApplicationGraph';\n"
+        "import * as view from './frontend/comfyui/ui/graph/ComfyActiveGraph';\n"
+        "const shown = view.displayedComfyCanvasGraph({});\n"
+        "void (root({}) !== shown);\n"
+        "void Object.is(view.displayedComfyCanvasGraph({}),root({}));\n"
+        "function optionalComfyApplicationGraph(host:object) {return host;}\n"
+        "void (optionalComfyApplicationGraph({}) === shown);\n"
+        "void (root({}) === root({}));\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps(["caller.ts"]),
+            text=True,
+        )
+    )
+    assert [
+        row["line"] for row in rows if row["kind"] == "host editor graph identity"
+    ] == [4, 5]

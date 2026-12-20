@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read the root document graph owned by the Comfy application. */
+import type { ComfyApplication, ComfyGraph } from '../types/graph.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
 
 /** Read the live root at the point of use, including when the host has no root. */
@@ -53,4 +54,11 @@ export function checkedComfyDocumentRoot(app: UnknownRecord): unknown {
 /** Thumbnail traversal consults the legacy graph only when the explicit document root is absent. */
 export function comfyDocumentRootOrGraph(app: UnknownRecord): unknown {
   return comfyApplicationRootGraph(app) ?? app.graph;
+}
+
+/** Read the root currently installed on the application, preserving an absent graph. */
+export function optionalComfyApplicationGraph(
+  app: ComfyApplication | null | undefined,
+): ComfyGraph | undefined {
+  return app?.graph;
 }
