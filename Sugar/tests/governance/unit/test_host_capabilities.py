@@ -26,6 +26,7 @@ import json
 import os
 import subprocess
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -175,7 +176,7 @@ def changed(edit: Callable[[dict[str, Any]], object]) -> list[str]:
         ),
         (
             lambda d: d["capability"][0].update(consumers=[]),
-            "ui/queue/QueueButton.ts binds ui/queue/Queue.ts, which no capability",
+            "read-queue: ui/queue/QueueButton.ts binds ui/queue/Queue.ts but is missing from consumers",
         ),
         (
             lambda d: d["capability"][1].update(consumers=["ui/menu/Old.ts"]),
@@ -195,6 +196,28 @@ def test_an_owner_bound_by_a_module_that_owns_nothing_is_refused() -> None:
     assert problems(
         valid(), {**IMPORTERS, "ui/Resolver.ts": {"ui/queue/Queue.ts"}}
     ) == ["ui/Resolver.ts is imported as an owner but owns no capability"]
+
+
+def test_one_capability_cannot_hide_a_missing_consumer_on_a_shared_owner() -> None:
+    """Keep each operation's lookup view complete when an adapter exposes both."""
+    registers = replace(
+        REGISTERS,
+        interactions={
+            **REGISTERS.interactions,
+            "Style the menu": {
+                **REGISTERS.interactions["Style the menu"],
+                "owner": "ui/queue/Queue.ts",
+            },
+        },
+    )
+    declaration = valid()
+    menu = declaration["capability"][1]
+    menu["consumers"] = ["ui/queue/QueueButton.ts"]
+    assert check_capabilities(declaration, registers, IMPORTERS) == []
+    menu["consumers"] = []
+    assert check_capabilities(declaration, registers, IMPORTERS) == [
+        "style-menu: ui/queue/QueueButton.ts binds ui/queue/Queue.ts but is missing from consumers"
+    ]
 
 
 def test_aliases_resolve_through_a_chain() -> None:

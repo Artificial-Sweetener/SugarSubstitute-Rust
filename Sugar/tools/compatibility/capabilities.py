@@ -154,7 +154,7 @@ def check_capabilities(
     problems: list[str] = []
     ids: dict[str, str] = {}
     linked: dict[str, str] = {}
-    audience: dict[str, set[str]] = defaultdict(set)
+    owners: set[str] = set()
     for capability in capabilities:
         problems += _shape(capability, registers)
         name = capability.get("id", "")
@@ -179,7 +179,20 @@ def check_capabilities(
                 f"{name}: lifecycle is {'migrating' if migrating else 'owned'}: "
                 f"{DEBT_FILE} {'still holds' if migrating else 'holds no'} raw sites of its forms"
             )
-        audience[detail["owner"]].update(capability.get("consumers", []))
+        owner = detail["owner"]
+        owners.add(owner)
+        # Imports establish the module boundary. Each operation exposed by the
+        # module must retain that audience in its own by_consumer index entry.
+        declared = set(capability.get("consumers", []))
+        observed = importers.get(owner, set())
+        problems += [
+            f"{name}: {importer} binds {owner} but is missing from consumers"
+            for importer in sorted(observed - declared)
+        ]
+        problems += [
+            f"{name}: {consumer} is a declared consumer of {owner} but no longer binds it"
+            for consumer in sorted(declared - observed)
+        ]
     problems += [
         f"{OWNERSHIP_FILE} interaction {interaction!r} has no capability"
         for interaction in sorted(set(registers.interactions) - set(linked))
@@ -199,20 +212,9 @@ def check_capabilities(
         except (KeyError, ValueError) as error:
             problems.append(str(error).strip("'"))
             continue
-        if owner not in audience:
+        if owner not in owners:
             problems.append(f"alias {old} resolves to a capability with no owner")
-    for owner, declared in sorted(audience.items()):
-        observed = importers.get(owner, set())
-        problems += [
-            f"{importer} binds {owner}, which no capability of that owner declares as a "
-            "consumer; declare the audience or import the port it already declares"
-            for importer in sorted(observed - declared)
-        ]
-        problems += [
-            f"{consumer} is a declared consumer of {owner} but no longer binds it"
-            for consumer in sorted(declared - observed)
-        ]
-    stray = sorted(owner for owner in importers if owner not in audience)
+    stray = sorted(owner for owner in importers if owner not in owners)
     problems += [
         f"{owner} is imported as an owner but owns no capability" for owner in stray
     ]
