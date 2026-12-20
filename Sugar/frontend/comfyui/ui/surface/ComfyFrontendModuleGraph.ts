@@ -15,6 +15,17 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Traverse Comfy's installed same-origin frontend module graph by capability. */
 
+import { ComfyRuntimeAssetUnavailableError } from './ComfyRuntimeAssetRequest.js';
+
+/** Report an installed Comfy runtime that no longer matches the guarded contract. */
+export class NativeRendererCompatibilityError extends Error {
+  /** Create a compatibility failure with actionable boundary context. */
+  constructor(message: string) {
+    super(message);
+    this.name = 'NativeRendererCompatibilityError';
+  }
+}
+
 const vendorPrefixes = { vue: 'vendor-vue-core-', primeVue: 'vendor-primevue-' } as const;
 const vendorUrlPattern = (prefix: string): RegExp =>
   new RegExp('/' + prefix + '[^/?]+\\.js(?:\\?.*)?$');
@@ -113,10 +124,47 @@ export async function discoverComfyFrontendModules(
     }
   }
 
+  for (const module of modules.values()) verifyAdvertisedOwner(module, queued);
   return { entry, modules };
 }
 
+/** Distinct revisions of one advertised owner are ambiguous, even if one would finish first. */
+function verifyAdvertisedOwner(module: ComfyFrontendModule, queued: ReadonlySet<string>): void {
+  const family = (url: string) => {
+    if (isComfyVendorModule(url, 'vue')) return 'vue';
+    if (isComfyVendorModule(url, 'primeVue')) return 'primeVue';
+    if (/\/GraphView-[\w.-]+\.js(?:\?.*)?$/.test(url)) return 'graph';
+    return null;
+  };
+  const role = family(module.url);
+  if (!role) return;
+  for (const candidate of queued) {
+    if (candidate !== module.url && family(candidate) === role)
+      throw new Error('Comfy advertises multiple revisions of the same runtime owner.');
+  }
+}
+
 const STATIC_IMPORT_PATTERN = /\bimport\s*\{([^{}]*)\}\s*from\s*(["'`])(\.\/[\w.-]+\.js)\2/g;
+
+/** Match a local name to the declared export of the selected dependency. */
+export function hasInstalledImport(
+  graphView: ComfyFrontendModule,
+  dependency: ComfyFrontendModule,
+  exported: string,
+  local: string,
+): boolean {
+  const owners = new Set<string>();
+  for (const match of graphView.source.matchAll(STATIC_IMPORT_PATTERN)) {
+    if (!match[1] || !match[3]) continue;
+    for (const item of match[1].split(',')) {
+      const [name, alias] = item.trim().split(/\s+as\s+/);
+      if ((alias ?? name) !== local) continue;
+      if (name !== exported) return false;
+      owners.add(new URL(match[3], graphView.url).href);
+    }
+  }
+  return owners.size === 1 && owners.has(dependency.url);
+}
 
 /** Resolve the static imports used by a particular operation, irrespective of chunk order. */
 function importedOwners(module: ComfyFrontendModule, names: ReadonlySet<string>): Set<string> {
@@ -203,8 +251,34 @@ function comparePendingModules(left: PendingModule, right: PendingModule): numbe
 const RELATIVE_MODULE_SPECIFIER_PATTERN = /((?:from|import)\s*(?:\(\s*)?)(["'`])\.\/([^"'`]+)\2/g;
 const RELATIVE_ASSET_URL_PATTERN = /new URL\((["'`])([^"'`]+)\1,\s*import\.meta\.url\)/g;
 
+const MODULE_ADDRESS =
+  /(?:\bimport\s*\(\s*|(?:^|[;\n])\s*import\s*|\}\s*from\s*|\b(?:import|export)\s*(?:[\w$]+|\*(?:\s+as\s+[\w$]+)?)\s+from\s*)(["'`])([^"'`]+)\1/g;
+const DYNAMIC_IMPORT = /\bimport\s*\(\s*/g;
+const CHUNK_LITERAL = /^(["'`])\.\/[\w.-]{1,160}\.js(?:\?(?:v|rev)=[\w.-]+)?\1\s*\)/;
+
+/** The copied renderer never owns Comfy's extension loader. Leave the original module alone. */
+function rendererSource(source: string): string {
+  const renderer = source.replace(
+    /\bimport\((?:[\w$]{1,96}\.fileURL\(e\)|e)\)/g,
+    'Promise.reject(new Error("Extension loading belongs to Comfy."))',
+  );
+  for (const match of renderer.matchAll(DYNAMIC_IMPORT)) {
+    const start = match.index + match[0].length;
+    if (!CHUNK_LITERAL.test(renderer.slice(start, start + 256)))
+      throw new Error('Comfy renderer contains an unsupported dynamic import.');
+  }
+  if (/\b(?:import|from)\s*\/[*/]/.test(renderer))
+    throw new Error('Comfy renderer contains an unrecognized import.');
+  for (const match of renderer.matchAll(MODULE_ADDRESS)) {
+    if (!match[2] || !/^\.[/][\w.-]{1,160}\.js(?:\?(?:v|rev)=[\w.-]+)?$/.test(match[2]))
+      throw new Error('Comfy module contains an unsupported import address.');
+  }
+  return renderer;
+}
+
 /** Resolve imports and module-relative assets before executing an installed chunk as a blob. */
 export function resolveComfyModuleReferences(source: string, moduleUrl: string): string {
+  source = rendererSource(source);
   return (
     source
       .replace(
@@ -220,4 +294,46 @@ export function resolveComfyModuleReferences(source: string, moduleUrl: string):
       // Comfy 1.57 resolves its lazily loaded chunks against the importing module's address.
       .replaceAll('import.meta.url', JSON.stringify(moduleUrl))
   );
+}
+
+/** Translate generic graph-discovery failures into the renderer compatibility contract. */
+export async function discoverModules(
+  documentRef: Document,
+  fetchText: ComfyRuntimeTextFetcher,
+  requirements: readonly ComfyFrontendModuleRequirement[],
+): Promise<ComfyFrontendModuleDiscovery> {
+  try {
+    const discovery = await discoverComfyFrontendModules(documentRef, requirements, fetchText);
+    const missing = requirements
+      .filter((requirement) => requirement.required !== false)
+      .map((requirement) => requirement.key)
+      .filter((key) => !discovery.modules.has(key));
+    if (missing.length > 0) {
+      throw new NativeRendererCompatibilityError(
+        `Comfy native renderer is missing capabilities: ${missing.join(', ')}.`,
+      );
+    }
+    return discovery;
+  } catch (error: unknown) {
+    if (
+      error instanceof NativeRendererCompatibilityError ||
+      error instanceof ComfyRuntimeAssetUnavailableError
+    )
+      throw error;
+    throw new NativeRendererCompatibilityError(
+      error instanceof Error ? error.message : 'Comfy frontend module discovery failed.',
+    );
+  }
+}
+
+/** Require one capability match after a successful bounded discovery. */
+export function requireModule(
+  modules: ReadonlyMap<string, ComfyFrontendModule>,
+  key: string,
+): ComfyFrontendModule {
+  const module = modules.get(key);
+  if (!module) {
+    throw new NativeRendererCompatibilityError(`Comfy runtime capability '${key}' was not found.`);
+  }
+  return module;
 }

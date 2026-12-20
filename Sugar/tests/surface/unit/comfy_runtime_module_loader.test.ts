@@ -20,7 +20,6 @@ import { describe, expect, jest, test } from '@jest/globals';
 import {
   buildNativeNodeComponentModule,
   buildPrivateNodeDataModule,
-  NativeRendererCompatibilityError,
   discoverComfyNodes2RuntimeAssets,
   discoverComfySettingsRuntimeAssets,
   loadComfySettingsTagEntryComponents,
@@ -28,7 +27,13 @@ import {
   loadComfyVueRenderRuntime,
   loadComfyVueRuntime,
   loadComfyNativeSlotLayoutSync,
+  loadComfyNativeNodeComponent,
 } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
+import { NativeRendererCompatibilityError } from '../../../frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.js';
+
+const VUE_SOURCE = 'export{render,h,defineComponent};';
+const VUE_ALIASES = 'export{render as a,h as b,defineComponent as c};';
+function defineComponent(_options: unknown, _extra: unknown): void {}
 
 describe('Comfy runtime module discovery', () => {
   test('prioritizes vendor hints without accepting incomplete or differently cased runtime names', async () => {
@@ -65,7 +70,10 @@ describe('Comfy runtime module discovery', () => {
     const slotUrl = 'http://127.0.0.1:8188/assets/settingStore-current.js';
     const sources = new Map([
       [entry.src, 'import "./settingStore-current.js"; import("./GraphView-current.js");'],
-      [slotUrl, 'export{requestSlotLayoutSyncForAllNodes};'],
+      [
+        slotUrl,
+        'function requestSlotLayoutSyncForAllNodes(){for(const n of store.getNodeIds())scheduleSlotLayoutSync(n)}export{requestSlotLayoutSyncForAllNodes as nativeSync};',
+      ],
       ['http://127.0.0.1:8188/assets/GraphView-current.js', 'export const graph = true;'],
     ]);
     const synchronize = jest.fn();
@@ -104,14 +112,14 @@ describe('Comfy runtime module discovery', () => {
           'const view = () => import("./GraphView-current.js");',
         ].join('\n'),
       ],
-      ['http://127.0.0.1:8188/assets/vendor-vue-core-current.js', 'export const vue = true;'],
+      ['http://127.0.0.1:8188/assets/vendor-vue-core-current.js', VUE_SOURCE],
       [
         'http://127.0.0.1:8188/assets/dialogService-current.js',
-        'export{extractVueNodeData,requestSlotLayoutSyncForAllNodes};',
+        'function extractVueNodeData(e){return {id:e.id,widgets:e.widgets,graph:e.graph}}function requestSlotLayoutSyncForAllNodes(){for(const n of store.getNodeIds())scheduleSlotLayoutSync(n)}export{extractVueNodeData,requestSlotLayoutSyncForAllNodes};',
       ],
       [
         'http://127.0.0.1:8188/assets/GraphView-current.js',
-        'var Native=defineComponent({__name:`LGraphNode`,setup(){}});',
+        'var Native=defineComponent({__name:`LGraphNode`,props:{nodeData:{}},setup(){}});',
       ],
     ]);
     const fetchText = moduleFetcher(sources);
@@ -147,10 +155,10 @@ describe('Comfy runtime module discovery', () => {
         'http://127.0.0.1:8188/assets/settingStore-next.js',
         'export{internalA as extractVueNodeData,internalB as requestSlotLayoutSyncForAllNodes};',
       ],
-      ['http://127.0.0.1:8188/assets/vendor-vue-core-next.js', 'export const vue = true;'],
+      ['http://127.0.0.1:8188/assets/vendor-vue-core-next.js', VUE_SOURCE],
       [
         'http://127.0.0.1:8188/assets/GraphView-next.js',
-        'const Native=defineComponent({__name:"LGraphNode",setup(){}});',
+        'const Native=defineComponent({__name:"LGraphNode",props:{nodeData:{}},setup(){}});',
       ],
     ]);
 
@@ -188,12 +196,12 @@ describe('Comfy runtime module discovery', () => {
       ['http://127.0.0.1:8188/assets/main-wide.js', 'import("./GraphView-wide.js");'],
       [
         'http://127.0.0.1:8188/assets/settingStore-wide.js',
-        'export{extractVueNodeData,requestSlotLayoutSyncForAllNodes};',
+        'function extractVueNodeData(e){return {id:e.id,widgets:e.widgets,graph:e.graph}}function requestSlotLayoutSyncForAllNodes(){for(const n of store.getNodeIds())scheduleSlotLayoutSync(n)}export{extractVueNodeData,requestSlotLayoutSyncForAllNodes};',
       ],
-      ['http://127.0.0.1:8188/assets/vendor-vue-core-wide.js', 'export const vue = true;'],
+      ['http://127.0.0.1:8188/assets/vendor-vue-core-wide.js', VUE_SOURCE],
       [
         'http://127.0.0.1:8188/assets/GraphView-wide.js',
-        'const Native=defineComponent({__name:"LGraphNode",setup(){}});',
+        'const Native=defineComponent({__name:"LGraphNode",props:{nodeData:{}},setup(){}});',
       ],
     ]);
 
@@ -216,7 +224,7 @@ describe('Comfy runtime module discovery', () => {
     document.head.append(entry);
     const sources = new Map([
       [entry.src, 'const deps=["./vendor-vue-core-settings.js","./vendor-primevue-settings.js"];'],
-      ['http://127.0.0.1:8188/assets/vendor-vue-core-settings.js', 'export const vue = true;'],
+      ['http://127.0.0.1:8188/assets/vendor-vue-core-settings.js', VUE_SOURCE],
       ['http://127.0.0.1:8188/assets/vendor-primevue-settings.js', 'export const prime = true;'],
     ]);
 
@@ -233,8 +241,9 @@ describe('Comfy runtime module discovery', () => {
     const source = [
       'import{h as a}from"./vendor-vue-core-current.js";',
       'const load=()=>import("./lazy-current.js");',
+      'async function importModule(e){return await import(e)}',
       'const icon=new URL("./icons/node.svg?color=1",import.meta.url);',
-      'var Native=a({__name:`LGraphNode`,setup(){}}),Graph=a({__name:`GraphCanvas`});',
+      'var Native=a({__name:`LGraphNode`,props:{nodeData:{}},setup(){}}),Graph=a({__name:`GraphCanvas`});',
       'export{Graph as default};',
     ].join('');
 
@@ -244,6 +253,7 @@ describe('Comfy runtime module discovery', () => {
     );
 
     expect(transformed).toContain('from"http://127.0.0.1:8188/assets/vendor-vue-core-current.js"');
+    expect(transformed).not.toContain('import(e)');
     expect(transformed).toContain('import("http://127.0.0.1:8188/assets/lazy-current.js")');
     expect(transformed).toContain('new URL("http://127.0.0.1:8188/assets/icons/node.svg?color=1")');
     expect(transformed).toContain('export{Native as sugarcubesNativeNodeComponent};');
@@ -267,10 +277,10 @@ describe('Comfy runtime module discovery', () => {
     document.head.append(entry);
     const sources = new Map([
       [entry.src, 'const deps=["./vendor-vue-core-floor.js","./GraphView-floor.js"];'],
-      ['http://127.0.0.1:8188/assets/vendor-vue-core-floor.js', 'export const vue = true;'],
+      ['http://127.0.0.1:8188/assets/vendor-vue-core-floor.js', VUE_SOURCE],
       [
         'http://127.0.0.1:8188/assets/GraphView-floor.js',
-        'function extractVueNodeData(e){return e}const Native=defineComponent({__name:`LGraphNode`,setup(){}});',
+        'import{defineComponent}from"./vendor-vue-core-floor.js";function extractVueNodeData(e){return {id:e.id,widgets:e.widgets,graph:e.graph}}const Native=defineComponent({__name:`LGraphNode`,props:{nodeData:{}},setup(){}});export{extractVueNodeData};',
       ],
     ]);
 
@@ -303,7 +313,7 @@ describe('Comfy runtime module discovery', () => {
     const fetchText = moduleFetcher(
       new Map([
         [entry.src, 'const deps=["./vendor-vue-core-current.js","./vendor-primevue-current.js"];'],
-        ['http://127.0.0.1:8188/assets/vendor-vue-core-current.js', 'export const vue = true;'],
+        ['http://127.0.0.1:8188/assets/vendor-vue-core-current.js', VUE_SOURCE],
         ['http://127.0.0.1:8188/assets/vendor-primevue-current.js', 'export const prime = true;'],
       ]),
     );
@@ -432,7 +442,7 @@ describe('Comfy runtime module discovery', () => {
     const fetchText = moduleFetcher(
       new Map([
         [entry.src, 'const deps=["./vendor-vue-core-current.js","./vendor-primevue-current.js"];'],
-        ['http://127.0.0.1:8188/assets/vendor-vue-core-current.js', 'export const vue = true;'],
+        ['http://127.0.0.1:8188/assets/vendor-vue-core-current.js', VUE_SOURCE],
         ['http://127.0.0.1:8188/assets/vendor-primevue-current.js', 'export const prime = true;'],
       ]),
     );
@@ -472,25 +482,26 @@ describe('Comfy runtime module discovery', () => {
       ],
       [
         'http://127.0.0.1:8188/assets/settingStore-current.js',
-        'export{extractVueNodeData,requestSlotLayoutSyncForAllNodes};',
+        'function extractVueNodeData(e){return {id:e.id,widgets:e.widgets,graph:e.graph}}function requestSlotLayoutSyncForAllNodes(){for(const n of store.getNodeIds())scheduleSlotLayoutSync(n)}export{extractVueNodeData,requestSlotLayoutSyncForAllNodes};',
       ],
-      ['http://127.0.0.1:8188/assets/vendor-vue-core-current.js', 'export const vue = true;'],
+      ['http://127.0.0.1:8188/assets/vendor-vue-core-current.js', VUE_SOURCE],
       [
         'http://127.0.0.1:8188/assets/GraphView-current.js',
-        'const Native=defineComponent({__name:`LGraphNode`,setup(){}});',
+        'import{defineComponent}from"./vendor-vue-core-current.js";const Native=defineComponent({__name:`LGraphNode`,props:{nodeData:{}},setup(){}});',
       ],
     ]);
     const importModule = jest.fn(async (url: string) => {
       if (url.endsWith('vendor-vue-core-current.js')) {
         return {
           render: function render(): void {},
-          h: function h(): object {
+          defineComponent,
+          h: function h(_component: unknown, _props: unknown, _children: unknown): object {
             return {};
           },
         };
       }
       return {
-        extractVueNodeData: function extractVueNodeData(): object {
+        extractVueNodeData: function extractVueNodeData(_node: unknown): object {
           return {};
         },
         requestSlotLayoutSyncForAllNodes: function requestSlotLayoutSyncForAllNodes(): void {
@@ -513,22 +524,23 @@ describe('Comfy runtime module discovery', () => {
     document.head.append(entry);
     const sources = new Map([
       [entry.src, 'const deps=["./vendor-vue-core-floor.js","./GraphView-floor.js"];'],
-      ['http://127.0.0.1:8188/assets/vendor-vue-core-floor.js', 'export const vue = true;'],
+      ['http://127.0.0.1:8188/assets/vendor-vue-core-floor.js', VUE_SOURCE],
       [
         'http://127.0.0.1:8188/assets/GraphView-floor.js',
-        'function extractVueNodeData(e){return e}const Native=defineComponent({__name:`LGraphNode`,setup(){}});',
+        'import{defineComponent}from"./vendor-vue-core-floor.js";function extractVueNodeData(e){return {id:e.id,widgets:e.widgets,graph:e.graph}}const Native=defineComponent({__name:`LGraphNode`,props:{nodeData:{}},setup(){}});export{extractVueNodeData};',
       ],
     ]);
     const importModule = jest.fn(async (url: string) =>
       url.endsWith('vendor-vue-core-floor.js')
         ? {
             render: function render(): void {},
-            h: function h(): object {
+            defineComponent,
+            h: function h(_component: unknown, _props: unknown, _children: unknown): object {
               return {};
             },
           }
         : {
-            extractVueNodeData: function extractVueNodeData(): object {
+            extractVueNodeData: function extractVueNodeData(_node: unknown): object {
               return {};
             },
           },
@@ -560,10 +572,10 @@ describe('Comfy runtime module discovery', () => {
       const fetcher = moduleFetcher(
         new Map([
           [entry.src, 'const deps=["./vendor-vue-core-x.js","./GraphView-x.js"];'],
-          ['http://127.0.0.1:8188/assets/vendor-vue-core-x.js', 'export const vue = true;'],
+          ['http://127.0.0.1:8188/assets/vendor-vue-core-x.js', VUE_ALIASES],
           [
             'http://127.0.0.1:8188/assets/GraphView-x.js',
-            'function extractVueNodeData(e){return e}const Native=defineComponent({__name:"LGraphNode",setup(){}});',
+            'import{c as defineComponent}from"./vendor-vue-core-x.js";function extractVueNodeData(e){return {id:e.id,widgets:e.widgets,graph:e.graph}}const Native=defineComponent({__name:"LGraphNode",props:{nodeData:{}},setup(){}});export{extractVueNodeData as x};',
           ],
         ]),
       );
@@ -571,16 +583,19 @@ describe('Comfy runtime module discovery', () => {
       const virtualNode = {};
       const nativeH = jest.fn<(...args: unknown[]) => unknown>().mockReturnValue(virtualNode);
       const nodeModule = {
-        x: function extractVueNodeData() {
+        x: function extractVueNodeData(_node: unknown) {
           return {};
         },
       };
       const vue = {
+        c: defineComponent,
         a: function render(...args: unknown[]) {
           return nativeRender(...args);
         },
-        b: function h(...args: unknown[]) {
-          return nativeH(...args);
+        b: function h(component: unknown, props: unknown, children?: unknown) {
+          return children === undefined
+            ? nativeH(component, props)
+            : nativeH(component, props, children);
         },
         render: function decoy() {
           throw new Error('selected export key instead of function name');
@@ -611,6 +626,147 @@ describe('Comfy runtime module discovery', () => {
     },
   );
 
+  test('rejects a competing graph declaration and untrusted static or dynamic dependencies before evaluation', async () => {
+    document.head.replaceChildren();
+    const entry = document.createElement('script');
+    entry.type = 'module';
+    entry.src = 'https://host/assets/index-test.js';
+    document.head.append(entry);
+    const component =
+      'import{c as make}from"./vendor-vue-core-nine.js";const graph=make({__name:"LGraphNode",props:{nodeData:{}},setup(){}});';
+    const load = jest.fn(async () => ({}));
+    for (const source of [
+      component + component.replace('const graph', 'const other'),
+      component.replace('c as make', 'a as make'),
+      component.replace('nodeData', 'otherData'),
+      component + 'import "https://peer/assets/wrong.js";',
+      component + 'import{n}from"./../extensions/untrusted.js";',
+      component + 'export * from "https://elsewhere/f.js";',
+      component + 'const action=()=>import(target);',
+      component + 'const action=()=>import("./host.js"+suffix);',
+      component + 'const action=()=>import/**/("https://elsewhere/f.js");',
+      component + 'const task=()=>import("data:text/javascript,wrong");',
+    ]) {
+      const fetcher = async (url: string) =>
+        url === entry.src
+          ? 'import "./view-moved.js";import "./vendor-vue-core-nine.js";'
+          : url.includes('vendor-vue')
+            ? VUE_ALIASES
+            : source;
+      await expect(loadComfyNativeNodeComponent(document, fetcher, load)).rejects.toThrow();
+      expect(load).not.toHaveBeenCalled();
+    }
+  });
+
+  test('the live export table must agree with the installed graph scheduler', async () => {
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.src = 'https://host/assets/index-role.js';
+    document.head.replaceChildren(script);
+    const called = jest.fn();
+    const fetcher = async (url: string) =>
+      url === script.src
+        ? 'import "./settingStore-new.js";'
+        : 'function requestSlotLayoutSyncForAllNodes(){for(const n of store.getNodeIds())scheduleSlotLayoutSync(n)}export{requestSlotLayoutSyncForAllNodes as c};';
+    const owner = {
+      c: function requestSlotLayoutSyncForAllNodes() {
+        called();
+      },
+    };
+    await expect(
+      loadComfyNativeSlotLayoutSync(document, fetcher, async () => owner),
+    ).resolves.toEqual(expect.any(Function));
+    for (const invalid of [
+      { a: owner.c },
+      {
+        ...owner,
+        other: function requestSlotLayoutSyncForAllNodes() {
+          called();
+        },
+      },
+      {
+        c: function requestSlotLayoutSyncForAllNodes(_node: unknown) {
+          called();
+        },
+      },
+    ])
+      await expect(
+        loadComfyNativeSlotLayoutSync(document, fetcher, async () => invalid),
+      ).rejects.toThrow(NativeRendererCompatibilityError);
+    expect(called).not.toHaveBeenCalled();
+  });
+
+  test('refuses competing installed Vue revisions before either import', async () => {
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.src = 'https://host/assets/index-current.js';
+    document.head.replaceChildren(script);
+    const load = jest.fn(async () => ({}));
+    await expect(
+      loadComfyVueRenderRuntime(
+        document,
+        async (url) =>
+          url === script.src
+            ? 'import "./vendor-vue-core-current.js";import "./vendor-vue-core-peer.js";'
+            : VUE_SOURCE,
+        load,
+      ),
+    ).rejects.toThrow(/multiple revisions/);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  test('validates linked Vue aliases and refuses duplicate or stale functions without invoking them', async () => {
+    document.head.replaceChildren();
+    const entry = document.createElement('script');
+    entry.type = 'module';
+    entry.src = 'https://host/assets/index-current.js';
+    document.head.append(entry);
+    const called = jest.fn();
+    const advertised = {
+      a: function render() {
+        called();
+      },
+      b: function h(_component: unknown, _props: unknown, _children: unknown) {
+        called();
+      },
+      c: defineComponent,
+    };
+    const fetcher = async (url: string) =>
+      url === entry.src ? 'import "./vendor-vue-core-moved.js";' : VUE_ALIASES;
+    for (const invalid of [
+      {
+        ...advertised,
+        d: function render() {
+          called();
+        },
+      },
+      {
+        ...advertised,
+        a: function renamed() {
+          called();
+        },
+      },
+      {
+        ...advertised,
+        b: function h() {
+          called();
+        },
+      },
+      { ...advertised, c: undefined },
+      { ...advertised, a: advertised.b, b: advertised.a },
+    ])
+      await expect(
+        loadComfyVueRenderRuntime(document, fetcher, async () => invalid),
+      ).rejects.toThrow(NativeRendererCompatibilityError);
+    const valid = await loadComfyVueRenderRuntime(document, fetcher, async () => ({
+      ...advertised,
+      d: advertised.a,
+    }));
+    expect(called).not.toHaveBeenCalled();
+    valid.render(null, document.createElement('div'));
+    expect(called).toHaveBeenCalledTimes(1);
+  });
+
   test('loads the Vue render runtime without requiring node or Settings capabilities', async () => {
     document.head.replaceChildren();
     const entry = document.createElement('script');
@@ -618,7 +774,7 @@ describe('Comfy runtime module discovery', () => {
     entry.src = 'http://127.0.0.1:8188/assets/index-vue.js';
     document.head.append(entry);
     const render = function render(): void {};
-    const h = function h(): object {
+    const h = function h(_component: unknown, _props: unknown, _children: unknown): object {
       return {};
     };
     const runtime = await loadComfyVueRenderRuntime(
@@ -626,10 +782,10 @@ describe('Comfy runtime module discovery', () => {
       moduleFetcher(
         new Map([
           [entry.src, 'import "./vendor-vue-core-vue.js";'],
-          ['http://127.0.0.1:8188/assets/vendor-vue-core-vue.js', 'export const vue = true;'],
+          ['http://127.0.0.1:8188/assets/vendor-vue-core-vue.js', VUE_SOURCE],
         ]),
       ),
-      async () => ({ render, h }),
+      async () => ({ render, h, defineComponent }),
     );
 
     expect(runtime.render).toBeDefined();

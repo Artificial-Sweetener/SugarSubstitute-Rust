@@ -17,8 +17,8 @@
 import { comfyRuntimeDiscovery } from './ComfyRuntimeDiscovery.js';
 import { comfyVueComponent, matchesComfyVueComponent } from '../core/ComfyVueComponents.js';
 import { ComfyRuntimeAssetUnavailableError, isComfyModuleTransportFailure, } from './ComfyRuntimeAssetRequest.js';
-import { discoverComfyFrontendModules, discoverReferencedModuleUrls, } from './ComfyFrontendModuleGraph.js';
-import { loadComfyVueRenderRuntime, NativeRendererCompatibilityError, } from './ComfyRuntimeModuleLoader.js';
+import { NativeRendererCompatibilityError, discoverComfyFrontendModules, discoverReferencedModuleUrls, } from './ComfyFrontendModuleGraph.js';
+import { loadComfyVueRenderRuntime } from './ComfyRuntimeModuleLoader.js';
 import { isRecord } from '../types/common.js';
 /** Resolve hashed asset names from the installed module graph rather than copying widget code. */
 export async function loadComfyNativeWidgetRuntime(document) {

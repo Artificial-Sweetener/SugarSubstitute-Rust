@@ -3065,6 +3065,7 @@ def test_private_bundle_functions_require_their_owner_while_normal_vue_calls_rem
         "const capability='requestSlotLayoutSyncForAllNodes';\n"
         "const extractor='extractVueNodeData';\n"
         "vue.h(); local.name === 'render'; findNamedFunction(local, 'h');\n"
+        "fn.name === 'defineComponent'; local.name === 'defineComponent';\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -3087,6 +3088,7 @@ def test_private_bundle_functions_require_their_owner_while_normal_vue_calls_rem
         (5, "render"),
         (6, "requestSlotLayoutSyncForAllNodes"),
         (7, "extractVueNodeData"),
+        (9, "defineComponent"),
     }
 
 

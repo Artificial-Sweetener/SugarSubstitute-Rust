@@ -220,7 +220,8 @@ export function retainedFunctionName(checker: ts.TypeChecker, node: ts.Node): st
   }
   if (!isLookup) return;
   const type = checker.getTypeAtLocation(node);
-  if (type.isStringLiteral() && (type.value === 'render' || type.value === 'h')) return type.value;
+  if (type.isStringLiteral() && ['render', 'h', 'defineComponent'].includes(type.value))
+    return type.value;
 }
 
 /** Find retained native layout symbols in checks and rewrites of the installed GraphView source. */

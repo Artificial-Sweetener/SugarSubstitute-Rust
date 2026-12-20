@@ -645,6 +645,9 @@
     "bundle discovery 'syncSlotOffsets'": [
       "have-comfy-measure-a-cube-card-s"
     ],
+    "bundle discovery /(?<![\\w$])([A-Za-z_$][\\w$]{0,95})\\(\\(\\)\\s*=>\\s*\\{\\s*([A-Za-z_$][\\w$]{0,95})\\.cleanupNodeRef\\(([A-Za-z_$][\\w$]{0,95})\\)\\s*;?\\s*\\}\\)\\s*;/g": [
+      "preserve-the-live-node-layout-when-the"
+    ],
     "bundle discovery /(?<![\\w$])([\\w$]+)\\([\\w$]+\\.value,[\"'`]node[\"'`]\\)/g": [
       "have-comfy-measure-a-cube-card-s"
     ],
@@ -1712,6 +1715,9 @@
     ],
     "host restricted choice option getOptionLabel": [
       "publish-and-read-restricted-native-choice-options"
+    ],
+    "host runtime function defineComponent": [
+      "bind-the-installed-vue-renderer-by-its"
     ],
     "host runtime function extractVueNodeData": [
       "resolve-installed-node-data-extraction-and-socket"
@@ -10627,11 +10633,14 @@
       "safety": "reversible",
       "owner": "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts",
       "forms": [
+        "host runtime function defineComponent",
         "host runtime function h",
         "host runtime function render"
       ],
       "proof": {
         "fixtures": [
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::validates linked Vue aliases and refuses duplicate or stale functions without invoking them",
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::refuses competing installed Vue revisions before either import",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::binds retained Vue function names and preserves the %s loader failure",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the Vue render runtime without requiring node or Settings capabilities",
           "tests/comfy_contract/integration/native-host.live.ts::installed Vue functions mount, update and remove a working control"
@@ -17034,6 +17043,7 @@
       "safety": "read-only",
       "owner": "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
       "forms": [
+        "bundle discovery /(?<![\\w$])([A-Za-z_$][\\w$]{0,95})\\(\\(\\)\\s*=>\\s*\\{\\s*([A-Za-z_$][\\w$]{0,95})\\.cleanupNodeRef\\(([A-Za-z_$][\\w$]{0,95})\\)\\s*;?\\s*\\}\\)\\s*;/g",
         "host layout source symbol cleanupNodeRef",
         "host layout source symbol getNodeLayoutRef",
         "host layout source symbol useNodeLayout"
@@ -20808,6 +20818,7 @@
       ],
       "proof": {
         "fixtures": [
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::rejects a competing graph declaration and untrusted static or dynamic dependencies before evaluation",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk",
           "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"
@@ -20853,6 +20864,7 @@
       ],
       "proof": {
         "fixtures": [
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::rejects a competing graph declaration and untrusted static or dynamic dependencies before evaluation",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk",
           "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"
@@ -22046,6 +22058,7 @@
       ],
       "proof": {
         "fixtures": [
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::the live export table must agree with the installed graph scheduler",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::exposes Comfy native slot remeasurement with the other Vue runtime capabilities",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::keeps floor Nodes 2 usable when global slot remeasurement is unavailable",

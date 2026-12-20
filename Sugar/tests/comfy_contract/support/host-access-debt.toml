@@ -454,16 +454,6 @@ reason = "reached through a local type that extends the host type. Found when th
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "2c003ea3c2f27a6b"
-path = "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
-dependency = "bundle discovery '[A-Za-z_$][\\\\w$]*'"
-scope = "retainCanonicalLayoutReference"
-expression = "identifier='[A-Za-z_$][\\\\w$]*'"
-phase = "P6"
-reason = "loader grammar: This fragment matches candidate identifiers in a minified host module."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "bd1948ba667b3c84"
 path = "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts"
 dependency = "scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")"

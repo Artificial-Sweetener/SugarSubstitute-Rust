@@ -16,16 +16,14 @@
 /** Prove projected native-card teardown preserves the live graph's reactive layout reference. */
 import { expect, test } from '@jest/globals';
 import { createContext, SourceTextModule } from 'node:vm';
-import {
-  buildNativeNodeComponentModule,
-  NativeRendererCompatibilityError,
-} from '../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
+import { buildNativeNodeComponentModule } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
+import { NativeRendererCompatibilityError } from '../../../frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.js';
 
 const graphViewUrl = 'http://127.0.0.1:8237/assets/GraphView-fixture.js';
 const nativeLayoutSource = [
   'function useNodeLayout(e){let t=e,r=store.getNodeLayoutRef(t);',
   'onUnmounted(()=>{store.cleanupNodeRef(t)});return r}',
-  'const Native=defineComponent({__name:`LGraphNode`,setup:useNodeLayout});',
+  'const Native=defineComponent({__name:`LGraphNode`,props:{nodeData:{}},setup:useNodeLayout});',
   'export{Native};',
 ].join('');
 

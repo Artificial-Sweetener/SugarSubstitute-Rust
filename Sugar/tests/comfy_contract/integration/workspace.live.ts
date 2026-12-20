@@ -288,7 +288,7 @@ test(
         graph: card.getAttribute('data-node-id'),
         nativeWidgetGrids: card.querySelectorAll('[data-widgets-grid-node-id]').length,
       }));
-      await test.info().attach('measured-host-state', {
+      await test.info().attach('native-layout-identity-' + visit, {
         body: JSON.stringify({ visit, identities }),
         contentType: 'application/json',
       });
@@ -326,7 +326,7 @@ test(
         })
         .toBeGreaterThan(10);
       const after = await measure();
-      positions.push({ visit, before, after });
+      positions.push({ visit, identities, before, after });
       await test.info().attach('native-layout-visit-' + visit, {
         body: JSON.stringify({ before, after }),
         contentType: 'application/json',

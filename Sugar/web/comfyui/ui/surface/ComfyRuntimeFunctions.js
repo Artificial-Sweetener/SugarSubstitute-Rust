@@ -1,14 +1,69 @@
 /** Function names retained by the installed Vue vendor and Comfy node modules. */
 export const comfyRuntimeFunctionName = {
+    componentFactory: 'defineComponent',
     render: 'render',
     createVNode: 'h',
     nodeData: 'extractVueNodeData',
     slotLayout: 'requestSlotLayoutSyncForAllNodes',
 };
-/** Bind the same unbound native functions for component mounts and Nodes 2. */
-export function resolveComfyVueRenderRuntime(module) {
-    const render = findNamedFunction(module, comfyRuntimeFunctionName.render);
-    const h = findNamedFunction(module, comfyRuntimeFunctionName.createVNode);
+/** Read the installed bundler's final named export table without running any module code. */
+function installedExports(source) {
+    const table = /\bexport\s*\{([^{}]+)\}\s*;?\s*(?:\/\/# sourceMappingURL=[^\n]*\s*)?$/.exec(source);
+    if (!table?.[1])
+        return null;
+    const bindings = new Map();
+    const aliases = new Set();
+    for (const item of table[1].split(',')) {
+        const match = /^([\w$]+)(?:\s+as\s+([\w$]+))?$/.exec(item.trim());
+        const name = match?.[1];
+        if (!name)
+            return null;
+        const alias = match?.[2] ?? name;
+        if (aliases.has(alias) || bindings.has(name))
+            return null;
+        aliases.add(alias);
+        bindings.set(name, alias);
+    }
+    return bindings;
+}
+/** Check the retained name, live alias, call shape and identity without invoking an export. */
+function verifiedFunction(module, bindings, name, arity) {
+    const alias = bindings.get(name);
+    if (!alias)
+        return null;
+    const seen = new Set();
+    let selected = null;
+    for (const [key, property] of Object.entries(Object.getOwnPropertyDescriptors(module))) {
+        const value = property.value;
+        if (typeof value !== 'function' || value.name !== name)
+            continue;
+        const fn = value;
+        seen.add(fn);
+        if (key === alias && value.length === arity)
+            selected = fn;
+    }
+    return seen.size === 1 ? selected : null;
+}
+/** A declared public export cannot fall through to a private copy if the live binding is invalid. */
+export function exportsComfyNodeData(source) {
+    return installedExports(source)?.has(comfyRuntimeFunctionName.nodeData) ?? false;
+}
+/** Check the vendor's linked primitives before evaluating an installed renderer. */
+export function comfyVueFactoryExport(source) {
+    const bindings = installedExports(source);
+    if (!bindings?.has(comfyRuntimeFunctionName.render) ||
+        !bindings.has(comfyRuntimeFunctionName.createVNode))
+        return null;
+    return bindings.get(comfyRuntimeFunctionName.componentFactory) ?? null;
+}
+/** Require the vendor's linked render and vnode primitives, including its component factory. */
+export function resolveComfyVueRenderRuntime(module, source) {
+    const bindings = installedExports(source);
+    if (!bindings ||
+        !verifiedFunction(module, bindings, comfyRuntimeFunctionName.componentFactory, 2))
+        return null;
+    const render = verifiedFunction(module, bindings, comfyRuntimeFunctionName.render, 0);
+    const h = verifiedFunction(module, bindings, comfyRuntimeFunctionName.createVNode, 3);
     if (!render || !h)
         return null;
     return {
@@ -18,20 +73,34 @@ export function resolveComfyVueRenderRuntime(module) {
         h: (component, props, children) => children === undefined ? h(component, props) : h(component, props, children),
     };
 }
-/** Resolve the exported node converter before the loader tries its private source form. */
-export function resolveComfyNodeDataFunction(module) {
-    return findNamedFunction(module, comfyRuntimeFunctionName.nodeData);
+/** Require a single proven extraction function at the alias published by this chunk. */
+export function resolveComfyNodeDataFunction(module, source) {
+    const bindings = installedExports(source);
+    return bindings ? verifiedFunction(module, bindings, comfyRuntimeFunctionName.nodeData, 1) : null;
 }
-/** Resolve Comfy's optional global socket remeasurement function. */
-export function resolveComfySlotLayoutFunction(module) {
-    return findNamedFunction(module, comfyRuntimeFunctionName.slotLayout);
+/** Resolve only the installed zero-argument graph-wide scheduler. */
+export function resolveComfySlotLayoutFunction(module, source) {
+    const bindings = installedExports(source);
+    return bindings
+        ? verifiedFunction(module, bindings, comfyRuntimeFunctionName.slotLayout, 0)
+        : null;
 }
-/** Resolve a minified ESM export by its retained function name. */
-function findNamedFunction(module, expectedName) {
-    for (const value of Object.values(module)) {
-        if (typeof value === 'function' && value.name === expectedName) {
-            return value;
-        }
-    }
-    return null;
+/** Require the zero-argument scheduler to enumerate the installed layout's node ids. */
+export function isGlobalSlotOwner(source) {
+    const declaration = 'function ' + comfyRuntimeFunctionName.slotLayout + '()';
+    const start = source.indexOf(declaration);
+    if (start < 0 || source.lastIndexOf(declaration) !== start)
+        return false;
+    const body = source.slice(start, start + 512).split('}')[0];
+    return !!body?.includes('.getNodeIds()') && body.includes('scheduleSlotLayoutSync(');
+}
+/** The converter extracts fields and graph identity from the node it receives. */
+export function isNodeDataOwner(source) {
+    const declaration = 'function ' + comfyRuntimeFunctionName.nodeData + '(';
+    const start = source.indexOf(declaration);
+    if (start < 0 || source.lastIndexOf(declaration) !== start)
+        return false;
+    const body = source.slice(start + declaration.length, start + 1024);
+    const argument = /^([\w$]+)\)\{/.exec(body)?.[1];
+    return !!argument && body.includes(argument + '.graph') && body.includes(argument + '.widgets');
 }

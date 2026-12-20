@@ -4515,19 +4515,21 @@
     "owner import frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts"
   ],
   "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts": [
+    "host runtime function defineComponent",
     "host runtime function extractVueNodeData",
     "host runtime function h",
     "host runtime function render",
     "host runtime function requestSlotLayoutSyncForAllNodes",
+    "native function consumer defineComponent",
     "native function consumer extractVueNodeData",
     "native function consumer h",
     "native function consumer render",
     "native function consumer requestSlotLayoutSyncForAllNodes"
   ],
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts": [
-    "bundle discovery '[A-Za-z_$][\\\\w$]*'",
     "bundle discovery 'sugarcubesExtractVueNodeData'",
     "bundle discovery 'sugarcubesNativeNodeComponent'",
+    "bundle discovery /(?<![\\w$])([A-Za-z_$][\\w$]{0,95})\\(\\(\\)\\s*=>\\s*\\{\\s*([A-Za-z_$][\\w$]{0,95})\\.cleanupNodeRef\\(([A-Za-z_$][\\w$]{0,95})\\)\\s*;?\\s*\\}\\)\\s*;/g",
     "host bundle source convention projected component export name",
     "host bundle source convention retained node data export name",
     "host layout source symbol cleanupNodeRef",

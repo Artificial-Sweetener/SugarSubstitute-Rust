@@ -799,16 +799,16 @@ fixtures = ["tests/surface/integration/comfy_canvas_graph_change_adapter.test.ts
 [[interaction]]
 name = "Bind the installed Vue renderer by its retained function names"
 owner = "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts"
-dependencies = ["host runtime function render", "host runtime function h"]
-behavior = "Select the first function named render and h, even under minified export keys. Pass the exact component and props to h and return its vnode. Pass the vnode and original DOM target to render, discard its return and propagate native exceptions. Each loader reports its own failure if either primitive is missing."
-fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::binds retained Vue function names and preserves the %s loader failure", "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the Vue render runtime without requiring node or Settings capabilities", "tests/comfy_contract/integration/native-host.live.ts::installed Vue functions mount, update and remove a working control"]
+dependencies = ["host runtime function render", "host runtime function h", "host runtime function defineComponent"]
+behavior = "Bind render, h and defineComponent only at their declared aliases with unique live identities, retained names and the expected call signatures. Pass the exact component and props to h and return its vnode. Pass the vnode and original DOM target to render, discard its return and propagate native exceptions. Each loader reports its own failure if either primitive is missing."
+fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::validates linked Vue aliases and refuses duplicate or stale functions without invoking them", "tests/surface/unit/comfy_runtime_module_loader.test.ts::refuses competing installed Vue revisions before either import", "tests/surface/unit/comfy_runtime_module_loader.test.ts::binds retained Vue function names and preserves the %s loader failure", "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the Vue render runtime without requiring node or Settings capabilities", "tests/comfy_contract/integration/native-host.live.ts::installed Vue functions mount, update and remove a working control"]
 
 [[interaction]]
 name = "Resolve installed node data extraction and socket remeasurement functions"
 owner = "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts"
 dependencies = ["host runtime function extractVueNodeData", "host runtime function requestSlotLayoutSyncForAllNodes"]
-behavior = "Read node data from the retained exported function, then try the installed graph module's private declaration. Reject non-object node data. Reuse the node-data import when it also provides socket remeasurement. The floor renderer accepts missing global remeasurement and leaves synchronization idle. The dedicated socket synchronization request requires the callable."
-fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exposes Comfy native slot remeasurement with the other Vue runtime capabilities", "tests/surface/unit/comfy_runtime_module_loader.test.ts::keeps floor Nodes 2 usable when global slot remeasurement is unavailable", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
+behavior = "Verify graph and widget extraction and the scheduler's node enumeration. Require a unique live binding at the installed alias. Expose the private extractor only when its declaration has no public binding. Reject non-object node data. Reuse the node-data import when it also provides socket remeasurement. The floor renderer accepts missing global remeasurement and leaves synchronization idle. The dedicated socket synchronization request requires the callable."
+fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::the live export table must agree with the installed graph scheduler", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exposes Comfy native slot remeasurement with the other Vue runtime capabilities", "tests/surface/unit/comfy_runtime_module_loader.test.ts::keeps floor Nodes 2 usable when global slot remeasurement is unavailable", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
 
 [[interaction]]
 name = "Enter a Cube's native subgraph"
@@ -981,7 +981,7 @@ fixtures = ["tests/backend_api/integration/test_self_update_routes.py::test_upda
 [[interaction]]
 name = "Preserve the live node layout when the projected GraphView component unmounts"
 owner = "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
-dependencies = ["host layout source symbol useNodeLayout", "host layout source symbol getNodeLayoutRef", "host layout source symbol cleanupNodeRef"]
+dependencies = ["host layout source symbol useNodeLayout", "host layout source symbol getNodeLayoutRef", "host layout source symbol cleanupNodeRef", "bundle discovery /(?<![\\w$])([A-Za-z_$][\\w$]{0,95})\\(\\(\\)\\s*=>\\s*\\{\\s*([A-Za-z_$][\\w$]{0,95})\\.cleanupNodeRef\\(([A-Za-z_$][\\w$]{0,95})\\)\\s*;?\\s*\\}\\)\\s*;/g"]
 behavior = "Project the installed native component with absolute module references. In its useNodeLayout body remove exactly one recognized teardown for the matching store and node ID. Preserve other functions and older bodies with no cleanup. Reject an unfamiliar or ambiguous teardown before mounting."
 fixtures = ["tests/surface/unit/projected_layout_lifetime.test.ts::closing projected masonry retains the graph reference through repeated mounts and movement", "tests/surface/unit/projected_layout_lifetime.test.ts::retains unrelated component teardown and supports runtimes without layout cleanup", "tests/surface/unit/projected_layout_lifetime.test.ts::rejects changed native layout cleanup instead of silently breaking graph gestures", "tests/surface/unit/projected_layout_lifetime.test.ts::rejects duplicate projected cleanup and a cleanup bound to a different layout handle", "tests/comfy_contract/integration/workspace.live.ts::closing projected masonry keeps the native graph card moving with its saved node"]
 
@@ -1437,8 +1437,8 @@ fixtures = ["tests/surface/unit/comfy_runtime_discovery.test.ts::only the active
 name = "Rebase installed renderer module imports and expose its retained private exports"
 owner = "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
 dependencies = ["host bundle source convention projected component export name", "host bundle source convention retained node data export name"]
-behavior = "The projected native component and private node-data module are copies whose imports the module graph rebased onto the original chunk address. Each transformed module publishes the captured implementation under its expected SugarCubes export name."
-fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
+behavior = "The projected native component and private node-data module are copies whose imports the module graph rebased onto the original chunk address. Require one LGraphNode declaration linked to the installed Vue factory, its setup function and nodeData property. Each transformed module publishes the captured implementation under its expected SugarCubes export name."
+fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::rejects a competing graph declaration and untrusted static or dynamic dependencies before evaluation", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
 
 [[interaction]]
 name = "Retain workflow occurrences through native rename and save"
@@ -1955,8 +1955,8 @@ fixtures = ["tests/surface/unit/comfy_forwarded_field_lists.test.ts::each forwar
 name = "Rebase a copied Comfy module's imports and asset addresses onto the installed chunk"
 owner = "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts"
 dependencies = ["host bundle source convention relative module import", "host bundle source convention module-relative asset URL"]
-behavior = "A copy of an installed chunk keeps its static imports, dynamic imports and module-relative asset URLs pointed at the original chunk's address, so the copy shares the host's own modules and state."
-fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
+behavior = "Resolve sibling module imports and relative assets against the original chunk. Disable the extension loader in the projected copy and reject unsupported or external module addresses before evaluation."
+fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::rejects a competing graph declaration and untrusted static or dynamic dependencies before evaluation", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
 
 [[interaction]]
 name = "Open current graph errors while the native sidebar is unavailable"

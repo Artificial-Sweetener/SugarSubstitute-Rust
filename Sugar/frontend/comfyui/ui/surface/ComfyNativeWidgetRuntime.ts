@@ -21,13 +21,11 @@ import {
   isComfyModuleTransportFailure,
 } from './ComfyRuntimeAssetRequest.js';
 import {
+  NativeRendererCompatibilityError,
   discoverComfyFrontendModules,
   discoverReferencedModuleUrls,
 } from './ComfyFrontendModuleGraph.js';
-import {
-  loadComfyVueRenderRuntime,
-  NativeRendererCompatibilityError,
-} from './ComfyRuntimeModuleLoader.js';
+import { loadComfyVueRenderRuntime } from './ComfyRuntimeModuleLoader.js';
 import type { ComfyVueRenderRuntime } from './ComfyRuntimeFunctions.js';
 import type { UnknownRecord } from '../types/common.js';
 import { isRecord } from '../types/common.js';

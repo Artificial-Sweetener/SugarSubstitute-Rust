@@ -64,6 +64,7 @@ test('installed Vue functions mount, update and remove a working control', async
     }
     return { ...state, remainingElements: target.childElementCount };
   });
+  await observeInstalledBehavior(test.info(), outcome, outcome);
   expect(outcome).toEqual({
     before: 'Before',
     after: 'After',

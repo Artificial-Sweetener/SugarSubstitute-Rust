@@ -164,7 +164,7 @@ test('the rebuilt card module resolves backtick imports and its own address agai
   const source = [
     'import{a}from"./vendor-vue-core-next.js";',
     'const lazy=()=>preload(()=>import(`./WidgetTextarea-next.js`),deps,import.meta.url);',
-    'var Native=a({__name:`LGraphNode`,setup(){}});',
+    'var Native=a({__name:`LGraphNode`,props:{nodeData:{}},setup(){}});',
   ].join('');
   const transformed = buildNativeNodeComponentModule(source, url);
   expect(transformed).toContain('import(`http://127.0.0.1:8188/assets/WidgetTextarea-next.js`)');
