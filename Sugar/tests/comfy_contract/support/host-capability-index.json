@@ -2838,6 +2838,9 @@
     "typed host member ComfyApplication.graph": [
       "acquire-the-application-root-workflow-graph"
     ],
+    "typed host member ComfyApplication.graphToPrompt": [
+      "compile-the-current-workflow-prompt"
+    ],
     "typed host member ComfyCanvas.graph": [
       "select-the-displayed-canvas-graph-before-a"
     ],
@@ -3102,6 +3105,9 @@
       "locate-the-native-splitter-panel-for-docking",
       "locate-the-reka-splitter-that-replaced-primevue",
       "scope-mounted-frame-styles-to-the-native"
+    ],
+    "frontend/comfyui/ui/core/ComfyGraphPrompt.ts": [
+      "compile-the-current-workflow-prompt"
     ],
     "frontend/comfyui/ui/core/ComfyHistoryHook.ts": [
       "install-and-release-native-history-callbacks"
@@ -3925,6 +3931,9 @@
       "serve-managed-images-through-native-media-routes",
       "stage-the-managed-mask-original-for-the"
     ],
+    "installed-compiled-dimension-discovery": [
+      "compile-the-current-workflow-prompt"
+    ],
     "installed-embedded-system-accent": [
       "follow-comfy-s-active-palette-and-its"
     ],
@@ -3940,6 +3949,18 @@
     ],
     "installed-framed-queue-banner": [
       "keep-the-rgthree-progress-strip-clear-of"
+    ],
+    "installed-library-capture-payload": [
+      "compile-the-current-workflow-prompt"
+    ],
+    "installed-library-fork-payload": [
+      "compile-the-current-workflow-prompt"
+    ],
+    "installed-library-source-stale": [
+      "compile-the-current-workflow-prompt"
+    ],
+    "installed-library-source-sync": [
+      "compile-the-current-workflow-prompt"
     ],
     "installed-native-collapse-refresh": [
       "track-native-node-collapse-transitions"
@@ -4474,6 +4495,9 @@
     "native-private-credential-directory": [
       "resolve-the-private-system-user-directory-for"
     ],
+    "native-project-input-capture": [
+      "compile-the-current-workflow-prompt"
+    ],
     "native-project-storage": [
       "address-native-user-files-and-preserve-each"
     ],
@@ -4690,6 +4714,9 @@
     ],
     "native-textarea-projection-release": [
       "read-the-mounted-native-field"
+    ],
+    "native-unsaved-cube-identities": [
+      "compile-the-current-workflow-prompt"
     ],
     "native-version-method-faults": [
       "recognize-graph-insertion-and-removal-capabilities"
@@ -5949,6 +5976,9 @@
       "enter-and-finish-changes-on-the-native",
       "resolve-and-observe-the-native-node-renderer"
     ],
+    "frontend/comfyui/ui/editor_actions/infrastructure/ComfyDimensionDiscovery.ts": [
+      "compile-the-current-workflow-prompt"
+    ],
     "frontend/comfyui/ui/editor_actions/infrastructure/ComfyPresetRepository.ts": [
       "address-native-user-files-and-preserve-each"
     ],
@@ -7029,6 +7059,7 @@
       "address-native-media-files",
       "address-native-user-files-and-preserve-each",
       "capture-the-native-workflow-tab-reorder-action",
+      "compile-the-current-workflow-prompt",
       "identify-native-commands-invoked-or-intercepted-by",
       "read-the-native-workflow-tabs-in-host",
       "resolve-the-host-workflow-change-tracker-and",
@@ -7368,7 +7399,8 @@
       "use-native-graph-theme-and-control-css"
     ],
     "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts": [
-      "acquire-the-application-root-workflow-graph"
+      "acquire-the-application-root-workflow-graph",
+      "compile-the-current-workflow-prompt"
     ],
     "frontend/comfyui/ui/save/CubeSaveForkCoordinator.ts": [
       "read-and-update-the-native-group-property"
@@ -9122,7 +9154,8 @@
     ],
     "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts": [
       "acquire-the-application-root-workflow-graph",
-      "apply-comfy-s-primevue-button-and-text"
+      "apply-comfy-s-primevue-button-and-text",
+      "compile-the-current-workflow-prompt"
     ],
     "frontend/comfyui/ui/workflow/CubeWorkflowLibraryState.ts": [
       "read-and-replace-embedded-definitions-in-a"
@@ -10923,6 +10956,56 @@
         ],
         "contracts": [
           "photopro-native-long-select"
+        ]
+      },
+      "aliases": []
+    },
+    "compile-the-current-workflow-prompt": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/editor_actions/infrastructure/ComfyDimensionDiscovery.ts",
+        "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts",
+        "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts",
+        "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
+      ],
+      "interaction": "Compile the current workflow prompt",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "installed-compiled-dimension-discovery",
+          "installed-library-capture-payload",
+          "installed-library-fork-payload",
+          "installed-library-source-stale",
+          "installed-library-source-sync",
+          "native-project-input-capture",
+          "native-unsaved-cube-identities"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/core/ComfyGraphPrompt.ts",
+      "forms": [
+        "typed host member ComfyApplication.graphToPrompt"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/authoring/unit/cube_save_native.test.ts::saves one semantic Cube through its native definition and real node"
+        ],
+        "contracts": [
+          "installed-compiled-dimension-discovery",
+          "installed-library-capture-payload",
+          "installed-library-fork-payload",
+          "installed-library-source-stale",
+          "installed-library-source-sync",
+          "native-project-input-capture",
+          "native-unsaved-cube-identities"
         ]
       },
       "aliases": []

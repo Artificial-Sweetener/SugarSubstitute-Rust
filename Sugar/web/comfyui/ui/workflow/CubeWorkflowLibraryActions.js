@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate explicit library operations for workflow-owned Cube definitions. */
+import { optionalComfyGraphPrompt } from '../core/ComfyGraphPrompt.js';
 import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { backendFailure } from '../core/BackendFailure.js';
 import { comfyControlClass } from '../core/ComfyControlClasses.js';
@@ -130,7 +131,7 @@ export class CubeWorkflowLibraryActions {
         const graph = isRecord(optionalComfyApplicationGraph(app))
             ? optionalComfyApplicationGraph(app)
             : null;
-        const result = await app?.graphToPrompt?.();
+        const result = await optionalComfyGraphPrompt(app);
         const record = isRecord(result) ? result : {};
         if (!isRecord(record.workflow))
             throw new Error('Current workflow payload is unavailable.');

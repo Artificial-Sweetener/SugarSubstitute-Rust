@@ -2181,3 +2181,10 @@ owner = "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts
 dependencies = ["dynamic member __sugarcubes_proximity_mutation_wrapped", "host member graph.__sugarcubes_proximity_mutation_wrapped", "host member graph.removeLink"]
 behavior = "Attach node, connection and link removal callbacks once per graph. Restore the installation marker and original callbacks on failure, preserve later wrappers and retire queued refreshes on release."
 fixtures = ["tests/graph/unit/proximity_graph_mutation_tracker.test.ts::attaches only once to a graph", "tests/graph/unit/proximity_graph_mutation_tracker.test.ts::releases every retained graph in reverse order when a dirty callback throws", "tests/comfy_contract/integration/proximity.live.ts::proximity refresh sees native link removal after two frames and node membership changes immediately"]
+
+[[interaction]]
+name = "Compile the current workflow prompt"
+owner = "frontend/comfyui/ui/core/ComfyGraphPrompt.ts"
+dependencies = ["typed host member ComfyApplication.graphToPrompt"]
+behavior = "Resolve graphToPrompt on the current application receiver for each request. Preserve native throws, synchronous payloads and rejections. Optional callers retain their fallback. A save retires at replacement before submission and cannot reconcile into another workflow after submission."
+fixtures = ["tests/authoring/unit/cube_save_native.test.ts::saves one semantic Cube through its native definition and real node"]

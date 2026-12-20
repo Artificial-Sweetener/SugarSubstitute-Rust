@@ -153,6 +153,68 @@ test('saving two unidentified native Cube instances persists independent identit
       catalog: ids.map((id) => catalog.includes(id)),
     };
   }, aliases);
+  const retirement = await page.evaluate(async (cubeId) => {
+    const { app } = await import('/scripts/app.js');
+    const uri = '/extensions/SugarCubes/comfyui/ui/index.js';
+    const { getSugarCubesUI }: typeof import('../../../frontend/comfyui/ui/index.js') =
+      await import(uri);
+    const ui = getSugarCubesUI();
+    const host = app as unknown as Host & { graphToPrompt(): Promise<unknown> };
+    const originalGraph = host.graph;
+    const document = JSON.parse(JSON.stringify(originalGraph.serialize())) as unknown;
+    const compile = host.graphToPrompt;
+    const submit = ui.api.saveImplementation;
+    const ownPrompt = Object.hasOwn(host, 'graphToPrompt');
+    const ownSubmit = Object.hasOwn(ui.api, 'saveImplementation');
+    let release!: () => void, arrive!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const entered = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    let compiled = 0,
+      submitted = 0,
+      receiver = false;
+    const delayed = async function (this: typeof host) {
+      if (compiled) return compile.call(this);
+      compiled++;
+      receiver = this === host;
+      const output = await compile.call(this);
+      arrive();
+      await held;
+      return output;
+    };
+    const blocked = async () => {
+      submitted++;
+      throw new Error('A retired save reached submission');
+    };
+    try {
+      host.graphToPrompt = delayed;
+      ui.api.saveImplementation = blocked;
+      const pending = ui.cubeSave.save({ cubeIds: [cubeId] });
+      const arrived = await Promise.race([entered.then(() => true), pending.then(() => false)]);
+      if (!arrived)
+        throw new Error(
+          'Save exited before generating the prompt: ' + JSON.stringify(await pending),
+        );
+      await host.loadGraphData(document);
+      const changed = host.graph !== originalGraph;
+      release();
+      const outcome = await pending;
+      return { changed, compiled, submitted, receiver, outcome };
+    } finally {
+      release();
+      if (host.graphToPrompt === delayed) {
+        if (ownPrompt) host.graphToPrompt = compile;
+        else Reflect.deleteProperty(host, 'graphToPrompt');
+      }
+      if (ui.api.saveImplementation === blocked) {
+        if (ownSubmit) ui.api.saveImplementation = submit;
+        else Reflect.deleteProperty(ui.api, 'saveImplementation');
+      }
+    }
+  }, ids[0]!);
   const expected = ids.map((id) =>
     ['SugarCubes.CubeInput', 'SugarCubes.CubeOutput'].map((kind) => [kind, id]),
   );
@@ -164,7 +226,13 @@ test('saving two unidentified native Cube instances persists independent identit
     status: seen.response.status,
     catalog: seen.catalog,
   };
-  await observeInstalledBehavior(info, seen, got);
+  await observeInstalledBehavior(info, { ...seen, retirement }, got);
+  expect(retirement).toMatchObject({
+    compiled: 1,
+    submitted: 0,
+    receiver: true,
+    outcome: { status: 'cancelled', savedCubeIds: [] },
+  });
   expect(got).toEqual({
     before: expected.map((row) => row.map(([kind]) => [kind, ''])),
     assigned: expected,

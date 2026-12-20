@@ -1346,7 +1346,7 @@ repair = "Inspect NODE_CLASS_MAPPINGS and NODE_DISPLAY_NAME_MAPPINGS for SugarCu
 [[contract]]
 id = "installed-compiled-dimension-discovery"
 test = "dimension discovery measures the selected output compiled from the mounted workflow"
-owners = ["frontend/comfyui/ui/editor_actions/infrastructure/ComfyDimensionDiscovery.ts", "frontend/comfyui/ui/editor_actions/infrastructure/ComfySpatialProbeClient.ts"]
+owners = ["frontend/comfyui/ui/editor_actions/infrastructure/ComfyDimensionDiscovery.ts", "frontend/comfyui/ui/editor_actions/infrastructure/ComfySpatialProbeClient.ts", "frontend/comfyui/ui/core/ComfyGraphPrompt.ts"]
 assumption = "S104. app.graphToPrompt compiles the mounted non-square EmptyImage and connected PreviewImage with their exact field addresses and output title."
 repair = "Inspect the compiled output and spatial prepare/measure responses in the trace. Restore node IDs, image link and exact width/height field addresses in the dimension adapter."
 
@@ -2111,28 +2111,28 @@ repair = "Inspect the installed classification, actual native menu rows and Keep
 [[contract]]
 id = "installed-library-capture-payload"
 test = "capturing edited native Cube content"
-owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"]
+owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts", "frontend/comfyui/ui/core/ComfyGraphPrompt.ts"]
 assumption = "The persisted content-addressed object keeps the edited height 37 in the saved graph and portable prompt under the original version and source instance."
 repair = "Compare the file read from the disposable host with the executing native prompt, received definition id, classification and submitted semantic hash."
 
 [[contract]]
 id = "installed-library-fork-payload"
 test = "forking the edited native Cube reopens"
-owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"]
+owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts", "frontend/comfyui/ui/core/ComfyGraphPrompt.ts"]
 assumption = "The new local Cube reopens and executes the edited image at height 37 under its own identity. The source instance remains unchanged."
 repair = "Inspect native graphToPrompt payload, fork receipt and lineage, the original instance, and the new Cube’s independently compiled prompt or loader error."
 
 [[contract]]
 id = "installed-library-source-sync"
 test = "approved current native Cube synchronization"
-owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"]
+owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts", "frontend/comfyui/ui/core/ComfyGraphPrompt.ts"]
 assumption = "After approval Comfy fetches the changed source Git commit at height 24, reports it as divergent and leaves the native embedded version and executed height 37 unchanged."
 repair = "Compare both Git heads and source file heights with the embedded identity, current native prompt, classified hash and source-sync receipt."
 
 [[contract]]
 id = "installed-library-source-stale"
 test = "stale edited native Cube synchronization"
-owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"]
+owners = ["frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts", "frontend/comfyui/ui/core/ComfyGraphPrompt.ts"]
 assumption = "Changing the embedded height to 49 while approval is open rejects the stale classification with HTTP 409 before any Git fetch."
 repair = "Compare the native edited definition, original semantic hash, unchanged checkout and stale rejection."
 
@@ -3165,7 +3165,7 @@ repair = "Inspect native face availability, inner and outer node identities, the
 [[contract]]
 id = "native-project-input-capture"
 test = "saving the active project captures"
-owners = ["frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts"]
+owners = ["frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "frontend/comfyui/ui/core/ComfyGraphPrompt.ts"]
 assumption = "Saving the active project captures West’s red PNG and East’s blue PNG from the real execution prompt. Reopening the saved Sugar script restores both native loader fields."
 repair = "Inspect the original compiled inputs, captured project serialization, persisted Sugar script and reopened filenames."
 
@@ -3221,8 +3221,8 @@ repair = "Inspect the active dialog title’s real header class, inert ancestry,
 [[contract]]
 id = "native-unsaved-cube-identities"
 test = "saving two unidentified native Cube instances"
-owners = ["frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts"]
-assumption = "North and South receive different canonical personal Cube IDs. Each input/output pair and its own catalog entry retain that same identity after the workflow is reopened."
+owners = ["frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts", "frontend/comfyui/ui/core/ComfyGraphPrompt.ts", "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts", "frontend/comfyui/ui/workflow/CubeWorkflowLibraryState.ts"]
+assumption = "North and South receive different canonical personal Cube IDs. Each input/output pair and its own catalog entry retain that same identity after the workflow is reopened. Reloading while a native prompt is pending cancels that save before any submission."
 repair = "Compare empty marker widgets with the save response, source catalog, and reopened input/output identities. The returned server message identifies rejected metadata."
 
 [[contract]]

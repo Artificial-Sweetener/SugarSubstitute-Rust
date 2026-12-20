@@ -153,6 +153,7 @@ export interface SaveDialogs {
 
 export interface SaveReconciler {
   reconcile(options: {
+    current?: () => boolean;
     graph: ComfyGraph;
     saved: SavedCubeResult[];
     fallbackCubeIds: string[];
@@ -172,6 +173,7 @@ export interface SaveCatalogInvalidator {
 }
 
 export interface CubeSaveDependencies {
+  captureWorkflow?(): () => boolean;
   adapter: SaveAdapter;
   api: SaveApi;
   toast?: SaveToast | null;

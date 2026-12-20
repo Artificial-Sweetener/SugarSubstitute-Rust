@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reach the user's projects folder and workflow tabs through Comfy's own services. */
+import { requireComfyGraphPrompt } from '../../core/ComfyGraphPrompt.js';
 import { ComfyUserFileTransport } from '../../core/user_files/ComfyUserFileTransport.js';
 import { rollbackComfyWorkflowOpen } from '../../core/ComfyWorkflowOpening.js';
 import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
@@ -187,9 +188,7 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
    */
   async serialize(): Promise<unknown> {
     const app = this.options.app;
-    const read = isRecord(app) ? app.graphToPrompt : null;
-    if (typeof read !== 'function') throw new Error('The workflow cannot be read.');
-    const payload: unknown = await Reflect.apply(read, app, []);
+    const payload = await requireComfyGraphPrompt(app, 'The workflow cannot be read.');
     const prepared = await this.options.captureInputs(payload);
     const workflow: unknown = isRecord(prepared) ? prepared.workflow : null;
     if (!isRecord(workflow)) throw new Error('The workflow cannot be read.');

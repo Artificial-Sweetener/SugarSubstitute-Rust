@@ -36,7 +36,7 @@ export class CubeSaveReconciler {
         this.cubeNodeSave = cubeNodeSave;
     }
     /** Reconcile successful save results before control returns to the caller. */
-    async reconcile({ graph, saved, fallbackCubeIds = [], markerIdsByCubeId = {}, cubeNodeInstanceIdsByCubeId = {}, reason = 'cube-save', }) {
+    async reconcile({ graph, saved, fallbackCubeIds = [], markerIdsByCubeId = {}, cubeNodeInstanceIdsByCubeId = {}, reason = 'cube-save', current, }) {
         const finalized = this.publishDefinitions(graph, saved, markerIdsByCubeId, cubeNodeInstanceIdsByCubeId);
         const savedCubeIds = finalized.map(({ cubeId }) => cubeId);
         const cubeIds = savedCubeIds.length ? savedCubeIds : normalizeCubeIds(fallbackCubeIds);
@@ -46,6 +46,8 @@ export class CubeSaveReconciler {
         const legacy = this.legacyFor?.(graph);
         legacy?.instances.refresh?.({ graph, reason });
         for (const result of finalized) {
+            if (current?.() === false)
+                return { cubeIds, entries: finalized };
             await this.flavorService?.hydrateFromDefinition?.({
                 cubeId: result.cubeId,
                 definitionKey: result.definitionKey,
@@ -54,6 +56,8 @@ export class CubeSaveReconciler {
                 forceApply: true,
             });
         }
+        if (current?.() === false)
+            return { cubeIds, entries: finalized };
         legacy?.dirty.acceptFinalizedDefinitions?.({ graph, entries: finalized });
         legacy?.dirty.addSavedIds?.(cubeIds);
         legacy?.dirty.markClean?.({ graph, cubeIds });

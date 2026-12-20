@@ -504,26 +504,6 @@ reason = "node fields: The host controls widget order and binding lifetime"
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "f1f45d42d8216d0a"
-path = "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts"
-dependency = "typed host member ComfyApplication.graphToPrompt"
-scope = "CubeSaveCommandCoordinator.execute.promptResult"
-expression = "appRef.graphToPrompt"
-phase = "P5"
-reason = "workflow submission: Prompt generation depends on active workflow and host transform"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "88b3b9146fba66f2"
-path = "frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts"
-dependency = "typed host member ComfyGraph.nodes"
-scope = "CubeSaveIdentityAssigner.ensureCubeIds.nodes"
-expression = "graph.nodes"
-phase = "P5"
-reason = "graph mutation: Graph membership and definition lifetime move together"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "e5b20b249e2f2a29"
 path = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts"
 dependency = "typed host member LiteGraphHost.NODE_SLOT_HEIGHT"
@@ -921,16 +901,6 @@ scope = "ensureWorkflowMasonryStyles"
 expression = ".lg-node-content"
 phase = "P7"
 reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "3361a04175509cbc"
-path = "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
-dependency = "typed host member ComfyApplication.graphToPrompt"
-scope = "CubeWorkflowLibraryActions.#workflowSnapshot.result"
-expression = "app?.graphToPrompt"
-phase = "P7"
-reason = "workflow submission: Prompt generation depends on active workflow and host transform"
 expires = 2027-06-30
 
 [[debt]]

@@ -79,6 +79,38 @@ describe('CubeEditorSaveService', () => {
     );
   });
 
+  test('a confirmation cannot edit a replacement Cube with the same instance ID', async () => {
+    const node = cubeNode('cube');
+    const replacement = cubeNode('cube');
+    const before = JSON.stringify(replacement.properties.sugarcubes_cube);
+    const catalog = new CubeNodeCatalog();
+    catalog.add(node);
+    const save = jest.fn(async () => ({
+      status: 'saved' as const,
+      savedCubeIds: ['local/personal/SDXL/Existing.cube'],
+    }));
+    const service = new CubeEditorSaveService({
+      getCatalog: () => catalog,
+      authoring: {
+        openExistingSave: async () => {
+          catalog.replace([replacement]);
+          return {
+            ...editorValues,
+            name: 'Edited',
+            cubeId: 'local/personal/SDXL/Existing.cube',
+            destination: { kind: 'local' as const },
+          };
+        },
+      },
+      cubeCreation: { saveDraftFromEditor: async () => null },
+      cubeSave: { save },
+    });
+    const result = await service.save(node, editorValues);
+    expect(JSON.stringify(replacement.properties.sugarcubes_cube)).toBe(before);
+    expect(save).not.toHaveBeenCalled();
+    expect(result).toBe('cancelled');
+  });
+
   test('does not mutate or save when the existing-Cube modal is dismissed', async () => {
     const node = cubeNode('cube');
     const catalog = new CubeNodeCatalog();

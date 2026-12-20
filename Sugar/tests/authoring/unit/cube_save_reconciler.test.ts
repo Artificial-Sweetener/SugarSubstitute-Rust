@@ -35,76 +35,88 @@ function markerNode() {
 }
 
 describe('CubeSaveReconciler', () => {
-  test('publishes, rebuilds, hydrates, installs baseline, then marks clean', async () => {
-    const calls: string[] = [];
-    const graph = { _nodes: [markerNode()] };
-    const definition = {
-      cube: {
-        cube_id: 'local/author/Model/Test.cube',
-        version: '1.0.0',
-        surface: { controls: [{ name: 'prompt', default: 'persisted' }] },
-      },
-      document: {
-        cube_id: 'local/author/Model/Test.cube',
-        version: '1.0.0',
-        implementation: {},
-        surface: { controls: [{ name: 'prompt', default: 'persisted' }] },
-        flavors: {},
-      },
-      nodes: [],
-      markers: [],
-      connections: [],
-      layout: { groups: [] },
-    };
-    const entry = { status: 'ready', payload: definition, hash: 'definition-hash' };
-    const definitionStore = {
-      publishFinalized: jest.fn((_request, _definition) => {
-        calls.push('publish');
-        return entry;
-      }),
-    };
-    const instanceManager = {
-      refresh: jest.fn(() => calls.push('instances')),
-    };
-    const flavorService = {
-      hydrateFromDefinition: jest.fn(async () => calls.push('preset')),
-    };
-    const dirtyManager = {
-      acceptFinalizedDefinitions: jest.fn(() => calls.push('baseline')),
-      addSavedIds: jest.fn(() => calls.push('known')),
-      markClean: jest.fn(() => calls.push('clean')),
-    };
-    const reconciler = new CubeSaveReconciler({
-      definitionStore,
-      legacyFor: () => ({ instances: instanceManager, dirty: dirtyManager }),
-      flavorService,
-    });
+  test.each([false, true])(
+    'publishes, rebuilds and hydrates before accepting the current baseline (retired during hydration: %s)',
+    async (retire) => {
+      let current = true;
+      const calls: string[] = [];
+      const graph = { _nodes: [markerNode()] };
+      const definition = {
+        cube: {
+          cube_id: 'local/author/Model/Test.cube',
+          version: '1.0.0',
+          surface: { controls: [{ name: 'prompt', default: 'persisted' }] },
+        },
+        document: {
+          cube_id: 'local/author/Model/Test.cube',
+          version: '1.0.0',
+          implementation: {},
+          surface: { controls: [{ name: 'prompt', default: 'persisted' }] },
+          flavors: {},
+        },
+        nodes: [],
+        markers: [],
+        connections: [],
+        layout: { groups: [] },
+      };
+      const entry = { status: 'ready', payload: definition, hash: 'definition-hash' };
+      const definitionStore = {
+        publishFinalized: jest.fn((_request, _definition) => {
+          calls.push('publish');
+          return entry;
+        }),
+      };
+      const instanceManager = {
+        refresh: jest.fn(() => calls.push('instances')),
+      };
+      const flavorService = {
+        hydrateFromDefinition: jest.fn(async () => {
+          current = !retire;
+          return calls.push('preset');
+        }),
+      };
+      const dirtyManager = {
+        acceptFinalizedDefinitions: jest.fn(() => calls.push('baseline')),
+        addSavedIds: jest.fn(() => calls.push('known')),
+        markClean: jest.fn(() => calls.push('clean')),
+      };
+      const reconciler = new CubeSaveReconciler({
+        definitionStore,
+        legacyFor: () => ({ instances: instanceManager, dirty: dirtyManager }),
+        flavorService,
+      });
 
-    const result = await reconciler.reconcile({
-      graph,
-      saved: [{ cube_id: definition.cube.cube_id, definition }],
-      markerIdsByCubeId: { [definition.cube.cube_id]: [10] },
-      reason: 'cube-create',
-    });
+      const result = await reconciler.reconcile({
+        current: () => current,
+        graph,
+        saved: [{ cube_id: definition.cube.cube_id, definition }],
+        markerIdsByCubeId: { [definition.cube.cube_id]: [10] },
+        reason: 'cube-create',
+      });
 
-    expect(calls).toEqual(['publish', 'instances', 'preset', 'baseline', 'known', 'clean']);
-    expect(definitionStore.publishFinalized).toHaveBeenCalledWith(
-      expect.objectContaining({
-        cubeId: definition.cube.cube_id,
-        cubeVersion: '1.0.0',
-        definitionKey: `${definition.cube.cube_id}@1.0.0`,
-      }),
-      definition,
-    );
-    expect(flavorService.hydrateFromDefinition).toHaveBeenCalledWith(
-      expect.objectContaining({ forceApply: true }),
-    );
-    expect(graph._nodes[0].properties).toMatchObject({
-      sugarcubes_cube_version: '1.0.0',
-      sugarcubes_cube_revision_ref: 'WORKTREE',
-    });
-    expect(result.cubeIds).toEqual([definition.cube.cube_id]);
-  });
+      expect(calls).toEqual(
+        retire
+          ? ['publish', 'instances', 'preset']
+          : ['publish', 'instances', 'preset', 'baseline', 'known', 'clean'],
+      );
+      expect(definitionStore.publishFinalized).toHaveBeenCalledWith(
+        expect.objectContaining({
+          cubeId: definition.cube.cube_id,
+          cubeVersion: '1.0.0',
+          definitionKey: `${definition.cube.cube_id}@1.0.0`,
+        }),
+        definition,
+      );
+      expect(flavorService.hydrateFromDefinition).toHaveBeenCalledWith(
+        expect.objectContaining({ forceApply: true }),
+      );
+      expect(graph._nodes[0].properties).toMatchObject({
+        sugarcubes_cube_version: '1.0.0',
+        sugarcubes_cube_revision_ref: 'WORKTREE',
+      });
+      expect(result.cubeIds).toEqual([definition.cube.cube_id]);
+    },
+  );
 
   test('rejects a successful save response without its persisted definition', async () => {
     const reconciler = new CubeSaveReconciler({

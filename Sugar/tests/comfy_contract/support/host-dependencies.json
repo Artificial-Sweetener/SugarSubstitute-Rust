@@ -473,6 +473,11 @@
     "native selector consumer #graph-canvas-container",
     "native selector consumer graph-canvas-container"
   ],
+  "frontend/comfyui/ui/core/ComfyGraphPrompt.ts": [
+    "host member app.graphToPrompt",
+    "host member app?.graphToPrompt",
+    "typed host member ComfyApplication.graphToPrompt"
+  ],
   "frontend/comfyui/ui/core/ComfyHistoryHook.ts": [
     "host canvas history callback emitAfterChange",
     "host canvas history callback emitBeforeChange",
@@ -1818,7 +1823,7 @@
     "owner import frontend/comfyui/ui/graph/ComfyGraphHistory.ts"
   ],
   "frontend/comfyui/ui/editor_actions/infrastructure/ComfyDimensionDiscovery.ts": [
-    "host member this.app.graphToPrompt"
+    "owner import frontend/comfyui/ui/core/ComfyGraphPrompt.ts"
   ],
   "frontend/comfyui/ui/editor_actions/infrastructure/ComfyPresetRepository.ts": [
     "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"
@@ -3674,10 +3679,10 @@
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts"
   ],
   "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts": [
-    "host member app.graphToPrompt",
     "owner import frontend/comfyui/ui/core/ComfyCommandIds.ts",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
     "owner import frontend/comfyui/ui/core/ComfyFileView.ts",
+    "owner import frontend/comfyui/ui/core/ComfyGraphPrompt.ts",
     "owner import frontend/comfyui/ui/core/ComfyInputImageUpload.ts",
     "owner import frontend/comfyui/ui/core/ComfyTrackedWorkflow.ts",
     "owner import frontend/comfyui/ui/core/ComfyWorkflowStore.ts",
@@ -4039,18 +4044,15 @@
     "product CSS custom property --sc-override-width"
   ],
   "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts": [
-    "host member appRef.graphToPrompt",
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
-    "typed host member ComfyApplication.graphToPrompt"
+    "owner import frontend/comfyui/ui/core/ComfyGraphPrompt.ts"
   ],
   "frontend/comfyui/ui/save/CubeSaveForkCoordinator.ts": [
     "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"
   ],
   "frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts": [
-    "host member graph.nodes",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyGraph.nodes"
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/save/CubeSaveReconciler.ts": [
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
@@ -7330,10 +7332,9 @@
     "owner import frontend/comfyui/ui/graph/ComfyGraphExtra.ts"
   ],
   "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts": [
-    "host member app?.graphToPrompt",
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/core/ComfyControlClasses.ts",
-    "typed host member ComfyApplication.graphToPrompt"
+    "owner import frontend/comfyui/ui/core/ComfyGraphPrompt.ts"
   ],
   "frontend/comfyui/ui/workflow/CubeWorkflowLibraryState.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyWorkflowDefinitions.ts"

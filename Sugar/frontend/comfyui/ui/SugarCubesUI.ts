@@ -235,7 +235,13 @@ export class SugarCubesUI {
       this.packService,
     );
 
+    const captureWorkflow = () => {
+      const graph = availableComfyApplicationGraph(this.adapter.getApp());
+      const current = this.workflowLibraryState.captureWorkflow();
+      return () => current() && availableComfyApplicationGraph(this.adapter.getApp()) === graph;
+    };
     const cubeSaveWorkflow = new CubeSaveService({
+      captureWorkflow,
       adapter: this.adapter,
       api: this.api,
       toast: this.toast,
@@ -265,6 +271,7 @@ export class SugarCubesUI {
     });
 
     this.cubeCreation = new CubeCreationService({
+      captureWorkflow,
       authoring: this.cubeAuthoring,
       getAuthoring:
         options.getCubeAuthoring ??

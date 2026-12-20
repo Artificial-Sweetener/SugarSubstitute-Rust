@@ -25,7 +25,10 @@ import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNode
 import type { ComfyApplication, ComfyGraph } from '../../../frontend/comfyui/ui/types/graph.js';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
-test('saves one semantic Cube through its native definition and real node', async () => {
+function saveFixture() {
+  let generation = 0;
+  const reconcile = jest.fn(async () => ({ cubeIds: [cubeId], entries: [] }));
+  const invalidate = jest.fn(async () => undefined);
   const cubeId = 'local/personal/Detailer.cube';
   const definitionId = '11111111-1111-4111-8111-111111111111';
   const definition = {
@@ -119,6 +122,11 @@ test('saves one semantic Cube through its native definition and real node', asyn
     };
   });
   const service = new CubeSaveService({
+    captureWorkflow: () => {
+      const start = generation;
+      return () => generation === start;
+    },
+    catalogInvalidator: { invalidate },
     adapter: { getApp: () => app, getConsole: () => console },
     api: { saveImplementation },
 
@@ -126,9 +134,28 @@ test('saves one semantic Cube through its native definition and real node', asyn
       getCubes: () => [{ cube_id: cubeId, name: 'Detailer', is_writable: true }],
     },
     cubeNodeSave: new ComfyCubeSaveAdapter({ getCatalog: () => nodes }),
-    saveReconciler: { reconcile: jest.fn(async () => ({ cubeIds: [cubeId], entries: [] })) },
+    saveReconciler: { reconcile },
   });
 
+  return {
+    service,
+    cubeId,
+    definitionId,
+    workflow,
+    requests,
+    saveImplementation,
+    app,
+    graph,
+    reconcile,
+    invalidate,
+    retire: () => {
+      generation++;
+    },
+  };
+}
+
+test('saves one semantic Cube through its native definition and real node', async () => {
+  const { service, cubeId, definitionId, requests, saveImplementation } = saveFixture();
   const outcome = await service.save({ cubeIds: [cubeId] });
 
   expect(saveImplementation).toHaveBeenCalledTimes(1);
@@ -153,3 +180,60 @@ test('saves one semantic Cube through its native definition and real node', asyn
     }),
   ]);
 });
+
+test.each(['before prompt', 'during prompt', 'same root reconfigured', 'after submit'])(
+  'a workflow replacement %s cannot transfer the save to another graph',
+  async (point) => {
+    const {
+      app,
+      service,
+      workflow,
+      cubeId,
+      saveImplementation,
+      requests,
+      reconcile,
+      invalidate,
+      retire,
+    } = saveFixture();
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let signal!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      signal = resolve;
+    });
+    const prompt = jest.fn(async () => {
+      if (point === 'during prompt' || point === 'same root reconfigured') {
+        signal();
+        await held;
+      }
+      return { output: {}, workflow };
+    });
+    app.graphToPrompt = prompt;
+    if (point === 'after submit') {
+      const send = saveImplementation.getMockImplementation()!;
+      saveImplementation.mockImplementationOnce(async (body) => {
+        signal();
+        await held;
+        return send(body);
+      });
+    }
+    const saving = service.save({ cubeIds: [cubeId] });
+    if (point !== 'before prompt') await pending;
+    if (point === 'same root reconfigured') retire();
+    else app.graph = { _nodes: [], _groups: [], links: {} };
+    release();
+    const result = await saving;
+    expect(reconcile).not.toHaveBeenCalled();
+    expect(prompt).toHaveBeenCalledTimes(point === 'before prompt' ? 0 : 1);
+    const submitted = point === 'after submit';
+    expect(requests).toHaveLength(submitted ? 1 : 0);
+    expect(invalidate).toHaveBeenCalledTimes(submitted ? 1 : 0);
+    expect(result).toEqual(
+      submitted
+        ? { status: 'saved', savedCubeIds: [cubeId] }
+        : { status: 'cancelled', savedCubeIds: [] },
+    );
+  },
+);

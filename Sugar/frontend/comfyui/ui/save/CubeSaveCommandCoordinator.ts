@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate backend save execution and user-facing outcomes. */
 
+import { optionalComfyGraphPrompt } from '../core/ComfyGraphPrompt.js';
 import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { backendFailure } from '../core/BackendFailure.js';
 import { isCanonicalCubeId } from '../core/CubeId.js';
@@ -72,11 +73,17 @@ export class CubeSaveCommandCoordinator {
       const graph = optionalComfyApplicationGraph(appRef);
       if (!appRef || !graph) throw new Error('Unable to access the current graph');
 
+      const live = this.dependencies.captureWorkflow?.();
+      const current = () =>
+        live?.() !== false &&
+        this.dependencies.adapter.getApp?.() === appRef &&
+        optionalComfyApplicationGraph(appRef) === graph;
       const legacy = this.dependencies.legacyFor?.(graph) ?? null;
       const { assigned, replacements, markers } = await this.options.identities.ensureCubeIds(
         graph,
         legacy,
       );
+      if (!current()) return { status: 'cancelled', savedCubeIds: [] };
       const assignedIds = assigned.map((entry) => entry.cubeId);
       const targetCubeIds = this.resolveCubeIds(cubeIds, legacy?.dirty);
       const replacementIds = Array.from(replacements.values());
@@ -106,7 +113,7 @@ export class CubeSaveCommandCoordinator {
       }
 
       const historicalChoice = await this.options.forks.resolveHistoricalChoice(savePlan);
-      if (historicalChoice === null) return { status: 'cancelled', savedCubeIds: [] };
+      if (historicalChoice === null || !current()) return { status: 'cancelled', savedCubeIds: [] };
       if (historicalChoice === 'fork') {
         await this.options.forks.forkStaleEntries(graph, savePlan, cubeIndex, usedNames);
       } else if (historicalChoice === STALE_SAVE_MODE_LATEST) {
@@ -114,13 +121,15 @@ export class CubeSaveCommandCoordinator {
           if (entry.staleRevision) entry.staleSaveMode = STALE_SAVE_MODE_LATEST;
         }
       }
+      if (!current()) return { status: 'cancelled', savedCubeIds: [] };
       if (savePlan.some((entry) => entry.forked)) {
         legacy?.instances?.scheduleRefresh?.({ graph, reason: 'fork' });
         legacy?.dirty?.scheduleRefresh?.({ graph, reason: 'fork' });
       }
 
-      const promptResult = appRef.graphToPrompt?.();
+      const promptResult = optionalComfyGraphPrompt(appRef);
       const resolved: unknown = isPromiseLike(promptResult) ? await promptResult : promptResult;
+      if (!current()) return { status: 'cancelled', savedCubeIds: [] };
       const resolvedRecord = isRecord(resolved) ? resolved : {};
       const graphPayload = resolvedRecord.output ?? resolvedRecord.prompt ?? resolved;
       if (!isRecord(graphPayload)) throw new Error('Unable to serialize the current graph');
@@ -138,7 +147,7 @@ export class CubeSaveCommandCoordinator {
       const reviewedRequest = this.dependencies.defaultReview
         ? await this.dependencies.defaultReview.review(requestBody)
         : requestBody;
-      if (reviewedRequest === null) return { status: 'cancelled', savedCubeIds: [] };
+      if (reviewedRequest === null || !current()) return { status: 'cancelled', savedCubeIds: [] };
 
       const { response, data } = await this.dependencies.api.saveImplementation(
         JSON.stringify(reviewedRequest),
@@ -163,7 +172,7 @@ export class CubeSaveCommandCoordinator {
       const versionSuggestions = Array.isArray(data.version_suggestions)
         ? data.version_suggestions
         : [];
-      if (versionSuggestions.length) {
+      if (versionSuggestions.length && current()) {
         await this.dependencies.versionDialog?.open?.(versionSuggestions);
       }
       const savedIds = saved
@@ -173,18 +182,22 @@ export class CubeSaveCommandCoordinator {
         this.pushToast('info', 'No changes', 'The save operation did not persist any SugarCubes.');
         return { status: 'no_changes', savedCubeIds: [] };
       }
-      if (!this.dependencies.saveReconciler?.reconcile) {
-        throw new Error('Cube save reconciler is unavailable');
+      // Persistence already succeeded. Only the workflow that submitted the request may accept it.
+      if (current()) {
+        if (!this.dependencies.saveReconciler?.reconcile) {
+          throw new Error('Cube save reconciler is unavailable');
+        }
+        await this.dependencies.saveReconciler.reconcile({
+          current,
+          graph,
+          saved,
+          fallbackCubeIds: savedIds,
+          markerIdsByCubeId: this.options.reconciliationTargets.buildMarkerTargets(savePlan),
+          cubeNodeInstanceIdsByCubeId:
+            this.options.reconciliationTargets.buildCubeNodeTargets(savePlan),
+          reason: 'save',
+        });
       }
-      await this.dependencies.saveReconciler.reconcile({
-        graph,
-        saved,
-        fallbackCubeIds: savedIds,
-        markerIdsByCubeId: this.options.reconciliationTargets.buildMarkerTargets(savePlan),
-        cubeNodeInstanceIdsByCubeId:
-          this.options.reconciliationTargets.buildCubeNodeTargets(savePlan),
-        reason: 'save',
-      });
       await this.dependencies.catalogInvalidator?.invalidate();
       return { status: 'saved', savedCubeIds: savedIds };
     } catch (error: unknown) {

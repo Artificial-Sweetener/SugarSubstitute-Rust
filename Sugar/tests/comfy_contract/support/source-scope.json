@@ -82,6 +82,7 @@
   "frontend/comfyui/ui/core/ComfyFileView.ts",
   "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
   "frontend/comfyui/ui/core/ComfyGraphContainer.ts",
+  "frontend/comfyui/ui/core/ComfyGraphPrompt.ts",
   "frontend/comfyui/ui/core/ComfyHistoryHook.ts",
   "frontend/comfyui/ui/core/ComfyHostElementReset.ts",
   "frontend/comfyui/ui/core/ComfyInputImageUpload.ts",

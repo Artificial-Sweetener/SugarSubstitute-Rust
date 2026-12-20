@@ -94,6 +94,42 @@ describe('CubeCreationService', () => {
     });
   });
 
+  test.each(['current', 'dialog', 'submission'])(
+    'failed first save restores exactly one still-owned draft (%s)',
+    async (when) => {
+      let live = true;
+      const promoteDraft = jest.fn(() => cube);
+      const restoreDraft = jest.fn();
+      const authoring = authoringSession(localValues);
+      if (when === 'dialog')
+        authoring.openFirstSave.mockImplementationOnce(async () => {
+          live = false;
+          return localValues;
+        });
+      const save = jest.fn(async () => {
+        if (when === 'submission') live = false;
+        return { status: 'failed' as const, savedCubeIds: [] };
+      });
+      const service = new CubeCreationService({
+        authoring,
+        getAuthoring: () => createAuthoring({ promoteDraft, restoreDraft }),
+        cubeSave: { save },
+        captureWorkflow: () => () => live,
+      });
+      expect(
+        await service.saveDraft('draft-3', {
+          nodeIds: [],
+          markerIds: [],
+          inputCount: 0,
+          outputCount: 0,
+        }),
+      ).toBeNull();
+      expect(promoteDraft).toHaveBeenCalledTimes(when === 'dialog' ? 0 : 1);
+      expect(save).toHaveBeenCalledTimes(when === 'dialog' ? 0 : 1);
+      expect(restoreDraft).toHaveBeenCalledTimes(when === 'current' ? 1 : 0);
+    },
+  );
+
   test('promotes a draft through the established save contract after the shared authoring session', async () => {
     const promoteDraft = jest.fn(() => cube);
     const save = jest.fn(async () => ({

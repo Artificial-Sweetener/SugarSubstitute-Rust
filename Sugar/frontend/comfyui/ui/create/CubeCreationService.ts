@@ -55,6 +55,7 @@ interface CreationOperation {
 }
 
 export interface CubeCreationDependencies {
+  captureWorkflow?(): () => boolean;
   authoring: Pick<CubeAuthoringService, 'openFirstSave'>;
   getAuthoring(): CubeCreationAuthoring;
   cubeSave: CreationSave;
@@ -70,10 +71,12 @@ export class CubeCreationService {
   readonly #cubeSave: CreationSave;
   readonly #toast: CreationToast | null;
   readonly #logger: CreationLogger | null;
+  readonly #captureWorkflow: () => () => boolean;
   readonly #createInstanceId: () => string;
 
   /** Bind focused application collaborators without importing host globals. */
   constructor(options: CubeCreationDependencies) {
+    this.#captureWorkflow = options.captureWorkflow ?? (() => () => true);
     this.#authoring = options.authoring;
     this.#getAuthoring = options.getAuthoring;
     this.#cubeSave = options.cubeSave;
@@ -112,14 +115,15 @@ export class CubeCreationService {
     candidateDetails: CubeNodeAuthoringCandidate = {},
   ): Promise<AuthoredCube | null> {
     try {
+      const current = this.#captureWorkflow();
       const values = await this.#authoring.openFirstSave({
         ...candidateDetails,
         defaultAlias: 'SugarCube',
         targetModel: 'SDXL',
         warnings: [],
       });
-      if (!values) return null;
-      return await this.#persistDraft(instanceId, values);
+      if (!values || !current()) return null;
+      return await this.#persistDraft(instanceId, values, current);
     } catch (error: unknown) {
       this.#reportDraftSaveFailure(error);
       return null;
@@ -133,6 +137,7 @@ export class CubeCreationService {
     candidateDetails: CubeNodeAuthoringCandidate = {},
   ): Promise<AuthoredCube | null> {
     try {
+      const current = this.#captureWorkflow();
       const values = await this.#authoring.openFirstSave({
         ...candidateDetails,
         defaultAlias: request.defaultAlias,
@@ -142,8 +147,8 @@ export class CubeCreationService {
         targetModel: request.targetModel,
         warnings: [],
       });
-      if (!values) return null;
-      return await this.#persistDraft(instanceId, values);
+      if (!values || !current()) return null;
+      return await this.#persistDraft(instanceId, values, current);
     } catch (error: unknown) {
       this.#reportDraftSaveFailure(error);
       throw error;
@@ -177,6 +182,7 @@ export class CubeCreationService {
   async #persistDraft(
     instanceId: string,
     values: CubeAuthoringValues,
+    current: () => boolean,
   ): Promise<AuthoredCube | null> {
     const authoring = this.#getAuthoring();
     let promotionStarted = false;
@@ -199,13 +205,12 @@ export class CubeCreationService {
         );
         return authored;
       }
-      authoring.restoreDraft(instanceId);
       throw new Error(
         saveOutcome.message ||
           'The Cube remains in the graph. Use Save Cube after resolving the issue.',
       );
     } catch (error: unknown) {
-      if (promotionStarted) authoring.restoreDraft(instanceId);
+      if (promotionStarted && current()) authoring.restoreDraft(instanceId);
       throw error;
     }
   }

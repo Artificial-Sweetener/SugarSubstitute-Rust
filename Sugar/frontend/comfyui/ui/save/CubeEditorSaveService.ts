@@ -83,6 +83,7 @@ export class CubeEditorSaveService {
     }
 
     const cubeId = readRequiredIdentity(identity.cube_id, 'saved');
+    const owner = this.#getCatalog();
     const values = await this.#authoring.openExistingSave({
       ...candidateDetails,
       cubeId,
@@ -97,6 +98,7 @@ export class CubeEditorSaveService {
 
     const catalog = this.#getCatalog();
     if (!catalog) throw new Error('SugarCubes runtime is unavailable.');
+    if (catalog !== owner || catalog.get(instanceId) !== node) return 'cancelled';
     const updated = updateCubeNodeIdentityForIds(catalog, [instanceId], {
       defaultAlias: values.defaultAlias,
       targetModel: values.targetModel,

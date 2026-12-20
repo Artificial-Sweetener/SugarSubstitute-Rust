@@ -117,6 +117,12 @@ export class CubeWorkflowLibraryState {
     return () => this.#listeners.delete(listener);
   }
 
+  /** Bind pending work to this load even when Comfy configures the same graph object again. */
+  captureWorkflow(): () => boolean {
+    const generation = this.#generation;
+    return () => generation === this.#generation;
+  }
+
   /** Cancel stale requests and clear all machine-derived state. */
   clear(): void {
     this.#generation += 1;

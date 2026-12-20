@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture Comfy's compiled graph through its existing preparation owner for explicit spatial discovery. */
+import { requireComfyGraphPrompt } from '../../core/ComfyGraphPrompt.js';
 import { isRecord } from '../../types/common.js';
 import type { DimensionDiscovery, DimensionProbe } from '../application/CanvasDimensionCommands.js';
 import type { DimensionBinding } from '../application/CanvasDimensionFields.js';
@@ -40,9 +41,10 @@ export class ComfyDimensionDiscovery implements DimensionDiscovery {
       height = binding.height.targets?.() ?? [];
     if (!width.length || !height.length)
       throw new Error('These dimension fields have no runnable workflow target.');
-    if (!isRecord(this.app) || typeof this.app.graphToPrompt !== 'function')
-      throw new Error('Comfy workflow compilation is unavailable.');
-    const payload: unknown = await this.app.graphToPrompt();
+    const payload = await requireComfyGraphPrompt(
+      this.app,
+      'Comfy workflow compilation is unavailable.',
+    );
     const prepared = await this.preparePrompt(payload);
     if (!isRecord(prepared) || !isRecord(prepared.output))
       throw new Error('Comfy did not return a compiled workflow.');

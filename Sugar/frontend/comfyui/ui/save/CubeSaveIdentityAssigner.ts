@@ -16,7 +16,7 @@
 /** Assign durable personal identities before Cube saves. */
 
 import { comfyNodeId, hasComfyNodeId } from '../graph/ComfyNodeIdentity.js';
-import { hasNativeGraphNodes, nativeGraphNodes } from '../graph/GraphQuery.js';
+import { getGraphNodes } from '../graph/GraphQuery.js';
 import { buildCubeDefinitionKey } from '../core/CubeDefinitionKey.js';
 import { isCanonicalCubeId } from '../core/CubeId.js';
 import {
@@ -75,7 +75,7 @@ export class CubeSaveIdentityAssigner {
         .map((cube) => (typeof cube.cube_id === 'string' ? cube.cube_id.trim() : ''))
         .filter(Boolean),
     );
-    const nodes = hasNativeGraphNodes(graph) ? nativeGraphNodes(graph) : graph.nodes || [];
+    const nodes = getGraphNodes(graph);
     const fallbackByName = new Map<
       string,
       { defaultAlias: string; cubeId: string; markerIds: GraphId[] }

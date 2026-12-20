@@ -97,6 +97,7 @@ export interface SavedCubeResult extends UnknownRecord {
 }
 
 export interface SaveReconciliationOptions {
+  current?: () => boolean;
   graph: ComfyGraph;
   saved?: readonly SavedCubeResult[];
   fallbackCubeIds?: readonly unknown[];
@@ -157,6 +158,7 @@ export class CubeSaveReconciler {
     markerIdsByCubeId = {},
     cubeNodeInstanceIdsByCubeId = {},
     reason = 'cube-save',
+    current,
   }: SaveReconciliationOptions): Promise<SaveReconciliationResult> {
     const finalized = this.publishDefinitions(
       graph,
@@ -173,6 +175,7 @@ export class CubeSaveReconciler {
     const legacy = this.legacyFor?.(graph);
     legacy?.instances.refresh?.({ graph, reason });
     for (const result of finalized) {
+      if (current?.() === false) return { cubeIds, entries: finalized };
       await this.flavorService?.hydrateFromDefinition?.({
         cubeId: result.cubeId,
         definitionKey: result.definitionKey,
@@ -181,6 +184,7 @@ export class CubeSaveReconciler {
         forceApply: true,
       });
     }
+    if (current?.() === false) return { cubeIds, entries: finalized };
     legacy?.dirty.acceptFinalizedDefinitions?.({ graph, entries: finalized });
     legacy?.dirty.addSavedIds?.(cubeIds);
     legacy?.dirty.markClean?.({ graph, cubeIds });
