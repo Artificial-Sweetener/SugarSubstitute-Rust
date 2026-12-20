@@ -217,6 +217,7 @@ function readField(
     const input = element.querySelector<HTMLInputElement | HTMLTextAreaElement>('input,textarea');
     return (
       !root.isConnected ||
+      element.closest(COMFY_NODE_CARD) !== root ||
       props.disabled === true ||
       props.readonly === true ||
       constraints.disabled === true ||

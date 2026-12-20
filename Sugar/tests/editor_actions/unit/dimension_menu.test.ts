@@ -69,3 +69,76 @@ test('clicked side chooses its ratio anchor; title menus offer both and preset o
     'Save current dimensions',
   ]);
 });
+
+test.each(['disabled', 'retired', 'refused', 'throw', 'ok'])(
+  'swap preserves the pair when the second control is %s',
+  async (mode) => {
+    const library = new UserPresetLibrary(
+      { load: async () => [], save: async () => undefined },
+      () => 'id',
+      () => 'now',
+    );
+    await library.prepare();
+    const failure = new Error('native callback failed');
+    let height = 16,
+      width = 512;
+    let selected = false;
+    const calls: number[] = [];
+    const frames: number[][] = [];
+    const binding = {
+      edit: (write: () => void) => {
+        frames.push([width, height]);
+        try {
+          write();
+        } finally {
+          frames.push([width, height]);
+        }
+      },
+      current: () => !selected || mode !== 'retired',
+      width: {
+        read: () => width,
+        disabled: () => false,
+        write(value: number) {
+          calls.push(value);
+          width = value;
+          return true;
+        },
+      },
+      height: {
+        read: () => height,
+        disabled: () => selected && mode === 'disabled',
+        write(value: number) {
+          if (this.disabled() || mode === 'refused') return false;
+          calls.push(value);
+          height = value;
+          if (mode === 'throw' && value === 512) throw failure;
+          return true;
+        },
+      },
+    };
+    const swap = dimensionMenuEntries(binding, 'height', library, [], () => undefined).find(
+      (entry) => entry.label === 'Swap width & height',
+    )!.select!;
+    selected = true;
+    if (mode === 'throw') expect(swap).toThrow(failure);
+    else swap();
+    expect([width, height]).toEqual(mode === 'ok' ? [16, 512] : [512, 16]);
+    expect(frames).toEqual(
+      mode === 'disabled' || mode === 'retired'
+        ? []
+        : [
+            [512, 16],
+            [width, height],
+          ],
+    );
+    expect(calls).toEqual(
+      mode === 'ok'
+        ? [16, 512]
+        : mode === 'throw'
+          ? [16, 512, 16, 512]
+          : mode === 'refused'
+            ? [16, 512]
+            : [],
+    );
+  },
+);

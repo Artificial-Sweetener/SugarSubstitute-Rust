@@ -1,4 +1,5 @@
 import { canvasSizingProposal } from '../../core/embedded/CanvasRuntime.js';
+import { applyDimensionPair } from './CanvasDimensionFields.js';
 /** Keep arithmetic, captured context and discovery sequencing independent of editor-specific UI. */
 export class CanvasDimensionCommands {
     host;
@@ -121,12 +122,8 @@ export class CanvasDimensionCommands {
                         : 'The canvas did not confirm its dimensions.');
             }
             else {
-                if (binding.width.write(size.width) === false ||
-                    binding.height.write(size.height) === false) {
-                    binding.width.write(width);
-                    binding.height.write(height);
+                if (!applyDimensionPair(binding, size))
                     throw new Error('The native dimension fields refused this change.');
-                }
             }
         }
         catch (error) {

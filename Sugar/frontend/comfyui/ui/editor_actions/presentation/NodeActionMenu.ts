@@ -24,7 +24,7 @@ import type { NativeEditorCard } from '../infrastructure/NativeEditorCardAdapter
 import { dimensionMenuEntries } from './DimensionMenu.js';
 import type { SaveNodePresetDialog } from './SaveNodePresetDialog.js';
 import type { ModelContextContribution } from '../../model_library/ModelContextProjection.js';
-import type { DimensionBinding } from '../application/CanvasDimensionFields.js';
+import type { DimensionBinding, DimensionEdit } from '../application/CanvasDimensionFields.js';
 
 /** Consume prepared libraries and explicit command collaborators instead of owning persistence. */
 export function nodeActionEntries(
@@ -36,6 +36,7 @@ export function nodeActionEntries(
   skipped: (names: readonly string[]) => void,
   modelContributions: readonly ModelContextContribution[] = [],
   canvasDimensions?: (binding: DimensionBinding) => readonly ContextMenuEntry[],
+  edit: DimensionEdit = {},
 ): ContextMenuEntry[] {
   const scopes = [...families, GLOBAL_ASSOCIATION];
   const presets = library.nodePresets(card.nodeType, scopes);
@@ -101,7 +102,7 @@ export function nodeActionEntries(
     const width = card.fields.find((field) => field.name === pair.width),
       height = card.fields.find((field) => field.name === pair.height);
     if (!width || !height || width.kind !== 'number' || height.kind !== 'number') continue;
-    const binding = { width, height };
+    const binding = { width, height, ...edit };
     const dimensions = dimensionMenuEntries(
       binding,
       null,

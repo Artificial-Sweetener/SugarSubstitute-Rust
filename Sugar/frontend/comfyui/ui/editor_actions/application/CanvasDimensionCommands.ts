@@ -25,7 +25,7 @@ import type {
 } from '../../../../../integrations/contracts/CanvasProtocol.generated.js';
 import type { CanvasCancellationSource } from '../../../../../integrations/contracts/CanvasHost.js';
 import { canvasSizingProposal } from '../../core/embedded/CanvasRuntime.js';
-import type { DimensionBinding } from './CanvasDimensionFields.js';
+import { applyDimensionPair, type DimensionBinding } from './CanvasDimensionFields.js';
 
 export type CanvasDimensionAction =
   | 'generation-from-canvas'
@@ -180,14 +180,8 @@ export class CanvasDimensionCommands {
               : 'The canvas did not confirm its dimensions.',
           );
       } else {
-        if (
-          binding.width.write(size.width) === false ||
-          binding.height.write(size.height) === false
-        ) {
-          binding.width.write(width);
-          binding.height.write(height);
+        if (!applyDimensionPair(binding, size))
           throw new Error('The native dimension fields refused this change.');
-        }
       }
     } catch (error: unknown) {
       if (!cancellation?.cancelled()) throw error;

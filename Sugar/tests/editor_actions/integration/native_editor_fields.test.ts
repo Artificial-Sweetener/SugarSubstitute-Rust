@@ -204,6 +204,9 @@ test('adapts only known native fields of the requested node and writes through i
   nested.className = 'lg-node';
   nested.append(control);
   root.append(nested);
+  props.widget.options = { ...props.widget.options, disabled: false };
+  expect(card?.fields[0]?.write(128)).toBe(false);
+  expect(value).toBe(64);
   expect(readNativeEditorCard(root)?.fields).toEqual([]);
   mount.remove();
 });

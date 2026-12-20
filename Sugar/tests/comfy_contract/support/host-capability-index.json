@@ -4202,6 +4202,7 @@
       "detect-checkpoint-architectures-using-comfy-model-detection"
     ],
     "native-dimension-actions": [
+      "enter-and-finish-changes-on-the-native",
       "read-model-and-field-metadata-from-a",
       "read-the-mounted-vue-component-and-its",
       "subscribe-to-mounted-field-changes-through-the",
@@ -5945,6 +5946,7 @@
     ],
     "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts": [
       "acquire-the-application-root-workflow-graph",
+      "enter-and-finish-changes-on-the-native",
       "resolve-and-observe-the-native-node-renderer"
     ],
     "frontend/comfyui/ui/editor_actions/infrastructure/ComfyPresetRepository.ts": [
@@ -11599,6 +11601,7 @@
       "consumers": [
         "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts",
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
+        "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts",
         "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyDimensionAuthorityWriter.ts",
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts",
@@ -11617,6 +11620,7 @@
       "operation": "invoke",
       "outcomes": {
         "required": [
+          "native-dimension-actions",
           "native-graph-history-edits",
           "projected-cube-edit",
           "projected-prompt",
@@ -11641,6 +11645,7 @@
           "tests/comfy_contract/integration/authoring.live.ts::editing a projected Cube field in masonry persists the change when the card remounts"
         ],
         "contracts": [
+          "native-dimension-actions",
           "native-graph-history-edits",
           "nested-workflow-reconstruction",
           "projected-cube-edit",

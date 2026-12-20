@@ -34,7 +34,7 @@ import { nodeActionEntries } from './NodeActionMenu.js';
 import { dimensionMenuEntries } from './DimensionMenu.js';
 import { dimensionFieldTarget } from './DimensionFieldTarget.js';
 import type { ModelContextContribution } from '../../model_library/ModelContextProjection.js';
-import type { DimensionBinding } from '../application/CanvasDimensionFields.js';
+import type { DimensionBinding, DimensionEdit } from '../application/CanvasDimensionFields.js';
 export interface EditorContextMenuOptions {
   readonly document: Document;
   readonly library: UserPresetLibrary;
@@ -42,6 +42,7 @@ export interface EditorContextMenuOptions {
   readonly reportError: (error: unknown) => void;
   readonly skipped: (names: readonly string[]) => void;
   readonly readCard?: (root: HTMLElement) => NativeEditorCard | null;
+  readonly captureDimensionEdit?: () => DimensionEdit;
   readonly enabled?: () => boolean;
   readonly modelContributions?: (root: HTMLElement) => readonly ModelContextContribution[];
   readonly canvasDimensions?: (binding: DimensionBinding) => readonly ContextMenuEntry[];
@@ -163,7 +164,7 @@ export class EditorContextMenuHost {
     return (this.#options.readCard ?? readNativeEditorCard)(root);
   }
   /** Compose available commands through their authoritative policy owners. */
-  #entries(card: NativeEditorCard): ContextMenuEntry[] {
+  #entries(card: NativeEditorCard, edit: DimensionEdit): ContextMenuEntry[] {
     return nodeActionEntries(
       card,
       this.#options.library,
@@ -173,6 +174,7 @@ export class EditorContextMenuHost {
       this.#options.skipped,
       this.#options.modelContributions?.(card.root) ?? [],
       this.#options.canvasDimensions,
+      edit,
     );
   }
   /** Route exact numeric pair fields while retaining model and prompt-specific menu ownership. */
@@ -183,8 +185,16 @@ export class EditorContextMenuHost {
     if (!root) return;
     const card = this.#read(root);
     if (!card) return;
+    const scope = this.#options.captureDimensionEdit?.();
+    const mount = projectedEditorCardMount(root);
+    const current = () =>
+      this.#active &&
+      root.isConnected &&
+      projectedEditorCardMount(root) === mount &&
+      scope?.current?.() !== false;
+    const edit = { ...scope, current };
     if (card.header?.contains(event.target)) {
-      const entries = this.#entries(card);
+      const entries = this.#entries(card, edit);
       if (!entries.length) return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -214,13 +224,14 @@ export class EditorContextMenuHost {
     const width = card.fields.find((field) => field.name === pair.width),
       height = card.fields.find((field) => field.name === pair.height);
     if (!width || !height || width.kind !== 'number' || height.kind !== 'number') return;
+    const binding = { width, height, ...edit };
     const entries = dimensionMenuEntries(
-      { width, height },
+      binding,
       field.name === pair.width ? 'width' : 'height',
       this.#options.library,
       this.#options.families(card),
       this.#run,
-      this.#options.canvasDimensions?.({ width, height }),
+      this.#options.canvasDimensions?.(binding),
     );
     if (!entries.length) return;
     event.preventDefault();

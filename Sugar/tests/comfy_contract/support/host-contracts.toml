@@ -69,9 +69,9 @@ repair = "Trace the host menu hook, active canvas and selection object and check
 id = "native-dimension-actions"
 test = "projected dimension menu swaps both native field values"
 activation_edge = ["frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui.ts"]
-owners = ["frontend/comfyui/ui/surface/ComfyMountedComponent.ts", "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts", "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts", "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts", "frontend/comfyui/ui/editor_actions/presentation/DimensionMenu.ts"]
-assumption = "A right click on the projected height input offers Select all alongside the dimension actions. Swapping width and height writes both native widget values and updates the mounted controls."
-repair = "Inspect field metadata, the native card target and pointer route before checking the two field write callbacks and refreshed values."
+owners = ["frontend/comfyui/ui/surface/ComfyMountedComponent.ts", "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts", "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts", "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts", "frontend/comfyui/ui/editor_actions/presentation/DimensionMenu.ts", "frontend/comfyui/ui/editor_actions/application/CanvasDimensionFields.ts", "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts", "frontend/comfyui/ui/graph/ComfyGraphHistory.ts"]
+assumption = "A right click on the projected height input offers Select all alongside the dimension actions. Swapping width and height changes the promoted width and native height in one undo step. Both mounted controls and the effective prompt reflect the swap before and after reload, even when the definition retains its own width default."
+repair = "Inspect field metadata, the native card target and pointer route before checking the workflow that opened the menu, the two field writes, the history entry, the saved definition and the resolved prompt."
 
 [[contract]]
 id = "connected-output-identities"

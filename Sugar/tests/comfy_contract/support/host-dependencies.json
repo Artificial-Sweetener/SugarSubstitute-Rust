@@ -1814,7 +1814,8 @@
   ],
   "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
-    "owner import frontend/comfyui/ui/core/ComfyRendererMode.ts"
+    "owner import frontend/comfyui/ui/core/ComfyRendererMode.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyGraphHistory.ts"
   ],
   "frontend/comfyui/ui/editor_actions/infrastructure/ComfyDimensionDiscovery.ts": [
     "host member this.app.graphToPrompt"

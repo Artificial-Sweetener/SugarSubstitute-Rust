@@ -148,6 +148,7 @@ function readField(vnode, root, kind, containers, graph, metadata, colorPicker) 
         const constraints = options();
         const input = element.querySelector('input,textarea');
         return (!root.isConnected ||
+            element.closest(COMFY_NODE_CARD) !== root ||
             props.disabled === true ||
             props.readonly === true ||
             constraints.disabled === true ||

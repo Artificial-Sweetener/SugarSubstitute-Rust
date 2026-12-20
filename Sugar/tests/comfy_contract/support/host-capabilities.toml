@@ -3215,6 +3215,7 @@ applicability = [
 safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
+  "native-dimension-actions",
   "native-graph-history-edits",
   "projected-cube-edit",
   "projected-prompt",
@@ -3223,6 +3224,7 @@ outcomes.required = [
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts",
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
+  "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyDimensionAuthorityWriter.ts",
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts",

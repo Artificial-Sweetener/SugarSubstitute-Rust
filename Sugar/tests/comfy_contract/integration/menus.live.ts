@@ -28,6 +28,7 @@ import {
   importIntoBlank,
   loadWorkflow,
   selectOnlyWorkflowNode,
+  waitForWorkflowRestore,
 } from '../support/NativeWorkflow.js';
 
 for (const vue of [false, true]) {
@@ -105,7 +106,7 @@ test('selecting and clearing a native card changes the registered Cube authoring
 test(
   'projected dimension menu swaps both native field values as one user action',
   { tag: '@browser' },
-  async ({ loaded: page }) => {
+  async ({ loaded: page }, info) => {
     await setting(page, 'Comfy.VueNodes.Enabled', true);
     await importIntoBlank(
       page,
@@ -117,6 +118,69 @@ test(
     const width = rows.filter({ has: page.getByText(/^width$/i) });
     await expect(height.locator('input')).toHaveValue('16');
     const originalWidth = await width.locator('input').inputValue();
+    const scene = await page.evaluateHandle(async () => {
+      const { app } = await import('/scripts/app.js');
+      interface Field {
+        name: string;
+        value: unknown;
+      }
+      interface Piece {
+        id: string | number;
+        widgets: Field[];
+      }
+      interface Owner extends Piece {
+        subgraph: { id: string; _nodes: (Piece & { type: string })[] };
+      }
+      interface Tracker {
+        undoQueue: unknown[];
+        undo(): Promise<void>;
+        checkState(): void;
+      }
+      interface Document {
+        nodes: { id: string | number; widgets_values: unknown[] }[];
+        definitions: {
+          subgraphs: { id: string; nodes: { id: string | number; widgets_values: unknown[] }[] }[];
+        };
+        extra?: Record<string, unknown>;
+      }
+      const h = app as unknown as {
+        graph: { _nodes: Owner[]; serialize(): Document };
+        graphToPrompt(): Promise<{
+          output: Record<string, { class_type: string; inputs: { width: number; height: number } }>;
+        }>;
+        loadGraphData(value: Document): Promise<void>;
+        extensionManager: { workflow: { activeWorkflow: { changeTracker: Tracker } } };
+      };
+      const tracker = () => h.extensionManager.workflow.activeWorkflow.changeTracker;
+      const get = (node: Piece, name: string) => node.widgets.find((w) => w.name === name)!.value;
+      const read = async () => {
+        const [cube] = h.graph._nodes;
+        const image = cube.subgraph._nodes.find((n) => n.type === 'EmptyImage')!;
+        const promoted = get(cube, 'input.width');
+        const child = [get(image, 'width'), get(image, 'height')];
+        const key = String(cube.id) + ':' + String(image.id);
+        const entry = (await h.graphToPrompt()).output[key];
+        if (entry?.class_type !== 'EmptyImage') throw Error('Missing targeted EmptyImage prompt');
+        const document = h.graph.serialize();
+        const owner = document.nodes.find((n) => String(n.id) === String(cube.id))!;
+        const definition = document.definitions.subgraphs.find((d) => d.id === cube.subgraph.id)!;
+        const row = definition.nodes.find((n) => String(n.id) === String(image.id))!;
+        return {
+          key,
+          definition: cube.subgraph.id,
+          promoted,
+          child,
+          prompt: [entry.inputs.width, entry.inputs.height],
+          savedWidth: owner.widgets_values[0],
+          savedChild: row.widgets_values.slice(0, 2),
+          depth: tracker().undoQueue.length,
+        };
+      };
+      tracker().checkState();
+      return { read, tracker, h };
+    });
+    const before = await scene.evaluate((s) => s.read());
+
     // A click releases the native drag surface so the next click reaches the text input.
     const input = height.locator('input');
     const box = await input.boundingBox();
@@ -128,6 +192,49 @@ test(
     await page.getByRole('menuitem', { name: 'Swap width & height', exact: true }).click();
     await expect(width.locator('input')).toHaveValue('16');
     await expect(height.locator('input')).toHaveValue(originalWidth);
+    const immediate = await scene.evaluate((s) => s.read());
+    const settled = await scene.evaluate(async (s) => {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      s.tracker().checkState();
+      return s.read();
+    });
+    const saved = await scene.evaluate((s) => s.h.graph.serialize());
+    const steps = settled.depth - before.depth;
+    const undos = [];
+    for (let i = 0; i < Math.min(steps, 2); i++) {
+      await scene.evaluate(async (s) => {
+        await s.tracker().undo();
+      });
+      undos.push(await scene.evaluate((s) => s.read()));
+    }
+    await scene.evaluate(async (s, document) => s.h.loadGraphData(document), saved);
+    await waitForWorkflowRestore(page);
+    await expect(width.locator('input')).toHaveValue('16');
+    await expect(height.locator('input')).toHaveValue(originalWidth);
+    const reopened = await scene.evaluate((s) => s.read());
+    const forms = { before, immediate, settled, undos, reopened, steps };
+    await observeInstalledBehavior(info, forms, {
+      steps,
+      effective: reopened.prompt,
+      field: reopened.promoted,
+    });
+    expect(originalWidth).toBe('512');
+    expect(before).toMatchObject({ child: [512, 16], promoted: 512, prompt: [512, 16] });
+    for (const sample of [immediate, settled, reopened]) {
+      expect(sample).toMatchObject({
+        key: before.key,
+        definition: before.definition,
+        promoted: 16,
+        prompt: [16, 512],
+        savedWidth: 16,
+      });
+      expect(sample.child[1]).toBe(512);
+      expect([16, 512]).toContain(sample.child[0]);
+      expect(sample.savedChild).toEqual(sample.child);
+    }
+    expect(steps).toBe(1);
+    expect(undos).toEqual([before]);
   },
 );
 

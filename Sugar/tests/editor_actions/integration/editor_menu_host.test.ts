@@ -222,3 +222,86 @@ test('ordinary Nodes 2.0 graph cards retain Comfy ownership even when an injecta
   host.dispose();
   root.remove();
 });
+
+test.each(['header', 'field'])(
+  'rejects a held %s swap if the workflow changes before choosing it',
+  async (source) => {
+    const root = document.createElement('div'),
+      header = document.createElement('div');
+    root.className = 'lg-node';
+    const mount = mountProjectedCard(root);
+    const values = [512, 16];
+    const fields = ['width', 'height'].map((name, i) => ({
+      name,
+      kind: 'number' as const,
+      element: document.createElement('div'),
+      disabled: () => false,
+      read: () => values[i],
+      write: (v: unknown) => {
+        if (typeof v !== 'number') return false;
+        values[i] = v;
+        return true;
+      },
+    }));
+    root.append(header, ...fields.map((f) => f.element));
+    const library = new UserPresetLibrary(
+      { load: async () => [], save: async () => undefined },
+      () => 'id',
+      () => 'now',
+    );
+    await library.prepare();
+    let workflow = {};
+    const history: number[][] = [];
+    const options = {
+      document,
+      library,
+      families: () => [],
+      reportError: () => undefined,
+      skipped: () => undefined,
+      captureDimensionEdit: () => {
+        const original = workflow;
+        return {
+          current: () => original === workflow,
+          edit: (write: () => void) => {
+            history.push([...values]);
+            write();
+          },
+        };
+      },
+      readCard: () => ({
+        root,
+        header,
+        fields,
+        nodeType: 'Latent',
+        title: 'Latent',
+        advanced: null,
+        modelInputs: [],
+      }),
+    };
+    const host = new EditorContextMenuHost(options);
+    try {
+      host.setup();
+      await Promise.resolve();
+      const open = () => {
+        (source === 'header' ? header : fields[0]!.element).dispatchEvent(
+          new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+        );
+        const swap = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find((el) =>
+          el.textContent?.includes('Swap width & height'),
+        );
+        expect(swap).toBeDefined();
+        return swap!;
+      };
+      const held = open();
+      workflow = {};
+      held.click();
+      expect(values).toEqual([512, 16]);
+      open().click();
+      expect(values).toEqual([16, 512]);
+      expect(history).toEqual([[512, 16]]);
+    } finally {
+      host.dispose();
+      mount.remove();
+    }
+  },
+);

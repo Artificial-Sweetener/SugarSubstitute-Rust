@@ -35,6 +35,8 @@ import type { ContextMenuEntry } from '../menus/ContextMenu.js';
 import { CanvasCancellation } from '../core/embedded/CanvasRuntime.js';
 import { readNativeEditorCard } from './infrastructure/NativeEditorCardAdapter.js';
 import { graphFromComfyApplicationRecord } from '../core/ComfyApplicationGraph.js';
+import { captureComfyGraphEdit } from '../graph/ComfyGraphHistory.js';
+import { isRecord } from '../types/common.js';
 export interface EditorActionsRuntimeOptions {
   readonly document: Document;
   readonly app: unknown;
@@ -73,6 +75,21 @@ export class EditorActionsRuntime {
       reportError: options.reportError,
       skipped: options.skipped,
       modelContributions: options.modelContributions,
+      captureDimensionEdit: () => {
+        const readGraph = () => graphFromComfyApplicationRecord(() => options.app);
+        const graph = readGraph();
+        const workflow = options.workflowContext?.();
+        return {
+          current: () =>
+            isRecord(graph) &&
+            readGraph() === graph &&
+            (!options.workflowContext ||
+              (workflow != null && workflow === options.workflowContext())),
+          edit: (write) => {
+            if (isRecord(graph)) captureComfyGraphEdit(graph)(write);
+          },
+        };
+      },
       canvasDimensions: (binding) => this.#dimensionEntries(binding),
       readCard: (root) =>
         readNativeEditorCard(root, () => graphFromComfyApplicationRecord(() => options.app)),
@@ -126,21 +143,9 @@ export class EditorActionsRuntime {
       async (action, configure, signal) => {
         if (!commands) return;
         const cancellation = signal ?? new CanvasCancellation();
-        const workflow = this.#options.workflowContext?.();
         this.#dimensionTasks.add(cancellation);
         try {
-          await commands.execute(
-            action,
-            {
-              ...binding,
-              current: () =>
-                (!this.#options.workflowContext ||
-                  (workflow != null && workflow === this.#options.workflowContext())) &&
-                binding.current?.() !== false,
-            },
-            cancellation,
-            configure,
-          );
+          await commands.execute(action, binding, cancellation, configure);
         } finally {
           this.#dimensionTasks.delete(cancellation);
         }

@@ -141,8 +141,8 @@ export class EditorContextMenuHost {
         return (this.#options.readCard ?? readNativeEditorCard)(root);
     }
     /** Compose available commands through their authoritative policy owners. */
-    #entries(card) {
-        return nodeActionEntries(card, this.#options.library, this.#options.families(card), this.#dialog, this.#run, this.#options.skipped, this.#options.modelContributions?.(card.root) ?? [], this.#options.canvasDimensions);
+    #entries(card, edit) {
+        return nodeActionEntries(card, this.#options.library, this.#options.families(card), this.#dialog, this.#run, this.#options.skipped, this.#options.modelContributions?.(card.root) ?? [], this.#options.canvasDimensions, edit);
     }
     /** Route exact numeric pair fields while retaining model and prompt-specific menu ownership. */
     #releaseMenu;
@@ -155,8 +155,15 @@ export class EditorContextMenuHost {
         const card = this.#read(root);
         if (!card)
             return;
+        const scope = this.#options.captureDimensionEdit?.();
+        const mount = projectedEditorCardMount(root);
+        const current = () => this.#active &&
+            root.isConnected &&
+            projectedEditorCardMount(root) === mount &&
+            scope?.current?.() !== false;
+        const edit = { ...scope, current };
         if (card.header?.contains(event.target)) {
-            const entries = this.#entries(card);
+            const entries = this.#entries(card, edit);
             if (!entries.length)
                 return;
             event.preventDefault();
@@ -180,7 +187,8 @@ export class EditorContextMenuHost {
         const width = card.fields.find((field) => field.name === pair.width), height = card.fields.find((field) => field.name === pair.height);
         if (!width || !height || width.kind !== 'number' || height.kind !== 'number')
             return;
-        const entries = dimensionMenuEntries({ width, height }, field.name === pair.width ? 'width' : 'height', this.#options.library, this.#options.families(card), this.#run, this.#options.canvasDimensions?.({ width, height }));
+        const binding = { width, height, ...edit };
+        const entries = dimensionMenuEntries(binding, field.name === pair.width ? 'width' : 'height', this.#options.library, this.#options.families(card), this.#run, this.#options.canvasDimensions?.(binding));
         if (!entries.length)
             return;
         event.preventDefault();

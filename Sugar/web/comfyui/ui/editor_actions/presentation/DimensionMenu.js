@@ -1,8 +1,9 @@
 import { LANDSCAPE_RATIOS, PORTRAIT_RATIOS, ratioDimension, canonicalDimensions, } from '../domain/DimensionPolicy.js';
 import { GLOBAL_ASSOCIATION } from '../domain/UserPreset.js';
+import { availableDimensionPair, applyDimensionPair, } from '../application/CanvasDimensionFields.js';
 /** Build side-aware dimensions, ratio orientations and matching persisted scopes without IO. */
 export function dimensionMenuEntries(binding, side, library, families, run, canvasEntries = []) {
-    if (binding.width.disabled() || binding.height.disabled())
+    if (!availableDimensionPair(binding))
         return [];
     const entries = [];
     for (const anchor of side ? [side] : ['width', 'height'])
@@ -16,6 +17,8 @@ export function dimensionMenuEntries(binding, side, library, families, run, canv
                 children: ratios.map(([width, height]) => ({
                     label: `${width}:${height}`,
                     select: () => {
+                        if (!availableDimensionPair(binding))
+                            return;
                         const value = binding[anchor].read();
                         const target = typeof value === 'number' ? ratioDimension(value, anchor, width, height) : null;
                         if (target !== null)
@@ -27,11 +30,7 @@ export function dimensionMenuEntries(binding, side, library, families, run, canv
     entries.push({
         label: 'Swap width & height',
         select: () => {
-            const width = binding.width.read(), height = binding.height.read();
-            if (typeof width === 'number' && typeof height === 'number') {
-                binding.width.write(height);
-                binding.height.write(width);
-            }
+            applyDimensionPair(binding, 'swap');
         },
     });
     entries.push(...canvasEntries);
@@ -63,8 +62,7 @@ export function dimensionMenuEntries(binding, side, library, families, run, canv
                         return {
                             label,
                             select: () => {
-                                binding.width.write(width);
-                                binding.height.write(height);
+                                applyDimensionPair(binding, { width, height });
                             },
                         };
                     }),
