@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt only already-projected masonry nodes and identified native rows into a finder corpus. */
+import { currentComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { comfyWidgetOptions, hasTextComfyWidgetOptionLabel, } from '../../graph/ComfyWidgetOptions.js';
 import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
@@ -107,7 +109,7 @@ export class MasonrySearchCorpus {
                     id: card.id,
                     name: card.label,
                     type: comfyWorkflowTypeName(card.node),
-                    title: card.node.title ?? card.label,
+                    title: comfyNodeTitle(card.node) ?? card.label,
                 },
                 fields,
             });
@@ -123,9 +125,9 @@ export class MasonrySearchCorpus {
                         ...node.description,
                         fields: node.fields.map((field) => ({
                             ...field.description,
-                            text: shownNumber(field.widget.value, this.fields.get(field.description.id)) ??
-                                shownText(field.widget.value, this.fields.get(field.description.id)) ??
-                                searchValue(field.widget.value),
+                            text: shownNumber(currentComfyWidgetValue(field.widget), this.fields.get(field.description.id)) ??
+                                shownText(currentComfyWidgetValue(field.widget), this.fields.get(field.description.id)) ??
+                                searchValue(currentComfyWidgetValue(field.widget)),
                         })),
                     },
                 ]

@@ -17,6 +17,11 @@
  * Compute immutable Cube chrome colors, text measurements, and layout.
  */
 
+import {
+  comfyGroupTitleColor,
+  comfyGroupFont,
+  comfyGroupConstructor,
+} from '../graph/ComfyGroupAppearance.js';
 import type { ComfyGroup } from '../types/graph.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ChromeMetadata } from './CubeChromeContracts.js';
@@ -154,28 +159,20 @@ export function clampNumber(value: number, min: number, max: number): number {
 
 /** Resolve the host group title color with a stable fallback. */
 export function resolveGroupTitleColor(group: ComfyGroup): string {
-  const color = typeof group?.color === 'string' ? group.color.trim() : '';
-  if (color) {
-    return color;
-  }
-  const bg = typeof group?.bgcolor === 'string' ? group.bgcolor.trim() : '';
-  if (bg) {
-    return bg;
-  }
-  return '#9ab4c7';
+  return comfyGroupTitleColor(group) || '#9ab4c7';
 }
 
 /** Resolve the LiteGraph group title font family. */
 export function resolveGroupFontFamily(): string {
   const liteGraph = typeof globalThis !== 'undefined' ? globalThis.LiteGraph : null;
-  const font = typeof liteGraph?.GROUP_FONT === 'string' ? liteGraph.GROUP_FONT.trim() : '';
+  const font = comfyGroupFont(liteGraph);
   return font || 'sans-serif';
 }
 
 /** Resolve the LiteGraph group title horizontal padding. */
 export function resolveGroupTitlePadding(): number {
   const liteGraph = typeof globalThis !== 'undefined' ? globalThis.LiteGraph : null;
-  const padding = liteGraph?.LGraphGroup?.padding;
+  const padding = comfyGroupConstructor(liteGraph)?.padding;
   if (Number.isFinite(padding)) {
     return Number(padding);
   }

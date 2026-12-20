@@ -124,3 +124,29 @@ test('graph fallback selects each receiver during setup and follows its replacem
   Reflect.deleteProperty(finish, 'afterChange');
   expect(() => history.afterChange()).toThrow('Comfy history method afterChange is unavailable.');
 });
+
+test('a change finishes through the pair that opened it and the next edit adopts the new completion', () => {
+  const first = jest.fn(),
+    next = jest.fn();
+  const canvas = { emitBeforeChange: jest.fn(), emitAfterChange: first, setDirty: jest.fn() };
+  const history = createComfyCubeHistoryAdapter({ canvas, graph: {} });
+  history.beforeChange();
+  canvas.emitAfterChange = next;
+  history.afterChange();
+  expect(first.mock.contexts).toEqual([canvas]);
+  expect(next).not.toHaveBeenCalled();
+  history.beforeChange();
+  history.afterChange();
+  expect(next.mock.contexts).toEqual([canvas]);
+});
+
+test.each(['afterChange', 'setDirtyCanvas'])(
+  'missing graph %s prevents entry before any mutation',
+  (name) => {
+    const graph = { beforeChange: jest.fn(), afterChange: jest.fn(), setDirtyCanvas: jest.fn() };
+    const history = createComfyCubeHistoryAdapter({ graph, canvas: {} });
+    Reflect.deleteProperty(graph, name);
+    expect(() => history.beforeChange()).toThrow(name);
+    expect(graph.beforeChange).not.toHaveBeenCalled();
+  },
+);

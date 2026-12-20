@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Convert a native Comfy selection into a real Cube subgraph node. */
+import { refreshComfySelection } from '../graph/ComfyCanvasSelectionRefresh.js';
+import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { hasComfySubgraphInputs, hasComfySubgraphOutputs } from '../graph/ComfySubgraphPorts.js';
 import { comfyCanvasGraphOr } from '../graph/ComfyActiveGraph.js';
 import { comfySelectedItems } from '../graph/ComfyCanvasSelection.js';
@@ -154,7 +156,7 @@ export class ComfyCubeAuthoringAdapter {
             return;
         const identity = {
             instanceId,
-            defaultAlias: node.title?.trim() || 'Untitled Cube',
+            defaultAlias: comfyNodeTitle(node)?.trim() || 'Untitled Cube',
         };
         const metadata = {
             ...buildDraftMetadata(identity),
@@ -193,7 +195,7 @@ export class ComfyCubeAuthoringAdapter {
         this.#subgraphs.set(nativeNodeSubgraph(nativeNode).id, nativeNodeSubgraph(nativeNode));
         this.#catalog.add(node);
         comfySelectedItems(this.#canvas).clear();
-        this.#canvas.updateSelectedItems?.();
+        refreshComfySelection(this.#canvas);
         return { node, subgraph: nativeNodeSubgraph(nativeNode), identity };
     }
 }

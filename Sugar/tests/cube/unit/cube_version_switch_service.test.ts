@@ -43,7 +43,7 @@ test('loads exact source and target artifacts before preserving instance geometr
     availability: { list: async () => options },
     repository: { loadArtifact },
     construction: { construct, discard: jest.fn() },
-    replacement: { replace },
+    replacement: { assertCurrent: jest.fn(), replace },
     definitions: { stage: (value) => ({ payload: value, definitionIds: [] }), discard: jest.fn() },
   });
 
@@ -90,3 +90,44 @@ function cube(version: string): CubeNode {
     connect: jest.fn(),
   };
 }
+
+test('a version response for a retired source cannot stage definitions in either workflow', async () => {
+  const source = cube('1.0.0');
+  const options = ['1.0.0', '2.0.0'].map((value) => ({
+    label: value,
+    value,
+    revisionRef: 'WORKTREE',
+    current: false,
+    raw: null,
+  }));
+  const payload = { cube: { cube_id: 'cube.test' }, boundaries: { inputs: [], outputs: [] } };
+  const stage = jest.fn(() => ({ payload, definitionIds: [] }));
+  const replace = jest.fn();
+  let current = true;
+  const service = new CubeVersionSwitchService({
+    availability: { list: async () => options },
+    repository: {
+      loadArtifact: async () => {
+        current = false;
+        return payload;
+      },
+    },
+    construction: {
+      construct() {
+        throw Error('invalid construction');
+      },
+      discard: jest.fn(),
+    },
+    replacement: {
+      assertCurrent(node) {
+        expect(node).toBe(source);
+        if (!current) throw Error('retired workflow');
+      },
+      replace,
+    },
+    definitions: { stage, discard: jest.fn() },
+  });
+  await expect(service.switch(source, '2.0.0')).rejects.toThrow('retired workflow');
+  expect(stage).not.toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
+});

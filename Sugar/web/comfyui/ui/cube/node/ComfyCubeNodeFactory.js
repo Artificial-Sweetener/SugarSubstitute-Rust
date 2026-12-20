@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Create and identify real Comfy subgraph nodes presented as SugarCubes. */
+import { setComfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { comfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
 import { establishedComfyNodeProperties, replaceComfyNodeProperties, } from '../../graph/ComfyNodeProperties.js';
 import { hasComfySubgraphPorts } from '../../graph/ComfySubgraphPorts.js';
@@ -58,7 +59,7 @@ export class ComfyCubeNodeFactory {
         const instanceId = requireIdentifier(configuration.instanceId);
         const identity = cloneRecord(configuration.identity);
         identity.instance_id = instanceId;
-        node.title = configuration.title.trim() || configuration.subgraph.name;
+        setComfyNodeTitle(node, configuration.title.trim() || configuration.subgraph.name);
         writeComfyVector(comfyNodePosition(node), finitePair(configuration.position, [0, 0]));
         const size = resolveNativeCubeFrameSize(configuration.size);
         setComfyCubeFrameSize(node, size);

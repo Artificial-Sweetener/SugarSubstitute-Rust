@@ -16,6 +16,7 @@
 /**
  * Compute immutable Cube chrome colors, text measurements, and layout.
  */
+import { comfyGroupTitleColor, comfyGroupFont, comfyGroupConstructor, } from '../graph/ComfyGroupAppearance.js';
 export { triadicColor } from './CubeChromeColor.js';
 /** Bound the preferred definition badge width. */
 export const CHROME_BADGE_MAX_WIDTH = 280;
@@ -89,26 +90,18 @@ export function clampNumber(value, min, max) {
 }
 /** Resolve the host group title color with a stable fallback. */
 export function resolveGroupTitleColor(group) {
-    const color = typeof group?.color === 'string' ? group.color.trim() : '';
-    if (color) {
-        return color;
-    }
-    const bg = typeof group?.bgcolor === 'string' ? group.bgcolor.trim() : '';
-    if (bg) {
-        return bg;
-    }
-    return '#9ab4c7';
+    return comfyGroupTitleColor(group) || '#9ab4c7';
 }
 /** Resolve the LiteGraph group title font family. */
 export function resolveGroupFontFamily() {
     const liteGraph = typeof globalThis !== 'undefined' ? globalThis.LiteGraph : null;
-    const font = typeof liteGraph?.GROUP_FONT === 'string' ? liteGraph.GROUP_FONT.trim() : '';
+    const font = comfyGroupFont(liteGraph);
     return font || 'sans-serif';
 }
 /** Resolve the LiteGraph group title horizontal padding. */
 export function resolveGroupTitlePadding() {
     const liteGraph = typeof globalThis !== 'undefined' ? globalThis.LiteGraph : null;
-    const padding = liteGraph?.LGraphGroup?.padding;
+    const padding = comfyGroupConstructor(liteGraph)?.padding;
     if (Number.isFinite(padding)) {
         return Number(padding);
     }

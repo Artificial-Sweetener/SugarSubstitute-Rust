@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate the live workflow into surface facts keyed by stable workflow paths. */
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { comfyNodeProperties, establishedComfyNodeProperties, replaceComfyNodeProperties, } from '../../graph/ComfyNodeProperties.js';
 import { currentComfyWidgetChange, installComfyWidgetChangeListener, } from '../../graph/ComfyWidgetChange.js';
 import { comfyWorkflowTypeName, firstNonemptyComfyNodeType } from '../../graph/ComfyNodeType.js';
@@ -234,7 +235,8 @@ function selectedEntry(entries, selected) {
 }
 /** Prefer the user's node title. */
 function nodeLabel(node) {
-    const title = typeof node.title === 'string' ? node.title.trim() : '';
+    const raw = comfyNodeTitle(node);
+    const title = typeof raw === 'string' ? comfyNodeTitle(node)?.trim() : '';
     return (title || firstNonemptyComfyNodeType(node) || 'Input').slice(0, 256);
 }
 /** Read a stored opacity, falling back to the default for missing or invalid values. */

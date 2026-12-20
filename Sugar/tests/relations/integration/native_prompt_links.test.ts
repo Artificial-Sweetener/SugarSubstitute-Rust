@@ -426,6 +426,7 @@ test('records prompt promotion and Cube placement in one native history transact
     graph: {
       add() {},
       remove() {},
+      assertReversibleTopology() {},
       releaseDefinitions() {},
       getNodeById: () => null,
       getLink: () => null,

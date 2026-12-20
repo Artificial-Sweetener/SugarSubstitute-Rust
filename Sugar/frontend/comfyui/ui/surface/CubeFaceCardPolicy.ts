@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve renderer-neutral Cube-face card visibility and activation controls. */
 
+import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { comfyNodeInputs } from '../graph/ComfyNodeSockets.js';
 import { allComfySocketLinkIds } from '../graph/ComfySocketLinks.js';
@@ -84,7 +85,8 @@ export function resolveCubeFaceCardPresentation(
       cubeFaceVisibleWidgets(node).some(isNativeWidgetLocallyRepresented) ||
       (additionalControls.get(node)?.some(isNativeWidgetLocallyRepresented) ?? false) ||
       showActivationControl;
-    const label = node.title?.trim() || comfyNodeType(node)?.trim() || `Node ${String(index + 1)}`;
+    const label =
+      comfyNodeTitle(node)?.trim() || comfyNodeType(node)?.trim() || `Node ${String(index + 1)}`;
     if (reveal.revealable) {
       menuEntries.push({ id, label, revealed: reveal.revealed });
     }

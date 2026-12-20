@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read save identities from graph-owned Cube nodes. */
 
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { comfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
@@ -70,7 +71,7 @@ export function listCubeNodeInstances(nodes: readonly CubeNode[]): CubeNodeInsta
       nodeId: String(comfyNodeId(node)),
       definitionId,
       cubeId,
-      defaultAlias: readString(metadata.default_alias) || node.title || cubeId,
+      defaultAlias: readString(metadata.default_alias) || comfyNodeTitle(node) || cubeId,
       instanceId: readInstanceId(node),
       cubeVersion: readString(metadata.cube_version),
       cubeRevisionRef: readString(metadata.cube_revision_ref),

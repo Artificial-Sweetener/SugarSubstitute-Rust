@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import { describe, expect, jest, test } from '@jest/globals';
+import { ComfyCubeRootMutationAdapter } from '../../../frontend/comfyui/ui/cube/ComfyCubeRootMutationAdapter.js';
+import { createComfyCubeHistoryAdapter } from '../../../frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.js';
 import { ComfyCubeVersionReplacementAdapter } from '../../../frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.js';
 import type { CubeVersionBoundaryMap } from '../../../frontend/comfyui/ui/cube/version/CubeVersionBoundaryMap.js';
 import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNodeCatalog.js';
@@ -63,13 +65,12 @@ describe('ComfyCubeVersionReplacementAdapter', () => {
     const afterChange = jest.fn();
     const replaceSelection = jest.fn();
     const adapter = new ComfyCubeVersionReplacementAdapter({
-      graph: {
-        add: (node) => void nodes.add(node),
-        remove: (node) => void nodes.delete(node),
-        getNodeById: () => null,
+      graph: new ComfyCubeRootMutationAdapter({
+        add: (node: CubeNode) => void nodes.add(node),
+        remove: (node: CubeNode) => void nodes.delete(node),
+        getNodeById: () => source,
         getLink: () => null,
-        releaseDefinitions: () => {},
-      },
+      }),
       catalog,
       history: { beforeChange, afterChange },
       selection: { replace: replaceSelection },
@@ -86,10 +87,10 @@ describe('ComfyCubeVersionReplacementAdapter', () => {
   });
 
   test('releases the replaced definition once final, and the target definition after a rollback', () => {
-    const graphFor = (failInsertion: boolean) => {
+    const graphFor = (failInsertion: boolean, source: CubeNode) => {
       const releaseDefinitions = jest.fn();
-      let present: CubeNode | null = null;
-      const graph = {
+      let present: CubeNode | null = source;
+      const graph = new ComfyCubeRootMutationAdapter({
         add: (node: CubeNode) => {
           if (failInsertion && node.subgraph.id === 'definition-2.0.0') {
             present = node;
@@ -100,10 +101,10 @@ describe('ComfyCubeVersionReplacementAdapter', () => {
         remove: (node: CubeNode) => {
           if (present === node) present = null;
         },
-        getNodeById: () => null,
+        getNodeById: () => present,
         getLink: () => null,
-        releaseDefinitions,
-      };
+      });
+      graph.releaseDefinitions = releaseDefinitions;
       return { graph, releaseDefinitions };
     };
     const replaceWith = (failInsertion: boolean) => {
@@ -111,7 +112,7 @@ describe('ComfyCubeVersionReplacementAdapter', () => {
       const target = cube('2.0.0');
       const catalog = new CubeNodeCatalog();
       catalog.add(source);
-      const { graph, releaseDefinitions } = graphFor(failInsertion);
+      const { graph, releaseDefinitions } = graphFor(failInsertion, source);
       const adapter = new ComfyCubeVersionReplacementAdapter({
         graph,
         catalog,
@@ -153,13 +154,12 @@ describe('ComfyCubeVersionReplacementAdapter', () => {
       [7, { id: 7, origin_id: 'outside', origin_slot: 0, target_id: 'instance', target_slot: 0 }],
     ]);
     const adapter = new ComfyCubeVersionReplacementAdapter({
-      graph: {
+      graph: new ComfyCubeRootMutationAdapter({
         add,
         remove,
-        getNodeById: () => ({ connect: jest.fn() }),
-        getLink: (id) => links.get(id) ?? null,
-        releaseDefinitions: () => {},
-      },
+        getNodeById: () => source,
+        getLink: (id: GraphId) => links.get(id) ?? null,
+      }),
       catalog,
       history: {},
       selection: { replace: jest.fn() },
@@ -186,15 +186,14 @@ describe('ComfyCubeVersionReplacementAdapter', () => {
     catalog.add(source);
     const add = jest.fn();
     const adapter = new ComfyCubeVersionReplacementAdapter({
-      graph: {
+      graph: new ComfyCubeRootMutationAdapter({
         add,
         remove: () => {
           throw new Error('remove failed');
         },
-        getNodeById: () => null,
+        getNodeById: () => source,
         getLink: () => null,
-        releaseDefinitions: () => {},
-      },
+      }),
       catalog,
       history: {},
       selection: { replace: jest.fn() },
@@ -212,4 +211,154 @@ describe('ComfyCubeVersionReplacementAdapter', () => {
     expect(add).not.toHaveBeenCalled();
     expect(catalog.get('instance')).toBe(source);
   });
+});
+
+/** Exercise real root and history adapters with independently replaceable host methods. */
+function versionEdit() {
+  const source = cube('1.0.0'),
+    target = cube('2.0.0');
+  const catalog = new CubeNodeCatalog();
+  catalog.add(source);
+  const nodes = new Set([source]);
+  const native = {
+    add(node: CubeNode) {
+      nodes.add(node);
+    },
+    remove(node: CubeNode) {
+      nodes.delete(node);
+    },
+    getNodeById(id: GraphId) {
+      return [...nodes].find((n) => n.id === id) ?? null;
+    },
+    getLink() {
+      return null;
+    },
+  };
+  const selected = new Set([source]);
+  const graph = new ComfyCubeRootMutationAdapter(native);
+  const canvas = { emitBeforeChange: jest.fn(), emitAfterChange: jest.fn(), setDirty: jest.fn() };
+  const history = createComfyCubeHistoryAdapter({ canvas, graph: native });
+  const logger = { error: jest.fn() };
+  const sourceMap = { ...emptyMap(), inputIdBySlot: new Map([[0, 'prompt']]) };
+  const targetMap = { ...emptyMap(), inputSlotById: new Map([['prompt', 0]]) };
+  const adapter = new ComfyCubeVersionReplacementAdapter({
+    graph,
+    catalog,
+    history,
+    logger,
+    selection: {
+      replace(a, b) {
+        selected.delete(a);
+        selected.add(b);
+      },
+    },
+  });
+  return {
+    native,
+    graph,
+    nodes,
+    source,
+    target,
+    canvas,
+    logger,
+    catalog,
+    selected,
+    replace: () =>
+      adapter.replace({ source, target, sourceBoundaries: sourceMap, targetBoundaries: targetMap }),
+  };
+}
+
+test.each(['add', 'remove', 'getNodeById', 'getLink'] as const)(
+  'a missing %s refuses the reversible change before opening history',
+  (name) => {
+    const f = versionEdit();
+    if (name === 'getLink') {
+      f.source.inputs = [{ name: 'prompt', type: 'STRING', link: 12 }];
+    }
+    Reflect.deleteProperty(f.native, name);
+    expect(f.replace).toThrow(`LGraph.${name} is unavailable`);
+    expect([...f.nodes]).toEqual([f.source]);
+    expect(f.catalog.get('instance')).toBe(f.source);
+    expect([...f.selected]).toEqual([f.source]);
+    expect(f.canvas.emitBeforeChange).not.toHaveBeenCalled();
+    expect(f.canvas.emitAfterChange).not.toHaveBeenCalled();
+    expect(f.logger.error).not.toHaveBeenCalled();
+  },
+);
+
+test.each(['add', 'remove'] as const)(
+  'a listener throwing after native %s restores exactly the source',
+  (name) => {
+    const f = versionEdit();
+    const failure = new Error('Listener after ' + name);
+    const method = f.native[name];
+    f.native[name] = function (node) {
+      expect(this).toBe(f.native);
+      method.call(this, node);
+      if (node === (name === 'add' ? f.target : f.source)) throw failure;
+    };
+    expect(f.replace).toThrow(failure);
+    expect([...f.nodes]).toEqual([f.source]);
+    expect(f.catalog.get('instance')).toBe(f.source);
+    expect([...f.selected]).toEqual([f.source]);
+    expect(f.canvas.emitBeforeChange).toHaveBeenCalledTimes(1);
+    expect(f.canvas.emitAfterChange).toHaveBeenCalledTimes(1);
+    expect(f.logger.error).not.toHaveBeenCalled();
+  },
+);
+
+test('a removed completion cannot strand a version switch after native entry', () => {
+  const f = versionEdit();
+  Reflect.deleteProperty(f.canvas, 'emitAfterChange');
+  expect(f.replace).toThrow('emitAfterChange');
+  expect([...f.nodes]).toEqual([f.source]);
+  expect(f.catalog.get('instance')).toBe(f.source);
+  expect(f.canvas.emitBeforeChange).not.toHaveBeenCalled();
+});
+
+test('the replacement calls the current methods on the original receiver in one edit', () => {
+  const f = versionEdit();
+  const method = f.native.add;
+  const add = jest.fn(function (this: typeof f.native, node: CubeNode) {
+    method.call(this, node);
+  });
+  f.native.add = add;
+  f.replace();
+  expect(add.mock.contexts).toEqual([f.native]);
+  expect([...f.nodes]).toEqual([f.target]);
+  expect(f.catalog.get('instance')).toBe(f.target);
+  expect([...f.selected]).toEqual([f.target]);
+  expect(f.canvas.emitBeforeChange).toHaveBeenCalledTimes(1);
+  expect(f.canvas.emitAfterChange).toHaveBeenCalledTimes(1);
+});
+
+test('a live link for another target cannot be adopted by a version edit', () => {
+  const f = versionEdit();
+  const neighbor = cube('3.0.0');
+  neighbor.id = 'other';
+  f.nodes.add(neighbor);
+  f.source.inputs = [{ name: 'prompt', type: 'STRING', link: 12 }];
+  Reflect.set(f.native, 'getLink', () => ({
+    id: 12,
+    origin_id: 'other',
+    origin_slot: 0,
+    target_id: 'other',
+    target_slot: 0,
+  }));
+  expect(f.replace).toThrow('does not belong');
+  expect(f.canvas.emitBeforeChange).not.toHaveBeenCalled();
+  expect([...f.nodes]).toEqual([f.source, neighbor]);
+});
+
+test('a history listener can replace the source before the first write', () => {
+  const f = versionEdit();
+  const other = cube('3.0.0');
+  f.canvas.emitBeforeChange.mockImplementation(() => {
+    f.nodes.delete(f.source);
+    f.nodes.add(other);
+  });
+  expect(f.replace).toThrow('no longer');
+  expect([...f.nodes]).toEqual([other]);
+  expect(f.canvas.emitAfterChange).toHaveBeenCalledTimes(1);
+  expect(f.logger.error).not.toHaveBeenCalled();
 });

@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project graph membership and reading order without changing workflow state. */
+import { isPresentationOnlyNode } from '../../graph/ComfyNodePresentation.js';
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
@@ -51,14 +53,14 @@ export function projectWorkflowMasonry(
   const looseMembers = new Map<string, ComfyNode[]>();
   let loose: WorkflowMasonrySection | null = null;
   for (const node of orderWorkflowNodes(graph, connections, cubeOrder)) {
-    if (node.sugarcubesPresentationOnly === true) continue;
+    if (isPresentationOnlyNode(node)) continue;
     const id = String(comfyNodeId(node));
     const cube = cubeSet.has(node) ? cubes.find((candidate) => candidate === node) : undefined;
     if (cube) {
       loose = null;
       sections.push({
         id: `cube:${displayInstanceId(cube)}`,
-        label: cube.title?.trim() || 'SugarCube',
+        label: comfyNodeTitle(cube)?.trim() || 'SugarCube',
         cube,
         target: cube,
         cards: orderedCards(

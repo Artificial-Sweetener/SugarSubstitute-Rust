@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Orchestrate exact Cube version loading, state transfer, and atomic replacement. */
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
@@ -61,6 +62,7 @@ export class CubeVersionSwitchService {
             this.#repository.loadArtifact(cubeId, sourceOption),
             this.#repository.loadArtifact(cubeId, targetOption),
         ]);
+        this.#replacement.assertCurrent(node);
         const staged = this.#definitions.stage(targetPayload);
         let constructed = null;
         try {
@@ -101,7 +103,7 @@ function requireCompleteConstruction(constructed) {
 /** Preserve the user's instance alias independently of definition metadata changes. */
 function readAlias(identity, node) {
     const alias = typeof identity.instance_alias === 'string' ? identity.instance_alias.trim() : '';
-    return alias || node.title?.trim() || 'SugarCube';
+    return alias || comfyNodeTitle(node)?.trim() || 'SugarCube';
 }
 /** Require one normalized string owned by persisted Cube identity. */
 function requireString(value, label) {

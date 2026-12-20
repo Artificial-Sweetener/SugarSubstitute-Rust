@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Isolate the current Comfy synchronous node-creation compatibility seam. */
 
+import { setComfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { nativeNodeFactory, replaceNativeNodeFactory } from '../graph/ComfyNodeFactoryHost.js';
 import type { ComfyNodeFactoryHost, NativeCreateNode } from '../graph/ComfyNodeFactoryHost.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
@@ -147,7 +148,7 @@ function applyHostCreationOptions(
   title: string | undefined,
   options: UnknownRecord | undefined,
 ): void {
-  if (typeof title === 'string' && title.trim()) node.title = title;
+  if (typeof title === 'string' && title.trim()) setComfyNodeTitle(node, title);
   if (options) Object.assign(node, options);
 }
 

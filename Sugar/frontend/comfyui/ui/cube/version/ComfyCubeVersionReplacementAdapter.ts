@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Replace one live Cube node while preserving compatible external graph connections. */
 
+import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { comfySocketName } from '../../graph/ComfySocketName.js';
 import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
 import {
@@ -22,21 +23,13 @@ import {
   comfySocketLink,
   comfySocketLinks,
 } from '../../graph/ComfySocketLinks.js';
+import type { ComfyCubeRootMutationAdapter } from '../ComfyCubeRootMutationAdapter.js';
 import type { CubePlacementHistory } from '../CubePlacementService.js';
 import type { CubeNode } from '../node/ComfyCubeNodeFactory.js';
 import { readInstanceId, type CubeNodeCatalog } from '../node/CubeNodeCatalog.js';
-import type {
-  NativeCubeConnection,
-  NativeConnectionGraph,
-} from '../graph/NativeCubeConnections.js';
+import type { NativeCubeConnection } from '../graph/NativeCubeConnections.js';
 import { readNativeCubeConnection } from '../graph/NativeCubeConnections.js';
 import type { CubeVersionBoundaryMap } from './CubeVersionBoundaryMap.js';
-
-export interface CubeReplacementGraph extends NativeConnectionGraph {
-  add(node: CubeNode): void;
-  remove(node: CubeNode): void;
-  releaseDefinitions(nodes: readonly CubeNode[]): void;
-}
 
 export interface CubeReplacementSelection {
   replace(source: CubeNode, target: CubeNode): void;
@@ -51,7 +44,7 @@ export interface CubeVersionReplacementRequest {
 
 /** Own the single history boundary, rollback, catalog, selection, and reconnection mutation. */
 export class ComfyCubeVersionReplacementAdapter {
-  readonly #graph: CubeReplacementGraph;
+  readonly #graph: ComfyCubeRootMutationAdapter;
   readonly #catalog: CubeNodeCatalog;
   readonly #history: CubePlacementHistory;
   readonly #selection: CubeReplacementSelection;
@@ -59,7 +52,7 @@ export class ComfyCubeVersionReplacementAdapter {
 
   /** Bind graph mutation collaborators without taking version or transfer policy. */
   constructor(options: {
-    graph: CubeReplacementGraph;
+    graph: ComfyCubeRootMutationAdapter;
     catalog: CubeNodeCatalog;
     history: CubePlacementHistory;
     selection: CubeReplacementSelection;
@@ -72,36 +65,53 @@ export class ComfyCubeVersionReplacementAdapter {
     this.#logger = options.logger;
   }
 
+  /** Reject a stale artifact response before staging and recheck before graph entry. */
+  assertCurrent(source: CubeNode): void {
+    this.#graph.assertReversibleTopology();
+    if (this.#graph.getNodeById(comfyNodeId(source)) !== source)
+      throw new Error('The Cube to replace is no longer in the current workflow.');
+  }
+
   /** Atomically replace one Cube after proving all connected boundaries remain available. */
   replace(request: CubeVersionReplacementRequest): void {
+    const { source, target } = request;
+    this.assertCurrent(source);
     const connections = captureConnections(this.#graph, request);
-    let sourceRemoved = false;
-    let targetInserted = false;
     this.#history.beforeChange?.();
     try {
-      this.#remove(request.source);
-      sourceRemoved = true;
-      this.#insert(request.target);
-      targetInserted = true;
-      reconnectTarget(request.target, connections);
-      this.#selection.replace(request.source, request.target);
-      this.#graph.releaseDefinitions([request.source]);
-      this.#history.setDirtyCanvas?.(true, true);
-    } catch (error: unknown) {
-      if (sourceRemoved) {
-        try {
-          if (targetInserted) this.#remove(request.target);
-          this.#insert(request.source);
-          reconnectSource(request.source, connections);
-          this.#selection.replace(request.target, request.source);
-          if (targetInserted) this.#graph.releaseDefinitions([request.target]);
-        } catch (rollbackError: unknown) {
-          this.#logger.error('SugarCubes: Cube version rollback failed.', rollbackError);
-        }
-      }
-      throw error;
+      this.assertCurrent(source);
+      this.#commit(source, target, connections);
     } finally {
       this.#history.afterChange?.();
+    }
+  }
+
+  /** Only compensate a mutation once the history entry has returned to the same source. */
+  #commit(source: CubeNode, target: CubeNode, connections: CapturedConnections): void {
+    let targetRegistered = false;
+    try {
+      this.#remove(source);
+      this.#insert(target);
+      targetRegistered = true;
+      reconnectTarget(target, connections);
+      this.#selection.replace(source, target);
+      this.#history.setDirtyCanvas?.(true, true);
+      this.#graph.releaseDefinitions([source]);
+    } catch (error) {
+      // A native listener may throw after the graph changed but before its method returned.
+      try {
+        const inserted = this.#graph.getNodeById(comfyNodeId(target)) === target;
+        if (inserted) this.#remove(target);
+        if (this.#graph.getNodeById(comfyNodeId(source)) !== source) {
+          this.#insert(source);
+          reconnectSource(source, connections);
+          this.#selection.replace(target, source);
+        }
+        if (targetRegistered) this.#graph.releaseDefinitions([target]);
+      } catch (rollbackError) {
+        this.#logger.error('SugarCubes: Cube version rollback failed.', rollbackError);
+      }
+      throw error;
     }
   }
 
@@ -139,7 +149,7 @@ interface CapturedConnections {
 
 /** Capture and validate every live connection before graph mutation begins. */
 function captureConnections(
-  graph: CubeReplacementGraph,
+  graph: ComfyCubeRootMutationAdapter,
   request: CubeVersionReplacementRequest,
 ): CapturedConnections {
   const inputs: InputConnection[] = [];
@@ -151,6 +161,8 @@ function captureConnections(
       : undefined;
     if (targetSlot == null) throw incompatibleBoundary('input', comfySocketName(input), boundaryId);
     const connection = readNativeCubeConnection(graph, comfySocketLink(input));
+    if (connection.target !== request.source || connection.targetSlot !== sourceSlot)
+      throw new Error('The input link does not belong to this Cube socket.');
     const outside = connection.source;
     inputs.push({
       outside,
@@ -169,6 +181,8 @@ function captureConnections(
       if (targetSlot == null)
         throw incompatibleBoundary('output', comfySocketName(output), boundaryId);
       const connection = readNativeCubeConnection(graph, linkId);
+      if (connection.source !== request.source || connection.sourceSlot !== sourceSlot)
+        throw new Error('The output link does not belong to this Cube socket.');
       const outside = connection.target;
       outputs.push({
         outside,

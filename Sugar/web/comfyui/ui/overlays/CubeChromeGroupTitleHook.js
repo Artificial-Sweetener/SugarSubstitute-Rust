@@ -16,6 +16,7 @@
 /**
  * Own the LiteGraph group draw-hook lifecycle for Cube title projection.
  */
+import { comfyGroupConstructor } from '../graph/ComfyGroupAppearance.js';
 import { withHiddenGroupTitle } from '../graph/ComfyGroupTitle.js';
 import { getGroupSugarcubes } from '../graph/GroupMetadata.js';
 /** Install and release the managed-group title drawing hook. */
@@ -29,7 +30,7 @@ export class CubeChromeGroupTitleHook {
     installGroupTitleIconRenderer() {
         const liteGraph = this.adapter?.getLiteGraph?.() ||
             (typeof globalThis !== 'undefined' ? globalThis.LiteGraph : null);
-        const GroupRef = liteGraph?.LGraphGroup;
+        const GroupRef = comfyGroupConstructor(liteGraph);
         if (!GroupRef?.prototype) {
             return;
         }
@@ -55,7 +56,7 @@ export class CubeChromeGroupTitleHook {
     releaseGroupTitleIconRenderer() {
         const liteGraph = this.adapter?.getLiteGraph?.() ||
             (typeof globalThis !== 'undefined' ? globalThis.LiteGraph : null);
-        const GroupRef = liteGraph?.LGraphGroup;
+        const GroupRef = comfyGroupConstructor(liteGraph);
         const prototype = GroupRef?.prototype;
         if (prototype?.__sugarcubes_title_icon_renderer === this) {
             delete prototype.__sugarcubes_title_icon_renderer;

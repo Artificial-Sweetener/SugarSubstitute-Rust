@@ -254,6 +254,7 @@ function fixture() {
       },
       getNodeById: (id) => root.get(id),
       getLink: (id) => links.get(id) ?? null,
+      assertReversibleTopology() {},
       releaseDefinitions: () => {},
     },
     nodes: catalog,
@@ -333,3 +334,25 @@ function node(id: string, x: number): CubeNode {
     connect() {},
   };
 }
+
+test('a missing disconnect operation refuses a rewire before graph entry', () => {
+  const f = fixture();
+  f.link('first', 0, 'second', 0);
+  const prior = f.second.inputs[0]?.link;
+  Reflect.set(f.second, 'disconnectInput', null);
+  expect(() =>
+    f.host.commit(
+      change({
+        at: { second: [0, 0], first: [944, 0] },
+        links: {
+          remove: [
+            { sourceInstance: 'first', sourceSlot: 0, targetInstance: 'second', targetSlot: 0 },
+          ],
+          add: [],
+        },
+      }),
+    ),
+  ).toThrow('cannot disconnect');
+  expect(f.second.inputs[0]?.link).toBe(prior);
+  expect(f.before).not.toHaveBeenCalled();
+});

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Isolate the current Comfy synchronous node-creation compatibility seam. */
+import { setComfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { nativeNodeFactory, replaceNativeNodeFactory } from '../graph/ComfyNodeFactoryHost.js';
 import { isRecord } from '../types/common.js';
 import { isComfyCubePickerType } from './ComfyCubeNodeDefProjector.js';
@@ -113,7 +114,7 @@ function readWrapperState(value) {
 /** Apply the same title/options contract Comfy expects from LiteGraph.createNode. */
 function applyHostCreationOptions(node, title, options) {
     if (typeof title === 'string' && title.trim())
-        node.title = title;
+        setComfyNodeTitle(node, title);
     if (options)
         Object.assign(node, options);
 }

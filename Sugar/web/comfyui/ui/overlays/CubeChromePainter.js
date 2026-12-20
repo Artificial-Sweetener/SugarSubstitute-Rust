@@ -16,6 +16,7 @@
 /**
  * Paint Cube chrome icons, pills, tooltips, and managed group titles.
  */
+import { comfyGroupFontSize } from '../graph/ComfyGroupAppearance.js';
 import { CubeIconResolver } from '../core/CubeIconResolver.js';
 import { drawFallbackInitialsCanvas } from '../core/CubeFallbackIconRenderer.js';
 import { resolveCubeDisplayName, resolveInstanceDisplayName, getGroupSugarcubes, } from '../graph/GroupMetadata.js';
@@ -36,7 +37,7 @@ export class CubeChromePainter {
             return;
         }
         const [x, y] = bounds;
-        const fontSize = Math.max(14, Number(group?.font_size) || Number(metadata?.font_size) || 18);
+        const fontSize = Math.max(14, Number(comfyGroupFontSize(group)) || Number(metadata?.font_size) || 18);
         const fontFamily = resolveGroupFontFamily();
         const padding = resolveGroupTitlePadding();
         const headerHeight = fontSize * 1.4;

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own graph-local Cube instance changes through the native history and catalog boundaries. */
+import { comfyNodeTitle, setComfyNodeTitle, restoreComfyNodeTitle, } from '../../graph/ComfyNodeTitle.js';
 import { comfyNodeMode, setComfyNodeMode, comfyExecutionMode, } from '../../graph/ComfyNodeExecutionMode.js';
 import { cubeOutputEnabled, cubeOutputKeys, } from '../execution/CubeOutputChoices.js';
 import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
@@ -42,19 +43,16 @@ export class CubeInstanceActions {
         const title = requested.trim();
         if (!title)
             throw new Error('Cube name is required.');
-        if (node.title === title)
+        if (comfyNodeTitle(node) === title)
             return;
-        const previous = node.title;
+        const previous = comfyNodeTitle(node);
         const identity = requireCubeIdentity(node);
         const alias = identity.instance_alias;
         this.#change(node, () => {
-            node.title = title;
+            setComfyNodeTitle(node, title);
             identity.instance_alias = title;
         }, () => {
-            if (previous === undefined)
-                delete node.title;
-            else
-                node.title = previous;
+            restoreComfyNodeTitle(node, previous);
             identity.instance_alias = alias;
         });
     }
@@ -123,8 +121,8 @@ export class CubeInstanceActions {
             throw new Error('Could not allocate a fresh Cube instance identity.');
         setComfyNodeId(clone, id);
         requireCubeIdentity(clone).instance_id = id;
-        const title = this.#duplicateTitle(source.title ?? nativeNodeSubgraph(source).name);
-        clone.title = title;
+        const title = this.#duplicateTitle(comfyNodeTitle(source) ?? nativeNodeSubgraph(source).name);
+        setComfyNodeTitle(clone, title);
         requireCubeIdentity(clone).instance_alias = title;
         this.#options.chain.append(clone);
         return clone;
@@ -132,6 +130,7 @@ export class CubeInstanceActions {
     /** Remove this instance directly and compensate native connections if the host rejects removal. */
     remove(instanceId) {
         const node = this.require(instanceId);
+        this.#options.graph.assertReversibleTopology();
         const connections = captureNativeCubeConnections(this.#options.graph, [node]);
         this.#change(node, () => {
             this.#options.graph.remove(node);
@@ -146,7 +145,7 @@ export class CubeInstanceActions {
     }
     /** Allocate a readable copy label from the current native instance titles. */
     #duplicateTitle(title) {
-        const taken = new Set(this.#options.nodes.list().map((node) => node.title?.trim().toLowerCase()));
+        const taken = new Set(this.#options.nodes.list().map((node) => comfyNodeTitle(node)?.trim().toLowerCase()));
         for (let index = 2; index < 10000; index++) {
             const candidate = `${title} ${index}`;
             if (!taken.has(candidate.toLowerCase()))
@@ -176,8 +175,12 @@ export class CubeInstanceActions {
             });
         }
         finally {
-            history.setDirtyCanvas(true, true);
-            history.afterChange();
+            try {
+                history.setDirtyCanvas(true, true);
+            }
+            finally {
+                history.afterChange();
+            }
         }
     }
 }

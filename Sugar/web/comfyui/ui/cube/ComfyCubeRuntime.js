@@ -14,6 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's graph runtime to first-class native Cube nodes. */
+import { bindComfySelectionRefresh } from '../graph/ComfyCanvasSelectionRefresh.js';
+import { graphFromComfyApplicationRecord } from '../core/ComfyApplicationGraph.js';
+import { storedComfyApplicationCanvas } from '../core/ComfyApplicationCanvas.js';
 import { comfyRecordCanvasGraphOr } from '../graph/ComfyActiveGraph.js';
 import { comfyFileViewPath } from '../core/ComfyFileView.js';
 import { nativeNodeFactory } from '../graph/ComfyNodeFactoryHost.js';
@@ -79,17 +82,18 @@ export function createComfyCubeRuntime(options) {
         logger: options.logger,
         ...(options.revealImage ? { revealImage: options.revealImage } : {}),
     });
-    const graph = requireRecord(app.graph, 'Comfy root graph');
-    const canvas = requireRecord(app.canvas, 'Comfy canvas');
+    const presentedGraph = () => graphFromComfyApplicationRecord(() => app);
+    const graph = requireRecord(presentedGraph(), 'Comfy root graph');
+    const canvas = requireRecord(storedComfyApplicationCanvas(app), 'Comfy canvas');
     const createNodeFunction = requireFunction(nativeNodeFactory(liteGraph), 'LiteGraph.createNode');
     const createSubgraphFunction = requireFunction(graph.createSubgraph, 'LGraph.createSubgraph');
     const selectedItems = requireComfySelectionSet(canvas);
     const processSelectFunction = requireFunction(canvas.processSelect, 'LGraphCanvas.processSelect');
-    const updateSelectedItemsFunction = typeof canvas.updateSelectedItems === 'function' ? canvas.updateSelectedItems : null;
+    const refreshSelection = bindComfySelectionRefresh(canvas);
     const apiUrlFunction = requireFunction(api.apiURL, 'Comfy API.apiURL');
     const openSubgraph = bindComfySubgraphOpener(canvas, 'runtime');
     const runtimeGraph = requireRuntimeGraph(graph);
-    const rootMutations = new ComfyCubeRootMutationAdapter(graph);
+    const rootMutations = new ComfyCubeRootMutationAdapter(graph, presentedGraph);
     const legacyCanvas = requireLiteGraphCubeNodeCanvas(canvas);
     const { graphScope, graphInventory, hostPlacementGuard } = createComfyCubePlacementRuntime({
         rootGraph: graph,
@@ -163,7 +167,7 @@ export function createComfyCubeRuntime(options) {
     });
     const canvasView = new ComfyCanvasViewStateAdapter(canvas, (foreground, background) => history.setDirtyCanvas?.(foreground, background), options.logger);
     const canvasFocus = new ComfyCanvasGraphFocusAdapter(canvas, (foreground, background) => history.setDirtyCanvas?.(foreground, background));
-    const canvasSelection = new ComfyCanvasSelectionStateAdapter(selectedItems, updateSelectedItemsFunction ? () => updateSelectedItemsFunction.call(canvas) : null, options.logger, typeof canvas.selectItems === 'function'
+    const canvasSelection = new ComfyCanvasSelectionStateAdapter(selectedItems, refreshSelection, options.logger, typeof canvas.selectItems === 'function'
         ? (items) => {
             Reflect.apply(canvas.selectItems, canvas, [items]);
         }
@@ -342,9 +346,7 @@ export function createComfyCubeRuntime(options) {
         },
         canvas: {
             selectedItems,
-            ...(updateSelectedItemsFunction
-                ? { updateSelectedItems: () => updateSelectedItemsFunction.call(canvas) }
-                : {}),
+            ...(refreshSelection ? { updateSelectedItems: refreshSelection } : {}),
         },
         nodeFactory,
         catalog: nodes,

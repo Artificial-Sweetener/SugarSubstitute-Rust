@@ -409,3 +409,330 @@ test('reordering two exposed native outputs refreshes the output-canvas source o
     namesAfter: ['Alternate swatch', 'image'],
   });
 });
+
+test('a linked Cube survives missing root methods and post-mutation listener failures', async ({
+  loaded: page,
+}, info) => {
+  const scene = await linkedCubes(page);
+  const state = await scene.evaluate(async (s) => {
+    const { app } = await import('/scripts/app.js');
+    const host = app as unknown as {
+      canvas: { selectedItems: Set<GraphNode>; processSelect(n: GraphNode): void };
+      graph: NativeGraph;
+      graphToPrompt(): Promise<{ output: unknown }>;
+      extensionManager: {
+        workflow: {
+          activeWorkflow: {
+            changeTracker: {
+              checkState(): void;
+              undoQueue: unknown[];
+              undo(): Promise<void>;
+              beforeChange(): void;
+              afterChange(): void;
+            };
+          };
+        };
+      };
+    };
+    const tracker = host.extensionManager.workflow.activeWorkflow.changeTracker;
+    const uri =
+      '/extensions/SugarCubes/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.js';
+    const {
+      ComfyCubeVersionReplacementAdapter,
+    }: typeof import('../../../frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.js') =
+      await import(uri);
+    const owner = ComfyCubeVersionReplacementAdapter.prototype;
+    const replace = owner.replace;
+    const current = () =>
+      s.rt.nodes.get(s.first) === (s.source as unknown) &&
+      s.rt.nodes.get(s.second) === (s.filter as unknown);
+    const snapshot = async () => ({
+      links: host.graph.serialize().links,
+      titles: host.graph._nodes.map((n) => [String(n.id), n.title]).sort(),
+      prompt: (await host.graphToPrompt()).output,
+      depth: tracker.undoQueue.length,
+    });
+    const read = async () => ({
+      ...(await snapshot()),
+      selected: host.canvas.selectedItems.has(s.source),
+      scene: s.read(),
+      members: s.graph._nodes.length,
+      known: current(),
+    });
+    if (!host.canvas.selectedItems.has(s.source)) host.canvas.processSelect(s.source);
+    tracker.checkState();
+    const before = await read();
+    const failures = [];
+    for (const name of [
+      'getNodeById',
+      'getLink',
+      'add',
+      'remove',
+      'afterRemove',
+      'afterAdd',
+    ] as const) {
+      const member = name === 'afterRemove' ? 'remove' : name === 'afterAdd' ? 'add' : name;
+      const throwsAfter = name !== member;
+      let invoked = 0,
+        entered = 0,
+        closed = 0,
+        receiver = true,
+        reason = '';
+      const graph = s.graph;
+      owner.replace = function (request) {
+        const original = graph[member];
+        if (typeof original !== 'function') throw Error('Missing control ' + member);
+        const descriptor = Object.getOwnPropertyDescriptor(graph, member);
+        const start = tracker.beforeChange,
+          finish = tracker.afterChange;
+        tracker.beforeChange = function () {
+          entered++;
+          return start.call(this);
+        };
+        tracker.afterChange = function () {
+          closed++;
+          return finish.call(this);
+        };
+        const replacement = throwsAfter
+          ? function (this: unknown, ...args: unknown[]) {
+              receiver = receiver && this === graph;
+              const value: unknown = Reflect.apply(original, this, args);
+              if (args[0] === (member === 'add' ? request.target : request.source)) {
+                invoked++;
+                throw Error('After native ' + member);
+              }
+              return value;
+            }
+          : undefined;
+        try {
+          Object.defineProperty(graph, member, {
+            configurable: true,
+            writable: true,
+            value: replacement,
+          });
+          return replace.call(this, request);
+        } finally {
+          if (descriptor) Object.defineProperty(graph, member, descriptor);
+          else Reflect.deleteProperty(graph, member);
+          tracker.beforeChange = start;
+          tracker.afterChange = finish;
+        }
+      };
+      try {
+        await s.rt.versionSwitch.switch(s.source as unknown as CubeNode, '0.9.0');
+      } catch (error) {
+        reason = String(error);
+      } finally {
+        owner.replace = replace;
+      }
+      const after = await read();
+      failures.push({
+        name,
+        member,
+        throwsAfter,
+        invoked,
+        entered,
+        closed,
+        receiver,
+        reason,
+        after,
+      });
+      if (!after.known || !after.scene.present.every(Boolean)) break;
+    }
+    const undone = [];
+    for (let i = 0; i < 2 && tracker.undoQueue.length > before.depth; i++) {
+      await tracker.undo();
+      undone.push(await snapshot());
+    }
+    return { before, failures, undone };
+  });
+  const outcomes = state.failures.map(
+    ({ name, member, reason, throwsAfter, invoked, entered, closed, receiver, after }) => ({
+      name,
+      refused: reason.includes(
+        throwsAfter ? 'After native ' + member : 'LGraph.' + member + ' is unavailable',
+      ),
+      exact: invoked === Number(throwsAfter) && receiver,
+      history: entered === closed && (throwsAfter ? entered > 0 : entered === 0),
+      restored:
+        after.known && after.members === state.before.members && after.scene.present.every(Boolean),
+    }),
+  );
+  await observeInstalledBehavior(info, state, { outcomes });
+  expect(state.before.known).toBe(true);
+  expect(state.before.scene.roles).toHaveLength(3);
+  expect(Object.keys(state.before.prompt as object).length).toBeGreaterThan(0);
+  expect(outcomes).toEqual(
+    ['getNodeById', 'getLink', 'add', 'remove', 'afterRemove', 'afterAdd'].map((name) => ({
+      name,
+      refused: true,
+      exact: true,
+      history: true,
+      restored: true,
+    })),
+  );
+  expect(state.before.selected).toBe(true);
+  let previous = state.before;
+  const checkpoints = [];
+  for (const { after, throwsAfter } of state.failures) {
+    expect(after.selected).toBe(true);
+    expect(after.scene.wires).toEqual(state.before.scene.wires);
+    expect(after.titles).toEqual(state.before.titles);
+    if (throwsAfter) {
+      expect(after.depth).toBe(previous.depth + 1);
+      expect(after.links).not.toEqual(previous.links);
+      checkpoints.unshift(previous);
+    } else expect(after.links).toEqual(previous.links);
+    previous = after;
+    expect(after.scene.roles).toEqual(state.before.scene.roles);
+    expect(after.prompt).toEqual(state.before.prompt);
+    if (!throwsAfter) expect(after.depth).toBe(state.before.depth);
+  }
+  expect(state.undone).toHaveLength(checkpoints.length);
+  for (const [i, recovered] of state.undone.entries()) {
+    const expected = checkpoints[i]!;
+    expect(recovered.links).toEqual(expected.links);
+    expect(recovered.titles).toEqual(expected.titles);
+    expect(recovered.depth).toEqual(expected.depth);
+    expect(recovered.prompt).toEqual(expected.prompt);
+  }
+  await expect
+    .poll(() => cubeFacePresentation(page))
+    .toEqual({ cubes: 2, faces: 2, fieldCards: 1 });
+});
+
+test('a linked Cube rename preserves the shared definition and undoes in one step', async ({
+  loaded: page,
+}, info) => {
+  const scene = await linkedCubes(page);
+  const result = await scene.evaluate(async (s) => {
+    const { app } = await import('/scripts/app.js');
+    const host = app as unknown as {
+      graph: NativeGraph;
+      graphToPrompt(): Promise<{ output: unknown }>;
+      extensionManager: {
+        workflow: {
+          activeWorkflow: {
+            changeTracker: { checkState(): void; undoQueue: unknown[]; undo(): Promise<void> };
+          };
+        };
+      };
+    };
+    const tracker = host.extensionManager.workflow.activeWorkflow.changeTracker;
+    const definition = s.source.subgraph;
+    const snapshot = async () => {
+      const graph = host.graph;
+      const source = graph._nodes.find((n) => n.id === s.source.id)!;
+      const neighbor = graph._nodes.find((n) => n.id === s.filter.id)!;
+      const doc = graph.serialize() as {
+        nodes: { id: GraphNode['id']; title?: string }[];
+        links: unknown[];
+      };
+      return {
+        depth: tracker.undoQueue.length,
+        title: source.title,
+        neighbor: neighbor.title,
+        definition: source.subgraph.name,
+        serialized: doc.nodes.find((n) => n.id === source.id)?.title,
+        links: doc.links,
+        prompt: (await host.graphToPrompt()).output,
+      };
+    };
+    tracker.checkState();
+    const before = await snapshot();
+    s.rt.instanceActions.rename(s.first, 'Local source');
+    tracker.checkState();
+    const edited = await snapshot();
+    const retained =
+      definition === s.source.subgraph && s.rt.nodes.get(s.first) === (s.source as unknown);
+    await tracker.undo();
+    const after = await snapshot();
+    return { before, edited, after, retained };
+  });
+  const { before, edited, after, retained } = result;
+  await observeInstalledBehavior(info, result, {
+    entries: edited.depth - before.depth,
+    retained,
+    restored: after.title === before.title,
+  });
+  expect(retained).toBe(true);
+  expect(before.title).toBe('Source');
+  expect(typeof before.definition).toBe('string');
+  expect(Object.keys(before.prompt as object).length).toBeGreaterThan(0);
+  expect(edited).toEqual({
+    ...before,
+    title: 'Local source',
+    serialized: 'Local source',
+    depth: before.depth + 1,
+  });
+  expect(after).toEqual(before);
+});
+
+test('native node construction follows the current factory and preserves detached graph fields', async ({
+  loaded: page,
+}, info) => {
+  const result = await page.evaluate(async () => {
+    const base = '/extensions/SugarCubes/comfyui/ui/graph/';
+    const factory: typeof import('../../../frontend/comfyui/ui/graph/ComfyNodeFactoryHost.js') =
+      await import(base + 'ComfyNodeFactoryHost.js');
+    const identity: typeof import('../../../frontend/comfyui/ui/graph/ComfyNodeIdentity.js') =
+      await import(base + 'ComfyNodeIdentity.js');
+    const dimensions: typeof import('../../../frontend/comfyui/ui/graph/ComfyNodeSize.js') =
+      await import(base + 'ComfyNodeSize.js');
+    const field: typeof import('../../../frontend/comfyui/ui/graph/ComfyWidgetType.js') =
+      await import(base + 'ComfyWidgetType.js');
+    const host = factory.comfyNodeFactoryHost(window.LiteGraph);
+    if (!host) throw Error('Missing native factory');
+    const original = factory.nativeNodeFactory(host);
+    const calls: { receiver: boolean; type: string }[] = [];
+    const hook = function (this: unknown, type: string) {
+      calls.push({ receiver: this === host, type });
+      return Reflect.apply(original, this, [type]);
+    };
+    let node;
+    factory.replaceNativeNodeFactory(host, hook);
+    try {
+      node = factory.createLiveComfyNode(window.LiteGraph!, 'PrimitiveInt');
+    } finally {
+      if (factory.nativeNodeFactory(host) === hook)
+        factory.replaceNativeNodeFactory(host, original);
+    }
+    if (factory.nativeNodeFactory(host) !== original)
+      throw Error('Unexpected factory after release');
+    if (!node?.size || !node.widgets?.[0]) throw Error('Missing PrimitiveInt field');
+    const widget = node.widgets[0];
+    identity.setComfyNodeId(node, 713);
+    const numeric = identity.comfyNodeId(node);
+    identity.setComfyNodeId(node, 'local-713');
+    dimensions.setComfyCubeFrameSize(
+      node as typeof node & { size: NonNullable<typeof node.size> },
+      [428, 172],
+    );
+    const record = (
+      node as unknown as { serialize(): { size: ArrayLike<number>; id: unknown } }
+    ).serialize();
+    return {
+      calls,
+      numeric,
+      id: identity.comfyNodeId(node),
+      storedId: record.id,
+      size: Array.from(dimensions.comfyNodeSize(node)!),
+      storedSize: Array.from(record.size),
+      kind: field.comfyWidgetType(widget),
+      raw: widget.type,
+    };
+  });
+  await observeInstalledBehavior(info, result, {
+    ...result,
+    kind: result.kind === result.raw,
+    raw: typeof result.raw,
+  });
+  expect(result.calls).toEqual([{ receiver: true, type: 'PrimitiveInt' }]);
+  expect(result.numeric).toBe(713);
+  expect(result.id).toBe('local-713');
+  expect(result.storedId).toBe(result.id);
+  expect(result.size).toEqual([428, 172]);
+  expect(result.storedSize).toEqual(result.size);
+  expect(result.kind).toBeTruthy();
+  expect(result.kind).toBe(result.raw);
+});

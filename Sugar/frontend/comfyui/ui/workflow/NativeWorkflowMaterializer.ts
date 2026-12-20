@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Materialize host-neutral workflow plans as native connected Cubes. */
 
+import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { setComfyNodeMode, comfyExecutionMode } from '../graph/ComfyNodeExecutionMode.js';
 import {
   comfySubgraphInputs,
@@ -164,7 +165,7 @@ function refuseUnavailableNodes(cubes: Iterable<MaterializedCube>): void {
   for (const cube of cubes) {
     const missing = cube.placed.unavailableNodeTypes ?? [];
     if (missing.length === 0) continue;
-    const title = String(cube.placed.node.title ?? comfyNodeId(cube.placed.node));
+    const title = String(comfyNodeTitle(cube.placed.node) ?? comfyNodeId(cube.placed.node));
     const more = missing.length > SHOWN ? ` and ${missing.length - SHOWN} more` : '';
     const packs = readNodePackRequirements(cube.payload);
     problems.push(
@@ -211,7 +212,7 @@ function canonicalBoundarySlot(
   direction: 'input' | 'output',
   name: string,
 ): number {
-  const title = String(cube.placed.node.title ?? comfyNodeId(cube.placed.node));
+  const title = String(comfyNodeTitle(cube.placed.node) ?? comfyNodeId(cube.placed.node));
   const nativeBoundaries =
     direction === 'input'
       ? comfySubgraphInputs(cube.placed.subgraph)

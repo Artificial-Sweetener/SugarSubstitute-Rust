@@ -15,6 +15,11 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own graph-local Cube instance changes through the native history and catalog boundaries. */
 import {
+  comfyNodeTitle,
+  setComfyNodeTitle,
+  restoreComfyNodeTitle,
+} from '../../graph/ComfyNodeTitle.js';
+import {
   comfyNodeMode,
   setComfyNodeMode,
   comfyExecutionMode,
@@ -42,7 +47,7 @@ interface InstanceActionOptions {
   readonly nodes: CubeNodeCatalog;
   readonly graph: Pick<
     ComfyCubeRootMutationAdapter,
-    'add' | 'remove' | 'releaseDefinitions' | 'getNodeById' | 'getLink'
+    'assertReversibleTopology' | 'add' | 'remove' | 'releaseDefinitions' | 'getNodeById' | 'getLink'
   >;
   readonly history: ComfyCubeHistory;
   readonly scope: Pick<ComfyCubePlacementRuntime['graphScope'], 'assertCurrentRoot'>;
@@ -72,19 +77,18 @@ export class CubeInstanceActions {
     const node = this.require(instanceId);
     const title = requested.trim();
     if (!title) throw new Error('Cube name is required.');
-    if (node.title === title) return;
-    const previous = node.title;
+    if (comfyNodeTitle(node) === title) return;
+    const previous = comfyNodeTitle(node);
     const identity = requireCubeIdentity(node);
     const alias = identity.instance_alias;
     this.#change(
       node,
       () => {
-        node.title = title;
+        setComfyNodeTitle(node, title);
         identity.instance_alias = title;
       },
       () => {
-        if (previous === undefined) delete node.title;
-        else node.title = previous;
+        restoreComfyNodeTitle(node, previous);
         identity.instance_alias = alias;
       },
     );
@@ -167,8 +171,8 @@ export class CubeInstanceActions {
       throw new Error('Could not allocate a fresh Cube instance identity.');
     setComfyNodeId(clone, id);
     requireCubeIdentity(clone).instance_id = id;
-    const title = this.#duplicateTitle(source.title ?? nativeNodeSubgraph(source).name);
-    clone.title = title;
+    const title = this.#duplicateTitle(comfyNodeTitle(source) ?? nativeNodeSubgraph(source).name);
+    setComfyNodeTitle(clone, title);
     requireCubeIdentity(clone).instance_alias = title;
     this.#options.chain.append(clone);
     return clone;
@@ -177,6 +181,7 @@ export class CubeInstanceActions {
   /** Remove this instance directly and compensate native connections if the host rejects removal. */
   remove(instanceId: string): void {
     const node = this.require(instanceId);
+    this.#options.graph.assertReversibleTopology();
     const connections = captureNativeCubeConnections(this.#options.graph, [node]);
     this.#change(
       node,
@@ -197,7 +202,7 @@ export class CubeInstanceActions {
   /** Allocate a readable copy label from the current native instance titles. */
   #duplicateTitle(title: string): string {
     const taken = new Set(
-      this.#options.nodes.list().map((node) => node.title?.trim().toLowerCase()),
+      this.#options.nodes.list().map((node) => comfyNodeTitle(node)?.trim().toLowerCase()),
     );
     for (let index = 2; index < 10000; index++) {
       const candidate = `${title} ${index}`;
@@ -228,8 +233,11 @@ export class CubeInstanceActions {
         nodes.changed(node);
       });
     } finally {
-      history.setDirtyCanvas(true, true);
-      history.afterChange();
+      try {
+        history.setDirtyCanvas(true, true);
+      } finally {
+        history.afterChange();
+      }
     }
   }
 }

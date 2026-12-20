@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build a Cube's real internal Comfy subgraph without root-graph projections. */
 
+import { setComfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import type { NativeSubgraphPortDefinition } from '../graph/ComfySubgraphPorts.js';
 import { optionalComfySocketType } from '../graph/ComfySocketType.js';
 import { applyAuthoredExecutionMode } from '../graph/ComfyNodeExecutionMode.js';
@@ -187,7 +188,7 @@ export class ComfyCubeGraphBuilder {
         applyAuthoredGeometry(node, entry.layout, origin);
         establishedComfyNodeProperties(node).sugarcubes_symbol = symbol;
         const titleValue = readString(entry.layout?.title);
-        if (titleValue) node.title = titleValue;
+        if (titleValue) setComfyNodeTitle(node, titleValue);
         insertNativeGraphItem(subgraph, node);
         nodesBySymbol.set(symbol, node);
         applyAuthoredExecutionMode(node, entry.mode ?? entry.extras?.mode);

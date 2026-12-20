@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rebind persisted subgraph widget values to current fields by stable name. */
 
+import { currentComfyWidgetValue } from './ComfyWidgetValue.js';
 import {
   hasOrderedWidgetValues,
   orderedWidgetValues,
@@ -235,7 +236,7 @@ function hasCurrentLayoutEvidence(
     const value = persisted[index];
     const pickerValues = comfyWidgetOptions(widget)?.values;
     return (
-      Object.is(value, widget.value) ||
+      Object.is(value, currentComfyWidgetValue(widget)) ||
       (Array.isArray(pickerValues) && pickerValues.some((option) => Object.is(option, value)))
     );
   });

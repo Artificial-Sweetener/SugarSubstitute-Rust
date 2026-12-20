@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy breadcrumb and inspector chrome at the root of a Cube editor. */
+import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { HiddenComfyControls } from './ComfyControlVisibility.js';
 import { comfyBreadcrumb, findComfyBreadcrumbLabel } from '../core/ComfyBreadcrumbLandmarks.js';
 import {
@@ -316,7 +317,9 @@ interface EditorLabelState {
 function readCubeTitle(node: Parameters<typeof requireCubeIdentity>[0]): string {
   const identity = requireCubeIdentity(node);
   const alias = identity.default_alias;
-  return typeof alias === 'string' && alias.trim() ? alias.trim() : node.title || 'Untitled Cube';
+  return typeof alias === 'string' && alias.trim()
+    ? alias.trim()
+    : comfyNodeTitle(node) || 'Untitled Cube';
 }
 
 /** Read a selector-safe native graph identity. */

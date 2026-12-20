@@ -147,6 +147,7 @@ function fixture() {
   const graph = {
     getNodeById: (id: GraphId) => root.get(id),
     getLink: () => null,
+    assertReversibleTopology() {},
     releaseDefinitions: () => {},
     add: (node: CubeNode) => {
       root.set(node.id, node);
@@ -203,6 +204,7 @@ function fixture() {
     catalog,
     before,
     after,
+    dirty: history.setDirtyCanvas,
     retire: () => {
       retired = true;
     },
@@ -266,3 +268,15 @@ function cube(): CubeNode {
 function unused(): never {
   throw new Error('No Cube is constructed here.');
 }
+
+test('a failing redraw still finishes one history transaction for the applied edit', () => {
+  const f = fixture();
+  const error = new Error('Canvas redraw failed');
+  f.dirty.mockImplementationOnce(() => {
+    throw error;
+  });
+  expect(() => f.actions.rename('source', 'Renamed')).toThrow(error);
+  expect(f.source.title).toBe('Renamed');
+  expect(f.before).toHaveBeenCalledTimes(1);
+  expect(f.after).toHaveBeenCalledTimes(1);
+});

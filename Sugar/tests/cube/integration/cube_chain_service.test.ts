@@ -85,6 +85,7 @@ function workflow() {
       return [...root.values()];
     },
     getLink: (id: GraphId) => links.get(id) ?? null,
+    assertReversibleTopology() {},
     releaseDefinitions: () => {},
   };
   const build = (
@@ -132,6 +133,7 @@ function workflow() {
         },
         getNodeById: (id) => root.get(id),
         getLink: (id) => links.get(id) ?? null,
+        assertReversibleTopology() {},
         releaseDefinitions: () => {},
       },
       nodes,

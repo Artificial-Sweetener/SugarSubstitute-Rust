@@ -145,11 +145,19 @@ test('Plugin Mode saves Overrides placement without adding its presentation node
       };
       const node = graph.nodes.find((node) => node.type === 'SugarCubes/GlobalOverrides');
       if (!node?.pos) throw new Error('The native graph lacks the mounted Global Overrides card.');
+      const modulePath =
+        '/extensions/SugarCubes/comfyui/ui/surface/masonry/WorkflowMasonryProjection.js';
+      const {
+        projectWorkflowMasonry,
+      }: typeof import('../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.js') =
+        await import(modulePath);
+      const sections = projectWorkflowMasonry({ _nodes: [node] }, []).length;
       node.pos[0] = 320;
       node.pos[1] = 480;
       graph.extra = { ...graph.extra, compatibilityFixture: 'keep' };
       const saved = graph.serialize();
       return {
+        sections,
         nodes: saved.nodes.map(({ id, type }) => ({ id, type })),
         placement: saved.extra.sugarcubes_override_card,
         retained: saved.extra.compatibilityFixture,
@@ -159,6 +167,7 @@ test('Plugin Mode saves Overrides placement without adding its presentation node
       body: JSON.stringify(measured),
       contentType: 'application/json',
     });
+    expect.soft(measured.sections).toBe(0);
     expect.soft(measured.nodes).toEqual([{ id: 1, type: 'EmptyImage' }]);
     expect.soft(measured.placement).toEqual({ x: 320, y: 480, width: 400 });
     expect.soft(measured.retained).toBe('keep');

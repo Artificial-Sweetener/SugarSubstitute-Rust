@@ -59,6 +59,22 @@ export function bindNativeGraphTopology(graph) {
 }
 /** Comfy's removal option that keeps the subgraph definitions a removed node references. */
 const RETAINED_DEFINITIONS = Object.freeze({ preserveSubgraphDefinitions: true });
+/** Older hosts drop the last reference during removal, even when retention is requested. */
+export function captureDefinitionForRollback(graph, node) {
+    const registry = graph.subgraphs;
+    if (!(registry instanceof Map))
+        return null;
+    const definition = nodeDefinition(node);
+    if (!definition || registry.get(definition.id) !== definition)
+        return null;
+    const id = definition.id;
+    return () => {
+        if (graph.subgraphs !== registry || (registry.has(id) && registry.get(id) !== definition))
+            throw new Error('The removed Cube definition has been replaced.');
+        if (!registry.has(id))
+            registry.set(id, definition);
+    };
+}
 /**
  * Remove a node while keeping the subgraph definitions it references.
  *

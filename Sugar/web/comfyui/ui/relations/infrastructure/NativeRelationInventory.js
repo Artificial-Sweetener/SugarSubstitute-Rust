@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Inventory editing surfaces without enrolling hidden native subgraph implementation fields. */
+import { currentComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { semanticFieldName } from '../domain/FieldMeaning.js';
 import { uppercaseComfySocketType } from '../../graph/ComfySocketType.js';
 import { comfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
@@ -76,7 +78,7 @@ export class NativeRelationInventory {
                         ? rereadComfyNodeText(face, 'sugarcubes_symbol')
                         : String(comfyNodeId(face));
                     const nodeId = cubeRelationNode(cubeId, symbol);
-                    const label = `${root.title ?? 'Cube'} · ${card.label}`;
+                    const label = `${comfyNodeTitle(root) ?? 'Cube'} · ${card.label}`;
                     const owned = cubeFaceRevealableWidgets(face).map((widget) => ({
                         node: face,
                         widget,
@@ -98,7 +100,7 @@ export class NativeRelationInventory {
                     nodes.push({
                         id: nodeId,
                         cubeId,
-                        cubeLabel: root.title ?? 'Cube',
+                        cubeLabel: comfyNodeTitle(root) ?? 'Cube',
                         label,
                         classType: registeredComfyClassName(face),
                         configurationIdentity: configurationIdentity ?? nodeId,
@@ -127,7 +129,7 @@ export class NativeRelationInventory {
             else {
                 const nodeId = rootRelationNode(String(comfyNodeId(root)));
                 for (const widget of cubeFaceRevealableWidgets(root))
-                    fields.push(...this.#field(nodeId, null, root.title ?? comfyNodeType(root) ?? 'Node', root, root, widget, comfyWidgetName(widget), String(comfyNodeId(root))));
+                    fields.push(...this.#field(nodeId, null, comfyNodeTitle(root) ?? comfyNodeType(root) ?? 'Node', root, root, widget, comfyWidgetName(widget), String(comfyNodeId(root))));
             }
         }
         return { fields, nodes, editableNodes };
@@ -149,7 +151,10 @@ export class NativeRelationInventory {
     #field(nodeId, cubeId, label, face, node, widget, name, executionId) {
         const origins = this.#boundary.resolveWidgetOrigins(face, name);
         const meanings = new Set(origins.map((origin) => semanticFieldName(origin.inputName)));
-        if (meanings.size !== 1 || !isFieldValue(widget.value))
+        if (meanings.size !== 1)
+            return [];
+        const current = currentComfyWidgetValue(widget);
+        if (!isFieldValue(current))
             return [];
         const semantic = [...meanings][0] ?? '';
         const facadeDomain = nativeFieldDomain(face, widget, origins[0]?.inputName ?? name);
@@ -190,11 +195,14 @@ export class NativeRelationInventory {
                     name,
                     semantic,
                     domain,
-                    value: widget.value,
+                    value: current,
                     ...(seedMode ? { seedMode } : {}),
                     linkable: !isResourceProvider(face),
                 },
-                read: () => (isFieldValue(widget.value) ? widget.value : ''),
+                read: () => {
+                    const value = currentComfyWidgetValue(widget);
+                    return isFieldValue(value) ? value : '';
+                },
                 write: (value) => writeNativeField(node, widget, value),
                 ...(seedMode
                     ? {
@@ -221,9 +229,9 @@ function isResourceProvider(node) {
 }
 /** Commit through the real widget owner while retaining native callback and graph change semantics. */
 function writeNativeField(node, widget, value) {
-    if (widget.value === value)
+    if (currentComfyWidgetValue(widget) === value)
         return;
-    const previous = widget.value;
+    const previous = currentComfyWidgetValue(widget);
     commitComfyWidgetEdit(node, widget, value, previous, 'canvas');
     redrawAttachedComfyGraph(comfyNodeGraph(node));
 }

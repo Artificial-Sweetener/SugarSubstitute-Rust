@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Preserve Cube definition identity while Comfy edits a graph-local instance title. */
+import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import type { ComfyCanvasSelection } from '../graph/ComfyCanvasSelection.js';
 import { closestComfyHeaderNodeId } from '../core/ComfyNodeCardLandmarks.js';
 
@@ -82,7 +83,7 @@ export class CubeInstanceRenameGuard {
     this.#sessions.set(input, {
       node,
       definitionName: nativeNodeSubgraph(node).name,
-      instanceTitle: node.title,
+      instanceTitle: comfyNodeTitle(node),
       restoreTimer: null,
     });
   }
@@ -141,7 +142,7 @@ export class CubeInstanceRenameGuard {
     if (nativeNodeSubgraph(session.node).name !== session.definitionName) {
       nativeNodeSubgraph(session.node).name = session.definitionName;
     }
-    if (session.node.title !== session.instanceTitle) this.#nodes.changed(session.node);
+    if (comfyNodeTitle(session.node) !== session.instanceTitle) this.#nodes.changed(session.node);
   }
 }
 

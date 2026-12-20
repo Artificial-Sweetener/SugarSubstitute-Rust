@@ -17,16 +17,14 @@
 import type { UnknownRecord } from '../types/common.js';
 
 /** Retain the chosen host capability while following lifecycle-installed transaction hooks. */
-export function captureComfyHistoryMethod(
-  owner: UnknownRecord,
-  name: string,
-): ((...args: unknown[]) => unknown) | null {
-  const value = owner[name];
-  if (typeof value !== 'function') return null;
-  return (...args: unknown[]) => {
-    const current = owner[name];
-    if (typeof current !== 'function')
+export function captureComfyHistoryMethod(owner: UnknownRecord, name: string) {
+  if (typeof owner[name] !== 'function') return null;
+  /** Resolve the method once for each new bracket, preserving that bracket's receiver. */
+  function current() {
+    const method = owner[name];
+    if (typeof method !== 'function')
       throw new TypeError(`Comfy history method ${name} is unavailable.`);
-    return Reflect.apply(current, owner, args);
-  };
+    return (...args: unknown[]): unknown => Reflect.apply(method, owner, args);
+  }
+  return Object.assign((...args: unknown[]) => current()(...args), { current });
 }

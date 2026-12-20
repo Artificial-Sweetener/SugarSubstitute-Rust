@@ -228,3 +228,45 @@ test('a replaced graph receives nothing from the adapter of the runtime it retir
   expect(next.calls.every(([, , receiver]) => receiver === next.graph)).toBe(true);
   expect(retired.calls).toEqual([]);
 });
+
+test('a presented root change invalidates all old operations before disposal, even after return', () => {
+  const first = versionedGraph(),
+    next = versionedGraph();
+  let presented = first.graph;
+  const adapter = new ComfyCubeRootMutationAdapter(first.graph, () => presented);
+  presented = next.graph;
+  for (const name of methods) expect(() => invoke(adapter, name)).toThrow('replaced');
+  presented = first.graph;
+  expect(() => adapter.assertReversibleTopology()).toThrow('replaced');
+  expect(first.calls).toEqual([]);
+  expect(next.calls).toEqual([]);
+});
+
+test('rollback re-registers the original definition before insertion on hosts that drop it', () => {
+  const { graph, cube, definition, nested } = definitionTree();
+  graph.remove.mockImplementation(() => {
+    graph.subgraphs.delete('definition');
+    throw Error('after removal');
+  });
+  graph.add.mockImplementation(() => {
+    expect(graph.subgraphs.get('definition')).toBe(definition);
+  });
+  const adapter = new ComfyCubeRootMutationAdapter(graph);
+  expect(() => adapter.remove(cube)).toThrow('after removal');
+  adapter.add(cube);
+  expect(graph.subgraphs.get('nested')).toBe(nested);
+  expect(graph.add).toHaveBeenCalledTimes(1);
+});
+
+test('rollback refuses to overwrite another definition registered under the old id', () => {
+  const { graph, cube } = definitionTree();
+  const replacement = { id: 'definition' };
+  graph.remove.mockImplementation(() => {
+    graph.subgraphs.set('definition', replacement);
+  });
+  const adapter = new ComfyCubeRootMutationAdapter(graph);
+  adapter.remove(cube);
+  expect(() => adapter.add(cube)).toThrow('definition');
+  expect(graph.subgraphs.get('definition')).toBe(replacement);
+  expect(graph.add).not.toHaveBeenCalled();
+});

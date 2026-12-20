@@ -1188,6 +1188,12 @@
     "host member app.reloadNodeDefs.call": [
       "native-model-choice-refresh"
     ],
+    "host member canvas.read_only": [
+      "read-native-canvas-edit-permission"
+    ],
+    "host member canvas.updateSelectedItems": [
+      "notify-the-native-canvas-of-selection-changes"
+    ],
     "host member graph._version": [
       "check-the-native-graph-revision-before-reusing"
     ],
@@ -2829,6 +2835,18 @@
     "typed host member ComfyGroup._bounding": [
       "read-and-update-native-group-bounds-in"
     ],
+    "typed host member ComfyGroup.bgcolor": [
+      "read-native-group-appearance"
+    ],
+    "typed host member ComfyGroup.color": [
+      "read-native-group-appearance"
+    ],
+    "typed host member ComfyGroup.flags": [
+      "read-native-group-appearance"
+    ],
+    "typed host member ComfyGroup.font_size": [
+      "read-native-group-appearance"
+    ],
     "typed host member ComfyGroup.pos": [
       "read-and-update-native-group-bounds-in"
     ],
@@ -2892,6 +2910,12 @@
     "typed host member ComfyNode.subgraph": [
       "read-and-rebind-the-subgraph-attached-to"
     ],
+    "typed host member ComfyNode.sugarcubesPresentationOnly": [
+      "identify-virtual-presentation-nodes"
+    ],
+    "typed host member ComfyNode.title": [
+      "read-and-restore-native-node-titles"
+    ],
     "typed host member ComfyNode.type": [
       "resolve-native-workflow-types-and-registered-node"
     ],
@@ -2913,14 +2937,26 @@
     "typed host member ComfyWidget.callback": [
       "notify-and-observe-comfy-node-widget-changes"
     ],
+    "typed host member ComfyWidget.computedDisabled": [
+      "read-the-mounted-native-field"
+    ],
     "typed host member ComfyWidget.disabled": [
       "present-and-release-native-field-visibility"
+    ],
+    "typed host member ComfyWidget.element": [
+      "read-the-mounted-native-field"
     ],
     "typed host member ComfyWidget.hidden": [
       "present-and-release-native-field-visibility"
     ],
     "typed host member ComfyWidget.type": [
       "read-native-field-control-kinds"
+    ],
+    "typed host member LiteGraphHost.GROUP_FONT": [
+      "read-native-group-appearance"
+    ],
+    "typed host member LiteGraphHost.LGraphGroup": [
+      "read-native-group-appearance"
     ],
     "typed host member LiteGraphHost.NODE_TITLE_HEIGHT": [
       "have-comfy-measure-a-cube-card-s"
@@ -3148,11 +3184,17 @@
     "frontend/comfyui/ui/graph/ComfyActiveGraph.ts": [
       "select-the-displayed-canvas-graph-before-a"
     ],
+    "frontend/comfyui/ui/graph/ComfyCanvasAccess.ts": [
+      "read-native-canvas-edit-permission"
+    ],
     "frontend/comfyui/ui/graph/ComfyCanvasEvent.ts": [
       "read-and-supply-litegraph-graph-coordinates-on"
     ],
     "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts": [
       "read-the-native-canvas-selection-at-its"
+    ],
+    "frontend/comfyui/ui/graph/ComfyCanvasSelectionRefresh.ts": [
+      "notify-the-native-canvas-of-selection-changes"
     ],
     "frontend/comfyui/ui/graph/ComfyDrawingSurface.ts": [
       "resolve-the-current-dom-drawing-element-on"
@@ -3178,6 +3220,9 @@
     ],
     "frontend/comfyui/ui/graph/ComfyGraphTopology.ts": [
       "recognize-graph-insertion-and-removal-capabilities"
+    ],
+    "frontend/comfyui/ui/graph/ComfyGroupAppearance.ts": [
+      "read-native-group-appearance"
     ],
     "frontend/comfyui/ui/graph/ComfyGroupTitle.ts": [
       "read-watch-and-mask-the-native-group"
@@ -3210,6 +3255,9 @@
     "frontend/comfyui/ui/graph/ComfyNodePosition.ts": [
       "read-and-reposition-native-nodes"
     ],
+    "frontend/comfyui/ui/graph/ComfyNodePresentation.ts": [
+      "identify-virtual-presentation-nodes"
+    ],
     "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts": [
       "read-and-temporarily-suppress-live-comfy-node"
     ],
@@ -3228,6 +3276,9 @@
     "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts": [
       "read-and-rebind-the-subgraph-attached-to",
       "read-the-installed-node-s-subgraph-predicate"
+    ],
+    "frontend/comfyui/ui/graph/ComfyNodeTitle.ts": [
+      "read-and-restore-native-node-titles"
     ],
     "frontend/comfyui/ui/graph/ComfyNodeType.ts": [
       "resolve-native-workflow-types-and-registered-node"
@@ -3260,6 +3311,9 @@
     ],
     "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts": [
       "read-and-update-the-native-widget-options"
+    ],
+    "frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts": [
+      "read-the-mounted-native-field"
     ],
     "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": [
       "apply-a-native-widget-edit-within-its"
@@ -3992,6 +4046,9 @@
     "native-credential-header-ownership": [
       "build-and-locate-the-primevue-dialog-shell"
     ],
+    "native-cube-authoring-selection": [
+      "notify-the-native-canvas-of-selection-changes"
+    ],
     "native-cube-card-drop": [
       "delegate-native-cube-drop-callbacks-to-the",
       "read-and-supply-litegraph-graph-coordinates-on"
@@ -4002,6 +4059,9 @@
     "native-cube-command-labels": [
       "identify-native-commands-invoked-or-intercepted-by",
       "intercept-native-command-objects-while-preserving-keybinding"
+    ],
+    "native-cube-instance-title": [
+      "read-and-restore-native-node-titles"
     ],
     "native-cube-output-event-identity": [
       "read-the-optional-execution-context-for-cube"
@@ -4024,6 +4084,12 @@
     "native-cube-toolbox-visibility": [
       "adapt-the-native-quick-actions-for-a",
       "restore-native-cube-controls-after-temporary-suppression"
+    ],
+    "native-detached-graph-fields": [
+      "acquire-and-replace-the-native-litegraph-node",
+      "measure-and-resize-native-nodes",
+      "read-and-assign-native-graph-local-node",
+      "read-native-field-control-kinds"
     ],
     "native-dialog-elements": [
       "build-and-locate-the-primevue-dialog-shell",
@@ -4077,6 +4143,9 @@
     "native-editor-value-release": [
       "observe-and-restore-the-native-prompt-value"
     ],
+    "native-editor-widget-permissions": [
+      "read-the-mounted-native-field"
+    ],
     "native-encoded-model-output": [
       "encode-batched-mesh-previews-with-comfy-s",
       "persist-a-host-encoded-model-file",
@@ -4106,6 +4175,9 @@
     "native-flavor-graph-redraw": [
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2"
+    ],
+    "native-focused-textarea-lock": [
+      "read-native-canvas-edit-permission"
     ],
     "native-footer-independent-state": [
       "locate-comfy-s-vue-mount-within-the",
@@ -4142,6 +4214,9 @@
       "recognize-graph-insertion-and-removal-capabilities",
       "wrap-and-restore-the-native-graph-change"
     ],
+    "native-group-badge-placement": [
+      "read-native-group-appearance"
+    ],
     "native-group-bounds-metadata": [
       "measure-a-node-whose-geometry-comfy-lends",
       "preserve-native-group-workflow-serialization",
@@ -4154,6 +4229,7 @@
       "preserve-native-group-workflow-serialization",
       "read-and-update-native-group-bounds-in",
       "read-and-update-the-native-group-property",
+      "read-native-group-appearance",
       "read-watch-and-mask-the-native-group",
       "render-managed-group-title-icons",
       "resolve-expanded-and-collapsed-native-layout-for"
@@ -4200,6 +4276,7 @@
       "present-and-release-native-field-visibility"
     ],
     "native-managed-title-paint": [
+      "read-native-group-appearance",
       "render-managed-group-title-icons"
     ],
     "native-mask-staging-finally": [
@@ -4306,6 +4383,12 @@
       "read-native-server-applications-and-route-registries",
       "resolve-per-user-projects-and-wildcard-folders"
     ],
+    "native-prompt-card-role-and-order": [
+      "read-and-restore-native-node-titles"
+    ],
+    "native-prompt-editor-accessible-title": [
+      "read-and-restore-native-node-titles"
+    ],
     "native-prompt-socket-alias-routing": [
       "resolve-the-widget-binding-stored-on-a"
     ],
@@ -4384,6 +4467,9 @@
     ],
     "native-registered-display-names": [
       "read-comfy-s-live-node-class-and"
+    ],
+    "native-relation-root-title": [
+      "read-and-restore-native-node-titles"
     ],
     "native-remove-finished-job": [
       "address-the-native-prompt-queue-and-its",
@@ -4478,10 +4564,20 @@
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
+    "native-subgraph-authoring-deselection": [
+      "notify-the-native-canvas-of-selection-changes"
+    ],
     "native-suppression-image-replacement": [
       "read-and-temporarily-suppress-live-comfy-node"
     ],
+    "native-textarea-projection-release": [
+      "read-the-mounted-native-field"
+    ],
+    "native-version-method-faults": [
+      "recognize-graph-insertion-and-removal-capabilities"
+    ],
     "native-version-replacement-wires": [
+      "read-and-restore-native-node-titles",
       "recognize-graph-insertion-and-removal-capabilities"
     ],
     "native-viewport-drop-origin": [
@@ -4612,7 +4708,8 @@
       "round-trip-the-preview-method-preference-from"
     ],
     "plugin-override-persistence": [
-      "capture-and-restore-native-graph-workflow-callbacks"
+      "capture-and-restore-native-graph-workflow-callbacks",
+      "identify-virtual-presentation-nodes"
     ],
     "project-file-commands": [
       "contribute-command-definitions-and-menu-placement"
@@ -4896,6 +4993,7 @@
       "identify-the-mounted-comfy-subgraph-breadcrumb-and",
       "read-and-assign-native-graph-local-node",
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-the-graph-displayed-by-the-native",
       "read-the-installed-node-s-subgraph-predicate",
       "resolve-the-shown-primevue-tooltip-through-its",
@@ -4983,11 +5081,13 @@
       "locate-the-native-node-state-outline",
       "read-and-assign-native-graph-local-node",
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-the-installed-node-s-subgraph-predicate",
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/affordance/CubeMissingNodeLabelAdapter.ts": [
-      "read-and-assign-native-graph-local-node"
+      "read-and-assign-native-graph-local-node",
+      "read-and-restore-native-node-titles"
     ],
     "frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts": [
       "address-native-node-headers-and-titles",
@@ -5157,9 +5257,11 @@
     ],
     "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts": [
       "measure-and-resize-native-nodes",
+      "notify-the-native-canvas-of-selection-changes",
       "read-and-assign-native-graph-local-node",
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-reposition-native-nodes",
+      "read-and-restore-native-node-titles",
       "read-and-synchronize-subgraph-boundary-definitions",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -5181,6 +5283,7 @@
       "read-and-assign-native-graph-local-node",
       "read-and-change-the-native-node-execution",
       "read-and-reposition-native-nodes",
+      "read-and-restore-native-node-titles",
       "read-the-data-type-of-a-live",
       "recognize-graph-insertion-and-removal-capabilities"
     ],
@@ -5199,12 +5302,15 @@
     ],
     "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": [
       "acquire-and-replace-the-native-litegraph-node",
+      "acquire-the-application-root-workflow-graph",
       "address-native-media-files",
       "enter-a-cube-s-native-subgraph",
       "enter-and-finish-changes-on-the-native",
+      "notify-the-native-canvas-of-selection-changes",
       "observe-and-restore-native-canvas-graph-switches",
       "read-the-native-canvas-selection-at-its",
       "resolve-and-observe-the-native-node-renderer",
+      "resolve-the-current-comfy-canvas-and-its",
       "resolve-the-current-dom-drawing-element-on",
       "select-the-displayed-canvas-graph-before-a",
       "unregister-a-stale-native-picker-type-or"
@@ -5291,7 +5397,8 @@
       "consume-ordered-native-node-input-and-output",
       "read-and-assign-native-graph-local-node",
       "read-and-preserve-the-link-ids-stored",
-      "read-and-reposition-native-nodes"
+      "read-and-reposition-native-nodes",
+      "read-and-restore-native-node-titles"
     ],
     "frontend/comfyui/ui/cube/chain/ComfyCubeChainComposition.ts": [
       "wrap-and-restore-the-native-graph-change"
@@ -5312,6 +5419,7 @@
       "read-and-preserve-the-link-ids-stored",
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-reposition-native-nodes",
+      "read-and-restore-native-node-titles",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-data-type-of-a-live",
@@ -5485,6 +5593,7 @@
       "read-and-assign-native-graph-local-node",
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-reposition-native-nodes",
+      "read-and-restore-native-node-titles",
       "read-and-synchronize-subgraph-boundary-definitions",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -5548,6 +5657,7 @@
     ],
     "frontend/comfyui/ui/cube/node/CubeNodeIdentityWriter.ts": [
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-the-installed-node-s-subgraph-predicate"
     ],
     "frontend/comfyui/ui/cube/node/CubeNodeInstanceCatalog.ts": [
@@ -5555,6 +5665,7 @@
       "measure-and-resize-native-nodes",
       "read-and-assign-native-graph-local-node",
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-the-installed-node-s-subgraph-predicate"
     ],
     "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts": [
@@ -5573,10 +5684,12 @@
       "read-and-assign-native-graph-local-node",
       "read-and-change-the-native-node-execution",
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-the-installed-node-s-subgraph-predicate"
     ],
     "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts": [
       "consume-ordered-native-node-input-and-output",
+      "read-and-assign-native-graph-local-node",
       "read-and-preserve-the-link-ids-stored",
       "resolve-native-socket-names-and-display-labels"
     ],
@@ -5587,7 +5700,8 @@
     "frontend/comfyui/ui/cube/version/CubeVersionSwitchService.ts": [
       "access-the-live-node-property-record-for",
       "measure-and-resize-native-nodes",
-      "read-and-reposition-native-nodes"
+      "read-and-reposition-native-nodes",
+      "read-and-restore-native-node-titles"
     ],
     "frontend/comfyui/ui/debug/SugarCubesDebugApi.ts": [
       "acquire-the-application-root-workflow-graph"
@@ -5876,13 +5990,16 @@
       "consume-ordered-native-node-input-and-output",
       "measure-a-node-whose-geometry-comfy-lends",
       "preserve-native-collapse-expanded-widget-eligibility-and",
+      "read-a-widget-value-from-current-and",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-change-the-native-node-execution",
       "read-and-reposition-native-nodes",
+      "read-and-restore-native-node-titles",
       "read-and-update-native-group-bounds-in",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
+      "read-native-group-appearance",
       "read-project-and-restore-live-native-node",
       "read-the-exact-identity-of-a-native",
       "read-watch-and-mask-the-native-group",
@@ -6000,6 +6117,7 @@
     ],
     "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts": [
       "consume-ordered-native-node-input-and-output",
+      "read-a-widget-value-from-current-and",
       "read-and-assign-native-graph-local-node",
       "read-and-preserve-the-link-ids-stored",
       "read-and-update-the-native-widget-options",
@@ -6172,6 +6290,7 @@
     "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts": [
       "access-the-live-node-property-record-for",
       "notify-and-observe-comfy-node-widget-changes",
+      "read-and-restore-native-node-titles",
       "read-project-and-restore-live-native-node",
       "read-the-exact-identity-of-a-native",
       "resolve-native-workflow-types-and-registered-node"
@@ -6538,11 +6657,15 @@
     "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": [
       "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property",
+      "read-native-group-appearance",
       "read-watch-and-mask-the-native-group"
     ],
     "frontend/comfyui/ui/overlays/CubeChromeInteraction.ts": [
       "convert-native-canvas-points-to-graph-offsets",
       "read-and-mutate-the-active-litegraph-canvas"
+    ],
+    "frontend/comfyui/ui/overlays/CubeChromeLayout.ts": [
+      "read-native-group-appearance"
     ],
     "frontend/comfyui/ui/overlays/CubeChromeOverlay.ts": [
       "invalidate-foreground-and-background-on-the-live",
@@ -6555,6 +6678,7 @@
       "preserve-native-group-workflow-serialization",
       "read-and-update-native-group-bounds-in",
       "read-and-update-the-native-group-property",
+      "read-native-group-appearance",
       "resolve-expanded-and-collapsed-native-layout-for"
     ],
     "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts": [
@@ -6564,6 +6688,7 @@
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
+      "read-native-group-appearance",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "resolve-expanded-and-collapsed-native-layout-for"
@@ -6670,7 +6795,8 @@
       "unregister-a-stale-native-picker-type-or"
     ],
     "frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts": [
-      "acquire-and-replace-the-native-litegraph-node"
+      "acquire-and-replace-the-native-litegraph-node",
+      "read-and-restore-native-node-titles"
     ],
     "frontend/comfyui/ui/picker/CubeAddCandidateCatalog.ts": [
       "consume-ordered-native-node-input-and-output",
@@ -6689,6 +6815,7 @@
     "frontend/comfyui/ui/picker/infrastructure/CubeStackCartFactory.ts": [
       "read-and-change-the-native-node-execution",
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-the-installed-node-s-subgraph-predicate"
     ],
     "frontend/comfyui/ui/picker/vue/CubeStackCart.ts": [
@@ -6712,13 +6839,16 @@
       "upload-immutable-source-images-and-replace-named"
     ],
     "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts": [
+      "read-native-canvas-edit-permission",
       "resolve-the-current-comfy-canvas-and-its"
     ],
     "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts": [
       "observe-and-restore-the-native-prompt-value",
       "read-a-widget-value-from-current-and",
+      "read-and-restore-native-node-titles",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
+      "read-the-mounted-native-field",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "resolve-the-graph-to-which-a-native"
@@ -6899,9 +7029,11 @@
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2",
       "notify-and-observe-comfy-node-widget-changes",
+      "read-a-widget-value-from-current-and",
       "read-and-assign-native-graph-local-node",
       "read-and-change-the-native-node-execution",
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-project-and-restore-live-native-node",
@@ -7066,6 +7198,8 @@
       "locate-native-card-controls-for-collapse-advanced",
       "locate-the-mounted-native-card-body-field",
       "locate-the-native-node-state-outline",
+      "read-a-widget-value-from-current-and",
+      "read-and-restore-native-node-titles",
       "read-and-update-the-native-widget-options",
       "read-project-and-restore-live-native-node",
       "read-the-exact-identity-of-a-native",
@@ -7209,8 +7343,10 @@
       "read-and-assign-native-graph-local-node",
       "read-and-mutate-the-active-litegraph-canvas",
       "read-and-override-native-advanced-widget-disclosure",
+      "read-native-canvas-edit-permission",
       "read-project-and-restore-live-native-node",
       "read-the-exact-identity-of-a-native",
+      "read-the-mounted-native-field",
       "resolve-the-current-dom-drawing-element-on"
     ],
     "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.ts": [
@@ -7464,6 +7600,7 @@
     ],
     "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts": [
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-the-installed-node-s-subgraph-predicate"
     ],
     "frontend/comfyui/ui/surface/CubeCanvasLayout.ts": [
@@ -7522,7 +7659,8 @@
       "apply-comfy-s-primevue-button-and-text"
     ],
     "frontend/comfyui/ui/surface/CubeEditorMetadataHud.ts": [
-      "apply-comfy-s-primevue-button-and-text"
+      "apply-comfy-s-primevue-button-and-text",
+      "read-and-restore-native-node-titles"
     ],
     "frontend/comfyui/ui/surface/CubeEditorMetadataStyles.ts": [
       "apply-comfy-s-primevue-button-and-text",
@@ -7546,6 +7684,7 @@
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-preserve-the-link-ids-stored",
+      "read-and-restore-native-node-titles",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "resolve-a-native-graph-node-without-changing",
@@ -7601,6 +7740,7 @@
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-preserve-the-link-ids-stored",
+      "read-and-restore-native-node-titles",
       "read-and-update-the-native-widget-options",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -7608,6 +7748,7 @@
       "read-project-and-restore-live-native-node",
       "read-the-data-type-of-a-live",
       "read-the-exact-identity-of-a-native",
+      "read-the-mounted-native-field",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
@@ -7673,6 +7814,7 @@
       "read-and-assign-native-graph-local-node",
       "read-and-mutate-the-active-litegraph-canvas",
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
@@ -7689,6 +7831,7 @@
     "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts": [
       "read-and-assign-native-graph-local-node",
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-project-and-restore-live-native-node",
@@ -7730,7 +7873,8 @@
       "notify-and-observe-comfy-node-widget-changes",
       "read-a-widget-value-from-current-and",
       "read-project-and-restore-live-native-node",
-      "read-the-exact-identity-of-a-native"
+      "read-the-exact-identity-of-a-native",
+      "read-the-mounted-native-field"
     ],
     "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts": [
       "address-native-node-headers-and-titles",
@@ -7832,7 +7976,8 @@
     ],
     "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts": [
       "read-project-and-restore-live-native-node",
-      "read-the-exact-identity-of-a-native"
+      "read-the-exact-identity-of-a-native",
+      "read-the-mounted-native-field"
     ],
     "frontend/comfyui/ui/surface/NativeWidgetOrigins.ts": [
       "read-and-rebind-the-subgraph-attached-to",
@@ -8635,8 +8780,10 @@
       "wrap-and-restore-the-native-graph-change"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts": [
+      "identify-virtual-presentation-nodes",
       "read-and-assign-native-graph-local-node",
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
@@ -8706,6 +8853,7 @@
       "access-the-live-node-property-record-for",
       "read-and-change-the-native-node-execution",
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-the-installed-node-s-subgraph-predicate"
     ],
     "frontend/comfyui/ui/surface/stack/CubeStackPreferences.ts": [
@@ -8715,6 +8863,7 @@
     "frontend/comfyui/ui/surface/stack/CubeStackProjection.ts": [
       "read-and-change-the-native-node-execution",
       "read-and-rebind-the-subgraph-attached-to",
+      "read-and-restore-native-node-titles",
       "read-the-installed-node-s-subgraph-predicate"
     ],
     "frontend/comfyui/ui/surface/stack/CubeStackStyles.ts": [
@@ -8761,6 +8910,7 @@
       "read-and-assign-native-graph-local-node",
       "read-and-change-the-native-node-execution",
       "read-and-reposition-native-nodes",
+      "read-and-restore-native-node-titles",
       "read-and-synchronize-subgraph-boundary-definitions",
       "read-the-native-subgraph-boundary-definitions-independently"
     ],
@@ -9036,10 +9186,11 @@
       "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
-        "required": []
+        "required": [
+          "native-detached-graph-fields"
+        ]
       },
       "safety": "reversible",
-      "unproven": "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5.",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts",
       "forms": [
         "host node factory createNode"
@@ -9051,7 +9202,9 @@
           "tests/browser/integration/comfy_cube_picker_creation_adapter.test.ts::restores only its own wrapper and preserves a later extension wrapper",
           "tests/comfy_contract/integration/native-host.live.ts::the native picker creates a detached Invert Cube and still delegates ordinary node creation"
         ],
-        "contracts": []
+        "contracts": [
+          "native-detached-graph-fields"
+        ]
       },
       "aliases": []
     },
@@ -9068,6 +9221,7 @@
         "frontend/comfyui/ui.ts",
         "frontend/comfyui/ui/SugarCubesUI.ts",
         "frontend/comfyui/ui/core/ComfyAdapter.ts",
+        "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
         "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts",
         "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts",
         "frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts",
@@ -12632,6 +12786,41 @@
       },
       "aliases": []
     },
+    "identify-virtual-presentation-nodes": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts"
+      ],
+      "interaction": "Identify virtual presentation nodes",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "plugin-override-persistence"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/graph/ComfyNodePresentation.ts",
+      "forms": [
+        "typed host member ComfyNode.sugarcubesPresentationOnly"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/integration/masonry_supplement_motion.test.ts::presentation-only native nodes do not become duplicate workflow sections"
+        ],
+        "contracts": [
+          "plugin-override-persistence"
+        ]
+      },
+      "aliases": []
+    },
     "inherit-photoshop-colors-on-the-outer-uxp": {
       "applicability": [
         "1.57.6",
@@ -14944,10 +15133,11 @@
       "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
-        "required": []
+        "required": [
+          "native-detached-graph-fields"
+        ]
       },
       "safety": "reversible",
-      "unproven": "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeSize.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5.",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeSize.ts",
       "forms": [
         "host node size onResize",
@@ -14965,7 +15155,9 @@
           "tests/surface/unit/comfy_node_geometry.test.ts::a failed native size setter stops before the fallback resize notification",
           "tests/comfy_contract/integration/host-members.live.ts::node layout measures and restores an actual native node in both renderer conventions"
         ],
-        "contracts": []
+        "contracts": [
+          "native-detached-graph-fields"
+        ]
       },
       "aliases": []
     },
@@ -15104,6 +15296,44 @@
         ],
         "contracts": [
           "native-graph-cleared-event"
+        ]
+      },
+      "aliases": []
+    },
+    "notify-the-native-canvas-of-selection-changes": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
+        "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
+      ],
+      "interaction": "Notify the native canvas of selection changes",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "native-cube-authoring-selection",
+          "native-subgraph-authoring-deselection"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/graph/ComfyCanvasSelectionRefresh.ts",
+      "forms": [
+        "host member canvas.updateSelectedItems"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/graph/unit/graph_helpers.test.ts::selection refresh invokes the bound canvas and preserves optional notification"
+        ],
+        "contracts": [
+          "native-cube-authoring-selection",
+          "native-subgraph-authoring-deselection"
         ]
       },
       "aliases": []
@@ -16142,7 +16372,9 @@
         "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
         "frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
+        "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
         "frontend/comfyui/ui/graph/Markers.ts",
+        "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts",
         "frontend/comfyui/ui/graph/WidgetValueSerialization.ts",
         "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts",
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts",
@@ -16152,6 +16384,8 @@
         "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
         "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
         "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
+        "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
         "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
         "frontend/comfyui/ui/surface/NativeNodeFields.ts",
@@ -16225,6 +16459,7 @@
         "frontend/comfyui/ui/cube/node/CubeNodeInstanceCatalog.ts",
         "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts",
         "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts",
+        "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts",
         "frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts",
         "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts",
         "frontend/comfyui/ui/graph/CubeMarkers.ts",
@@ -16292,10 +16527,11 @@
       "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
-        "required": []
+        "required": [
+          "native-detached-graph-fields"
+        ]
       },
       "safety": "reversible",
-      "unproven": "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeIdentity.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5.",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
       "forms": [
         "host node identity id",
@@ -16307,7 +16543,9 @@
           "tests/graph/unit/comfy_graph_preview_image_source.test.ts::preview locators trim string node IDs and retain the enclosing path for non-finite IDs",
           "tests/cube/unit/comfy_cube_node_factory.test.ts::creates one detached real subgraph node for an insertion owner"
         ],
-        "contracts": []
+        "contracts": [
+          "native-detached-graph-fields"
+        ]
       },
       "aliases": []
     },
@@ -16885,6 +17123,78 @@
         ],
         "contracts": [
           "queue-output-loader"
+        ]
+      },
+      "aliases": []
+    },
+    "read-and-restore-native-node-titles": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
+        "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts",
+        "frontend/comfyui/ui/affordance/CubeMissingNodeLabelAdapter.ts",
+        "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
+        "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts",
+        "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts",
+        "frontend/comfyui/ui/cube/chain/CubeChainService.ts",
+        "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts",
+        "frontend/comfyui/ui/cube/node/CubeNodeIdentityWriter.ts",
+        "frontend/comfyui/ui/cube/node/CubeNodeInstanceCatalog.ts",
+        "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts",
+        "frontend/comfyui/ui/cube/version/CubeVersionSwitchService.ts",
+        "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
+        "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts",
+        "frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts",
+        "frontend/comfyui/ui/picker/infrastructure/CubeStackCartFactory.ts",
+        "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
+        "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts",
+        "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts",
+        "frontend/comfyui/ui/surface/CubeEditorMetadataHud.ts",
+        "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts",
+        "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
+        "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
+        "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts",
+        "frontend/comfyui/ui/surface/stack/CubeStackCommands.ts",
+        "frontend/comfyui/ui/surface/stack/CubeStackProjection.ts",
+        "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
+      ],
+      "interaction": "Read and restore native node titles",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "native-cube-instance-title",
+          "native-prompt-card-role-and-order",
+          "native-prompt-editor-accessible-title",
+          "native-relation-root-title",
+          "native-version-replacement-wires"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
+      "forms": [
+        "typed host member ComfyNode.title"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/graph/unit/graph_helpers.test.ts::native node labels use the current setter and restore an absent title",
+          "tests/cube/integration/cube_instance_actions.test.ts::renames literal instance text while retaining shared definition identity"
+        ],
+        "contracts": [
+          "native-cube-instance-title",
+          "native-prompt-card-role-and-order",
+          "native-prompt-editor-accessible-title",
+          "native-relation-root-title",
+          "native-version-replacement-wires"
         ]
       },
       "aliases": []
@@ -17844,6 +18154,42 @@
       },
       "aliases": []
     },
+    "read-native-canvas-edit-permission": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts",
+        "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts"
+      ],
+      "interaction": "Read native canvas edit permission",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-focused-textarea-lock"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/graph/ComfyCanvasAccess.ts",
+      "forms": [
+        "host member canvas.read_only"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/graph/unit/graph_helpers.test.ts::native field presentation follows the current mount and literal permission flags"
+        ],
+        "contracts": [
+          "native-focused-textarea-lock"
+        ]
+      },
+      "aliases": []
+    },
     "read-native-codec-tensors-for-input-image": {
       "applicability": [
         "1.57.6",
@@ -17909,10 +18255,11 @@
       "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
-        "required": []
+        "required": [
+          "native-detached-graph-fields"
+        ]
       },
       "safety": "read-only",
-      "unproven": "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyWidgetType.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5.",
       "owner": "frontend/comfyui/ui/graph/ComfyWidgetType.ts",
       "forms": [
         "typed host member ComfyWidget.type"
@@ -17921,7 +18268,9 @@
         "fixtures": [
           "tests/graph/unit/comfy_host_identity.test.ts::a field type is read once from an own field or a store-backed prototype accessor"
         ],
-        "contracts": []
+        "contracts": [
+          "native-detached-graph-fields"
+        ]
       },
       "aliases": []
     },
@@ -17962,6 +18311,54 @@
         "contracts": [
           "controlled-model-local-address",
           "reassigned-model-local-address"
+        ]
+      },
+      "aliases": []
+    },
+    "read-native-group-appearance": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
+        "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts",
+        "frontend/comfyui/ui/overlays/CubeChromeLayout.ts",
+        "frontend/comfyui/ui/overlays/CubeChromePainter.ts",
+        "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts"
+      ],
+      "interaction": "Read native group appearance",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-group-badge-placement",
+          "native-group-title",
+          "native-managed-title-paint"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/graph/ComfyGroupAppearance.ts",
+      "forms": [
+        "typed host member ComfyGroup.bgcolor",
+        "typed host member ComfyGroup.color",
+        "typed host member ComfyGroup.flags",
+        "typed host member ComfyGroup.font_size",
+        "typed host member LiteGraphHost.GROUP_FONT",
+        "typed host member LiteGraphHost.LGraphGroup"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/graph/unit/graph_helpers.test.ts::drawing uses the live group style while snapshots retain the raw color"
+        ],
+        "contracts": [
+          "native-group-badge-placement",
+          "native-group-title",
+          "native-managed-title-paint"
         ]
       },
       "aliases": []
@@ -18876,6 +19273,48 @@
       },
       "aliases": []
     },
+    "read-the-mounted-native-field": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
+        "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts",
+        "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
+        "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
+        "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts"
+      ],
+      "interaction": "Read the mounted native field",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-editor-widget-permissions",
+          "native-textarea-projection-release"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts",
+      "forms": [
+        "typed host member ComfyWidget.computedDisabled",
+        "typed host member ComfyWidget.element"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/graph/unit/graph_helpers.test.ts::native field presentation follows the current mount and literal permission flags"
+        ],
+        "contracts": [
+          "native-editor-widget-permissions",
+          "native-textarea-projection-release"
+        ]
+      },
+      "aliases": []
+    },
     "read-the-mounted-vue-component-and-its": {
       "applicability": [
         "1.57.6",
@@ -19575,6 +20014,7 @@
           "interrupted-native-cube-transaction",
           "native-bulk-clear-receipts",
           "native-graph-topology-observation",
+          "native-version-method-faults",
           "native-version-replacement-wires",
           "queue-output-loader"
         ]
@@ -19597,6 +20037,7 @@
           "interrupted-native-cube-transaction",
           "native-bulk-clear-receipts",
           "native-graph-topology-observation",
+          "native-version-method-faults",
           "native-version-replacement-wires",
           "queue-output-loader"
         ]
@@ -20738,6 +21179,7 @@
       "consumers": [
         "frontend/comfyui/ui.ts",
         "frontend/comfyui/ui/core/ComfyAdapter.ts",
+        "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
         "frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts",
         "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
         "frontend/comfyui/ui/graph/ComfyActiveGraph.ts",

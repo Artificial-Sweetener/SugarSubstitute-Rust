@@ -16,6 +16,7 @@
 /**
  * Render Cube header chrome and publish immutable interaction regions.
  */
+import { comfyGroupFontSize } from '../graph/ComfyGroupAppearance.js';
 import { getGraphGroups } from '../graph/GraphQuery.js';
 import { getGroupSugarcubes, resolveCubeDisplayName, resolveInstanceDisplayName, } from '../graph/GroupMetadata.js';
 import { readGroupBounds } from '../graph/Bounds.js';
@@ -151,7 +152,7 @@ export class CubeChromeRenderer {
         const lineGap = 2;
         const fontFamily = resolveGroupFontFamily();
         const titlePadding = resolveGroupTitlePadding();
-        const groupTitleSize = Number(group?.font_size) || fontSize;
+        const groupTitleSize = Number(comfyGroupFontSize(group)) || fontSize;
         const resolvedDisplayName = resolveCubeDisplayName({
             metadata,
             group,

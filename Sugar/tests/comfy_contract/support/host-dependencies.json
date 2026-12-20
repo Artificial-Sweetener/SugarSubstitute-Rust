@@ -88,7 +88,6 @@
     "DOM probe [data-testid=\"subgraph-breadcrumb-back\"]",
     "DOM probe [data-testid=\"subgraph-editor-toggle\"]",
     "dynamic member id",
-    "host member node.title",
     "native selector consumer .p-menu-submenu-label",
     "native selector consumer [data-testid=\"subgraph-breadcrumb-back\"]",
     "native selector consumer [data-testid=\"subgraph-editor-toggle\"]",
@@ -99,8 +98,8 @@
     "owner import frontend/comfyui/ui/core/ComfyTooltipParts.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
-    "owner import frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyEditorGraph.ts"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts": [
     "dynamic member getCanvasMenuOptions",
@@ -219,17 +218,14 @@
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts": [
-    "host member node.title",
-    "host member session.node.title",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/affordance/CubeMissingNodeLabelAdapter.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/affordance/CubeNodeProductIdentityPresenter.ts": [
     "dynamic member displayType"
@@ -1231,21 +1227,19 @@
     "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts": [
-    "host adapter member canvas.updateSelectedItems",
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyCanvasSelection.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyCanvasSelectionRefresh.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
     "owner import frontend/comfyui/ui/graph/ComfySubgraphPorts.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyGraphExtra.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts",
@@ -1256,8 +1250,8 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperty.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
-    "owner import frontend/comfyui/ui/graph/ComfySocketType.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
+    "owner import frontend/comfyui/ui/graph/ComfySocketType.ts"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts": [
     "owner import frontend/comfyui/ui/core/ComfyHistoryHook.ts",
@@ -1269,22 +1263,22 @@
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts": [
-    "host member app.canvas",
     "host member app.dragOverNode",
     "host member app.getPreviewFormatParam",
     "host member app.getRandParam",
-    "host member app.graph",
     "host member canvas.processSelect",
     "host member canvas.selectItems",
-    "host member canvas.updateSelectedItems",
     "host member graph.createSubgraph",
     "host member liteGraph.NODE_TITLE_HEIGHT",
     "module, endpoint or setting LiteGraph.createNode",
+    "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
+    "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/core/ComfyFileView.ts",
     "owner import frontend/comfyui/ui/core/ComfyRendererMode.ts",
     "owner import frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts",
     "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyCanvasSelection.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyCanvasSelectionRefresh.ts",
     "owner import frontend/comfyui/ui/graph/ComfyDrawingSurface.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts",
@@ -1367,16 +1361,15 @@
   ],
   "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts": [
     "host member graph.add",
+    "host member graph.assertReversibleTopology",
     "host member graph.getNodeById",
     "host member graph.releaseDefinitions",
     "host member graph.remove",
-    "host member target.title",
-    "host type erasure ComfyNode",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
-    "owner import frontend/comfyui/ui/graph/ComfySocketLinks.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
+    "owner import frontend/comfyui/ui/graph/ComfySocketLinks.ts"
   ],
   "frontend/comfyui/ui/cube/chain/ComfyCubeChainComposition.ts": [
     "owner import frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts"
@@ -1387,18 +1380,17 @@
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/cube/chain/CubeChainService.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketLinks.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketName.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketType.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/cube/chain/CubeStackView.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
@@ -1555,7 +1547,6 @@
   "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts": [
     "dynamic member comfyClass",
     "dynamic member constructor",
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyGraphExtra.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
@@ -1563,9 +1554,9 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
     "owner import frontend/comfyui/ui/graph/ComfySubgraphPorts.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/cube/node/ComfyCubeNodeLifecycleAdapter.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyGraphPersistence.ts",
@@ -1604,17 +1595,15 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts"
   ],
   "frontend/comfyui/ui/cube/node/CubeNodeIdentityWriter.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/cube/node/CubeNodeInstanceCatalog.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyGraphExtra.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts": [
     "dynamic member configure",
@@ -1633,10 +1622,8 @@
     "owner import frontend/comfyui/ui/graph/ComfyGraphExtra.ts"
   ],
   "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts": [
-    "host member clone.title",
-    "host member node.title",
-    "host member source.title",
     "host member this.#options.graph.add",
+    "host member this.#options.graph.assertReversibleTopology",
     "host member this.#options.graph.getNodeById",
     "host member this.#options.graph.releaseDefinitions",
     "host member this.#options.graph.remove",
@@ -1644,12 +1631,10 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts": [
-    "host adapter member graph.add",
-    "host adapter member graph.releaseDefinitions",
-    "host adapter member graph.remove",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketLinks.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketName.ts"
@@ -1659,11 +1644,10 @@
     "owner import frontend/comfyui/ui/graph/ComfySocketName.ts"
   ],
   "frontend/comfyui/ui/cube/version/CubeVersionSwitchService.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/danbooru/infrastructure/DanbooruRoutes.ts": [
     "extension request path GET /sugarcubes/v1/danbooru/pasted-post?{}"
@@ -2046,12 +2030,18 @@
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "typed host member ComfyCanvas.graph"
   ],
+  "frontend/comfyui/ui/graph/ComfyCanvasAccess.ts": [
+    "host member canvas.read_only"
+  ],
   "frontend/comfyui/ui/graph/ComfyCanvasEvent.ts": [
     "host canvas event coordinate canvasX",
     "host canvas event coordinate canvasY"
   ],
   "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts": [
     "host canvas selection selectedItems"
+  ],
+  "frontend/comfyui/ui/graph/ComfyCanvasSelectionRefresh.ts": [
+    "host member canvas.updateSelectedItems"
   ],
   "frontend/comfyui/ui/graph/ComfyDrawingSurface.ts": [
     "host graph drawing element canvas",
@@ -2106,6 +2096,24 @@
     "host member graph?.add",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
+  ],
+  "frontend/comfyui/ui/graph/ComfyGroupAppearance.ts": [
+    "host member group.bgcolor",
+    "host member group.color",
+    "host member group.flags",
+    "host member group?.bgcolor",
+    "host member group?.color",
+    "host member group?.font_size",
+    "host member liteGraph.GROUP_FONT",
+    "host member liteGraph.GROUP_FONT.trim",
+    "host member liteGraph?.GROUP_FONT",
+    "host member liteGraph?.LGraphGroup",
+    "typed host member ComfyGroup.bgcolor",
+    "typed host member ComfyGroup.color",
+    "typed host member ComfyGroup.flags",
+    "typed host member ComfyGroup.font_size",
+    "typed host member LiteGraphHost.GROUP_FONT",
+    "typed host member LiteGraphHost.LGraphGroup"
   ],
   "frontend/comfyui/ui/graph/ComfyGroupTitle.ts": [
     "host group title field title",
@@ -2167,6 +2175,10 @@
     "typed host member ComfyNode.pos",
     "typed host member ComfyNode.setPos"
   ],
+  "frontend/comfyui/ui/graph/ComfyNodePresentation.ts": [
+    "host member node.sugarcubesPresentationOnly",
+    "typed host member ComfyNode.sugarcubesPresentationOnly"
+  ],
   "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts": [
     "dynamic member animatedImages",
     "dynamic member imgs",
@@ -2223,6 +2235,10 @@
     "owner import frontend/comfyui/ui/graph/ComfySubgraphPorts.ts",
     "typed host member ComfyNode.isSubgraphNode",
     "typed host member ComfyNode.subgraph"
+  ],
+  "frontend/comfyui/ui/graph/ComfyNodeTitle.ts": [
+    "host member node.title",
+    "typed host member ComfyNode.title"
   ],
   "frontend/comfyui/ui/graph/ComfyNodeType.ts": [
     "dynamic member type",
@@ -2312,6 +2328,12 @@
   "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts": [
     "host widget option record options"
   ],
+  "frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts": [
+    "host member widget.computedDisabled",
+    "host member widget.element",
+    "typed host member ComfyWidget.computedDisabled",
+    "typed host member ComfyWidget.element"
+  ],
   "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": [
     "host member node.rootGraph",
     "host node root graph rootGraph",
@@ -2352,13 +2374,8 @@
     "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"
   ],
   "frontend/comfyui/ui/graph/DirtySnapshotter.ts": [
-    "host member group.bgcolor",
-    "host member group.color",
-    "host member group.flags",
-    "host member group.font_size",
-    "host member node.title",
-    "host member widget.value",
     "owner import frontend/comfyui/ui/graph/Bounds.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyGroupAppearance.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGroupTitle.ts",
     "owner import frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts",
@@ -2367,16 +2384,12 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketName.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyGroup.bgcolor",
-    "typed host member ComfyGroup.color",
-    "typed host member ComfyGroup.flags",
-    "typed host member ComfyGroup.font_size",
-    "typed host member ComfyNode.title",
-    "typed host member ComfyWidget.value"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/graph/DirtyStateApplier.ts": [
     "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"
@@ -2487,7 +2500,6 @@
     "owner import frontend/comfyui/ui/graph/ComfySubgraphPorts.ts"
   ],
   "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts": [
-    "host member widget.value",
     "owner import frontend/comfyui/ui/graph/ComfyInputWidget.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
@@ -2496,7 +2508,7 @@
     "owner import frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketLinks.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
-    "typed host member ComfyWidget.value"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
   ],
   "frontend/comfyui/ui/graph/SurfaceNodeResolver.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyInputWidget.ts",
@@ -2705,12 +2717,11 @@
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts": [
     "host member (node == null ? undefined : findComfyNodeWidget(node, name))?.value",
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
-    "typed host member ComfyNode.title",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/GeneratedMaskSources.ts": [
@@ -3391,30 +3402,17 @@
     "product route reference /sugarcubes/output-saving/transfer"
   ],
   "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": [
-    "host member liteGraph?.LGraphGroup",
     "host prototype member LGraphGroup.draw",
+    "owner import frontend/comfyui/ui/graph/ComfyGroupAppearance.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGroupTitle.ts",
-    "owner import frontend/comfyui/ui/graph/GroupMetadata.ts",
-    "typed host member LiteGraphHost.LGraphGroup"
+    "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"
   ],
   "frontend/comfyui/ui/overlays/CubeChromeInteraction.ts": [
     "host member canvasInstance.canvas?.ownerDocument",
     "owner import frontend/comfyui/ui/core/ComfyCanvasTransform.ts"
   ],
   "frontend/comfyui/ui/overlays/CubeChromeLayout.ts": [
-    "host member group.bgcolor",
-    "host member group.color",
-    "host member group?.bgcolor",
-    "host member group?.color",
-    "host member liteGraph.GROUP_FONT",
-    "host member liteGraph.GROUP_FONT.trim",
-    "host member liteGraph?.GROUP_FONT",
-    "host member liteGraph?.LGraphGroup",
-    "host member liteGraph?.LGraphGroup?.padding",
-    "typed host member ComfyGroup.bgcolor",
-    "typed host member ComfyGroup.color",
-    "typed host member LiteGraphHost.GROUP_FONT",
-    "typed host member LiteGraphHost.LGraphGroup"
+    "owner import frontend/comfyui/ui/graph/ComfyGroupAppearance.ts"
   ],
   "frontend/comfyui/ui/overlays/CubeChromeOverlay.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
@@ -3422,17 +3420,15 @@
     "owner import frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts"
   ],
   "frontend/comfyui/ui/overlays/CubeChromePainter.ts": [
-    "host member group?.font_size",
     "owner import frontend/comfyui/ui/graph/Bounds.ts",
-    "owner import frontend/comfyui/ui/graph/GroupMetadata.ts",
-    "typed host member ComfyGroup.font_size"
+    "owner import frontend/comfyui/ui/graph/ComfyGroupAppearance.ts",
+    "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"
   ],
   "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts": [
-    "host member group?.font_size",
     "owner import frontend/comfyui/ui/graph/Bounds.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyGroupAppearance.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "owner import frontend/comfyui/ui/graph/GroupMetadata.ts",
-    "typed host member ComfyGroup.font_size"
+    "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"
   ],
   "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": [
     "dynamic member _version",
@@ -3588,9 +3584,8 @@
   ],
   "frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts": [
     "dynamic member create",
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts": [
     "host adapter member app.publishNodeDefs",
@@ -3647,10 +3642,9 @@
     "product CSS custom property --sc-stack-text"
   ],
   "frontend/comfyui/ui/picker/infrastructure/CubeStackCartFactory.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/picker/vue/CubeStackCart.ts": [
     "DOM lookup '.sc-cube-stack-cart__drop .sc-cube-stack__rows'",
@@ -3678,9 +3672,9 @@
   ],
   "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts": [
     "host member canvas._key_callback",
-    "host member canvas.read_only",
     "host member canvas?._key_callback",
-    "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts"
+    "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyCanvasAccess.ts"
   ],
   "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts": [
     "DOM lookup `[inert],[hidden],[${SURFACE_INPUT_HELD_ATTRIBUTE}]`",
@@ -3695,14 +3689,12 @@
     "host member canvas?.prompts",
     "host member canvas?.spellcheck",
     "host member canvas?.tagLists",
-    "host member surface.node.title",
-    "host member surface.widget.computedDisabled",
     "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "owner import frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
-    "typed host member ComfyNode.title",
-    "typed host member ComfyWidget.computedDisabled"
+    "owner import frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts"
   ],
   "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
@@ -3899,8 +3891,6 @@
     "typed host member ComfyLink.id"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts": [
-    "host member root.title",
-    "host member widget.value",
     "owner import frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
     "owner import frontend/comfyui/ui/graph/ComfyInputWidget.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts",
@@ -3909,13 +3899,13 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketType.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyNode.title",
-    "typed host member ComfyWidget.value"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationViews.ts": [
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
@@ -4069,16 +4059,14 @@
     "DOM probe [data-testid=\"widget-layout-field-label\"]",
     "DOM probe input:not([role=\"combobox\"])",
     "DOM probe textarea",
-    "host member card.node.title",
-    "host member field.widget.value",
     "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
-    "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts",
-    "typed host member ComfyNode.title",
-    "typed host member ComfyWidget.value"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts"
   ],
   "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts": [
     "DOM lookup \"[data-testid=\\\"node-widget\\\"]\"",
@@ -4364,14 +4352,13 @@
     "typed host member LiteGraphHost.NODE_SLOT_HEIGHT"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts": [
-    "host adapter member canvas.read_only",
-    "host member widget.element",
     "owner import frontend/comfyui/ui/core/ComfyCanvasTransform.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyCanvasAccess.ts",
     "owner import frontend/comfyui/ui/graph/ComfyDrawingSurface.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
-    "owner import frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts",
-    "typed host member ComfyWidget.element"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.ts": [
     "host member node.onDragDrop",
@@ -4709,9 +4696,8 @@
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts"
   ],
   "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/surface/CubeCanvasLayout.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
@@ -4767,9 +4753,8 @@
     "DOM lookup `[${FOCUS_KEY_ATTRIBUTE}=\"defaultAlias\"]`",
     "DOM probe [data-sugarcubes-focus-key=\"customTargetModel\"]",
     "DOM probe [data-sugarcubes-focus-key=\"defaultAlias\"]",
-    "host member node.title",
     "owner import frontend/comfyui/ui/core/ComfyControlClasses.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/surface/CubeEditorMetadataStyles.ts": [
     "native CSS consumer --border-color",
@@ -4821,15 +4806,14 @@
     "product CSS custom property --sc-text-secondary"
   ],
   "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketLinks.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/surface/CubeFaceCardStateController.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts",
@@ -4878,22 +4862,20 @@
     "product CSS custom property --sugarcubes-cube-preview-row-gap"
   ],
   "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts": [
-    "host member node.title",
-    "host member widget.element",
     "owner import frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketLinks.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketName.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketType.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetType.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyNode.title",
-    "typed host member ComfyWidget.element"
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/surface/CubeFaceRevealPolicy.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts"
@@ -4970,26 +4952,24 @@
     "product CSS custom property --sugarcubes-cube-preview-row-gap"
   ],
   "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/core/ComfyCanvasTransform.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "owner import frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/surface/CubeSurfaceStyles.ts"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceRendererLifecycle.ts": [
     "owner import frontend/comfyui/ui/core/ComfyVueMount.ts",
     "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": [
     "host selector or token .lg-node-slots",
@@ -5054,14 +5034,10 @@
     "DOM probe input:not([type=\"checkbox\"])"
   ],
   "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts": [
-    "host member internal.element",
-    "host member internal.value",
-    "host member owner.value",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
-    "typed host member ComfyWidget.element",
-    "typed host member ComfyWidget.value"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
   ],
   "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts": [
     "DOM lookup \".lg-node\"",
@@ -5171,9 +5147,8 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"
   ],
   "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts": [
-    "host member widget.element",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
-    "typed host member ComfyWidget.element"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts"
   ],
   "frontend/comfyui/ui/surface/NativeWidgetOrigins.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts"
@@ -7176,13 +7151,11 @@
     "DOM probe .ph-no-capture, .isolate"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts": [
-    "host member cube.title",
-    "host member node.sugarcubesPresentationOnly",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodePresentation.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyNode.sugarcubesPresentationOnly",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.ts": [
     "owner import frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
@@ -7270,11 +7243,10 @@
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
   ],
   "frontend/comfyui/ui/surface/stack/CubeStackCommands.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/surface/stack/CubeStackDrawerMotion.ts": [
     "DOM lookup '.sc-cube-stack__rows > .sc-cube-stack-row'",
@@ -7288,10 +7260,9 @@
     "owner import frontend/comfyui/ui/core/ComfyUiSettings.ts"
   ],
   "frontend/comfyui/ui/surface/stack/CubeStackProjection.ts": [
-    "host member node.title",
     "owner import frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
   ],
   "frontend/comfyui/ui/surface/stack/CubeStackStyles.ts": [
     "native CSS consumer --comfy-menu-bg",
@@ -7376,13 +7347,12 @@
     "extension request path POST /sugarcubes/v2/workflows/compile-legacy"
   ],
   "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts": [
-    "host member cube.placed.node.title",
     "owner import frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
-    "owner import frontend/comfyui/ui/graph/ComfySubgraphPorts.ts",
-    "typed host member ComfyNode.title"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
+    "owner import frontend/comfyui/ui/graph/ComfySubgraphPorts.ts"
   ],
   "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts": [
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"

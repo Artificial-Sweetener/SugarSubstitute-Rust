@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's exact Nodes 1.0 DOM widgets over native Cube-face cards. */
 
+import { comfyWidgetElement, isComfyWidgetDisabled } from '../graph/ComfyWidgetPresentation.js';
+import { isComfyCanvasReadOnly } from '../graph/ComfyCanvasAccess.js';
 import { comfyDomWidgetVisible } from './ComfyWidgetDisclosure.js';
 import type { ComfyTransformHost } from '../types/graph.js';
 import { comfyCanvasTransform } from '../core/ComfyCanvasTransform.js';
@@ -94,7 +96,7 @@ export class ComfyLiteGraphCubeDomWidgetHost {
     this.#promptSizing = new CubePromptDomWidgetSizingHost(
       options.document,
       options.onGeometryChange ?? (() => undefined),
-      () => this.#canvas.read_only === true,
+      () => isComfyCanvasReadOnly(this.#canvas),
     );
   }
 
@@ -146,7 +148,7 @@ export class ComfyLiteGraphCubeDomWidgetHost {
 
   /** Narrow dynamic Comfy widget state to a real element from this document. */
   #asNativeDomWidget(widget: ComfyWidget): NativeDomWidget | null {
-    const element = widget.element;
+    const element = comfyWidgetElement(widget);
     const elementType = this.#document.defaultView?.HTMLElement;
     if (!elementType || !(element instanceof elementType)) return null;
     return widget as NativeDomWidget;
@@ -197,7 +199,7 @@ export class ComfyLiteGraphCubeDomWidgetHost {
       width: Math.max(1, card.rect.width - margin * 2),
       height: Math.max(1, computedHeight - margin * 2),
       scale,
-      disabled: this.#canvas.read_only === true || widget.computedDisabled === true,
+      disabled: isComfyCanvasReadOnly(this.#canvas) || isComfyWidgetDisabled(widget),
       promptWidget,
     };
   }

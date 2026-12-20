@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Detect semantic prompt editors and assign their shared Cube-face layout policy. */
 
+import { comfyWidgetElement } from '../graph/ComfyWidgetPresentation.js';
+import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { comfyWidgetType } from '../graph/ComfyWidgetType.js';
 import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
 import { comfySocketType } from '../graph/ComfySocketType.js';
@@ -70,7 +72,7 @@ function hasPromptEvidence(node: ComfyNode, widget: ComfyWidget): boolean {
 /** Resolve a semantic prompt role from authored labels before following graph conditioning flow. */
 function promptRoleFor(node: ComfyNode, widget: ComfyWidget): PromptRole | null {
   const evidence = tokens(
-    `${node.title ?? ''} ${comfyNodeType(node) ?? ''} ${comfyNodeClassType(node) ?? ''} ${comfyWidgetName(widget)}`,
+    `${comfyNodeTitle(node) ?? ''} ${comfyNodeType(node) ?? ''} ${comfyNodeClassType(node) ?? ''} ${comfyWidgetName(widget)}`,
   );
   return roleFromTokens(evidence) ?? resolveDownstreamPromptRole(node);
 }
@@ -78,7 +80,7 @@ function promptRoleFor(node: ComfyNode, widget: ComfyWidget): PromptRole | null 
 /** Return whether a card's authored labels identify it as a generic prompt editor. */
 function hasPromptToken(node: ComfyNode, widget: ComfyWidget): boolean {
   return tokens(
-    `${node.title ?? ''} ${comfyNodeType(node) ?? ''} ${comfyNodeClassType(node) ?? ''} ${comfyWidgetName(widget)}`,
+    `${comfyNodeTitle(node) ?? ''} ${comfyNodeType(node) ?? ''} ${comfyNodeClassType(node) ?? ''} ${comfyWidgetName(widget)}`,
   ).has('prompt');
 }
 
@@ -86,7 +88,7 @@ function hasPromptToken(node: ComfyNode, widget: ComfyWidget): boolean {
 function isEditableMultilineWidget(widget: ComfyWidget): boolean {
   if (comfyWidgetOptions(widget)?.multiline === true || comfyWidgetType(widget) === 'customtext')
     return true;
-  const element = widget.element;
+  const element = comfyWidgetElement(widget);
   return typeof HTMLTextAreaElement !== 'undefined' && element instanceof HTMLTextAreaElement;
 }
 

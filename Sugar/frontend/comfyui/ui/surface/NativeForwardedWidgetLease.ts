@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bridge native DOM widget copies whose event closures still target their internal originals. */
-import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
+import { comfyWidgetElement } from '../graph/ComfyWidgetPresentation.js';
+import { assignComfyWidgetValue, currentComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import { currentComfyWidgetChange, notifyComfyWidgetValue } from '../graph/ComfyWidgetChange.js';
 import { findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import type { ComfyNode } from '../types/graph.js';
@@ -30,24 +31,24 @@ export class NativeForwardedWidgetLease {
       const internal = findComfyNodeWidget(node, () => source.targetName);
       const owner = findComfyNodeWidget(source.node, () => source.name);
       if (!internal || !owner) continue;
-      let lastValue = internal.value;
+      let lastValue = currentComfyWidgetValue(internal);
       let active = true;
       let pending = false;
       const forward = (): void => {
         if (!active || !pending) return;
         pending = false;
-        if (lastValue === internal.value) return;
-        lastValue = internal.value;
-        const previous = owner.value;
-        if (previous === internal.value) return;
-        assignComfyWidgetValue(owner, internal.value);
-        notifyComfyWidgetValue(owner, () => owner.value);
+        if (lastValue === currentComfyWidgetValue(internal)) return;
+        lastValue = currentComfyWidgetValue(internal);
+        const previous = currentComfyWidgetValue(owner);
+        if (previous === currentComfyWidgetValue(internal)) return;
+        assignComfyWidgetValue(owner, currentComfyWidgetValue(internal));
+        notifyComfyWidgetValue(owner, () => currentComfyWidgetValue(owner));
         const changed = currentComfyWidgetChange(source.node);
         if (typeof changed === 'function')
-          changed.call(source.node, source.name, owner.value, previous, owner);
+          changed.call(source.node, source.name, currentComfyWidgetValue(owner), previous, owner);
       };
       const afterNativeEdit = (event: Event): void => {
-        const element = internal.element;
+        const element = comfyWidgetElement(internal);
         if (
           !(element instanceof HTMLElement) ||
           !(event.target instanceof Node) ||

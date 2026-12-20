@@ -98,6 +98,7 @@ function fixture() {
         },
         getNodeById: (id) => root.get(id),
         getLink: () => null,
+        assertReversibleTopology() {},
         releaseDefinitions: () => {},
       },
       nodes,

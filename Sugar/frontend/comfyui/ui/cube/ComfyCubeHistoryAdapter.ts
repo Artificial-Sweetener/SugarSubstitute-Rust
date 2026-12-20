@@ -39,36 +39,28 @@ export function createComfyCubeHistoryAdapter(
   const { before: graphBefore, after: graphAfter } = captureComfyGraphHistory(() => options.graph);
   const canvasDirty = captureComfyCanvasRedraw(options.canvas);
   const graphDirty = captureComfyGraphRedraw(options.graph);
-  const useCanvasTransactions = canvasBefore !== null && canvasAfter !== null;
-
-  if (!useCanvasTransactions && (!graphBefore || !graphAfter)) {
+  const canvasPair = canvasBefore && canvasAfter;
+  const before = canvasPair ? canvasBefore : graphBefore;
+  const after = canvasPair ? canvasAfter : graphAfter;
+  const dirty = canvasDirty ?? graphDirty;
+  if (!before || !after)
     throw new TypeError('Comfy workflow history transaction methods are unavailable.');
-  }
-  if (!canvasDirty && !graphDirty) {
-    throw new TypeError('Comfy canvas invalidation method is unavailable.');
-  }
-
+  if (!dirty) throw new TypeError('Comfy canvas invalidation method is unavailable.');
+  const pending: Array<() => unknown> = [];
   return {
     beforeChange() {
-      if (useCanvasTransactions) {
-        canvasBefore();
-      } else {
-        graphBefore?.();
-      }
+      const start = before.current();
+      const end = after.current();
+      dirty.current();
+      start();
+      pending.push(end);
     },
     afterChange() {
-      if (useCanvasTransactions) {
-        canvasAfter();
-      } else {
-        graphAfter?.();
-      }
+      const end = pending.pop() ?? after;
+      end();
     },
     setDirtyCanvas(foreground, background) {
-      if (canvasDirty) {
-        canvasDirty(foreground, background);
-      } else {
-        graphDirty?.(foreground, background);
-      }
+      dirty(foreground, background);
     },
   };
 }

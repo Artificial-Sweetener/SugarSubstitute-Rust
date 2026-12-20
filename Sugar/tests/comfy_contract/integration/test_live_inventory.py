@@ -2326,6 +2326,10 @@ def test_native_prototypes_follow_aliases_and_report_unknown_keys_without_claimi
         "const singleton=window.LGraphCanvas; Reflect.get(singleton, 'active_canvas');\n"
         "function unrelated(window: any) {return window.LGraphCanvas.active_canvas}\n"
         "function actual(view:Window){const {active_canvas}=view.LGraphCanvas; return active_canvas}\n"
+        "function group(root: LiteGraphHost | null) { return root?.LGraphGroup; }\n"
+        "function draw(host: LiteGraphHost) { const ctor = group(host); ctor.prototype.draw(); }\n"
+        "function own(root: {LGraphGroup: any}) { return root.LGraphGroup; }\n"
+        "function localDraw(host: any) { own(host).prototype.draw(); }\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -2356,6 +2360,7 @@ def test_native_prototypes_follow_aliases_and_report_unknown_keys_without_claimi
         (4, "host prototype member", "LGraphNode.collapse"),
         (5, "host prototype member", "LGraphGroup.configure"),
         (5, "unresolved host prototype member", "LGraphGroup[key]"),
+        (15, "host prototype member", "LGraphGroup.draw"),
     }
 
 

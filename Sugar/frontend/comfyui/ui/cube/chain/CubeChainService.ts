@@ -21,6 +21,7 @@
  * read from the graph each time it is asked for, so wiring a Cube differently on the graph
  * changes the stack, and a stack change edits the graph at once.
  */
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { comfySocketName } from '../../graph/ComfySocketName.js';
 import { comfySocketType } from '../../graph/ComfySocketType.js';
 import { comfyNodeInputs, comfyNodeOutputs } from '../../graph/ComfyNodeSockets.js';
@@ -245,7 +246,7 @@ export class CubeChainService {
     const byNodeId = new Map(nodes.map((node) => [String(comfyNodeId(node)), node]));
     const cubes: RewireCube[] = nodes.map((node) => ({
       instanceId: readInstanceId(node),
-      title: node.title?.trim() || nativeNodeSubgraph(node)?.name || 'A Cube',
+      title: comfyNodeTitle(node)?.trim() || nativeNodeSubgraph(node)?.name || 'A Cube',
       inputs: (comfyNodeInputs(node) ?? []).map((input, slot) => ({
         slot,
         name: String(comfySocketName(input) ?? ''),

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present a pinned, native-styled Cube metadata card inside Comfy's editor viewport. */
 
+import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { comfyControlClass, comfyTextInput } from '../core/ComfyControlClasses.js';
 import {
   isDraftCubeNode,
@@ -200,7 +201,7 @@ export class CubeEditorMetadataHud {
     this.#header = new CubeEditorMetadataHeaderView(this.#document, {
       title: resolveCubeModelTitle({
         targetModel: values.targetModel,
-        title: deriveDefaultAlias(values) || node.title || 'Untitled Cube',
+        title: deriveDefaultAlias(values) || comfyNodeTitle(node) || 'Untitled Cube',
       }),
       unsaved: isCubeAwaitingFirstSave(requireCubeIdentity(node)),
       editable: this.#editable,
@@ -544,7 +545,8 @@ function readValues(node: CubeNode): CubeEditorMetadataValues {
   const metadata = requireCubeIdentity(node);
   const targetModel = readString(metadata.target_model) || (isDraftCubeNode(node) ? 'SDXL' : '');
   const supportedModels = readStringArray(metadata.supported_models);
-  const defaultAlias = readString(metadata.default_alias) || node.title || 'Untitled Cube';
+  const defaultAlias =
+    readString(metadata.default_alias) || comfyNodeTitle(node) || 'Untitled Cube';
   return {
     defaultAlias: deriveAuthoringName(defaultAlias),
     targetModel,

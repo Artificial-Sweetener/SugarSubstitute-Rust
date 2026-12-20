@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own Cube prompt editor sessions independently of renderer-specific native controls. */
+import { isComfyWidgetDisabled } from '../graph/ComfyWidgetPresentation.js';
+import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { ModelSearch } from '../model_library/ModelSearch.js';
 import { currentComfyWidgetValue, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
@@ -323,7 +325,7 @@ export class CubePromptEditorHost {
             place: (element) => textarea.before(element),
             document: null,
             source: session.binding.read(),
-            label: surface.node.title ?? 'Cube prompt',
+            label: comfyNodeTitle(surface.node) ?? 'Cube prompt',
             readOnly: this.#readOnly(session.active),
             commit: (source) => session.binding.commit(source),
             layout: (height) => {
@@ -456,7 +458,7 @@ export class CubePromptEditorHost {
         const typing = surface.textarea.ownerDocument.activeElement === surface.textarea;
         session.editor.attach(surface.textarea);
         // The editor outlives a remount of its card; the node may have been retitled meanwhile.
-        session.editor.setLabel(surface.node.title ?? 'Cube prompt');
+        session.editor.setLabel(comfyNodeTitle(surface.node) ?? 'Cube prompt');
         if (typing)
             session.editor.takeFocusFrom(surface.textarea);
         if (!surface.textarea.hidden)
@@ -471,7 +473,7 @@ export class CubePromptEditorHost {
             surface.hostReadOnly() ||
             surface.textarea.readOnly ||
             surface.textarea.disabled ||
-            surface.widget.computedDisabled === true);
+            isComfyWidgetDisabled(surface.widget));
     }
 }
 /** Report whether a node is still a member of the graph it names, independent of renderer DOM. */

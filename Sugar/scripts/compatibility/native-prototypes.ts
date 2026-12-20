@@ -122,6 +122,17 @@ export class NativePrototypes {
       (this.#global(node.arguments[0], 'globalThis') || this.#global(node.arguments[0], 'window'))
     )
       return ['LiteGraph'];
+    if (ts.isCallExpression(node)) {
+      // A constructor reader can live in another module. Resolve its declaration, not its name.
+      const declaration = this.checker.getResolvedSignature(node)?.declaration;
+      if (declaration && ts.isFunctionDeclaration(declaration)) {
+        const statements = declaration.body?.statements;
+        const only = statements?.length === 1 ? statements[0] : undefined;
+        const value = only && ts.isReturnStatement(only) ? only.expression : undefined;
+        if (value && ts.isPropertyAccessExpression(value) && classes.has(value.name.text))
+          return this.#origins(value);
+      }
+    }
     if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return [];
     const key = ts.isPropertyAccessExpression(node)
       ? node.name.text

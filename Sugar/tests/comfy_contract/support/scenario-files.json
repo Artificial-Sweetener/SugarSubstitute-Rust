@@ -305,6 +305,9 @@
   "native-graph-change-ownership.live.ts": [
     "interrupted-native-cube-transaction",
     "native-boundary-inventory-reorder",
+    "native-cube-instance-title",
+    "native-detached-graph-fields",
+    "native-version-method-faults",
     "native-version-replacement-wires"
   ],
   "native-host-services.live.ts": [

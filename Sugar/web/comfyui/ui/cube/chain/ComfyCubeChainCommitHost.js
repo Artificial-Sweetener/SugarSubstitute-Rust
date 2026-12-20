@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Apply one Cube chain change to the Comfy graph in a single undoable step, or not at all. */
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { comfyNodeInputs } from '../../graph/ComfyNodeSockets.js';
 import { optionalComfySocketLink } from '../../graph/ComfySocketLinks.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
@@ -21,6 +22,14 @@ import { readNativeCubePosition } from '../graph/NativeCubePositions.js';
 import { comfyNodePosition, restoreNativeCubePosition, writeNativeCubePosition, } from '../../graph/ComfyNodePosition.js';
 import { captureNativeCubeConnections, readNativeCubeConnection, restoreNativeCubeConnections, } from '../graph/NativeCubeConnections.js';
 import { readInstanceId } from '../node/CubeNodeCatalog.js';
+function requireInputDisconnect(node) {
+    if (!('disconnectInput' in node) || typeof node.disconnectInput !== 'function')
+        throw new TypeError('The Cube cannot disconnect an input.');
+    return node.disconnectInput;
+}
+function disconnectInput(node, slot) {
+    Reflect.apply(requireInputDisconnect(node), node, [slot]);
+}
 /** Keep construction, removal, geometry, wiring and their compensation at one host boundary. */
 export class ComfyCubeChainCommitHost {
     #options;
@@ -42,6 +51,13 @@ export class ComfyCubeChainCommitHost {
         const positions = new Map(original.map((node) => [node, readNativeCubePosition(comfyNodePosition(node))]));
         if (isUnchanged(change, byInstance))
             return [];
+        if (removed.length || change.creations.length || change.additions.length)
+            graph.assertReversibleTopology();
+        for (const link of [...change.links.remove, ...change.links.add]) {
+            const target = byInstance.get(link.targetInstance);
+            if (target)
+                requireInputDisconnect(target);
+        }
         const severed = captureNativeCubeConnections(graph, removed);
         const staged = [];
         const inserted = [];
@@ -101,7 +117,7 @@ export class ComfyCubeChainCommitHost {
                         if (id === null || id === undefined)
                             continue;
                         unlinked.push(readNativeCubeConnection(graph, id));
-                        target.disconnectInput(link.targetSlot);
+                        disconnectInput(target, link.targetSlot);
                     }
                     for (const link of change.links.add) {
                         const source = requireNode(byInstance, link.sourceInstance);
@@ -109,7 +125,7 @@ export class ComfyCubeChainCommitHost {
                         source.connect(link.sourceSlot, target, link.targetSlot);
                         const id = optionalComfySocketLink(comfyNodeInputs(target)[link.targetSlot]);
                         if (id === null || id === undefined)
-                            throw new Error(`${target.title ?? 'A Cube'} could not be wired.`);
+                            throw new Error(`${comfyNodeTitle(target) ?? 'A Cube'} could not be wired.`);
                         linked.push(readNativeCubeConnection(graph, id));
                     }
                     this.#options.reconcile();
@@ -120,7 +136,7 @@ export class ComfyCubeChainCommitHost {
                 }
                 catch (error) {
                     compensate(error, [
-                        ...linked.map((connection) => () => connection.target.disconnectInput(connection.targetSlot)),
+                        ...linked.map((connection) => () => disconnectInput(connection.target, connection.targetSlot)),
                         () => restoreNativeCubeConnections(graph, unlinked),
                         ...[...inserted].reverse().map((node) => () => {
                             if (graph.getNodeById(comfyNodeId(node)) === node)

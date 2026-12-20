@@ -16,6 +16,9 @@
 /**
  * Own the SugarCubes graph integration layer in `frontend/comfyui/ui/graph/DirtySnapshotter.js`.
  */
+import { currentComfyWidgetValue } from './ComfyWidgetValue.js';
+import { comfyGroupColor, comfyGroupBackground, comfyGroupFlags, comfyGroupFontSize, } from './ComfyGroupAppearance.js';
+import { snapshotComfyNodeTitle } from './ComfyNodeTitle.js';
 import { isDocumentReference } from './ExecutionLink.js';
 import { optionalComfySocketName } from './ComfySocketName.js';
 import { snapshotGroupTitle } from './ComfyGroupTitle.js';
@@ -304,7 +307,7 @@ function snapshotNode(node, anchor, snapshotId, options = {}) {
             }
             return {
                 name: comfyWidgetName(widget),
-                value: sanitizeValue(widget.value, new WeakSet(), 0),
+                value: sanitizeValue(currentComfyWidgetValue(widget), new WeakSet(), 0),
             };
         })
             .filter((widget) => widget !== null)
@@ -315,7 +318,7 @@ function snapshotNode(node, anchor, snapshotId, options = {}) {
     return {
         id: String(snapshotId || comfyNodeId(node)),
         type: comfyNodeType(node) || '',
-        title: typeof node.title === 'string' ? node.title : '',
+        title: snapshotComfyNodeTitle(node),
         mode: authoredExecutionMode(comfyNodeMode(node)),
         pos,
         size: null,
@@ -368,10 +371,10 @@ export function snapshotGroup(group, includePosition) {
         title: snapshotGroupTitle(group),
         pos: includePosition ? normalizeVec2(nativeGroupPosition(group)) : null,
         size: includePosition ? normalizeVec2(nativeGroupSize(group)) : null,
-        color: sanitizeValue(group.color, new WeakSet(), 0),
-        bgcolor: sanitizeValue(group.bgcolor, new WeakSet(), 0),
-        font_size: sanitizeValue(group.font_size, new WeakSet(), 0),
-        flags: normalizeFlags(sanitizeValue(group.flags, new WeakSet(), 0)),
+        color: sanitizeValue(comfyGroupColor(group), new WeakSet(), 0),
+        bgcolor: sanitizeValue(comfyGroupBackground(group), new WeakSet(), 0),
+        font_size: sanitizeValue(comfyGroupFontSize(group), new WeakSet(), 0),
+        flags: normalizeFlags(sanitizeValue(comfyGroupFlags(group), new WeakSet(), 0)),
     };
 }
 /**

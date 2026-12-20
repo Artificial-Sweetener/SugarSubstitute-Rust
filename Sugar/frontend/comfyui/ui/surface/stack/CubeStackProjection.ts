@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Project rail rows from the mounted masonry inventory and canonical graph permissions. */
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { readInstanceId } from '../../cube/node/CubeNodeCatalog.js';
@@ -41,7 +42,7 @@ export function projectCubeStackRows(
     const id = readInstanceId(node);
     const identity = resolveCubeIdentityPresentation({
       metadata,
-      instanceTitle: node.title ?? '',
+      instanceTitle: comfyNodeTitle(node) ?? '',
       fallbackDefinitionTitle: nativeNodeSubgraph(node).name,
       fallbackSource: resolveSource(metadata),
     });

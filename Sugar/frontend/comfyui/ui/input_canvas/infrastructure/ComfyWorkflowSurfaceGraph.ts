@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate the live workflow into surface facts keyed by stable workflow paths. */
 
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import {
   comfyNodeProperties,
   establishedComfyNodeProperties,
@@ -279,7 +280,8 @@ function selectedEntry(entries: readonly InputEntry[], selected: string | null):
 
 /** Prefer the user's node title. */
 function nodeLabel(node: ComfyNode): string {
-  const title = typeof node.title === 'string' ? node.title.trim() : '';
+  const raw = comfyNodeTitle(node);
+  const title = typeof raw === 'string' ? comfyNodeTitle(node)?.trim() : '';
   return (title || firstNonemptyComfyNodeType(node) || 'Input').slice(0, 256);
 }
 

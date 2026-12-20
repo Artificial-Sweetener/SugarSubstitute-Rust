@@ -2076,3 +2076,45 @@ owner = "frontend/comfyui/ui/core/ComfyHistoryHook.ts"
 dependencies = ["host canvas history callback onBeforeChange", "host canvas history callback onAfterChange", "host canvas history callback emitBeforeChange", "host canvas history callback emitAfterChange", "host history callback undoRedo", "host history callback captureCanvasState"]
 behavior = "Validate callback slots before entry. Keep the native receiver, result and errors. Restore only owned slots. Balance the original tracker without asking it to capture the replacement canvas."
 fixtures = ["tests/surface/integration/native_workflow_history.test.ts::a late canvas completion balances its own tracker without capturing the replacement document", "tests/comfy_contract/integration/native-canvas-replacement.live.ts::overlapping native history notifications record one undoable edit and finish on the workflow that began it"]
+
+[[interaction]]
+name = "Read and restore native node titles"
+owner = "frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
+dependencies = ["typed host member ComfyNode.title"]
+behavior = "Read native label text without changing its storage. Rename and restoration call the native setter. Compensation deletes a previously absent label. Definition names and instance metadata belong to their respective owners."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::native node labels use the current setter and restore an absent title", "tests/cube/integration/cube_instance_actions.test.ts::renames literal instance text while retaining shared definition identity"]
+
+[[interaction]]
+name = "Notify the native canvas of selection changes"
+owner = "frontend/comfyui/ui/graph/ComfyCanvasSelectionRefresh.ts"
+dependencies = ["host member canvas.updateSelectedItems"]
+behavior = "Bind the native command with its original receiver when authoring starts. Notify after selection cleanup only when the command exists."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::selection refresh invokes the bound canvas and preserves optional notification"]
+
+[[interaction]]
+name = "Read native group appearance"
+owner = "frontend/comfyui/ui/graph/ComfyGroupAppearance.ts"
+dependencies = ["typed host member ComfyGroup.bgcolor", "typed host member ComfyGroup.color", "typed host member ComfyGroup.flags", "typed host member ComfyGroup.font_size", "typed host member LiteGraphHost.GROUP_FONT", "typed host member LiteGraphHost.LGraphGroup"]
+behavior = "Dirty snapshots retain raw colors and flags. Drawing trims colors in foreground then background order, and reads current group size, font and constructor."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::drawing uses the live group style while snapshots retain the raw color"]
+
+[[interaction]]
+name = "Read the mounted native field"
+owner = "frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts"
+dependencies = ["typed host member ComfyWidget.computedDisabled", "typed host member ComfyWidget.element"]
+behavior = "Read the current DOM element and the literal disabled flag when forwarding, restoring and preparing native controls."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::native field presentation follows the current mount and literal permission flags"]
+
+[[interaction]]
+name = "Read native canvas edit permission"
+owner = "frontend/comfyui/ui/graph/ComfyCanvasAccess.ts"
+dependencies = ["host member canvas.read_only"]
+behavior = "A literal read-only flag prevents native DOM interaction and allows the canvas to finish a space drag."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::native field presentation follows the current mount and literal permission flags"]
+
+[[interaction]]
+name = "Identify virtual presentation nodes"
+owner = "frontend/comfyui/ui/graph/ComfyNodePresentation.ts"
+dependencies = ["typed host member ComfyNode.sugarcubesPresentationOnly"]
+behavior = "Exclude the Overrides presentation node from masonry without changing the native graph."
+fixtures = ["tests/surface/integration/masonry_supplement_motion.test.ts::presentation-only native nodes do not become duplicate workflow sections"]

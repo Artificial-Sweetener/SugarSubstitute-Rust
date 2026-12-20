@@ -505,7 +505,7 @@ repair = "Compare the serialized group with the reopened group's metadata in mea
 [[contract]]
 id = "plugin-override-persistence"
 test = "Plugin Mode saves Overrides placement without adding its presentation node to the workflow"
-owners = ["frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts", "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts", "frontend/comfyui/ui/relations/infrastructure/OverrideGraphLayout.ts"]
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts", "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts", "frontend/comfyui/ui/relations/infrastructure/OverrideGraphLayout.ts", "frontend/comfyui/ui/graph/ComfyNodePresentation.ts"]
 assumption = "Enabling Plugin Mode mounts the native virtual Overrides card. Saving a graph with that card retains executable nodes and unrelated workflow metadata, stores the card at x=320 and y=480 with its 400-unit width, and omits the presentation node. Leaving Plugin Mode restores the preceding serializer."
 repair = "Compare the live card's native presence with the nodes and extra fields in measured-host-state. Inspect how the graph changes on Plugin Mode entry and exit, the callback installed at onSerialize, and ownership of the preceding callback when the card detaches."
 
@@ -1058,7 +1058,7 @@ repair = "Compare windowWins, skipsFunction and globalWins to isolate the candid
 [[contract]]
 id = "native-group-title"
 test = "a managed group rename survives native drawing, a failed draw and workflow serialization"
-owners = ["frontend/comfyui/ui/graph/ComfyGroupTitle.ts", "frontend/comfyui/ui/graph/Bounds.ts", "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts", "frontend/comfyui/ui/graph/InstanceAliasSync.ts", "frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/graph/DirtySnapshotter.ts", "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts", "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyGroupTitle.ts", "frontend/comfyui/ui/graph/Bounds.ts", "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts", "frontend/comfyui/ui/graph/InstanceAliasSync.ts", "frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/graph/DirtySnapshotter.ts", "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts", "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/graph/ComfyGroupAppearance.ts"]
 assumption = "The editable LiteGraph group title drives the managed alias once per rename. Mask it during native drawing, restore the exact descriptor even on failure, paint the current alias once and serialize its unmasked value. Reconciliation and display trim whitespace while dirty snapshots retain it."
 repair = "Start with setup.vectors and bounds. Compare fromNativeBounds with fromSavedBounds to determine whether the presenter recognized the native rectangle. Inspect LGraphGroup.pos, size and _bounding and Bounds.readGroupBounds for a changed coordinate representation. Compare edited and events for watcher changes, during and labels for duplicate or lost titles, and the getter, setter and inherited results for a lost descriptor. Compare saved with alias, display with snapshot, and the recorded getter reads. Inspect LGraphGroup title access in draw, configure and serialize before changing the shared title owner."
 
@@ -1239,7 +1239,7 @@ repair = "Inspect the named field in the before, edited and restored snapshots. 
 [[contract]]
 id = "native-managed-title-paint"
 test = "the managed group paints its icon then its title"
-owners = ["frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/overlays/CubeChromeLayout.ts", "frontend/comfyui/ui/overlays/CubeChromePainter.ts"]
+owners = ["frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/overlays/CubeChromeLayout.ts", "frontend/comfyui/ui/overlays/CubeChromePainter.ts", "frontend/comfyui/ui/graph/ComfyGroupAppearance.ts"]
 assumption = "The managed title paints its asset before its text at both installed group title sizes. The icon begins at native title padding. The text follows it by seven pixels, uses the authored group baseline and installed font family, and uses foreground, background or #9ab4c7 in that order."
 repair = "Compare ordinary and managed draw commands by size and color in measured-host-state. Inspect the active native LGraphGroup.draw hook for missing or duplicate image/text, CubeChromeLayout for native GROUP_FONT, padding or ink, and CubeChromePainter for title placement."
 
@@ -1437,7 +1437,7 @@ repair = "Compare the actual stroke and top painted RGB colors with native LGrap
 [[contract]]
 id = "native-group-badge-placement"
 test = "the managed group badge centers until the native title grows"
-owners = ["frontend/comfyui/ui/overlays/CubeChromeRenderer.ts", "frontend/comfyui/ui/overlays/CubeChromePainter.ts"]
+owners = ["frontend/comfyui/ui/overlays/CubeChromeRenderer.ts", "frontend/comfyui/ui/overlays/CubeChromePainter.ts", "frontend/comfyui/ui/graph/ComfyGroupAppearance.ts"]
 assumption = "S59. The badge is horizontally centered until the real group title needs its space. Increasing and restoring the title font moves the visible badge and its hit region together at the original header baseline."
 repair = "Compare native group.font_size and measured title width with the instance title, padded icon, badge center and recorded hit region. Restore header layout in CubeChromeRenderer and title metrics in CubeChromePainter."
 
@@ -1695,7 +1695,7 @@ repair = "Inspect the created native subgraph, root registry, type ID, inner nod
 [[contract]]
 id = "native-cube-authoring-selection"
 test = "selection after native Cube authoring"
-owners = ["frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts"]
+owners = ["frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts", "frontend/comfyui/ui/graph/ComfyCanvasSelectionRefresh.ts"]
 assumption = "S97. Converting the selected image withdraws the selection action, clears obsolete selected items and dismisses their native selection toolbox."
 repair = "Compare selected items and available native actions before and after conversion and inspect the native toolbar refresh."
 
@@ -1755,7 +1755,7 @@ repair = "Compare the wrapper graph, definition object, registry key, root node 
 [[contract]]
 id = "native-subgraph-authoring-deselection"
 test = "converting a selected native subgraph withdraws"
-owners = ["frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts"]
+owners = ["frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts", "frontend/comfyui/ui/graph/ComfyCanvasSelectionRefresh.ts"]
 assumption = "Adopting an existing native subgraph as a draft clears its selection and removes the dependent authoring commands and toolbar."
 repair = "Check selectedItems and the actual selection toolbox after the installed authoring command has registered the native draft."
 
@@ -2062,7 +2062,7 @@ repair = "Compare the five native graph change counts, the held callback identit
 [[contract]]
 id = "native-editor-widget-permissions"
 test = "the projected prompt follows the active native widget"
-owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"]
+owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts"]
 assumption = "A disabled native prompt keeps its text and focus as keys are typed. Enabling the same widget allows the next edit immediately."
 repair = "Compare the stored computedDisabled flag, accepted refresh, actual focus, editable text and keyboard effects on each side of the permission change."
 
@@ -2863,14 +2863,14 @@ repair = "Compare graph.canvas reads, viewport scale and cursor-anchored graph c
 [[contract]]
 id = "native-focused-textarea-lock"
 test = "a focused legacy Cube text field"
-owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts", "frontend/comfyui/ui/graph/ComfyCanvasAccess.ts"]
 assumption = "A focused, writable native prompt accepts text. Switching the installed canvas to read-only blocks pointer interaction and any additional keyboard edits."
 repair = "Inspect the real textarea focus, native widget value, DOM text and pointer state before and after locking the canvas."
 
 [[contract]]
 id = "native-textarea-projection-release"
 test = "the same native textarea moves"
-owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts", "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts", "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts", "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts", "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts", "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts", "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts", "frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts"]
 assumption = "The original native textarea receives focus and edits on the Cube, then returns to the same graph parent and sibling position with its edited value and focus capability intact."
 repair = "Compare the original DOM reference, owner, sibling, focus, saved value and projection wrapper across release."
 
@@ -3052,7 +3052,7 @@ repair = "Inspect graph.remove and its definition-retaining option, releaseSubgr
 [[contract]]
 id = "native-version-replacement-wires"
 test = "a real version switch and interrupted reverse switch"
-owners = ["frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts", "frontend/comfyui/ui/graph/ComfyGraphTopology.ts"]
+owners = ["frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts", "frontend/comfyui/ui/graph/ComfyGraphTopology.ts", "frontend/comfyui/ui/graph/ComfyNodeTitle.ts"]
 assumption = "Replacing Source 1.0.0 with 0.9.0 retains its native neighbors and three directed connections. When reinsertion of 1.0.0 fails, the same 0.9.0 catalog object and wires return, and both Cubes keep a mounted face with Source presenting its fields."
 repair = "Compare the serialized native edge tuples, the original, replacement and compensated catalog entries, and the definition the restored Cube's face renders."
 
@@ -3263,14 +3263,14 @@ repair = "Compare each namespaced masonry ID, resolved native element and neares
 [[contract]]
 id = "native-prompt-editor-accessible-title"
 test = "mounted prompt editors announce"
-owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"]
+owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/graph/ComfyNodeTitle.ts"]
 assumption = "The real prompt editors announce West prompt and East prompt for their respective nodes. Remounting the first with an absent native title announces Cube prompt and keeps the second label intact."
 repair = "Inspect the native titles, mounted CodeMirror content labels, and field identity before and after remounting the same native widget."
 
 [[contract]]
 id = "native-prompt-card-role-and-order"
 test = "native multiline prompt cards retain"
-owners = ["frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"]
+owners = ["frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts", "frontend/comfyui/ui/graph/ComfyNodeTitle.ts"]
 assumption = "Positive and negative multiline native prompt cards appear first in that order and span two columns. The ordinary image card occupies one column in both renderer modes."
 repair = "Compare native widget types, resolved semantic roles, projected order, actual card identities and rendered column spans after changing renderer."
 
@@ -3347,7 +3347,7 @@ repair = "Compare the native link ID, origin slot and authored symbol against ea
 [[contract]]
 id = "native-relation-root-title"
 test = "native relation fields preserve distinct root titles"
-owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts"]
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts", "frontend/comfyui/ui/graph/ComfyNodeTitle.ts"]
 assumption = "A native root field uses its title and falls back to its registered type if the title is absent. An edit through its selected field identity updates that root alone."
 repair = "Compare named and untitled field labels, stable native owner IDs, and the value on each source after selecting its entry."
 
@@ -3522,3 +3522,24 @@ subjects = ["Denoise", "spinbutton", "slider"]
 effects = ["spinbutton"]
 readbacks = ["widget", "input", "slider"]
 min_widths = { slider = 70 }
+
+[[contract]]
+id = "native-version-method-faults"
+test = "a linked Cube survives missing root methods and post-mutation listener failures"
+owners = ["frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts", "frontend/comfyui/ui/cube/ComfyCubeRootMutationAdapter.ts", "frontend/comfyui/ui/graph/ComfyGraphTopology.ts", "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts"]
+assumption = "A missing native method prevents a version edit before entry. An exception after native removal or insertion restores both catalog objects, the three directed wires with slots and the original prompt."
+repair = "Compare each preflight or throw with the linked Cube control, the native receiver and tracker calls, current graph membership, serialized wires, prompt and mounted faces."
+
+[[contract]]
+id = "native-cube-instance-title"
+test = "a linked Cube rename preserves the shared definition and undoes in one step"
+owners = ["frontend/comfyui/ui/graph/ComfyNodeTitle.ts", "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts"]
+assumption = "A local rename leaves the shared definition, neighbor, serialized links and prompt unchanged. One undo restores the original graph-local label."
+repair = "Compare both labels and the shared definition name with the native serialization, history depth and prompt before and after the edit and undo."
+
+[[contract]]
+id = "native-detached-graph-fields"
+test = "native node construction follows the current factory and preserves detached graph fields"
+owners = ["frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts", "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts", "frontend/comfyui/ui/graph/ComfyNodeSize.ts", "frontend/comfyui/ui/graph/ComfyWidgetType.ts"]
+assumption = "A temporary factory wrapper observes one real PrimitiveInt request on its original receiver. Numeric and text IDs survive assignment. The detached native serialization reflects the text ID and frame dimensions. The field reports its actual control kind."
+repair = "Check the receiver, restoration, original widget type, assigned IDs, live size vector and native serialization."

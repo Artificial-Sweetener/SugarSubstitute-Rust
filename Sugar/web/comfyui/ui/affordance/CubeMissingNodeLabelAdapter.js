@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt missing-node container hints before Comfy surfaces them. */
+import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { requireCubeIdentity } from '../cube/node/ComfyCubeNodeFactory.js';
 import { isRecord } from '../types/common.js';
@@ -38,7 +39,7 @@ export class CubeMissingNodeLabelAdapter {
                 continue;
             const identity = requireCubeIdentity(node);
             const alias = identity.default_alias;
-            const title = typeof alias === 'string' && alias.trim() ? alias.trim() : node.title;
+            const title = typeof alias === 'string' && alias.trim() ? alias.trim() : comfyNodeTitle(node);
             entry.hint = `in Cube '${title || 'Untitled Cube'}'`;
             changed += 1;
         }

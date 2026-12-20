@@ -14,6 +14,27 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 import {
+  comfyGroupColor,
+  comfyGroupFont,
+  comfyGroupTitleColor,
+  comfyGroupFontSize,
+  comfyGroupConstructor,
+} from '../../../frontend/comfyui/ui/graph/ComfyGroupAppearance.js';
+import {
+  comfyWidgetElement,
+  isComfyWidgetDisabled,
+} from '../../../frontend/comfyui/ui/graph/ComfyWidgetPresentation.js';
+import { isComfyCanvasReadOnly } from '../../../frontend/comfyui/ui/graph/ComfyCanvasAccess.js';
+import {
+  bindComfySelectionRefresh,
+  refreshComfySelection,
+} from '../../../frontend/comfyui/ui/graph/ComfyCanvasSelectionRefresh.js';
+import {
+  comfyNodeTitle,
+  setComfyNodeTitle,
+  restoreComfyNodeTitle,
+} from '../../../frontend/comfyui/ui/graph/ComfyNodeTitle.js';
+import {
   comfyNodeId,
   comfyNodeIdText,
   hasComfyNodeIdProperty,
@@ -447,4 +468,65 @@ test('surface inference skips a blank workflow type and requires one matching cl
   expect(
     buildSurfaceNodesBySymbol({ nodes: [node, conflicting] }, [8, 9], surface).has('sampler'),
   ).toBe(false);
+});
+
+test('native node labels use the current setter and restore an absent title', () => {
+  const calls: string[] = [];
+  const node = {
+    get title() {
+      return calls.at(-1) ?? '';
+    },
+    set title(text: string) {
+      expect(this).toBe(node);
+      calls.push(text);
+    },
+  };
+  expect(comfyNodeTitle(node)).toBe('');
+  setComfyNodeTitle(node, ' A ');
+  expect(comfyNodeTitle(node)).toBe(' A ');
+  restoreComfyNodeTitle(node, '');
+  expect(calls).toEqual([' A ', '']);
+  const missing = {};
+  setComfyNodeTitle(missing, 'A');
+  restoreComfyNodeTitle(missing, undefined);
+  expect(Object.hasOwn(missing, 'title')).toBe(false);
+});
+
+test('drawing uses the live group style while snapshots retain the raw color', () => {
+  const group = { color: '  ', bgcolor: ' #aabbcc ', font_size: 18 };
+  expect(comfyGroupTitleColor(group)).toBe('#aabbcc');
+  expect(comfyGroupColor(group)).toBe('  ');
+  group.color = ' #000 ';
+  expect(comfyGroupTitleColor(group)).toBe('#000');
+  expect(comfyGroupFontSize(group)).toBe(18);
+  expect(comfyGroupConstructor(undefined)).toBeUndefined();
+  expect(comfyGroupFont(null)).toBe('');
+});
+
+test('native field presentation follows the current mount and literal permission flags', () => {
+  const element = {};
+  const widget = { name: 'prompt', element, computedDisabled: false };
+  expect(comfyWidgetElement(widget)).toBe(element);
+  expect(isComfyWidgetDisabled(widget)).toBe(false);
+  widget.computedDisabled = true;
+  widget.element = {};
+  expect(comfyWidgetElement(widget)).not.toBe(element);
+  expect(isComfyWidgetDisabled(widget)).toBe(true);
+  expect(isComfyCanvasReadOnly({ read_only: 1 })).toBe(false);
+  expect(isComfyCanvasReadOnly({ read_only: true })).toBe(true);
+});
+
+test('selection refresh invokes the bound canvas and preserves optional notification', () => {
+  const calls: unknown[] = [];
+  const canvas = {
+    updateSelectedItems() {
+      calls.push(this);
+    },
+  };
+  const notify = bindComfySelectionRefresh(canvas);
+  expect(notify).not.toBeNull();
+  refreshComfySelection({ updateSelectedItems: () => notify?.() });
+  refreshComfySelection({});
+  expect(calls).toEqual([canvas]);
+  expect(bindComfySelectionRefresh({})).toBeNull();
 });

@@ -23,6 +23,7 @@
  * contract: it re-registers the callback behind a filter that withholds editor keyups, and
  * reports and leaves LiteGraph untouched when the contract is not the one it was written for.
  */
+import { isComfyCanvasReadOnly } from '../graph/ComfyCanvasAccess.js';
 import { checkedComfyApplicationCanvasOr } from '../core/ComfyApplicationCanvas.js';
 const EDITOR_SELECTOR = '[data-sc-prompt-editor]';
 /** Withhold editor keyups from LiteGraph while every other listener still receives them. */
@@ -82,7 +83,7 @@ export class ComfyCanvasEditorKeyBoundary {
         const target = event.target;
         if (!(target instanceof Element) || !target.closest(EDITOR_SELECTOR))
             return false;
-        return !(event.key === ' ' && canvas.read_only === true);
+        return !(event.key === ' ' && isComfyCanvasReadOnly(canvas));
     }
     /** Remove the filter; report whether one was installed. */
     #retire() {

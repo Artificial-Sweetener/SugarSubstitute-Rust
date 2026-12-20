@@ -196,8 +196,9 @@ applicability = [
 ]
 safety = "read-only"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyWidgetType.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5."
+outcomes.required = [
+  "native-detached-graph-fields",
+]
 consumers = [
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts",
   "frontend/comfyui/ui/graph/WidgetValueSerialization.ts",
@@ -275,8 +276,9 @@ applicability = [
 ]
 safety = "reversible"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeSize.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5."
+outcomes.required = [
+  "native-detached-graph-fields",
+]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts",
@@ -1829,8 +1831,9 @@ applicability = [
 ]
 safety = "reversible"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeIdentity.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5."
+outcomes.required = [
+  "native-detached-graph-fields",
+]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
   "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts",
@@ -1857,6 +1860,7 @@ consumers = [
   "frontend/comfyui/ui/cube/node/CubeNodeInstanceCatalog.ts",
   "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts",
   "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts",
+  "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts",
   "frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts",
   "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts",
   "frontend/comfyui/ui/graph/CubeMarkers.ts",
@@ -2410,7 +2414,9 @@ consumers = [
   "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
+  "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
   "frontend/comfyui/ui/graph/Markers.ts",
+  "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts",
   "frontend/comfyui/ui/graph/WidgetValueSerialization.ts",
   "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts",
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts",
@@ -2420,6 +2426,8 @@ consumers = [
   "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
   "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
   "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
+  "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
   "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
   "frontend/comfyui/ui/surface/NativeNodeFields.ts",
@@ -3415,6 +3423,7 @@ outcomes.required = [
   "interrupted-native-cube-transaction",
   "native-bulk-clear-receipts",
   "native-graph-topology-observation",
+  "native-version-method-faults",
   "native-version-replacement-wires",
   "queue-output-loader",
 ]
@@ -3659,6 +3668,7 @@ outcomes.required = [
 consumers = [
   "frontend/comfyui/ui.ts",
   "frontend/comfyui/ui/core/ComfyAdapter.ts",
+  "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
   "frontend/comfyui/ui/dialogs/CreateModalGraphNavigator.ts",
   "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
   "frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
@@ -3881,8 +3891,9 @@ applicability = [
 ]
 safety = "reversible"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5."
+outcomes.required = [
+  "native-detached-graph-fields",
+]
 consumers = [
   "frontend/comfyui/ui/SugarCubesUI.ts",
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
@@ -4004,6 +4015,7 @@ consumers = [
   "frontend/comfyui/ui.ts",
   "frontend/comfyui/ui/SugarCubesUI.ts",
   "frontend/comfyui/ui/core/ComfyAdapter.ts",
+  "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
   "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts",
   "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts",
   "frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts",
@@ -7975,4 +7987,176 @@ consumers = [
   "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts",
   "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts",
+]
+
+[[capability]]
+id = "read-and-restore-native-node-titles"
+interaction = "Read and restore native node titles"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "native-cube-instance-title",
+  "native-prompt-card-role-and-order",
+  "native-prompt-editor-accessible-title",
+  "native-relation-root-title",
+  "native-version-replacement-wires",
+]
+consumers = [
+  "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
+  "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts",
+  "frontend/comfyui/ui/affordance/CubeMissingNodeLabelAdapter.ts",
+  "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
+  "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts",
+  "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts",
+  "frontend/comfyui/ui/cube/chain/CubeChainService.ts",
+  "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts",
+  "frontend/comfyui/ui/cube/node/CubeNodeIdentityWriter.ts",
+  "frontend/comfyui/ui/cube/node/CubeNodeInstanceCatalog.ts",
+  "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts",
+  "frontend/comfyui/ui/cube/version/CubeVersionSwitchService.ts",
+  "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
+  "frontend/comfyui/ui/input_canvas/infrastructure/ComfyWorkflowSurfaceGraph.ts",
+  "frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts",
+  "frontend/comfyui/ui/picker/infrastructure/CubeStackCartFactory.ts",
+  "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
+  "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts",
+  "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts",
+  "frontend/comfyui/ui/surface/CubeEditorMetadataHud.ts",
+  "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts",
+  "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
+  "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts",
+  "frontend/comfyui/ui/surface/stack/CubeStackCommands.ts",
+  "frontend/comfyui/ui/surface/stack/CubeStackProjection.ts",
+  "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts",
+]
+
+[[capability]]
+id = "notify-the-native-canvas-of-selection-changes"
+interaction = "Notify the native canvas of selection changes"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "native-cube-authoring-selection",
+  "native-subgraph-authoring-deselection",
+]
+consumers = [
+  "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
+  "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
+]
+
+[[capability]]
+id = "read-native-group-appearance"
+interaction = "Read native group appearance"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "native-group-badge-placement",
+  "native-group-title",
+  "native-managed-title-paint",
+]
+consumers = [
+  "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
+  "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts",
+  "frontend/comfyui/ui/overlays/CubeChromeLayout.ts",
+  "frontend/comfyui/ui/overlays/CubeChromePainter.ts",
+  "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts",
+]
+
+[[capability]]
+id = "read-the-mounted-native-field"
+interaction = "Read the mounted native field"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "native-editor-widget-permissions",
+  "native-textarea-projection-release",
+]
+consumers = [
+  "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
+  "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts",
+  "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
+  "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
+  "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts",
+]
+
+[[capability]]
+id = "read-native-canvas-edit-permission"
+interaction = "Read native canvas edit permission"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "native-focused-textarea-lock",
+]
+consumers = [
+  "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts",
+  "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts",
+]
+
+[[capability]]
+id = "identify-virtual-presentation-nodes"
+interaction = "Identify virtual presentation nodes"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "plugin-override-persistence",
+]
+consumers = [
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts",
 ]

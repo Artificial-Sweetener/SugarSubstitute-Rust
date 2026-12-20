@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Rebind persisted subgraph widget values to current fields by stable name. */
+import { currentComfyWidgetValue } from './ComfyWidgetValue.js';
 import { hasOrderedWidgetValues, orderedWidgetValues, setOrderedWidgetValues, } from './ComfySerializedWidgetValues.js';
 import { comfyWidgetOptions } from './ComfyWidgetOptions.js';
 import { checkedComfyNodeInputs } from './ComfyNodeSockets.js';
@@ -135,7 +136,7 @@ function hasCurrentLayoutEvidence(liveWidgets, historicalNames, persisted) {
             return false;
         const value = persisted[index];
         const pickerValues = comfyWidgetOptions(widget)?.values;
-        return (Object.is(value, widget.value) ||
+        return (Object.is(value, currentComfyWidgetValue(widget)) ||
             (Array.isArray(pickerValues) && pickerValues.some((option) => Object.is(option, value))));
     });
 }

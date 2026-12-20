@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Orchestrate exact Cube version loading, state transfer, and atomic replacement. */
 
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { establishedComfyNodeProperties } from '../../graph/ComfyNodeProperties.js';
 import { comfyNodePosition } from '../../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../../graph/ComfyNodeSize.js';
@@ -43,6 +44,7 @@ export interface CubeVersionConstructionOwner {
 }
 
 export interface CubeVersionReplacementOwner {
+  assertCurrent(source: CubeNode): void;
   replace(request: CubeVersionReplacementRequest): void;
 }
 
@@ -94,6 +96,7 @@ export class CubeVersionSwitchService {
       this.#repository.loadArtifact(cubeId, sourceOption),
       this.#repository.loadArtifact(cubeId, targetOption),
     ]);
+    this.#replacement.assertCurrent(node);
     const staged = this.#definitions.stage(targetPayload);
     let constructed: ConstructedCube | null = null;
     try {
@@ -134,7 +137,7 @@ function requireCompleteConstruction(constructed: ConstructedCube): void {
 /** Preserve the user's instance alias independently of definition metadata changes. */
 function readAlias(identity: Record<string, unknown>, node: CubeNode): string {
   const alias = typeof identity.instance_alias === 'string' ? identity.instance_alias.trim() : '';
-  return alias || node.title?.trim() || 'SugarCube';
+  return alias || comfyNodeTitle(node)?.trim() || 'SugarCube';
 }
 
 /** Require one normalized string owned by persisted Cube identity. */

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture exact existing workflow and catalog artifacts through their established authoritative adapters. */
+import { comfyNodeTitle } from '../../graph/ComfyNodeTitle.js';
 import { isComfyNodeBypassed } from '../../graph/ComfyNodeExecutionMode.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { readInstanceId } from '../../cube/node/CubeNodeCatalog.js';
@@ -87,5 +88,5 @@ export class CubeStackCartFactory {
 /** Read shared native identity once before the cart opens without retaining live metadata references. */
 function existingRow(node) {
     const metadata = requireCubeIdentity(node);
-    return cubeStackCartRow(readInstanceId(node), metadata, node.title || nativeNodeSubgraph(node).name, isComfyNodeBypassed(node));
+    return cubeStackCartRow(readInstanceId(node), metadata, comfyNodeTitle(node) || nativeNodeSubgraph(node).name, isComfyNodeBypassed(node));
 }

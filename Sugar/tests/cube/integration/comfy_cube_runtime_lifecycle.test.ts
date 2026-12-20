@@ -46,6 +46,7 @@ function createRuntime(dispose: () => void, rootGraph: object = {}): ComfyCubeRu
       graph: {
         add() {},
         remove() {},
+        assertReversibleTopology() {},
         releaseDefinitions() {},
         getNodeById: () => null,
         getLink: () => null,

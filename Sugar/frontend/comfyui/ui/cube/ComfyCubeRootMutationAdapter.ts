@@ -18,6 +18,7 @@
 import { requireGraphLinkReader, requireGraphNodeReader } from '../graph/GraphQuery.js';
 import {
   bindNativeGraphTopology,
+  captureDefinitionForRollback,
   releaseUnusedNativeDefinitions,
   removeNativeNodeRetainingDefinitions,
 } from '../graph/ComfyGraphTopology.js';
@@ -32,10 +33,14 @@ export class ComfyCubeRootMutationAdapter {
   readonly #getNodeById: (id: GraphId) => unknown;
   readonly #getLink: (id: GraphId) => ComfyLink | null;
   readonly #graph: UnknownRecord;
+  readonly #restore = new WeakMap<CubeNode, () => void>();
   #retired = false;
 
   /** Bind one graph while allowing its native lifecycle hooks to attach and retire. */
-  constructor(graph: UnknownRecord) {
+  constructor(
+    graph: UnknownRecord,
+    private readonly presentedGraph: () => unknown = () => graph,
+  ) {
     const topology = bindNativeGraphTopology(graph);
     this.#add = topology.add;
     this.#remove = topology.remove;
@@ -52,9 +57,19 @@ export class ComfyCubeRootMutationAdapter {
     this.#retired = true;
   }
 
+  /** Require the inverse operation as well as the forward one before opening a reversible edit. */
+  assertReversibleTopology(): void {
+    this.#requireCurrent();
+    bindNativeGraphTopology(this.#graph);
+    requireGraphNodeReader(this.#graph);
+    requireGraphLinkReader(this.#graph);
+  }
+
   /** Insert one native Cube node into the authoritative root graph. */
   add(node: CubeNode): void {
     this.#requireCurrent();
+    this.#restore.get(node)?.();
+    this.#restore.delete(node);
     this.#add(node);
   }
 
@@ -66,6 +81,8 @@ export class ComfyCubeRootMutationAdapter {
    */
   remove(node: CubeNode): void {
     this.#requireCurrent();
+    const restore = captureDefinitionForRollback(this.#graph, node);
+    if (restore) this.#restore.set(node, restore);
     removeNativeNodeRetainingDefinitions(this.#remove, node);
   }
 
@@ -73,6 +90,7 @@ export class ComfyCubeRootMutationAdapter {
   releaseDefinitions(nodes: readonly CubeNode[]): void {
     this.#requireCurrent();
     releaseUnusedNativeDefinitions(this.#graph, nodes);
+    for (const node of nodes) this.#restore.delete(node);
   }
 
   /** Return a root node without imposing Cube identity on the lookup result. */
@@ -89,6 +107,7 @@ export class ComfyCubeRootMutationAdapter {
 
   /** Throw before any graph contact once the adapter is retired. */
   #requireCurrent(): void {
+    if (!this.#retired && this.presentedGraph() !== this.#graph) this.retire();
     if (this.#retired)
       throw new Error(
         'The Comfy root graph of this Cube runtime was replaced; the change was not made.',

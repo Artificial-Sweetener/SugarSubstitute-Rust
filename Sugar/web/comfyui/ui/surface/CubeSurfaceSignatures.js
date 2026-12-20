@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Derive stable signatures for Cube surface topology and presentation remounts. */
+import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { comfyNodeType } from '../graph/ComfyNodeType.js';
 import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
@@ -39,7 +40,7 @@ export function buildCubeSurfaceTopologySignature(node) {
 export function buildCubeSurfacePresentationSignature(node) {
     const identity = requireCubeIdentity(node);
     return JSON.stringify([
-        node.title ?? '',
+        comfyNodeTitle(node) ?? '',
         nativeNodeSubgraph(node).name,
         identity.cube_id ?? '',
         identity.default_alias ?? '',

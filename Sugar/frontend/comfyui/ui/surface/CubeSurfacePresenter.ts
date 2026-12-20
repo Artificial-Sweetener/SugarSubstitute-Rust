@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present Cube faces inside their real native graph nodes. */
 
+import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { comfyCanvasZoom, attachedCanvasTransform } from '../core/ComfyCanvasTransform.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
@@ -381,7 +382,7 @@ export class CubeSurfacePresenter {
         renderer,
         identity: resolveCubeIdentityPresentation({
           metadata: requireCubeIdentity(node),
-          instanceTitle: node.title?.trim() || nativeNodeSubgraph(node).name,
+          instanceTitle: comfyNodeTitle(node)?.trim() || nativeNodeSubgraph(node).name,
           fallbackDefinitionTitle: nativeNodeSubgraph(node).name,
           fallbackSource: this.#resolveIdentitySource(requireCubeIdentity(node)),
         }),
