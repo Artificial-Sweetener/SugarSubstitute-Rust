@@ -37,6 +37,27 @@ test('indexes the latest classification by stable instance without mutating work
   expect(listener).toHaveBeenCalled();
 });
 
+test.each([undefined, null])(
+  'retires pending work without submitting an absent workflow (%s)',
+  async (absent) => {
+    const classifyWorkflow = jest
+      .fn(async () => classificationResult('current'))
+      .mockResolvedValueOnce(classificationResult('previous'));
+    const state = new CubeWorkflowLibraryState({ classifyWorkflow }, console);
+    state.begin(cubeWorkflow('previous'));
+    const current = state.captureWorkflow();
+    state.begin(absent);
+    await flushPromises();
+    expect(current()).toBe(false);
+    expect(state.read('previous')).toBeNull();
+    expect(classifyWorkflow).toHaveBeenCalledTimes(1);
+    state.begin(cubeWorkflow('current'));
+    await flushPromises();
+    expect(classifyWorkflow).toHaveBeenCalledTimes(2);
+    expect(state.read('current')).not.toBeNull();
+  },
+);
+
 test('ignores a stale response after a newer workflow begins classification', async () => {
   const resolvers: Array<(value: ReturnType<typeof classificationResult>) => void> = [];
   const classifyWorkflow = jest.fn(

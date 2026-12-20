@@ -43,6 +43,9 @@ export class CubeWorkflowLibraryState {
     }
     /** Start best-effort enrichment without blocking Comfy graph hydration. */
     begin(workflow) {
+        // A blank tab can retire the prior workflow before Comfy supplies its empty graph.
+        if (!isRecord(workflow))
+            return this.clear();
         const generation = ++this.#generation;
         const key = classificationKey(workflow);
         const retained = key === null ? undefined : this.#results.get(key);
