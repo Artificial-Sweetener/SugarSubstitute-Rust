@@ -4718,7 +4718,7 @@ consumers = [
 [[capability]]
 id = "have-comfy-measure-a-cube-card-s"
 interaction = "Have Comfy measure a Cube card's sockets with its own per-card function"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -4727,10 +4727,9 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "persistent"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P4."
+outcomes.required = ["native-moved-socket-layout-sync"]
 consumers = ["frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"]
 
 [[capability]]
@@ -5403,8 +5402,7 @@ applicability = [
 ]
 safety = "read-only"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names frontend/comfyui/ui/core/ComfyStoreSubscription.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P4."
+outcomes.required = ["native-workflow-tab-reorder"]
 consumers = [
   "frontend/comfyui/ui/core/ComfyAppMode.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts",
@@ -5589,7 +5587,7 @@ unproven = "No contract in host-contracts.toml names integrations/photoshop/stat
 [[capability]]
 id = "intercept-native-command-objects-while-preserving-keybinding"
 interaction = "Intercept native command objects while preserving keybinding identity"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -5598,7 +5596,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "native-bound-command-release",

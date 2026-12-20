@@ -615,6 +615,39 @@ test(
   async ({ loaded: page }, info) => {
     await loadWorkflow(page);
     await page.getByRole('button', { name: 'Create a new blank workflow', exact: true }).click();
+    // Session or activity observers can also repaint tabs. Record the native
+    // workflow notification independently of that repaint.
+    const deliveries = await page.evaluateHandle(async () => {
+      const { app } = await import('/scripts/app.js');
+      const store = (
+        app as unknown as {
+          extensionManager: { workflow: { openWorkflows: object[]; activeWorkflow: object } };
+        }
+      ).extensionManager.workflow;
+      const initial = [...store.openWorkflows];
+      const uri = '/extensions/SugarCubes/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.js';
+      const {
+        ComfyFrameWorkflowAdapter,
+      }: typeof import('../../../frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.js') =
+        await import(uri);
+      const proto = ComfyFrameWorkflowAdapter.prototype;
+      const subscribe = proto.subscribe;
+      let installed = false;
+      let delivered: number | null = null;
+      proto.subscribe = function (listener) {
+        installed = true;
+        return subscribe.call(this, () => {
+          delivered = initial.indexOf(store.activeWorkflow);
+          listener();
+        });
+      };
+      return {
+        read: () => ({ installed, delivered, active: initial.indexOf(store.activeWorkflow) }),
+        release: () => {
+          proto.subscribe = subscribe;
+        },
+      };
+    });
     await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
     const tabs = page.locator('[aria-label="Workflows"] > [id^="sc-workflow-"]');
     await expect(
@@ -622,6 +655,8 @@ test(
       'the selected blank workflow is visible beside the previous tab',
     ).toBeVisible();
     await expect.poll(() => tabs.count()).toBeGreaterThanOrEqual(2);
+    const tabIds = () => tabs.evaluateAll((elements) => elements.map((el) => el.id));
+    const initialTabs = await tabIds();
     const previous = await page.evaluateHandle(async () => {
       const { app } = await import('/scripts/app.js');
       const store = (
@@ -639,6 +674,8 @@ test(
         sameGraph: app.graph === graph,
       });
     });
+    const snapshot = () => previous.evaluate((read) => read());
+    let reordered: Awaited<ReturnType<typeof snapshot>> | undefined;
     try {
       const initial = await previous.evaluate((read) => read());
       const from = initial.activeBefore;
@@ -665,11 +702,25 @@ test(
             'one native move exchanges the adjacent tabs while retaining the active document and canvas graph',
         })
         .toEqual({ ...initial, order, sameGraph: true });
+      await expect.poll(tabIds).toEqual(order.map((index) => initialTabs[index]));
+      reordered = await snapshot();
+      // Reordering changes a private path list. Activating the neighbor changes
+      // the public activeWorkflow ref that Pinia exposes to subscribers.
+      await tabs.nth(from).click();
+      await expect
+        .poll(() => deliveries.evaluate((observer) => observer.read()))
+        .toEqual({ installed: true, delivered: target, active: target });
     } finally {
       await info.attach('measured-host-state', {
-        body: JSON.stringify(await previous.evaluate((read) => read())),
+        body: JSON.stringify({
+          ...(reordered ?? (await snapshot())),
+          delivered: await deliveries.evaluate((observer) => observer.read()),
+          displayed: (await tabIds()).map((id) => initialTabs.indexOf(id)),
+        }),
         contentType: 'application/json',
       });
+      await deliveries.evaluate((observer) => observer.release());
+      await deliveries.dispose();
       await previous.dispose();
     }
   },

@@ -194,14 +194,9 @@ test('a second adapter, a held wrapper and other Vue apps never run Cube policy 
       { function: id === 'Comfy.PublishSubgraph' ? publish : jest.fn<NativeCommand>(), _label: id },
     ]),
   );
+  const stores = new Map([['command', { getCommand: (id: string) => commands.get(id) }]]);
   Object.defineProperty(comfy, '__vue_app__', {
-    value: {
-      config: {
-        globalProperties: {
-          $pinia: { _s: new Map([['command', { getCommand: (id: string) => commands.get(id) }]]) },
-        },
-      },
-    },
+    value: { config: { globalProperties: { $pinia: { _s: stores } } } },
   });
   document.body.append(chooser, comfy);
   const cube = cubeNode();
@@ -255,6 +250,32 @@ test('a second adapter, a held wrapper and other Vue apps never run Cube policy 
   second.dispose();
   expect(commands.get('Comfy.PublishSubgraph')?.function).toBe(publish);
   expect(commands.get('Comfy.PublishSubgraph')?._label).toBe('Comfy.PublishSubgraph');
+
+  const firstStore = stores.get('command')!;
+  first.install();
+  const old = commands.get('Comfy.PublishSubgraph')!;
+  const oldDelivery = old.function;
+  const others = new Map<string, TestCommand>(
+    COMMAND_IDS.map((id) => [id, { function: jest.fn<NativeCommand>() }]),
+  );
+  stores.set('command', { getCommand: (id) => others.get(id) });
+  second.install();
+  await others.get('Comfy.PublishSubgraph')!.function();
+  expect(save).toHaveBeenCalledTimes(3);
+  await oldDelivery();
+  expect(save).toHaveBeenCalledTimes(3);
+  expect(publish).toHaveBeenCalledTimes(1);
+  const peer = jest.fn<NativeCommand>();
+  old.function = peer;
+  old._menubarLabel = 'Peer';
+  first.dispose();
+  await oldDelivery();
+  expect(publish).toHaveBeenCalledTimes(1);
+  expect(old.function).toBe(peer);
+  expect(old._label).toBe('Comfy.PublishSubgraph');
+  expect(old._menubarLabel).toBe('Peer');
+  second.dispose();
+  stores.set('command', firstStore);
 });
 
 /** Read a wrapped command's current dynamic presentation. */

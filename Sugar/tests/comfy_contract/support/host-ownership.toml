@@ -1423,8 +1423,8 @@ fixtures = ["tests/comfy_contract/integration/test_live_inventory.py::test_photo
 name = "Intercept native command objects while preserving keybinding identity"
 owner = "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts"
 dependencies = ["host command store lookup getCommand", "host command object member function", "host command object member _label", "host command object member _menubarLabel"]
-behavior = "Wrap the existing command object so an already bound key or menu sees the action selected by Cube policy. Both displayed labels are live. For an ordinary Subgraph the original function receives its original metadata. Disposal restores the captured function and both original labels on the same objects."
-fixtures = ["tests/comfy_contract/integration/menus.live.ts::selecting a Cube changes the public labels of the same native command objects", "tests/cube/integration/comfy_cube_command_adapter.test.ts::routes Cube commands and retains captured native functions for ordinary Subgraphs"]
+behavior = "Wrap the existing command object so an already bound key or menu sees the action selected by Cube policy. Both displayed labels are live. For an ordinary Subgraph the original function receives its original metadata. A held binding stops dispatching when its command store is replaced. Disposal restores the function and each label independently while the adapter owns it."
+fixtures = ["tests/comfy_contract/integration/menus.live.ts::selecting a Cube changes the public labels of the same native command objects", "tests/cube/integration/comfy_cube_command_adapter.test.ts::routes Cube commands and retains captured native functions for ordinary Subgraphs", "tests/cube/integration/comfy_cube_command_adapter.test.ts::a second adapter, a held wrapper and other Vue apps never run Cube policy twice or in the wrong app"]
 
 [[interaction]]
 name = "Recognize the native frontend entry script and traverse its quoted JavaScript references"

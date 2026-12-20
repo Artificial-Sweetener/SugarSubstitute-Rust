@@ -827,8 +827,8 @@ repair = "Compare the two measured tab states and undo depths. Inspect the activ
 [[contract]]
 id = "native-workflow-tab-reorder"
 test = "dragging the selected frame tab reorders the native workflows"
-owners = ["frontend/comfyui/ui/core/ComfyWorkflowStore.ts", "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts", "frontend/comfyui/ui/surface/frame/WorkflowTabsView.ts", "frontend/comfyui/ui/surface/frame/WorkflowTabPointerDrag.ts"]
-assumption = "Dragging the selected tab across its neighbor moves that document in Comfy's open workflow list. All other tabs retain their relative order and the same document and graph stay active."
+owners = ["frontend/comfyui/ui/core/ComfyStoreSubscription.ts", "frontend/comfyui/ui/core/ComfyWorkflowStore.ts", "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts", "frontend/comfyui/ui/surface/frame/WorkflowTabsView.ts", "frontend/comfyui/ui/surface/frame/WorkflowTabPointerDrag.ts"]
+assumption = "Dragging the selected tab across its neighbor moves that document in Comfy's open workflow list. The frame shows the new native order. Activating its neighbor then delivers that document to the frame’s workflow subscription. All other tabs retain their relative order and the same document and graph stay active."
 repair = "Compare original positions with the measured order and active document index. Follow pointer release through the frame adapter to the workflow store's reorderWorkflows receiver and its source and destination indices."
 
 [[contract]]
@@ -3227,7 +3227,7 @@ repair = "Inspect the hit-tested event targets and native link origin, target, a
 [[contract]]
 id = "native-moved-socket-layout-sync"
 test = "the extracted native slot layout sync"
-owners = ["frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts", "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts"]
 assumption = "Moving the projected input dot by 64 local pixels moves the attached native wire endpoint to that dot while its upstream endpoint stays fixed."
 repair = "Inspect native drawLink endpoints in CSS pixels, both actual socket centers and extraction errors before and after asking the installed Vue runtime to synchronize layout."
 

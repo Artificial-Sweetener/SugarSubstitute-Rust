@@ -4180,6 +4180,7 @@
     ],
     "native-moved-socket-layout-sync": [
       "bind-the-installed-vue-renderer-by-its",
+      "have-comfy-measure-a-cube-card-s",
       "resolve-installed-node-data-extraction-and-socket"
     ],
     "native-nested-collapse-owner": [
@@ -4466,7 +4467,8 @@
       "capture-the-native-workflow-tab-reorder-action",
       "read-the-native-workflow-tabs-in-host",
       "retain-workflow-occurrences-through-native-rename-and",
-      "select-the-active-native-workflow"
+      "select-the-active-native-workflow",
+      "subscribe-to-comfy-store-changes-with-the"
     ],
     "native-workflow-view-history": [
       "acquire-the-application-root-workflow-graph"
@@ -11783,12 +11785,13 @@
       ],
       "interaction": "Have Comfy measure a Cube card's sockets with its own per-card function",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
-        "required": []
+        "required": [
+          "native-moved-socket-layout-sync"
+        ]
       },
-      "safety": "read-only",
-      "unproven": "No contract in host-contracts.toml names frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P4.",
+      "safety": "persistent",
       "owner": "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
       "forms": [
         "bundle discovery 'sugarcubesSyncSlotOffsets'",
@@ -11804,7 +11807,9 @@
           "tests/surface/unit/comfy_slot_anchor_sync.test.ts::keeps a Cube card\u2019s measured anchors when the host publishes its own row layout",
           "tests/surface/unit/comfy_slot_anchor_sync.test.ts::keeps the per-card measuring function where the host has one"
         ],
-        "contracts": []
+        "contracts": [
+          "native-moved-socket-layout-sync"
+        ]
       },
       "aliases": []
     },
@@ -12584,7 +12589,7 @@
       ],
       "interaction": "Intercept native command objects while preserving keybinding identity",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "native-bound-command-release",
@@ -12592,7 +12597,7 @@
           "native-cube-command-labels"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
       "forms": [
         "host command object member _label",
@@ -12603,7 +12608,8 @@
       "proof": {
         "fixtures": [
           "tests/comfy_contract/integration/menus.live.ts::selecting a Cube changes the public labels of the same native command objects",
-          "tests/cube/integration/comfy_cube_command_adapter.test.ts::routes Cube commands and retains captured native functions for ordinary Subgraphs"
+          "tests/cube/integration/comfy_cube_command_adapter.test.ts::routes Cube commands and retains captured native functions for ordinary Subgraphs",
+          "tests/cube/integration/comfy_cube_command_adapter.test.ts::a second adapter, a held wrapper and other Vue apps never run Cube policy twice or in the wrong app"
         ],
         "contracts": [
           "native-bound-command-release",
@@ -21707,10 +21713,11 @@
       "lifecycle": "owned",
       "operation": "subscribe",
       "outcomes": {
-        "required": []
+        "required": [
+          "native-workflow-tab-reorder"
+        ]
       },
       "safety": "read-only",
-      "unproven": "No contract in host-contracts.toml names frontend/comfyui/ui/core/ComfyStoreSubscription.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P4.",
       "owner": "frontend/comfyui/ui/core/ComfyStoreSubscription.ts",
       "forms": [
         "host store subscription $subscribe"
@@ -21721,7 +21728,9 @@
           "tests/frontend_core/unit/comfy_app_mode.test.ts::reads initial and active modes and ignores unrelated workflow mutations",
           "tests/comfy_contract/integration/host-storage.live.ts::dragging the selected frame tab reorders the native workflows and keeps its graph active"
         ],
-        "contracts": []
+        "contracts": [
+          "native-workflow-tab-reorder"
+        ]
       },
       "aliases": []
     },

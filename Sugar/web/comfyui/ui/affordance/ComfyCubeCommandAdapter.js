@@ -55,26 +55,33 @@ export class ComfyCubeCommandAdapter {
                 label: command._label,
                 menubarLabel: command._menubarLabel,
             };
-            const wrapper = (metadata) => this.#originals.includes(original)
-                ? binding.execute(native.execute, metadata)
-                : native.execute(metadata);
-            const original = { command, ...native, wrapper };
+            const wrapper = (metadata) => {
+                // A menu or keybinding can hold the old command while Pinia replaces its store.
+                if (hostComfyStore(this.#document, 'command') !== store)
+                    return;
+                return this.#originals.includes(original)
+                    ? binding.execute(native.execute, metadata)
+                    : native.execute(metadata);
+            };
+            const presentation = () => this.#decision(binding.actionId).label;
+            const original = { command, ...native, wrapper, presentation };
             nativeCommands.set(wrapper, native);
             this.#originals.push(original);
             command.function = wrapper;
-            command._label = () => this.#decision(binding.actionId).label;
-            command._menubarLabel = () => this.#decision(binding.actionId).label;
+            command._label = presentation;
+            command._menubarLabel = presentation;
         }
     }
     /** Restore the exact native command objects and functions this adapter still holds. */
     dispose() {
         for (const original of this.#originals) {
-            // A later adapter owns the command now and restores it itself.
-            if (original.command.function !== original.wrapper)
-                continue;
-            original.command.function = original.execute;
-            original.command._label = original.label;
-            original.command._menubarLabel = original.menubarLabel;
+            const { command, wrapper, presentation } = original;
+            if (command.function === wrapper)
+                command.function = original.execute;
+            if (command._label === presentation)
+                command._label = original.label;
+            if (command._menubarLabel === presentation)
+                command._menubarLabel = original.menubarLabel;
         }
         this.#originals.length = 0;
     }
