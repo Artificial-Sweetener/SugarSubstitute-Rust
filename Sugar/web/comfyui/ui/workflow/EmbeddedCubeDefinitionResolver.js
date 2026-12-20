@@ -16,7 +16,7 @@
 /** Resolve validated workflow-embedded definitions without consulting a catalog. */
 import { serializedWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
 import { hasComfyGraphExtra, comfyGraphExtra } from '../graph/ComfyGraphExtra.js';
-import { isCubeKind } from '../cube/CubeKind.js';
+import { isCubeKind, isNativeBlueprintType } from '../cube/CubeKind.js';
 import { buildCubeDefinitionKey, normalizeRevisionRef } from '../core/CubeDefinitionKey.js';
 import { parseCanonicalCubeId } from '../core/CubeId.js';
 import { hashText, stableStringify } from '../graph/DirtyHasher.js';
@@ -95,6 +95,8 @@ function requireNoPersistedCubeInstances(nodes, definitions) {
         const path = `nodes[${String(index)}]`;
         const definitionId = requireString(candidate.type, `${path}.type`);
         const definition = definitions.get(definitionId);
+        if (!definition && isNativeBlueprintType(definitionId))
+            continue;
         if (!definition) {
             throw new TypeError(`Cube node at '${path}' is missing embedded definition '${definitionId}'.`);
         }

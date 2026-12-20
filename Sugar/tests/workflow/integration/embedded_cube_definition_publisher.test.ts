@@ -156,3 +156,17 @@ test.each(['empty', 'absent'])('keeps %s draft identity local to the graph', (fo
   Object.assign(definition.sugarcubes_cube, { cube_id: 7 });
   expect(() => publisher.publish(workflow)).toThrow();
 });
+
+test('retains a historical Blueprint as ordinary data beside an embedded Cube', () => {
+  const publisher = new EmbeddedCubeDefinitionPublisher(new CubeDefinitionStore());
+  const workflow = embeddedWorkflow();
+  const legacy = { ...workflow.nodes[0]!, id: 12, type: 'SubgraphBlueprint.Historical' };
+  workflow.nodes.push(legacy);
+  const before = JSON.stringify(workflow);
+  expect(publisher.publish(workflow)).toBe(1);
+  expect(JSON.stringify(workflow)).toBe(before);
+  expect(publisher.publish({ nodes: [legacy] })).toBe(0);
+  expect(() => publisher.publish({ nodes: [{ ...legacy, type: 'SubgraphBlueprint.' }] })).toThrow(
+    'missing embedded definition',
+  );
+});

@@ -272,6 +272,14 @@ def _read_instances(
             node.get("type"), f"{path}.type", "workflow.invalid_cube_instance"
         )
         definition = definitions.get(definition_id)
+        # A historical native Blueprint can retain the published Cube's properties.
+        prefix = "SubgraphBlueprint."
+        if (
+            definition is None
+            and definition_id.startswith(prefix)
+            and len(definition_id) > len(prefix)
+        ):
+            continue
         if definition is None:
             raise CanonicalWorkflowError(
                 "workflow.missing_cube_definition",

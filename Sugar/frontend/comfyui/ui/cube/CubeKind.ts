@@ -22,3 +22,9 @@ export type CubeKind = 'cube' | 'cube_draft';
 export function isCubeKind(value: unknown): value is CubeKind {
   return value === 'cube' || value === 'cube_draft';
 }
+
+/** Identify the registered class of a native Subgraph Blueprint that can retain Cube properties. */
+export function isNativeBlueprintType(value: unknown): boolean {
+  const prefix = 'SubgraphBlueprint.';
+  return typeof value === 'string' && value.startsWith(prefix) && value.length > prefix.length;
+}

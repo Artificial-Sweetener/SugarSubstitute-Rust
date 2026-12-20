@@ -25,7 +25,7 @@ import { writeComfyVector } from '../../graph/VectorUtils.js';
 import { comfyNodeId, setComfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph, capturedNativeSubgraphMatch, recheckedNativeSubgraphMatch, } from '../../graph/ComfyNodeSubgraph.js';
 import { hasNativeGraphNodes } from '../../graph/GraphQuery.js';
-import { isCubeKind } from '../CubeKind.js';
+import { isCubeKind, isNativeBlueprintType } from '../CubeKind.js';
 import { isRecord } from '../../types/common.js';
 import { initializePromotedWidgetIdentity } from './PromotedWidgetIdentityInitializer.js';
 const DEFAULT_SIZE = [720, 480];
@@ -111,9 +111,7 @@ export function isSugarMarkedBlueprintNode(value) {
     const comfyClass = (typeof constructor === 'object' && constructor !== null) || typeof constructor === 'function'
         ? Reflect.get(constructor, 'comfyClass')
         : undefined;
-    return (typeof comfyClass === 'string' &&
-        comfyClass.startsWith('SubgraphBlueprint.') &&
-        isCubeKind(value.properties.sugarcubes_kind));
+    return isNativeBlueprintType(comfyClass) && isCubeKind(value.properties.sugarcubes_kind);
 }
 /** Return whether the native Cube face represents a workflow-only draft. */
 export function isDraftCubeNode(value) {

@@ -2083,7 +2083,7 @@ repair = "Inspect both native user-data statuses, returned JSON and guard reject
 [[contract]]
 id = "installed-legacy-blueprint-migration"
 test = "loading a historical registered Blueprint"
-owners = ["frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts"]
+owners = ["frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts", "frontend/comfyui/ui/cube/CubeKind.ts", "frontend/comfyui/ui/workflow/EmbeddedCubeDefinitionResolver.ts", "sugarcubes/workflow/reader.py"]
 assumption = "The serialized historical native Blueprint retains its marker, remains ordinary graph data with its neighbor and emits one visible migration warning."
 repair = "Compare the native registered comfyClass, graph members, warning count and migration notice against Cube adoption."
 

@@ -235,3 +235,22 @@ def test_rejects_workflows_above_the_definition_limit() -> None:
 
     assert captured.value.code == "workflow.limit_exceeded"
     assert captured.value.path == "$.definitions.subgraphs"
+
+
+def test_preserves_historical_blueprint_without_adopting_its_retained_marker() -> None:
+    """Native Blueprint wrappers stay ordinary even when they retain a Cube identity."""
+    source = cube_workflow()
+    nodes = source["nodes"]
+    assert isinstance(nodes, list)
+    original = nodes[0]
+    assert isinstance(original, dict)
+    legacy = {**original, "id": 12, "type": "SubgraphBlueprint.Historical"}
+    nodes.append(legacy)
+    expected = deepcopy(source)
+    workflow = read_canonical_workflow(source)
+    assert workflow.payload == expected
+    assert [item.node_id for item in workflow.instances] == ["7"]
+    legacy["type"] = "SubgraphBlueprint."
+    with pytest.raises(CanonicalWorkflowError) as captured:
+        read_canonical_workflow(source)
+    assert captured.value.code == "workflow.missing_cube_definition"
