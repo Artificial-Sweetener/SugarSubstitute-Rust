@@ -39,6 +39,8 @@ function reader(): { read: (url: string) => Promise<string>; urls: string[] } {
   };
 }
 
+const bindings = (): ReadonlySet<string> => new Set(['a', 'c']);
+
 const declares = (module: { source: string }): boolean =>
   /function\s+syncSlotOffsets\s*\(/.test(module.source);
 
@@ -48,6 +50,7 @@ test('finds a capability in a chunk the given chunk imports, reading only its st
     'http://host/assets/GraphView-a.js',
     declares,
     read,
+    bindings,
   );
   expect(found?.url).toBe('http://host/assets/slots-c.js');
   expect(urls).not.toContain('http://host/assets/lazy-d.js');
@@ -56,17 +59,61 @@ test('finds a capability in a chunk the given chunk imports, reading only its st
 test('returns the given chunk when it holds the capability and null when none near it does', async () => {
   const own = reader();
   expect(
-    (await findComfyFrontendModuleNear('http://host/assets/slots-c.js', declares, own.read))?.url,
+    (
+      await findComfyFrontendModuleNear(
+        'http://host/assets/slots-c.js',
+        declares,
+        own.read,
+        bindings,
+      )
+    )?.url,
   ).toBe('http://host/assets/slots-c.js');
   expect(own.urls).toEqual(['http://host/assets/slots-c.js']);
   expect(
-    await findComfyFrontendModuleNear('http://host/assets/vendor-b.js', declares, reader().read),
+    await findComfyFrontendModuleNear(
+      'http://host/assets/vendor-b.js',
+      declares,
+      reader().read,
+      bindings,
+    ),
   ).toBeNull();
   expect(
     await findComfyFrontendModuleNear(
       'http://host/assets/GraphView-a.js',
       (module) => module.source.includes('absent'),
       reader().read,
+      bindings,
     ),
   ).toBeNull();
+});
+
+test.each([false, true])(
+  'refuses competing declarations regardless of completion order (reverse %s)',
+  async (reverse) => {
+    const pending: Array<() => void> = [];
+    const entry = 'http://host/assets/GraphView-a.js';
+    const read = async (url: string): Promise<string> => {
+      if (url === entry) return sources[entry]!;
+      return new Promise((resolve) => {
+        pending.push(() => resolve('function syncSlotOffsets(e,t,n){}'));
+        if (pending.length === 2) {
+          for (const finish of reverse ? pending.reverse() : pending) finish();
+        }
+      });
+    };
+    await expect(findComfyFrontendModuleNear(entry, declares, read, bindings)).rejects.toThrow(
+      /ambiguous/i,
+    );
+  },
+);
+
+test('a failed static child keeps the result incomplete even with another match', async () => {
+  const failure = new TypeError('disconnected');
+  const read = async (url: string): Promise<string> => {
+    if (url.endsWith('vendor-b.js')) throw failure;
+    return sources[url]!;
+  };
+  await expect(
+    findComfyFrontendModuleNear('http://host/assets/GraphView-a.js', declares, read, bindings),
+  ).rejects.toBe(failure);
 });

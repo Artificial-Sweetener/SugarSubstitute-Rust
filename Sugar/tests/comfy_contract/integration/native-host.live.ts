@@ -24,6 +24,7 @@ import {
 import { readFile, writeFile } from 'node:fs/promises';
 import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { test, expect, expectAppearance } from '../support/LiveComfy.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { traceRendererDiscovery } from '../support/RendererDiscovery.js';
 import type { ComfyNativeNodeAssets } from '../../../frontend/comfyui/ui/surface/ComfyNativeNodeAssets.js';
 
@@ -116,6 +117,7 @@ test('projected cards can acquire the real native component and its matching Vue
       diagnostics: { entry, fetchedModules },
     };
   });
+  let diagnostics: unknown = capabilities;
   if (
     capabilities.component !== 'LGraphNode' ||
     typeof capabilities.runtime !== 'object' ||
@@ -132,18 +134,17 @@ test('projected cards can acquire the real native component and its matching Vue
     await test
       .info()
       .attach('native-module-discovery', { path: evidence, contentType: 'application/json' });
-    await test.info().attach('measured-host-state', {
-      body: JSON.stringify({
-        component: capabilities.component,
-        runtime: capabilities.runtime,
-        entry: capabilities.diagnostics.entry,
-        discoveryOutcome: replay.outcome,
-        inspectedModules: replay.modules.length,
-        nativeSourceLocations: replay.locations,
-      }),
-      contentType: 'application/json',
-    });
+    diagnostics = {
+      ...capabilities,
+      discoveryOutcome: replay.outcome,
+      inspectedModules: replay.modules.length,
+      nativeSourceLocations: replay.locations,
+    };
   }
+  await observeInstalledBehavior(test.info(), diagnostics, {
+    component: capabilities.component,
+    runtime: capabilities.runtime,
+  });
   expect
     .soft(capabilities.component, 'Projected card component from the installed GraphView')
     .toBe('LGraphNode');

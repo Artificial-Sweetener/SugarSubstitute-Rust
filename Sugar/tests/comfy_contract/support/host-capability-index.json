@@ -645,6 +645,15 @@
     "bundle discovery 'syncSlotOffsets'": [
       "have-comfy-measure-a-cube-card-s"
     ],
+    "bundle discovery /(?<![\\w$])([\\w$]+)\\([\\w$]+\\.value,[\"'`]node[\"'`]\\)/g": [
+      "have-comfy-measure-a-cube-card-s"
+    ],
+    "bundle discovery /(?<![\\w$])([\\w$]+)\\.derivedSlotAnchorOf\\(/g": [
+      "have-comfy-measure-a-cube-card-s"
+    ],
+    "bundle discovery /(?<![\\w$])([\\w$]+)\\.setDerivedSlotAnchors\\(/g": [
+      "have-comfy-measure-a-cube-card-s"
+    ],
     "bundle discovery /\\bderivedSlotAnchorOf\\s*\\([\\w$]+(?:\\s*,\\s*[\\w$]+){3}\\s*\\)\\s*\\{/": [
       "have-comfy-measure-a-cube-card-s"
     ],
@@ -12653,11 +12662,16 @@
       "forms": [
         "bundle discovery 'sugarcubesSyncSlotOffsets'",
         "bundle discovery 'syncSlotOffsets'",
+        "bundle discovery /(?<![\\w$])([\\w$]+)\\([\\w$]+\\.value,[\"'`]node[\"'`]\\)/g",
+        "bundle discovery /(?<![\\w$])([\\w$]+)\\.derivedSlotAnchorOf\\(/g",
+        "bundle discovery /(?<![\\w$])([\\w$]+)\\.setDerivedSlotAnchors\\(/g",
         "bundle discovery /\\bderivedSlotAnchorOf\\s*\\([\\w$]+(?:\\s*,\\s*[\\w$]+){3}\\s*\\)\\s*\\{/",
         "typed host member LiteGraphHost.NODE_TITLE_HEIGHT"
       ],
       "proof": {
         "fixtures": [
+          "tests/surface/unit/comfy_slot_anchor_sync.test.ts::a complete component miss leaves unrelated entry declarations alone",
+          "tests/surface/unit/comfy_slot_anchor_sync.test.ts::two distinct layout stores stay untouched, while aliases of one owner bind once",
           "tests/comfy_contract/integration/native-cube-socket-layout.live.ts::the extracted native slot layout sync moves a connected wire with its displayed input socket",
           "tests/surface/unit/comfy_frontend_module_near.test.ts::finds a capability in a chunk the given chunk imports, reading only its static imports",
           "tests/surface/unit/comfy_slot_anchor_sync.test.ts::publishes a Cube card\u2019s measured sockets as the anchors of its own slots",

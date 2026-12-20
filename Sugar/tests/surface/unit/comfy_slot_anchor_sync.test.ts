@@ -214,3 +214,83 @@ test('measures the sockets again once the card shows the layout the host just pu
     { x: 0, y: 95 },
   ]);
 });
+
+test.each([false, true])(
+  'follows the card’s layout receiver across renamed and reordered imports (reverse %s)',
+  async (reverse) => {
+    const document = mountHost();
+    const component = 'http://host/assets/GraphView-a.js';
+    const imports = Array.from(
+      { length: 240 },
+      (_, index) => `import{x as other${index}}from"./other-${index}.js";`,
+    );
+    imports.push('import{z as layout}from"./moved.js";');
+    const source =
+      (reverse ? imports.reverse() : imports).join('') +
+      'layout.derivedSlotAnchorOf(g,n,i,d);layout.setDerivedSlotAnchors(g,n,anchors);';
+    const calls: string[] = [];
+    const readChunk = async (url: string) => {
+      calls.push(url);
+      return url === component ? source : sources[STORE]!;
+    };
+    const publish = jest.fn();
+    const store = { setDerivedSlotAnchors: publish, derivedSlotAnchorOf: () => undefined };
+    const load = jest.fn(async (_url: string) => ({ z: store }));
+    const sync = await loadRestyledCardSlotRemeasure(document, readChunk, load, component);
+    cubeCard(document);
+    sync();
+    expect(calls).toEqual([component, 'http://host/assets/moved.js']);
+    expect(load.mock.calls).toEqual([['http://host/assets/moved.js']]);
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish.mock.calls[0]?.slice(0, 2)).toEqual(['root', 'cube-1']);
+  },
+);
+
+test('an incomplete component search never retries its child through the entry', async () => {
+  const document = mountHost();
+  const component = 'http://host/assets/GraphView-a.js';
+  const calls: string[] = [];
+  const load = jest.fn(async () => ({}));
+  const fetch = async (url: string) => {
+    calls.push(url);
+    if (url === component)
+      return 'import{l}from"./graphTraversalUtil-b.js";l.derivedSlotAnchorOf(g,n,i,d);l.setDerivedSlotAnchors(g,n,a);';
+    if (url === STORE) throw new TypeError('lost connection');
+    return sources[ENTRY]!;
+  };
+  await expect(loadRestyledCardSlotRemeasure(document, fetch, load, component)).rejects.toThrow(
+    'lost connection',
+  );
+  expect(calls).toEqual([component, STORE]);
+  expect(load).not.toHaveBeenCalled();
+});
+
+test('a complete component miss leaves unrelated entry declarations alone', async () => {
+  const document = mountHost();
+  const component = 'http://host/assets/GraphView-a.js';
+  const fetch = jest.fn(async (url: string) => sources[url] ?? 'export {}');
+  const load = jest.fn(async () => ({}));
+  await loadRestyledCardSlotRemeasure(document, fetch, load, component);
+  expect(fetch.mock.calls).toEqual([[component]]);
+  expect(load).not.toHaveBeenCalled();
+});
+
+test('two distinct layout stores stay untouched, while aliases of one owner bind once', async () => {
+  const left = { setDerivedSlotAnchors: jest.fn(), derivedSlotAnchorOf: () => undefined };
+  const right = { setDerivedSlotAnchors: jest.fn(), derivedSlotAnchorOf: () => undefined };
+  const first = left.setDerivedSlotAnchors;
+  const second = right.setDerivedSlotAnchors;
+  await expect(
+    loadRestyledCardSlotRemeasure(mountHost(), read, async () => ({ left, right })),
+  ).rejects.toThrow(/ambiguous/i);
+  expect(left.setDerivedSlotAnchors).toBe(first);
+  expect(right.setDerivedSlotAnchors).toBe(second);
+  const document = mountHost();
+  cubeCard(document);
+  const sync = await loadRestyledCardSlotRemeasure(document, read, async () => ({
+    left,
+    alias: left,
+  }));
+  sync();
+  expect(first).toHaveBeenCalledTimes(1);
+});

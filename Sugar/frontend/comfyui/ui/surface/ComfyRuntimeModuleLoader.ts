@@ -107,8 +107,18 @@ export async function loadComfyNativeSlotLayoutSync(
 ): Promise<() => void> {
   // A host that registers one state per node measures each card's sockets itself and has no
   // function for all of them; searching its modules for one would read every module it ships.
-  if (comfyNodeStateLookup(documentRef))
-    return await loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule);
+  if (comfyNodeStateLookup(documentRef)) {
+    const discovery = await discoverModules(documentRef, fetchText, [
+      { key: 'graphView', matches: exposesNativeNodeComponent },
+    ]);
+    const component = requireModule(discovery.modules, 'graphView');
+    return await loadRestyledCardSlotRemeasure(
+      documentRef,
+      (url) => (url === component.url ? Promise.resolve(component.source) : fetchText(url)),
+      importModule,
+      component.url,
+    );
+  }
   let owner: ComfyFrontendModule | undefined;
   try {
     const discovery = await discoverModules(documentRef, fetchText, [

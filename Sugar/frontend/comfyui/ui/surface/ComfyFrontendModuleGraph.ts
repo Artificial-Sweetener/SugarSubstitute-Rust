@@ -111,44 +111,42 @@ export async function discoverComfyFrontendModules(
   return { entry, modules };
 }
 
-const STATIC_IMPORT_PATTERN = /from\s*(["'`])(\.\/[^"'`?#]+\.js)\1/g;
+const STATIC_IMPORT_PATTERN = /\bimport\s*\{([^{}]*)\}\s*from\s*(["'`])(\.\/[\w.-]+\.js)\2/g;
 
-/**
- * Find a capability in one module or the modules it imports directly.
- *
- * A function that one component calls lives in that component's chunk or one it imports, so a
- * caller that already knows the component's chunk reads those, all at once, instead of walking
- * the module graph from its entry.
- */
+/** Resolve the static imports used by a particular operation, irrespective of chunk order. */
+function importedOwners(module: ComfyFrontendModule, names: ReadonlySet<string>): Set<string> {
+  const urls = new Set<string>();
+  for (const match of module.source.matchAll(STATIC_IMPORT_PATTERN)) {
+    if (!match[1] || !match[3]) continue;
+    for (const binding of match[1].split(',')) {
+      const local = binding
+        .trim()
+        .split(/\s+as\s+/)
+        .at(-1);
+      if (local && names.has(local)) urls.add(new URL(match[3], module.url).href);
+    }
+  }
+  if (urls.size > 4) throw new Error('Comfy frontend has too many candidate imports.');
+  return urls;
+}
+
+/** Require a complete answer from the selected children before accepting a unique owner. */
 export async function findComfyFrontendModuleNear(
   moduleUrl: string,
   matches: (module: ComfyFrontendModule) => boolean,
   fetchText: ComfyRuntimeTextFetcher,
+  bindings: (source: string) => ReadonlySet<string>,
 ): Promise<ComfyFrontendModule | null> {
   const near = { url: moduleUrl, source: await fetchText(moduleUrl) };
   if (matches(near)) return near;
-  const urls = new Set<string>();
-  for (const match of near.source.matchAll(STATIC_IMPORT_PATTERN)) {
-    if (match[2]) urls.add(new URL(match[2], moduleUrl).href);
-  }
-  if (urls.size === 0) return null;
-  return await new Promise((resolve) => {
-    let unread = urls.size;
-    for (const url of urls) {
-      void fetchText(url)
-        .then(
-          (source) => {
-            const module = { url, source };
-            if (matches(module)) resolve(module);
-          },
-          () => undefined,
-        )
-        .finally(() => {
-          unread -= 1;
-          if (unread === 0) resolve(null);
-        });
-    }
-  });
+  const urls = importedOwners(near, bindings(near.source));
+  urls.delete(moduleUrl);
+  const children = await Promise.all(
+    [...urls].map(async (url) => ({ url, source: await fetchText(url) })),
+  );
+  const candidates = children.filter(matches);
+  if (candidates.length > 1) throw new Error('Comfy frontend module ownership is ambiguous.');
+  return candidates[0] ?? null;
 }
 
 /** Return whether discovery has satisfied every non-optional capability. */

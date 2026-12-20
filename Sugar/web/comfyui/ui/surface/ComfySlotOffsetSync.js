@@ -23,6 +23,9 @@ const SLOT_OFFSETS_FUNCTION = 'syncSlotOffsets';
 const SLOT_OFFSETS_EXPORT = 'sugarcubesSyncSlotOffsets';
 /** The layout store method a host that places link ends from published slot anchors defines. */
 const DERIVED_ANCHORS_METHOD = /\bderivedSlotAnchorOf\s*\([\w$]+(?:\s*,\s*[\w$]+){3}\s*\)\s*\{/;
+const ANCHOR_READ = /(?<![\w$])([\w$]+)\.derivedSlotAnchorOf\(/g;
+const ANCHOR_PUBLICATION = /(?<![\w$])([\w$]+)\.setDerivedSlotAnchors\(/g;
+const NODE_ELEMENT_TRACKING = /(?<![\w$])([\w$]+)\([\w$]+\.value,["'`]node["'`]\)/g;
 const CUBE_CARD = `${COMFY_NODE_CARD}[data-sugarcube-node="true"]`;
 /** A card whose link ends SugarCubes has published from its measured sockets. */
 const MEASURED_SOCKETS = 'data-sc-measured-sockets';
@@ -34,6 +37,27 @@ const RESTYLED_CARD = `${CUBE_CARD}, ${COMFY_NODE_CARD}:is([data-sc-style-node],
 /** Views that show a node's card away from its place on the graph. */
 const OFF_GRAPH_VIEW = '.sugarcubes-cube-face__node-card, .sugarcubes-workflow-masonry';
 const slotOffsetSyncs = new WeakMap();
+/** Follow the receiver the card reads and publishes through, or its node tracking helper. */
+function slotLayoutBindings(source) {
+    const readers = new Set();
+    for (const match of source.matchAll(ANCHOR_READ)) {
+        if (match[1])
+            readers.add(match[1]);
+    }
+    const owners = new Set();
+    for (const match of source.matchAll(ANCHOR_PUBLICATION)) {
+        if (match[1] && readers.has(match[1]))
+            owners.add(match[1]);
+    }
+    if (owners.size || readers.size)
+        return owners;
+    // The earlier card passes its reactive node id to the element tracking composable.
+    for (const match of source.matchAll(NODE_ELEMENT_TRACKING)) {
+        if (match[1])
+            owners.add(match[1]);
+    }
+    return owners;
+}
 /**
  * Load the function a newer Comfy measures one card's sockets with.
  *
@@ -52,18 +76,9 @@ function loadComfySlotOffsetSync(documentRef, fetchText, importModule, nodeCompo
         const declaresOffsets = (module) => pattern.test(module.source);
         const declaresAnchors = (module) => DERIVED_ANCHORS_METHOD.test(module.source);
         const declares = (module) => declaresOffsets(module) || declaresAnchors(module);
-        // The node component calls the function or publishes to the store, so its chunk or one that
-        // chunk imports declares either.
-        let owner = (nodeComponentUrl === null
-            ? null
-            : await findComfyFrontendModuleNear(nodeComponentUrl, declares, fetchText)) ?? undefined;
-        try {
-            owner ??= (await discoverComfyFrontendModules(documentRef, [{ key: 'slotLayout', matches: declares }], fetchText)).modules.get('slotLayout');
-        }
-        catch {
-            // A module graph that cannot be walked holds no function to borrow; Comfy's own
-            // measurement stands.
-        }
+        const owner = nodeComponentUrl
+            ? await findComfyFrontendModuleNear(nodeComponentUrl, declares, fetchText, slotLayoutBindings)
+            : (await discoverComfyFrontendModules(documentRef, [{ key: 'slotLayout', matches: declares }], fetchText)).modules.get('slotLayout');
         if (!owner)
             return null;
         if (!declaresOffsets(owner))
@@ -101,7 +116,10 @@ function loadComfySlotOffsetSync(documentRef, fetchText, importModule, nodeCompo
  * a restyled card's measured anchors in place of any the host publishes for it.
  */
 async function loadDerivedSlotAnchorSync(documentRef, owner, importModule) {
-    const store = Object.values(await importModule(owner.url)).find(isDerivedSlotAnchorStore);
+    const stores = new Set(Object.values(await importModule(owner.url)).filter(isDerivedSlotAnchorStore));
+    if (stores.size > 1)
+        throw new Error('Comfy slot layout store identity is ambiguous.');
+    const [store] = stores;
     if (!store)
         return null;
     const publish = store.setDerivedSlotAnchors.bind(store);
