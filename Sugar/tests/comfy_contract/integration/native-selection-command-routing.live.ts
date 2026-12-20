@@ -110,113 +110,157 @@ async function selectionFixture(page: Page) {
     };
     return { h, cube, ordinary, select };
   });
-  return { attachments, nodes };
+  const open = async (mixed: boolean) => {
+    const selection = await nodes.evaluate(({ cube, ordinary, select, h }, mixed) => {
+      const target = mixed ? cube : ordinary;
+      select(mixed ? [cube, ordinary] : [ordinary], target);
+      return {
+        id: String(target.id),
+        selected: [...h.canvas.selectedItems].map((n) => String(n.id)),
+      };
+    }, mixed);
+    const root = page.locator('.lg-node[data-node-id="' + selection.id + '"]').first();
+    await root
+      .locator('.sugarcubes-cube-face__header:visible,.lg-node-header:visible')
+      .first()
+      .click({ button: 'right', position: { x: 22, y: 10 } });
+    const menu = page
+      .locator('[role=menu]:visible,.p-contextmenu:visible,.litecontextmenu:visible')
+      .last();
+    await expect(menu).toBeVisible();
+    return {
+      selection,
+      menu,
+      rows: (await menu.innerText())
+        .split('\n')
+        .map((t) => t.trim())
+        .filter(Boolean),
+    };
+  };
+  return { attachments, nodes, open };
 }
 
-test('installed LiteGraph final menus release their native actions and follow a changed selection', async ({
-  loaded: page,
-}, info) => {
-  const { attachments, nodes } = await selectionFixture(page);
-  const details = await nodes.evaluate(({ h, cube, ordinary, select }, lease) => {
-    const attached = lease.live.ComfyCubeNativeMenuAdapter;
-    if (!attached) return { available: false } as const;
-    const names = (entries: MenuEntry[]) => entries.flatMap((x) => (x?.content ? [x.content] : []));
-    const read = () => ({
-      cube: names(h.canvas.getNodeMenuOptions(cube)),
-      ordinary: names(h.canvas.getNodeMenuOptions(ordinary)),
-      graph: names(h.canvas.getCanvasMenuOptions()),
+test(
+  'installed LiteGraph final menus release their native actions and follow a changed selection',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { attachments, nodes, open } = await selectionFixture(page);
+    const details = await nodes.evaluate(({ h, cube, ordinary, select }, lease) => {
+      const attached = lease.live.ComfyCubeNativeMenuAdapter;
+      if (!attached) return { available: false } as const;
+      const names = (entries: MenuEntry[]) =>
+        entries.flatMap((x) => (x?.content ? [x.content] : []));
+      const read = () => ({
+        cube: names(h.canvas.getNodeMenuOptions(cube)),
+        ordinary: names(h.canvas.getNodeMenuOptions(ordinary)),
+        graph: names(h.canvas.getCanvasMenuOptions()),
+      });
+      select([cube, ordinary], cube);
+      const mixed = read();
+      select([cube], cube);
+      const lone = read();
+      select([ordinary], ordinary);
+      const single = read();
+      const unfiltered = names(attached.node.call(h.canvas, ordinary));
+      select([cube, ordinary], cube);
+      // A later extension can retain both filters across a workflow change.
+      const heldNode = h.canvas.getNodeMenuOptions;
+      const heldCanvas = h.canvas.getCanvasMenuOptions;
+      const peerNode = (node: MenuNode) => heldNode.call(h.canvas, node);
+      const peerCanvas = () => heldCanvas.call(h.canvas);
+      h.canvas.getNodeMenuOptions = peerNode;
+      h.canvas.getCanvasMenuOptions = peerCanvas;
+      attached.owner.dispose();
+      try {
+        const keptPeer = () =>
+          h.canvas.getNodeMenuOptions === peerNode && h.canvas.getCanvasMenuOptions === peerCanvas;
+        const peerAfter = keptPeer();
+        const retired = read();
+        attached.owner.install();
+        const reapplied = read();
+        attached.owner.dispose();
+        const peerBefore = keptPeer();
+        h.canvas.getNodeMenuOptions = attached.node;
+        h.canvas.getCanvasMenuOptions = attached.canvas;
+        attached.owner.install();
+        attached.owner.dispose();
+        return {
+          available: true,
+          mixed,
+          lone,
+          single,
+          unfiltered,
+          peerAfter,
+          retired,
+          reapplied,
+          peerBefore,
+          released: read(),
+          same: [
+            h.canvas.getNodeMenuOptions === attached.node,
+            h.canvas.getCanvasMenuOptions === attached.canvas,
+          ],
+        } as const;
+      } finally {
+        attached.owner.dispose();
+        h.canvas.getNodeMenuOptions = attached.node;
+        h.canvas.getCanvasMenuOptions = attached.canvas;
+        attached.owner.install();
+      }
+    }, attachments);
+    const retaken = await nodes.evaluate(({ h, cube }) =>
+      h.canvas.getNodeMenuOptions(cube).map((x) => x?.content),
+    );
+    // Some hosts provide their ordinary actions only while the actual menu is being built.
+    const ordinary = await open(false);
+    await page.keyboard.press('Escape');
+    const included = (xs: readonly (string | undefined)[] | undefined, name: string) =>
+      xs?.includes(name) ?? false;
+    const outcome = {
+      available: details.available,
+      mixedCube: included(details.mixed?.cube, 'Unpack Subgraph'),
+      mixedCanvas: included(details.mixed?.graph, 'Convert to Subgraph'),
+      ordinary: ordinary.rows.includes('Convert to Subgraph'),
+      nativeOrdinary:
+        !!details.unfiltered?.length &&
+        JSON.stringify(details.single?.ordinary) === JSON.stringify(details.unfiltered),
+      mixedLibrary: included(details.mixed?.cube, 'Save Cube'),
+      library: included(details.lone?.cube, 'Save Cube'),
+      peerAfter: details.peerAfter,
+      peerBefore: details.peerBefore,
+      retiredCube: included(details.retired?.cube, 'Unpack Subgraph'),
+      retiredCanvas: included(details.retired?.graph, 'Convert to Subgraph'),
+      reappliedCube: included(details.reapplied?.cube, 'Unpack Subgraph'),
+      reappliedCanvas: included(details.reapplied?.graph, 'Convert to Subgraph'),
+      releasedCube: included(details.released?.cube, 'Unpack Subgraph'),
+      releasedCanvas: included(details.released?.graph, 'Convert to Subgraph'),
+      methods: details.same,
+      retaken: included(retaken, 'Unpack Subgraph'),
+    };
+    await observeInstalledBehavior(info, { details, retaken, ordinary: ordinary.rows }, outcome);
+    expect(
+      outcome,
+      'Removing the instance filters restores both original host methods and native structural actions, reacquiring protects the selected Cube',
+    ).toEqual({
+      available: true,
+      mixedCube: false,
+      mixedCanvas: false,
+      ordinary: true,
+      nativeOrdinary: true,
+      mixedLibrary: false,
+      library: true,
+      peerAfter: true,
+      peerBefore: true,
+      retiredCube: true,
+      retiredCanvas: true,
+      reappliedCube: false,
+      reappliedCanvas: false,
+      releasedCube: true,
+      releasedCanvas: true,
+      methods: [true, true],
+      retaken: false,
     });
-    select([cube, ordinary], cube);
-    const mixed = read();
-    select([ordinary], ordinary);
-    const single = read();
-    select([cube, ordinary], cube);
-    // A later extension can retain both filters across a workflow change.
-    const heldNode = h.canvas.getNodeMenuOptions;
-    const heldCanvas = h.canvas.getCanvasMenuOptions;
-    const peerNode = (node: MenuNode) => heldNode.call(h.canvas, node);
-    const peerCanvas = () => heldCanvas.call(h.canvas);
-    h.canvas.getNodeMenuOptions = peerNode;
-    h.canvas.getCanvasMenuOptions = peerCanvas;
-    attached.owner.dispose();
-    try {
-      const keptPeer = () =>
-        h.canvas.getNodeMenuOptions === peerNode && h.canvas.getCanvasMenuOptions === peerCanvas;
-      const peerAfter = keptPeer();
-      const retired = read();
-      attached.owner.install();
-      const reapplied = read();
-      attached.owner.dispose();
-      const peerBefore = keptPeer();
-      h.canvas.getNodeMenuOptions = attached.node;
-      h.canvas.getCanvasMenuOptions = attached.canvas;
-      attached.owner.install();
-      attached.owner.dispose();
-      return {
-        available: true,
-        mixed,
-        single,
-        peerAfter,
-        retired,
-        reapplied,
-        peerBefore,
-        released: read(),
-        same: [
-          h.canvas.getNodeMenuOptions === attached.node,
-          h.canvas.getCanvasMenuOptions === attached.canvas,
-        ],
-      } as const;
-    } finally {
-      attached.owner.dispose();
-      h.canvas.getNodeMenuOptions = attached.node;
-      h.canvas.getCanvasMenuOptions = attached.canvas;
-      attached.owner.install();
-    }
-  }, attachments);
-  const retaken = await nodes.evaluate(({ h, cube }) =>
-    h.canvas.getNodeMenuOptions(cube).map((x) => x?.content),
-  );
-  const included = (xs: readonly (string | undefined)[] | undefined, name: string) =>
-    xs?.includes(name) ?? false;
-  const outcome = {
-    available: details.available,
-    mixedCube: included(details.mixed?.cube, 'Unpack Subgraph'),
-    mixedCanvas: included(details.mixed?.graph, 'Convert to Subgraph'),
-    ordinary: included(details.single?.ordinary, 'Convert to Subgraph'),
-    library: included(details.mixed?.cube, 'Save Cube'),
-    peerAfter: details.peerAfter,
-    peerBefore: details.peerBefore,
-    retiredCube: included(details.retired?.cube, 'Unpack Subgraph'),
-    retiredCanvas: included(details.retired?.graph, 'Convert to Subgraph'),
-    reappliedCube: included(details.reapplied?.cube, 'Unpack Subgraph'),
-    reappliedCanvas: included(details.reapplied?.graph, 'Convert to Subgraph'),
-    releasedCube: included(details.released?.cube, 'Unpack Subgraph'),
-    releasedCanvas: included(details.released?.graph, 'Convert to Subgraph'),
-    methods: details.same,
-    retaken: included(retaken, 'Unpack Subgraph'),
-  };
-  await observeInstalledBehavior(info, { details, retaken }, outcome);
-  expect(
-    outcome,
-    'Removing the instance filters restores both original host methods and native structural actions, reacquiring protects the selected Cube',
-  ).toEqual({
-    available: true,
-    mixedCube: false,
-    mixedCanvas: false,
-    ordinary: true,
-    library: true,
-    peerAfter: true,
-    peerBefore: true,
-    retiredCube: true,
-    retiredCanvas: true,
-    reappliedCube: false,
-    reappliedCanvas: false,
-    releasedCube: true,
-    releasedCanvas: true,
-    methods: [true, true],
-    retaken: false,
-  });
-});
+  },
+);
 
 test(
   'an existing native conversion shortcut follows Cube, ordinary subgraph and released command ownership',
@@ -308,34 +352,7 @@ test(
   'a native mixed-selection context menu protects Cubes and keeps its permitted pin action usable',
   { tag: '@browser' },
   async ({ loaded: page }, info) => {
-    const { nodes } = await selectionFixture(page);
-    const open = async (mixed: boolean) => {
-      const selection = await nodes.evaluate(({ cube, ordinary, select, h }, mixed) => {
-        const target = mixed ? cube : ordinary;
-        select(mixed ? [cube, ordinary] : [ordinary], target);
-        return {
-          id: String(target.id),
-          selected: [...h.canvas.selectedItems].map((n) => String(n.id)),
-        };
-      }, mixed);
-      const root = page.locator('.lg-node[data-node-id="' + selection.id + '"]').first();
-      await root
-        .locator('.sugarcubes-cube-face__header:visible,.lg-node-header:visible')
-        .first()
-        .click({ button: 'right', position: { x: 22, y: 10 } });
-      const menu = page
-        .locator('[role=menu]:visible,.p-contextmenu:visible,.litecontextmenu:visible')
-        .last();
-      await expect(menu).toBeVisible();
-      return {
-        selection,
-        menu,
-        rows: (await menu.innerText())
-          .split('\n')
-          .map((t) => t.trim())
-          .filter(Boolean),
-      };
-    };
+    const { nodes, open } = await selectionFixture(page);
     const mixed = await open(true);
     const pin = mixed.menu.getByText('Pin', { exact: true }).first();
     const canPin = await pin.isVisible();

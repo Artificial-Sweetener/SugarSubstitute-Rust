@@ -98,6 +98,7 @@
   "high DPI travelling wire endpoints coincide with their real native Vue sockets",
   "hovering the native borrowed Cube breadcrumb rewrites the visible PrimeVue tooltip",
   "implicit boolean captions keyboard and disabled state follow the native checkbox and release it",
+  "installed LiteGraph final menus release their native actions and follow a changed selection",
   "installed canvas keyboard filter withholds editor keyups and restores native key handling on disposal",
   "installed frontend modules expose every runtime binding imported by SugarCubes",
   "installed proximity wires paint the native typed and event palette with and without a color callback",

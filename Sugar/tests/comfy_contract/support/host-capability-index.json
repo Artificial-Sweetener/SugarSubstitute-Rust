@@ -3774,6 +3774,7 @@
       "address-native-user-files-and-preserve-each"
     ],
     "installed-readonly-library-menu": [
+      "read-the-native-canvas-selection-at-its",
       "register-the-sugarcubes-ui-lifecycle"
     ],
     "installed-sidebar-scrollbar": [
@@ -4056,7 +4057,8 @@
       "address-native-media-files"
     ],
     "native-final-menu-release": [
-      "install-and-release-litegraph-final-menu-filters"
+      "install-and-release-litegraph-final-menu-filters",
+      "read-the-native-canvas-selection-at-its"
     ],
     "native-flavor-graph-redraw": [
       "invalidate-foreground-and-background-on-the-live",
@@ -4172,6 +4174,7 @@
     ],
     "native-mixed-menu-policy": [
       "find-primevue-menu-roots-rows-and-labels",
+      "read-the-native-canvas-selection-at-its",
       "style-the-classic-litegraph-context-menu-inside",
       "suppress-incompatible-native-menu-rows-for-selections"
     ],
@@ -4898,6 +4901,7 @@
       "install-and-release-litegraph-final-menu-filters",
       "intercept-native-command-objects-while-preserving-keybinding",
       "match-the-native-colour-button-s-chevron",
+      "read-the-native-canvas-selection-at-its",
       "suppress-incompatible-native-menu-rows-for-selections"
     ],
     "frontend/comfyui/ui/affordance/CubeBlueprintMigrationDetector.ts": [
@@ -18729,6 +18733,7 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts",
+        "frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts",
         "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
         "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts",
@@ -18741,7 +18746,10 @@
       "operation": "observe",
       "outcomes": {
         "required": [
-          "canvas-selection-actions"
+          "canvas-selection-actions",
+          "installed-readonly-library-menu",
+          "native-final-menu-release",
+          "native-mixed-menu-policy"
         ]
       },
       "safety": "read-only",
@@ -18757,7 +18765,10 @@
           "tests/comfy_contract/integration/menus.live.ts::selecting and clearing a native card changes the registered Cube authoring actions"
         ],
         "contracts": [
-          "canvas-selection-actions"
+          "canvas-selection-actions",
+          "installed-readonly-library-menu",
+          "native-final-menu-release",
+          "native-mixed-menu-policy"
         ]
       },
       "aliases": []

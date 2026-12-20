@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose focused Cube affordance adapters around one graph-bound runtime. */
+import { comfySelectedItems } from '../graph/ComfyCanvasSelection.js';
 import { isCubeNode, isDraftCubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { readInstanceId } from '../cube/node/CubeNodeCatalog.js';
 import { CubeAffordancePolicy } from './CubeAffordancePolicy.js';
@@ -156,7 +157,7 @@ export class CubeAffordanceHostIntegration {
     }
     /** Supply Cube replacements through Comfy's supported additive node-menu hook. */
     getNodeMenuItems(node) {
-        if (!isCubeNode(node))
+        if (!isCubeNode(node) || comfySelectedItems(this.#canvas).size > 1)
             return [];
         if (!isDraftCubeNode(node) && this.#libraryActions) {
             const instanceId = readInstanceId(node);

@@ -3733,9 +3733,10 @@ applicability = [
 ]
 safety = "read-only"
 lifecycle = "owned"
-outcomes.required = ["canvas-selection-actions"]
+outcomes.required = ["canvas-selection-actions", "installed-readonly-library-menu", "native-final-menu-release", "native-mixed-menu-policy"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts",
+  "frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts",
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
   "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts",

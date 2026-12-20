@@ -2104,7 +2104,7 @@ repair = "Compare root and displayed identities, membership before and after the
 [[contract]]
 id = "installed-readonly-library-menu"
 test = "installed read-only Cube menu keeps"
-owners = ["frontend/comfyui/ui.ts"]
+owners = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts", "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts", "frontend/comfyui/ui.ts"]
 assumption = "The installed native menu offers Keep, Capture and Fork for a read-only embedded Cube. Keep confirms the original identity and graph, and definition saving is absent."
 repair = "Inspect the installed classification, actual native menu rows and Keep notification for the selected Cube."
 
@@ -2751,8 +2751,8 @@ repair = "Inspect renderer acquisition, native component error text, input avail
 [[contract]]
 id = "native-final-menu-release"
 test = "installed LiteGraph final menus release"
-owners = ["frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts"]
-assumption = "The selected Cube filters native structural commands from both final menus. Releasing the owner restores native actions while preserving peer hooks in either installation order. Reacquiring protects only Cube operands."
+owners = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts", "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts", "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts"]
+assumption = "The selected Cube filters native structural commands from both final menus. Releasing the owner restores native actions while preserving peer hooks in either installation order. Reacquiring protects only Cube operands. The visible ordinary menu offers conversion and only a lone Cube offers Save Cube."
 repair = "Compare final native canvas, ordinary-node and Cube menus, including original callback identities before and after disposal."
 
 [[contract]]
@@ -2765,7 +2765,7 @@ repair = "Inspect the registered binding and the native graph before and after e
 [[contract]]
 id = "native-mixed-menu-policy"
 test = "a native mixed-selection context menu"
-owners = ["frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts"]
+owners = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts", "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts", "frontend/comfyui/ui/core/ComfyMenuParts.ts", "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts"]
 assumption = "The mixed Cube selection hides structural and single-Cube library actions, retains Pin, and permits pinning real selected nodes. An ordinary selection restores Convert to Subgraph."
 repair = "Compare the selected node identities, visible native menu rows, Cube library commands and the Pin action’s actual graph result."
 

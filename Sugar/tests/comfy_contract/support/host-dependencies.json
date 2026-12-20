@@ -212,7 +212,8 @@
     "owner import frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts",
     "owner import frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts",
     "owner import frontend/comfyui/ui/affordance/ComfyCubeVersionToolboxPresenter.ts",
-    "owner import frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts"
+    "owner import frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyCanvasSelection.ts"
   ],
   "frontend/comfyui/ui/affordance/CubeBlueprintMigrationDetector.ts": [
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts"

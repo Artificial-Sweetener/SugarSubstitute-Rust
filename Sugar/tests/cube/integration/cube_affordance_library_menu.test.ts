@@ -64,6 +64,27 @@ test('read-only native Cube menu offers library operations instead of definition
   expect(forkToLocal).toHaveBeenCalledWith('cube-1');
 });
 
+test('a node menu contributes library actions only outside a mixed selection', () => {
+  const cube = cubeNode();
+  const canvas = {
+    selectedItems: new Set<unknown>([cube]),
+    getNodeMenuOptions: () => [],
+    getCanvasMenuOptions: () => [],
+  };
+  const integration = new CubeAffordanceHostIntegration({
+    document,
+    canvas,
+    controller: { saveCube: jest.fn() } as unknown as CubeHostAffordanceController,
+    logger: console,
+  });
+  const actions = () => integration.getNodeMenuItems(cube).map((item) => item.content);
+  expect(actions()).toEqual(['Save Cube']);
+  canvas.selectedItems = new Set([cube, { id: 'neighbor' }]);
+  expect(actions()).toEqual([]);
+  canvas.selectedItems = new Set([cube]);
+  expect(actions()).toEqual(['Save Cube']);
+});
+
 /** Build the minimum real first-class Cube shape used by host menu recognition. */
 function cubeNode(): CubeNode {
   return {
