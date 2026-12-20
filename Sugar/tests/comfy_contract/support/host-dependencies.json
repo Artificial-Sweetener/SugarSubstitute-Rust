@@ -315,9 +315,10 @@
     "product CSS custom property --sc-console-height",
     "product CSS custom property --sc-console-inset"
   ],
-  "frontend/comfyui/ui/controls/ComfySettingsSelect.ts": [
+  "frontend/comfyui/ui/controls/ComfySettingsSession.ts": [
     "owner import frontend/comfyui/ui/core/ComfyVueMount.ts",
     "owner import frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+    "owner import frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
     "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts"
   ],
   "frontend/comfyui/ui/core/ComfyAdapter.ts": [
@@ -4347,6 +4348,10 @@
   "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts": [
     "DOM lookup module",
     "host bundle source convention active frontend entry URL",
+    "host bundle source convention copied chunk URL",
+    "host bundle source convention copied dynamic import",
+    "host bundle source convention copied module source address",
+    "host bundle source convention linked frontend import",
     "host bundle source convention module-relative asset URL",
     "host bundle source convention quoted relative JavaScript chunk",
     "host bundle source convention relative module import",
@@ -4535,9 +4540,19 @@
     "host layout source symbol cleanupNodeRef",
     "host layout source symbol getNodeLayoutRef",
     "host layout source symbol useNodeLayout",
+    "native component consumer LGraphNode",
+    "native function consumer extractVueNodeData",
+    "native function consumer requestSlotLayoutSyncForAllNodes",
+    "owner import frontend/comfyui/ui/core/ComfyVueComponents.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts",
+    "owner import frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
+  ],
+  "frontend/comfyui/ui/surface/ComfySettingsComponents.ts": [
+    "host bundle source convention PrimeVue Settings declaration",
+    "host bundle source convention Settings component declaration",
     "native component consumer AppSingleSelect",
     "native component consumer AutoComplete",
-    "native component consumer LGraphNode",
     "native component consumer Select",
     "native component consumer SingleSelect",
     "native component consumer TagEditor",
@@ -4546,12 +4561,10 @@
     "native component consumer TagsInputItem",
     "native component consumer TagsInputItemDelete",
     "native component consumer TagsInputItemText",
-    "native function consumer extractVueNodeData",
-    "native function consumer requestSlotLayoutSyncForAllNodes",
     "owner import frontend/comfyui/ui/core/ComfyVueComponents.ts",
     "owner import frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts",
     "owner import frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts",
-    "owner import frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
+    "owner import frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
   ],
   "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts": [
     "DOM lookup \".lg-node[data-sugarcube-node=\\\"true\\\"]\"",

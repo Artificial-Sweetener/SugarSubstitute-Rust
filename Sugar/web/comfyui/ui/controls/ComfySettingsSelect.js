@@ -14,12 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Mount Comfy's Settings selects in SugarCubes-owned metadata surfaces. */
-import { vueMountById } from '../core/ComfyVueMount.js';
 import { isRecord } from '../types/common.js';
 import { COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX } from '../core/OverlayStacking.js';
-import { loadComfySettingsSelectComponent, loadComfySettingsTagEntryComponents, loadComfyVueRenderRuntime, } from '../surface/ComfyRuntimeModuleLoader.js';
-import { findComfyNodeCardProvisions, findComfyVueAppContext } from '../surface/ComfyVueTree.js';
-import { NativeRendererAcquisition } from '../surface/NativeRendererAcquisition.js';
+import { mountInstalledSettings } from './ComfySettingsSession.js';
 /**
  * Build one editable multi-value control from whichever family the installed Comfy ships.
  *
@@ -138,124 +135,47 @@ export function createComfySettingsOverlayProps() {
         overlayClass: 'sugarcubes-comfy-settings-overlay',
     };
 }
+let tagEntryLists = 0;
 /** Own native Settings component discovery and every resulting Vue mount. */
 export class InstalledComfySettingsSelectRenderer {
-    #document;
-    #mountRuntime = null;
-    #acquisition;
-    #select = null;
-    #tagEntry = null;
-    #tagEntryLists = 0;
+    documentRef;
     /** Bind installed component discovery to the active Comfy document. */
     constructor(documentRef) {
-        this.#document = documentRef;
-        this.#acquisition = new NativeRendererAcquisition(documentRef);
+        this.documentRef = documentRef;
     }
     /** Mount Comfy's Settings SingleSelect with its body-level popover. */
     mountSingle(target, props) {
-        return this.#mount(target, props, () => this.#loadSelect(), ({ appContext, select, vue }, currentProps) => ({
-            appContext,
-            vnode: vue.h(select.component, createComfySettingsSelectProps(select, currentProps)),
-            vue,
-        }));
+        return mountInstalledSettings(this.documentRef, target, props, (session) => session.select(), ({ select, vue }, currentProps, current) => vue.h(select.component, createComfySettingsSelectProps(select, {
+            ...currentProps,
+            onChange: (value) => {
+                if (current())
+                    currentProps.onChange(value);
+            },
+        })));
     }
     /** Mount Comfy's editable multi-value control with the application's suggestions. */
     mountAutocomplete(target, props) {
-        const listId = 'sugarcubes-comfy-settings-suggestions-' + String(++this.#tagEntryLists);
+        const listId = 'sugarcubes-comfy-settings-suggestions-' + String(++tagEntryLists);
+        let bound;
         let root;
-        return this.#mount(target, props, () => this.#loadTagEntry(), (runtime, currentProps) => {
-            root ??= comfySettingsControlRoot((props) => createComfySettingsTagEntryVNode(runtime.vue, runtime.tagEntry, props, listId));
-            return {
-                appContext: runtime.appContext,
-                vnode: root(runtime.vue, currentProps),
-                vue: runtime.vue,
-            };
-        });
-    }
-    /** Mount one installed control and provide a race-safe unmount handle. */
-    #mount(target, initialProps, loadRuntime, createVNode) {
-        let disposed = false;
-        let props = initialProps;
-        let revision = 0;
-        const root = vueMountById(this.#document);
-        if (!root || !findComfyVueAppContext(root)) {
-            target.dataset.comfySettingsControlState = 'unavailable';
-            return { update: () => undefined, unmount: () => undefined };
-        }
-        const render = () => {
-            const requestedRevision = ++revision;
-            void loadRuntime()
-                .then((runtime) => {
-                if (disposed || requestedRevision !== revision)
-                    return;
-                const { appContext, vnode, vue } = createVNode(runtime, props);
-                if (!isRecord(vnode)) {
-                    throw new TypeError('Comfy Settings select returned an invalid VNode.');
-                }
-                vnode.appContext = appContext;
-                vue.render(vnode, target);
-            })
-                .catch((error) => {
-                if (disposed || requestedRevision !== revision)
-                    return;
-                target.dataset.comfySettingsControlState = 'unavailable';
-                console.error('[SugarCubes] Unable to mount Comfy Settings select.', error);
-            });
-        };
-        render();
-        return {
-            update: (nextProps) => {
-                if (disposed)
-                    return;
-                props = nextProps;
-                render();
-            },
-            unmount: () => {
-                if (disposed)
-                    return;
-                disposed = true;
-                revision += 1;
-                void this.#mountRuntime
-                    ?.then(({ vue }) => {
-                    vue.render(null, target);
-                })
-                    .catch(() => undefined);
-            },
-        };
-    }
-    /** Resolve the Vue renderer and Comfy's app context once for every Settings control. */
-    async #loadMountRuntime() {
-        this.#mountRuntime ??= this.#acquisition
-            .acquire(() => loadComfyVueRenderRuntime(this.#document))
-            .then((vue) => {
-            if (!vue)
-                throw new Error('Comfy Vue runtime is unavailable without a window.');
-            const root = vueMountById(this.#document);
-            const appContext = root ? findComfyVueAppContext(root) : null;
-            if (!appContext) {
-                throw new Error('Comfy Vue application context was not found.');
+        return mountInstalledSettings(this.documentRef, target, props, (session) => session.tags(), (runtime, currentProps, current) => {
+            if (bound !== runtime.tagEntry) {
+                root = undefined;
+                bound = runtime.tagEntry;
             }
-            // Comfy's controls take what its application root provides, such as the tooltip provider.
-            const provides = root ? findComfyNodeCardProvisions(root) : null;
-            return { appContext: provides ? { ...appContext, provides } : appContext, vue };
+            root ??= comfySettingsControlRoot((props) => createComfySettingsTagEntryVNode(runtime.vue, runtime.tagEntry, props, listId));
+            return root(runtime.vue, {
+                ...currentProps,
+                onChange: (values) => {
+                    if (current())
+                        currentProps.onChange(values);
+                },
+                onComplete: (query) => {
+                    if (current())
+                        currentProps.onComplete(query);
+                },
+            });
         });
-        return await this.#mountRuntime;
-    }
-    /** Resolve the installed select once; an unavailable multi-value control does not withhold it. */
-    async #loadSelect() {
-        this.#select ??= Promise.all([
-            this.#loadMountRuntime(),
-            loadComfySettingsSelectComponent(this.#document),
-        ]).then(([runtime, select]) => ({ ...runtime, select }));
-        return await this.#select;
-    }
-    /** Resolve the installed multi-value control once, independently of the select. */
-    async #loadTagEntry() {
-        this.#tagEntry ??= Promise.all([
-            this.#loadMountRuntime(),
-            loadComfySettingsTagEntryComponents(this.#document),
-        ]).then(([runtime, tagEntry]) => ({ ...runtime, tagEntry }));
-        return await this.#tagEntry;
     }
 }
 /** Narrow AutoComplete's host value before it reaches application state. */

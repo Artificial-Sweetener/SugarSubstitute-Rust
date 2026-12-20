@@ -4704,3 +4704,31 @@ def test_history_wrappers_own_the_canvas_and_tracker_slots(tmp_path: Path) -> No
         (tracker, 4, "captureCanvasState"),
         (canvas, 7, "onAfterChange"),
     }
+
+
+def test_resolve_installed_settings_controls_also_owns_an_inlined_copy(
+    tmp_path: Path,
+) -> None:
+    owner = "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"
+    (tmp_path / owner).parent.mkdir(parents=True)
+    (tmp_path / "tsconfig.json").write_text('{"files":[]}')
+    (tmp_path / owner).write_text("const DEFINITIONS = /known-w/;")
+    (tmp_path / "consumer.ts").write_text("/known-w/.test(body);")
+    result = subprocess.check_output(
+        [
+            "node",
+            str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+            str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+        ],
+        cwd=tmp_path,
+        input=json.dumps([owner, "consumer.ts"]),
+        text=True,
+    )
+    assert {
+        (row["path"], row["assumption"])
+        for row in json.loads(result)
+        if row["kind"] == "host bundle source convention"
+    } == {
+        (owner, "Settings component declaration"),
+        ("consumer.ts", "Settings component declaration"),
+    }

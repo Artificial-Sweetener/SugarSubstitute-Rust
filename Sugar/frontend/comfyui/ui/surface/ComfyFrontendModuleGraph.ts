@@ -135,6 +135,9 @@ function verifyAdvertisedOwner(module: ComfyFrontendModule, queued: ReadonlySet<
   const family = (url: string) => {
     if (isComfyVendorModule(url, 'vue')) return 'vue';
     if (isComfyVendorModule(url, 'primeVue')) return 'primeVue';
+    const control =
+      /\/(AppSingleSelect|SingleSelect|TagsInputItemText|TagEditor)-[\w-]+\.js(?:\?.*)?$/.exec(url);
+    if (control?.[1]) return control[1];
     if (/\/GraphView-[\w.-]+\.js(?:\?.*)?$/.test(url)) return 'graph';
     return null;
   };
@@ -244,8 +247,8 @@ function modulePriority(url: string): number {
   // Comfy's own select and tag input replace PrimeVue's; where both ship, Comfy renders its own.
   if (/SingleSelect-|TagsInput|TagEditor-/.test(filename)) return 350;
   const lowerName = filename.toLowerCase();
-  if (lowerName.includes(vendorPrefixes.vue) || lowerName.includes(vendorPrefixes.primeVue))
-    return 300;
+  if (lowerName.includes(vendorPrefixes.vue)) return 301;
+  if (lowerName.includes(vendorPrefixes.primeVue)) return 300;
   if (/main-/i.test(filename)) return 200;
   if (filename.startsWith('useConflictDetection-')) return 175;
   return 0;

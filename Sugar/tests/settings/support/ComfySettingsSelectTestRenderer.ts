@@ -17,10 +17,10 @@
 
 import type {
   ComfySettingsAutocompleteProps,
-  ComfySettingsSelectMount,
   ComfySettingsSelectRenderer,
   ComfySettingsSingleSelectProps,
 } from '../../../frontend/comfyui/ui/controls/ComfySettingsSelect.js';
+import type { ComfySettingsSelectMount } from '../../../frontend/comfyui/ui/controls/ComfySettingsSession.js';
 
 /** Render semantic test triggers while retaining each native component contract. */
 export class TestComfySettingsSelectRenderer implements ComfySettingsSelectRenderer {

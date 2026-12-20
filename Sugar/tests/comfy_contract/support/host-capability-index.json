@@ -849,7 +849,25 @@
     "host breadcrumb landmark subgraph-editor-toggle": [
       "identify-the-mounted-comfy-subgraph-breadcrumb-and"
     ],
+    "host bundle source convention PrimeVue Settings declaration": [
+      "resolve-installed-settings-controls"
+    ],
+    "host bundle source convention Settings component declaration": [
+      "resolve-installed-settings-controls"
+    ],
     "host bundle source convention active frontend entry URL": [
+      "recognize-the-native-frontend-entry-script-and"
+    ],
+    "host bundle source convention copied chunk URL": [
+      "rebase-a-copied-comfy-module-s-imports"
+    ],
+    "host bundle source convention copied dynamic import": [
+      "rebase-a-copied-comfy-module-s-imports"
+    ],
+    "host bundle source convention copied module source address": [
+      "rebase-a-copied-comfy-module-s-imports"
+    ],
+    "host bundle source convention linked frontend import": [
       "recognize-the-native-frontend-entry-script-and"
     ],
     "host bundle source convention module-relative asset URL": [
@@ -3566,6 +3584,9 @@
       "preserve-the-live-node-layout-when-the",
       "rebase-installed-renderer-module-imports-and-expose"
     ],
+    "frontend/comfyui/ui/surface/ComfySettingsComponents.ts": [
+      "resolve-installed-settings-controls"
+    ],
     "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts": [
       "have-comfy-measure-a-cube-card-s"
     ],
@@ -4761,9 +4782,15 @@
       "read-the-current-native-binding-for-a",
       "round-trip-the-preview-method-preference-from"
     ],
+    "native-settings-multi-value": [
+      "resolve-installed-settings-controls"
+    ],
     "native-settings-panel-dispatch": [
       "read-the-current-native-binding-for-a",
       "round-trip-the-preview-method-preference-from"
+    ],
+    "native-settings-select": [
+      "resolve-installed-settings-controls"
     ],
     "native-sidebar-menu": [
       "locate-a-sidebar-tab-s-header-actions",
@@ -5402,13 +5429,14 @@
       "read-the-live-comfy-command-service-and",
       "resolve-the-native-extension-manager"
     ],
-    "frontend/comfyui/ui/controls/ComfySettingsSelect.ts": [
+    "frontend/comfyui/ui/controls/ComfySettingsSession.ts": [
       "locate-comfy-s-vue-mount-within-the",
       "preserve-the-live-node-layout-when-the",
       "read-the-mounted-comfy-vue-application",
       "read-vue-component-ancestry-when-comfy-exposes",
       "read-vue-s-native-render-tree-from",
       "rebase-installed-renderer-module-imports-and-expose",
+      "resolve-installed-settings-controls",
       "resolve-mounted-comfy-vue-components-and-their"
     ],
     "frontend/comfyui/ui/core/ComfyAdapter.ts": [
@@ -7806,6 +7834,16 @@
       "have-comfy-measure-a-cube-card-s",
       "identify-native-vue-components-in-mounted-trees",
       "rebase-a-copied-comfy-module-s-imports",
+      "recognize-the-installed-vue-and-primevue-vendor",
+      "recognize-the-native-frontend-entry-script-and",
+      "resolve-installed-node-data-extraction-and-socket"
+    ],
+    "frontend/comfyui/ui/surface/ComfySettingsComponents.ts": [
+      "bind-the-installed-vue-renderer-by-its",
+      "identify-native-vue-components-in-mounted-trees",
+      "preserve-the-live-node-layout-when-the",
+      "rebase-a-copied-comfy-module-s-imports",
+      "rebase-installed-renderer-module-imports-and-expose",
       "recognize-the-installed-vue-and-primevue-vendor",
       "recognize-the-native-frontend-entry-script-and",
       "resolve-installed-node-data-extraction-and-socket"
@@ -10621,7 +10659,8 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
+        "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+        "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"
       ],
       "interaction": "Bind the installed Vue renderer by its retained function names",
       "lifecycle": "owned",
@@ -12941,6 +12980,7 @@
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+        "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
         "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyVueTree.ts",
@@ -14397,7 +14437,7 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+        "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
         "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
         "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -17033,9 +17073,10 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+        "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
         "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+        "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
         "frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.ts"
       ],
       "interaction": "Preserve the live node layout when the projected GraphView component unmounts",
@@ -20203,7 +20244,7 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+        "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
         "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
         "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -20655,7 +20696,7 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+        "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
         "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
         "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -20707,7 +20748,7 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+        "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
         "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
         "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -20808,6 +20849,7 @@
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+        "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
         "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
       ],
       "interaction": "Rebase a copied Comfy module's imports and asset addresses onto the installed chunk",
@@ -20822,6 +20864,9 @@
       "safety": "read-only",
       "owner": "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts",
       "forms": [
+        "host bundle source convention copied chunk URL",
+        "host bundle source convention copied dynamic import",
+        "host bundle source convention copied module source address",
         "host bundle source convention module-relative asset URL",
         "host bundle source convention relative module import"
       ],
@@ -20849,9 +20894,10 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+        "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
         "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+        "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
         "frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.ts"
       ],
       "interaction": "Rebase installed renderer module imports and expose its retained private exports",
@@ -21040,6 +21086,7 @@
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+        "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
         "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
       ],
       "interaction": "Recognize the installed Vue and PrimeVue vendor chunks",
@@ -21085,6 +21132,7 @@
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+        "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
         "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
       ],
       "interaction": "Recognize the native frontend entry script and traverse its quoted JavaScript references",
@@ -21100,6 +21148,7 @@
       "owner": "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts",
       "forms": [
         "host bundle source convention active frontend entry URL",
+        "host bundle source convention linked frontend import",
         "host bundle source convention quoted relative JavaScript chunk"
       ],
       "proof": {
@@ -22047,7 +22096,8 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
+        "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+        "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"
       ],
       "interaction": "Resolve installed node data extraction and socket remeasurement functions",
       "lifecycle": "owned",
@@ -22081,6 +22131,48 @@
       },
       "aliases": []
     },
+    "resolve-installed-settings-controls": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/controls/ComfySettingsSession.ts"
+      ],
+      "interaction": "Resolve installed Settings controls for the active application",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-settings-select",
+          "native-settings-multi-value"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
+      "forms": [
+        "host bundle source convention PrimeVue Settings declaration",
+        "host bundle source convention Settings component declaration"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the same PrimeVue Select and AutoComplete component family used by Settings",
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the select Comfy defines itself, in either exported form, ahead of a PrimeVue bundle",
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads every part of Comfy's own tag input and fails when one is no longer exported",
+          "tests/settings/unit/installed_settings_mount.test.ts::two Settings owners share one flight and only the current owner can clear or edit its target",
+          "tests/settings/unit/installed_settings_mount.test.ts::Settings failures remain local to a generation and warm updates never traverse scripts"
+        ],
+        "contracts": [
+          "native-settings-multi-value",
+          "native-settings-select"
+        ]
+      },
+      "aliases": []
+    },
     "resolve-mounted-comfy-vue-components-and-their": {
       "applicability": [
         "1.57.6",
@@ -22091,7 +22183,7 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+        "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
         "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts",
         "frontend/comfyui/ui/model_library/ModelPickerHost.ts",

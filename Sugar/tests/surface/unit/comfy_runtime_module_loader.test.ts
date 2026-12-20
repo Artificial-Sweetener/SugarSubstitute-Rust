@@ -22,15 +22,44 @@ import {
   buildPrivateNodeDataModule,
   discoverComfyNodes2RuntimeAssets,
   discoverComfySettingsRuntimeAssets,
-  loadComfySettingsTagEntryComponents,
-  loadComfySettingsSelectComponent,
   loadComfyVueRenderRuntime,
   loadComfyVueRuntime,
   loadComfyNativeSlotLayoutSync,
   loadComfyNativeNodeComponent,
 } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
+import {
+  loadComfySettingsSelectComponent,
+  loadComfySettingsTagEntryComponents,
+} from '../../../frontend/comfyui/ui/surface/ComfySettingsComponents.js';
 import { NativeRendererCompatibilityError } from '../../../frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.js';
 
+const PRIME_SOURCE =
+  'const select={name:"Select",extends:A,render:r},autoComplete={name:"AutoComplete",extends:B,render:r};export{select,autoComplete};';
+const primeSelectShape = {
+  render() {},
+  extends: { name: 'BaseSelect', props: { options: Array } },
+};
+const selectShape = {
+  setup() {},
+  props: { options: {}, modelValue: {} },
+  emits: ['update:modelValue'],
+};
+const roleModule = (...roles: string[]) => {
+  const names = roles.map((v) => v.split('=')[0]);
+  const declared = roles
+    .map((row) => {
+      const [ref, role] = row.split('=');
+      return `const ${ref}=d({__name:"${role}",props:{}});`;
+    })
+    .join('');
+  return (
+    'import{defineComponent as d}from"./vendor-vue-core-settings.js";' +
+    declared +
+    'export{' +
+    names.join(',') +
+    '};'
+  );
+};
 const VUE_SOURCE = 'export{render,h,defineComponent};';
 const VUE_ALIASES = 'export{render as a,h as b,defineComponent as c};';
 function defineComponent(_options: unknown, _extra: unknown): void {}
@@ -225,7 +254,7 @@ describe('Comfy runtime module discovery', () => {
     const sources = new Map([
       [entry.src, 'const deps=["./vendor-vue-core-settings.js","./vendor-primevue-settings.js"];'],
       ['http://127.0.0.1:8188/assets/vendor-vue-core-settings.js', VUE_SOURCE],
-      ['http://127.0.0.1:8188/assets/vendor-primevue-settings.js', 'export const prime = true;'],
+      ['http://127.0.0.1:8188/assets/vendor-primevue-settings.js', PRIME_SOURCE],
     ]);
 
     await expect(
@@ -304,6 +333,33 @@ describe('Comfy runtime module discovery', () => {
     ).toThrow(NativeRendererCompatibilityError);
   });
 
+  test('competing Settings revisions refuse both orders before importing a control', async () => {
+    const entry = document.createElement('script');
+    entry.type = 'module';
+    entry.src = 'http://127.0.0.1:8188/assets/index-fork.js';
+    document.head.replaceChildren(entry);
+    const load = jest.fn(async () => ({}));
+    for (const order of [
+      ['one', 'two'],
+      ['two', 'one'],
+    ]) {
+      const fetchText = async (url: string) =>
+        url === entry.src
+          ? JSON.stringify(
+              order
+                .map((id) => './SingleSelect-' + id + '.js')
+                .concat('./vendor-vue-core-settings.js'),
+            )
+          : url.includes('vendor-vue-core')
+            ? VUE_SOURCE
+            : roleModule('t=SingleSelect');
+      await expect(loadComfySettingsSelectComponent(document, fetchText, load)).rejects.toThrow(
+        /multiple revisions/,
+      );
+    }
+    expect(load).not.toHaveBeenCalled();
+  });
+
   test('loads the same PrimeVue Select and AutoComplete component family used by Settings', async () => {
     document.head.replaceChildren();
     const entry = document.createElement('script');
@@ -314,11 +370,15 @@ describe('Comfy runtime module discovery', () => {
       new Map([
         [entry.src, 'const deps=["./vendor-vue-core-current.js","./vendor-primevue-current.js"];'],
         ['http://127.0.0.1:8188/assets/vendor-vue-core-current.js', VUE_SOURCE],
-        ['http://127.0.0.1:8188/assets/vendor-primevue-current.js', 'export const prime = true;'],
+        ['http://127.0.0.1:8188/assets/vendor-primevue-current.js', PRIME_SOURCE],
       ]),
     );
-    const select = { name: 'Select' };
-    const autoComplete = { name: 'AutoComplete' };
+    const select = { ...primeSelectShape, name: 'Select' };
+    const autoComplete = {
+      name: 'AutoComplete',
+      render() {},
+      extends: { name: 'BaseAutoComplete', props: { suggestions: {} } },
+    };
     const importModule = jest.fn(async () => ({
       unrelated: { name: 'Button' },
       select,
@@ -335,17 +395,20 @@ describe('Comfy runtime module discovery', () => {
       'http://127.0.0.1:8188/assets/vendor-primevue-current.js',
     );
     const publicSelect = {
+      ...primeSelectShape,
       name: 'Select',
       get __name(): string {
         throw new Error('compiled name was read after a public match');
       },
     };
     await expect(
-      loadComfySettingsSelectComponent(document, fetchText, async () => ({ publicSelect })),
+      loadComfySettingsSelectComponent(document, fetchText, async () => ({ select: publicSelect })),
     ).resolves.toHaveProperty('component', publicSelect);
-    const compiledSelect = { name: 'Other', __name: 'Select' };
+    const compiledSelect = { ...primeSelectShape, name: 'Other', __name: 'Select' };
     await expect(
-      loadComfySettingsSelectComponent(document, fetchText, async () => ({ compiledSelect })),
+      loadComfySettingsSelectComponent(document, fetchText, async () => ({
+        select: compiledSelect,
+      })),
     ).resolves.toHaveProperty('component', compiledSelect);
   });
 
@@ -360,15 +423,16 @@ describe('Comfy runtime module discovery', () => {
     const sources = new Map([
       [entry.src, 'const deps=["./vendor-primevue-store.js","./GraphView-store.js"];'],
       ['http://127.0.0.1:8188/assets/GraphView-store.js', 'import("./AppSingleSelect-store.js")'],
-      [selectUrl, 'const a=d({__name:`SingleSelect`,props:{}});export{a as t};'],
-      ['http://127.0.0.1:8188/assets/vendor-primevue-store.js', 'export const prime = true;'],
+      ['http://127.0.0.1:8188/assets/vendor-vue-core-settings.js', VUE_SOURCE],
+      [selectUrl, roleModule('t=AppSingleSelect', 'inner=SingleSelect')],
+      ['http://127.0.0.1:8188/assets/vendor-primevue-store.js', PRIME_SOURCE],
     ]);
     const fetchText = async (url: string): Promise<string> => {
       requests.push(url);
       return await moduleFetcher(sources)(url);
     };
-    const wrapper = { __name: 'AppSingleSelect' };
-    const select = { __name: 'SingleSelect' };
+    const wrapper = { ...selectShape, __name: 'AppSingleSelect' };
+    const select = { ...selectShape, __name: 'SingleSelect' };
     await expect(
       loadComfySettingsSelectComponent(document, fetchText, async (url) => {
         expect(url).toBe(selectUrl);
@@ -376,6 +440,18 @@ describe('Comfy runtime module discovery', () => {
       }),
     ).resolves.toEqual({ form: 'translatedSingleSelect', component: wrapper });
     expect(requests).not.toContain('http://127.0.0.1:8188/assets/vendor-primevue-store.js');
+    sources.set(selectUrl, roleModule('t=SingleSelect'));
+    const setup = jest.fn();
+    for (const invalid of [
+      { t: select, decoy: { ...select } },
+      { t: { ...select, setup, props: { modelValue: {} } } },
+      { t: { ...select, setup, emits: [] } },
+      { decoy: select },
+    ])
+      await expect(
+        loadComfySettingsSelectComponent(document, fetchText, async () => invalid),
+      ).rejects.toThrow(NativeRendererCompatibilityError);
+    expect(setup).not.toHaveBeenCalled();
     await expect(
       loadComfySettingsSelectComponent(document, fetchText, async () => ({ t: select })),
     ).resolves.toEqual({ form: 'singleSelect', component: select });
@@ -395,17 +471,30 @@ describe('Comfy runtime module discovery', () => {
         [entry.src, 'const deps=["./vendor-primevue-tags.js","./TagEditor-tags.js"];'],
         [
           'http://127.0.0.1:8188/assets/TagEditor-tags.js',
-          'const a=d({__name:`TagsInput`,props:{}});export{a as t};',
+          roleModule(
+            'a=TagsInput',
+            'i=TagsInputInput',
+            'n=TagsInputItem',
+            'r=TagsInputItemDelete',
+            't=TagsInputItemText',
+          ),
         ],
-        ['http://127.0.0.1:8188/assets/vendor-primevue-tags.js', 'export const prime = true;'],
+        ['http://127.0.0.1:8188/assets/vendor-vue-core-settings.js', VUE_SOURCE],
+        ['http://127.0.0.1:8188/assets/vendor-primevue-tags.js', PRIME_SOURCE],
       ]),
     );
+    const tagProps = { setup() {}, props: { as: {}, asChild: {} } };
+    const model = {
+      setup() {},
+      props: { modelValue: {}, delimiter: {} },
+      emits: ['update:modelValue'],
+    };
     const parts = {
-      a: { __name: 'TagsInput' },
-      i: { __name: 'TagsInputInput' },
-      n: { __name: 'TagsInputItem' },
-      r: { __name: 'TagsInputItemDelete' },
-      t: { __name: 'TagsInputItemText' },
+      a: { ...model, __name: 'TagsInput' },
+      i: { setup() {}, props: { placeholder: {}, asChild: {} }, __name: 'TagsInputInput' },
+      n: { setup() {}, props: { value: {}, disabled: {} }, __name: 'TagsInputItem' },
+      r: { ...tagProps, __name: 'TagsInputItemDelete' },
+      t: { ...tagProps, __name: 'TagsInputItemText' },
     };
     await expect(
       loadComfySettingsTagEntryComponents(document, fetchText, async (url) => {
@@ -424,9 +513,13 @@ describe('Comfy runtime module discovery', () => {
     await expect(
       loadComfySettingsTagEntryComponents(document, fetchText, async () => incomplete),
     ).rejects.toThrow('TagsInputItemDelete');
-    const editor = { __name: 'TagEditor' };
+    const editor = { ...model, __name: 'TagEditor' };
+    const readEditor = async (url: string) =>
+      url.endsWith('/TagEditor-tags.js')
+        ? roleModule('a=TagsInput', 'editor=TagEditor', 'i=TagsInputInput')
+        : fetchText(url);
     await expect(
-      loadComfySettingsTagEntryComponents(document, fetchText, async () => ({
+      loadComfySettingsTagEntryComponents(document, readEditor, async () => ({
         ...incomplete,
         editor,
       })),
@@ -443,7 +536,7 @@ describe('Comfy runtime module discovery', () => {
       new Map([
         [entry.src, 'const deps=["./vendor-vue-core-current.js","./vendor-primevue-current.js"];'],
         ['http://127.0.0.1:8188/assets/vendor-vue-core-current.js', VUE_SOURCE],
-        ['http://127.0.0.1:8188/assets/vendor-primevue-current.js', 'export const prime = true;'],
+        ['http://127.0.0.1:8188/assets/vendor-primevue-current.js', PRIME_SOURCE],
       ]),
     );
 

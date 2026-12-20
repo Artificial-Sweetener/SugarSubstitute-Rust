@@ -34,7 +34,7 @@ export interface ComfyVueRenderRuntime {
 }
 
 /** Read the installed bundler's final named export table without running any module code. */
-function installedExports(source: string): ReadonlyMap<string, string> | null {
+export function installedExports(source: string): ReadonlyMap<string, string> | null {
   const table = /\bexport\s*\{([^{}]+)\}\s*;?\s*(?:\/\/# sourceMappingURL=[^\n]*\s*)?$/.exec(
     source,
   );

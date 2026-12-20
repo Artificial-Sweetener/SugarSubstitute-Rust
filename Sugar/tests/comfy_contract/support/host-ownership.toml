@@ -1429,7 +1429,7 @@ fixtures = ["tests/comfy_contract/integration/menus.live.ts::selecting a Cube ch
 [[interaction]]
 name = "Recognize the native frontend entry script and traverse its quoted JavaScript references"
 owner = "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts"
-dependencies = ["host bundle source convention active frontend entry URL", "host bundle source convention quoted relative JavaScript chunk"]
+dependencies = ["host bundle source convention active frontend entry URL", "host bundle source convention quoted relative JavaScript chunk", "host bundle source convention linked frontend import"]
 behavior = "Require one installed entry URL. Follow direct sibling JavaScript assets in stable priority and depth order. Inspect at most four edges, 1,024 links per module, 1,024 distinct graph URLs and 12 sources. Each application generation shares a budget of 3,960,000 decoded bytes, two overlapping requests and 3,250 ms of active transport time. A component lookup follows only named static bindings supplied by its operation and rejects competing matches or incomplete reads. A required missing capability keeps traversal active while an optional missing capability permits completion."
 fixtures = ["tests/surface/unit/comfy_runtime_discovery.test.ts::only the active document and its unique installed entry can start discovery", "tests/surface/unit/comfy_runtime_module_loader.test.ts::resolves the legacy direct-entry Nodes 2 runtime layout", "tests/surface/unit/comfy_runtime_module_loader.test.ts::prioritizes semantic modules when the entry advertises more chunks than the fetch bound", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
 
@@ -1954,7 +1954,7 @@ fixtures = ["tests/surface/unit/comfy_forwarded_field_lists.test.ts::each forwar
 [[interaction]]
 name = "Rebase a copied Comfy module's imports and asset addresses onto the installed chunk"
 owner = "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts"
-dependencies = ["host bundle source convention relative module import", "host bundle source convention module-relative asset URL"]
+dependencies = ["host bundle source convention relative module import", "host bundle source convention module-relative asset URL", "host bundle source convention copied module source address", "host bundle source convention copied dynamic import", "host bundle source convention copied chunk URL"]
 behavior = "Resolve sibling module imports and relative assets against the original chunk. Disable the extension loader in the projected copy and reject unsupported or external module addresses before evaluation."
 fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::rejects a competing graph declaration and untrusted static or dynamic dependencies before evaluation", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports the exact native component from its installed GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
 
@@ -2237,3 +2237,10 @@ owner = "frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts"
 dependencies = ["typed host member ComfyWidget.margin"]
 behavior = "Allocate the content height and both margins from the current native DOM widget, falling back when the margin is not a finite nonnegative number."
 fixtures = ["tests/comfy_contract/integration/native-legacy-face-input.live.ts::the legacy prompt allocation follows a custom native margin on all four sides"]
+
+[[interaction]]
+name = "Resolve installed Settings controls for the active application"
+owner = "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"
+dependencies = ["host bundle source convention Settings component declaration", "host bundle source convention PrimeVue Settings declaration"]
+behavior = "Require the exported control linked to the installed Vue factory or PrimeVue family and validate its props and updates. Share acquisitions for one generation. Only the current owner can write or unmount."
+fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the same PrimeVue Select and AutoComplete component family used by Settings", "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the select Comfy defines itself, in either exported form, ahead of a PrimeVue bundle", "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads every part of Comfy's own tag input and fails when one is no longer exported", "tests/settings/unit/installed_settings_mount.test.ts::two Settings owners share one flight and only the current owner can clear or edit its target", "tests/settings/unit/installed_settings_mount.test.ts::Settings failures remain local to a generation and warm updates never traverse scripts"]

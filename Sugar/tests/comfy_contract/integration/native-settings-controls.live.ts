@@ -14,60 +14,86 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise the select and multi-value entry SugarCubes borrows from the installed Settings family. */
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { test, expect } from '../support/LiveComfy.js';
 
-test('a SugarCubes settings select offers its options through the installed select and reports the choice', async ({
-  loaded: page,
-}) => {
-  await page.evaluate(async () => {
-    const url = '/extensions/SugarCubes/comfyui/ui/controls/ComfySettingsSelect.js';
-    const {
-      ComfySettingsSingleSelectControl,
-      InstalledComfySettingsSelectRenderer,
-    }: typeof import('../../../frontend/comfyui/ui/controls/ComfySettingsSelect.js') = await import(
-      url
-    );
-    const host = document.createElement('div');
-    host.id = 'sc-settings-select-scenario';
-    host.style.cssText = 'position:fixed;left:40px;top:40px;width:260px;z-index:5000';
-    const control = new ComfySettingsSingleSelectControl(
-      document,
-      new InstalledComfySettingsSelectRenderer(document),
-      {
-        ariaLabel: 'Destination',
-        options: [
-          { label: 'Personal', value: 'user' },
-          { label: 'Shared', value: 'shared' },
-        ],
-        value: 'user',
-        onChange: (value) => {
-          host.dataset.chosen = value;
+test(
+  'a SugarCubes settings select offers its options through the installed select and reports the choice',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    const installed = await page.evaluateHandle(async () => {
+      const url = '/extensions/SugarCubes/comfyui/ui/controls/ComfySettingsSelect.js';
+      const {
+        ComfySettingsSingleSelectControl,
+        InstalledComfySettingsSelectRenderer,
+      }: typeof import('../../../frontend/comfyui/ui/controls/ComfySettingsSelect.js') =
+        await import(url);
+      const host = document.createElement('div');
+      host.id = 'sc-settings-select-scenario';
+      host.style.cssText = 'position:fixed;left:40px;top:40px;width:260px;z-index:5000';
+      const control = new ComfySettingsSingleSelectControl(
+        document,
+        new InstalledComfySettingsSelectRenderer(document),
+        {
+          ariaLabel: 'Destination',
+          options: [
+            { label: 'Personal', value: 'user' },
+            { label: 'Shared', value: 'shared' },
+          ],
+          value: 'user',
+          onChange: (value) => {
+            host.dataset.chosen = value;
+          },
         },
-      },
+      );
+      host.append(control.element);
+      document.body.append(host);
+      return control;
+    });
+    const host = page.locator('#sc-settings-select-scenario');
+    const trigger = host.getByRole('combobox');
+    await expect(trigger, 'The installed select mounts with the current option').toContainText(
+      'Personal',
     );
-    host.append(control.element);
-    document.body.append(host);
-  });
-  const host = page.locator('#sc-settings-select-scenario');
-  const trigger = host.getByRole('combobox');
-  await expect(trigger, 'The installed select mounts with the current option').toContainText(
-    'Personal',
-  );
-  await trigger.click();
-  await page.getByRole('option', { name: 'Shared', exact: true }).click();
-  await expect(host, 'The chosen option reaches the application').toHaveAttribute(
-    'data-chosen',
-    'shared',
-  );
-  await expect(trigger).toContainText('Shared');
-  await expect(host.locator('[data-comfy-settings-control-state="unavailable"]')).toHaveCount(0);
-});
+    await trigger.click();
+    const shared = page.getByRole('option', { name: 'Shared', exact: true });
+    await expect(shared).toBeVisible();
+    await page.keyboard.press('End');
+    // Reka transfers focus on its next task. PrimeVue keeps it on the active descendant.
+    await expect
+      .poll(() =>
+        shared.evaluate((option) => {
+          const focused = option.ownerDocument.activeElement;
+          return (
+            focused === option ||
+            (!!option.id && focused?.getAttribute('aria-activedescendant') === option.id)
+          );
+        }),
+      )
+      .toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(host, 'The chosen option reaches the application').toHaveAttribute(
+      'data-chosen',
+      'shared',
+    );
+    await expect(trigger).toContainText('Shared');
+    const result = await installed.evaluate((control) => {
+      const selected = control.value();
+      control.dispose();
+      return { selected, remaining: control.element.childElementCount };
+    });
+    await installed.dispose();
+    await observeInstalledBehavior(test.info(), result, result);
+    expect(result).toEqual({ selected: 'shared', remaining: 0 });
+    await expect(host.locator('[data-comfy-settings-control-state="unavailable"]')).toHaveCount(0);
+  },
+);
 
 test(
   'a SugarCubes multi-value entry shows its values and accepts a typed one from the installed control',
   { tag: '@browser' },
   async ({ loaded: page }) => {
-    await page.evaluate(async () => {
+    const installed = await page.evaluateHandle(async () => {
       const url = '/extensions/SugarCubes/comfyui/ui/controls/ComfySettingsSelect.js';
       const {
         ComfySettingsAutocompleteControl,
@@ -92,6 +118,7 @@ test(
       );
       host.append(control.element);
       document.body.append(host);
+      return control;
     });
     const host = page.locator('#sc-settings-tags-scenario');
     await expect(host, 'The installed control shows the current value').toContainText('SD 1.5');
@@ -104,6 +131,20 @@ test(
       JSON.stringify(['SD 1.5', 'Flux']),
     );
     await expect(host).toContainText('Flux');
+    await field.click();
+    await field.pressSequentially('Custom-X');
+    await field.press('Enter');
+    const expected = ['SD 1.5', 'Flux', 'Custom-X'];
+    await expect(host).toHaveAttribute('data-values', JSON.stringify(expected));
+    await expect(host).toContainText('Custom-X');
+    const result = await installed.evaluate((control) => {
+      const selected = control.values();
+      control.dispose();
+      return { selected, remaining: control.element.childElementCount };
+    });
+    await installed.dispose();
+    await observeInstalledBehavior(test.info(), result, result);
+    expect(result).toEqual({ selected: expected, remaining: 0 });
     await expect(host.locator('[data-comfy-settings-control-state="unavailable"]')).toHaveCount(0);
   },
 );

@@ -7,7 +7,7 @@ export const comfyRuntimeFunctionName = {
     slotLayout: 'requestSlotLayoutSyncForAllNodes',
 };
 /** Read the installed bundler's final named export table without running any module code. */
-function installedExports(source) {
+export function installedExports(source) {
     const table = /\bexport\s*\{([^{}]+)\}\s*;?\s*(?:\/\/# sourceMappingURL=[^\n]*\s*)?$/.exec(source);
     if (!table?.[1])
         return null;

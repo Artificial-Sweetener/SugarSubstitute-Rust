@@ -96,6 +96,9 @@ function verifyAdvertisedOwner(module, queued) {
             return 'vue';
         if (isComfyVendorModule(url, 'primeVue'))
             return 'primeVue';
+        const control = /\/(AppSingleSelect|SingleSelect|TagsInputItemText|TagEditor)-[\w-]+\.js(?:\?.*)?$/.exec(url);
+        if (control?.[1])
+            return control[1];
         if (/\/GraphView-[\w.-]+\.js(?:\?.*)?$/.test(url))
             return 'graph';
         return null;
@@ -193,7 +196,9 @@ function modulePriority(url) {
     if (/SingleSelect-|TagsInput|TagEditor-/.test(filename))
         return 350;
     const lowerName = filename.toLowerCase();
-    if (lowerName.includes(vendorPrefixes.vue) || lowerName.includes(vendorPrefixes.primeVue))
+    if (lowerName.includes(vendorPrefixes.vue))
+        return 301;
+    if (lowerName.includes(vendorPrefixes.primeVue))
         return 300;
     if (/main-/i.test(filename))
         return 200;

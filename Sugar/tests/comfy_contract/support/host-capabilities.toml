@@ -1510,7 +1510,7 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
-  "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+  "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
   "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -1544,7 +1544,7 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
-  "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+  "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
   "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -1578,7 +1578,7 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
-  "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+  "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
   "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -1612,7 +1612,7 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
-  "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+  "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
   "frontend/comfyui/ui/dialogs/ModalAppearance.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -1676,7 +1676,7 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["native-provider-backed-fields"]
 consumers = [
-  "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+  "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
   "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts",
   "frontend/comfyui/ui/model_library/ModelPickerHost.ts",
@@ -2376,6 +2376,7 @@ consumers = [
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+  "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
   "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyVueTree.ts",
@@ -2540,6 +2541,7 @@ consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+  "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
   "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
 ]
 
@@ -2861,7 +2863,10 @@ outcomes.required = [
   "native-moved-socket-layout-sync",
   "native-vue-render",
 ]
-consumers = ["frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"]
+consumers = [
+  "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+  "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
+]
 
 [[capability]]
 id = "resolve-installed-node-data-extraction-and-socket"
@@ -2882,7 +2887,10 @@ outcomes.required = [
   "native-moved-socket-layout-sync",
   "native-vue-render",
 ]
-consumers = ["frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"]
+consumers = [
+  "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+  "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
+]
 
 [[capability]]
 id = "enter-a-cube-s-native-subgraph"
@@ -3722,9 +3730,10 @@ outcomes.required = [
   "projected-layout-lifetime",
 ]
 consumers = [
-  "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+  "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+  "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
   "frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.ts",
 ]
 
@@ -5661,6 +5670,7 @@ consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+  "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
   "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
 ]
 
@@ -5685,9 +5695,10 @@ outcomes.required = [
   "projected-layout-lifetime",
 ]
 consumers = [
-  "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
+  "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+  "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
   "frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.ts",
 ]
 
@@ -7635,6 +7646,7 @@ consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+  "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
   "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
 ]
 
@@ -8661,3 +8673,14 @@ outcomes.required = [
 consumers = [
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts",
 ]
+
+[[capability]]
+id = "resolve-installed-settings-controls"
+interaction = "Resolve installed Settings controls for the active application"
+operation = "observe"
+authority = "private"
+applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = ["native-settings-select", "native-settings-multi-value"]
+consumers = ["frontend/comfyui/ui/controls/ComfySettingsSession.ts"]

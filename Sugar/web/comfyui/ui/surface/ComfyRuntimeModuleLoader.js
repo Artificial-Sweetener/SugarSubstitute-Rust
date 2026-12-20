@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve the installed Comfy runtime modules used by native Nodes 2.0. */
-import { comfyVueComponent, matchesComfyPrimeComponent, matchesComfyVueComponent, } from '../core/ComfyVueComponents.js';
+import { comfyVueComponent, matchesComfyVueComponent } from '../core/ComfyVueComponents.js';
 import { ComfyRuntimeAssetUnavailableError, isComfyModuleTransportFailure, } from './ComfyRuntimeAssetRequest.js';
 import { comfyRuntimeDiscovery } from './ComfyRuntimeDiscovery.js';
 import { isRecord } from '../types/common.js';
@@ -26,8 +26,6 @@ import { discoverComfyFrontendModules, discoverModules, requireModule, NativeRen
 const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(/(?<![\w$])([A-Za-z_$][\w$]{0,95})=([A-Za-z_$][\w$]{0,95})\(\{__name:[`'"]/.source +
     comfyVueComponent.graphNode +
     /[`'"]/.source);
-const SINGLE_SELECT_COMPONENT_PATTERN = new RegExp(/__name:[`'"]/.source + comfyVueComponent.singleSelect + /[`'"]/.source);
-const TAGS_INPUT_COMPONENT_PATTERN = new RegExp(/__name:[`'"]/.source + comfyVueComponent.tagsInput + /[`'"]/.source);
 const NATIVE_NODE_COMPONENT_EXPORT = 'sugarcubesNativeNodeComponent';
 const NODE_DATA_FUNCTION_EXPORT = 'sugarcubesExtractVueNodeData';
 /** Resolve native socket synchronization without loading a second node component or Vue renderer. */
@@ -122,66 +120,6 @@ export async function loadComfyNativeNodeComponent(documentRef, fetchText = comf
     finally {
         URL.revokeObjectURL(moduleUrl);
     }
-}
-/** Load the select Comfy's Settings panel renders: its own SingleSelect, or PrimeVue's on older hosts. */
-export async function loadComfySettingsSelectComponent(documentRef, fetchText = comfyRuntimeDiscovery(documentRef).read, importModule = installedImporter(documentRef, fetchText)) {
-    const discovery = await discoverModules(documentRef, fetchText, [
-        {
-            key: 'select',
-            matches: (module) => exposesComfySingleSelect(module) || isComfyVendorModule(module.url, 'primeVue'),
-        },
-    ]);
-    const module = requireModule(discovery.modules, 'select');
-    const exported = Object.values(await importModule(module.url)).filter(isRecord);
-    if (isComfyVendorModule(module.url, 'primeVue')) {
-        const component = exported.find((value) => matchesComfyPrimeComponent(value, comfyVueComponent.primeSelect));
-        if (component)
-            return { form: 'primeVue', component };
-        throw new NativeRendererCompatibilityError(`Comfy PrimeVue runtime no longer exports the ${comfyVueComponent.primeSelect} component.`);
-    }
-    // Comfy 1.59 exports the translated wrapper; 1.57 and 1.58 export the select itself.
-    const named = (name) => exported.find((value) => matchesComfyVueComponent(value, name));
-    const translated = named(comfyVueComponent.appSingleSelect);
-    if (translated)
-        return { form: 'translatedSingleSelect', component: translated };
-    const select = named(comfyVueComponent.singleSelect);
-    if (select)
-        return { form: 'singleSelect', component: select };
-    throw new NativeRendererCompatibilityError(`Comfy no longer exports its ${comfyVueComponent.singleSelect} component.`);
-}
-/** Load Comfy's editable multi-value control: its own tag input, or PrimeVue's AutoComplete on older hosts. */
-export async function loadComfySettingsTagEntryComponents(documentRef, fetchText = comfyRuntimeDiscovery(documentRef).read, importModule = installedImporter(documentRef, fetchText)) {
-    const discovery = await discoverModules(documentRef, fetchText, [
-        {
-            key: 'tagEntry',
-            matches: (module) => exposesComfyTagsInput(module) || isComfyVendorModule(module.url, 'primeVue'),
-        },
-    ]);
-    const module = requireModule(discovery.modules, 'tagEntry');
-    const exported = Object.values(await importModule(module.url)).filter(isRecord);
-    if (isComfyVendorModule(module.url, 'primeVue')) {
-        const autoComplete = exported.find((value) => matchesComfyPrimeComponent(value, comfyVueComponent.primeAutoComplete));
-        if (autoComplete)
-            return { form: 'primeVue', autoComplete };
-        throw new NativeRendererCompatibilityError(`Comfy PrimeVue runtime no longer exports the ${comfyVueComponent.primeAutoComplete} component.`);
-    }
-    const part = (name) => {
-        const component = exported.find((value) => matchesComfyVueComponent(value, name));
-        if (component)
-            return component;
-        throw new NativeRendererCompatibilityError(`Comfy no longer exports its ${name} component.`);
-    };
-    const editor = exported.find((value) => matchesComfyVueComponent(value, comfyVueComponent.tagEditor));
-    if (editor)
-        return { form: 'tagEditor', editor, input: part(comfyVueComponent.tagsInputInput) };
-    return {
-        form: 'tagsInput',
-        root: part(comfyVueComponent.tagsInput),
-        input: part(comfyVueComponent.tagsInputInput),
-        item: part(comfyVueComponent.tagsInputItem),
-        itemDelete: part(comfyVueComponent.tagsInputItemDelete),
-        itemText: part(comfyVueComponent.tagsInputItemText),
-    };
 }
 /**
  * Expose the installed component while keeping every renderer dependency native.
@@ -320,20 +258,12 @@ function exposesNodeDataCapability(module) {
 function exposesSlotLayoutCapability(module) {
     return module.source.includes(comfyRuntimeFunctionName.slotLayout);
 }
-/** Recognize the chunk that defines the select Comfy's own Settings panel renders. */
-function exposesComfySingleSelect(module) {
-    return SINGLE_SELECT_COMPONENT_PATTERN.test(module.source);
-}
-/** Recognize the chunk that defines Comfy's own tag input and its parts. */
-function exposesComfyTagsInput(module) {
-    return TAGS_INPUT_COMPONENT_PATTERN.test(module.source);
-}
 /** Recognize GraphView by the native component definition SugarCubes reuses. */
 function exposesNativeNodeComponent(module) {
     return NATIVE_NODE_COMPONENT_PATTERN.test(module.source);
 }
 /** Refuse to evaluate a source obtained by another reader, application, or document. */
-function installedImporter(document, fetchText) {
+export function installedImporter(document, fetchText) {
     const assertCurrent = () => {
         if (comfyRuntimeDiscovery(document).read !== fetchText)
             throw new NativeRendererCompatibilityError('Comfy runtime discovery was superseded.');

@@ -13,15 +13,23 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Find duplicated native chunk signatures by reading their declarations in the two renderer owners. */
+/** Find duplicated native chunk signatures by reading their declarations in the renderer owners. */
 import ts from 'typescript';
 
 const owners: Record<string, Record<string, string>> = {
   'ComfyFrontendModuleGraph.ts': {
     ENTRY_PATTERN: 'active frontend entry URL',
+    STATIC_IMPORT_PATTERN: 'linked frontend import',
+    MODULE_ADDRESS: 'copied module source address',
+    DYNAMIC_IMPORT: 'copied dynamic import',
+    CHUNK_LITERAL: 'copied chunk URL',
     RELATIVE_JAVASCRIPT_REFERENCE_PATTERN: 'quoted relative JavaScript chunk',
     RELATIVE_MODULE_SPECIFIER_PATTERN: 'relative module import',
     RELATIVE_ASSET_URL_PATTERN: 'module-relative asset URL',
+  },
+  'ComfySettingsComponents.ts': {
+    DEFINITIONS: 'Settings component declaration',
+    PRIME_DEFINITIONS: 'PrimeVue Settings declaration',
   },
   'ComfyRuntimeModuleLoader.ts': {
     NATIVE_NODE_COMPONENT_EXPORT: 'projected component export name',
