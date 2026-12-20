@@ -198,3 +198,126 @@ test('isolates a separate definition only when Comfy stores one of its fields at
   expect(partial.createSubgraph).toHaveBeenCalledTimes(1);
   expect(partial.second.subgraph).not.toBe(partial.copy);
 });
+
+test.each(['original', 'missing', 'inherited', 'own-undefined'])(
+  'restores type ownership (%s) and the original surface when the rollback hook also fails',
+  (kind) => {
+    const original = definition('original');
+    const first = cube('source', original);
+    const copy = cube('copy', original);
+    if (kind !== 'original') Reflect.deleteProperty(copy, 'type');
+    if (kind === 'inherited') Object.setPrototypeOf(copy, { type: 'inherited' });
+    if (kind === 'own-undefined')
+      Object.defineProperty(copy, 'type', { value: undefined, configurable: true, writable: true });
+    const own = Object.getOwnPropertyDescriptor(copy, 'type');
+    const surface = copy.properties.sugarcubes_surface;
+    const registry = new Map([[original.id, original]]);
+    const owner = new NativeCubeDefinitionOwnership(
+      {
+        subgraphs: registry,
+        createSubgraph(data: UnknownRecord) {
+          const clone = definition(String(data.id));
+          registry.set(clone.id, clone);
+          return clone;
+        },
+      },
+      () => 'clone',
+      (id) => registry.delete(id),
+    );
+    const errors = [new Error('assignment'), new Error('restoration')];
+    const seen: unknown[] = [];
+    Object.assign(copy, {
+      _internalConfigureAfterSlots(this: CubeNode) {
+        seen.push([this === copy, this.subgraph.id]);
+        this.properties.sugarcubes_surface = { changed: true };
+        throw errors[seen.length - 1];
+      },
+    });
+    let failure: unknown;
+    try {
+      owner.reconcile([first, copy]);
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect((failure as AggregateError).errors).toEqual(errors);
+    expect(seen).toEqual([
+      [true, 'clone'],
+      [true, 'original'],
+    ]);
+    expect([...registry.keys()]).toEqual(['original']);
+    expect(copy.subgraph).toBe(original);
+    expect(copy.properties.sugarcubes_surface).toBe(surface);
+    expect(Object.getOwnPropertyDescriptor(copy, 'type')).toEqual(own);
+    expect(first.subgraph).toBe(original);
+  },
+);
+
+test('resolves the promoted input refresh once per assignment and calls it on the copy', () => {
+  const original = definition('original');
+  const copy = cube('copy', original);
+  const read = jest.fn<() => ((this: CubeNode) => void) | undefined>();
+  const seen: unknown[] = [];
+  read.mockReturnValueOnce(function (this: CubeNode) {
+    seen.push([this === copy, this.subgraph.id]);
+  });
+  Object.defineProperty(copy, 'rebuildInputWidgetBindings', { get: read });
+  const owner = new NativeCubeDefinitionOwnership(
+    {
+      subgraphs: new Map([[original.id, original]]),
+      createSubgraph: (data: UnknownRecord) => definition(String(data.id)),
+    },
+    () => 'clone',
+    () => undefined,
+  );
+  owner.reconcile([cube('source', original), copy]);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(seen).toEqual([[true, 'clone']]);
+});
+
+test.each(['replace', 'remove', 'retire'])(
+  'resolves the current copy factory after serialization (%s)',
+  (mode) => {
+    const original = definition('original');
+    const first = cube('source', original);
+    const copy = cube('copy', original);
+    const registry = new Map([[original.id, original]]);
+    const stale = jest.fn((data: UnknownRecord) => definition(String(data.id)));
+    const invoked: unknown[] = [];
+    const graph: {
+      subgraphs: typeof registry;
+      createSubgraph?: (data: UnknownRecord) => NativeCubeSubgraph;
+    } = { subgraphs: registry, createSubgraph: stale };
+    const discard = jest.fn<(id: string) => void>();
+    const owner = new NativeCubeDefinitionOwnership(graph, () => 'clone', discard);
+    const serialize = original.asSerialisable!.bind(original);
+    original.asSerialisable = () => {
+      const data = serialize();
+      if (mode === 'retire') graph.subgraphs = new Map(registry);
+      if (mode === 'remove') delete graph.createSubgraph;
+      if (mode === 'replace')
+        graph.createSubgraph = function (data) {
+          invoked.push(this);
+          const created = definition(String(data.id));
+          this.subgraphs.set(created.id, created);
+          return created;
+        };
+      return data;
+    };
+    const reconcile = () => owner.reconcile([first, copy]);
+    if (mode === 'replace') {
+      reconcile();
+      expect(invoked).toHaveLength(1);
+      expect(invoked[0]).toBe(graph);
+      expect(copy.subgraph).toBe(registry.get('clone'));
+    } else {
+      expect(reconcile).toThrow('registration changed');
+      expect(copy.subgraph).toBe(original);
+      expect([...registry.keys()]).toEqual(['original']);
+      expect([...graph.subgraphs.keys()]).toEqual(['original']);
+    }
+    expect(first.subgraph).toBe(original);
+    expect(stale).not.toHaveBeenCalled();
+    expect(discard).not.toHaveBeenCalled();
+  },
+);

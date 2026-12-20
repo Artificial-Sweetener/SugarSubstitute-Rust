@@ -20,6 +20,8 @@ import { importIntoBlank, waitForWorkflowRestore } from '../support/NativeWorkfl
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
 
+import type { ComfyNode, ComfyWidget } from '../../../frontend/comfyui/ui/types/graph.js';
+
 interface Widget {
   name: string;
   value: unknown;
@@ -119,7 +121,54 @@ for (const [id, title, promoted] of [
       const edited = await sample();
       await h.loadGraphData(JSON.parse(JSON.stringify(h.graph.serialize())));
       const reopened = await sample();
-      return { before, edited, reopened };
+      // The first change used the native callback. Repeat on the reloaded copy through the
+      // installed editor and check that undo reaches exactly its previous saved value.
+      const base = '/extensions/SugarCubes/comfyui/ui/graph/';
+      const edits: typeof import('../../../frontend/comfyui/ui/graph/ComfyWidgetTransaction.js') =
+        await import(base + 'ComfyWidgetTransaction.js');
+      const fields: typeof import('../../../frontend/comfyui/ui/graph/ComfyWidgetChange.js') =
+        await import(base + 'ComfyWidgetChange.js');
+      const tracker = (
+        app as unknown as {
+          extensionManager: {
+            workflow: {
+              activeWorkflow: {
+                changeTracker: { undoQueue: unknown[]; checkState(): void; undo(): Promise<void> };
+              };
+            };
+          };
+        }
+      ).extensionManager.workflow.activeWorkflow.changeTracker;
+      const replay = h.graph._nodes[1]!;
+      const subject = promoted
+        ? replay
+        : replay.subgraph._nodes.find((n) => n.type === 'EmptyImage')!;
+      const field = subject.widgets.find((w) => w.name === (promoted ? 'input.width' : 'height'))!;
+      const native = subject as unknown as ComfyNode;
+      tracker.checkState();
+      const start = tracker.undoQueue.length;
+      const value = promoted ? 112 : 64;
+      const transact = edits.captureComfyWidgetTransaction(native);
+      transact(() =>
+        fields.commitComfyWidgetEdit(
+          native,
+          field as unknown as ComfyWidget,
+          value,
+          field.value,
+          'canvas',
+        ),
+      );
+      tracker.checkState();
+      const changed = await sample();
+      const steps = tracker.undoQueue.length - start;
+      if (steps === 1) await tracker.undo();
+      const undone = await sample();
+      return {
+        before,
+        edited,
+        reopened,
+        history: { start, steps, changed, undone, finish: tracker.undoQueue.length },
+      };
     }, promoted);
     const { before, edited, reopened } = observed;
     const values = (rows: typeof before) =>
@@ -137,6 +186,15 @@ for (const [id, title, promoted] of [
       saved: values(reopened),
     };
     await observeInstalledBehavior(info, observed, actual);
+    const { history } = observed;
+    expect(history.steps).toBe(1);
+    expect(history.finish).toBe(history.start);
+    expect(history.undone).toEqual(reopened);
+    expect(history.changed[0]).toEqual(reopened[0]);
+    const next = promoted ? 112 : 64;
+    expect(values(history.changed)[1]).toEqual([next, next]);
+    expect(history.changed[1]?.instance).toBe(reopened[1]?.instance);
+    expect(history.changed[1]?.definition).toBe(reopened[1]?.definition);
     const source = promoted ? 512 : 16,
       changed = promoted ? 96 : 48;
     expect(
@@ -250,15 +308,47 @@ for (const [id, title, withoutType] of [
         surface: copy.properties.sugarcubes_surface,
         keys: [...h.graph.subgraphs.keys()],
       };
+      const firstDiscarded = discarded.slice();
+      const firstAllocated = allocated.slice();
+      const firstCalls = calls;
+      let repeat = null;
+      if (withoutType) {
+        const failures = [new Error('assignment failed'), new Error('restoration failed')];
+        const seen: boolean[] = [];
+        copy._internalConfigureAfterSlots = function () {
+          seen.push(this === copy);
+          throw failures[seen.length - 1];
+        };
+        let preserved = false;
+        try {
+          owner.reconcile([source, copy] as unknown as CubeNode[]);
+        } catch (error) {
+          preserved =
+            error instanceof AggregateError &&
+            error.errors.length === 2 &&
+            error.errors.every((e, i) => e === failures[i]);
+        }
+        repeat = {
+          preserved,
+          seen,
+          own: Object.hasOwn(copy, 'type'),
+          type: copy.type ?? null,
+          definition: copy.subgraph === source.subgraph,
+          keys: [...h.graph.subgraphs.keys()],
+          discarded: discarded.slice(firstDiscarded.length),
+          allocated: allocated.slice(firstAllocated.length),
+        };
+      }
       const leakedTypes = allocated.filter((k) => Object.hasOwn(lite.registered_node_types, k));
       return {
         initial,
         nativeType,
         end,
-        allocated,
-        discarded,
+        allocated: firstAllocated,
+        discarded: firstDiscarded,
         leakedTypes,
-        calls,
+        calls: firstCalls,
+        repeat,
         error,
         source: source.subgraph.id,
       };
@@ -276,6 +366,18 @@ for (const [id, title, withoutType] of [
       originallyAbsent: !state.initial.owns && state.initial.type === null,
     };
     await observeInstalledBehavior(info, state, actual);
+    if (withoutType) {
+      expect(state.repeat).toMatchObject({
+        preserved: true,
+        seen: [true, true],
+        own: false,
+        type: null,
+        definition: true,
+        keys: state.initial.keys,
+      });
+      expect(state.repeat?.discarded).toHaveLength(1);
+      expect(state.repeat?.allocated).toContain(state.repeat?.discarded[0]);
+    }
     expect(
       actual,
       id +

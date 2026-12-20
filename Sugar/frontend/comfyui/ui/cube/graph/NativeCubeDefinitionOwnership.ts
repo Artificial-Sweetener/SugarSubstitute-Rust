@@ -18,8 +18,12 @@ import {
   comfyNodeProperties,
   establishedComfyNodeProperties,
 } from '../../graph/ComfyNodeProperties.js';
-import { comfyNodeType, setComfyNodeType, removeComfyNodeType } from '../../graph/ComfyNodeType.js';
-import { nativeNodeSubgraph, setNativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
+import { captureNodeTypeRestoration, setComfyNodeType } from '../../graph/ComfyNodeType.js';
+import {
+  nativeNodeSubgraph,
+  setNativeNodeSubgraph,
+  rebindCopiedSubgraphSlots,
+} from '../../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../../graph/GraphQuery.js';
 import { comfyNodeIdText } from '../../graph/ComfyNodeIdentity.js';
 import { comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
@@ -28,7 +32,7 @@ import type { NativeCubeSubgraph } from '../ComfyCubeGraphBuilder.js';
 import { isNativeCubeSubgraph } from '../ComfyCubeRuntimeGraphBoundary.js';
 import type { CubeNode } from '../node/ComfyCubeNodeFactory.js';
 import type { ComfyNode } from '../../types/graph.js';
-import { isRecord } from '../../types/common.js';
+import { registerNativeCubeCopy } from './NativeCubeDefinitionRegistry.js';
 import { cloneNativeCubeDefinition } from './NativeCubeDefinitionClone.js';
 import { transferCubeInstanceState } from '../node/CubeInstanceStateTransfer.js';
 import { isCubeNode } from '../node/ComfyCubeNodeFactory.js';
@@ -36,7 +40,7 @@ import { isCubeNode } from '../node/ComfyCubeNodeFactory.js';
 interface DefinitionAssignment {
   readonly node: ComfyNode;
   readonly original: NativeCubeSubgraph;
-  readonly originalType: string | undefined;
+  readonly restoreType: () => void;
   readonly originalSurface: unknown;
 }
 
@@ -86,7 +90,12 @@ export class NativeCubeDefinitionOwnership {
       if (previous || sharesStoredField(original)) {
         definition = this.#clone(original, created);
         const originalSurface = comfyNodeProperties(node)?.sugarcubes_surface;
-        assignments.push({ node, original, originalType: comfyNodeType(node), originalSurface });
+        assignments.push({
+          node,
+          original,
+          restoreType: captureNodeTypeRestoration(node),
+          originalSurface,
+        });
         const source = isCubeNode(node)
           ? { ...node, properties: { ...establishedComfyNodeProperties(node) }, subgraph: original }
           : null;
@@ -107,32 +116,25 @@ export class NativeCubeDefinitionOwnership {
       for (const cube of cubes) visit(cube, cube);
     } catch (error: unknown) {
       const failures: unknown[] = [error];
-      for (const assignment of assignments.reverse()) {
+      const recover = (restore: () => void) => {
         try {
-          this.#assign(assignment.node, assignment.original);
-          if (assignment.originalType === undefined) removeComfyNodeType(assignment.node);
-          else setComfyNodeType(assignment.node, assignment.originalType);
-          if (comfyNodeProperties(assignment.node)) {
-            if (assignment.originalSurface === undefined)
-              Reflect.deleteProperty(
-                establishedComfyNodeProperties(assignment.node),
-                'sugarcubes_surface',
-              );
-            else
-              establishedComfyNodeProperties(assignment.node).sugarcubes_surface =
-                assignment.originalSurface;
-          }
-        } catch (restoreError: unknown) {
-          failures.push(restoreError);
+          restore();
+        } catch (failure: unknown) {
+          failures.push(failure);
         }
+      };
+      for (const { node, original, restoreType, originalSurface } of assignments.reverse()) {
+        recover(() => this.#assign(node, original));
+        recover(restoreType);
+        recover(() => {
+          if (!comfyNodeProperties(node)) return;
+          const properties = establishedComfyNodeProperties(node);
+          if (originalSurface === undefined)
+            Reflect.deleteProperty(properties, 'sugarcubes_surface');
+          else properties.sugarcubes_surface = originalSurface;
+        });
       }
-      for (const id of created) {
-        try {
-          this.discardDefinition(id);
-        } catch (discardError: unknown) {
-          failures.push(discardError);
-        }
-      }
+      for (const id of created.reverse()) recover(() => this.discardDefinition(id));
       if (failures.length > 1)
         throw new AggregateError(
           failures,
@@ -144,16 +146,14 @@ export class NativeCubeDefinitionOwnership {
 
   /** Register a fully serialized native copy through Comfy's public definition-creation API. */
   #clone(original: NativeCubeSubgraph, created: string[]): NativeCubeSubgraph {
-    const create: unknown = Reflect.get(this.graph, 'createSubgraph');
-    const registry: unknown = Reflect.get(this.graph, 'subgraphs');
-    if (typeof create !== 'function' || !(registry instanceof Map) || !original.asSerialisable)
+    if (!original.asSerialisable)
       throw new TypeError('Comfy native definition isolation is unavailable for copied Cubes.');
-    const data = cloneNativeCubeDefinition(original, this.createId);
-    const id = this.createId().trim();
-    if (!id || registry.has(id)) throw new Error('Copied Cube definition identity is unavailable.');
-    data.id = id;
-    created.push(id);
-    const definition: unknown = create.call(this.graph, data);
+    const { definition, data, id } = registerNativeCubeCopy(
+      this.graph,
+      () => cloneNativeCubeDefinition(original, this.createId),
+      this.createId,
+      created,
+    );
     if (!isNativeCubeSubgraph(definition) || definition === original || definition.id !== id)
       throw new TypeError('Comfy did not create an independent native Cube definition.');
     definition.configure(data);
@@ -164,10 +164,6 @@ export class NativeCubeDefinitionOwnership {
   #assign(node: ComfyNode, definition: NativeCubeSubgraph): void {
     setNativeNodeSubgraph(node, definition);
     setComfyNodeType(node, definition.id);
-    // Comfy publishes promoted binding refresh on SubgraphNode, but keeps slot rebinding internal.
-    const rebind: unknown = Reflect.get(node, '_internalConfigureAfterSlots');
-    if (typeof rebind === 'function') rebind.call(node);
-    else if (isRecord(node) && typeof node.rebuildInputWidgetBindings === 'function')
-      node.rebuildInputWidgetBindings.call(node);
+    rebindCopiedSubgraphSlots(node);
   }
 }

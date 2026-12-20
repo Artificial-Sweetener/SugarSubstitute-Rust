@@ -657,6 +657,15 @@
     "dynamic attribute getattr(loader, 'load_image', None)": [
       "decode-uploaded-source-images-with-the-installed"
     ],
+    "dynamic member _internalConfigureAfterSlots": [
+      "refresh-copied-subgraph-slots"
+    ],
+    "dynamic member createSubgraph": [
+      "register-an-isolated-cube-definition"
+    ],
+    "dynamic member subgraphs": [
+      "register-an-isolated-cube-definition"
+    ],
     "dynamic member sugarcubesPanelHost": [
       "bind-the-page-to-its-injected-native"
     ],
@@ -2919,6 +2928,9 @@
     "typed host member ComfyNode.pos": [
       "read-and-reposition-native-nodes"
     ],
+    "typed host member ComfyNode.rebuildInputWidgetBindings": [
+      "refresh-copied-subgraph-slots"
+    ],
     "typed host member ComfyNode.renderingSize": [
       "measure-and-resize-native-nodes"
     ],
@@ -3198,6 +3210,7 @@
       "preserve-direct-execution-client-and-service-metadata"
     ],
     "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts": [
+      "register-an-isolated-cube-definition",
       "unregister-a-stale-native-picker-type-or"
     ],
     "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts": [
@@ -3319,7 +3332,8 @@
     ],
     "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts": [
       "read-and-rebind-the-subgraph-attached-to",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/graph/ComfyNodeTitle.ts": [
       "read-and-restore-native-node-titles"
@@ -3741,9 +3755,21 @@
       "resolve-the-widget-binding-stored-on-a"
     ],
     "copied-native-definition-discard": [
+      "refresh-copied-subgraph-slots",
+      "register-an-isolated-cube-definition",
       "unregister-a-stale-native-picker-type-or"
     ],
+    "copied-native-definition-edit": [
+      "refresh-copied-subgraph-slots",
+      "register-an-isolated-cube-definition"
+    ],
+    "copied-native-promoted-edit": [
+      "refresh-copied-subgraph-slots",
+      "register-an-isolated-cube-definition"
+    ],
     "copied-native-type-rollback": [
+      "refresh-copied-subgraph-slots",
+      "register-an-isolated-cube-definition",
       "resolve-native-workflow-types-and-registered-node"
     ],
     "cube-header-and-native-tooltip": [
@@ -5082,6 +5108,7 @@
       "read-and-restore-native-node-titles",
       "read-the-graph-displayed-by-the-native",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-the-shown-primevue-tooltip-through-its",
       "restore-native-cube-controls-after-temporary-suppression",
       "style-the-classic-litegraph-context-menu-inside",
@@ -5154,6 +5181,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
       "recognize-graph-insertion-and-removal-capabilities",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -5169,6 +5197,7 @@
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-restore-native-node-titles",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/affordance/CubeMissingNodeLabelAdapter.ts": [
@@ -5194,6 +5223,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -5355,6 +5385,7 @@
       "read-the-native-canvas-selection-at-its",
       "read-the-native-subgraph-boundary-definitions-independently",
       "recognize-graph-insertion-and-removal-capabilities",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "select-the-displayed-canvas-graph-before-a"
@@ -5395,6 +5426,7 @@
       "notify-the-native-canvas-of-selection-changes",
       "observe-and-restore-native-canvas-graph-switches",
       "read-the-native-canvas-selection-at-its",
+      "register-an-isolated-cube-definition",
       "resolve-and-observe-the-native-node-renderer",
       "resolve-the-current-comfy-canvas-and-its",
       "resolve-the-current-dom-drawing-element-on",
@@ -5416,7 +5448,8 @@
     "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts": [
       "read-and-rebind-the-subgraph-attached-to",
       "read-the-installed-node-s-subgraph-predicate",
-      "read-the-native-canvas-selection-at-its"
+      "read-the-native-canvas-selection-at-its",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/cube/CubeBoundaryTypeResolver.ts": [
       "read-the-data-type-of-a-live"
@@ -5456,6 +5489,7 @@
       "read-the-data-type-of-a-live",
       "read-the-installed-node-s-subgraph-predicate",
       "read-the-native-subgraph-boundary-definitions-independently",
+      "refresh-copied-subgraph-slots",
       "resolve-native-socket-names-and-display-labels"
     ],
     "frontend/comfyui/ui/cube/CubeSerializedBoundaryRepair.ts": [
@@ -5510,6 +5544,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-data-type-of-a-live",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
@@ -5520,7 +5555,8 @@
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-synchronize-subgraph-boundary-definitions",
       "read-the-installed-node-s-subgraph-predicate",
-      "read-the-native-subgraph-boundary-definitions-independently"
+      "read-the-native-subgraph-boundary-definitions-independently",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/cube/connection/CubePortLaneAllocation.ts": [
       "read-and-reposition-native-nodes"
@@ -5538,6 +5574,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-data-type-of-a-live",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-socket-names-and-display-labels"
@@ -5555,7 +5592,8 @@
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-synchronize-subgraph-boundary-definitions",
       "read-the-installed-node-s-subgraph-predicate",
-      "read-the-native-subgraph-boundary-definitions-independently"
+      "read-the-native-subgraph-boundary-definitions-independently",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/cube/geometry/NativeCubeAuthoredLayout.ts": [
       "access-the-native-graph-extra-metadata-slot"
@@ -5578,6 +5616,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -5585,7 +5624,8 @@
       "access-the-native-graph-extra-metadata-slot",
       "consume-ordered-native-node-input-and-output",
       "read-and-rebind-the-subgraph-attached-to",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts": [
       "consume-ordered-native-node-input-and-output",
@@ -5612,9 +5652,12 @@
       "read-project-and-restore-live-native-node",
       "read-the-exact-identity-of-a-native",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
+      "register-an-isolated-cube-definition",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
-      "resolve-native-workflow-types-and-registered-node"
+      "resolve-native-workflow-types-and-registered-node",
+      "unregister-a-stale-native-picker-type-or"
     ],
     "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts": [
       "consume-ordered-native-node-input-and-output",
@@ -5625,6 +5668,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
@@ -5695,6 +5739,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
       "read-the-native-subgraph-boundary-definitions-independently",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -5703,6 +5748,7 @@
       "read-and-assign-native-graph-local-node",
       "read-and-rebind-the-subgraph-attached-to",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "wrap-and-restore-the-native-graph-change"
     ],
     "frontend/comfyui/ui/cube/node/CubeDefinitionIdentityWriter.ts": [
@@ -5724,6 +5770,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-socket-names-and-display-labels"
@@ -5736,6 +5783,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
       "read-the-native-subgraph-boundary-definitions-independently",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -5749,12 +5797,14 @@
     ],
     "frontend/comfyui/ui/cube/node/CubeNodeDocumentWriter.ts": [
       "read-and-rebind-the-subgraph-attached-to",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/cube/node/CubeNodeIdentityWriter.ts": [
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-restore-native-node-titles",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/cube/node/CubeNodeInstanceCatalog.ts": [
       "access-the-native-graph-extra-metadata-slot",
@@ -5762,12 +5812,14 @@
       "read-and-assign-native-graph-local-node",
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-restore-native-node-titles",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts": [
       "read-and-assign-native-graph-local-node",
       "read-and-rebind-the-subgraph-attached-to",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts": [
       "intercept-native-paste-and-clone-before-nested"
@@ -5781,7 +5833,8 @@
       "read-and-change-the-native-node-execution",
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-restore-native-node-titles",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts": [
       "consume-ordered-native-node-input-and-output",
@@ -5878,7 +5931,8 @@
     "frontend/comfyui/ui/editor_actions/infrastructure/NativeDimensionFieldMetadata.ts": [
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-update-the-native-widget-options",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts": [
       "address-native-node-headers-and-titles",
@@ -6025,6 +6079,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -6259,6 +6314,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -6321,6 +6377,7 @@
       "read-the-data-type-of-a-live",
       "read-the-exact-identity-of-a-native",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
@@ -6360,6 +6417,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-workflow-types-and-registered-node"
@@ -6490,6 +6548,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-live-native-subgraph-registries",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -6538,6 +6597,7 @@
       "read-live-native-subgraph-registries",
       "read-native-graph-identities",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "style-the-native-vue-widget-wrapper"
@@ -6555,6 +6615,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
       "read-the-native-subgraph-boundary-definitions-independently",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "resolve-the-current-comfy-canvas-and-its"
@@ -6565,6 +6626,7 @@
       "invalidate-foreground-and-background-on-the-live-2",
       "read-and-rebind-the-subgraph-attached-to",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-the-graph-to-which-a-native"
     ],
     "frontend/comfyui/ui/model_library/ModelCatalogComposition.ts": [
@@ -6619,6 +6681,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -6662,6 +6725,7 @@
       "read-the-installed-node-s-subgraph-predicate",
       "read-the-native-subgraph-boundary-definitions-independently",
       "recognize-graph-insertion-and-removal-capabilities",
+      "refresh-copied-subgraph-slots",
       "wrap-and-restore-the-native-graph-change"
     ],
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts": [
@@ -6696,6 +6760,7 @@
       "read-and-assign-native-graph-local-node",
       "read-and-rebind-the-subgraph-attached-to",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-and-observe-the-native-node-renderer",
       "resolve-the-current-comfy-canvas-and-its",
       "style-the-native-vue-widget-wrapper"
@@ -6898,6 +6963,7 @@
     "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts": [
       "acquire-and-replace-the-native-litegraph-node",
       "identify-native-picker-rows-for-cube-labels",
+      "register-an-isolated-cube-definition",
       "resolve-and-observe-the-native-node-renderer",
       "unregister-a-stale-native-picker-type-or"
     ],
@@ -6923,7 +6989,8 @@
       "read-and-change-the-native-node-execution",
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-restore-native-node-titles",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/picker/vue/CubeStackCart.ts": [
       "participate-in-the-native-canvas-wheel-capture"
@@ -7014,6 +7081,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
       "recognize-graph-insertion-and-removal-capabilities",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "style-the-native-vue-widget-wrapper",
@@ -7117,6 +7185,7 @@
       "consume-ordered-native-node-input-and-output",
       "read-and-rebind-the-subgraph-attached-to",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-the-widget-binding-stored-on-a"
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts": [
@@ -7152,6 +7221,7 @@
       "read-the-data-type-of-a-live",
       "read-the-exact-identity-of-a-native",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-workflow-types-and-registered-node",
@@ -7405,6 +7475,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
       "read-the-native-subgraph-boundary-definitions-independently",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
@@ -7495,6 +7566,7 @@
       "read-and-mutate-the-active-litegraph-canvas",
       "read-and-rebind-the-subgraph-attached-to",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-native-workflow-types-and-registered-node"
     ],
     "frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts": [
@@ -7593,6 +7665,7 @@
       "read-and-reposition-native-nodes",
       "read-the-data-type-of-a-live",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts": [
@@ -7671,6 +7744,7 @@
       "read-the-mounted-vue-component-and-its",
       "read-vue-component-ancestry-when-comfy-exposes",
       "read-vue-s-native-render-tree-from",
+      "refresh-copied-subgraph-slots",
       "resolve-mounted-comfy-vue-components-and-their",
       "style-the-native-vue-widget-wrapper",
       "subscribe-to-mounted-field-changes-through-the",
@@ -7712,7 +7786,8 @@
     "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts": [
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-restore-native-node-titles",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/surface/CubeCanvasLayout.ts": [
       "consume-ordered-native-node-input-and-output",
@@ -7724,6 +7799,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
       "read-the-native-subgraph-boundary-definitions-independently",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -7740,6 +7816,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
@@ -7755,6 +7832,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
       "read-the-native-canvas-selection-at-its",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -7785,6 +7863,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -7820,6 +7899,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -7845,6 +7925,7 @@
       "read-the-data-type-of-a-live",
       "read-the-exact-identity-of-a-native",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-native-workflow-types-and-registered-node"
     ],
     "frontend/comfyui/ui/surface/CubeFacePreviewStyles.ts": [
@@ -7900,6 +7981,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
@@ -7920,6 +8002,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "wrap-and-restore-the-native-graph-change"
@@ -7937,6 +8020,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -7956,6 +8040,7 @@
       "read-project-and-restore-live-native-node",
       "read-the-exact-identity-of-a-native",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-workflow-types-and-registered-node"
@@ -8101,7 +8186,8 @@
     ],
     "frontend/comfyui/ui/surface/NativeWidgetOrigins.ts": [
       "read-and-rebind-the-subgraph-attached-to",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/surface/NodeCardIconHost.ts": [
       "address-native-node-headers-and-titles",
@@ -8211,6 +8297,7 @@
       "read-the-exact-identity-of-a-native",
       "read-the-installed-node-s-subgraph-predicate",
       "read-the-native-subgraph-boundary-definitions-independently",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
@@ -8895,6 +8982,7 @@
       "read-and-rebind-the-subgraph-attached-to",
       "read-the-graph-displayed-by-the-native",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-and-observe-the-native-node-renderer",
       "resolve-the-current-comfy-canvas-and-its",
       "scope-mounted-frame-styles-to-the-native",
@@ -8909,6 +8997,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -8923,6 +9012,7 @@
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts": [
       "read-and-rebind-the-subgraph-attached-to",
       "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots",
       "use-native-graph-theme-and-control-css"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionView.ts": [
@@ -8976,7 +9066,8 @@
       "read-and-change-the-native-node-execution",
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-restore-native-node-titles",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/surface/stack/CubeStackPreferences.ts": [
       "locate-comfy-s-ui-settings-registry",
@@ -8986,7 +9077,8 @@
       "read-and-change-the-native-node-execution",
       "read-and-rebind-the-subgraph-attached-to",
       "read-and-restore-native-node-titles",
-      "read-the-installed-node-s-subgraph-predicate"
+      "read-the-installed-node-s-subgraph-predicate",
+      "refresh-copied-subgraph-slots"
     ],
     "frontend/comfyui/ui/surface/stack/CubeStackStyles.ts": [
       "use-native-graph-theme-and-control-css"
@@ -9073,6 +9165,7 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-installed-node-s-subgraph-predicate",
       "recognize-graph-insertion-and-removal-capabilities",
+      "refresh-copied-subgraph-slots",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
       "wrap-and-restore-the-native-graph-change"
@@ -20506,6 +20599,154 @@
       },
       "aliases": []
     },
+    "refresh-copied-subgraph-slots": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
+        "frontend/comfyui/ui/affordance/CubeHostAffordanceController.ts",
+        "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts",
+        "frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts",
+        "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
+        "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts",
+        "frontend/comfyui/ui/cube/CubeOutputSurfaceSynchronizer.ts",
+        "frontend/comfyui/ui/cube/chain/CubeChainService.ts",
+        "frontend/comfyui/ui/cube/chain/CubeStackView.ts",
+        "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts",
+        "frontend/comfyui/ui/cube/execution/CubeOutputPromptAdapter.ts",
+        "frontend/comfyui/ui/cube/geometry/NativeCubeGeometryCoordinator.ts",
+        "frontend/comfyui/ui/cube/graph/CubeExternalInterface.ts",
+        "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
+        "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts",
+        "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts",
+        "frontend/comfyui/ui/cube/node/ComfyCubeNodeLifecycleAdapter.ts",
+        "frontend/comfyui/ui/cube/node/CubeInstanceStateTransfer.ts",
+        "frontend/comfyui/ui/cube/node/CubeNodeAuthoringCandidate.ts",
+        "frontend/comfyui/ui/cube/node/CubeNodeDocumentWriter.ts",
+        "frontend/comfyui/ui/cube/node/CubeNodeIdentityWriter.ts",
+        "frontend/comfyui/ui/cube/node/CubeNodeInstanceCatalog.ts",
+        "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts",
+        "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts",
+        "frontend/comfyui/ui/editor_actions/infrastructure/NativeDimensionFieldMetadata.ts",
+        "frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
+        "frontend/comfyui/ui/graph/WorkflowExecutionPaths.ts",
+        "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts",
+        "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts",
+        "frontend/comfyui/ui/model_library/ComfyModelDiscoveryContext.ts",
+        "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
+        "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts",
+        "frontend/comfyui/ui/model_library/CubeModelRequirements.ts",
+        "frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts",
+        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasSourceInventory.ts",
+        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts",
+        "frontend/comfyui/ui/picker/infrastructure/CubeStackCartFactory.ts",
+        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
+        "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+        "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts",
+        "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts",
+        "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
+        "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts",
+        "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
+        "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
+        "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
+        "frontend/comfyui/ui/surface/CubeEditorNavigationPresenter.ts",
+        "frontend/comfyui/ui/surface/CubeFaceCardStateService.ts",
+        "frontend/comfyui/ui/surface/CubeFaceNodeSemantics.ts",
+        "frontend/comfyui/ui/surface/CubeOutputPreviewAncestry.ts",
+        "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
+        "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
+        "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+        "frontend/comfyui/ui/surface/NativeWidgetOrigins.ts",
+        "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts",
+        "frontend/comfyui/ui/surface/stack/CubeStackCommands.ts",
+        "frontend/comfyui/ui/surface/stack/CubeStackProjection.ts",
+        "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts"
+      ],
+      "interaction": "Refresh copied subgraph slots",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "copied-native-definition-discard",
+          "copied-native-definition-edit",
+          "copied-native-promoted-edit",
+          "copied-native-type-rollback"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
+      "forms": [
+        "dynamic member _internalConfigureAfterSlots",
+        "typed host member ComfyNode.rebuildInputWidgetBindings"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/cube/unit/native_cube_definition_ownership.test.ts::resolves the promoted input refresh once per assignment and calls it on the copy"
+        ],
+        "contracts": [
+          "copied-native-definition-discard",
+          "copied-native-definition-edit",
+          "copied-native-promoted-edit",
+          "copied-native-type-rollback"
+        ]
+      },
+      "aliases": []
+    },
+    "register-an-isolated-cube-definition": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
+        "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
+        "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts"
+      ],
+      "interaction": "Register an isolated Cube definition",
+      "lifecycle": "owned",
+      "operation": "register",
+      "outcomes": {
+        "required": [
+          "copied-native-definition-discard",
+          "copied-native-definition-edit",
+          "copied-native-promoted-edit",
+          "copied-native-type-rollback"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts",
+      "forms": [
+        "dynamic member createSubgraph",
+        "dynamic member subgraphs"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/cube/unit/native_cube_definition_ownership.test.ts::retains original roots and metadata and does not clone again after repeated reorder"
+        ],
+        "contracts": [
+          "copied-native-definition-discard",
+          "copied-native-definition-edit",
+          "copied-native-promoted-edit",
+          "copied-native-type-rollback"
+        ]
+      },
+      "aliases": []
+    },
     "register-the-independent-page-load-reporter": {
       "applicability": [
         "1.57.6",
@@ -23003,6 +23244,7 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
+        "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
         "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts"
       ],
       "interaction": "Unregister a stale native picker type or discard a temporary subgraph",

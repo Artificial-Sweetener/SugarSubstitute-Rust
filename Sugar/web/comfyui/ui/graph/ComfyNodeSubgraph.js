@@ -59,3 +59,14 @@ export function recheckedNativeSubgraphMatch(node, invocation) {
         return false;
     return invocation === 'direct' ? node.isSubgraphNode() === true : callNativeSubgraphMethod(node);
 }
+/** Refresh the current native slot bindings after a copied definition is assigned or restored. */
+export function rebindCopiedSubgraphSlots(node) {
+    const rebind = Reflect.get(node, '_internalConfigureAfterSlots');
+    if (typeof rebind === 'function') {
+        rebind.call(node);
+        return;
+    }
+    const rebuild = isRecord(node) ? node.rebuildInputWidgetBindings : undefined;
+    if (typeof rebuild === 'function')
+        rebuild.call(node);
+}

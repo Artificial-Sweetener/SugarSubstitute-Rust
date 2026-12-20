@@ -1478,20 +1478,18 @@
     "owner import frontend/comfyui/ui/graph/ComfyLinkTuple.ts"
   ],
   "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts": [
-    "dynamic member _internalConfigureAfterSlots",
-    "dynamic member createSubgraph",
-    "dynamic member subgraphs",
     "dynamic member sugarcubes_surface",
-    "host member node.rebuildInputWidgetBindings",
+    "owner import frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyNode.rebuildInputWidgetBindings"
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts": [
+    "dynamic member createSubgraph",
+    "dynamic member subgraphs",
     "host member graph.subgraphs",
     "host member liteGraph.unregisterNodeType",
     "host member liteGraph.unregisterNodeType.call",
@@ -2242,13 +2240,16 @@
     "typed host member ComfyNode.outputs"
   ],
   "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts": [
+    "dynamic member _internalConfigureAfterSlots",
     "dynamic member isSubgraphNode",
     "host member node.isSubgraphNode",
+    "host member node.rebuildInputWidgetBindings",
     "host member node.subgraph",
     "host node attachment subgraph",
     "host subgraph predicate isSubgraphNode",
     "owner import frontend/comfyui/ui/graph/ComfySubgraphPorts.ts",
     "typed host member ComfyNode.isSubgraphNode",
+    "typed host member ComfyNode.rebuildInputWidgetBindings",
     "typed host member ComfyNode.subgraph"
   ],
   "frontend/comfyui/ui/graph/ComfyNodeTitle.ts": [

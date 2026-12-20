@@ -2160,3 +2160,17 @@ owner = "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"
 dependencies = ["typed host member ComfyLink.type"]
 behavior = "Keep the output type when present. Fall back to the matching input when building a link from node sockets. Only the local reconstruction is updated."
 fixtures = ["tests/graph/unit/graph_helpers.test.ts::collectGraphLinks reconstructs links from node slots when link tables are unavailable"]
+
+[[interaction]]
+name = "Refresh copied subgraph slots"
+owner = "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts"
+dependencies = ["dynamic member _internalConfigureAfterSlots", "typed host member ComfyNode.rebuildInputWidgetBindings"]
+behavior = "After assigning or restoring a definition call its current native slot hook. Resolve the promoted input refresh once when the slot hook is absent. Keep the original receiver and surface any exception."
+fixtures = ["tests/cube/unit/native_cube_definition_ownership.test.ts::resolves the promoted input refresh once per assignment and calls it on the copy"]
+
+[[interaction]]
+name = "Register an isolated Cube definition"
+owner = "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts"
+dependencies = ["dynamic member createSubgraph", "dynamic member subgraphs"]
+behavior = "Reserve a distinct ID in the original native registry, dispatch to the current createSubgraph method and track the new definition for cleanup before entering the host."
+fixtures = ["tests/cube/unit/native_cube_definition_ownership.test.ts::retains original roots and metadata and does not clone again after repeated reorder"]

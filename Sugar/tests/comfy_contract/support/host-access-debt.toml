@@ -94,26 +94,6 @@ reason = "transport binding: A caller injects a bound host transport with base a
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "176971ec9b9542d4"
-path = "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts"
-dependency = "typed host member ComfyNode.rebuildInputWidgetBindings"
-scope = "NativeCubeDefinitionOwnership.#assign"
-expression = "node.rebuildInputWidgetBindings"
-phase = "P5"
-reason = "node fields: The host controls widget order and binding lifetime"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "d3cae6a95863195c"
-path = "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts"
-dependency = "typed host member ComfyNode.rebuildInputWidgetBindings"
-scope = "NativeCubeDefinitionOwnership.#assign"
-expression = "node.rebuildInputWidgetBindings"
-phase = "P5"
-reason = "node fields: The host controls widget order and binding lifetime"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "d03baa06d1f58468"
 path = "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts"
 dependency = "typed host member ComfyHostApi.fetchApi"

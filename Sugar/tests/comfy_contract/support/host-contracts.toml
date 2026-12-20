@@ -2279,29 +2279,29 @@ repair = "Compare the native settings response before takeover, the frame defaul
 [[contract]]
 id = "copied-native-definition-edit"
 test = "native clipboard copy retains an independent"
-owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts"]
+owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts", "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts", "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts"]
 assumption = "Changing the copied Cube’s inner image height from 16 to 48 preserves height 16 on the source, including the lowered prompt and reloaded workflow."
 repair = "Compare both root, definition and instance IDs with the two native heights before editing, after editing and after reopening."
 
 [[contract]]
 id = "copied-native-promoted-edit"
 test = "promoted input of a native clipboard copy"
-owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts"]
+owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts", "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts", "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts"]
 assumption = "Changing the promoted Width on the pasted Cube to 96 leaves the original promoted and executed Width at 512, including after saving and reopening."
 repair = "Compare the outer Widths and per-instance native image prompt inputs and inspect the promoted binding after definition reassignment."
 
 [[contract]]
 id = "copied-native-definition-discard"
 test = "interrupted real Cube copy discards"
-owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts"]
+owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts", "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts", "frontend/comfyui/ui/graph/ComfyNodeType.ts", "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts"]
 assumption = "Interrupted slot rebinding restores the original definition and removes the newly allocated definition and native picker type."
 repair = "Compare the native graph registry keys, discarded IDs, retained picker types and the restored node before and after rollback."
 
 [[contract]]
 id = "copied-native-type-rollback"
 test = "interrupted native definition assignment restores"
-owners = ["frontend/comfyui/ui/graph/ComfyNodeType.ts"]
-assumption = "A copied native Cube with no original type loses the temporary own type after rollback, with the original surface and definition restored."
+owners = ["frontend/comfyui/ui/graph/ComfyNodeType.ts", "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts", "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts", "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts"]
+assumption = "A copied native Cube with no original type loses the temporary own type after rollback, with the original surface and definition restored. If the restoration hook also throws, both errors remain available and the temporary type and registry entry are still removed."
 repair = "Inspect the original value and ownership, the native rebinding calls and the restored type value and descriptor."
 
 [[contract]]

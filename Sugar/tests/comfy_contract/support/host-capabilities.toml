@@ -3904,6 +3904,7 @@ lifecycle = "owned"
 outcomes.required = ["copied-native-definition-discard", "native-picker-registry-refresh"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
+  "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
   "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts",
 ]
 
@@ -8329,4 +8330,116 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
   "frontend/comfyui/ui/surface/CubeOutputPreviewAncestry.ts",
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
+]
+
+[[capability]]
+id = "refresh-copied-subgraph-slots"
+interaction = "Refresh copied subgraph slots"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "copied-native-definition-discard",
+  "copied-native-definition-edit",
+  "copied-native-promoted-edit",
+  "copied-native-type-rollback",
+]
+consumers = [
+  "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
+  "frontend/comfyui/ui/affordance/CubeHostAffordanceController.ts",
+  "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts",
+  "frontend/comfyui/ui/affordance/CubeStructuralOperationGuard.ts",
+  "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
+  "frontend/comfyui/ui/cube/CubeAuthoringHostCommands.ts",
+  "frontend/comfyui/ui/cube/CubeOutputSurfaceSynchronizer.ts",
+  "frontend/comfyui/ui/cube/chain/CubeChainService.ts",
+  "frontend/comfyui/ui/cube/chain/CubeStackView.ts",
+  "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts",
+  "frontend/comfyui/ui/cube/execution/CubeOutputPromptAdapter.ts",
+  "frontend/comfyui/ui/cube/geometry/NativeCubeGeometryCoordinator.ts",
+  "frontend/comfyui/ui/cube/graph/CubeExternalInterface.ts",
+  "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
+  "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts",
+  "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts",
+  "frontend/comfyui/ui/cube/node/ComfyCubeNodeLifecycleAdapter.ts",
+  "frontend/comfyui/ui/cube/node/CubeInstanceStateTransfer.ts",
+  "frontend/comfyui/ui/cube/node/CubeNodeAuthoringCandidate.ts",
+  "frontend/comfyui/ui/cube/node/CubeNodeDocumentWriter.ts",
+  "frontend/comfyui/ui/cube/node/CubeNodeIdentityWriter.ts",
+  "frontend/comfyui/ui/cube/node/CubeNodeInstanceCatalog.ts",
+  "frontend/comfyui/ui/cube/node/PromotedWidgetIdentityInitializer.ts",
+  "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts",
+  "frontend/comfyui/ui/editor_actions/infrastructure/NativeDimensionFieldMetadata.ts",
+  "frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
+  "frontend/comfyui/ui/graph/WorkflowExecutionPaths.ts",
+  "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts",
+  "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelDiscoveryContext.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
+  "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts",
+  "frontend/comfyui/ui/model_library/CubeModelRequirements.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/CanvasGraphSourceTopology.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasSourceInventory.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts",
+  "frontend/comfyui/ui/picker/infrastructure/CubeStackCartFactory.ts",
+  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
+  "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+  "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts",
+  "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts",
+  "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
+  "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts",
+  "frontend/comfyui/ui/surface/CubeCanvasLayout.ts",
+  "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
+  "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts",
+  "frontend/comfyui/ui/surface/CubeEditorNavigationPresenter.ts",
+  "frontend/comfyui/ui/surface/CubeFaceCardStateService.ts",
+  "frontend/comfyui/ui/surface/CubeFaceNodeSemantics.ts",
+  "frontend/comfyui/ui/surface/CubeOutputPreviewAncestry.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
+  "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+  "frontend/comfyui/ui/surface/NativeWidgetOrigins.ts",
+  "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionHeaderView.ts",
+  "frontend/comfyui/ui/surface/stack/CubeStackCommands.ts",
+  "frontend/comfyui/ui/surface/stack/CubeStackProjection.ts",
+  "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts",
+]
+
+[[capability]]
+id = "register-an-isolated-cube-definition"
+interaction = "Register an isolated Cube definition"
+operation = "register"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "copied-native-definition-discard",
+  "copied-native-definition-edit",
+  "copied-native-promoted-edit",
+  "copied-native-type-rollback",
+]
+consumers = [
+  "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
+  "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
+  "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts",
 ]

@@ -46,7 +46,20 @@ export function comfyNodeTypeText(node) {
 export function setComfyNodeType(node, type) {
     node.type = type;
 }
-/** Restore an originally undefined type during failed native definition assignment. */
-export function removeComfyNodeType(node) {
-    Reflect.deleteProperty(node, 'type');
+/** Capture the native value and ownership before a copied node takes its new definition type. */
+export function captureNodeTypeRestoration(node) {
+    const original = Object.getOwnPropertyDescriptor(node, 'type');
+    const value = node.type;
+    return () => {
+        if (original && 'value' in original) {
+            Object.defineProperty(node, 'type', original);
+        }
+        else if (!original && Object.hasOwn(node, 'type')) {
+            delete node.type;
+        }
+        else if (node.type !== value) {
+            if (!Reflect.set(node, 'type', value))
+                throw new TypeError('Could not restore the native node type.');
+        }
+    };
 }
