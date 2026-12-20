@@ -397,32 +397,3 @@ export function resolveCubeDisplayName({ metadata, group, fallback, } = {}) {
     const fallbackValue = typeof fallback === 'string' ? fallback.trim() : '';
     return fallbackValue || '';
 }
-/**
- * Ensure group serialization.
- */
-export function ensureGroupSerialization(adapter) {
-    const liteGraph = adapter?.getLiteGraph?.() || null;
-    const GroupRef = liteGraph?.LGraphGroup;
-    if (!GroupRef || GroupRef.prototype.__sugarcubes_serialized) {
-        return;
-    }
-    GroupRef.prototype.__sugarcubes_serialized = true;
-    const originalSerialize = GroupRef.prototype.serialize;
-    GroupRef.prototype.serialize = function serializeSugarCubesGroup() {
-        const payload = typeof originalSerialize === 'function' ? originalSerialize.call(this) : { id: this.id };
-        const sugarcubes = getGroupSugarcubes(this);
-        if (sugarcubes) {
-            payload.sugarcubes = sugarcubes;
-        }
-        return payload;
-    };
-    const originalConfigure = GroupRef.prototype.configure;
-    GroupRef.prototype.configure = function configureSugarCubesGroup(info) {
-        if (typeof originalConfigure === 'function') {
-            originalConfigure.call(this, info);
-        }
-        if (isRecord(info.sugarcubes)) {
-            setGroupSugarcubes(this, info.sugarcubes);
-        }
-    };
-}

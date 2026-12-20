@@ -2662,7 +2662,6 @@ outcomes.required = [
   "native-prototypes",
 ]
 consumers = [
-  "frontend/comfyui/ui/SugarCubesUI.ts",
   "frontend/comfyui/ui/cube/CubeIdentityPresentation.ts",
   "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts",
   "frontend/comfyui/ui/flavors/FlavorCommands.ts",
@@ -2670,6 +2669,7 @@ consumers = [
   "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
   "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts",
   "frontend/comfyui/ui/graph/AliasAllocator.ts",
+  "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts",
   "frontend/comfyui/ui/graph/CubeBounds.ts",
   "frontend/comfyui/ui/graph/DirtyManager.ts",
   "frontend/comfyui/ui/graph/DirtyStateApplier.ts",
@@ -2712,31 +2712,6 @@ outcomes.required = [
 ]
 consumers = [
   "frontend/comfyui/ui/SugarCubesUI.ts",
-  "frontend/comfyui/ui/cube/CubeIdentityPresentation.ts",
-  "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts",
-  "frontend/comfyui/ui/flavors/FlavorCommands.ts",
-  "frontend/comfyui/ui/flavors/FlavorDefinitionLifecycle.ts",
-  "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
-  "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts",
-  "frontend/comfyui/ui/graph/AliasAllocator.ts",
-  "frontend/comfyui/ui/graph/CubeBounds.ts",
-  "frontend/comfyui/ui/graph/DirtyManager.ts",
-  "frontend/comfyui/ui/graph/DirtyStateApplier.ts",
-  "frontend/comfyui/ui/graph/DirtyTracker.ts",
-  "frontend/comfyui/ui/graph/InstanceAliasSync.ts",
-  "frontend/comfyui/ui/graph/InstanceBuilder.ts",
-  "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts",
-  "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts",
-  "frontend/comfyui/ui/graph/InstanceManager.ts",
-  "frontend/comfyui/ui/graph/LegacyMarkerWorkspace.ts",
-  "frontend/comfyui/ui/layout/CubeInstanceIndex.ts",
-  "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts",
-  "frontend/comfyui/ui/overlays/CubeChromePainter.ts",
-  "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts",
-  "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts",
-  "frontend/comfyui/ui/save/CubeSaveForkCoordinator.ts",
-  "frontend/comfyui/ui/save/CubeSaveReconciler.ts",
-  "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts",
 ]
 
 [[capability]]
@@ -8212,4 +8187,26 @@ outcomes.required = [
 ]
 consumers = [
   "frontend/comfyui/ui/overlays/OverlayManager.ts",
+]
+
+[[capability]]
+id = "consume-the-managed-group-import-marker"
+interaction = "Consume the managed group import marker"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "native-group-title",
+]
+consumers = [
+  "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts",
+  "frontend/comfyui/ui/graph/InstanceManager.ts",
 ]

@@ -15,51 +15,82 @@ export function assignGroupTitle(group, value) {
     if (group.title !== value)
         group.title = value;
 }
-function ensureState(group) {
-    let state = groupState.get(group);
-    if (!state) {
-        state = { current: trimmed(group.title), mute: false, onChange: null };
-        groupState.set(group, state);
+function titleDescriptor(group) {
+    for (let owner = group; owner; owner = Object.getPrototypeOf(owner)) {
+        const property = Object.getOwnPropertyDescriptor(owner, 'title');
+        if (property)
+            return property;
     }
-    return state;
+    return undefined;
 }
-/**
- * Ensure group title watcher.
- */
-export function ensureGroupTitleWatcher(group, onChange) {
-    if (!group || group.__sugarcubes_title_watch) {
-        return;
+/** Watch a managed group until reconciliation releases its title or another presenter takes over. */
+export function watchGroupTitle(group, onChange) {
+    groupState.get(group)?.release();
+    const original = Object.getOwnPropertyDescriptor(group, 'title');
+    const property = original ?? titleDescriptor(group);
+    if (original?.configurable === false ||
+        property?.writable === false ||
+        (property && 'get' in property && !property.set)) {
+        throw new TypeError('The native group title cannot be watched.');
     }
-    const state = ensureState(group);
-    state.current = trimmed(group.title);
-    state.onChange = onChange;
-    Object.defineProperty(group, 'title', {
-        get() {
-            return state.current;
-        },
-        set(value) {
-            const next = trimmed(value);
-            const prev = state.current;
-            state.current = next;
-            if (!state.mute && prev !== next) {
-                state.onChange?.(group, next, prev);
+    let current = trimmed(group.title);
+    let edited = false;
+    const read = () => (property?.get ? trimmed(property.get.call(group)) : current);
+    const write = (value) => {
+        if (groupState.get(group) !== state)
+            return;
+        const previous = read();
+        const normalized = trimmed(value);
+        property?.set?.call(group, normalized);
+        current = normalized;
+        edited = true;
+        const next = read();
+        if (groupState.get(group) === state && !state.mute && next !== previous)
+            onChange(group, next, previous);
+    };
+    const state = {
+        mute: false,
+        release() {
+            if (groupState.get(group) !== state)
+                return;
+            groupState.delete(group);
+            const installed = Object.getOwnPropertyDescriptor(group, 'title');
+            if (installed?.get !== read || installed.set !== write)
+                return;
+            if (original) {
+                Object.defineProperty(group, 'title', 'value' in original && edited ? { ...original, value: current } : original);
+            }
+            else {
+                delete group.title;
+                if (edited && !property?.set)
+                    group.title = current;
             }
         },
-        enumerable: true,
+    };
+    Object.defineProperty(group, 'title', {
+        get: read,
+        set: write,
+        enumerable: original?.enumerable ?? true,
         configurable: true,
     });
-    group.__sugarcubes_title_watch = true;
+    groupState.set(group, state);
+    return state.release;
 }
 /** Apply a normalized alias without feeding it back to the rename listener. */
 export function syncGroupTitle(group, value) {
     if (trimmed(group.title) === value)
         return false;
     const state = groupState.get(group);
+    const previous = state?.mute ?? false;
     if (state)
         state.mute = true;
-    group.title = value;
-    if (state)
-        state.mute = false;
+    try {
+        group.title = value;
+    }
+    finally {
+        if (state)
+            state.mute = previous;
+    }
     return true;
 }
 /** Hide the native label during painting and restore its original property descriptor. */

@@ -34,7 +34,7 @@ import { ConfirmDialog } from './dialogs/ConfirmDialog.js';
 import { ModalService } from './dialogs/ModalService.js';
 import { VersionDialog } from './dialogs/VersionDialog.js';
 import { LegacyMarkerWorkspace } from './graph/LegacyMarkerWorkspace.js';
-import { ensureGroupSerialization } from './graph/GroupMetadata.js';
+import { ensureGroupSerialization } from './graph/ComfyGroupSerialization.js';
 import type { InstanceRefreshOptions } from './graph/InstanceManagerContracts.js';
 import type { DirtyRefreshOptions } from './graph/DirtyRefreshScheduler.js';
 import { CubeSaveService } from './save/CubeSaveService.js';
@@ -122,7 +122,10 @@ export class SugarCubesUI {
   readonly workflowPreconfiguration: CubeWorkflowPreconfiguration;
   readonly workflowNodePackMetadata: CubeWorkflowNodePackMetadata;
   readonly overlayManager: OverlayManager;
-  private _setupDone: boolean;
+  private setupTask: Promise<void> | null = null;
+  private releaseInstanceRefresh: (() => void) | null = null;
+  private disposed = false;
+  private releaseGroupSerialization: (() => void) | null = null;
 
   constructor(options: SugarCubesUIOptions = {}) {
     this.adapter = options.adapter || new ComfyAdapter(options.adapterOptions);
@@ -134,7 +137,7 @@ export class SugarCubesUI {
     this.toast = options.toast || new ToastService(this.adapter, { dialogs: this.dialogs });
     this.confirmDialog = this.dialogs.confirmDialog || new ConfirmDialog({ adapter: this.adapter });
     this.versionDialog = new VersionDialog({ adapter: this.adapter, storage: this.storage });
-    this._setupDone = false;
+
     this.workflowNodePackMetadata = new CubeWorkflowNodePackMetadata();
     this.workflowLibraryState = new CubeWorkflowLibraryState(
       this.api,
@@ -337,28 +340,45 @@ export class SugarCubesUI {
     }
   }
 
-  async setup(): Promise<void> {
-    if (this._setupDone) {
-      return;
-    }
+  /** Share installation across concurrent callers, releasing acquired hooks on failure. */
+  setup(): Promise<void> {
+    if (this.disposed) return Promise.reject(new Error('SugarCubes UI was disposed.'));
+    this.setupTask ??= this.install().catch((error: unknown) => {
+      this.releaseGraphHooks();
+      this.setupTask = null;
+      throw error;
+    });
+    return this.setupTask;
+  }
+
+  private async install(): Promise<void> {
     // Native configuration must restore metadata before we can detect a managed group.
-    ensureGroupSerialization(this.adapter);
+    this.releaseGroupSerialization = ensureGroupSerialization(this.adapter);
     const metadataResult = await this.api.getStatus();
+    if (this.disposed) return;
     if (!metadataResult.response.ok) {
       throw new Error('SugarCubes workflow node-pack metadata could not be loaded.');
     }
     this.workflowNodePackMetadata.updateFromStatus(metadataResult.data);
     await Promise.all([this.modelSuggestions.setup(), this.libraryCatalog.refresh()]);
+    if (this.disposed) return;
     await this.flavorService.setup();
+    if (this.disposed) return;
     this.rendererGeometry.setup();
-    this.events.on('cube:instances:refresh', (options: unknown) => {
+    this.releaseInstanceRefresh = this.events.on('cube:instances:refresh', (options: unknown) => {
       if (!options || typeof options !== 'object') {
         return;
       }
       this.scheduleCubeInstanceRefresh(options as InstanceRefreshOptions);
     });
     this.overlayManager.setup();
-    this._setupDone = true;
+  }
+
+  private releaseGraphHooks(): void {
+    this.releaseInstanceRefresh?.();
+    this.releaseInstanceRefresh = null;
+    this.releaseGroupSerialization?.();
+    this.releaseGroupSerialization = null;
   }
 
   /** Retire workflow results derived from a catalog that a local mutation just changed. */
@@ -368,12 +388,17 @@ export class SugarCubesUI {
   }
 
   dispose(): void {
-    this.workflowLibraryState.clear();
-    this.rendererGeometry.dispose();
-    this.overlayManager.dispose();
-    this.libraryCatalog.dispose();
-    this.legacyMarkers.dispose();
-    this.flavorService.dispose();
+    this.disposed = true;
+    try {
+      this.workflowLibraryState.clear();
+      this.rendererGeometry.dispose();
+      this.overlayManager.dispose();
+      this.libraryCatalog.dispose();
+      this.legacyMarkers.dispose();
+      this.flavorService.dispose();
+    } finally {
+      this.releaseGraphHooks();
+    }
   }
 
   async listCubes(): Promise<UnknownRecord> {

@@ -34,7 +34,8 @@ import {
   type CubeBoundsHeader,
   type CubeBoundsPadding,
 } from './CubeBounds.js';
-import { ensureGroupTitleWatcher } from './ComfyGroupTitle.js';
+import { finishGroupImport } from './AliasAllocator.js';
+import { watchGroupTitle } from './ComfyGroupTitle.js';
 import { hasAuthoredGroupGeometry } from '../geometry/AuthoredGroupGeometry.js';
 import { allocateUniqueInstanceAlias, syncInstanceAlias } from './InstanceAliasSync.js';
 import {
@@ -71,7 +72,24 @@ interface PresenterOptions {
 
 /** Apply one discovered Cube instance to its managed LiteGraph group. */
 export class InstanceGroupPresenter {
+  readonly #titles = new Map<ManagedGroup, { graph: ComfyGraph; release: () => void }>();
   constructor(private readonly options: PresenterOptions) {}
+
+  /** Drop subscriptions for groups that no longer project a managed instance on this graph. */
+  retainGroups(graph: ComfyGraph, active: ReadonlySet<ManagedGroup>): void {
+    for (const [group, binding] of this.#titles) {
+      if (binding.graph === graph && !active.has(group)) {
+        binding.release();
+        this.#titles.delete(group);
+      }
+    }
+  }
+
+  /** Release the editable group titles in reverse binding order. */
+  dispose(): void {
+    for (const binding of Array.from(this.#titles.values()).reverse()) binding.release();
+    this.#titles.clear();
+  }
 
   apply(
     instance: CubeInstance,
@@ -185,7 +203,7 @@ export class InstanceGroupPresenter {
     if (!target) return null;
     replaceGroupCoordinates(target, bounds);
     setGroupSugarcubes(target, metadata);
-    if (target.__sugarcubes_imported) delete target.__sugarcubes_imported;
+    finishGroupImport(target);
     const metadataId = readMetadataString(metadata, 'instance_id');
     const metadataAlias = readMetadataString(metadata, 'instance_alias');
     const cubeId = readMetadataString(metadata, 'cube_id');
@@ -230,7 +248,10 @@ export class InstanceGroupPresenter {
   }
 
   private bindTitleProjection(group: ManagedGroup, graph: ComfyGraph): void {
-    ensureGroupTitleWatcher(group, (groupRef, next) => {
+    const bound = this.#titles.get(group);
+    if (bound?.graph === graph) return;
+    bound?.release();
+    const release = watchGroupTitle(group, (groupRef, next) => {
       const metadata = getGroupSugarcubes(groupRef);
       const cubeId = readMetadataString(metadata, 'cube_id');
       if (!cubeId) return;
@@ -248,6 +269,7 @@ export class InstanceGroupPresenter {
         requestDirtyRefresh: this.options.requestDirtyRefresh,
       });
     });
+    this.#titles.set(group, { graph, release });
   }
 }
 

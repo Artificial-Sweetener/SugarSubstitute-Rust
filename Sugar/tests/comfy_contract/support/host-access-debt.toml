@@ -304,36 +304,6 @@ reason = "extension transport: Sugar owns the endpoint payload. The host owns di
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "9dd9692f0440579b"
-path = "frontend/comfyui/ui/graph/AliasAllocator.ts"
-dependency = "typed host member ComfyGroup.__sugarcubes_imported"
-scope = "isImportedGroup"
-expression = "group?.__sugarcubes_imported"
-phase = "P5"
-reason = "host extension marker: Sugar writes its own marker on a native object"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "44b28b7ee0c1cf63"
-path = "frontend/comfyui/ui/graph/ComfyGroupTitle.ts"
-dependency = "typed host member ComfyGroup.__sugarcubes_title_watch"
-scope = "ensureGroupTitleWatcher"
-expression = "group.__sugarcubes_title_watch"
-phase = "P5"
-reason = "host extension marker: Sugar writes its own marker on a native object"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "991e4082afe90f5a"
-path = "frontend/comfyui/ui/graph/ComfyGroupTitle.ts"
-dependency = "typed host member ComfyGroup.__sugarcubes_title_watch"
-scope = "ensureGroupTitleWatcher"
-expression = "group.__sugarcubes_title_watch"
-phase = "P5"
-reason = "host extension marker: Sugar writes its own marker on a native object"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "9846a99ce74d5899"
 path = "frontend/comfyui/ui/graph/GraphQuery.ts"
 dependency = "typed host member ComfyLink.id"
@@ -411,16 +381,6 @@ scope = "collectLinksFromSlots"
 expression = "existing.type"
 phase = "P5"
 reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "5fe637845ca0eded"
-path = "frontend/comfyui/ui/graph/GroupMetadata.ts"
-dependency = "typed host member ComfyGroup.id"
-scope = "ensureGroupSerialization.serializeSugarCubesGroup.payload.id"
-expression = "this.id"
-phase = "P5"
-reason = "reached through a local type that extends the host type. Found when the P1 scanner resolved inherited members to the host type that declares them, in code that predates it."
 expires = 2027-06-30
 
 [[debt]]

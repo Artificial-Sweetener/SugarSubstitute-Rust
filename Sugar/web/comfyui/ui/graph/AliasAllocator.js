@@ -112,3 +112,8 @@ export function allocateGraphInstanceAliases(instanceMatches = [], options = {})
     }
     return instanceAliases;
 }
+/** Consume the temporary import marker once a managed group has received its unique alias. */
+export function finishGroupImport(group) {
+    if (isImportedGroup(group))
+        delete group.__sugarcubes_imported;
+}

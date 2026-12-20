@@ -2844,6 +2844,9 @@
     "typed host member ComfyGraph.serialize": [
       "capture-native-workflow-from-selected-graph"
     ],
+    "typed host member ComfyGroup.__sugarcubes_imported": [
+      "consume-the-managed-group-import-marker"
+    ],
     "typed host member ComfyGroup._bounding": [
       "read-and-update-native-group-bounds-in"
     ],
@@ -2858,6 +2861,9 @@
     ],
     "typed host member ComfyGroup.font_size": [
       "read-native-group-appearance"
+    ],
+    "typed host member ComfyGroup.id": [
+      "preserve-native-group-workflow-serialization"
     ],
     "typed host member ComfyGroup.pos": [
       "read-and-update-native-group-bounds-in"
@@ -3197,6 +3203,9 @@
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
       "follow-native-job-execution-progress-and-preview"
     ],
+    "frontend/comfyui/ui/graph/AliasAllocator.ts": [
+      "consume-the-managed-group-import-marker"
+    ],
     "frontend/comfyui/ui/graph/Bounds.ts": [
       "measure-a-node-whose-geometry-comfy-lends",
       "read-and-update-native-group-bounds-in",
@@ -3244,6 +3253,9 @@
     ],
     "frontend/comfyui/ui/graph/ComfyGroupAppearance.ts": [
       "read-native-group-appearance"
+    ],
+    "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts": [
+      "preserve-native-group-workflow-serialization"
     ],
     "frontend/comfyui/ui/graph/ComfyGroupTitle.ts": [
       "read-watch-and-mask-the-native-group"
@@ -3355,7 +3367,6 @@
       "resolve-and-enumerate-native-graph-links"
     ],
     "frontend/comfyui/ui/graph/GroupMetadata.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property"
     ],
     "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts": [
@@ -4254,6 +4265,7 @@
       "resolve-expanded-and-collapsed-native-layout-for"
     ],
     "native-group-title": [
+      "consume-the-managed-group-import-marker",
       "measure-a-node-whose-geometry-comfy-lends",
       "preserve-native-group-workflow-serialization",
       "read-and-update-native-group-bounds-in",
@@ -5021,8 +5033,7 @@
       "access-the-live-node-property-record-for",
       "acquire-and-replace-the-native-litegraph-node",
       "acquire-the-application-root-workflow-graph",
-      "preserve-native-group-workflow-serialization",
-      "read-and-update-the-native-group-property"
+      "preserve-native-group-workflow-serialization"
     ],
     "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts": [
       "identify-native-commands-invoked-or-intercepted-by",
@@ -5392,7 +5403,6 @@
       "select-the-displayed-canvas-graph-before-a"
     ],
     "frontend/comfyui/ui/cube/CubeIdentityPresentation.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property"
     ],
     "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts": [
@@ -5613,7 +5623,6 @@
     ],
     "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts": [
       "decode-and-update-positional-comfy-workflow-links",
-      "preserve-native-group-workflow-serialization",
       "read-and-assign-the-native-socket-indices",
       "read-and-replace-embedded-definitions-in-a",
       "read-and-update-the-native-group-property",
@@ -5898,11 +5907,9 @@
       "subscribe-to-comfy-store-changes-with-the"
     ],
     "frontend/comfyui/ui/flavors/FlavorCommands.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property"
     ],
     "frontend/comfyui/ui/flavors/FlavorDefinitionLifecycle.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -5914,7 +5921,6 @@
       "apply-values-through-native-node-properties",
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2",
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -5946,7 +5952,6 @@
     ],
     "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts": [
       "access-the-live-node-property-record-for",
-      "preserve-native-group-workflow-serialization",
       "read-and-assign-native-graph-local-node",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
@@ -5959,7 +5964,6 @@
       "invalidate-foreground-and-background-on-the-live-2"
     ],
     "frontend/comfyui/ui/graph/AliasAllocator.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property"
     ],
     "frontend/comfyui/ui/graph/Bounds.ts": [
@@ -5978,6 +5982,9 @@
       "read-the-installed-node-s-subgraph-predicate",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
+    ],
+    "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts": [
+      "read-and-update-the-native-group-property"
     ],
     "frontend/comfyui/ui/graph/ComfyInputWidget.ts": [
       "resolve-native-socket-names-and-display-labels"
@@ -6007,7 +6014,6 @@
     ],
     "frontend/comfyui/ui/graph/CubeBounds.ts": [
       "measure-a-node-whose-geometry-comfy-lends",
-      "preserve-native-group-workflow-serialization",
       "read-and-update-native-group-bounds-in",
       "read-and-update-the-native-group-property",
       "resolve-expanded-and-collapsed-native-layout-for"
@@ -6022,7 +6028,6 @@
       "resolve-native-workflow-types-and-registered-node"
     ],
     "frontend/comfyui/ui/graph/DirtyManager.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -6055,11 +6060,9 @@
       "resolve-native-workflow-types-and-registered-node"
     ],
     "frontend/comfyui/ui/graph/DirtyStateApplier.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property"
     ],
     "frontend/comfyui/ui/graph/DirtyTracker.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-assign-native-graph-local-node",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
@@ -6079,7 +6082,6 @@
       "read-watch-and-mask-the-native-group"
     ],
     "frontend/comfyui/ui/graph/InstanceAliasSync.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -6088,7 +6090,6 @@
       "resolve-and-enumerate-native-graph-links"
     ],
     "frontend/comfyui/ui/graph/InstanceBuilder.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-update-the-native-group-property",
@@ -6099,8 +6100,8 @@
       "resolve-and-enumerate-native-graph-links"
     ],
     "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts": [
+      "consume-the-managed-group-import-marker",
       "measure-a-node-whose-geometry-comfy-lends",
-      "preserve-native-group-workflow-serialization",
       "read-and-update-native-group-bounds-in",
       "read-and-update-the-native-group-property",
       "read-watch-and-mask-the-native-group",
@@ -6109,14 +6110,13 @@
     ],
     "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts": [
       "measure-a-node-whose-geometry-comfy-lends",
-      "preserve-native-group-workflow-serialization",
       "read-and-update-native-group-bounds-in",
       "read-and-update-the-native-group-property",
       "read-watch-and-mask-the-native-group",
       "resolve-expanded-and-collapsed-native-layout-for"
     ],
     "frontend/comfyui/ui/graph/InstanceManager.ts": [
-      "preserve-native-group-workflow-serialization",
+      "consume-the-managed-group-import-marker",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -6125,7 +6125,6 @@
       "resolve-and-enumerate-native-graph-links"
     ],
     "frontend/comfyui/ui/graph/LegacyMarkerWorkspace.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -6373,7 +6372,6 @@
       "resolve-expanded-and-collapsed-native-layout-for"
     ],
     "frontend/comfyui/ui/layout/CubeInstanceIndex.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-assign-native-graph-local-node",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
@@ -6699,7 +6697,6 @@
       "address-native-media-files"
     ],
     "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property",
       "read-native-group-appearance",
       "read-watch-and-mask-the-native-group"
@@ -6719,7 +6716,6 @@
     ],
     "frontend/comfyui/ui/overlays/CubeChromePainter.ts": [
       "measure-a-node-whose-geometry-comfy-lends",
-      "preserve-native-group-workflow-serialization",
       "read-and-update-native-group-bounds-in",
       "read-and-update-the-native-group-property",
       "read-native-group-appearance",
@@ -6727,7 +6723,6 @@
     ],
     "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts": [
       "measure-a-node-whose-geometry-comfy-lends",
-      "preserve-native-group-workflow-serialization",
       "read-and-update-native-group-bounds-in",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
@@ -6751,7 +6746,6 @@
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2",
       "measure-a-node-whose-geometry-comfy-lends",
-      "preserve-native-group-workflow-serialization",
       "read-and-update-native-group-bounds-in",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
@@ -7214,7 +7208,6 @@
       "acquire-the-application-root-workflow-graph"
     ],
     "frontend/comfyui/ui/save/CubeSaveForkCoordinator.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property"
     ],
     "frontend/comfyui/ui/save/CubeSaveIdentityAssigner.ts": [
@@ -7225,7 +7218,6 @@
       "resolve-and-enumerate-native-graph-links"
     ],
     "frontend/comfyui/ui/save/CubeSaveReconciler.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -7233,7 +7225,6 @@
       "resolve-and-enumerate-native-graph-links"
     ],
     "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts": [
-      "preserve-native-group-workflow-serialization",
       "read-and-update-the-native-group-property",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -10860,6 +10851,42 @@
         "contracts": [
           "native-socket-links",
           "projected-cube-port-layout"
+        ]
+      },
+      "aliases": []
+    },
+    "consume-the-managed-group-import-marker": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts",
+        "frontend/comfyui/ui/graph/InstanceManager.ts"
+      ],
+      "interaction": "Consume the managed group import marker",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "native-group-title"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/graph/AliasAllocator.ts",
+      "forms": [
+        "typed host member ComfyGroup.__sugarcubes_imported"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/graph/unit/group_title_sync.test.ts::allocates deterministic suffixes when two duplicates are imported after an existing copy"
+        ],
+        "contracts": [
+          "native-group-title"
         ]
       },
       "aliases": []
@@ -16179,32 +16206,7 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/SugarCubesUI.ts",
-        "frontend/comfyui/ui/cube/CubeIdentityPresentation.ts",
-        "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts",
-        "frontend/comfyui/ui/flavors/FlavorCommands.ts",
-        "frontend/comfyui/ui/flavors/FlavorDefinitionLifecycle.ts",
-        "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
-        "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts",
-        "frontend/comfyui/ui/graph/AliasAllocator.ts",
-        "frontend/comfyui/ui/graph/CubeBounds.ts",
-        "frontend/comfyui/ui/graph/DirtyManager.ts",
-        "frontend/comfyui/ui/graph/DirtyStateApplier.ts",
-        "frontend/comfyui/ui/graph/DirtyTracker.ts",
-        "frontend/comfyui/ui/graph/InstanceAliasSync.ts",
-        "frontend/comfyui/ui/graph/InstanceBuilder.ts",
-        "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts",
-        "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts",
-        "frontend/comfyui/ui/graph/InstanceManager.ts",
-        "frontend/comfyui/ui/graph/LegacyMarkerWorkspace.ts",
-        "frontend/comfyui/ui/layout/CubeInstanceIndex.ts",
-        "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts",
-        "frontend/comfyui/ui/overlays/CubeChromePainter.ts",
-        "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts",
-        "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts",
-        "frontend/comfyui/ui/save/CubeSaveForkCoordinator.ts",
-        "frontend/comfyui/ui/save/CubeSaveReconciler.ts",
-        "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts"
+        "frontend/comfyui/ui/SugarCubesUI.ts"
       ],
       "interaction": "Preserve native group workflow serialization",
       "lifecycle": "owned",
@@ -16218,10 +16220,11 @@
         ]
       },
       "safety": "persistent",
-      "owner": "frontend/comfyui/ui/graph/GroupMetadata.ts",
+      "owner": "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts",
       "forms": [
         "host prototype member LGraphGroup.configure",
-        "host prototype member LGraphGroup.serialize"
+        "host prototype member LGraphGroup.serialize",
+        "typed host member ComfyGroup.id"
       ],
       "proof": {
         "fixtures": [
@@ -17598,7 +17601,6 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/SugarCubesUI.ts",
         "frontend/comfyui/ui/cube/CubeIdentityPresentation.ts",
         "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts",
         "frontend/comfyui/ui/flavors/FlavorCommands.ts",
@@ -17606,6 +17608,7 @@
         "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
         "frontend/comfyui/ui/geometry/LiveCubeGeometryIndex.ts",
         "frontend/comfyui/ui/graph/AliasAllocator.ts",
+        "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts",
         "frontend/comfyui/ui/graph/CubeBounds.ts",
         "frontend/comfyui/ui/graph/DirtyManager.ts",
         "frontend/comfyui/ui/graph/DirtyStateApplier.ts",

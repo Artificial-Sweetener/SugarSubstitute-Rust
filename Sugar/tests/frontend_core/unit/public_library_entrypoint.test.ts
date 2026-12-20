@@ -53,3 +53,49 @@ test('desktop configuration and read-only receipt delegate to the same presentat
   expect(configure).toHaveBeenCalledTimes(1);
   ui.dispose();
 });
+
+test('failed setup releases native group methods and preserves another UI lease', async () => {
+  class Group {
+    [key: string]: unknown;
+    title = '';
+    serialize() {
+      return {};
+    }
+    configure() {}
+  }
+  const options = {
+    adapterOptions: {
+      liteGraph: {
+        LGraphGroup: Group,
+        NODE_SLOT_HEIGHT: 20,
+        NODE_TITLE_HEIGHT: 30,
+        INPUT: 1,
+        OUTPUT: 2,
+        createNode: () => null,
+        registerNodeType: jest.fn(),
+      },
+    },
+  };
+  const prototype = Group.prototype;
+  const original = [prototype.configure, prototype.serialize];
+  const one = new SugarCubesUI(options);
+  const two = new SugarCubesUI(options);
+  const cause = new Error('metadata unavailable');
+  jest.spyOn(one.api, 'getStatus').mockRejectedValue(cause);
+  jest.spyOn(two.api, 'getStatus').mockRejectedValue(cause);
+  const a = one.setup();
+  const installed = [prototype.configure, prototype.serialize];
+  expect(installed[0]).not.toBe(original[0]);
+  expect(installed[1]).not.toBe(original[1]);
+  const b = two.setup();
+  one.dispose();
+  expect([prototype.configure, prototype.serialize]).toEqual(installed);
+  await expect(Promise.allSettled([a, b])).resolves.toEqual([
+    { status: 'rejected', reason: cause },
+    { status: 'rejected', reason: cause },
+  ]);
+  expect([prototype.configure, prototype.serialize]).toEqual(original);
+  await expect(two.setup()).rejects.toBe(cause);
+  expect([prototype.configure, prototype.serialize]).toEqual(original);
+  two.dispose();
+});

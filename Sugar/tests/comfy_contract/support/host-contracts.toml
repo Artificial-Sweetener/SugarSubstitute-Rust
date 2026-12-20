@@ -484,21 +484,21 @@ repair = "Compare before, after and reopened values. Each redraw records whether
 id = "native-prototypes"
 test = "upstream LiteGraph prototypes retain their native descriptors before SugarCubes installs its hooks"
 environment = true
-owners = ["frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts", "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"]
+owners = ["frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts", "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts", "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts"]
 assumption = "Before any SugarCubes browser script runs, native group serialization, configuration and title rendering, node collapse and canvas foreground rendering expose the recorded descriptors. The hooks retain the receiver and capture the current implementation."
 repair = "Compare native-prototypes.json against the candidate descriptor. Follow the reported LiteGraph class and property to its SugarCubes owner. Preserve fallback behavior where the pinned host lacks an optional method, and replay the corresponding drawing, collapse or persistence fixture."
 
 [[contract]]
 id = "native-group-bounds-metadata"
 test = "native group bounds preserve metadata precedence, sibling properties and coordinate buffers"
-owners = ["frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/graph/CubeBounds.ts", "frontend/comfyui/ui/graph/Bounds.ts"]
+owners = ["frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/graph/CubeBounds.ts", "frontend/comfyui/ui/graph/Bounds.ts", "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts"]
 assumption = "Bounds edits allocate absent native properties, reject malformed stored metadata before moving the group, and honor explicit metadata. Editing preserves sibling properties, vector identity and the saved group rectangle."
 repair = "Compare afterRejection, retainedBuffers, finalBounds and savedMetadata in measured-host-state. Trace native LGraphGroup coordinate views and properties, then inspect the bounds writer and group serializer at the listed owners."
 
 [[contract]]
 id = "managed-group-roundtrip"
 test = "group metadata round-trips through native configuration and reopening reconciles orphaned managed groups"
-owners = ["frontend/comfyui/ui/graph/GroupMetadata.ts"]
+owners = ["frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts"]
 assumption = "Native group serialization preserves the ID, title, bounds and attached Cube identity. Native configuration restores that metadata. Reopening a workflow retains ordinary group metadata, and instance reconciliation removes a managed group without a matching Cube."
 repair = "Compare the serialized group with the reopened group's metadata in measured-host-state. Inspect the LGraphGroup serializer and configuration callback, including their native receiver, payload and invocation order."
 
@@ -1058,7 +1058,7 @@ repair = "Compare windowWins, skipsFunction and globalWins to isolate the candid
 [[contract]]
 id = "native-group-title"
 test = "a managed group rename survives native drawing, a failed draw and workflow serialization"
-owners = ["frontend/comfyui/ui/graph/ComfyGroupTitle.ts", "frontend/comfyui/ui/graph/Bounds.ts", "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts", "frontend/comfyui/ui/graph/InstanceAliasSync.ts", "frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/graph/DirtySnapshotter.ts", "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts", "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/graph/ComfyGroupAppearance.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyGroupTitle.ts", "frontend/comfyui/ui/graph/Bounds.ts", "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts", "frontend/comfyui/ui/graph/InstanceAliasSync.ts", "frontend/comfyui/ui/graph/GroupMetadata.ts", "frontend/comfyui/ui/graph/DirtySnapshotter.ts", "frontend/comfyui/ui/graph/InstanceGroupReconciler.ts", "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts", "frontend/comfyui/ui/graph/ComfyGroupAppearance.ts", "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts", "frontend/comfyui/ui/graph/AliasAllocator.ts"]
 assumption = "The editable LiteGraph group title drives the managed alias once per rename. Mask it during native drawing, restore the exact descriptor even on failure, paint the current alias once and serialize its unmasked value. Reconciliation and display trim whitespace while dirty snapshots retain it."
 repair = "Start with setup.vectors and bounds. Compare fromNativeBounds with fromSavedBounds to determine whether the presenter recognized the native rectangle. Inspect LGraphGroup.pos, size and _bounding and Bounds.readGroupBounds for a changed coordinate representation. Compare edited and events for watcher changes, during and labels for duplicate or lost titles, and the getter, setter and inherited results for a lost descriptor. Compare saved with alias, display with snapshot, and the recorded getter reads. Inspect LGraphGroup title access in draw, configure and serialize before changing the shared title owner."
 

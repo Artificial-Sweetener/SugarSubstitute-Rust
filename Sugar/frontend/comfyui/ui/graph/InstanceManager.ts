@@ -48,6 +48,7 @@ export class InstanceManager {
   /** Discard a queued refresh if a native workflow replaces this marker graph. */
   dispose(): void {
     this.disposed = true;
+    this.presenter.dispose();
   }
   private pendingForce = false;
   private pendingGraph: InstanceRefreshOptions['graph'];
@@ -96,7 +97,7 @@ export class InstanceManager {
 
   /** Reconcile discovered Cube instances with their managed graph groups. */
   refresh({ graph, force = false }: InstanceRefreshOptions = {}): void {
-    if (!graph || !this.adapter.getLiteGraph?.()?.LGraphGroup) return;
+    if (this.disposed || !graph || !this.adapter.getLiteGraph?.()?.LGraphGroup) return;
 
     const groups = getGraphGroups(graph) as ManagedGroup[];
     const instances = this.instanceBuilder.build(graph);
@@ -117,6 +118,7 @@ export class InstanceManager {
       if (applied) appliedGroups.add(applied);
     }
 
+    this.presenter.retainGroups(graph, appliedGroups);
     for (const group of groups) {
       if (getGroupSugarcubes(group)?.managed && !appliedGroups.has(group)) {
         optionallyRemoveNativeGraphItem(graph, group);

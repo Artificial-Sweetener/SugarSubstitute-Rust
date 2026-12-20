@@ -756,3 +756,41 @@ describe('InstanceManager group title sync', () => {
     expect(aliasesByInstance.get(instanceIds[2])).toBe('Demo 3');
   });
 });
+
+test('disposing a marker graph retires its title setter before the group is reused', () => {
+  const { graph, group, markers } = makeGraph({ groupTitle: 'First', markerName: 'First' });
+  const dirty = jest.fn();
+  const nextDirty = jest.fn();
+  const create = (requestDirtyRefresh: () => void) =>
+    new InstanceManager({
+      adapter: makeAdapter(),
+      instanceBuilder: new InstanceBuilder({ instanceIdFactory: () => 'inst-2' }),
+      requestDirtyRefresh,
+    });
+  const first = create(dirty);
+  const original = Object.getOwnPropertyDescriptor(group, 'title');
+  first.refresh({ graph });
+  group.title = '  Second  ';
+  expect(readWidgetValue(markers[0], 'instance_alias')).toBe('Second');
+  const held = Object.getOwnPropertyDescriptor(group, 'title')?.set;
+  expect(held).toBeDefined();
+  first.dispose();
+  dirty.mockClear();
+  held?.call(group, 'Late title');
+  expect(dirty).not.toHaveBeenCalled();
+  expect(readWidgetValue(markers[0], 'instance_alias')).toBe('Second');
+  expect(Object.getOwnPropertyDescriptor(group, 'title')).toEqual({ ...original, value: 'Second' });
+  first.refresh({ graph, force: true });
+  expect(Object.getOwnPropertyDescriptor(group, 'title')?.set).toBeUndefined();
+  const second = create(nextDirty);
+  second.refresh({ graph, force: true });
+  nextDirty.mockClear();
+  group.title = 'Third';
+  expect(nextDirty).toHaveBeenCalledTimes(1);
+  expect(dirty).not.toHaveBeenCalled();
+  expect(readWidgetValue(markers[0], 'instance_alias')).toBe('Third');
+  const replacement = jest.fn();
+  Object.defineProperty(group, 'title', { set: replacement, configurable: true });
+  second.dispose();
+  expect(Object.getOwnPropertyDescriptor(group, 'title')?.set).toBe(replacement);
+});

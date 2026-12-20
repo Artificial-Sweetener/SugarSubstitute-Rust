@@ -453,6 +453,7 @@
   "frontend/comfyui/ui/graph/ComfyGraphSerialization.ts",
   "frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
   "frontend/comfyui/ui/graph/ComfyGroupAppearance.ts",
+  "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts",
   "frontend/comfyui/ui/graph/ComfyGroupTitle.ts",
   "frontend/comfyui/ui/graph/ComfyHistoryMethod.ts",
   "frontend/comfyui/ui/graph/ComfyInputWidget.ts",

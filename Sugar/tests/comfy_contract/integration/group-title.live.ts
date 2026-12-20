@@ -92,6 +92,8 @@ test('a managed group rename survives native drawing, a failed draw and workflow
         coordinates: value ? Array.from(value as ArrayLike<number>) : null,
       }));
       const bounds = readGroupBounds(group);
+      const prior = Object.getOwnPropertyDescriptor(group, 'title');
+      group.__sugarcubes_imported = true;
       const fromNativeBounds = presenter.apply(instance, group, app.graph, undefined) === group;
       setGroupSugarcubes(group, {
         ...getGroupSugarcubes(group),
@@ -154,7 +156,18 @@ test('a managed group rename survives native drawing, a failed draw and workflow
           return next;
         },
       });
+      const captured = Object.getOwnPropertyDescriptor(group, 'title')?.set;
+      presenter.dispose();
+      captured?.call(group, 'Late alias');
+      const released = Object.getOwnPropertyDescriptor(group, 'title');
       return {
+        afterRelease: {
+          sameGet: prior?.get === released?.get,
+          sameSet: prior?.set === released?.set,
+          title: group.title,
+          persisted: serialize.call(group).title,
+          imported: Object.hasOwn(group, '__sugarcubes_imported'),
+        },
         setup: { vectors, bounds, fromNativeBounds, fromSavedBounds },
         edited,
         during,
@@ -199,6 +212,13 @@ test('a managed group rename survives native drawing, a failed draw and workflow
   expect.soft(observed.during).toEqual([true, true, true, '', '']);
   expect.soft(observed.labels.filter((label) => label === 'Saved title')).toEqual(['Saved title']);
   expect.soft(observed).toMatchObject({
+    afterRelease: {
+      sameGet: true,
+      sameSet: true,
+      title: 'Saved title',
+      persisted: 'Saved title',
+      imported: false,
+    },
     saved: 'Saved title',
     alias: 'Saved title',
     propagated: true,

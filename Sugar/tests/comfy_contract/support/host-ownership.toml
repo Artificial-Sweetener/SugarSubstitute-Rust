@@ -749,9 +749,9 @@ fixtures = ["tests/comfy_contract/integration/prototypes.live.ts::native group b
 
 [[interaction]]
 name = "Preserve native group workflow serialization"
-owner = "frontend/comfyui/ui/graph/GroupMetadata.ts"
-dependencies = ["host prototype member LGraphGroup.serialize", "host prototype member LGraphGroup.configure"]
-behavior = "Invoke the original serializer with the group receiver and append SugarCubes metadata to that payload. With no serializer, start with the group ID. Call the original configure before restoring valid metadata. Install once per prototype and propagate native exceptions."
+owner = "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts"
+dependencies = ["host prototype member LGraphGroup.serialize", "host prototype member LGraphGroup.configure", "typed host member ComfyGroup.id"]
+behavior = "Invoke the original serializer with the group receiver and append SugarCubes metadata to that payload. With no serializer, start with the group ID. Call the original configure before restoring valid metadata. Forward native arguments, results and exceptions. Share one installation per prototype and release owned methods after the last UI closes."
 fixtures = ["tests/comfy_contract/integration/prototypes.live.ts::upstream LiteGraph prototypes retain their native descriptors before SugarCubes installs its hooks", "tests/graph/unit/comfy_group_serialization.test.ts::native group serialization preserves the returned payload identity and configuration receives the original receiver and input", "tests/graph/unit/comfy_group_serialization.test.ts::groups without native hooks retain ID and metadata, and a native configure exception stops metadata replacement", "tests/comfy_contract/integration/prototypes.live.ts::group metadata round-trips through native configuration and reopening reconciles orphaned managed groups"]
 
 [[interaction]]
@@ -1822,7 +1822,7 @@ fixtures = ["tests/surface/unit/workflow_masonry_properties_button.test.ts::hand
 name = "Read, watch and mask the native group title"
 owner = "frontend/comfyui/ui/graph/ComfyGroupTitle.ts"
 dependencies = ["host group title field title", "typed host member ComfyGroup.title"]
-behavior = "Editing a watched title trims whitespace and announces each changed alias once. Synchronizing from metadata suppresses the rename callback. Display and reconciliation trim live text while dirty snapshots retain its original spelling. The native draw sees an empty title. Its own descriptor or inherited lookup is restored on return or exception before the SugarCubes painter draws the label."
+behavior = "Editing a watched title trims whitespace and announces each changed alias once. On release, held setters lose authority and the final alias remains serializable. Synchronizing from metadata suppresses the rename callback. Display and reconciliation trim live text while dirty snapshots retain its original spelling. The native draw sees an empty title. Its own descriptor or inherited lookup is restored on return or exception before the SugarCubes painter draws the label."
 fixtures = ["tests/comfy_contract/integration/group-title.live.ts::a managed group rename survives native drawing, a failed draw and workflow serialization", "tests/comfy_contract/integration/prototypes.live.ts::group metadata round-trips through native configuration and reopening reconciles orphaned managed groups", "tests/surface/integration/ui_overlay.test.ts::managed group draw places cube icon before current title without mutating title", "tests/graph/unit/group_title_sync.test.ts::syncs marker alias rename across group and markers"]
 
 [[interaction]]
@@ -2132,3 +2132,10 @@ owner = "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
 dependencies = ["typed host member ComfyGraph.__sugarcubes_dirty_wrapped"]
 behavior = "Set the dirty subscription marker when the graph mutation tracker accepts the listener. Clear it on release before the next configuration."
 fixtures = ["tests/graph/unit/overlay_graph_hook_lifecycle.test.ts::the native dirty marker follows the active graph subscription"]
+
+[[interaction]]
+name = "Consume the managed group import marker"
+owner = "frontend/comfyui/ui/graph/AliasAllocator.ts"
+dependencies = ["typed host member ComfyGroup.__sugarcubes_imported"]
+behavior = "The marker gives existing managed groups precedence over imported copies during allocation. Consume it after assigning the unique alias."
+fixtures = ["tests/graph/unit/group_title_sync.test.ts::allocates deterministic suffixes when two duplicates are imported after an existing copy"]

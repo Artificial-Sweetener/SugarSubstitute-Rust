@@ -15,8 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Preserve the native receivers, payload and older fallbacks of the managed group metadata hooks. */
 import { expect, test } from '@jest/globals';
+import { ensureGroupSerialization } from '../../../frontend/comfyui/ui/graph/ComfyGroupSerialization.js';
 import {
-  ensureGroupSerialization,
   getGroupSugarcubes,
   setGroupSugarcubes,
 } from '../../../frontend/comfyui/ui/graph/GroupMetadata.js';
@@ -77,4 +77,72 @@ test('groups without native hooks retain ID and metadata, and a native configure
   install(rejecting);
   expect(() => rejecting.configure!({ sugarcubes: { instance_id: 'unapplied' } })).toThrow(error);
   expect(getGroupSugarcubes(rejecting)).toBeNull();
+});
+
+test.each(['before', 'after'])(
+  'preserves a peer installed %s group metadata through teardown',
+  async (order) => {
+    const host = {
+      serialize(this: object, ...args: unknown[]) {
+        return { args, receiver: this };
+      },
+      configure(this: object, ...args: unknown[]) {
+        return args[1];
+      },
+    };
+    const original = { ...host };
+    const peer = () => {
+      const inner = { ...host };
+      host.serialize = function (...args) {
+        return inner.serialize.apply(this, args);
+      };
+      host.configure = function (...args) {
+        return inner.configure.apply(this, args);
+      };
+      return { ...host };
+    };
+    const adapter = { getLiteGraph: () => ({ LGraphGroup: { prototype: host } }) };
+    const before = order === 'before' ? peer() : null;
+    const release = ensureGroupSerialization(adapter);
+    const neighbor = before ?? peer();
+    const group = Object.create(host) as typeof host;
+    const metadata = { instance_id: 'first' };
+    const info = { sugarcubes: metadata };
+    const extra = {};
+    expect(group.configure(info, extra)).toBe(extra);
+    expect(getGroupSugarcubes(group)).toBe(metadata);
+    expect(group.serialize(extra, info)).toMatchObject({
+      args: [extra, info],
+      sugarcubes: metadata,
+    });
+    expect(group.serialize().receiver).toBe(group);
+    const failure = Error('native configure rejected');
+    const rejection = Promise.reject(failure);
+    const caught = expect(rejection).rejects.toBe(failure);
+    expect(group.configure({}, rejection)).toBe(rejection);
+    await caught;
+    release();
+    expect(host).toEqual(neighbor);
+    expect(group.serialize()).not.toHaveProperty('sugarcubes');
+    group.configure({ sugarcubes: { instance_id: 'stale' } });
+    expect(getGroupSugarcubes(group)).toBe(metadata);
+    const again = ensureGroupSerialization(adapter);
+    expect(group.serialize()).toHaveProperty('sugarcubes', metadata);
+    release();
+    expect(group.serialize()).toHaveProperty('sugarcubes', metadata);
+    again();
+    expect(host).toEqual(neighbor);
+    Object.assign(host, original);
+  },
+);
+
+test('a rejected second hook removes the first override and retains inherited behavior', () => {
+  const parent = { serialize: () => ({ title: 'Native' }) };
+  const prototype = Object.create(parent) as Group;
+  const configure = () => {};
+  Object.defineProperty(prototype, 'configure', { value: configure, writable: false });
+  expect(() => install(prototype)).toThrow(TypeError);
+  expect(prototype.configure).toBe(configure);
+  expect(Object.hasOwn(prototype, 'serialize')).toBe(false);
+  expect(prototype.serialize).toBe(parent.serialize);
 });

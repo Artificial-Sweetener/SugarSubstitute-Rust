@@ -100,20 +100,6 @@ interface DisplayNameOptions {
   fallback?: unknown;
 }
 
-interface GroupPrototype extends ComfyGroup {
-  __sugarcubes_serialized?: boolean;
-  serialize?(): UnknownRecord;
-  configure?(info: UnknownRecord): void;
-}
-
-interface GroupConstructor {
-  prototype: GroupPrototype;
-}
-
-interface GroupSerializationAdapter {
-  getLiteGraph?(): { LGraphGroup?: GroupConstructor } | null;
-}
-
 function cloneJson<T>(value: unknown, fallback: T): T {
   if (value == null) {
     return fallback;
@@ -579,40 +565,4 @@ export function resolveCubeDisplayName({
   }
   const fallbackValue = typeof fallback === 'string' ? fallback.trim() : '';
   return fallbackValue || '';
-}
-
-/**
- * Ensure group serialization.
- */
-export function ensureGroupSerialization(
-  adapter: GroupSerializationAdapter | null | undefined,
-): void {
-  const liteGraph = adapter?.getLiteGraph?.() || null;
-  const GroupRef = liteGraph?.LGraphGroup;
-  if (!GroupRef || GroupRef.prototype.__sugarcubes_serialized) {
-    return;
-  }
-  GroupRef.prototype.__sugarcubes_serialized = true;
-  const originalSerialize = GroupRef.prototype.serialize;
-  GroupRef.prototype.serialize = function serializeSugarCubesGroup(this: GroupPrototype) {
-    const payload =
-      typeof originalSerialize === 'function' ? originalSerialize.call(this) : { id: this.id };
-    const sugarcubes = getGroupSugarcubes(this);
-    if (sugarcubes) {
-      payload.sugarcubes = sugarcubes;
-    }
-    return payload;
-  };
-  const originalConfigure = GroupRef.prototype.configure;
-  GroupRef.prototype.configure = function configureSugarCubesGroup(
-    this: GroupPrototype,
-    info: UnknownRecord,
-  ) {
-    if (typeof originalConfigure === 'function') {
-      originalConfigure.call(this, info);
-    }
-    if (isRecord(info.sugarcubes)) {
-      setGroupSugarcubes(this, info.sugarcubes as CubeGroupMetadataRecord);
-    }
-  };
 }

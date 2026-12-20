@@ -53,9 +53,9 @@
   ],
   "frontend/comfyui/ui/SugarCubesUI.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyGroupSerialization.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts",
-    "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts"
   ],
   "frontend/comfyui/ui/affordance/ComfyControlVisibility.ts": [
     "host Cube affordance marker data-sugarcubes-hidden-affordance"
@@ -1996,6 +1996,7 @@
     "host member liteGraph?.vueNodesMode"
   ],
   "frontend/comfyui/ui/graph/AliasAllocator.ts": [
+    "host member group.__sugarcubes_imported",
     "host member group?.__sugarcubes_imported",
     "owner import frontend/comfyui/ui/graph/GroupMetadata.ts",
     "typed host member ComfyGroup.__sugarcubes_imported"
@@ -2116,12 +2117,19 @@
     "typed host member LiteGraphHost.GROUP_FONT",
     "typed host member LiteGraphHost.LGraphGroup"
   ],
+  "frontend/comfyui/ui/graph/ComfyGroupSerialization.ts": [
+    "dynamic member configure",
+    "dynamic member serialize",
+    "host member this.id",
+    "host prototype member LGraphGroup.configure",
+    "host prototype member LGraphGroup.serialize",
+    "owner import frontend/comfyui/ui/graph/GroupMetadata.ts",
+    "typed host member ComfyGroup.id"
+  ],
   "frontend/comfyui/ui/graph/ComfyGroupTitle.ts": [
     "host group title field title",
-    "host member group.__sugarcubes_title_watch",
     "host member group.title",
     "host member group?.title",
-    "typed host member ComfyGroup.__sugarcubes_title_watch",
     "typed host member ComfyGroup.title"
   ],
   "frontend/comfyui/ui/graph/ComfyInputWidget.ts": [
@@ -2436,12 +2444,7 @@
     "host group property record properties",
     "host member group.properties",
     "host member group?.properties",
-    "host member liteGraph?.LGraphGroup",
-    "host member this.id",
-    "host prototype member LGraphGroup.configure",
-    "host prototype member LGraphGroup.serialize",
     "owner import frontend/comfyui/ui/graph/ComfyGroupTitle.ts",
-    "typed host member ComfyGroup.id",
     "typed host member ComfyGroup.properties"
   ],
   "frontend/comfyui/ui/graph/InstanceAliasSync.ts": [
@@ -2456,6 +2459,7 @@
     "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"
   ],
   "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts": [
+    "owner import frontend/comfyui/ui/graph/AliasAllocator.ts",
     "owner import frontend/comfyui/ui/graph/Bounds.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGroupTitle.ts",
@@ -2467,6 +2471,7 @@
     "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"
   ],
   "frontend/comfyui/ui/graph/InstanceManager.ts": [
+    "owner import frontend/comfyui/ui/graph/AliasAllocator.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
     "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"

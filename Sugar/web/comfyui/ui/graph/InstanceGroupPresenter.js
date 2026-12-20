@@ -19,7 +19,8 @@
 import { optionallyInsertNativeGraphItem } from './ComfyGraphTopology.js';
 import { readGroupBounds, replaceGroupCoordinates } from './Bounds.js';
 import { CUBE_INSTANCE_HEADER_HEIGHT, CUBE_INSTANCE_AUTO_MIN_MARGINS, CUBE_INSTANCE_PADDING, CUBE_INSTANCE_TOP_EXTRA, computeInstanceBounds, computeVisualContentBounds, contentFitsWithinBounds, expandBoundsForContentMargins, inflateInstanceBounds, resolveChromeBoundsFromContent, resolveNewInstanceBounds, } from './CubeBounds.js';
-import { ensureGroupTitleWatcher } from './ComfyGroupTitle.js';
+import { finishGroupImport } from './AliasAllocator.js';
+import { watchGroupTitle } from './ComfyGroupTitle.js';
 import { hasAuthoredGroupGeometry } from '../geometry/AuthoredGroupGeometry.js';
 import { allocateUniqueInstanceAlias, syncInstanceAlias } from './InstanceAliasSync.js';
 import { flattenCubeGroupMetadata, getGroupSugarcubes, setGroupSugarcubes, resolveInstanceDisplayName, writeCubeDefinitionMetadata, writeCubeInstanceMetadata, } from './GroupMetadata.js';
@@ -32,8 +33,24 @@ const GROUP_BACKGROUND = '#3f5159';
 /** Apply one discovered Cube instance to its managed LiteGraph group. */
 export class InstanceGroupPresenter {
     options;
+    #titles = new Map();
     constructor(options) {
         this.options = options;
+    }
+    /** Drop subscriptions for groups that no longer project a managed instance on this graph. */
+    retainGroups(graph, active) {
+        for (const [group, binding] of this.#titles) {
+            if (binding.graph === graph && !active.has(group)) {
+                binding.release();
+                this.#titles.delete(group);
+            }
+        }
+    }
+    /** Release the editable group titles in reverse binding order. */
+    dispose() {
+        for (const binding of Array.from(this.#titles.values()).reverse())
+            binding.release();
+        this.#titles.clear();
     }
     apply(instance, group, graph, resolvedAlias) {
         const contentBounds = computeInstanceBounds(instance.nodes, instance.markers);
@@ -143,8 +160,7 @@ export class InstanceGroupPresenter {
             return null;
         replaceGroupCoordinates(target, bounds);
         setGroupSugarcubes(target, metadata);
-        if (target.__sugarcubes_imported)
-            delete target.__sugarcubes_imported;
+        finishGroupImport(target);
         const metadataId = readMetadataString(metadata, 'instance_id');
         const metadataAlias = readMetadataString(metadata, 'instance_alias');
         const cubeId = readMetadataString(metadata, 'cube_id');
@@ -188,7 +204,11 @@ export class InstanceGroupPresenter {
         return group;
     }
     bindTitleProjection(group, graph) {
-        ensureGroupTitleWatcher(group, (groupRef, next) => {
+        const bound = this.#titles.get(group);
+        if (bound?.graph === graph)
+            return;
+        bound?.release();
+        const release = watchGroupTitle(group, (groupRef, next) => {
             const metadata = getGroupSugarcubes(groupRef);
             const cubeId = readMetadataString(metadata, 'cube_id');
             if (!cubeId)
@@ -207,6 +227,7 @@ export class InstanceGroupPresenter {
                 requestDirtyRefresh: this.options.requestDirtyRefresh,
             });
         });
+        this.#titles.set(group, { graph, release });
     }
 }
 function readNumber(value, fallback = null) {
