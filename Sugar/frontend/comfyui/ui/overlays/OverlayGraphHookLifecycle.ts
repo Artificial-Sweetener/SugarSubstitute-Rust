@@ -17,6 +17,7 @@
  * Own application, graph, collapse, and pointer hook installation.
  */
 
+import { prepareHistoryHook } from '../core/ComfyHistoryHook.js';
 import { checkedComfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
 import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { writeCanonicalBounds } from '../graph/CubeBounds.js';
@@ -324,21 +325,18 @@ export class OverlayGraphHookLifecycle {
       });
     }
 
-    const originalAfterChange = canvas.onAfterChange;
-    this.#install(
-      canvas,
-      'onAfterChange',
-      function onAfterChange(this: GraphHookCanvas, ...args: unknown[]) {
-        if (!lifecycle.#active) return originalAfterChange?.call(this, ...args);
+    const completion = prepareHistoryHook(canvas, 'onAfterChange');
+    this.#releases.push(
+      completion.install(function onAfterChange(this: unknown, ...args: unknown[]) {
+        if (this !== canvas || !lifecycle.#active) return completion.original?.apply(this, args);
         const before = lifecycle.#isolate(() => ({
-          managed: manager.snapshotManagedGroupBounds(this.graph),
-          committed: manager.commitSelectedGroupBounds(this.graph, this),
+          managed: manager.snapshotManagedGroupBounds(canvas.graph),
+          committed: manager.commitSelectedGroupBounds(canvas.graph, canvas),
         }));
-        const result = originalAfterChange?.call(this, ...args);
-        lifecycle.#isolate(() => lifecycle.#afterGraphChange(this, before ?? null));
+        const result = completion.original?.apply(this, args);
+        lifecycle.#isolate(() => lifecycle.#afterGraphChange(canvas, before ?? null));
         return result;
-      },
-      originalAfterChange,
+      }),
     );
 
     const originalNodeMoved = canvas.onNodeMoved;

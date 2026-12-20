@@ -28,7 +28,7 @@ import {
   nativeSocketCollectionKind,
   nativeSocketReceiver,
 } from './socket-link-receiver.js';
-import { nativeGraphHistoryReceiver } from './graph-history-receiver.js';
+import { nativeHistoryMember } from './graph-history-receiver.js';
 
 const linkEndpointFields = new Set([
   'origin_id',
@@ -271,8 +271,8 @@ export function nativeMemberKind(
     return 'host socket widget binding';
   if (name === 'link' || name === 'links')
     return nativeSocketReceiver(checker, receiver, name) ? 'host socket link field' : null;
-  if (name === 'beforeChange' || name === 'afterChange')
-    return nativeGraphHistoryReceiver(checker, receiver) ? 'host graph history' : null;
+  const history = nativeHistoryMember(checker, receiver, name);
+  if (history) return history;
   if (name === 'nodeId' || name === 'captureWheel') {
     const symbol = checker.getNonNullableType(checker.getTypeAtLocation(receiver)).getSymbol();
     if (

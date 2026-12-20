@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Observe Comfy's native graph change boundary without owning graph state. */
 
+import { isRecord } from '../types/common.js';
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 type NativeAfterChange = (graph: unknown, info?: unknown) => void;
 type NativeMutation = (...args: unknown[]) => unknown;
@@ -32,6 +33,20 @@ export interface ObservableNativeSubgraph {
   add?: (...args: never[]) => unknown;
   remove?: (...args: never[]) => unknown;
   clear?: (...args: never[]) => unknown;
+}
+
+/** Narrow a dynamic graph before installing its native mutation observer. */
+export function isObservableGraph(value: unknown): value is ObservableNativeSubgraph {
+  return isRecord(value) && hasNativeGraphTopology(value) && acceptsGraphNotifications(value);
+}
+
+/** Read the subgraph notification slot in the same order as the topology probe. */
+function acceptsGraphNotifications(value: ObservableNativeSubgraph): boolean {
+  return (
+    value.onAfterChange === undefined ||
+    value.onAfterChange === null ||
+    typeof value.onAfterChange === 'function'
+  );
 }
 
 type NativeGraphTapListener = (kind: NativeGraphChangeKind, info: unknown) => void;

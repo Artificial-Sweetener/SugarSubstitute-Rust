@@ -14,7 +14,18 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Observe Comfy's native graph change boundary without owning graph state. */
+import { isRecord } from '../types/common.js';
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
+/** Narrow a dynamic graph before installing its native mutation observer. */
+export function isObservableGraph(value) {
+    return isRecord(value) && hasNativeGraphTopology(value) && acceptsGraphNotifications(value);
+}
+/** Read the subgraph notification slot in the same order as the topology probe. */
+function acceptsGraphNotifications(value) {
+    return (value.onAfterChange === undefined ||
+        value.onAfterChange === null ||
+        typeof value.onAfterChange === 'function');
+}
 /**
  * Own the single interception of one native graph's change methods.
  *

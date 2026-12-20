@@ -16,15 +16,13 @@
 /** Adapt Comfy renderer, graph, command, and DOM lifecycles to workflow masonry. */
 import { optionalComfyApplicationCanvas } from '../../core/ComfyApplicationCanvas.js';
 import { nullableComfyApplicationGraph, optionalComfyApplicationGraph, } from '../../core/ComfyApplicationGraph.js';
-import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import { bindComfySubgraphOpener } from '../ComfySubgraphNavigation.js';
 import { isInsideComfyEditor } from '../ComfyEditorGraph.js';
 import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
-import { isRecord } from '../../types/common.js';
 import { createComfyAppModeSource } from '../../core/ComfyAppMode.js';
 import { createComfyRendererModeChangeSource, resolveComfyRendererMode, } from '../../core/ComfyRendererMode.js';
-import { NativeSubgraphChangeObserver, } from '../NativeSubgraphChangeObserver.js';
+import { NativeSubgraphChangeObserver, isObservableGraph, } from '../NativeSubgraphChangeObserver.js';
 import { WorkflowMasonryController } from './WorkflowMasonryController.js';
 import { projectWorkflowMasonry, } from './WorkflowMasonryProjection.js';
 import { ensureWorkflowMasonryStyles } from './WorkflowMasonryStyles.js';
@@ -320,12 +318,4 @@ export class WorkflowMasonryHostLifecycle {
         }
         openSubgraph(nativeNodeSubgraph(cube), cube);
     }
-}
-/** Narrow dynamic host graph methods before passing them to the native observer adapter. */
-function isObservableGraph(value) {
-    return (isRecord(value) &&
-        hasNativeGraphTopology(value) &&
-        (value.onAfterChange === undefined ||
-            value.onAfterChange === null ||
-            typeof value.onAfterChange === 'function'));
 }

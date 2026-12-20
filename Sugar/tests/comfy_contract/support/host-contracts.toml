@@ -3151,8 +3151,8 @@ repair = "Check the original control binding, workflow root lifetime, actual too
 [[contract]]
 id = "native-mixed-workflow-history"
 test = "overlapping native history notifications"
-owners = ["frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts"]
-assumption = "An edit bracketed by callback and emitter makes one undo entry. Undo restores History A, redo restores Edited A and completing a pending transaction on another tab balances only its original tracker."
+owners = ["frontend/comfyui/ui/core/ComfyHistoryHook.ts", "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"]
+assumption = "An edit bracketed by callback and emitter makes one undo entry. Undo restores History A, redo restores Edited A and completing a pending transaction on another tab balances only its original tracker without capturing an inactive canvas."
 repair = "Compare both native notification forms, undo depth, four title snapshots and tracker ownership before and after switching tabs."
 
 [[contract]]

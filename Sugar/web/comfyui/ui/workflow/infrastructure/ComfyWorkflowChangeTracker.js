@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own every SugarCubes contact with Comfy's workflow change tracker. */
 import { COMFY_GRAPH_EXTRA, comfyGraphExtra, setComfyGraphExtra, } from '../../graph/ComfyGraphExtra.js';
+import { prepareHistoryHook } from '../../core/ComfyHistoryHook.js';
 import { comfyTrackedGraph, setComfyTrackedGraph } from '../../core/ComfyTrackedDocument.js';
 import { checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
 import { comfyApplicationRootGraph } from '../../core/ComfyApplicationGraph.js';
@@ -63,29 +64,50 @@ export class ComfyWorkflowChangeTracker {
             return;
         this.#active = false;
         this.window.removeEventListener('keydown', this.#adopt, true);
-        for (const [prototype, original] of this.#wrapped)
-            prototype.undoRedo = original;
+        for (const release of [...this.#wrapped.values()].reverse()) {
+            try {
+                release();
+            }
+            catch (error) {
+                this.report(error);
+            }
+        }
         this.#wrapped.clear();
+    }
+    /** Keep a secondary recovery failure separate from the original extension error. */
+    reportCleanupFailure(error) {
+        this.report(error);
     }
     #adopt = () => {
         const prototype = this.#trackerClass();
         if (!prototype || this.#wrapped.has(prototype))
             return;
-        const original = prototype.undoRedo;
-        if (typeof original !== 'function') {
-            if (!this.#reported)
-                this.report(new TypeError('Comfy workflow history shortcuts are unavailable.'));
-            this.#reported = true;
-            return;
+        try {
+            const hook = prepareHistoryHook(prototype, 'undoRedo');
+            const original = hook.original;
+            if (!original) {
+                if (!this.#reported)
+                    this.report(new TypeError('Comfy workflow history shortcuts are unavailable.'));
+                this.#reported = true;
+                return;
+            }
+            let installed = true;
+            const release = hook.install(function guarded(...args) {
+                const event = args[0];
+                if (installed && event instanceof Event && event.defaultPrevented)
+                    return Promise.resolve(true);
+                return original.apply(this, args);
+            });
+            this.#wrapped.set(prototype, () => {
+                installed = false;
+                release();
+            });
         }
-        const undoRedo = original;
-        this.#wrapped.set(prototype, undoRedo);
-        prototype.undoRedo = function guarded(event) {
-            // Comfy treats a truthy result as handled and records no workflow change for the key.
-            if (event instanceof Event && event.defaultPrevented)
-                return Promise.resolve(true);
-            return undoRedo.call(this, event);
-        };
+        catch (error) {
+            if (!this.#reported)
+                this.report(error);
+            this.#reported = true;
+        }
     };
     /**
      * Record in the active workflow which view it is showing, without an undo step.

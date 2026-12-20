@@ -4631,3 +4631,46 @@ def test_editor_root_check_follows_owned_readers_and_ignores_local_names(
     assert [
         row["line"] for row in rows if row["kind"] == "host editor graph identity"
     ] == [4, 5]
+
+
+def test_history_wrappers_own_the_canvas_and_tracker_slots(tmp_path: Path) -> None:
+    """Include raw and indexed notifications without claiming a local graph or shortcut."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"compilerOptions":{"strict":true,"target":"ES2022"}}'
+    )
+    (tmp_path / "fixture.ts").write_text(
+        "declare const canvas:Record<string,unknown>, tracker:Record<string,unknown>;\n"
+        "declare const key:'onBeforeChange'|'onAfterChange';\n"
+        "canvas[key]; canvas.emitBeforeChange; canvas.emitAfterChange;\n"
+        "tracker.undoRedo; tracker.captureCanvasState;\n"
+        "const local={undoRedo(){},onAfterChange(){}}; local.undoRedo(); local.onAfterChange();\n"
+        "interface GraphHookCanvas {onAfterChange?():void}; declare const typed:GraphHookCanvas;\n"
+        "typed.onAfterChange?.();\n"
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input='["fixture.ts"]',
+            text=True,
+        )
+    )
+    canvas = "host canvas history callback"
+    tracker = "host history callback"
+    assert {
+        (row["kind"], row["line"], row["assumption"])
+        for row in rows
+        if row["kind"] in (canvas, tracker)
+    } == {
+        (canvas, 3, "onBeforeChange"),
+        (canvas, 3, "onAfterChange"),
+        (canvas, 3, "emitBeforeChange"),
+        (canvas, 3, "emitAfterChange"),
+        (tracker, 4, "undoRedo"),
+        (tracker, 4, "captureCanvasState"),
+        (canvas, 7, "onAfterChange"),
+    }

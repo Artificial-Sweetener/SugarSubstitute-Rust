@@ -19,6 +19,7 @@ import {
   comfyGraphExtra,
   setComfyGraphExtra,
 } from '../../graph/ComfyGraphExtra.js';
+import { prepareHistoryHook } from '../../core/ComfyHistoryHook.js';
 import { comfyTrackedGraph, setComfyTrackedGraph } from '../../core/ComfyTrackedDocument.js';
 import { checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
 import { comfyApplicationRootGraph } from '../../core/ComfyApplicationGraph.js';
@@ -26,8 +27,6 @@ import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflowOr, comfyWorkflowStoreOr } from '../../core/ComfyWorkflowStore.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import { WORKFLOW_VIEW_EXTRA, type WorkflowViewKind } from './ComfyWorkflowViewDocument.js';
-
-type UndoRedo = (this: unknown, event: unknown) => unknown;
 
 /**
  * Own SugarCubes' contact with Comfy's workflow change tracker: shortcuts another surface consumed
@@ -42,7 +41,7 @@ type UndoRedo = (this: unknown, event: unknown) => unknown;
  * per tracker class so a consumed shortcut is reported as handled and changes nothing.
  */
 export class ComfyWorkflowChangeTracker {
-  readonly #wrapped = new Map<UnknownRecord, UndoRedo>();
+  readonly #wrapped = new Map<UnknownRecord, () => void>();
   #active = false;
   #reported = false;
   #viewReported = false;
@@ -68,27 +67,48 @@ export class ComfyWorkflowChangeTracker {
     if (!this.#active) return;
     this.#active = false;
     this.window.removeEventListener('keydown', this.#adopt, true);
-    for (const [prototype, original] of this.#wrapped) prototype.undoRedo = original;
+    for (const release of [...this.#wrapped.values()].reverse()) {
+      try {
+        release();
+      } catch (error) {
+        this.report(error);
+      }
+    }
     this.#wrapped.clear();
+  }
+
+  /** Keep a secondary recovery failure separate from the original extension error. */
+  reportCleanupFailure(error: unknown): void {
+    this.report(error);
   }
 
   readonly #adopt = (): void => {
     const prototype = this.#trackerClass();
     if (!prototype || this.#wrapped.has(prototype)) return;
-    const original = prototype.undoRedo;
-    if (typeof original !== 'function') {
-      if (!this.#reported)
-        this.report(new TypeError('Comfy workflow history shortcuts are unavailable.'));
+    try {
+      const hook = prepareHistoryHook(prototype, 'undoRedo');
+      const original = hook.original;
+      if (!original) {
+        if (!this.#reported)
+          this.report(new TypeError('Comfy workflow history shortcuts are unavailable.'));
+        this.#reported = true;
+        return;
+      }
+      let installed = true;
+      const release = hook.install(function guarded(this: unknown, ...args: unknown[]): unknown {
+        const event = args[0];
+        if (installed && event instanceof Event && event.defaultPrevented)
+          return Promise.resolve(true);
+        return original.apply(this, args);
+      });
+      this.#wrapped.set(prototype, () => {
+        installed = false;
+        release();
+      });
+    } catch (error) {
+      if (!this.#reported) this.report(error);
       this.#reported = true;
-      return;
     }
-    const undoRedo = original as UndoRedo;
-    this.#wrapped.set(prototype, undoRedo);
-    prototype.undoRedo = function guarded(this: unknown, event: unknown): unknown {
-      // Comfy treats a truthy result as handled and records no workflow change for the key.
-      if (event instanceof Event && event.defaultPrevented) return Promise.resolve(true);
-      return undoRedo.call(this, event);
-    };
   };
 
   /**

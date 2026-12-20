@@ -3433,7 +3433,6 @@ consumers = [
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts",
   "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts",
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts",
-  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts",
 ]
 
@@ -7960,4 +7959,20 @@ outcomes.required = ["native-document-graph-scope", "browser-direct-service-meta
 consumers = [
   "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
   "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+]
+
+[[capability]]
+id = "install-and-release-native-history-callbacks"
+interaction = "Install and release native history callbacks"
+operation = "subscribe"
+authority = "private"
+applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = ["native-mixed-workflow-history"]
+consumers = [
+  "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts",
+  "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts",
+  "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts",
+  "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts",
 ]

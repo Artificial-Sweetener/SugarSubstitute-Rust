@@ -15,17 +15,22 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Connect native graph transactions to Comfy's active workflow history owner. */
 import {
+  hasHistoryCallback,
+  prepareHistoryHook,
+  type HistoryHook,
+} from '../core/ComfyHistoryHook.js';
+import {
   hasComfyApplicationCanvasRecord,
   storedComfyApplicationCanvas,
 } from '../core/ComfyApplicationCanvas.js';
 import { comfyWorkflowTracker } from '../core/ComfyTrackedWorkflow.js';
 import { comfyExtensionManager } from '../core/ComfyExtensionManager.js';
 import { activeComfyWorkflow, comfyWorkflowStoreOr } from '../core/ComfyWorkflowStore.js';
-import { isRecord, type UnknownRecord } from '../types/common.js';
+import { isRecord } from '../types/common.js';
 import type { ComfyWorkflowChangeTracker } from '../workflow/infrastructure/ComfyWorkflowChangeTracker.js';
 
 interface HistoryEntry {
-  finish(): void;
+  finish(commit: boolean): void;
 }
 
 /**
@@ -33,6 +38,7 @@ interface HistoryEntry {
  * keep that history from acting on a shortcut one of those surfaces consumed.
  */
 export class ComfyCanvasHistoryAdapter {
+  #generation = 0;
   #configuring = false;
   #active = false;
   readonly #bindings: Array<() => void> = [];
@@ -50,20 +56,29 @@ export class ComfyCanvasHistoryAdapter {
     if (this.#active) return;
     if (!isRecord(this.app) || !hasComfyApplicationCanvasRecord(this.app))
       throw new TypeError('Comfy canvas history is unavailable.');
-    this.#active = true;
     const canvas = storedComfyApplicationCanvas(this.app);
-    this.#bind(canvas, 'onBeforeChange', 'onAfterChange');
-    if (
-      typeof canvas.emitBeforeChange === 'function' &&
-      typeof canvas.emitAfterChange === 'function'
-    )
-      this.#bind(canvas, 'emitBeforeChange', 'emitAfterChange');
-    this.tracker.install();
-    this.document.defaultView?.addEventListener('pagehide', this.#dispose);
+    const start = prepareHistoryHook(canvas, 'onBeforeChange');
+    const end = prepareHistoryHook(canvas, 'onAfterChange');
+    const emits =
+      hasHistoryCallback(canvas, 'emitBeforeChange') &&
+      hasHistoryCallback(canvas, 'emitAfterChange');
+    const emitStart = emits ? prepareHistoryHook(canvas, 'emitBeforeChange') : null;
+    const emitEnd = emits ? prepareHistoryHook(canvas, 'emitAfterChange') : null;
+    this.#active = true;
+    try {
+      this.#bind(canvas, start, end);
+      if (emitStart && emitEnd) this.#bind(canvas, emitStart, emitEnd);
+      this.tracker.install();
+      this.document.defaultView?.addEventListener('pagehide', this.#dispose);
+    } catch (error) {
+      this.dispose();
+      throw error;
+    }
   }
 
   /** Keep graph hydration inside the host load rather than recording another user edit. */
   setConfiguring(configuring: boolean): void {
+    if (configuring) this.#generation++;
     this.#configuring = configuring;
   }
 
@@ -71,59 +86,95 @@ export class ComfyCanvasHistoryAdapter {
   dispose(): void {
     if (!this.#active) return;
     this.#active = false;
-    for (const dispose of this.#bindings.splice(0)) dispose();
-    this.tracker.dispose();
     this.document.defaultView?.removeEventListener('pagehide', this.#dispose);
+    this.tracker.dispose();
+    for (const dispose of this.#bindings.splice(0).reverse()) {
+      try {
+        dispose();
+      } catch (error) {
+        this.tracker.reportCleanupFailure(error);
+      }
+    }
   }
 
   /** Bridge both native transaction vocabularies without replacing their event or callback chains. */
-  #bind(canvas: UnknownRecord, beforeName: string, afterName: string): void {
-    const originalBefore = canvas[beforeName];
-    const originalAfter = canvas[afterName];
-    const pending: Array<HistoryEntry | null> = [];
-    /** Enter the exact current tracker before invoking native transaction notifications. */
-    const before = (...args: unknown[]): unknown => {
-      const entry = this.#active && !this.#configuring ? this.#entry() : null;
-      pending.push(entry);
+  #bind(canvas: object, start: HistoryHook, end: HistoryHook): void {
+    const pending: Array<{ entry: HistoryEntry | null }> = [];
+    let installed = true;
+    const enter = () =>
+      this.#configuring || !isRecord(this.app) || storedComfyApplicationCanvas(this.app) !== canvas
+        ? null
+        : this.#entry(canvas);
+    const abort = (frame: (typeof pending)[number]) => {
+      const index = pending.indexOf(frame);
+      if (index < 0) return;
+      pending.splice(index, 1);
       try {
-        return typeof originalBefore === 'function'
-          ? originalBefore.apply(canvas, args)
-          : undefined;
-      } catch (error: unknown) {
-        pending.pop();
-        entry?.finish();
+        frame.entry?.finish(false);
+      } catch (error) {
+        this.tracker.reportCleanupFailure(error);
+      }
+    };
+    /** Open one frame per notification, even when a sibling completes before a rejection. */
+    function before(this: unknown, ...args: unknown[]): unknown {
+      if (!installed) return start.original?.apply(this, args);
+      const frame = { entry: enter() };
+      pending.push(frame);
+      try {
+        const result = start.original?.apply(this, args);
+        if (isRecord(result) && typeof result.then === 'function')
+          void Promise.resolve(result).catch(() => abort(frame));
+        return result;
+      } catch (error) {
+        abort(frame);
         throw error;
       }
-    };
-    /** Capture only after the original notification and all nested edits have completed. */
-    const after = (...args: unknown[]): unknown => {
-      const entry = pending.pop();
+    }
+    /** Preserve the native return and reconcile only the matching pending edit. */
+    function after(this: unknown, ...args: unknown[]): unknown {
+      const frame = pending.pop();
+      let result: unknown;
       try {
-        return typeof originalAfter === 'function' ? originalAfter.apply(canvas, args) : undefined;
-      } finally {
+        result = end.original?.apply(this, args);
+      } catch (error) {
         try {
-          if (entry) this.beforeCommit();
-        } finally {
-          entry?.finish();
+          frame?.entry?.finish(false);
+        } catch (cleanup) {
+          report(cleanup);
+        }
+        throw error;
+      }
+      frame?.entry?.finish(installed);
+      return result;
+    }
+    const report = (error: unknown) => this.tracker.reportCleanupFailure(error);
+    this.#bindings.push(start.install(before));
+    this.#bindings.push(end.install(after));
+    this.#bindings.push(() => {
+      installed = false;
+      for (const frame of pending.splice(0).reverse()) {
+        try {
+          frame.entry?.finish(false);
+        } catch (error) {
+          report(error);
         }
       }
-    };
-    canvas[beforeName] = before;
-    canvas[afterName] = after;
-    this.#bindings.push(() => {
-      if (canvas[beforeName] === before) canvas[beforeName] = originalBefore;
-      if (canvas[afterName] === after) canvas[afterName] = originalAfter;
-      for (const entry of pending.splice(0)) entry?.finish();
     });
   }
 
-  /** Validate the host tracker without copying its state, queue, or undo policy. */
-  #entry(): HistoryEntry | null {
+  /** Read the workflow and tracker together so a later tab switch invalidates both. */
+  #currentTracker() {
     const manager = comfyExtensionManager(this.app, null);
     const store = manager ? comfyWorkflowStoreOr(manager, null) : null;
     const workflow = store == null ? undefined : activeComfyWorkflow(store);
-    if (!isRecord(workflow)) return null;
-    const tracker = comfyWorkflowTracker(workflow);
+    return isRecord(workflow) ? { workflow, tracker: comfyWorkflowTracker(workflow) } : null;
+  }
+
+  /** Validate the host tracker without copying its state, queue, or undo policy. */
+  #entry(canvas: object): HistoryEntry | null {
+    const currentWorkflow = this.#currentTracker();
+    if (!currentWorkflow) return null;
+    const { workflow, tracker } = currentWorkflow;
     if (
       !isRecord(tracker) ||
       typeof tracker.beforeChange !== 'function' ||
@@ -131,11 +182,39 @@ export class ComfyCanvasHistoryAdapter {
     )
       throw new TypeError('Comfy workflow transaction history is unavailable.');
     if (tracker._restoringState === true) return null;
+    const generation = this.#generation;
     const after = tracker.afterChange;
+    if (hasHistoryCallback(tracker, 'captureCanvasState'))
+      prepareHistoryHook(tracker, 'captureCanvasState');
     tracker.beforeChange();
     return {
-      finish: () => {
-        after.call(tracker);
+      finish: (commit) => {
+        const current = () => {
+          if (
+            !this.#active ||
+            generation !== this.#generation ||
+            !isRecord(this.app) ||
+            storedComfyApplicationCanvas(this.app) !== canvas
+          )
+            return false;
+          const active = this.#currentTracker();
+          return active?.workflow === workflow && active.tracker === tracker;
+        };
+        try {
+          if (commit && current()) this.beforeCommit();
+        } finally {
+          // Native afterChange decrements depth, then captures the active canvas at depth zero.
+          // Balance the exact opened tracker, suppressing only that capture for a retired document.
+          const restore =
+            !current() && hasHistoryCallback(tracker, 'captureCanvasState')
+              ? prepareHistoryHook(tracker, 'captureCanvasState').install(() => undefined)
+              : undefined;
+          try {
+            after.call(tracker);
+          } finally {
+            restore?.();
+          }
+        }
       },
     };
   }

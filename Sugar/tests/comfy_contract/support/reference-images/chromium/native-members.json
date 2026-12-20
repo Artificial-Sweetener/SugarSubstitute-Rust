@@ -47,6 +47,7 @@
     "last_mouse_position": "array",
     "linkRenderer": "object",
     "onAfterChange": "callable",
+    "onBeforeChange": "callable",
     "onDrawBackground": "callable",
     "onDrawForeground": "callable",
     "onNodeMoved": "callable",

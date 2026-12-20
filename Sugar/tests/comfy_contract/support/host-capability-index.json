@@ -858,6 +858,18 @@
     "host canvas graph transition setGraph": [
       "observe-and-restore-native-canvas-graph-switches"
     ],
+    "host canvas history callback emitAfterChange": [
+      "install-and-release-native-history-callbacks"
+    ],
+    "host canvas history callback emitBeforeChange": [
+      "install-and-release-native-history-callbacks"
+    ],
+    "host canvas history callback onAfterChange": [
+      "install-and-release-native-history-callbacks"
+    ],
+    "host canvas history callback onBeforeChange": [
+      "install-and-release-native-history-callbacks"
+    ],
     "host canvas redraw setDirty": [
       "invalidate-foreground-and-background-on-the-live-2"
     ],
@@ -1046,6 +1058,12 @@
     ],
     "host group title field title": [
       "read-watch-and-mask-the-native-group"
+    ],
+    "host history callback captureCanvasState": [
+      "install-and-release-native-history-callbacks"
+    ],
+    "host history callback undoRedo": [
+      "install-and-release-native-history-callbacks"
     ],
     "host import target comfy": [
       "detect-checkpoint-architectures-using-comfy-model-detection"
@@ -2986,6 +3004,9 @@
       "locate-the-reka-splitter-that-replaced-primevue",
       "scope-mounted-frame-styles-to-the-native"
     ],
+    "frontend/comfyui/ui/core/ComfyHistoryHook.ts": [
+      "install-and-release-native-history-callbacks"
+    ],
     "frontend/comfyui/ui/core/ComfyInputImageUpload.ts": [
       "upload-immutable-source-images-and-replace-named"
     ],
@@ -4200,6 +4221,9 @@
       "style-the-classic-litegraph-context-menu-inside",
       "suppress-incompatible-native-menu-rows-for-selections"
     ],
+    "native-mixed-workflow-history": [
+      "install-and-release-native-history-callbacks"
+    ],
     "native-mounted-combo-refresh": [
       "register-the-sugarcubes-ui-lifecycle"
     ],
@@ -5162,6 +5186,7 @@
     ],
     "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts": [
       "enter-and-finish-changes-on-the-native",
+      "install-and-release-native-history-callbacks",
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2"
     ],
@@ -6547,6 +6572,7 @@
       "resolve-the-current-comfy-canvas-and-its"
     ],
     "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": [
+      "install-and-release-native-history-callbacks",
       "preserve-native-collapse-expanded-widget-eligibility-and",
       "resolve-the-current-dom-drawing-element-on"
     ],
@@ -7112,6 +7138,7 @@
     ],
     "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts": [
       "capture-the-native-workflow-tab-reorder-action",
+      "install-and-release-native-history-callbacks",
       "read-the-native-workflow-tabs-in-host",
       "resolve-the-current-comfy-canvas-and-its",
       "resolve-the-host-workflow-change-tracker-and",
@@ -8601,7 +8628,6 @@
       "read-and-rebind-the-subgraph-attached-to",
       "read-the-graph-displayed-by-the-native",
       "read-the-installed-node-s-subgraph-predicate",
-      "recognize-graph-insertion-and-removal-capabilities",
       "resolve-and-observe-the-native-node-renderer",
       "resolve-the-current-comfy-canvas-and-its",
       "scope-mounted-frame-styles-to-the-native",
@@ -8796,6 +8822,7 @@
       "access-the-native-graph-extra-metadata-slot",
       "acquire-the-application-root-workflow-graph",
       "capture-the-native-workflow-tab-reorder-action",
+      "install-and-release-native-history-callbacks",
       "read-and-restore-native-tracked-graph-baseline",
       "read-the-native-workflow-tabs-in-host",
       "resolve-the-host-workflow-change-tracker-and",
@@ -12669,6 +12696,50 @@
         ],
         "contracts": [
           "native-final-menu-release"
+        ]
+      },
+      "aliases": []
+    },
+    "install-and-release-native-history-callbacks": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts",
+        "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts",
+        "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts",
+        "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
+      ],
+      "interaction": "Install and release native history callbacks",
+      "lifecycle": "owned",
+      "operation": "subscribe",
+      "outcomes": {
+        "required": [
+          "native-mixed-workflow-history"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/core/ComfyHistoryHook.ts",
+      "forms": [
+        "host canvas history callback emitAfterChange",
+        "host canvas history callback emitBeforeChange",
+        "host canvas history callback onAfterChange",
+        "host canvas history callback onBeforeChange",
+        "host history callback captureCanvasState",
+        "host history callback undoRedo"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/integration/native_workflow_history.test.ts::a late canvas completion balances its own tracker without capturing the replacement document",
+          "tests/comfy_contract/integration/native-canvas-replacement.live.ts::overlapping native history notifications record one undoable edit and finish on the workflow that began it"
+        ],
+        "contracts": [
+          "native-mixed-workflow-history"
         ]
       },
       "aliases": []
@@ -19494,7 +19565,6 @@
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts",
         "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts",
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts",
-        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts"
       ],
       "interaction": "Recognize graph insertion and removal capabilities",

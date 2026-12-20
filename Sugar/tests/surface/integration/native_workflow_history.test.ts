@@ -222,3 +222,191 @@ test('a shortcut another surface consumed never walks workflow history', async (
   expect(undo).toHaveBeenCalledTimes(2);
   expect(report).not.toHaveBeenCalled();
 });
+
+test('a late canvas completion balances its own tracker without capturing the replacement document', () => {
+  const f = fixture(false);
+  const capture = jest.fn();
+  const tracker = Object.assign(f.tracker, { captureCanvasState: capture });
+  const finish = tracker.afterChange;
+  tracker.afterChange = function () {
+    finish();
+    tracker.captureCanvasState();
+  };
+  const replacement = { beforeChange: jest.fn(), afterChange: jest.fn(), _restoringState: false };
+  f.canvas.onBeforeChange?.();
+  f.app.extensionManager.workflow.activeWorkflow = { changeTracker: replacement };
+  f.canvas.onAfterChange?.();
+  expect(f.depth()).toBe(0);
+  expect(capture).not.toHaveBeenCalled();
+  expect(f.beforeCommit).not.toHaveBeenCalled();
+  expect(replacement.afterChange).not.toHaveBeenCalled();
+  expect(tracker.captureCanvasState).toBe(capture);
+  f.adapter.dispose();
+});
+
+test('a rejected predecessor leaves no open native transaction', async () => {
+  const f = fixture(false);
+  f.adapter.dispose();
+  const failure = new Error('other extension rejected');
+  const pending = Promise.reject(failure);
+  const original = () => pending;
+  f.canvas.onBeforeChange = original;
+  f.adapter.install();
+  const returned: unknown = Reflect.apply(f.canvas.onBeforeChange!, f.canvas, []);
+  expect(returned).toBe(pending);
+  await expect(pending).rejects.toBe(failure);
+  expect(f.depth()).toBe(0);
+  expect(f.beforeCommit).not.toHaveBeenCalled();
+  f.adapter.dispose();
+  expect(f.canvas.onBeforeChange).toBe(original);
+});
+
+test('a read-only completion slot leaves every history callback and tracker untouched', () => {
+  const f = fixture(false);
+  f.adapter.dispose();
+  const original = jest.fn();
+  Object.defineProperty(f.canvas, 'onAfterChange', {
+    value: original,
+    writable: false,
+    configurable: true,
+  });
+  expect(() => f.adapter.install()).toThrow();
+  expect(f.canvas.onBeforeChange).toBe(f.before);
+  expect(f.canvas.onAfterChange).toBe(original);
+  expect(f.depth()).toBe(0);
+  Object.defineProperty(f.canvas, 'onAfterChange', { writable: true });
+  f.adapter.install();
+  f.canvas.onBeforeChange?.();
+  f.canvas.onAfterChange?.();
+  expect(f.capture).toHaveBeenCalledTimes(1);
+  f.adapter.dispose();
+});
+
+test.each(['inside', 'outside'])(
+  'history preserves the native extension %s its own wrapper',
+  (order) => {
+    const f = fixture(false);
+    f.adapter.dispose();
+    const receiver = { name: 'canvas receiver' };
+    const argument = { event: 'change' };
+    const calls: unknown[] = [];
+    const result = { accepted: true };
+    const original = function (this: unknown, ...args: unknown[]) {
+      calls.push([this, ...args]);
+      return result;
+    };
+    f.canvas.onBeforeChange = original;
+    f.canvas.onAfterChange = original;
+    const wrap = (callback: typeof f.canvas.onBeforeChange) =>
+      function (this: unknown, ...args: unknown[]) {
+        calls.push('peer');
+        return callback && Reflect.apply(callback, this, args);
+      };
+    if (order === 'outside') f.adapter.install();
+    const start = wrap(f.canvas.onBeforeChange);
+    const end = wrap(f.canvas.onAfterChange);
+    f.canvas.onBeforeChange = start;
+    f.canvas.onAfterChange = end;
+    if (order === 'inside') f.adapter.install();
+    expect(Reflect.apply(f.canvas.onBeforeChange!, receiver, [argument])).toBe(result);
+    expect(Reflect.apply(f.canvas.onAfterChange!, receiver, [argument])).toBe(result);
+    expect(calls).toEqual(['peer', [receiver, argument], 'peer', [receiver, argument]]);
+    expect(f.capture).toHaveBeenCalledTimes(1);
+    f.adapter.dispose();
+    expect(f.canvas.onBeforeChange).toBe(start);
+    expect(f.canvas.onAfterChange).toBe(end);
+    Reflect.apply(start, receiver, [argument]);
+    Reflect.apply(end, receiver, [argument]);
+    expect(f.capture).toHaveBeenCalledTimes(1);
+  },
+);
+
+test('a retired predecessor kept by a peer stays inert through another install', () => {
+  const f = fixture(false);
+  const begin = f.canvas.onBeforeChange;
+  const end = f.canvas.onAfterChange;
+  f.adapter.dispose();
+  f.canvas.onBeforeChange = () => begin?.();
+  f.canvas.onAfterChange = () => end?.();
+  f.adapter.install();
+  try {
+    f.canvas.onBeforeChange?.();
+    expect(f.depth()).toBe(1);
+    f.canvas.onAfterChange?.();
+    expect(f.beforeCommit).toHaveBeenCalledTimes(1);
+  } finally {
+    f.adapter.dispose();
+  }
+});
+
+test('a configure cycle invalidates pending work even on a retained tracker', () => {
+  const f = fixture(false);
+  f.canvas.onBeforeChange?.();
+  f.adapter.setConfiguring(true);
+  f.adapter.setConfiguring(false);
+  f.canvas.onAfterChange?.();
+  expect(f.depth()).toBe(0);
+  expect(f.beforeCommit).not.toHaveBeenCalled();
+  f.canvas.onBeforeChange?.();
+  f.canvas.onAfterChange?.();
+  expect(f.beforeCommit).toHaveBeenCalledTimes(1);
+  f.adapter.dispose();
+});
+
+test('a late rejection cannot finish the next canvas notification', async () => {
+  const f = fixture(false);
+  f.adapter.dispose();
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<void>((_, no) => {
+    reject = no;
+  });
+  f.canvas.onBeforeChange = jest.fn<() => void>().mockImplementationOnce(() => promise);
+  f.adapter.install();
+  f.canvas.onBeforeChange?.();
+  f.canvas.onAfterChange?.();
+  f.canvas.onBeforeChange?.();
+  const failure = new Error('late');
+  reject(failure);
+  await expect(promise).rejects.toBe(failure);
+  expect(f.depth()).toBe(1);
+  f.canvas.onAfterChange?.();
+  expect(f.depth()).toBe(0);
+  expect(f.capture).toHaveBeenCalledTimes(2);
+  f.adapter.dispose();
+});
+
+test('the shortcut guard releases its own behavior without removing a later extension', async () => {
+  const f = fixture(false);
+  class History {
+    async undoRedo(_event: Event, ...args: unknown[]) {
+      return { owner: this, args };
+    }
+  }
+  const history = new History();
+  Object.assign(f.workflow, { changeTracker: history });
+  const key = new KeyboardEvent('keydown', { cancelable: true });
+  window.dispatchEvent(key);
+  const guarded = History.prototype.undoRedo;
+  const peer = function (this: History, ...args: Parameters<History['undoRedo']>) {
+    return guarded.apply(this, args);
+  };
+  History.prototype.undoRedo = peer;
+  expect(await history.undoRedo(key, 7)).toEqual({ owner: history, args: [7] });
+  key.preventDefault();
+  expect(await history.undoRedo(key)).toBe(true);
+  f.adapter.dispose();
+  expect(History.prototype.undoRedo).toBe(peer);
+  expect(await history.undoRedo(key, 8)).toEqual({ owner: history, args: [8] });
+});
+
+test('history installation preflights both native pairs before changing either', () => {
+  const f = fixture(false);
+  f.adapter.dispose();
+  const emit = f.canvas.emitBeforeChange;
+  Object.defineProperty(f.canvas, 'emitAfterChange', { writable: false });
+  expect(() => f.adapter.install()).toThrow();
+  expect(f.canvas.onBeforeChange).toBe(f.before);
+  expect(f.canvas.onAfterChange).toBe(f.after);
+  expect(f.canvas.emitBeforeChange).toBe(emit);
+  f.adapter.dispose();
+});

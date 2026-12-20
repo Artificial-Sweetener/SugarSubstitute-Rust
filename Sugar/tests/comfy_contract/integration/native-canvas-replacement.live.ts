@@ -60,6 +60,7 @@ interface Tracker {
   redo(): Promise<unknown>;
   checkState(): void;
   undoQueue: unknown[];
+  captureCanvasState(): void;
   beforeChange(): void;
   afterChange(): void;
 }
@@ -380,9 +381,15 @@ test('overlapping native history notifications record one undoable edit and fini
   const pending = await scene.evaluateHandle((s) => {
     const a = s.tracker(),
       before = a.beforeChange,
-      after = a.afterChange;
+      after = a.afterChange,
+      capture = a.captureCanvasState;
     let starts = 0,
-      ends = 0;
+      ends = 0,
+      inactiveCaptures = 0;
+    a.captureCanvasState = function () {
+      if (s.tracker() !== a) inactiveCaptures++;
+      return capture.call(this);
+    };
     a.beforeChange = function () {
       starts++;
       return before.call(this);
@@ -394,10 +401,11 @@ test('overlapping native history notifications record one undoable edit and fini
     s.notify('onBeforeChange');
     return {
       a,
-      counts: () => ({ starts, ends }),
+      counts: () => ({ starts, ends, inactiveCaptures }),
       release: () => {
         a.beforeChange = before;
         a.afterChange = after;
+        a.captureCanvasState = capture;
       },
     };
   });
@@ -427,6 +435,7 @@ test('overlapping native history notifications record one undoable edit and fini
       other.path !== edit.active &&
       JSON.stringify(other) === JSON.stringify(end) &&
       end.title[0] === 'History B',
+    inactiveCaptures: finished.inactiveCaptures - before.inactiveCaptures,
     finishedOriginal: finished.ends === before.ends + 1 && finished.starts >= 1,
   };
   await observeInstalledBehavior(info, { edit, before, finished, other, end }, outcome);
@@ -438,6 +447,7 @@ test('overlapping native history notifications record one undoable edit and fini
     entries: 1,
     versions: [['History A'], ['Edited A'], ['History A'], ['Edited A']],
     other: true,
+    inactiveCaptures: 0,
     finishedOriginal: true,
   });
 });

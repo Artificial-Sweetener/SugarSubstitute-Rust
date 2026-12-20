@@ -21,13 +21,11 @@ import {
 } from '../../core/ComfyApplicationGraph.js';
 import { type MasonryRetention } from './RetainedMasonryViews.js';
 
-import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import { bindComfySubgraphOpener } from '../ComfySubgraphNavigation.js';
 import { isInsideComfyEditor } from '../ComfyEditorGraph.js';
 import { closestComfyGraphContainer } from '../../core/ComfyGraphContainer.js';
 import { nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import type { ComfyApplication, ComfyGraph } from '../../types/graph.js';
-import { isRecord } from '../../types/common.js';
 import { createComfyAppModeSource } from '../../core/ComfyAppMode.js';
 import type { CubeNode } from '../../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeFaceCardStateService } from '../CubeFaceCardStateService.js';
@@ -39,6 +37,7 @@ import type { NativeNodeCardRenderer } from '../NativeNodeCardRenderer.js';
 import type { CanvasGraphChangeSource } from '../ComfyCanvasGraphChangeAdapter.js';
 import {
   NativeSubgraphChangeObserver,
+  isObservableGraph,
   type ObservableNativeSubgraph,
 } from '../NativeSubgraphChangeObserver.js';
 import { WorkflowMasonryController } from './WorkflowMasonryController.js';
@@ -392,15 +391,4 @@ export class WorkflowMasonryHostLifecycle {
     }
     openSubgraph(nativeNodeSubgraph(cube), cube);
   }
-}
-
-/** Narrow dynamic host graph methods before passing them to the native observer adapter. */
-function isObservableGraph(value: unknown): value is ObservableNativeSubgraph {
-  return (
-    isRecord(value) &&
-    hasNativeGraphTopology(value) &&
-    (value.onAfterChange === undefined ||
-      value.onAfterChange === null ||
-      typeof value.onAfterChange === 'function')
-  );
 }

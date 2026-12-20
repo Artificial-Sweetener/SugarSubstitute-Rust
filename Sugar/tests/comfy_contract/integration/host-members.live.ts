@@ -16,6 +16,7 @@
 /** Compare the actual live host objects used throughout the source dependency inventory. */
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../support/LiveComfy.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 
 import {
   LINKED_IMAGES_WORKFLOW,
@@ -34,7 +35,7 @@ import { nativeMemberRequests } from '../support/NativeMemberRequests.js';
 
 test('live host members consumed by SugarCubes remain reachable on the representative graph', async ({
   loaded: page,
-}) => {
+}, info) => {
   const inventory = JSON.parse(
     await readFile(new URL('../support/host-dependencies.json', import.meta.url), 'utf8'),
   ) as Record<string, string[]>;
@@ -123,6 +124,17 @@ test('live host members consumed by SugarCubes remain reachable on the represent
         'link',
       ]),
     );
+  const history = Object.fromEntries(
+    ['onBeforeChange', 'onAfterChange', 'emitBeforeChange', 'emitAfterChange'].map((key) => [
+      key,
+      members.canvas?.[key],
+    ]),
+  );
+  await observeInstalledBehavior(
+    info,
+    { history },
+    { callable: Object.values(history).every((value) => value === 'callable') },
+  );
   expect(JSON.stringify(members, null, 2)).toMatchSnapshot('native-members.json');
 });
 
@@ -598,7 +610,7 @@ test('advanced field changes bracket each real edit on the attached graph and sk
 
 test('native graph observers deliver insertion and removal once and release the listener', async ({
   loaded: page,
-}) => {
+}, info) => {
   const observations = await page.evaluate(async () => {
     const { app } = await import('/scripts/app.js');
     const url = '/extensions/SugarCubes/comfyui/ui/surface/NativeSubgraphChangeObserver.js';
@@ -620,10 +632,12 @@ test('native graph observers deliver insertion and removal once and release the 
       },
       (kind) => kind !== 'change',
     );
+    let beforeRelease: string[][];
     try {
       graph.add(node);
       graph.remove(node);
       observer.flush();
+      beforeRelease = batches.map((batch) => [...batch]);
     } finally {
       observer.dispose();
       if (node.graph === graph) graph.remove(node);
@@ -634,10 +648,17 @@ test('native graph observers deliver insertion and removal once and release the 
       if (node.graph === graph) graph.remove(node);
     }
     await Promise.resolve();
-    return batches;
+    return { beforeRelease, batches, detached: node.graph !== graph };
   });
+  const result = {
+    singleBatch: observations.beforeRelease.length === 1,
+    silent: observations.batches.length === observations.beforeRelease.length,
+    detached: observations.detached,
+  };
+  await observeInstalledBehavior(info, observations, result);
+  expect(result).toEqual({ singleBatch: true, silent: true, detached: true });
   expect(
-    observations,
+    observations.batches,
     'One batch must preserve native node identity and insertion/removal order. A released observer stays silent.',
   ).toEqual([['add', 'remove']]);
 });

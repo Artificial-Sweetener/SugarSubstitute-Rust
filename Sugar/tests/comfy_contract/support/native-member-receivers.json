@@ -16,6 +16,7 @@
     "classifications": [
       "canvas final menu",
       "canvas graph transition",
+      "canvas history callback",
       "canvas redraw",
       "canvas selection",
       "canvas transform",

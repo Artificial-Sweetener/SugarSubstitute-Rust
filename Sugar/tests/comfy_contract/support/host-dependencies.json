@@ -477,6 +477,14 @@
     "native selector consumer #graph-canvas-container",
     "native selector consumer graph-canvas-container"
   ],
+  "frontend/comfyui/ui/core/ComfyHistoryHook.ts": [
+    "host canvas history callback emitAfterChange",
+    "host canvas history callback emitBeforeChange",
+    "host canvas history callback onAfterChange",
+    "host canvas history callback onBeforeChange",
+    "host history callback captureCanvasState",
+    "host history callback undoRedo"
+  ],
   "frontend/comfyui/ui/core/ComfyInputImageUpload.ts": [
     "host input image upload route /upload/image",
     "module, endpoint or setting /upload/image",
@@ -1252,6 +1260,7 @@
     "typed host member ComfyNode.title"
   ],
   "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyHistoryHook.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphRedraw.ts"
   ],
@@ -3441,7 +3450,6 @@
     "host member appRef?.canvas",
     "host member appRef?.clean",
     "host member canvas.graph",
-    "host member canvas.onAfterChange",
     "host member canvas.onNodeMoved",
     "host member canvas.processMouseDown",
     "host member canvas.processMouseUp",
@@ -3449,6 +3457,7 @@
     "host member liteGraph?.LGraphNode",
     "host member liteGraph?.LGraphNode?.prototype",
     "host prototype member LGraphNode.collapse",
+    "owner import frontend/comfyui/ui/core/ComfyHistoryHook.ts",
     "owner import frontend/comfyui/ui/graph/ComfyDrawingSurface.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeFlags.ts",
     "typed host member ComfyGraph.__sugarcubes_dirty_wrapped",
@@ -4271,12 +4280,9 @@
     "owner import frontend/comfyui/ui/core/ComfyCanvasTransform.ts"
   ],
   "frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.ts": [
-    "host member canvas.emitAfterChange",
-    "host member canvas.emitBeforeChange",
-    "host member canvas[afterName]",
-    "host member canvas[beforeName]",
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
+    "owner import frontend/comfyui/ui/core/ComfyHistoryHook.ts",
     "owner import frontend/comfyui/ui/core/ComfyTrackedWorkflow.ts",
     "owner import frontend/comfyui/ui/core/ComfyWorkflowStore.ts"
   ],
@@ -7160,7 +7166,6 @@
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts",
     "owner import frontend/comfyui/ui/core/ComfyRendererMode.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
     "owner import frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts",
@@ -7435,6 +7440,7 @@
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
+    "owner import frontend/comfyui/ui/core/ComfyHistoryHook.ts",
     "owner import frontend/comfyui/ui/core/ComfyTrackedDocument.ts",
     "owner import frontend/comfyui/ui/core/ComfyTrackedWorkflow.ts",
     "owner import frontend/comfyui/ui/core/ComfyWorkflowStore.ts",

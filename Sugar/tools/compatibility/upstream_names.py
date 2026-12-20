@@ -315,6 +315,8 @@ def frontend_names(entry: str) -> set[str]:
             "host graph history ",
             "host graph topology probe ",
             "host graph topology method ",
+            "host canvas history callback ",
+            "host history callback ",
             "host graph observation slot ",
             "host editor canvas ",
             "host canvas graph transition ",

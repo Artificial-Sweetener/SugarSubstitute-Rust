@@ -80,3 +80,50 @@ export function nativeGraphHistoryReceiver(
     nativeGraphHistoryReceiver(checker, declaration.initializer, seen)
   );
 }
+
+/** Keep canvas callbacks, subgraph observers and transaction methods with their distinct owners. */
+export function nativeHistoryMember(
+  checker: ts.TypeChecker,
+  receiver: ts.Node,
+  name: string,
+): string | null {
+  if (
+    [
+      'onBeforeChange',
+      'onAfterChange',
+      'emitBeforeChange',
+      'emitAfterChange',
+      'undoRedo',
+      'captureCanvasState',
+    ].includes(name)
+  ) {
+    const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
+    const member = type.getProperty(name);
+    if (
+      name === 'onAfterChange' &&
+      member?.declarations?.some(
+        (d) =>
+          ts.isInterfaceDeclaration(d.parent) && d.parent.name.text === 'ObservableNativeSubgraph',
+      )
+    )
+      return 'host graph observation slot';
+    const canvas = member?.declarations?.some(
+      (d) =>
+        ts.isInterfaceDeclaration(d.parent) &&
+        ['ComfyCanvas', 'GraphHookCanvas'].includes(d.parent.name.text),
+    );
+    if (
+      canvas ||
+      (!member &&
+        type.getStringIndexType() &&
+        (name !== 'onAfterChange' || !nativeGraphHistoryReceiver(checker, receiver)))
+    ) {
+      return name === 'undoRedo' || name === 'captureCanvasState'
+        ? 'host history callback'
+        : 'host canvas history callback';
+    }
+  }
+  if (name === 'beforeChange' || name === 'afterChange')
+    return nativeGraphHistoryReceiver(checker, receiver) ? 'host graph history' : null;
+  return null;
+}
