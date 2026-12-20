@@ -20,6 +20,7 @@ import {
   NATIVE_TOOLTIP_TEXT,
   nativeTooltip,
 } from '../support/NativeTooltips.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { test, expect, expectAppearance } from '../support/LiveComfy.js';
 import {
   command,
@@ -35,12 +36,24 @@ for (const vue of [false, true]) {
   }) => {
     await setting(page, 'Comfy.VueNodes.Enabled', vue);
     await loadWorkflow(page);
+    const header = page.getByTestId('node-header-1');
+    if (vue) await expect(header).toBeVisible();
+    else await expect(header).toBeHidden();
+    const mounted = await header.isVisible();
     const canvas = page.locator('#graph-canvas');
     await canvas.click({ button: 'right', position: { x: 115, y: 340 } });
     const action = page.getByText('Create Empty SugarCube', { exact: true });
     await expect(action).toBeVisible();
+    const label = await action.innerText();
     await canvas.click({ position: { x: 45, y: 320 } });
     await expect(action).toBeHidden();
+    const dismissed = await action.isHidden();
+    await observeInstalledBehavior(
+      test.info(),
+      { vue, mounted, label, dismissed },
+      { mounted, label, dismissed },
+    );
+    expect(label.trim()).toBe('Create Empty SugarCube');
   });
 }
 

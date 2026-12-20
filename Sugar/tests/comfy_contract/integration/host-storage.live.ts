@@ -301,11 +301,16 @@ test(
         cube: true,
       },
     ];
+    const openings = [];
     for (const nodes2 of [false, true]) {
       await setting(page, 'Comfy.VueNodes.Enabled', nodes2);
       await loadWorkflow(page);
+      const header = page.getByTestId('node-header-1');
+      if (nodes2) await expect(header).toBeVisible();
+      else await expect(header).toBeHidden();
+      const mounted = await header.isVisible();
       for (const destination of ['canvas', 'tabs']) {
-        for (const { extension, contents, cube } of files) {
+        for (const [sample, { extension, contents, cube }] of files.entries()) {
           const title = 'compat-recipe-' + randomUUID();
           const before = await page.evaluate(
             async ({ title, extension, contents, destination }) => {
@@ -344,31 +349,44 @@ test(
             },
             { title, extension, contents, destination },
           );
-          await expect
-            .poll(() =>
-              page.evaluate(async () => {
-                const { app } = await import('/scripts/app.js');
-                const host = app as typeof app & {
-                  extensionManager: {
-                    workflow: { activeWorkflow: { filename: string }; openWorkflows: unknown[] };
-                  };
+          const read = () =>
+            page.evaluate(async () => {
+              const { app } = await import('/scripts/app.js');
+              const host = app as typeof app & {
+                extensionManager: {
+                  workflow: { activeWorkflow: { filename: string }; openWorkflows: unknown[] };
                 };
-                const store = host.extensionManager.workflow;
-                const graph = JSON.parse(JSON.stringify(app.graph.serialize())) as {
-                  nodes: { type: string; properties?: { sugarcubes_kind?: string } }[];
-                };
-                return {
-                  title: store.activeWorkflow.filename,
-                  count: store.openWorkflows.length,
-                  cube: graph.nodes.some((node) => node.properties?.sugarcubes_kind === 'cube'),
-                  built: graph.nodes.length > 0,
-                };
-              }),
-            )
-            .toEqual({ title, count: before + 1, cube, built: true });
+              };
+              const store = host.extensionManager.workflow;
+              const graph = JSON.parse(JSON.stringify(app.graph.serialize())) as {
+                nodes: { type: string; properties?: { sugarcubes_kind?: string } }[];
+              };
+              return {
+                title: store.activeWorkflow.filename,
+                count: store.openWorkflows.length,
+                cube: graph.nodes.some((node) => node.properties?.sugarcubes_kind === 'cube'),
+                built: graph.nodes.length > 0,
+              };
+            });
+          const expected = { title, count: before + 1, cube, built: true };
+          await expect.poll(read).toEqual(expected);
+          const actual = await read();
+          expect(actual).toEqual(expected);
+          openings.push({
+            nodes2,
+            mounted,
+            destination,
+            sample,
+            extension,
+            before,
+            expected,
+            actual,
+          });
         }
       }
     }
+    await observeInstalledBehavior(test.info(), { openings }, { opened: openings.length });
+    expect(openings).toHaveLength(16);
   },
 );
 

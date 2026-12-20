@@ -172,13 +172,20 @@ test('prompt relations expose only earlier compatible Cubes and restore independ
   await expect(editors).toHaveCount(2);
   const selector = masonry.locator('.sc-node-link:visible');
   await expect(selector).toHaveCount(1);
+  const before = { editors: await editors.count(), selectors: await selector.count() };
   await selector.getByText('Independent', { exact: true }).click();
   await page.getByText('🔗 First', { exact: true }).last().click();
   await expect(editors).toHaveCount(1);
   await expect(editors).toHaveText('sunlit garden');
+  const linked = await editors.allTextContents();
   await selector.getByText('🔗 First', { exact: true }).click();
   await page.getByText('Independent', { exact: true }).last().click();
   await expect(editors).toHaveCount(2);
+  const restored = await editors.allTextContents();
+  await test.info().attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({ before, linked, restored }),
+  });
 });
 
 test('native paste adds an ordinary node and rejects a buried Cube before changing the workflow', async ({
@@ -273,13 +280,20 @@ test(
     const row = masonry.getByTestId('node-widget').filter({ has: page.getByText(/^height$/i) });
     const field = row.locator('input');
     await expect(field).toHaveValue('16');
+    const before = await field.inputValue();
     await field.fill('24');
     await field.press('Enter');
     await expect(field).toHaveValue('24');
+    const edited = await field.inputValue();
     await command(page, 'SugarCubes.ToggleMasonry');
     await expect(masonry).toBeHidden();
     await command(page, 'SugarCubes.ToggleMasonry');
     await expect(field).toHaveValue('24');
+    const reopened = await field.inputValue();
+    await test.info().attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ before, edited, reopened }),
+    });
   },
 );
 
@@ -324,7 +338,12 @@ test('two authored Cubes retain distinct aliases and widths through live graph s
     data: { source: document.source },
   });
   await expect(replay).toBeOK();
-  expect(await replay.json()).toMatchObject({
+  const compiled: unknown = await replay.json();
+  await test.info().attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({ receipt: installed.receipt, source: document.source, compiled }),
+  });
+  expect(compiled).toMatchObject({
     diagnostics: [],
     plan: { instances: [{ alias: 'Left' }, { alias: 'Right' }] },
   });
@@ -334,10 +353,12 @@ test('invalid SugarScript returns a located diagnostic and leaves the live graph
   loaded: page,
   request,
 }) => {
+  await loadWorkflow(page);
   const source = 'set Missing.sampler.steps = 24\n';
   const response = await request.post('/sugarcubes/v2/sugarscript/compile', { data: { source } });
   expect(response.status()).toBe(422);
-  expect(await response.json()).toMatchObject({
+  const diagnostic: unknown = await response.json();
+  expect(diagnostic).toMatchObject({
     plan: null,
     diagnostics: [{ code: 'sugarscript.compile.invalid_semantics', span: { start: { line: 1 } } }],
   });
@@ -352,6 +373,11 @@ test('invalid SugarScript returns a located diagnostic and leaves the live graph
     }
     throw new Error('Malformed script was accepted');
   }, source);
+  await test.info().attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({ diagnostic, status: response.status(), ...unchanged }),
+  });
+  expect(unchanged.before).toHaveProperty('1');
   expect(unchanged.after).toEqual(unchanged.before);
 });
 

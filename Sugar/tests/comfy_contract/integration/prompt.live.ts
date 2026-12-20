@@ -95,13 +95,20 @@ test(
     await expect(surface).toBeFocused();
     await surface.press('k');
     await expect(surface).toHaveText('k');
+    const shortcut = await surface.textContent();
     await surface.press('ControlOrMeta+a');
     await pasteText(surface, '夜の庭');
     await expect(surface).toHaveText('夜の庭');
+    const edited = await surface.textContent();
     await command(page, 'SugarCubes.ToggleMasonry');
     await expect(surface).toBeHidden();
     await command(page, 'SugarCubes.ToggleMasonry');
     await expect(surface).toHaveText('夜の庭');
+    const reopened = await surface.textContent();
+    await test.info().attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ shortcut, edited, reopened }),
+    });
   },
 );
 

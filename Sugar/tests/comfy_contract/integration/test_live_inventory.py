@@ -271,14 +271,37 @@ def test_every_reviewed_native_member_stays_in_the_installed_probe_plan() -> Non
             )
         )
     )
-    for reference in (SUPPORT / "reference-images").glob("*/native-members.json"):
+    control = SUPPORT / "reference-images"
+    reviewed = SUPPORT / "reviewed-reference-images"
+    for reference in (
+        *control.glob("*/native-members.json"),
+        *reviewed.glob("*/*/native-members.json"),
+    ):
         members = json.loads(reference.read_bytes())
         missing = {
             f"{owner}.{key}" for owner, fields in members.items() for key in fields
         } - actual
         assert (
             not missing
-        ), f"{reference.parent.name}: restore the native receiver classifications for {sorted(missing)}"
+        ), f"{reference.relative_to(SUPPORT)}: restore the native receiver classifications for {sorted(missing)}"
+
+
+def test_chromium_references_cover_the_installed_canvas_history_hooks() -> None:
+    """Keep the four callable canvas hooks in the control and each reviewed override."""
+    control = SUPPORT / "reference-images" / "chromium" / "native-members.json"
+    reviewed = SUPPORT / "reviewed-reference-images"
+    for reference in (control, *reviewed.glob("*/chromium/native-members.json")):
+        canvas = json.loads(reference.read_bytes())["canvas"]
+        for hook in (
+            "onBeforeChange",
+            "onAfterChange",
+            "emitBeforeChange",
+            "emitAfterChange",
+        ):
+            assert canvas.get(hook) == "callable", (
+                reference.relative_to(SUPPORT),
+                hook,
+            )
 
 
 def test_live_member_samples_cover_typed_receivers_and_reject_an_unknown_receiver() -> (
