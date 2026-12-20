@@ -481,3 +481,73 @@ test('resizing a native managed group commits its bounds and leaves an ordinary 
     ordinarySize: [390, 215],
   });
 });
+
+test('an installed overlay releases old movement callbacks before a saved root is reused', async ({
+  loaded: page,
+}, info) => {
+  await openGraph(page);
+  const observed = await page.evaluate(async () => {
+    const { host, manager, left } = window.compatibilityGraphScene;
+    type Moved = (this: NativeCanvas, node: NativeNode) => unknown;
+    interface Movement {
+      enqueueNodeMove(graph: NativeGraph, node: NativeNode, canvas: NativeCanvas): void;
+    }
+    const graph = host.graph as NativeGraph & { serialize(): unknown };
+    const hostCanvas = host.canvas as NativeCanvas & { onNodeMoved?: Moved };
+    const held = hostCanvas.onNodeMoved;
+    if (!held) throw Error('Missing movement hook on the original canvas');
+    const snapshot = JSON.parse(JSON.stringify(graph.serialize())) as unknown;
+    await (host as Host & { loadGraphData(input: unknown): Promise<void> }).loadGraphData(snapshot);
+    const canvas = host.canvas as NativeCanvas & { onNodeMoved?: Moved };
+    const current = canvas.onNodeMoved;
+    const node = host.graph._nodes.find((n) => String(n.id) === String(left.id));
+    if (!node || !current || node === left)
+      throw Error('Expected a new node with the saved identity and an active movement hook');
+    const movement = manager as InstalledOverlay & Movement;
+    const prior = movement.enqueueNodeMove;
+    const own = Object.getOwnPropertyDescriptor(movement, 'enqueueNodeMove');
+    const calls: { currentGraph: boolean; currentNode: boolean; currentCanvas: boolean }[] = [];
+    try {
+      movement.enqueueNodeMove = function (g, n, c) {
+        calls.push({
+          currentGraph: g === host.graph,
+          currentNode: n === node,
+          currentCanvas: c === canvas,
+        });
+        return prior.call(this, g, n, c);
+      };
+      held.call(hostCanvas, left);
+      const retired = calls.splice(0);
+      current.call(canvas, node);
+      const fresh = calls.splice(0);
+      const marker = () =>
+        Reflect.get(host.graph, '__sugarcubes_dirty_wrapped') as boolean | undefined;
+      const subscribed = marker();
+      manager.dispose();
+      return {
+        subscribed,
+        released: marker(),
+        retired,
+        fresh,
+        sameGraph: graph === host.graph,
+        sameCanvas: canvas === hostCanvas,
+        rebound: current !== held,
+      };
+    } finally {
+      if (own) Object.defineProperty(movement, 'enqueueNodeMove', own);
+      else Reflect.deleteProperty(movement, 'enqueueNodeMove');
+    }
+  });
+  await observeInstalledBehavior(info, observed, {
+    rebound: observed.rebound,
+    retired: observed.retired,
+    fresh: observed.fresh,
+  });
+  expect(observed).toMatchObject({
+    subscribed: true,
+    released: false,
+    rebound: true,
+    retired: [],
+    fresh: [{ currentGraph: true, currentNode: true, currentCanvas: true }],
+  });
+});

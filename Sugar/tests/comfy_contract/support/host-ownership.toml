@@ -764,14 +764,14 @@ fixtures = ["tests/comfy_contract/integration/prototypes.live.ts::upstream LiteG
 [[interaction]]
 name = "Paint overlays during the native canvas foreground pass"
 owner = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
-dependencies = ["host prototype member LGraphCanvas.drawForeground"]
-behavior = "Retain the host canvas receiver and native drawing order. Install once on the prototype when available, preserve the instance callbacks used on older hosts and keep the ordinary connection drawing method intact."
+dependencies = ["host prototype member LGraphCanvas.drawForeground", "typed host member LiteGraphHost.LGraphCanvas", "host member canvas.onDrawBackground", "host member canvas.onDrawForeground"]
+behavior = "Retain the host canvas receiver and native drawing order. Install once on the prototype when available, preserve the instance callbacks used on older hosts and keep the ordinary connection drawing method intact. A nested instance callback paints foreground chrome once per native pass. Preserve return values and native errors. Release only the installed callbacks."
 fixtures = ["tests/comfy_contract/integration/prototypes.live.ts::upstream LiteGraph prototypes retain their native descriptors before SugarCubes installs its hooks", "tests/frontend_core/integration/ui_hooks.test.ts::overlay hook leaves native connection drawing untouched"]
 
 [[interaction]]
 name = "Track native node collapse transitions"
 owner = "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
-dependencies = ["host prototype member LGraphNode.collapse"]
+dependencies = ["host prototype member LGraphNode.collapse", "typed host member LiteGraphHost.LGraphNode"]
 behavior = "Retain the host method, receiver, arguments and return value. Observe the collapsed flag before and after the call, notify only for an actual transition and use the current manager after reinstallation."
 fixtures = ["tests/comfy_contract/integration/prototypes.live.ts::upstream LiteGraph prototypes retain their native descriptors before SugarCubes installs its hooks", "tests/frontend_core/integration/ui_hooks.test.ts::expanding a node clamps it after bounds settle"]
 
@@ -988,7 +988,7 @@ fixtures = ["tests/surface/unit/projected_layout_lifetime.test.ts::closing proje
 [[interaction]]
 name = "Read the native canvas selection at its consumer's lifecycle boundary"
 owner = "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts"
-dependencies = ["host canvas selection selectedItems"]
+dependencies = ["host canvas selection selectedItems", "typed host member ComfyCanvas.selected_nodes"]
 behavior = "Cube startup requires and captures the actual mutable Set. Final menus, rename, commands, chrome and the selection toolbar resolve the current collection again at action time. The authoring context menu also accepts a non-Set iterable object. Overlay movement reads values from the modern collection before the legacy selected_nodes map and deduplicates by node ID."
 fixtures = ["tests/cube/integration/comfy_cube_native_menu_adapter.test.ts::the native menu reads a replaced selection after the captured host callback returns", "tests/surface/unit/cube_editor_context_resolver.test.ts::classifies marked Cubes separately from ordinary native Subgraphs", "tests/authoring/integration/cube_authoring_host_commands.test.ts::reads the current iterable when the authoring menu opens and ignores a values-only collection", "tests/comfy_contract/integration/menus.live.ts::selecting and clearing a native card changes the registered Cube authoring actions"]
 
@@ -2118,3 +2118,17 @@ owner = "frontend/comfyui/ui/graph/ComfyNodePresentation.ts"
 dependencies = ["typed host member ComfyNode.sugarcubesPresentationOnly"]
 behavior = "Exclude the Overrides presentation node from masonry without changing the native graph."
 fixtures = ["tests/surface/integration/masonry_supplement_motion.test.ts::presentation-only native nodes do not become duplicate workflow sections"]
+
+[[interaction]]
+name = "Read native link endpoint directions"
+owner = "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts"
+dependencies = ["typed host member ComfyInput.dir"]
+behavior = "Pass the socket direction to the native renderer, including zero. Use the right or left direction for a missing value."
+fixtures = ["tests/surface/integration/proximity_link_renderer.test.ts::renders an unbordered guide from authoritative animated port positions"]
+
+[[interaction]]
+name = "Mark the active graph dirty subscription"
+owner = "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
+dependencies = ["typed host member ComfyGraph.__sugarcubes_dirty_wrapped"]
+behavior = "Set the dirty subscription marker when the graph mutation tracker accepts the listener. Clear it on release before the next configuration."
+fixtures = ["tests/graph/unit/overlay_graph_hook_lifecycle.test.ts::the native dirty marker follows the active graph subscription"]

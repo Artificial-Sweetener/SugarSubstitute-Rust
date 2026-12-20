@@ -15,6 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove the overlay's host callbacks keep the host working, release cleanly and respect other wrappers. */
 import { expect, jest, test } from '@jest/globals';
+import { OverlayNodeMovementCoordinator } from '../../../frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.js';
+import { OverlayDrawHookLifecycle } from '../../../frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.js';
+import { ProximityGraphMutationTracker } from '../../../frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.js';
 import { OverlayGraphHookLifecycle } from '../../../frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.js';
 
 type Callback = (this: unknown, ...args: unknown[]) => unknown;
@@ -79,7 +82,7 @@ function lifecycle(canvas: object) {
     proximity,
     chrome,
     proximityPointerMoves: { attach: jest.fn() },
-    proximityGraphMutations: { attach: jest.fn() },
+    proximityGraphMutations: new ProximityGraphMutationTracker(proximity, null),
     events: null,
     requestDirtyRefresh,
     containmentService: null,
@@ -228,4 +231,246 @@ test('a collapse keeps its receiver and result and a failing collapse observer d
   expect(overlay.collapse.mock.contexts[0]).toBe(node);
   expect(node.flags.collapsed).toBe(true);
   expect(overlay.errors).toEqual([failure]);
+});
+
+/** Real callback owners, with a renderer that records each paint instead of drawing pixels. */
+function drawScene() {
+  const chrome = jest.fn();
+  const preview = jest.fn();
+  const dirty = jest.fn();
+  const ensurePreview = jest.fn();
+  const frames: FrameRequestCallback[] = [];
+  const proximity = {
+    ensurePreview,
+    render: jest.fn(),
+    isProximityEnabled: () => true,
+    schedulePreview: preview,
+  };
+  const first = {
+    graph: { key: 'first' },
+    onDrawForeground: jest.fn((...args: unknown[]) => args[1]),
+    onDrawBackground: jest.fn((...args: unknown[]) => args[1]),
+  };
+  const second = { ...first, graph: { key: 'second' } };
+  const app = { canvas: first };
+  const prototype = { drawForeground: jest.fn((...args: unknown[]) => args[1]) };
+  const adapter = {
+    getApp: () => app,
+    getLiteGraph: () => ({ LGraphCanvas: { prototype } }),
+    getConsole: () => ({ error: jest.fn() }),
+  };
+  const changes = new ProximityGraphMutationTracker(
+    proximity,
+    { raf: (callback) => frames.push(callback) },
+    () => app.canvas.graph,
+  );
+  const hooks = new OverlayDrawHookLifecycle(
+    ...([adapter, null, proximity, { render: chrome }, changes] as unknown as ConstructorParameters<
+      typeof OverlayDrawHookLifecycle
+    >),
+  );
+  const ctx = {} as CanvasRenderingContext2D;
+  const attach = () => {
+    changes.attach(app.canvas.graph, dirty);
+    hooks.ensureOverlayHook();
+  };
+  return {
+    chrome,
+    ensurePreview,
+    dirty,
+    preview,
+    frames,
+    app,
+    first,
+    second,
+    prototype,
+    hooks,
+    changes,
+    ctx,
+    attach,
+  };
+}
+
+test.each(['onDrawForeground', 'onDrawBackground'] as const)(
+  'native %s preserves receiver, result, throw and rejection on both sides of a peer',
+  async (key) => {
+    for (const order of ['first', 'last']) {
+      const f = drawScene();
+      const canvas = f.first;
+      const prior = canvas[key];
+      const peer = () => {
+        const inner = canvas[key];
+        const wrapped = jest.fn(function (this: unknown, ...args: unknown[]) {
+          return Reflect.apply(inner, this, args);
+        });
+        canvas[key] = wrapped;
+        return wrapped;
+      };
+      if (order === 'first') f.attach();
+      const other = peer();
+      if (order === 'last') f.attach();
+      const result = {};
+      expect(canvas[key](f.ctx, result)).toBe(result);
+      expect(prior.mock.contexts).toEqual([canvas]);
+      expect(other.mock.calls).toEqual([[f.ctx, result]]);
+      const failure = Error('native error');
+      prior.mockImplementationOnce(() => {
+        throw failure;
+      });
+      expect(() => canvas[key](f.ctx)).toThrow(failure);
+      const rejection = Promise.reject(failure);
+      const settled = expect(rejection).rejects.toBe(failure);
+      prior.mockImplementationOnce(() => rejection);
+      expect(canvas[key](f.ctx)).toBe(rejection);
+      await settled;
+      f.hooks.dispose();
+      f.changes.dispose();
+      expect(canvas[key]).toBe(other);
+      expect(canvas[key](f.ctx, result)).toBe(result);
+    }
+  },
+);
+
+test('replacement hooks the new canvas and a held renderer cannot paint or schedule the old graph', () => {
+  const f = drawScene();
+  f.attach();
+  const old = f.first;
+  const held = old.onDrawForeground;
+  const cb = old.graph as unknown as { onConnectionChange(): void; onNodeAdded(): void };
+  cb.onConnectionChange();
+  f.dirty.mockClear();
+  f.app.canvas = f.second;
+  f.attach();
+  expect(held.call(old, f.ctx, 17)).toBe(17);
+  expect(old.onDrawBackground(f.ctx, 19)).toBe(19);
+  cb.onNodeAdded();
+  for (const frame of f.frames) frame(0);
+  expect(f.chrome).not.toHaveBeenCalled();
+  expect(f.dirty).not.toHaveBeenCalled();
+  expect(f.preview).not.toHaveBeenCalled();
+  expect(f.ensurePreview).not.toHaveBeenCalled();
+  expect(f.second.onDrawForeground(f.ctx, 23)).toBe(23);
+  expect(f.second.onDrawBackground(f.ctx, 25)).toBe(25);
+  expect(f.chrome).toHaveBeenCalledWith(f.ctx, f.second);
+  expect(f.ensurePreview).toHaveBeenCalledWith(f.second.graph);
+  f.hooks.dispose();
+  f.changes.dispose();
+});
+
+test('held movement and history callbacks have no overlay authority after native canvas replacement', () => {
+  const first = hostCanvas(),
+    second = hostCanvas();
+  const overlay = lifecycle(first.canvas);
+  overlay.install();
+  overlay.app.canvas = second.canvas;
+  overlay.hooks.ensureGraphHooks();
+  const fired = (canvas: typeof first.canvas, name: string) =>
+    (canvas[name] as Callback).call(canvas, {});
+  for (const name of canvasMembers) expect(fired(first.canvas, name)).toBe(name + ' result');
+  expect(overlay.target.enqueueNodeMove).not.toHaveBeenCalled();
+  expect(overlay.target.captureGroupDragState).not.toHaveBeenCalled();
+  expect(overlay.requestDirtyRefresh).not.toHaveBeenCalled();
+  expect(fired(second.canvas, 'onNodeMoved')).toBe('onNodeMoved result');
+  expect(overlay.target.enqueueNodeMove).toHaveBeenCalledTimes(1);
+  overlay.hooks.dispose();
+});
+
+test('afterChange does not reconcile a replacement graph installed inside another extension', () => {
+  const first = hostCanvas();
+  first.prototype.onAfterChange = function () {
+    first.canvas.graph = { _nodes: [] };
+    return 19;
+  };
+  const overlay = lifecycle(first.canvas);
+  overlay.install();
+  expect((first.canvas.onAfterChange as Callback).call(first.canvas)).toBe(19);
+  expect(overlay.target.enqueueNodeMove).not.toHaveBeenCalled();
+  expect(overlay.requestDirtyRefresh).not.toHaveBeenCalled();
+  overlay.hooks.dispose();
+});
+
+test('a second configuration on the same root revokes retained listeners', () => {
+  const host = hostCanvas();
+  const overlay = lifecycle(host.canvas);
+  overlay.install();
+  const held = host.canvas.onNodeMoved as Callback;
+  overlay.hooks.releaseGraph();
+  overlay.hooks.ensureGraphHooks();
+  expect(held.call(host.canvas, 1)).toBe('onNodeMoved result');
+  expect(overlay.target.enqueueNodeMove).not.toHaveBeenCalled();
+  expect((host.canvas.onNodeMoved as Callback).call(host.canvas, 2)).toBe('onNodeMoved result');
+  expect(overlay.target.enqueueNodeMove).toHaveBeenCalledTimes(1);
+  overlay.hooks.dispose();
+});
+
+test('retired frames never move a reused node ID or reconcile the previous canvas', () => {
+  const frames: FrameRequestCallback[] = [];
+  const one = { _nodes: [] },
+    two = { _nodes: [] };
+  const canvas = { graph: one };
+  const adapter = { getApp: () => ({ canvas, graph: one }) };
+  const scheduler = { raf: (cb: FrameRequestCallback) => frames.push(cb) };
+  const enforceForNodes = jest.fn(() => ({ instances: new Set() }));
+  const reconcileAll = jest.fn(() => ({ changed: new Set() }));
+  const coordinator = new OverlayNodeMovementCoordinator(
+    ...([
+      adapter,
+      scheduler,
+      { buildIndex: () => null, enforceForNodes },
+      {},
+      { reconcileAll },
+      null,
+    ] as unknown as ConstructorParameters<typeof OverlayNodeMovementCoordinator>),
+  );
+  const first = { id: 1, graph: one },
+    second = { id: 1, graph: two };
+  coordinator.enqueueNodes(one, [first]);
+  coordinator.scheduleBoundsReconcile(one);
+  canvas.graph = two;
+  while (frames.length) frames.shift()?.(0);
+  expect(enforceForNodes).not.toHaveBeenCalled();
+  expect(reconcileAll).not.toHaveBeenCalled();
+  coordinator.enqueueNodes(two, [second]);
+  coordinator.scheduleBoundsReconcile(two);
+  coordinator.reset();
+  coordinator.enqueueNodes(two, [second]);
+  coordinator.scheduleBoundsReconcile(two);
+  while (frames.length) frames.shift()?.(0);
+  expect(enforceForNodes).toHaveBeenCalledTimes(1);
+  expect(enforceForNodes).toHaveBeenCalledWith(
+    expect.objectContaining({ graph: two, nodes: [second] }),
+  );
+  expect(reconcileAll).toHaveBeenCalledTimes(1);
+  expect(reconcileAll).toHaveBeenCalledWith({ graph: two });
+});
+
+test('a native draw invoking an instance callback paints chrome once and resets after throws', () => {
+  const f = drawScene();
+  const original = f.prototype.drawForeground;
+  original.mockImplementation((...args: unknown[]) => f.first.onDrawForeground(...args));
+  f.attach();
+  original.mockImplementationOnce(() => {
+    throw Error('draw failed');
+  });
+  expect(() => f.prototype.drawForeground.call(f.first, f.ctx)).toThrow('draw failed');
+  expect(f.first.onDrawForeground(f.ctx, 2)).toBe(2);
+  expect(f.prototype.drawForeground.call(f.first, f.ctx, 3)).toBe(3);
+  expect(f.chrome).toHaveBeenCalledTimes(2);
+  f.hooks.dispose();
+  f.changes.dispose();
+  expect(f.prototype.drawForeground).toBe(original);
+});
+
+test('the native dirty marker follows the active graph subscription', () => {
+  const first = hostCanvas(),
+    second = hostCanvas();
+  const overlay = lifecycle(first.canvas);
+  overlay.install();
+  expect(first.graph).toHaveProperty('__sugarcubes_dirty_wrapped', true);
+  overlay.app.canvas = second.canvas;
+  overlay.hooks.ensureGraphHooks();
+  expect(first.graph).toHaveProperty('__sugarcubes_dirty_wrapped', false);
+  expect(second.graph).toHaveProperty('__sugarcubes_dirty_wrapped', true);
+  overlay.hooks.dispose();
+  expect(second.graph).toHaveProperty('__sugarcubes_dirty_wrapped', false);
 });

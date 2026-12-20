@@ -16,6 +16,7 @@
 /**
  * Own application, graph, collapse, and pointer hook installation.
  */
+import { displayedComfyCanvasGraph } from '../graph/ComfyActiveGraph.js';
 import { prepareHistoryHook } from '../core/ComfyHistoryHook.js';
 import { checkedComfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
 import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
@@ -30,12 +31,14 @@ import { writeCanonicalBounds } from '../graph/CubeBounds.js';
  */
 export class OverlayGraphHookLifecycle {
     cleanHooked = false;
-    hookedCanvases = new WeakSet();
+    #bound = null;
+    #canvasReleases = [];
     #releases = [];
     #disposed = false;
     adapter;
     scheduler;
     target;
+    releaseMoves;
     proximity;
     chrome;
     proximityPointerMoves;
@@ -49,6 +52,7 @@ export class OverlayGraphHookLifecycle {
         this.adapter = options.adapter;
         this.scheduler = options.scheduler;
         this.target = options.target;
+        this.releaseMoves = options.releaseMoves;
         this.proximity = options.proximity;
         this.chrome = options.chrome;
         this.proximityPointerMoves = options.proximityPointerMoves;
@@ -58,12 +62,22 @@ export class OverlayGraphHookLifecycle {
         this.containmentService = options.containmentService;
         this.collisionService = options.collisionService;
     }
+    /** Retire one displayed graph, including pending work on a root that Comfy may reuse. */
+    releaseGraph() {
+        const bound = this.#bound;
+        this.#bound = null;
+        if (bound)
+            this.#isolate(() => this.proximityGraphMutations.detach(bound.graph));
+        for (const release of this.#canvasReleases.splice(0).reverse())
+            this.#isolate(release);
+        this.releaseMoves?.();
+    }
     /** Release every hook this lifecycle installed, newest first. */
     dispose() {
         this.#disposed = true;
         for (const release of this.#releases.splice(0).reverse())
             this.#isolate(release);
-        this.hookedCanvases = new WeakSet();
+        this.releaseGraph();
         this.cleanHooked = false;
     }
     /** Whether a wrapper still adds SugarCubes behavior; after disposal it only forwards. */
@@ -88,7 +102,8 @@ export class OverlayGraphHookLifecycle {
     #install(owner, key, wrapper, original) {
         const own = Object.prototype.hasOwnProperty.call(owner, key);
         Reflect.set(owner, key, wrapper);
-        this.#releases.push(() => {
+        const releases = owner === this.#bound?.canvas ? this.#canvasReleases : this.#releases;
+        releases.push(() => {
             if (Reflect.get(owner, key) !== wrapper)
                 return;
             if (own)
@@ -176,29 +191,37 @@ export class OverlayGraphHookLifecycle {
             return;
         const appRef = this.adapter?.getApp?.() || null;
         const hostCanvas = appRef?.canvas;
+        const graph = displayedComfyCanvasGraph(hostCanvas);
         const MAX_RETRIES = 60;
         const RETRY_DELAY_MS = 250;
-        if (!hostCanvas) {
+        if (this.#bound && (hostCanvas !== this.#bound.canvas || graph !== this.#bound.graph))
+            this.releaseGraph();
+        if (!hostCanvas || !graph) {
             if (attempt < MAX_RETRIES) {
                 this.scheduler?.timeout?.(() => this.ensureGraphHooks(attempt + 1), RETRY_DELAY_MS);
             }
             return;
         }
-        const canvas = hostCanvas;
-        if (this.hookedCanvases.has(canvas)) {
-            // The canvas is hooked; its graph may be one the host put there since.
-            this.wrapGraphCallbacks(canvas.graph);
+        if (this.#bound)
             return;
-        }
-        this.hookedCanvases.add(canvas);
+        const canvas = hostCanvas;
+        const bound = { canvas, graph };
+        this.#bound = bound;
+        const current = () => !this.#disposed &&
+            this.#bound === bound &&
+            this.adapter?.getApp?.()?.canvas === canvas &&
+            displayedComfyCanvasGraph(canvas) === graph;
         const manager = this.target;
         const lifecycle = this;
         const canvasElement = comfyDrawingElement(canvas) ?? null;
-        if (canvasElement)
-            this.proximityPointerMoves.attach(canvasElement, canvas);
+        if (canvasElement) {
+            const release = this.proximityPointerMoves.attach(canvasElement, canvas, current);
+            if (release)
+                this.#canvasReleases.push(release);
+        }
         if (canvasElement && !canvasElement.__sugarcubes_chrome_listener) {
             const handler = (event) => {
-                if (lifecycle.chrome?.handleMouseDown?.(event, canvas)) {
+                if (current() && lifecycle.chrome?.handleMouseDown?.(event, canvas)) {
                     event.preventDefault();
                     event.stopPropagation();
                     return false;
@@ -208,7 +231,7 @@ export class OverlayGraphHookLifecycle {
             canvasElement.addEventListener('pointerdown', handler, true);
             canvasElement.addEventListener('mousedown', handler, true);
             canvasElement.__sugarcubes_chrome_listener = handler;
-            this.#releases.push(() => {
+            this.#canvasReleases.push(() => {
                 canvasElement.removeEventListener('pointerdown', handler, true);
                 canvasElement.removeEventListener('mousedown', handler, true);
                 if (canvasElement.__sugarcubes_chrome_listener === handler)
@@ -217,14 +240,14 @@ export class OverlayGraphHookLifecycle {
         }
         if (canvasElement && !canvasElement.__sugarcubes_chrome_move_listener) {
             const moveHandler = (event) => {
-                if (lifecycle.chrome?.handlePointerMove?.(event, canvas)) {
+                if (current() && lifecycle.chrome?.handlePointerMove?.(event, canvas)) {
                     event.preventDefault();
                 }
             };
             canvasElement.addEventListener('pointermove', moveHandler, true);
             canvasElement.addEventListener('mousemove', moveHandler, true);
             canvasElement.__sugarcubes_chrome_move_listener = moveHandler;
-            this.#releases.push(() => {
+            this.#canvasReleases.push(() => {
                 canvasElement.removeEventListener('pointermove', moveHandler, true);
                 canvasElement.removeEventListener('mousemove', moveHandler, true);
                 if (canvasElement.__sugarcubes_chrome_move_listener === moveHandler)
@@ -232,15 +255,16 @@ export class OverlayGraphHookLifecycle {
             });
         }
         const completion = prepareHistoryHook(canvas, 'onAfterChange');
-        this.#releases.push(completion.install(function onAfterChange(...args) {
-            if (this !== canvas || !lifecycle.#active)
+        this.#canvasReleases.push(completion.install(function onAfterChange(...args) {
+            if (this !== canvas || !current())
                 return completion.original?.apply(this, args);
             const before = lifecycle.#isolate(() => ({
                 managed: manager.snapshotManagedGroupBounds(canvas.graph),
                 committed: manager.commitSelectedGroupBounds(canvas.graph, canvas),
             }));
             const result = completion.original?.apply(this, args);
-            lifecycle.#isolate(() => lifecycle.#afterGraphChange(canvas, before ?? null));
+            if (current())
+                lifecycle.#isolate(() => lifecycle.#afterGraphChange(canvas, before ?? null));
             return result;
         }));
         const originalNodeMoved = canvas.onNodeMoved;
@@ -248,32 +272,35 @@ export class OverlayGraphHookLifecycle {
             const response = typeof originalNodeMoved === 'function'
                 ? originalNodeMoved.call(this, node, ...args)
                 : undefined;
-            if (lifecycle.#active)
+            if (this === canvas && current())
                 lifecycle.#isolate(() => manager.enqueueNodeMove(this.graph, node, this));
             return response;
         }, originalNodeMoved);
         const originalProcessMouseDown = canvas.processMouseDown;
         if (typeof originalProcessMouseDown === 'function') {
             this.#install(canvas, 'processMouseDown', function processMouseDown(event, ...args) {
-                if (!lifecycle.#active)
+                if (this !== canvas || !current())
                     return originalProcessMouseDown.call(this, event, ...args);
                 if (lifecycle.#isolate(() => lifecycle.chrome?.handleMouseDown?.(event, this)) === true) {
                     lifecycle.#isolate(() => manager.clearGroupDragState());
                     return true;
                 }
                 const result = originalProcessMouseDown.call(this, event, ...args);
-                lifecycle.#isolate(() => manager.captureGroupDragState(this));
+                if (current())
+                    lifecycle.#isolate(() => manager.captureGroupDragState(this));
                 return result;
             }, originalProcessMouseDown);
         }
         const originalProcessMouseUp = canvas.processMouseUp;
         if (typeof originalProcessMouseUp === 'function') {
             this.#install(canvas, 'processMouseUp', function processMouseUp(...args) {
-                if (!lifecycle.#active)
+                if (this !== canvas || !current())
                     return originalProcessMouseUp.call(this, ...args);
                 const committed = lifecycle.#isolate(() => manager.commitGroupDrag(this.graph, this) ||
                     manager.commitSelectedGroupBounds(this.graph, this));
                 const result = originalProcessMouseUp.call(this, ...args);
+                if (!current())
+                    return result;
                 lifecycle.#isolate(() => {
                     if (committed?.group && committed?.bounds) {
                         writeCanonicalBounds({

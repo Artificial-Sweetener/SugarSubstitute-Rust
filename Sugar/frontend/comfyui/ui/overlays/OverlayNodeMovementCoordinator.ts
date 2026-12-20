@@ -18,22 +18,23 @@
  */
 
 import { availableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
+import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { checkedComfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
-import { comfySelectedItems } from '../graph/ComfyCanvasSelection.js';
+import { comfySelectedItems, legacyComfySelectedNodes } from '../graph/ComfyCanvasSelection.js';
 import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeId, liveNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { isComfyCoordinateBuffer } from '../graph/VectorUtils.js';
 import { isRecord } from '../types/common.js';
-import type { ComfyCanvas, ComfyGraph, ComfyNode } from '../types/graph.js';
+import type { ComfyApplication, ComfyCanvas, ComfyGraph, ComfyNode } from '../types/graph.js';
 import type { CubeContainmentService } from '../layout/CubeContainmentService.js';
 import type { CubeCollisionService } from '../layout/CubeCollisionService.js';
 import type { CubeBoundsReconciler } from '../layout/CubeBoundsReconciler.js';
 
 interface MovementAdapter {
-  getApp?(): { graph?: ComfyGraph | null } | null;
+  getApp?(): ComfyApplication | null;
 }
 interface MovementScheduler {
   raf?(callback: FrameRequestCallback): number | null;
@@ -46,6 +47,8 @@ type DirtyRefreshRequest = (options: { graph: ComfyGraph; reason: string }) => v
 /** Coordinate moved-node containment and post-layout reconciliation. */
 export class OverlayNodeMovementCoordinator {
   private readonly nodeMoveQueue = new Map<string, ComfyNode[]>();
+  private epoch = 0;
+  private queuedGraph: ComfyGraph | null = null;
   private nodeMoveScheduled = false;
   private reconcileScheduled = false;
   private readonly expandContainmentRevisionByNodeId = new Map<string, number>();
@@ -68,6 +71,23 @@ export class OverlayNodeMovementCoordinator {
     this.scheduler.raf(() => this.scheduleAfterFrames(callback, remaining - 1));
   }
 
+  /** Retire queued work before the same canvas or graph starts another workflow. */
+  reset(): void {
+    this.epoch++;
+    this.queuedGraph = null;
+    this.nodeMoveQueue.clear();
+    this.expandContainmentRevisionByNodeId.clear();
+    this.nodeMoveScheduled = false;
+    this.reconcileScheduled = false;
+  }
+
+  private acceptGraph(graph: ComfyGraph): boolean {
+    if (this.adapter?.getApp && activeComfyGraph(this.adapter.getApp()) !== graph) return false;
+    if (this.queuedGraph && this.queuedGraph !== graph) this.reset();
+    this.queuedGraph = graph;
+    return true;
+  }
+
   onNodeCollapseToggled({
     node,
     wasCollapsed,
@@ -81,7 +101,7 @@ export class OverlayNodeMovementCoordinator {
       return;
     }
     const graph = comfyNodeGraph(node) || availableComfyApplicationGraph(this.adapter?.getApp?.());
-    if (!graph) {
+    if (!graph || !this.acceptGraph(graph)) {
       return;
     }
     const nodeId = liveNodeIdText(node);
@@ -90,7 +110,13 @@ export class OverlayNodeMovementCoordinator {
     }
     const revision = (this.expandContainmentRevisionByNodeId.get(nodeId) || 0) + 1;
     this.expandContainmentRevisionByNodeId.set(nodeId, revision);
+    const epoch = this.epoch;
     this.scheduleAfterFrames(() => {
+      if (this.epoch !== epoch) return;
+      if (!this.acceptGraph(graph)) {
+        this.reset();
+        return;
+      }
       if (this.expandContainmentRevisionByNodeId.get(nodeId) !== revision) {
         return;
       }
@@ -139,7 +165,7 @@ export class OverlayNodeMovementCoordinator {
       }
     }
 
-    const legacySelected = canvas?.selected_nodes;
+    const legacySelected = legacyComfySelectedNodes(canvas);
     if (legacySelected && typeof legacySelected === 'object') {
       for (const item of Object.values(legacySelected)) {
         addNode(item);
@@ -172,6 +198,7 @@ export class OverlayNodeMovementCoordinator {
     if (!this.containmentService || !Array.isArray(movedNodes) || movedNodes.length === 0) {
       return;
     }
+    if (!this.acceptGraph(graph)) return;
     for (const movedNode of movedNodes) {
       const nodeId = String(comfyNodeId(movedNode));
       const entry = this.nodeMoveQueue.get(nodeId) || [];
@@ -182,13 +209,20 @@ export class OverlayNodeMovementCoordinator {
       return;
     }
     this.nodeMoveScheduled = true;
+    const epoch = this.epoch;
     this.scheduler?.raf?.(() => {
+      if (this.epoch !== epoch) return;
+      if (!this.acceptGraph(graph)) {
+        this.reset();
+        return;
+      }
       this.nodeMoveScheduled = false;
       this.flushNodeMoves(graph);
     });
   }
 
   flushNodeMoves(graph: ComfyGraph): void {
+    if (!this.acceptGraph(graph)) return;
     if (!this.containmentService || !this.collisionService) {
       this.nodeMoveQueue.clear();
       return;
@@ -213,11 +247,17 @@ export class OverlayNodeMovementCoordinator {
 
   scheduleBoundsReconcile(graph: ComfyGraph): void {
     const boundsReconciler = this.boundsReconciler;
-    if (!boundsReconciler || this.reconcileScheduled) {
+    if (!boundsReconciler || !this.acceptGraph(graph) || this.reconcileScheduled) {
       return;
     }
     this.reconcileScheduled = true;
+    const epoch = this.epoch;
     this.scheduler?.raf?.(() => {
+      if (this.epoch !== epoch) return;
+      if (!this.acceptGraph(graph)) {
+        this.reset();
+        return;
+      }
       this.reconcileScheduled = false;
       const { changed, index } = boundsReconciler.reconcileAll({ graph });
       if (!changed || changed.size === 0 || !this.collisionService) {

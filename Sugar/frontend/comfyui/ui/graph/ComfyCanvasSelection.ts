@@ -13,6 +13,9 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Read current and legacy native canvas selections at the time of use. */
+import type { ComfyCanvas } from '../types/graph.js';
+
 /** Selection storage supplied by the native graph canvas. */
 export interface ComfyCanvasSelection<T = Set<unknown>> {
   readonly selectedItems: T;
@@ -64,4 +67,11 @@ export function iterableComfySelection(canvas: unknown): unknown[] {
   if (!items || typeof items !== 'object') return [];
   const iterator = Reflect.get(items, Symbol.iterator);
   return typeof iterator === 'function' ? Array.from(items as Iterable<unknown>) : [];
+}
+
+/** Read the canvas selection map exposed alongside the native selection set. */
+export function legacyComfySelectedNodes(
+  canvas: ComfyCanvas | null | undefined,
+): ComfyCanvas['selected_nodes'] {
+  return canvas?.selected_nodes;
 }

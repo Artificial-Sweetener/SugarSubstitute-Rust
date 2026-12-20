@@ -2037,7 +2037,9 @@
     "host canvas event coordinate canvasY"
   ],
   "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts": [
-    "host canvas selection selectedItems"
+    "host canvas selection selectedItems",
+    "host member canvas?.selected_nodes",
+    "typed host member ComfyCanvas.selected_nodes"
   ],
   "frontend/comfyui/ui/graph/ComfyCanvasSelectionRefresh.ts": [
     "host member canvas.updateSelectedItems"
@@ -3431,13 +3433,14 @@
   ],
   "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": [
     "dynamic member _version",
+    "host member canvas.graph",
     "host member canvas.onDrawBackground",
     "host member canvas.onDrawForeground",
     "host member liteGraph?.LGraphCanvas",
     "host member liteGraph?.LGraphCanvas?.prototype",
     "host prototype member LGraphCanvas.drawForeground",
-    "host type erasure ComfyCanvas",
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
     "typed host member LiteGraphHost.LGraphCanvas"
   ],
   "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": [
@@ -3453,6 +3456,7 @@
     "host member liteGraph?.LGraphNode?.prototype",
     "host prototype member LGraphNode.collapse",
     "owner import frontend/comfyui/ui/core/ComfyHistoryHook.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyDrawingSurface.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeFlags.ts",
     "typed host member ComfyGraph.__sugarcubes_dirty_wrapped",
@@ -3469,20 +3473,20 @@
     "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"
   ],
   "frontend/comfyui/ui/overlays/OverlayManager.ts": [
+    "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
     "owner import frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts",
     "owner import frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
   ],
   "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts": [
-    "host member canvas?.selected_nodes",
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyCanvasSelection.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeFlags.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
-    "typed host member ComfyCanvas.selected_nodes"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts"
   ],
   "frontend/comfyui/ui/overlays/OverlaySwapCoordinator.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
@@ -3492,7 +3496,8 @@
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyGraphRedraw.ts"
+    "owner import frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
+    "owner import frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts"
   ],
   "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts": [
     "host member node.getConnectionPos",
@@ -3510,8 +3515,7 @@
   "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts": [
     "host member graph.__sugarcubes_proximity_mutation_wrapped",
     "host member graph.removeLink",
-    "host member graph[key]",
-    "host type erasure ComfyGraph"
+    "host member graph[key]"
   ],
   "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts": [
     "host member canvas.default_link_color",

@@ -2794,6 +2794,7 @@ lifecycle = "owned"
 outcomes.required = [
   "installed-clean-overlay-order",
   "installed-native-collapse-refresh",
+  "installed-overlay-reconfiguration",
   "native-prototypes",
   "native-rebound-graph-callbacks",
   "native-rebound-managed-drag",
@@ -4156,6 +4157,10 @@ consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
   "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts",
   "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts",
+  "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts",
+  "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts",
+  "frontend/comfyui/ui/overlays/OverlayManager.ts",
+  "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts",
   "frontend/comfyui/ui/overlays/ProximityOverlay.ts",
   "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts",
   "frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
@@ -8165,4 +8170,46 @@ outcomes.required = [
 ]
 consumers = [
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts",
+]
+
+[[capability]]
+id = "read-native-link-endpoint-directions"
+interaction = "Read native link endpoint directions"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "native-proximity-wire-renderer",
+]
+consumers = [
+  "frontend/comfyui/ui/overlays/ProximityOverlay.ts",
+]
+
+[[capability]]
+id = "mark-the-active-graph-dirty-subscription"
+interaction = "Mark the active graph dirty subscription"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "installed-overlay-reconfiguration",
+]
+consumers = [
+  "frontend/comfyui/ui/overlays/OverlayManager.ts",
 ]

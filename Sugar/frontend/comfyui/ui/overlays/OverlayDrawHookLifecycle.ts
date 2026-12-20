@@ -17,6 +17,7 @@
  * Own installation and watchdog lifecycle for canvas overlay draw hooks.
  */
 
+import { displayedComfyCanvasGraph } from '../graph/ComfyActiveGraph.js';
 import {
   currentComfyApplicationCanvas,
   type ComfyApplicationCanvasHost,
@@ -42,26 +43,31 @@ export interface DrawHookCanvas extends ComfyCanvas {
   onDrawForeground?: HookedDrawCallback | null;
   onDrawBackground?: HookedDrawCallback | null;
 }
-interface HookedDrawCallback {
-  (this: DrawHookCanvas, ctx: CanvasRenderingContext2D, ...args: unknown[]): unknown;
-  __sugarcubes_overlay_hooked?: boolean;
-}
+
+type HookedDrawCallback = (
+  this: DrawHookCanvas,
+  ctx: CanvasRenderingContext2D,
+  ...args: unknown[]
+) => unknown;
 interface MutablePrototype extends UnknownRecord {
-  drawForeground?: (
-    this: DrawHookCanvas,
-    ctx: CanvasRenderingContext2D,
-    ...args: unknown[]
-  ) => unknown;
+  drawForeground?: HookedDrawCallback;
+}
+
+function drawingCanvas(canvas: ComfyCanvas | null): canvas is DrawHookCanvas {
+  return !!displayedComfyCanvasGraph(canvas);
 }
 
 /** Maintain the active host canvas draw hook across renderer replacement. */
 export class OverlayDrawHookLifecycle {
-  private overlayDrawHooked = false;
+  private nativePass: DrawHookCanvas | null = null;
+  private hookedCanvas: DrawHookCanvas | null = null;
+  private hookedPrototype: MutablePrototype | null = null;
   private readonly overlayWatchdog = { timerId: null as number | null, attempts: 0 };
   /** Set once the overlay is disposed: every installed wrapper then only calls what it wrapped. */
   private released = false;
   /** Puts back each host callback this lifecycle replaced, where its wrapper is still installed. */
   private readonly restorers: (() => void)[] = [];
+  private readonly canvasReleases: (() => void)[] = [];
   private readonly graphVersions = new WeakMap<object, unknown>();
   /** Called on every canvas draw, so graph hooks follow a canvas the host replaced. */
   onCanvasDraw: (() => void) | null = null;
@@ -80,23 +86,25 @@ export class OverlayDrawHookLifecycle {
       this.overlayWatchdog.timerId = null;
     }
     this.released = true;
-    for (const restore of this.restorers.splice(0)) restore();
-    this.overlayDrawHooked = false;
+
+    this.releaseCanvas();
+    for (const restore of this.restorers.splice(0).reverse()) restore();
+    this.hookedPrototype = null;
+  }
+
+  /** Retire instance callbacks before configuration can reuse this canvas. */
+  releaseCanvas(): void {
+    this.hookedCanvas = null;
+    for (const restore of this.canvasReleases.splice(0).reverse()) restore();
+  }
+
+  private currentCanvas(): DrawHookCanvas | null {
+    const canvas = currentComfyApplicationCanvas(this.adapter?.getApp?.());
+    return drawingCanvas(canvas) ? canvas : null;
   }
 
   isOverlayHookActive(canvas: DrawHookCanvas | null | undefined): boolean {
-    if (!canvas) {
-      return false;
-    }
-    const liteGraph = this.adapter?.getLiteGraph?.() || null;
-    const proto = (liteGraph?.LGraphCanvas?.prototype as MutablePrototype | undefined) ?? null;
-    if (proto?.__sugarcubes_overlay_hooked) {
-      return true;
-    }
-    return Boolean(
-      canvas.onDrawForeground?.__sugarcubes_overlay_hooked ||
-        canvas.onDrawBackground?.__sugarcubes_overlay_hooked,
-    );
+    return !!canvas && this.hookedCanvas === canvas;
   }
 
   /** Run the foreground painters, reporting one that fails without stopping the rest. */
@@ -107,115 +115,106 @@ export class OverlayDrawHookLifecycle {
   }
 
   ensureOverlayHook(attempt = 0): void {
-    const appRef = this.adapter?.getApp?.() || null;
-    const canvas = currentComfyApplicationCanvas(appRef) as DrawHookCanvas | null;
-    const MAX_RETRIES = 60;
-    const RETRY_DELAY_MS = 250;
     if (this.released) return;
+    const canvas = this.currentCanvas();
+    if (this.hookedCanvas !== canvas) this.releaseCanvas();
     if (!canvas) {
-      if (attempt < MAX_RETRIES) {
-        this.scheduler?.timeout?.(() => this.ensureOverlayHook(attempt + 1), RETRY_DELAY_MS);
-      }
+      if (attempt < 60) this.scheduler?.timeout?.(() => this.ensureOverlayHook(attempt + 1), 250);
       return;
     }
-    if (this.overlayDrawHooked && this.isOverlayHookActive(canvas)) {
-      return;
-    }
-    const liteGraph = this.adapter?.getLiteGraph?.() || null;
-    const canvasProto =
-      (liteGraph?.LGraphCanvas?.prototype as MutablePrototype | undefined) ?? null;
     const manager = this;
-    if (canvasProto && typeof canvasProto.drawForeground === 'function') {
-      if (!canvasProto.__sugarcubes_overlay_hooked) {
-        canvasProto.__sugarcubes_overlay_hooked = true;
-        const originalDrawForeground = canvasProto.drawForeground;
-        canvasProto.drawForeground = function drawForeground(
-          this: DrawHookCanvas,
-          ctx: CanvasRenderingContext2D,
-          ...args: unknown[]
-        ) {
-          const result = originalDrawForeground.call(this, ctx, ...args);
-          if (manager.released) return result;
-          manager.onCanvasDraw?.();
-          manager.paintForeground(this, ctx);
-          try {
-            manager.chrome.render(ctx, this);
-          } catch (error) {
-            manager.adapter
-              ?.getConsole?.()
-              ?.error?.('SugarCubes: drawForeground overlay failed', error);
-          }
-          return result;
-        };
-        const wrappedPrototype = canvasProto.drawForeground;
-        this.restorers.push(() => {
-          if (canvasProto.drawForeground === wrappedPrototype)
-            canvasProto.drawForeground = originalDrawForeground;
-          delete canvasProto.__sugarcubes_overlay_hooked;
-        });
-      }
-      this.overlayDrawHooked = true;
+    const liteGraph = this.adapter?.getLiteGraph?.();
+    const proto = liteGraph?.LGraphCanvas?.prototype as MutablePrototype | undefined;
+    if (proto !== this.hookedPrototype) {
+      for (const restore of this.restorers.splice(0).reverse()) restore();
+      this.hookedPrototype = proto ?? null;
     }
-    if (typeof canvas.onDrawForeground === 'function') {
-      const previous = canvas.onDrawForeground;
-      const wrappedForeground: HookedDrawCallback = function onDrawForeground(
-        this: DrawHookCanvas,
-        ctx: CanvasRenderingContext2D,
-        ...args: unknown[]
-      ) {
+    if (proto && typeof proto.drawForeground === 'function' && !proto.__sugarcubes_overlay_hooked) {
+      const previous = proto.drawForeground;
+      const own = Object.hasOwn(proto, 'drawForeground');
+      const wrapped: HookedDrawCallback = function (ctx, ...args) {
+        const graph = this.graph;
+        const outer = manager.nativePass;
+        manager.nativePass = this;
+        let result: unknown;
         try {
-          previous.call(this, ctx, ...args);
-        } catch (error) {
-          manager.adapter
-            ?.getConsole?.()
-            ?.error?.('SugarCubes: onDrawForeground wrapper failed', error);
+          result = previous.call(this, ctx, ...args);
+        } finally {
+          manager.nativePass = outer;
         }
-        if (manager.released) return;
-        manager.paintForeground(this, ctx);
-        manager.chrome.render(ctx, this);
+        if (
+          outer !== this &&
+          graph === this.graph &&
+          !manager.released &&
+          manager.hookedPrototype === proto &&
+          manager.currentCanvas() === this
+        ) {
+          manager.ensureOverlayHook();
+          manager.paint(this, ctx, true);
+        }
+        return result;
       };
-      wrappedForeground.__sugarcubes_overlay_hooked = true;
-      canvas.onDrawForeground = wrappedForeground;
+      proto.drawForeground = wrapped;
+      proto.__sugarcubes_overlay_hooked = true;
       this.restorers.push(() => {
-        if (canvas.onDrawForeground === wrappedForeground) canvas.onDrawForeground = previous;
+        if (proto.drawForeground === wrapped) {
+          if (own) proto.drawForeground = previous;
+          else delete proto.drawForeground;
+        }
+        delete proto.__sugarcubes_overlay_hooked;
       });
-      this.overlayDrawHooked = true;
-      if (!this.isOverlayHookActive(canvas) && attempt < MAX_RETRIES) {
-        this.scheduler?.timeout?.(() => this.ensureOverlayHook(attempt + 1), RETRY_DELAY_MS);
-      }
     }
-    const previous = typeof canvas.onDrawBackground === 'function' ? canvas.onDrawBackground : null;
-    const wrappedBackground: HookedDrawCallback = function onDrawBackground(
-      this: DrawHookCanvas,
-      ctx: CanvasRenderingContext2D,
-      ...args: unknown[]
-    ) {
-      try {
-        previous?.call(this, ctx, ...args);
-      } catch (error) {
-        manager.adapter
-          ?.getConsole?.()
-          ?.error?.('SugarCubes: onDrawBackground wrapper failed', error);
-      }
-      if (manager.released) return;
-      try {
-        manager.onCanvasDraw?.();
-        manager.proximityGraphMutations.attach(this.graph);
-        manager.proximity.ensurePreview(this.graph);
-        manager.refreshProximityAfterGraphChange(this.graph);
-        manager.proximity.render(ctx, this);
-      } catch (error) {
-        manager.adapter?.getConsole?.()?.error?.('SugarCubes: background overlays failed', error);
-      }
+    if (this.isOverlayHookActive(canvas)) return;
+    this.hookedCanvas = canvas;
+    const bind = (key: 'onDrawForeground' | 'onDrawBackground'): void => {
+      const own = Object.hasOwn(canvas, key);
+      const read =
+        key === 'onDrawForeground' ? () => canvas.onDrawForeground : () => canvas.onDrawBackground;
+      const previous = read();
+      if (key === 'onDrawForeground' && typeof previous !== 'function') return;
+      let active = true;
+      const wrapped: HookedDrawCallback = function (ctx, ...args) {
+        const graph = this.graph;
+        const result =
+          typeof previous === 'function' ? previous.call(this, ctx, ...args) : undefined;
+        if (
+          active &&
+          (key === 'onDrawBackground' || manager.nativePass !== canvas) &&
+          this === canvas &&
+          manager.currentCanvas() === canvas &&
+          graph === canvas.graph
+        ) {
+          manager.paint(canvas, ctx, key === 'onDrawForeground');
+        }
+        return result;
+      };
+      if (key === 'onDrawForeground') canvas.onDrawForeground = wrapped;
+      else canvas.onDrawBackground = wrapped;
+      this.canvasReleases.push(() => {
+        active = false;
+        if (read() !== wrapped) return;
+        if (own) Reflect.set(canvas, key, previous);
+        else Reflect.deleteProperty(canvas, key);
+      });
     };
-    wrappedBackground.__sugarcubes_overlay_hooked = true;
-    canvas.onDrawBackground = wrappedBackground;
-    this.restorers.push(() => {
-      if (canvas.onDrawBackground === wrappedBackground) canvas.onDrawBackground = previous;
-    });
-    this.overlayDrawHooked = true;
-    if (!this.isOverlayHookActive(canvas) && attempt < MAX_RETRIES) {
-      this.scheduler?.timeout?.(() => this.ensureOverlayHook(attempt + 1), RETRY_DELAY_MS);
+    bind('onDrawForeground');
+    bind('onDrawBackground');
+  }
+
+  private paint(canvas: DrawHookCanvas, ctx: CanvasRenderingContext2D, foreground: boolean): void {
+    try {
+      this.onCanvasDraw?.();
+      if (foreground) {
+        this.paintForeground(canvas, ctx);
+        this.chrome.render(ctx, canvas);
+      } else {
+        this.proximityGraphMutations.attach(canvas.graph);
+        this.proximity.ensurePreview(canvas.graph);
+        this.refreshProximityAfterGraphChange(canvas.graph);
+        this.proximity.render(ctx, canvas);
+      }
+    } catch (error) {
+      this.adapter?.getConsole?.()?.error?.('SugarCubes: canvas overlays failed', error);
     }
   }
 
@@ -247,8 +246,7 @@ export class OverlayDrawHookLifecycle {
     this.overlayWatchdog.timerId = windowRef.setInterval(() => {
       this.overlayWatchdog.attempts += 1;
       this.ensureOverlayHook();
-      const appRef = this.adapter?.getApp?.() || null;
-      const canvas = currentComfyApplicationCanvas(appRef) as DrawHookCanvas | null;
+      const canvas = this.currentCanvas();
       if (canvas && this.isOverlayHookActive(canvas)) {
         windowRef.clearInterval(this.overlayWatchdog.timerId ?? undefined);
         this.overlayWatchdog.timerId = null;

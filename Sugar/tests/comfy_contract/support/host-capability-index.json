@@ -1188,6 +1188,12 @@
     "host member app.reloadNodeDefs.call": [
       "native-model-choice-refresh"
     ],
+    "host member canvas.onDrawBackground": [
+      "paint-overlays-during-the-native-canvas-foreground"
+    ],
+    "host member canvas.onDrawForeground": [
+      "paint-overlays-during-the-native-canvas-foreground"
+    ],
     "host member canvas.read_only": [
       "read-native-canvas-edit-permission"
     ],
@@ -2811,6 +2817,12 @@
     "typed host member ComfyCanvas.graph": [
       "select-the-displayed-canvas-graph-before-a"
     ],
+    "typed host member ComfyCanvas.selected_nodes": [
+      "read-the-native-canvas-selection-at-its"
+    ],
+    "typed host member ComfyGraph.__sugarcubes_dirty_wrapped": [
+      "mark-the-active-graph-dirty-subscription"
+    ],
     "typed host member ComfyGraph._links": [
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -2864,6 +2876,9 @@
     ],
     "typed host member ComfyHostApi.clientId": [
       "preserve-direct-execution-client-and-service-metadata"
+    ],
+    "typed host member ComfyInput.dir": [
+      "read-native-link-endpoint-directions"
     ],
     "typed host member ComfyLink.origin": [
       "resolve-and-assign-native-link-endpoint-ids"
@@ -2955,8 +2970,14 @@
     "typed host member LiteGraphHost.GROUP_FONT": [
       "read-native-group-appearance"
     ],
+    "typed host member LiteGraphHost.LGraphCanvas": [
+      "paint-overlays-during-the-native-canvas-foreground"
+    ],
     "typed host member LiteGraphHost.LGraphGroup": [
       "read-native-group-appearance"
+    ],
+    "typed host member LiteGraphHost.LGraphNode": [
+      "track-native-node-collapse-transitions"
     ],
     "typed host member LiteGraphHost.NODE_TITLE_HEIGHT": [
       "have-comfy-measure-a-cube-card-s"
@@ -3353,10 +3374,14 @@
       "paint-overlays-during-the-native-canvas-foreground"
     ],
     "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": [
+      "mark-the-active-graph-dirty-subscription",
       "track-native-node-collapse-transitions"
     ],
     "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts": [
       "locate-native-connection-sockets-for-proximity-links"
+    ],
+    "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts": [
+      "read-native-link-endpoint-directions"
     ],
     "frontend/comfyui/ui/picker/ComfyCubePickerResultPresenter.ts": [
       "identify-native-picker-rows-for-cube-labels"
@@ -3860,6 +3885,10 @@
     ],
     "installed-native-tooltip-retirement": [
       "retire-native-tooltip-overlays-when-the-originating"
+    ],
+    "installed-overlay-reconfiguration": [
+      "mark-the-active-graph-dirty-subscription",
+      "track-native-node-collapse-transitions"
     ],
     "installed-picker-vue-order": [
       "register-the-sugarcubes-ui-lifecycle"
@@ -4418,6 +4447,9 @@
     ],
     "native-proximity-socket-coordinates": [
       "locate-native-connection-sockets-for-proximity-links"
+    ],
+    "native-proximity-wire-renderer": [
+      "read-native-link-endpoint-directions"
     ],
     "native-python-call-forms": [
       "acquire-the-native-folder-registry-for-the",
@@ -6706,12 +6738,14 @@
       "resolve-expanded-and-collapsed-native-layout-for"
     ],
     "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": [
-      "resolve-the-current-comfy-canvas-and-its"
+      "resolve-the-current-comfy-canvas-and-its",
+      "select-the-displayed-canvas-graph-before-a"
     ],
     "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": [
       "install-and-release-native-history-callbacks",
       "preserve-native-collapse-expanded-widget-eligibility-and",
-      "resolve-the-current-dom-drawing-element-on"
+      "resolve-the-current-dom-drawing-element-on",
+      "select-the-displayed-canvas-graph-before-a"
     ],
     "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts": [
       "invalidate-foreground-and-background-on-the-live",
@@ -6727,7 +6761,9 @@
       "resolve-expanded-and-collapsed-native-layout-for"
     ],
     "frontend/comfyui/ui/overlays/OverlayManager.ts": [
+      "mark-the-active-graph-dirty-subscription",
       "paint-overlays-during-the-native-canvas-foreground",
+      "select-the-displayed-canvas-graph-before-a",
       "track-native-node-collapse-transitions"
     ],
     "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts": [
@@ -6739,7 +6775,8 @@
       "read-and-assign-native-graph-local-node",
       "read-and-reposition-native-nodes",
       "read-the-native-canvas-selection-at-its",
-      "resolve-the-graph-to-which-a-native"
+      "resolve-the-graph-to-which-a-native",
+      "select-the-displayed-canvas-graph-before-a"
     ],
     "frontend/comfyui/ui/overlays/OverlaySwapCoordinator.ts": [
       "acquire-the-application-root-workflow-graph",
@@ -6749,6 +6786,7 @@
       "acquire-the-application-root-workflow-graph",
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2",
+      "read-native-link-endpoint-directions",
       "resolve-the-current-comfy-canvas-and-its",
       "select-the-displayed-canvas-graph-before-a"
     ],
@@ -15019,6 +15057,41 @@
       },
       "aliases": []
     },
+    "mark-the-active-graph-dirty-subscription": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/overlays/OverlayManager.ts"
+      ],
+      "interaction": "Mark the active graph dirty subscription",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "installed-overlay-reconfiguration"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts",
+      "forms": [
+        "typed host member ComfyGraph.__sugarcubes_dirty_wrapped"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/graph/unit/overlay_graph_hook_lifecycle.test.ts::the native dirty marker follows the active graph subscription"
+        ],
+        "contracts": [
+          "installed-overlay-reconfiguration"
+        ]
+      },
+      "aliases": []
+    },
     "match-the-native-colour-button-s-chevron": {
       "applicability": [
         "1.57.6",
@@ -15698,7 +15771,10 @@
       "safety": "reversible",
       "owner": "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts",
       "forms": [
-        "host prototype member LGraphCanvas.drawForeground"
+        "host member canvas.onDrawBackground",
+        "host member canvas.onDrawForeground",
+        "host prototype member LGraphCanvas.drawForeground",
+        "typed host member LiteGraphHost.LGraphCanvas"
       ],
       "proof": {
         "fixtures": [
@@ -18419,6 +18495,41 @@
       },
       "aliases": []
     },
+    "read-native-link-endpoint-directions": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
+      ],
+      "interaction": "Read native link endpoint directions",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-proximity-wire-renderer"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts",
+      "forms": [
+        "typed host member ComfyInput.dir"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/integration/proximity_link_renderer.test.ts::renders an unbordered guide from authoritative animated port positions"
+        ],
+        "contracts": [
+          "native-proximity-wire-renderer"
+        ]
+      },
+      "aliases": []
+    },
     "read-native-media-directories": {
       "applicability": [
         "1.57.6",
@@ -19423,7 +19534,8 @@
       "safety": "read-only",
       "owner": "frontend/comfyui/ui/graph/ComfyCanvasSelection.ts",
       "forms": [
-        "host canvas selection selectedItems"
+        "host canvas selection selectedItems",
+        "typed host member ComfyCanvas.selected_nodes"
       ],
       "proof": {
         "fixtures": [
@@ -22043,6 +22155,10 @@
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
         "frontend/comfyui/ui/cube/CubeExtensionSetupLifecycle.ts",
         "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts",
+        "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts",
+        "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts",
+        "frontend/comfyui/ui/overlays/OverlayManager.ts",
+        "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts",
         "frontend/comfyui/ui/overlays/ProximityOverlay.ts",
         "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts",
         "frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
@@ -22596,6 +22712,7 @@
         "required": [
           "installed-clean-overlay-order",
           "installed-native-collapse-refresh",
+          "installed-overlay-reconfiguration",
           "native-prototypes",
           "native-rebound-graph-callbacks",
           "native-rebound-managed-drag"
@@ -22604,7 +22721,8 @@
       "safety": "reversible",
       "owner": "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts",
       "forms": [
-        "host prototype member LGraphNode.collapse"
+        "host prototype member LGraphNode.collapse",
+        "typed host member LiteGraphHost.LGraphNode"
       ],
       "proof": {
         "fixtures": [
@@ -22614,6 +22732,7 @@
         "contracts": [
           "installed-clean-overlay-order",
           "installed-native-collapse-refresh",
+          "installed-overlay-reconfiguration",
           "native-prototypes",
           "native-rebound-graph-callbacks",
           "native-rebound-managed-drag"

@@ -78,6 +78,10 @@ test('renders an unbordered guide from authoritative animated port positions', (
     3,
     { disabled: false },
   );
+  outputNode.outputs![0]!.dir = 0;
+  inputNode.inputs![0]!.dir = 2;
+  renderer.render([match(outputNode, inputNode)], context, canvas);
+  expect(renderLink.mock.calls[1]?.slice(7, 9)).toEqual([0, 2]);
 });
 
 test('restores native marker and canvas state when the host link painter fails', () => {

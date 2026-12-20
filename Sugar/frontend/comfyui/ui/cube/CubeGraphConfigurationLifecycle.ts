@@ -61,7 +61,7 @@ export class CubeGraphConfigurationLifecycle {
       options.runtimeLifecycle.reset();
       options.preconfiguration.prepare(graphData);
       options.affordances.attach(options.requireRuntime());
-      options.overlays.proximity.resetOverlayState();
+      options.overlays.beforeConfigureGraph();
     } catch (error: unknown) {
       options.logger.error(
         `SugarCubes: Cube preconfiguration failed: ${options.feedback.readErrorMessage(error)}`,
@@ -79,6 +79,7 @@ export class CubeGraphConfigurationLifecycle {
     const options = this.options;
     // Retained prompts may present their editor again once the configuration window closes.
     options.promptEditors.afterConfigureGraph();
+    options.overlays.afterConfigureGraph();
     try {
       const runtime = options.requireRuntime();
       runtime.hostPlacementGuard.completeHydration();

@@ -64,3 +64,36 @@ test('resolves chrome only under the native container ID and attaches pointer ev
   tracker.attach(canvas, { graph });
   expect(onCanvas.mock.calls.filter(([type]) => type === 'pointermove')).toHaveLength(1);
 });
+
+test('a reused canvas drops the retired drag and settles the new drag once', () => {
+  const canvas = document.createElement('canvas');
+  const frames: FrameRequestCallback[] = [];
+  const schedulePreview = jest.fn();
+  const tracker = new ProximityPointerMoveTracker(
+    { isProximityEnabled: () => true, schedulePreview },
+    { raf: (callback) => frames.push(callback) },
+  );
+  const node = { id: 5, pos: [0, 0] as [number, number] };
+  const graph = { _nodes: [node] };
+  const bind = () => tracker.attach(canvas, { graph, node_dragged: node });
+  function drag() {
+    node.pos[0]++;
+    for (const name of ['pointermove', 'mousemove', 'pointerup', 'mouseup'])
+      canvas.dispatchEvent(new Event(name));
+  }
+  const release = bind();
+  drag();
+  expect(schedulePreview).toHaveBeenCalledTimes(1);
+  release!();
+  const current = bind();
+  release!();
+  while (frames.length) frames.shift()?.(0);
+  expect(schedulePreview).toHaveBeenCalledTimes(1);
+  drag();
+  while (frames.length) frames.shift()?.(0);
+  expect(schedulePreview).toHaveBeenCalledTimes(3);
+  expect(schedulePreview).toHaveBeenLastCalledWith({ graph });
+  current!();
+  drag();
+  expect(schedulePreview).toHaveBeenCalledTimes(3);
+});

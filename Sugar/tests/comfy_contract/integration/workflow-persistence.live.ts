@@ -16,7 +16,6 @@
 /** Save a real graph while Plugin Mode mounts and removes its virtual Overrides card. */
 import { test, expect } from '../support/LiveComfy.js';
 import {
-  command,
   importIntoBlank,
   loadWorkflow,
   setting,
@@ -753,6 +752,9 @@ test(
         /** Reload the saved form with a link to nodes that do not exist and a widget value too many. */
         reloadDamaged: async () => {
           const data = JSON.parse(JSON.stringify(h.graph.serialize())) as Saved;
+          // Open this saved document in graph view so both renderers own a visible canvas.
+          data.extra ??= {};
+          data.extra.sugarcubes_view = 'graph';
           const malformed = [987654, 424242, 0, 424243, 0, 'IMAGE'];
           data.links = [...(data.links ?? []), malformed];
           const inner = data.definitions?.subgraphs?.[0]?.nodes?.find(
@@ -887,7 +889,6 @@ test(
     for (const vue of [false, true]) {
       await waitForWorkflowRestore(page);
       const masonry = page.getByRole('region', { name: 'Workflow masonry' });
-      if (await masonry.isVisible()) await command(page, 'SugarCubes.ToggleMasonry');
       await expect(masonry).toBeHidden();
       await renderer(vue);
       await expect(page.locator('#graph-canvas')).toBeVisible();

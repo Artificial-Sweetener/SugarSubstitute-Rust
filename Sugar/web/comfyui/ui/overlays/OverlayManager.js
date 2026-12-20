@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes overlay rendering layer in `frontend/comfyui/ui/overlays/OverlayManager.js`.
  */
+import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
 import { ProximityOverlay } from './ProximityOverlay.js';
 import { CubeChromeOverlay } from './CubeChromeOverlay.js';
 import { createCubeSourceResolver } from './CubeSourceResolver.js';
@@ -47,7 +48,7 @@ export class OverlayManager {
             storage,
         });
         this.proximityPointerMoves = new ProximityPointerMoveTracker(this.proximity, scheduler);
-        this.proximityGraphMutations = new ProximityGraphMutationTracker(this.proximity, scheduler);
+        this.proximityGraphMutations = new ProximityGraphMutationTracker(this.proximity, scheduler, () => activeComfyGraph(adapter?.getApp?.()));
         this.swapCoordinator = new OverlaySwapCoordinator(adapter, layoutService, this.proximity);
         const saveImplementation = saveService?.saveImplementation?.bind(saveService);
         const chromeActions = {
@@ -113,6 +114,10 @@ export class OverlayManager {
             adapter,
             scheduler,
             target: this,
+            releaseMoves: () => {
+                this.nodeMovement.reset();
+                this.clearGroupDragState();
+            },
             proximity: this.proximity,
             chrome: this.chrome,
             proximityPointerMoves: this.proximityPointerMoves,
@@ -156,6 +161,17 @@ export class OverlayManager {
         this.ensureGraphHooks();
         this.ensureCollapseHook();
         this.ensureCleanHook();
+    }
+    /** Clear old graph work before the native loader can reuse its canvas and node IDs. */
+    beforeConfigureGraph() {
+        this.drawHooks.releaseCanvas();
+        this.graphHooks.releaseGraph();
+        this.proximity.resetOverlayState();
+    }
+    /** Attach draw and interaction callbacks to the canvas chosen during configuration. */
+    afterConfigureGraph() {
+        this.ensureOverlayHook();
+        this.ensureGraphHooks();
     }
     dispose() {
         // Release in the reverse of setup: the host callbacks went in last.

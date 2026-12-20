@@ -37,3 +37,7 @@ export function iterableComfySelection(canvas) {
     const iterator = Reflect.get(items, Symbol.iterator);
     return typeof iterator === 'function' ? Array.from(items) : [];
 }
+/** Read the canvas selection map exposed alongside the native selection set. */
+export function legacyComfySelectedNodes(canvas) {
+    return canvas?.selected_nodes;
+}

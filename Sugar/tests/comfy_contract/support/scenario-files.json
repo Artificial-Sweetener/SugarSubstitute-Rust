@@ -417,6 +417,7 @@
     "installed-native-collapse-refresh",
     "installed-native-group-resize",
     "installed-native-overlay-lifetime",
+    "installed-overlay-reconfiguration",
     "installed-socket-ownership-refresh"
   ],
   "native-picker-results.live.ts": [

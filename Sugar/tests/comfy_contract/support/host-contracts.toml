@@ -3550,3 +3550,10 @@ test = "native node construction follows the current factory and preserves detac
 owners = ["frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts", "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts", "frontend/comfyui/ui/graph/ComfyNodeSize.ts", "frontend/comfyui/ui/graph/ComfyWidgetType.ts"]
 assumption = "A temporary factory wrapper observes one real PrimitiveInt request on its original receiver. Numeric and text IDs survive assignment. The detached native serialization reflects the text ID and frame dimensions. The field reports its actual control kind."
 repair = "Check the receiver, restoration, original widget type, assigned IDs, live size vector and native serialization."
+
+[[contract]]
+id = "installed-overlay-reconfiguration"
+test = "an installed overlay releases old movement callbacks before a saved root is reused"
+owners = ["frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts", "frontend/comfyui/ui/overlays/OverlayManager.ts", "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts"]
+assumption = "Loading saved data replaces a node. A held movement callback can forward to its native receiver but cannot move the retired node. The current callback queues one movement on the displayed graph."
+repair = "Compare the active canvas, node identity and movement queue before and after native graph configuration."

@@ -57,8 +57,6 @@ export class ProximityPointerMoveTracker {
   readonly #scheduler: FrameScheduler | null;
   readonly #attached = new WeakSet<EventTarget>();
   readonly #geometry = new WeakMap<ComfyNode, NodeGeometry>();
-  readonly #lastMoved = new WeakMap<EventTarget, ComfyNode>();
-  readonly #settling = new WeakSet<EventTarget>();
 
   /** Bind the renderer-neutral proximity preview owner. */
   constructor(proximity: ProximityPreview, scheduler: FrameScheduler | null = null) {
@@ -67,28 +65,38 @@ export class ProximityPointerMoveTracker {
   }
 
   /** Attach one idempotent movement listener to the active graph surface. */
-  attach(element: HTMLCanvasElement, surface: GraphSurface): void {
+  attach(
+    element: HTMLCanvasElement,
+    surface: GraphSurface,
+    current: () => boolean = () => true,
+  ): (() => void) | undefined {
     const eventTarget =
       element.closest(COMFY_GRAPH_CONTAINER.byClass) ?? element.parentElement ?? element;
     if (this.#attached.has(eventTarget)) return;
-    this.#snapshot(surface.graph);
+    const graph = surface.graph;
+    this.#snapshot(graph);
+    let active = true,
+      moved = false,
+      settling = false;
+    const live = () => active && current() && graph === surface.graph;
+
     const refresh = (event: Event): void => {
-      if (!this.#proximity.isProximityEnabled()) return;
+      if (!live() || !this.#proximity.isProximityEnabled()) return;
       let movedNode: ComfyNode | null = null;
       for (const node of resolveMovedNodes(event, surface)) {
         if (this.#geometryChanged(node)) movedNode ??= node;
       }
       if (!movedNode) return;
-      this.#lastMoved.set(eventTarget, movedNode);
+      moved = true;
       this.#proximity.schedulePreview({ graph: surface.graph });
     };
     const settle = (): void => {
-      if (!this.#proximity.isProximityEnabled() || !this.#lastMoved.has(eventTarget)) return;
-      if (this.#settling.has(eventTarget)) return;
-      this.#settling.add(eventTarget);
+      if (!live() || !this.#proximity.isProximityEnabled() || !moved || settling) return;
+      settling = true;
       this.#afterFrames(() => {
-        this.#settling.delete(eventTarget);
-        this.#proximity.schedulePreview({ graph: surface.graph });
+        settling = false;
+        moved = false;
+        if (live()) this.#proximity.schedulePreview({ graph });
       }, 2);
     };
     eventTarget.addEventListener('pointermove', refresh);
@@ -96,6 +104,15 @@ export class ProximityPointerMoveTracker {
     eventTarget.addEventListener('pointerup', settle);
     eventTarget.addEventListener('mouseup', settle);
     this.#attached.add(eventTarget);
+    return () => {
+      if (!active) return;
+      active = false;
+      this.#attached.delete(eventTarget);
+      eventTarget.removeEventListener('mouseup', settle);
+      eventTarget.removeEventListener('pointerup', settle);
+      eventTarget.removeEventListener('mousemove', refresh);
+      eventTarget.removeEventListener('pointermove', refresh);
+    };
   }
 
   /** Refresh after DOM and canvas drag owners commit their final graph position. */

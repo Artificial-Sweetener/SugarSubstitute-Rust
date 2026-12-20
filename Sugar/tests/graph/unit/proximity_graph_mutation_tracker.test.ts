@@ -173,4 +173,21 @@ describe('ProximityGraphMutationTracker', () => {
     expect(schedulePreview).toHaveBeenCalledTimes(1);
     expect(dirty).toHaveBeenCalledTimes(2);
   });
+
+  test('queued and held callbacks cannot cross a configuration on a reused graph', () => {
+    const native = jest.fn(() => 11);
+    const graph: MutableTestGraph = { onNodeAdded: native };
+    const { tracker, schedulePreview, frames } = createHarness(graph);
+    const held = graph.onNodeAdded!;
+    graph.onConnectionChange?.(1);
+    tracker.detach(graph);
+    tracker.attach(graph);
+    expect(held.call(graph, 2)).toBe(11);
+    while (frames.length) frames.shift()?.(0);
+    expect(schedulePreview).not.toHaveBeenCalled();
+    expect(graph.onNodeAdded?.(3)).toBe(11);
+    expect(native).toHaveBeenCalledTimes(2);
+    expect(schedulePreview).toHaveBeenCalledTimes(1);
+    tracker.dispose();
+  });
 });

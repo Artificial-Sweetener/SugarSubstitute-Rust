@@ -62,12 +62,15 @@ export class ProximityGraphMutationTracker {
   >();
   readonly #graphs = new Set<WeakRef<MutationAwareGraph>>();
   #disposed = false;
-  readonly #pendingOwnershipRefresh = new WeakSet<ComfyGraph>();
 
   /**
    * Create a graph mutation tracker.
    */
-  constructor(proximity: ProximityPreviewOwner, scheduler: FrameScheduler | null) {
+  constructor(
+    proximity: ProximityPreviewOwner,
+    scheduler: FrameScheduler | null,
+    private readonly currentGraph?: () => ComfyGraph | undefined,
+  ) {
     this.#proximity = proximity;
     this.#scheduler = scheduler;
   }
@@ -80,7 +83,7 @@ export class ProximityGraphMutationTracker {
     notify?: NotifyMutation | null,
     report?: (active: boolean) => void,
   ): void {
-    const graph = graphValue as MutationAwareGraph | null | undefined;
+    const graph: MutationAwareGraph | null | undefined = graphValue;
     if (!graph || this.#disposed) return;
     const existing = this.#attachments.get(graph);
     if (existing) {
@@ -104,20 +107,38 @@ export class ProximityGraphMutationTracker {
     const binding = {
       notify: notify ?? null,
       report,
-      restore: () => restore.forEach((remove) => remove()),
+      restore: () => {
+        for (const release of restore.splice(0).reverse()) release();
+      },
     };
     this.#attachments.set(graph, binding);
-    this.#graphs.add(new WeakRef(graph));
+    const reference = new WeakRef(graph);
+    this.#graphs.add(reference);
+    restore.push(() => this.#graphs.delete(reference));
     const tracker = this;
+    const current = () =>
+      !this.#disposed &&
+      this.#attachments.get(graph) === binding &&
+      (!this.currentGraph || this.currentGraph() === graph);
+    let pending = false;
+    const refreshAfterSettling = (): void => {
+      if (pending) return;
+      pending = true;
+      this.#afterFrames(() => {
+        pending = false;
+        if (current()) this.#refreshNow(graph);
+      }, 2);
+    };
+
     const wrap = (key: GraphMutationKey | 'removeLink'): void => {
       const original = key === 'removeLink' ? graph.removeLink : graph[key];
       if (key === 'removeLink' && typeof original !== 'function') return;
       const own = Object.hasOwn(graph, key);
       const wrapped = function (this: ComfyGraph, ...args: unknown[]): unknown {
         const result = original?.call(this, ...args);
-        if (!tracker.#disposed) {
+        if (this === graph && current()) {
           if (key === 'onNodeAdded' || key === 'onNodeRemoved') tracker.#refreshNow(this);
-          else tracker.#refreshAfterGraphSettles(this);
+          else refreshAfterSettling();
           if (key !== 'removeLink') binding.notify?.({ graph: this, reason: key });
         }
         return result;
@@ -136,12 +157,20 @@ export class ProximityGraphMutationTracker {
     wrap('removeLink');
   }
 
+  /** Invalidate held callbacks and their pending frames before a graph can be reused. */
+  detach(graph: ComfyGraph): void {
+    const binding = this.#attachments.get(graph);
+    if (!binding) return;
+    this.#attachments.delete(graph);
+    binding.restore();
+  }
+
   /** Release only callbacks we still own and suppress pending frame work after teardown. */
   dispose(): void {
     this.#disposed = true;
     for (const reference of this.#graphs) {
       const graph = reference.deref();
-      if (graph) this.#attachments.get(graph)?.restore();
+      if (graph) this.detach(graph);
     }
     this.#graphs.clear();
   }
@@ -153,20 +182,6 @@ export class ProximityGraphMutationTracker {
     if (!this.#disposed && this.#proximity.isProximityEnabled()) {
       this.#proximity.schedulePreview({ graph });
     }
-  }
-
-  /**
-   * Coalesce link callbacks and wait for LiteGraph's endpoint bookkeeping.
-   */
-  #refreshAfterGraphSettles(graph: ComfyGraph): void {
-    if (this.#pendingOwnershipRefresh.has(graph)) {
-      return;
-    }
-    this.#pendingOwnershipRefresh.add(graph);
-    this.#afterFrames(() => {
-      this.#pendingOwnershipRefresh.delete(graph);
-      this.#refreshNow(graph);
-    }, 2);
   }
 
   /**

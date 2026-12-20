@@ -20,16 +20,17 @@
  * Observe graph mutations that can change proximity candidates or noodle ownership.
  */
 export class ProximityGraphMutationTracker {
+    currentGraph;
     #proximity;
     #scheduler;
     #attachments = new WeakMap();
     #graphs = new Set();
     #disposed = false;
-    #pendingOwnershipRefresh = new WeakSet();
     /**
      * Create a graph mutation tracker.
      */
-    constructor(proximity, scheduler) {
+    constructor(proximity, scheduler, currentGraph) {
+        this.currentGraph = currentGraph;
         this.#proximity = proximity;
         this.#scheduler = scheduler;
     }
@@ -64,11 +65,30 @@ export class ProximityGraphMutationTracker {
         const binding = {
             notify: notify ?? null,
             report,
-            restore: () => restore.forEach((remove) => remove()),
+            restore: () => {
+                for (const release of restore.splice(0).reverse())
+                    release();
+            },
         };
         this.#attachments.set(graph, binding);
-        this.#graphs.add(new WeakRef(graph));
+        const reference = new WeakRef(graph);
+        this.#graphs.add(reference);
+        restore.push(() => this.#graphs.delete(reference));
         const tracker = this;
+        const current = () => !this.#disposed &&
+            this.#attachments.get(graph) === binding &&
+            (!this.currentGraph || this.currentGraph() === graph);
+        let pending = false;
+        const refreshAfterSettling = () => {
+            if (pending)
+                return;
+            pending = true;
+            this.#afterFrames(() => {
+                pending = false;
+                if (current())
+                    this.#refreshNow(graph);
+            }, 2);
+        };
         const wrap = (key) => {
             const original = key === 'removeLink' ? graph.removeLink : graph[key];
             if (key === 'removeLink' && typeof original !== 'function')
@@ -76,11 +96,11 @@ export class ProximityGraphMutationTracker {
             const own = Object.hasOwn(graph, key);
             const wrapped = function (...args) {
                 const result = original?.call(this, ...args);
-                if (!tracker.#disposed) {
+                if (this === graph && current()) {
                     if (key === 'onNodeAdded' || key === 'onNodeRemoved')
                         tracker.#refreshNow(this);
                     else
-                        tracker.#refreshAfterGraphSettles(this);
+                        refreshAfterSettling();
                     if (key !== 'removeLink')
                         binding.notify?.({ graph: this, reason: key });
                 }
@@ -102,13 +122,21 @@ export class ProximityGraphMutationTracker {
         wrap('onNodeConnectionChange');
         wrap('removeLink');
     }
+    /** Invalidate held callbacks and their pending frames before a graph can be reused. */
+    detach(graph) {
+        const binding = this.#attachments.get(graph);
+        if (!binding)
+            return;
+        this.#attachments.delete(graph);
+        binding.restore();
+    }
     /** Release only callbacks we still own and suppress pending frame work after teardown. */
     dispose() {
         this.#disposed = true;
         for (const reference of this.#graphs) {
             const graph = reference.deref();
             if (graph)
-                this.#attachments.get(graph)?.restore();
+                this.detach(graph);
         }
         this.#graphs.clear();
     }
@@ -119,19 +147,6 @@ export class ProximityGraphMutationTracker {
         if (!this.#disposed && this.#proximity.isProximityEnabled()) {
             this.#proximity.schedulePreview({ graph });
         }
-    }
-    /**
-     * Coalesce link callbacks and wait for LiteGraph's endpoint bookkeeping.
-     */
-    #refreshAfterGraphSettles(graph) {
-        if (this.#pendingOwnershipRefresh.has(graph)) {
-            return;
-        }
-        this.#pendingOwnershipRefresh.add(graph);
-        this.#afterFrames(() => {
-            this.#pendingOwnershipRefresh.delete(graph);
-            this.#refreshNow(graph);
-        }, 2);
     }
     /**
      * Run after a bounded number of animation frames.
