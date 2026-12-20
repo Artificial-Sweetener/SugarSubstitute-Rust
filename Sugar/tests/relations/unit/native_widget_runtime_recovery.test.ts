@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove shared fields wait for Comfy's widget assets instead of failing while the page connects. */
+import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { expect, jest, test } from '@jest/globals';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import type { OverrideGroup } from '../../../frontend/comfyui/ui/relations/domain/RelationContracts.js';
@@ -75,6 +76,9 @@ test('a widget asset the connection has yet to deliver is retried, not reported,
 
     const mount = renderer.mount(root, group(), jest.fn(), jest.fn());
     await jest.advanceTimersByTimeAsync(5_000);
+    expect(load).toHaveBeenCalledTimes(1);
+    advanceComfyRuntimeReadiness(document);
+    await jest.advanceTimersByTimeAsync(0);
 
     expect(reportError).not.toHaveBeenCalled();
     expect(load).toHaveBeenCalledTimes(2);

@@ -4510,6 +4510,10 @@
     "DOM probe .lg-node[data-node-id]",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
   ],
+  "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyVueMount.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts"
+  ],
   "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts": [
     "host runtime function extractVueNodeData",
     "host runtime function h",

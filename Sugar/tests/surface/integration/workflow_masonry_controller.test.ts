@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify reversible native presentation, edits, cancellation, and renderer fallback. */
+import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { MemoryBudgetRegistry } from '../../../frontend/comfyui/ui/core/memory/MemoryBudgetRegistry.js';
 import { WorkflowSessionStore } from '../../../frontend/comfyui/ui/execution/application/WorkflowSessionStore.js';
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
@@ -400,6 +401,9 @@ test('recovers a transient native asset failure without an unavailable toast or 
     expect(setup.controller.active).toBe(true);
     expect(setup.reportError).not.toHaveBeenCalled();
     await jest.advanceTimersByTimeAsync(700);
+    expect(setup.getRenderer).toHaveBeenCalledTimes(1);
+    advanceComfyRuntimeReadiness(document);
+    await jest.advanceTimersByTimeAsync(200);
     await pending;
     expect(document.querySelector('.sugarcubes-workflow-masonry input')).not.toBeNull();
     expect(setup.reportError).not.toHaveBeenCalled();

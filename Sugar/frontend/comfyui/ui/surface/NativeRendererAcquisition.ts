@@ -14,14 +14,15 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover native renderer acquisition without surrendering the user's requested presentation. */
+import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 import { ComfyRuntimeAssetUnavailableError } from './ComfyRuntimeAssetRequest.js';
 
-/** Own cancellable backoff only while a native presentation awaits its installed assets. */
+/** Wait for Comfy reconnection only while a native presentation awaits its installed assets. */
 export class NativeRendererAcquisition {
   #generation = 0;
   #wake: (() => void) | null = null;
 
-  /** Bind timers to the owning document and diagnostics to the host's logging boundary. */
+  /** Bind recovery to the owning document and diagnostics to the host's logging boundary. */
   constructor(
     private readonly document: Document,
     private readonly logger: Pick<Console, 'warn'> = console,
@@ -31,40 +32,38 @@ export class NativeRendererAcquisition {
   async acquire<Runtime>(load: () => Promise<Runtime>): Promise<Runtime | null> {
     this.cancel();
     const generation = this.#generation;
-    let attempt = 0;
+    let reported = false;
     while (generation === this.#generation) {
+      const readiness = comfyRuntimeReadiness(this.document);
       try {
         const renderer = await load();
+        if (readiness.aborted) continue;
         return generation === this.#generation ? renderer : null;
       } catch (error: unknown) {
         if (generation !== this.#generation) return null;
+        if (readiness.aborted) continue;
         if (!(error instanceof ComfyRuntimeAssetUnavailableError)) throw error;
-        if (attempt === 0)
+        if (!reported)
           this.logger.warn(
-            'SugarCubes native controls await an unavailable ComfyUI asset; acquisition will retry.',
+            'SugarCubes native controls await an unavailable ComfyUI asset; acquisition will resume on reconnection.',
             { error, url: error.url },
           );
-        const windowRef = this.document.defaultView;
-        if (!windowRef) return null;
+        reported = true;
         await new Promise<void>((resolve) => {
-          const timer = windowRef.setTimeout(
-            () => {
-              this.#wake = null;
-              resolve();
-            },
-            Math.min(500 * 2 ** Math.min(attempt++, 4), 5_000),
-          );
-          this.#wake = () => {
-            windowRef.clearTimeout(timer);
+          const wake = () => {
+            readiness.removeEventListener('abort', wake);
+            this.#wake = null;
             resolve();
           };
+          this.#wake = wake;
+          readiness.addEventListener('abort', wake, { once: true });
         });
       }
     }
     return null;
   }
 
-  /** Retire delayed retries and ignore late responses from a departed presentation. */
+  /** Retire pending recovery and ignore late responses from a departed presentation. */
   cancel(): void {
     this.#generation += 1;
     this.#wake?.();

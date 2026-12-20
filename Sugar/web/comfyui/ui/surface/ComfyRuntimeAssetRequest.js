@@ -51,19 +51,48 @@ function abortAfterResponsiveTime(controller) {
     }, HEARTBEAT_MS);
     return () => globalThis.clearInterval(heartbeat);
 }
-/** Fetch installed module text with a bounded request and explicit transport classification. */
-export async function fetchComfyRuntimeText(url, request = (path, options) => fetch(path, options)) {
-    const controller = new AbortController();
-    const release = abortAfterResponsiveTime(controller);
+/** Account for decoded bytes before retaining each chunk, including overlapping responses. */
+async function readBoundedBody(response, charge) {
+    if (!response.body) {
+        const text = await response.text();
+        charge(new Blob([text]).size);
+        return text;
+    }
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    let text = '';
     try {
-        const response = await request(url, { signal: controller.signal });
+        for (;;) {
+            const chunk = await reader.read();
+            if (chunk.done)
+                return text + decoder.decode();
+            charge(chunk.value.byteLength);
+            text += decoder.decode(chunk.value, { stream: true });
+        }
+    }
+    catch (error) {
+        void reader.cancel().catch(() => undefined);
+        throw error;
+    }
+    finally {
+        reader.releaseLock();
+    }
+}
+/** Fetch installed module text with a bounded request and explicit transport classification. */
+export async function fetchComfyRuntimeText(url, request = (path, options) => fetch(path, { ...options, redirect: 'error', mode: 'same-origin' }), session) {
+    const controller = new AbortController();
+    if (session?.signal.aborted)
+        throw new DOMException('Discovery retired.', 'AbortError');
+    const release = session ? null : abortAfterResponsiveTime(controller);
+    try {
+        const response = await request(url, { signal: session?.signal ?? controller.signal });
         if (!response.ok) {
             const failure = new Error(`Comfy runtime asset request failed with status ${response.status}.`);
             if (response.status === 408 || response.status === 429 || response.status >= 500)
                 throw new ComfyRuntimeAssetUnavailableError(url, failure);
             throw failure;
         }
-        return await response.text();
+        return await (session ? readBoundedBody(response, session.charge) : response.text());
     }
     catch (error) {
         if (error instanceof TypeError ||
@@ -72,7 +101,7 @@ export async function fetchComfyRuntimeText(url, request = (path, options) => fe
         throw error;
     }
     finally {
-        release();
+        release?.();
     }
 }
 /** Recognize browser module transport failures without retrying invalid imports or evaluated code. */

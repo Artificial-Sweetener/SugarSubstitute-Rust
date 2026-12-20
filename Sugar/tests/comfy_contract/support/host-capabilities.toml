@@ -1517,6 +1517,7 @@ consumers = [
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
+  "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
   "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyVueTree.ts",
@@ -1550,6 +1551,7 @@ consumers = [
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
+  "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
   "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyVueTree.ts",
@@ -1583,6 +1585,7 @@ consumers = [
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
+  "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
   "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyVueTree.ts",
@@ -1616,6 +1619,7 @@ consumers = [
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
+  "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
   "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyVueTree.ts",
@@ -2534,6 +2538,7 @@ outcomes.required = ["native-components", "projected-cube-port-layout"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+  "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
   "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
 ]
@@ -5654,6 +5659,7 @@ outcomes.required = ["native-components", "projected-cube-port-layout"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+  "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
   "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
 ]
@@ -7627,6 +7633,7 @@ outcomes.required = ["native-components", "projected-cube-port-layout"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+  "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
   "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
 ]

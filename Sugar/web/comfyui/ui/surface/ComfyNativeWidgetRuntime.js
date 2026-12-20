@@ -14,8 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Load Comfy's exact exported widget components independently of the active graph renderer. */
+import { comfyRuntimeDiscovery } from './ComfyRuntimeDiscovery.js';
 import { comfyVueComponent, matchesComfyVueComponent } from '../core/ComfyVueComponents.js';
-import { ComfyRuntimeAssetUnavailableError, fetchComfyRuntimeText, isComfyModuleTransportFailure, } from './ComfyRuntimeAssetRequest.js';
+import { ComfyRuntimeAssetUnavailableError, isComfyModuleTransportFailure, } from './ComfyRuntimeAssetRequest.js';
 import { discoverComfyFrontendModules, discoverReferencedModuleUrls, } from './ComfyFrontendModuleGraph.js';
 import { loadComfyVueRenderRuntime, NativeRendererCompatibilityError, } from './ComfyRuntimeModuleLoader.js';
 import { isRecord } from '../types/common.js';
@@ -34,7 +35,7 @@ export async function loadComfyNativeWidgetRuntime(document) {
                 key: 'widgets',
                 matches: (module) => names.every((name) => module.source.includes(`./${name}-`)),
             },
-        ], fetchComfyRuntimeText),
+        ], comfyRuntimeDiscovery(document).read),
     ]);
     const components = new Map();
     const registry = discovery.modules.get('widgets');

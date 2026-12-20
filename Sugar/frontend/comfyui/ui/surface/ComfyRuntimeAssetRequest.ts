@@ -31,7 +31,7 @@ export class ComfyRuntimeAssetUnavailableError extends Error {
 export type ComfyRuntimeAssetRequester = (
   url: string,
   options: { signal: AbortSignal },
-) => Promise<Pick<Response, 'ok' | 'status' | 'text'>>;
+) => Promise<Pick<Response, 'ok' | 'status' | 'text'> & Partial<Pick<Response, 'body'>>>;
 
 const REQUEST_BOUND_MS = 5_000;
 const HEARTBEAT_MS = 250;
@@ -61,15 +61,46 @@ function abortAfterResponsiveTime(controller: AbortController): () => void {
   return () => globalThis.clearInterval(heartbeat);
 }
 
+/** Account for decoded bytes before retaining each chunk, including overlapping responses. */
+async function readBoundedBody(
+  response: Awaited<ReturnType<ComfyRuntimeAssetRequester>>,
+  charge: (bytes: number) => void,
+): Promise<string> {
+  if (!response.body) {
+    const text = await response.text();
+    charge(new Blob([text]).size);
+    return text;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let text = '';
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) return text + decoder.decode();
+      charge(chunk.value.byteLength);
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+  } catch (error: unknown) {
+    void reader.cancel().catch(() => undefined);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 /** Fetch installed module text with a bounded request and explicit transport classification. */
 export async function fetchComfyRuntimeText(
   url: string,
-  request: ComfyRuntimeAssetRequester = (path, options) => fetch(path, options),
+  request: ComfyRuntimeAssetRequester = (path, options) =>
+    fetch(path, { ...options, redirect: 'error', mode: 'same-origin' }),
+  session?: { signal: AbortSignal; charge(bytes: number): void },
 ): Promise<string> {
   const controller = new AbortController();
-  const release = abortAfterResponsiveTime(controller);
+  if (session?.signal.aborted) throw new DOMException('Discovery retired.', 'AbortError');
+  const release = session ? null : abortAfterResponsiveTime(controller);
   try {
-    const response = await request(url, { signal: controller.signal });
+    const response = await request(url, { signal: session?.signal ?? controller.signal });
     if (!response.ok) {
       const failure = new Error(
         `Comfy runtime asset request failed with status ${response.status}.`,
@@ -78,7 +109,7 @@ export async function fetchComfyRuntimeText(
         throw new ComfyRuntimeAssetUnavailableError(url, failure);
       throw failure;
     }
-    return await response.text();
+    return await (session ? readBoundedBody(response, session.charge) : response.text());
   } catch (error: unknown) {
     if (
       error instanceof TypeError ||
@@ -87,7 +118,7 @@ export async function fetchComfyRuntimeText(
       throw new ComfyRuntimeAssetUnavailableError(url, error);
     throw error;
   } finally {
-    release();
+    release?.();
   }
 }
 

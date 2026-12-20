@@ -22,9 +22,9 @@ import {
 } from '../core/ComfyVueComponents.js';
 import {
   ComfyRuntimeAssetUnavailableError,
-  fetchComfyRuntimeText,
   isComfyModuleTransportFailure,
 } from './ComfyRuntimeAssetRequest.js';
+import { comfyRuntimeDiscovery } from './ComfyRuntimeDiscovery.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { UnknownRecord } from '../types/common.js';
 import { isRecord } from '../types/common.js';
@@ -102,7 +102,7 @@ export type RuntimeTextFetcher = ComfyRuntimeTextFetcher;
 /** Resolve native socket synchronization without loading a second node component or Vue renderer. */
 export async function loadComfyNativeSlotLayoutSync(
   documentRef: Document,
-  fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
+  fetchText: RuntimeTextFetcher = comfyRuntimeDiscovery(documentRef).read,
   importModule: RuntimeModuleImporter = importRuntimeModule,
 ): Promise<() => void> {
   // A host that registers one state per node measures each card's sockets itself and has no
@@ -152,7 +152,7 @@ export class NativeRendererCompatibilityError extends Error {
 /** Discover Nodes 2 assets by their semantic capabilities across Comfy's module graph. */
 export async function discoverComfyNodes2RuntimeAssets(
   documentRef: Document,
-  fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
+  fetchText: RuntimeTextFetcher = comfyRuntimeDiscovery(documentRef).read,
   nodeDataFunction = true,
 ): Promise<ComfyNodes2RuntimeAssets> {
   const discovery = await discoverModules(documentRef, fetchText, [
@@ -173,7 +173,7 @@ export async function discoverComfyNodes2RuntimeAssets(
 /** Discover Settings renderer assets independently of Nodes 2 internals. */
 export async function discoverComfySettingsRuntimeAssets(
   documentRef: Document,
-  fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
+  fetchText: RuntimeTextFetcher = comfyRuntimeDiscovery(documentRef).read,
 ): Promise<ComfySettingsRuntimeAssets> {
   const discovery = await discoverModules(documentRef, fetchText, [
     { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
@@ -189,7 +189,7 @@ export async function discoverComfySettingsRuntimeAssets(
 /** Load Comfy's exact LGraphNode component without requiring a root-graph node. */
 export async function loadComfyNativeNodeComponent(
   documentRef: Document,
-  fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
+  fetchText: RuntimeTextFetcher = comfyRuntimeDiscovery(documentRef).read,
   importModule: RuntimeModuleImporter = importRuntimeModule,
 ): Promise<UnknownRecord> {
   const discovery = await discoverModules(documentRef, fetchText, [
@@ -221,7 +221,7 @@ export interface ComfySettingsSelectComponent {
 /** Load the select Comfy's Settings panel renders: its own SingleSelect, or PrimeVue's on older hosts. */
 export async function loadComfySettingsSelectComponent(
   documentRef: Document,
-  fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
+  fetchText: RuntimeTextFetcher = comfyRuntimeDiscovery(documentRef).read,
   importModule: RuntimeModuleImporter = importRuntimeModule,
 ): Promise<ComfySettingsSelectComponent> {
   const discovery = await discoverModules(documentRef, fetchText, [
@@ -275,7 +275,7 @@ export type ComfySettingsTagEntryComponents =
 /** Load Comfy's editable multi-value control: its own tag input, or PrimeVue's AutoComplete on older hosts. */
 export async function loadComfySettingsTagEntryComponents(
   documentRef: Document,
-  fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
+  fetchText: RuntimeTextFetcher = comfyRuntimeDiscovery(documentRef).read,
   importModule: RuntimeModuleImporter = importRuntimeModule,
 ): Promise<ComfySettingsTagEntryComponents> {
   const discovery = await discoverModules(documentRef, fetchText, [
@@ -378,7 +378,7 @@ export function buildPrivateNodeDataModule(source: string, moduleUrl: string): s
 /** Load only Vue's render primitives for non-node Comfy component mounts. */
 export async function loadComfyVueRenderRuntime(
   documentRef: Document,
-  fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
+  fetchText: RuntimeTextFetcher = comfyRuntimeDiscovery(documentRef).read,
   importModule: RuntimeModuleImporter = importRuntimeModule,
 ): Promise<ComfyVueRenderRuntime> {
   const assets = await discoverComfyVueRuntimeAsset(documentRef, fetchText);
@@ -395,7 +395,7 @@ export async function loadComfyVueRenderRuntime(
 /** Load and capability-check the actual renderer functions from installed Comfy. */
 export async function loadComfyVueRuntime(
   documentRef: Document,
-  fetchText: RuntimeTextFetcher = fetchComfyRuntimeText,
+  fetchText: RuntimeTextFetcher = comfyRuntimeDiscovery(documentRef).read,
   importModule: RuntimeModuleImporter = importRuntimeModule,
 ): Promise<ComfyVueRuntime> {
   // Comfy 1.57 replaced its node-data function with one registered state per node.

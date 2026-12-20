@@ -272,7 +272,7 @@ repair = "Follow the command to the active frame's dock and Comfy log subscripti
 [[contract]]
 id = "native-components"
 test = "projected cards can acquire the real native component"
-owners = ["frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts", "frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/NativeVueNodeData.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts", "frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.ts", "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts", "frontend/comfyui/ui/core/ComfyRuntimeReadiness.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/NativeVueNodeData.ts"]
 assumption = "The shipped frontend bundles expose a native LGraphNode and compatible Vue render, node data extraction, and layout functions that projected cards can acquire."
 repair = "Compare the separately reported component acquisition and runtime acquisition. The native-module-discovery attachment lists the entry, the production traversal in visit order, the chunks containing each marker and whether the native component export can be built from them. Match the candidate component and functions against the bundled source maps, then verify the projected renderer mounts and edits a real control."
 

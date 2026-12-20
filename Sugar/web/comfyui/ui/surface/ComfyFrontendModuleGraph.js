@@ -26,13 +26,14 @@ export function isComfyVendorModule(url, vendor) {
 }
 const ENTRY_PATTERN = /\/assets\/index-[^/?]+\.js(?:\?.*)?$/;
 const RELATIVE_JAVASCRIPT_REFERENCE_PATTERN = /(["'`])(\.\/[^"'`?#]+\.js(?:\?[^"'`]*)?)\1/g;
-const MAXIMUM_FETCHED_MODULE_COUNT = 128;
+const MAXIMUM_FETCHED_MODULE_COUNT = 12;
+const MAXIMUM_LINKS = 1024;
 const MAXIMUM_MODULE_DEPTH = 4;
 /** Find the active Comfy entry script without depending on a build hash. */
 export function findComfyFrontendEntry(documentRef) {
-    return (Array.from(documentRef.scripts)
-        .map((script) => script.src)
-        .find((source) => ENTRY_PATTERN.test(source)) ?? null);
+    const sources = new Set(Array.from(documentRef.scripts, (script) => script.src).filter((source) => ENTRY_PATTERN.test(source)));
+    const [entry] = sources;
+    return sources.size === 1 && entry ? entry : null;
 }
 /** Traverse installed modules until every requested semantic capability is found. */
 export async function discoverComfyFrontendModules(documentRef, requirements, fetchText) {
@@ -65,6 +66,8 @@ export async function discoverComfyFrontendModules(documentRef, requirements, fe
         for (const url of discoverReferencedModuleUrls(source, candidate.url)) {
             if (visited.has(url) || queued.has(url))
                 continue;
+            if (queued.size >= MAXIMUM_LINKS)
+                throw new Error('Comfy frontend graph link limit exceeded.');
             queued.add(url);
             pending.push({
                 depth: candidate.depth + 1,
@@ -114,15 +117,16 @@ function hasEveryRequiredModule(requirements, modules) {
 }
 /** Resolve every quoted relative JavaScript dependency without executing module code. */
 export function discoverReferencedModuleUrls(source, moduleUrl) {
-    const origin = new URL(moduleUrl).origin;
+    let count = 0;
     const urls = new Set();
     for (const match of source.matchAll(RELATIVE_JAVASCRIPT_REFERENCE_PATTERN)) {
         const reference = match[2];
         if (!reference)
             continue;
-        const resolved = new URL(reference, moduleUrl);
-        if (resolved.origin === origin)
-            urls.add(resolved.href);
+        if (++count > MAXIMUM_LINKS)
+            throw new Error('Comfy frontend module link limit exceeded.');
+        if (/^\.\/[\w.-]{1,160}\.js(?:\?(?:rev|v)=[\w.-]+)?$/.test(reference))
+            urls.add(new URL(reference, moduleUrl).href);
     }
     return [...urls];
 }
@@ -141,6 +145,8 @@ function modulePriority(url) {
         return 300;
     if (/main-/i.test(filename))
         return 200;
+    if (filename.startsWith('useConflictDetection-'))
+        return 175;
     return 0;
 }
 /** Sort highest-value modules first while retaining stable shallow traversal. */

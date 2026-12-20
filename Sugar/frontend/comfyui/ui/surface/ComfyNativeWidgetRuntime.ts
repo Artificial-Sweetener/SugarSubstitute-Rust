@@ -14,10 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Load Comfy's exact exported widget components independently of the active graph renderer. */
+import { comfyRuntimeDiscovery } from './ComfyRuntimeDiscovery.js';
 import { comfyVueComponent, matchesComfyVueComponent } from '../core/ComfyVueComponents.js';
 import {
   ComfyRuntimeAssetUnavailableError,
-  fetchComfyRuntimeText,
   isComfyModuleTransportFailure,
 } from './ComfyRuntimeAssetRequest.js';
 import {
@@ -57,7 +57,7 @@ export async function loadComfyNativeWidgetRuntime(
           matches: (module) => names.every((name) => module.source.includes(`./${name}-`)),
         },
       ],
-      fetchComfyRuntimeText,
+      comfyRuntimeDiscovery(document).read,
     ),
   ]);
   const components = new Map<string, UnknownRecord>();

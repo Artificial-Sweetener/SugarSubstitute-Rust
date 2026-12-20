@@ -7783,6 +7783,15 @@
       "locate-the-native-node-state-outline",
       "style-the-native-vue-widget-wrapper"
     ],
+    "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts": [
+      "locate-comfy-s-vue-mount-within-the",
+      "read-the-mounted-comfy-vue-application",
+      "read-vue-component-ancestry-when-comfy-exposes",
+      "read-vue-s-native-render-tree-from",
+      "rebase-a-copied-comfy-module-s-imports",
+      "recognize-the-installed-vue-and-primevue-vendor",
+      "recognize-the-native-frontend-entry-script-and"
+    ],
     "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts": [
       "bind-the-installed-vue-renderer-by-its",
       "have-comfy-measure-a-cube-card-s",
@@ -14377,6 +14386,7 @@
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
+        "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyVueTree.ts",
@@ -20181,6 +20191,7 @@
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
+        "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyVueTree.ts",
@@ -20632,6 +20643,7 @@
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
+        "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyVueTree.ts",
@@ -20683,6 +20695,7 @@
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
+        "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyVueTree.ts",
@@ -20774,6 +20787,7 @@
       "consumers": [
         "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+        "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
         "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
       ],
@@ -21003,6 +21017,7 @@
       "consumers": [
         "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+        "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
         "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
       ],
@@ -21047,6 +21062,7 @@
       "consumers": [
         "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+        "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
         "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
       ],
@@ -21067,6 +21083,7 @@
       ],
       "proof": {
         "fixtures": [
+          "tests/surface/unit/comfy_runtime_discovery.test.ts::only the active document and its unique installed entry can start discovery",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::resolves the legacy direct-entry Nodes 2 runtime layout",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::prioritizes semantic modules when the entry advertises more chunks than the fetch bound",
           "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"

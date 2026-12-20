@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove initial native socket reconciliation is coalesced, scoped, cancellable, and observable. */
+import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { afterEach, expect, jest, test } from '@jest/globals';
 import { NativeCardGraphGeometry } from '../../../frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.js';
 import { ComfyRuntimeAssetUnavailableError } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.js';
@@ -135,6 +136,9 @@ test('acquires the native layout again while Comfy is still serving its assets i
     setup.owner.request(card('1'));
     setup.frames[0]?.(0);
     await jest.advanceTimersByTimeAsync(5_000);
+    expect(setup.getSynchronizer).toHaveBeenCalledTimes(1);
+    advanceComfyRuntimeReadiness(document);
+    await jest.advanceTimersByTimeAsync(0);
     expect(setup.getSynchronizer).toHaveBeenCalledTimes(2);
     expect(setup.synchronize).toHaveBeenCalledTimes(1);
     expect(setup.reportError).not.toHaveBeenCalled();

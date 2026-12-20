@@ -13,7 +13,8 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Prove cancellable renderer recovery with backoff while retaining host renderer ownership. */
+/** Prove cancellable renderer recovery on readiness change while retaining host renderer ownership. */
+import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { NativeRendererAcquisition } from '../../../frontend/comfyui/ui/surface/NativeRendererAcquisition.js';
 import { ComfyRuntimeAssetUnavailableError } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.js';
@@ -31,7 +32,7 @@ afterEach(() => {
 });
 
 /** Resume one desired presentation after the server recovers, without repeated user-facing failures. */
-test('backs off temporary failures and returns the same native renderer after recovery', async () => {
+test('waits through temporary failures and returns the same native renderer after recovery', async () => {
   const failure = new ComfyRuntimeAssetUnavailableError(
     '/assets/GraphView.js',
     new TypeError('Failed to fetch'),
@@ -44,11 +45,14 @@ test('backs off temporary failures and returns the same native renderer after re
   const logger = { warn: jest.fn() };
   const recovery = new NativeRendererAcquisition(document, logger);
   const pending = recovery.acquire(load);
-  await jest.advanceTimersByTimeAsync(499);
+  await jest.advanceTimersByTimeAsync(20_000);
   expect(load).toHaveBeenCalledTimes(1);
+  advanceComfyRuntimeReadiness(document);
   await jest.advanceTimersByTimeAsync(1);
   expect(load).toHaveBeenCalledTimes(2);
   await jest.advanceTimersByTimeAsync(1000);
+  expect(load).toHaveBeenCalledTimes(2);
+  advanceComfyRuntimeReadiness(document);
   expect(await pending).toBe(renderer);
   expect(logger.warn).toHaveBeenCalledTimes(1);
   expect(jest.getTimerCount()).toBe(0);
@@ -68,6 +72,7 @@ test('cancels an offline presentation without retrying or disposing a shared ren
   const pending = recovery.acquire(load);
   await jest.advanceTimersByTimeAsync(0);
   recovery.cancel();
+  advanceComfyRuntimeReadiness(document);
   expect(await pending).toBeNull();
   await jest.advanceTimersByTimeAsync(20_000);
   expect(load).toHaveBeenCalledTimes(1);
