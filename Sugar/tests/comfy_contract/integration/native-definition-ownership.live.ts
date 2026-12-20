@@ -104,6 +104,70 @@ test('reopening a historical Cube definition maps reversed native widget positio
     legacy.inputs = inds;
     legacy.widgets_values = [320, 704, 2];
     const savedInput = structuredClone(legacy);
+    const url = '/extensions/SugarCubes/comfyui/ui/cube/CubeSerializedWidgetRehydrator.js';
+    const {
+      CubeSerializedWidgetRehydrator,
+    }: typeof import('../../../frontend/comfyui/ui/cube/CubeSerializedWidgetRehydrator.js') =
+      await import(url);
+    const loader = new CubeSerializedWidgetRehydrator(
+      (type) =>
+        window.LiteGraph!.createNode(
+          type,
+        ) as unknown as import('../../../frontend/comfyui/ui/types/graph.js').ComfyNode,
+    );
+    const link = {
+      id: 273,
+      origin_id: -10,
+      origin_slot: 0,
+      target_id: both[0]!.id,
+      target_slot: 1,
+      type: 'INT',
+    };
+    const conflict = { ...link, id: '273', target_id: both[1]!.id };
+    const linked = structuredClone(legacy);
+    Object.assign(linked.inputs[1]!, { link: 273 });
+    const wire = [273, -10, 0, linked.id, 1, 'INT', null, { other: 'keep' }];
+    const originalWire = JSON.stringify(wire);
+    loader.prepare({
+      definitions: {
+        subgraphs: [
+          { id: g.id, extra: { sugarcubes_kind: 'cube' }, nodes: [linked], links: [wire] },
+        ],
+      },
+    });
+    const positional = {
+      values: linked.widgets_values,
+      intact: JSON.stringify(wire) === originalWire,
+    };
+    const attempts = [];
+    for (const links of [
+      [link, conflict],
+      [conflict, link],
+    ]) {
+      const nodes = both.map((node, i) => ({
+        ...structuredClone(legacy),
+        id: node.id,
+        widgets_values: i ? [640, 256, 1] : [320, 704, 2],
+      }));
+      for (const node of nodes) Object.assign(node.inputs[1]!, { link: 273 });
+      const bad = {
+        definitions: {
+          subgraphs: [{ id: g.id, extra: { sugarcubes_kind: 'cube' }, nodes, links }],
+        },
+      };
+      const original = JSON.stringify(bad);
+      let failure = '';
+      try {
+        loader.prepare(bad);
+      } catch (error) {
+        failure = String(error);
+      }
+      attempts.push({
+        ids: links.map((item) => item.id),
+        failure,
+        unchanged: JSON.stringify(bad) === original,
+      });
+    }
     await h.loadGraphData(file);
     const live = h.graph._nodes[0]!.subgraph;
     const sample = (id: unknown) => {
@@ -115,6 +179,8 @@ test('reopening a historical Cube definition maps reversed native widget positio
     };
     return {
       savedInput,
+      attempts,
+      positional,
       registered: h.graph.subgraphs.get(live.id) === live,
       changed: sample(both[0]!.id),
       neighbor: sample(both[1]!.id),
@@ -122,6 +188,15 @@ test('reopening a historical Cube definition maps reversed native widget positio
   });
   const actual = { registered: state.registered, changed: state.changed, neighbor: state.neighbor };
   await observeInstalledBehavior(info, state, actual);
+  expect(state.positional).toEqual({ values: [704, 320, 2], intact: true });
+  expect(state.attempts.map((r) => r.ids)).toEqual([
+    [273, '273'],
+    ['273', 273],
+  ]);
+  for (const result of state.attempts) {
+    expect(result.failure).toMatch(/ambiguous subgraph boundary link/i);
+    expect(result.unchanged).toBe(true);
+  }
   expect(
     actual,
     'source-widget-rebind: native height and width retain their own values when the historical positions are reversed, and resaving emits the current width-height order',

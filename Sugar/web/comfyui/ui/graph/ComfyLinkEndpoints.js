@@ -48,3 +48,12 @@ export function hasNumericLinkTargetSlot(link, accepts) {
 export function setComfyLinkTargetSlot(link, slot) {
     link.target_slot = slot;
 }
+/** Keep a link's native ID untouched so each lookup can apply its own equality policy. */
+export function comfyLinkId(link) {
+    return link.id;
+}
+/** Preserve socket getter order when filling a missing type on the local reconstruction. */
+export function supplyComfyLinkType(link, read) {
+    if (!link.type && read())
+        link.type = read();
+}

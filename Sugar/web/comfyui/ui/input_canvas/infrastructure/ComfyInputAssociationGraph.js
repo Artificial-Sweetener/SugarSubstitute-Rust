@@ -21,7 +21,7 @@ import { comfyInputFieldName } from '../../graph/ComfyInputWidget.js';
 import { comfySocketLink, comfySocketLinks, hasComfySocketLink, } from '../../graph/ComfySocketLinks.js';
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
-import { comfyLinkOriginId, comfyLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, hasNumericLinkOriginSlot, hasNumericLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
+import { comfyLinkId, comfyLinkOriginId, comfyLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, hasNumericLinkOriginSlot, hasNumericLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { collectGraphLinks, getGraphNodes } from '../../graph/GraphQuery.js';
@@ -202,8 +202,8 @@ export class ComfyInputAssociationGraph {
             const nativeInput = comfyNodeInputs(consumer)?.[input];
             if (!nativeInput ||
                 (comfySocketLink(nativeInput) != null &&
-                    link.id != null &&
-                    String(comfySocketLink(nativeInput)) !== String(link.id)))
+                    comfyLinkId(link) != null &&
+                    String(comfySocketLink(nativeInput)) !== String(comfyLinkId(link))))
                 continue;
             const origin = this.#boundaries.resolveOutput(provider, output);
             const source = origin ? this.#paths.get(scope.prefix + String(origin.nodeId)) : null, outputKind = source && origin

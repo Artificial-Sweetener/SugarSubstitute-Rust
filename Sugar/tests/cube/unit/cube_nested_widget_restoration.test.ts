@@ -16,6 +16,7 @@
 /** Prove nested instance values survive host migration without changing shared defaults. */
 import { expect, test } from '@jest/globals';
 import { CubeNestedWidgetRestoration } from '../../../frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.js';
+import { CubeWorkflowPreconfiguration } from '../../../frontend/comfyui/ui/cube/CubeWorkflowPreconfiguration.js';
 import { CubeSerializedWidgetRehydrator } from '../../../frontend/comfyui/ui/cube/CubeSerializedWidgetRehydrator.js';
 
 test('preserves nested values while their host definitions are unavailable during graph teardown', () => {
@@ -97,4 +98,119 @@ test('drops unfinished and unavailable hydration without applying stale workflow
   restoration.reset();
   restoration.restore({ _subgraphs: new Map([['cube', { _nodes: [node] }]]) });
   expect(node.widgets[0]?.value).toBe(1.5);
+});
+
+test('a conflicting subgraph boundary never reorders any saved field before rejection', () => {
+  const node = (id: string | number, width: number) => ({
+    id,
+    type: 'EmptyLatentImage',
+    inputs: [
+      { name: 'width', link: 273, widget: { name: 'width' } },
+      { name: 'batch_size', widget: { name: 'batch_size' } },
+    ],
+    widgets_values: [width, 4],
+  });
+  const link = {
+    id: 273,
+    origin_id: -10,
+    origin_slot: 0,
+    target_id: 146,
+    target_slot: 0,
+    type: 'INT',
+  };
+  const conflicting = { ...link, id: '273', target_id: 147 };
+  const make = (id: string) => ({
+    id,
+    extra: { sugarcubes_kind: 'cube' },
+    nodes: [node(146, 768)],
+    links: [link],
+  });
+  const loader = new CubeSerializedWidgetRehydrator(() => ({
+    widgets: [
+      { name: 'batch_size', value: 1 },
+      { name: 'width', value: 1024 },
+    ],
+  }));
+  for (const damaged of [
+    { ...make('other'), links: [link, conflicting], nodes: [node(146, 768), node(147, 832)] },
+    { ...make('other'), links: [conflicting, link], nodes: [node(146, 768), node(147, 832)] },
+    { ...make('other'), links: [{ ...link, target_slot: 1 }] },
+    { ...make('other'), nodes: [node(146, 768), node('146', 832)] },
+    make('first'),
+  ]) {
+    const workflow = { definitions: { subgraphs: [make('first'), damaged] } };
+    const saved = JSON.stringify(workflow);
+    expect(() => loader.prepare(workflow)).toThrow(/ambiguous|conflicting/i);
+    expect(JSON.stringify(workflow)).toBe(saved);
+  }
+  const first = make('first');
+  const second = { ...make('second'), nodes: [node('146', 832)], links: [{ ...link, id: '273' }] };
+  expect(loader.prepare({ definitions: { subgraphs: [first, second] } })).toBe(2);
+  expect(first.nodes[0]?.widgets_values).toEqual([4, 768]);
+  expect(second.nodes[0]?.widgets_values).toEqual([4, 832]);
+});
+
+test('a positional boundary supplies its widget just like an object without changing the saved wire', () => {
+  const wire = [273, -10, 0, 146, 0, 'INT', null, { vendor: 'keep' }];
+  const node = {
+    id: 146,
+    type: 'EmptyLatentImage',
+    inputs: [
+      { name: 'width', link: 273, widget: { name: 'width' } },
+      { name: 'batch_size', widget: { name: 'batch_size' } },
+    ],
+    widgets_values: [768, 4],
+  };
+  const cube = { id: 'first', extra: { sugarcubes_kind: 'cube' }, nodes: [node], links: [wire] };
+  const loader = new CubeSerializedWidgetRehydrator(() => ({
+    widgets: [
+      { name: 'batch_size', value: 1 },
+      { name: 'width', value: 1024 },
+    ],
+  }));
+  expect(loader.prepare({ definitions: { subgraphs: [cube] } })).toBe(1);
+  expect(node.widgets_values).toEqual([4, 768]);
+  expect(cube.links).toEqual([[273, -10, 0, 146, 0, 'INT', null, { vendor: 'keep' }]]);
+});
+
+test('a rejected Cube leaves boundary lists, stale documents and nested restoration untouched', () => {
+  const loader = new CubeSerializedWidgetRehydrator(() => null);
+  const preconfiguration = new CubeWorkflowPreconfiguration(
+    undefined,
+    undefined,
+    null,
+    null,
+    loader,
+  );
+  const first = {
+    id: 'first',
+    extra: {
+      sugarcubes_kind: 'cube',
+      sugarcubes_cube: { cube_id: 'a', cube_version: '1' },
+      sugarcubes_document: { cube_id: 'b', version: '1' },
+    },
+    inputs: [{ name: 'width' }],
+    nodes: [
+      {
+        id: 7,
+        type: 'nested',
+        inputs: [{ widget: { name: 'width' }, link: 8 }],
+        widgets_values: [300],
+      },
+    ],
+    links: [[8, -10, 0, 7, 0, 'INT']],
+  };
+  const broken = {
+    id: 'broken',
+    extra: { sugarcubes_kind: 'cube' },
+    nodes: [],
+    links: [[4, -10, 0, 7, 0, 'INT'], { id: '4', origin_id: -10, target_id: 9, target_slot: 0 }],
+  };
+  const workflow = { definitions: { subgraphs: [broken, first, { id: 'nested', nodes: [] }] } };
+  const saved = JSON.stringify(workflow);
+  expect(() => preconfiguration.prepare(workflow)).toThrow(/ambiguous/i);
+  expect(JSON.stringify(workflow)).toBe(saved);
+  const live = { id: 7, widgets: [{ name: 'width', value: 100 }] };
+  preconfiguration.restoreWidgets({ subgraphs: new Map([['first', { _nodes: [live] }]]) });
+  expect(live.widgets[0]?.value).toBe(100);
 });

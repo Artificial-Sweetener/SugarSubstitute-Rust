@@ -20,6 +20,7 @@ import { comfyNodeProperties, rereadComfyNodeText } from '../../graph/ComfyNodeP
 import { comfyNodeInputs } from '../../graph/ComfyNodeSockets.js';
 import { comfySocketLink, hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
 import {
+  comfyLinkId,
   comfyLinkOriginId,
   comfyLinkOriginSlot,
   hasNumericLinkOriginSlot,
@@ -51,7 +52,7 @@ export class NativeRelationIdentity {
       }
       const link =
         readNativeGraphLink(graph, comfySocketLink(input)) ??
-        links.find((link) => String(link.id) === String(comfySocketLink(input)));
+        links.find((link) => String(comfyLinkId(link)) === String(comfySocketLink(input)));
       const sourceId = link == null ? undefined : comfyLinkOriginId(link);
       const source = (preferredGraphNodes(graph) ?? []).find(
         (candidate) => String(comfyNodeId(candidate)) === String(sourceId),

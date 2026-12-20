@@ -30,6 +30,7 @@ import {
 import { comfyWorkflowTypeName } from '../../graph/ComfyNodeType.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
 import {
+  comfyLinkId,
   comfyLinkOriginId,
   comfyLinkTargetId,
   comfyLinkOriginSlot,
@@ -273,8 +274,8 @@ export class ComfyInputAssociationGraph {
       if (
         !nativeInput ||
         (comfySocketLink(nativeInput) != null &&
-          link.id != null &&
-          String(comfySocketLink(nativeInput)) !== String(link.id))
+          comfyLinkId(link) != null &&
+          String(comfySocketLink(nativeInput)) !== String(comfyLinkId(link)))
       )
         continue;
       const origin = this.#boundaries.resolveOutput(provider, output);

@@ -44,9 +44,10 @@ export class CubeWorkflowPreconfiguration {
     /** Detach legacy records before graph construction. */
     prepare(workflow) {
         this.libraryState?.begin(workflow);
+        this.#legacyBatch = null;
+        this.#widgetRehydrator?.prepare(workflow);
         repairCubeBoundaryLinks(workflow);
         this.#documentReconciler.prepare(workflow);
-        this.#widgetRehydrator?.prepare(workflow);
         this.#embeddedDefinitions?.publish(workflow);
         this.#definitionPresentation.prepare(workflow);
         const batch = this.#legacyExtractor.extractInPlace(workflow);

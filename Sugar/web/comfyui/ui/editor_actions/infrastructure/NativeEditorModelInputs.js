@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read generative-model candidates independently of the visibility of native combo controls. */
+import { isTransientComfyWidget } from '../../graph/ComfyWidgetPersistence.js';
 import { comfyWidgetOptions, hasComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { isRecord } from '../../types/common.js';
 import { readNativeWidgetOrigins } from '../../surface/NativeWidgetOrigins.js';
@@ -23,7 +24,7 @@ export function readNativeEditorModelInputs(widgets, fields) {
         return [];
     const result = [];
     for (const widget of widgets) {
-        if (!isRecord(widget) || typeof widget.name !== 'string' || widget.serialize === false)
+        if (!isRecord(widget) || typeof widget.name !== 'string' || isTransientComfyWidget(widget))
             continue;
         const options = () => {
             const values = hasComfyWidgetOptions(widget)

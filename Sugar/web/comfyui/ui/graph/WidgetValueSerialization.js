@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Define JSON-safe Comfy widget serialization behavior. */
+import { isTransientComfyWidget } from './ComfyWidgetPersistence.js';
 import { comfyWidgetType } from './ComfyWidgetType.js';
 import { comfyWidgetOptions } from './ComfyWidgetOptions.js';
 import { comfyWidgetValue } from './ComfyWidgetValue.js';
@@ -23,7 +24,7 @@ export function isSerializedWidget(widget) {
     if (!widget || typeof comfyWidgetName(widget) !== 'string' || !comfyWidgetName(widget).trim()) {
         return false;
     }
-    if (widget.serialize === false || comfyWidgetOptions(widget)?.serialize === false) {
+    if (isTransientComfyWidget(widget) || comfyWidgetOptions(widget)?.serialize === false) {
         return false;
     }
     return comfyWidgetType(widget) !== 'button';

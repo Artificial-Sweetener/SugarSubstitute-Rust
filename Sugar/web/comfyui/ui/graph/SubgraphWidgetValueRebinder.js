@@ -28,9 +28,14 @@ import { indexSubgraphBoundaryWidgetNames } from './SubgraphBoundaryWidgetIdenti
 import { isComfySeedModeControl, isSeedMode } from './ComfySeedMode.js';
 /** Rebuild subgraph widget arrays against the complete current widget layout. */
 export function rebindSubgraphWidgetValues(subgraph, createNode, options = { unavailableNode: 'error' }) {
-    if (!Array.isArray(subgraph.nodes)) {
-        return subgraph;
-    }
+    prepareSubgraphWidgetValues(subgraph, createNode, options)();
+    return subgraph;
+}
+/** Validate every field and stage each replacement before mutating a saved definition. */
+export function prepareSubgraphWidgetValues(subgraph, createNode, options) {
+    const replacements = new Map();
+    if (!Array.isArray(subgraph.nodes))
+        return () => { };
     if (typeof createNode !== 'function') {
         throw new Error('Current node factory is unavailable for widget rebinding.');
     }
@@ -48,9 +53,12 @@ export function rebindSubgraphWidgetValues(subgraph, createNode, options = { una
         const liveWidgets = checkedComfyNodeWidgets(liveNode);
         const boundaryNames = boundaryNamesByNode.get(comfyNodeIdText(node)) ?? new Set();
         const persistedByName = decodeSerializedWidgetValues(node, liveWidgets, boundaryNames, options.historicalWidgetNames?.(node) ?? null, options.unidentifiedValues ?? 'error');
-        setOrderedWidgetValues(node, rebuildWidgetValues(liveWidgets, persistedByName, (name) => options.ownedValue?.(node, name) ?? false));
+        replacements.set(node, rebuildWidgetValues(liveWidgets, persistedByName, (name) => options.ownedValue?.(node, name) ?? false));
     }
-    return subgraph;
+    return () => {
+        for (const [node, values] of replacements)
+            setOrderedWidgetValues(node, values);
+    };
 }
 /** Decode a canonical saved array using the field identities stored beside it. */
 function decodeSerializedWidgetValues(node, liveWidgets, includedLinkedNames, historicalWidgetNames, unidentifiedValues) {

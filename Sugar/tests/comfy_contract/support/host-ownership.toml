@@ -2139,3 +2139,24 @@ owner = "frontend/comfyui/ui/graph/AliasAllocator.ts"
 dependencies = ["typed host member ComfyGroup.__sugarcubes_imported"]
 behavior = "The marker gives existing managed groups precedence over imported copies during allocation. Consume it after assigning the unique alias."
 fixtures = ["tests/graph/unit/group_title_sync.test.ts::allocates deterministic suffixes when two duplicates are imported after an existing copy"]
+
+[[interaction]]
+name = "Read a native link identity"
+owner = "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"
+dependencies = ["typed host member ComfyLink.id"]
+behavior = "Preserve numeric, string and absent link identities. Each graph lookup applies its own equality rule. A serialized Cube rejects conflicting boundary IDs before applying any saved field replacements."
+fixtures = ["tests/cube/unit/cube_nested_widget_restoration.test.ts::a conflicting subgraph boundary never reorders any saved field before rejection"]
+
+[[interaction]]
+name = "Identify transient native widget fields"
+owner = "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts"
+dependencies = ["typed host member ComfyWidget.serialize"]
+behavior = "The literal false flag excludes a widget before consulting options. Managed presentation fields set the flag on creation and stay out of the saved values. Preserve the separate options policy of each reader."
+fixtures = ["tests/graph/unit/subgraph_widget_value_rebinder.test.ts::native transient fields bypass options while ordinary fields retain their own policy"]
+
+[[interaction]]
+name = "Supply the missing type on a reconstructed link"
+owner = "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"
+dependencies = ["typed host member ComfyLink.type"]
+behavior = "Keep the output type when present. Fall back to the matching input when building a link from node sockets. Only the local reconstruction is updated."
+fixtures = ["tests/graph/unit/graph_helpers.test.ts::collectGraphLinks reconstructs links from node slots when link tables are unavailable"]

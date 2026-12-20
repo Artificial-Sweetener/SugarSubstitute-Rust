@@ -304,126 +304,6 @@ reason = "extension transport: Sugar owns the endpoint payload. The host owns di
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "9846a99ce74d5899"
-path = "frontend/comfyui/ui/graph/GraphQuery.ts"
-dependency = "typed host member ComfyLink.id"
-scope = "buildLinkKey.id"
-expression = "link.id"
-phase = "P5"
-reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "56fd592f148ae3e4"
-path = "frontend/comfyui/ui/graph/GraphQuery.ts"
-dependency = "typed host member ComfyLink.id"
-scope = "resolveBoundaryLink.value"
-expression = "entry.id"
-phase = "P5"
-reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "755234ac3b06f7d1"
-path = "frontend/comfyui/ui/graph/GraphQuery.ts"
-dependency = "typed host member ComfyLink.id"
-scope = "resolveGraphLink"
-expression = "link.id"
-phase = "P5"
-reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "23ec761a5e4228a8"
-path = "frontend/comfyui/ui/graph/GraphQuery.ts"
-dependency = "typed host member ComfyLink.id"
-scope = "resolvePublicGraphLink"
-expression = "link.id"
-phase = "P5"
-reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "1e6742c792d3e824"
-path = "frontend/comfyui/ui/graph/GraphQuery.ts"
-dependency = "typed host member ComfyLink.type"
-scope = "collectLinksFromSlots"
-expression = "existing.type"
-phase = "P5"
-reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "85f28e3a4d113e61"
-path = "frontend/comfyui/ui/graph/GraphQuery.ts"
-dependency = "typed host member ComfyLink.type"
-scope = "collectLinksFromSlots"
-expression = "existing.type"
-phase = "P5"
-reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "a3c1f0241bdb2921"
-path = "frontend/comfyui/ui/graph/GraphQuery.ts"
-dependency = "typed host member ComfyLink.type"
-scope = "collectLinksFromSlots"
-expression = "existing.type"
-phase = "P5"
-reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "ad48c6e8c47bc4c4"
-path = "frontend/comfyui/ui/graph/GraphQuery.ts"
-dependency = "typed host member ComfyLink.type"
-scope = "collectLinksFromSlots"
-expression = "existing.type"
-phase = "P5"
-reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "844a891bce5f37d1"
-path = "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts"
-dependency = "typed host member ComfyLink.id"
-scope = "boundaryLinkTargets.linkId"
-expression = "link.id"
-phase = "P5"
-reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "5ca1c068e384f42d"
-path = "frontend/comfyui/ui/graph/WidgetValueSerialization.ts"
-dependency = "typed host member ComfyWidget.serialize"
-scope = "isSerializedWidget"
-expression = "widget.serialize"
-phase = "P5"
-reason = "widget serialization: A hidden or synthetic field may change serialized bytes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "4b31d91aecc0884a"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts"
-dependency = "typed host member ComfyLink.id"
-scope = "ComfyInputAssociationGraph.read"
-expression = "link.id"
-phase = "P6"
-reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "cb956b7d7233d7f3"
-path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts"
-dependency = "typed host member ComfyLink.id"
-scope = "ComfyInputAssociationGraph.read"
-expression = "link.id"
-phase = "P6"
-reason = "graph links: A native link key and type must survive graph changes"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "22c6d0fdff8b4183"
 path = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"
 dependency = "typed host member ComfyGraph.configure"
@@ -574,16 +454,6 @@ reason = "picker registration: The host registry can replace node definitions"
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "8a9e9a1f9d581ecf"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
-dependency = "typed host member ComfyWidget.serialize"
-scope = "nativeFieldDomain"
-expression = "widget.serialize"
-phase = "P6"
-reason = "widget serialization: A hidden or synthetic field may change serialized bytes"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "7751973b28ccdc10"
 path = "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
 dependency = "typed host member ComfyWidget.spec"
@@ -651,16 +521,6 @@ scope = "canvasFields.y"
 expression = "widget.y"
 phase = "P5"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "42b9f6970f7994f9"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts"
-dependency = "typed host member ComfyLink.id"
-scope = "NativeRelationIdentity.read.link"
-expression = "link.id"
-phase = "P5"
-reason = "graph links: A native link key and type must survive graph changes"
 expires = 2027-06-30
 
 [[debt]]
@@ -821,16 +681,6 @@ scope = "NativeNodeFields.#field"
 expression = "widget.label"
 phase = "P6"
 reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "dc36a524fe14e805"
-path = "frontend/comfyui/ui/surface/NativeNodeFields.ts"
-dependency = "typed host member ComfyWidget.serialize"
-scope = "NativeNodeFields.#field"
-expression = "widget.serialize"
-phase = "P6"
-reason = "widget serialization: A hidden or synthetic field may change serialized bytes"
 expires = 2027-06-30
 
 [[debt]]

@@ -354,7 +354,7 @@ repair = "Inspect live node positions, widget arrays and LiteGraph link storage.
 [[contract]]
 id = "native-socket-links"
 test = "native sockets recover the saved wire and project every upstream connection in order"
-owners = ["frontend/comfyui/ui/graph/ComfyNodeSockets.ts", "frontend/comfyui/ui/graph/ComfySocketLinks.ts", "frontend/comfyui/ui/graph/GraphQuery.ts", "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyNodeSockets.ts", "frontend/comfyui/ui/graph/ComfySocketLinks.ts", "frontend/comfyui/ui/graph/GraphQuery.ts", "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"]
 assumption = "EmptyImage output 0 and ImageInvert input 0 reconstruct numeric IMAGE link 1 with string endpoint IDs from the live ports alone. Card projection resolves the upstream node and preserves repeated IDs when a saved input carries both plural and singular connections."
 repair = "Inspect the installed source output and destination input on nodes 1 and 2. Compare their link and links fields with the socket owner and distinguish graph reconstruction's array precedence from card projection's ordered concatenation."
 
@@ -1072,7 +1072,7 @@ repair = "Read the last measured phase. If the original editor is missing, inspe
 [[contract]]
 id = "native-socket-type-projection"
 test = "Cube wiring preserves native socket types through boundary, proximity and link projection"
-owners = ["frontend/comfyui/ui/graph/ComfySocketType.ts", "frontend/comfyui/ui/graph/GraphQuery.ts", "frontend/comfyui/ui/cube/CubeBoundaryTypeResolver.ts", "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts", "frontend/comfyui/ui/surface/CubeFaceNodeSemantics.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfySocketType.ts", "frontend/comfyui/ui/graph/GraphQuery.ts", "frontend/comfyui/ui/cube/CubeBoundaryTypeResolver.ts", "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts", "frontend/comfyui/ui/surface/CubeFaceNodeSemantics.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"]
 assumption = "The imported Invert Cube exposes IMAGE on its internal input and unconnected proximity output. Preserve raw choice values on proximity endpoints and reconstructed links. Ambiguous and nontext input types use a wildcard. Resource labels normalize text on the second getter read. An untyped output inherits the connected input type."
 repair = "Compare boundary, originalEndpoint and restoredEndpoint against the installed ImageInvert input and Cube output. Inspect the LiteGraph slot type carried by the native node and the subgraph definition at import. If only keptChoices or retainedOutput fails, inspect copying or coercion in projection. For a missing wire compare linkReads and targetFallback in GraphQuery. For a missing transform compare signals and resourceReads in the Cube face."
 
@@ -1472,7 +1472,7 @@ repair = "Inspect registration and invocation of the native on-prompt handler. C
 [[contract]]
 id = "portable-transient-widget-values"
 test = "the portable workflow keeps native image settings and excludes transient preview text and mode"
-owners = ["frontend/comfyui/ui/graph/WidgetValueSerialization.ts", "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts"]
+owners = ["frontend/comfyui/ui/graph/WidgetValueSerialization.ts", "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts", "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts"]
 assumption = "S66. A portable workflow retains the native image width, height, batch and color. PreviewAny text and display mode remain transient even when they hold values."
 repair = "Compare the real preview widget serialize field and options.serialize with the named values written into the portable node snapshot. Check the neighboring persistent fields by name and value."
 
@@ -2548,7 +2548,7 @@ repair = "Trace each promoted input link to the correct RandomNoise widget and c
 [[contract]]
 id = "installed-native-field-domain"
 test = "the real sampler exposes its native number domain"
-owners = ["frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"]
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts", "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts"]
 assumption = "A mounted sampler publishes its integer steps range and complete ordered sampler choices from the installed schema, and excludes control_after_generate."
 repair = "Compare the native sampler widget options and constructor nodeData with the backend object_info and the domain admitted by NativeFieldContract."
 
@@ -2646,8 +2646,8 @@ repair = "Compare managed PNG run metadata, the actual run-images response, rest
 [[contract]]
 id = "native-saved-widget-name-order"
 test = "reopening a historical Cube definition"
-owners = ["frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts", "frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts"]
-assumption = "A reversed saved height/width order reopens as width 704, height 320 and batch 2. The adjacent node stays width 256, height 640, batch 1 and both emit the current positional layout."
+owners = ["frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts", "frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts", "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts", "frontend/comfyui/ui/cube/CubeSerializedWidgetRehydrator.ts", "frontend/comfyui/ui/graph/ComfyLinkTuple.ts"]
+assumption = "A reversed saved height/width order reopens as width 704, height 320 and batch 2. The adjacent node stays width 256, height 640, batch 1 and both emit the current positional layout. A positional wire supplies the same width and retains its unknown tail. Conflicting boundary links with numeric and text forms of the same ID fail in both orders with the entire saved input unchanged."
 repair = "Compare the serialized input.widget.name order against the installed factory widgets and the two re-serialized native positional arrays."
 
 [[contract]]
@@ -3312,7 +3312,7 @@ repair = "Compare promoted source/target names, individual displayed values, nat
 [[contract]]
 id = "native-input-browse-presentation-field"
 test = "the mounted file accessory opens"
-owners = ["frontend/comfyui/ui/surface/NativeNodeFields.ts"]
+owners = ["frontend/comfyui/ui/surface/NativeNodeFields.ts", "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts"]
 assumption = "Each native LoadImage shows its own selected file in the File row. Browse opens the native file chooser for that loader. Saving and reopening preserve both actual files and exclude the accessory from serialized widget values."
 repair = "Inspect the mounted File rows, native picker target, widget serialize flag, and exact saved and reopened LoadImage widget arrays."
 
@@ -3340,7 +3340,7 @@ repair = "Compare pin and header rectangles, then the independent canvas transfo
 [[contract]]
 id = "native-relation-upstream-origin-slot"
 test = "native whole-node sharing tracks"
-owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts"]
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"]
 assumption = "Only the earlier prompt Cube connected to the same authored resource output is offered. Rewiring changes the source, and an unresolved link withdraws sharing."
 repair = "Compare the native link ID, origin slot and authored symbol against each configuration identity and the eligible earlier Cube."
 

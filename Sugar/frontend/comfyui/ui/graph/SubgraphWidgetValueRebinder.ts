@@ -69,9 +69,18 @@ export function rebindSubgraphWidgetValues(
   createNode: ((type: string | undefined) => ComfyNode | null) | null | undefined,
   options: SubgraphWidgetRebindOptions = { unavailableNode: 'error' },
 ): SubgraphWithNodes {
-  if (!Array.isArray(subgraph.nodes)) {
-    return subgraph;
-  }
+  prepareSubgraphWidgetValues(subgraph, createNode, options)();
+  return subgraph;
+}
+
+/** Validate every field and stage each replacement before mutating a saved definition. */
+export function prepareSubgraphWidgetValues(
+  subgraph: SubgraphWithNodes,
+  createNode: ((type: string | undefined) => ComfyNode | null) | null | undefined,
+  options: SubgraphWidgetRebindOptions,
+): () => void {
+  const replacements = new Map<ComfyNode, unknown[]>();
+  if (!Array.isArray(subgraph.nodes)) return () => {};
   if (typeof createNode !== 'function') {
     throw new Error('Current node factory is unavailable for widget rebinding.');
   }
@@ -96,7 +105,7 @@ export function rebindSubgraphWidgetValues(
       options.historicalWidgetNames?.(node) ?? null,
       options.unidentifiedValues ?? 'error',
     );
-    setOrderedWidgetValues(
+    replacements.set(
       node,
       rebuildWidgetValues(
         liveWidgets,
@@ -105,7 +114,9 @@ export function rebindSubgraphWidgetValues(
       ),
     );
   }
-  return subgraph;
+  return () => {
+    for (const [node, values] of replacements) setOrderedWidgetValues(node, values);
+  };
 }
 
 /** Decode a canonical saved array using the field identities stored beside it. */

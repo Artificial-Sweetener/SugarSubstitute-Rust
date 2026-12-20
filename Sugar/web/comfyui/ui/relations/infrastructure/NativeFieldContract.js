@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Validate Comfy widget contracts before editable values enter relation policy. */
+import { isTransientComfyWidget } from '../../graph/ComfyWidgetPersistence.js';
 import { comfyWidgetType } from '../../graph/ComfyWidgetType.js';
 import { comfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyWidgetName } from '../../graph/ComfyNodeWidgets.js';
@@ -23,7 +24,7 @@ export function nativeFieldDomain(node, widget, inputName = comfyWidgetName(widg
     if (/^unknown(?:_\d+)?$/.test(comfyWidgetName(widget)) ||
         comfyWidgetName(widget) === 'control_after_generate')
         return null;
-    if (widget.serialize === false ||
+    if (isTransientComfyWidget(widget) ||
         comfyWidgetName(widget) === 'control_after_generate' ||
         !isFieldValue(widget.value))
         return null;

@@ -250,6 +250,10 @@ test('advanced disclosure and native field visibility survive a full widget life
       removed: !nativePresentationWidgets(node).includes(widget),
     };
   });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(result),
+    contentType: 'application/json',
+  });
   expect(result).toEqual({
     initiallyOrdinary: true,
     initial: false,
@@ -350,6 +354,10 @@ test('native choice fields preserve blocked values, retained labels and final re
       relation.dispose();
       root.remove();
     }
+  });
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(actual),
+    contentType: 'application/json',
   });
   expect(actual).toEqual({
     before: [

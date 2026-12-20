@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
+import { isTransientComfyWidget } from '../../graph/ComfyWidgetPersistence.js';
 import { mountedVueComponent, mountedVueProps, mountedVueModelWriter, } from '../../surface/ComfyMountedComponent.js';
 import { mountedCardNodeData } from '../../surface/ComfyNodeCardProps.js';
 import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
@@ -182,7 +183,7 @@ function readUnrenderedField(widget, root, owned, graph) {
         (!owned && !Array.isArray(widget.spec) && !isRecord(widget.spec)))
         return null;
     const options = () => checkedComfyWidgetOptions(widget);
-    if (options().canvasOnly === true || widget.serialize === false)
+    if (options().canvasOnly === true || isTransientComfyWidget(widget))
         return null;
     const kind = widget.type === 'number' || (widget.type === 'color' && holdsIntegerColor(options()))
         ? 'number'

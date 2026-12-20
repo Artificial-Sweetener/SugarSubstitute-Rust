@@ -19,7 +19,7 @@
 import { optionalComfySocketType } from './ComfySocketType.js';
 import { comfyNodeInputs, comfyNodeOutputs, hasComfyNodeInputs, hasComfyNodeOutputs, } from './ComfyNodeSockets.js';
 import { optionalComfySocketLink, preferredComfyOutputLinkIds } from './ComfySocketLinks.js';
-import { canonicalLinkOriginId, comfyLinkOriginId, comfyLinkTargetId, setCanonicalLinkOriginId, setCanonicalLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, setComfyLinkOriginSlot, setComfyLinkTargetSlot, } from './ComfyLinkEndpoints.js';
+import { comfyLinkId, supplyComfyLinkType, canonicalLinkOriginId, comfyLinkOriginId, comfyLinkTargetId, setCanonicalLinkOriginId, setCanonicalLinkTargetId, comfyLinkOriginSlot, comfyLinkTargetSlot, setComfyLinkOriginSlot, setComfyLinkTargetSlot, } from './ComfyLinkEndpoints.js';
 import { comfyNodeId, hasComfyNodeId } from './ComfyNodeIdentity.js';
 import { isRecord } from '../types/common.js';
 import { requireLiveGraphMethod } from './ComfyGraphMethod.js';
@@ -134,7 +134,7 @@ function buildLinkKey(link) {
     if (!link || typeof link !== 'object') {
         return '';
     }
-    const id = normalizeLinkId(link.id);
+    const id = normalizeLinkId(comfyLinkId(link));
     if (id) {
         return `id:${id}`;
     }
@@ -215,17 +215,13 @@ function collectLinksFromSlots(graph) {
                 if (comfyLinkOriginSlot(existing) == null) {
                     setComfyLinkOriginSlot(existing, slotIndex);
                 }
-                if (!existing.type && optionalComfySocketType(output)) {
-                    existing.type = optionalComfySocketType(output);
-                }
+                supplyComfyLinkType(existing, () => optionalComfySocketType(output));
                 const targets = inputsByLinkId.get(key);
                 if (Array.isArray(targets) && targets.length) {
                     const [target] = targets;
                     setCanonicalLinkTargetId(existing, target?.targetNodeId ?? null);
                     setComfyLinkTargetSlot(existing, target?.targetSlot ?? null);
-                    if (!existing.type && target?.type) {
-                        existing.type = target.type;
-                    }
+                    supplyComfyLinkType(existing, () => target?.type);
                 }
                 linksById.set(key, existing);
             }
@@ -276,7 +272,7 @@ export function resolvePublicGraphLink(graph, linkId) {
     if (links instanceof Map)
         return links.get(linkId) ?? null;
     if (Array.isArray(links)) {
-        return links.find((link) => String(link.id) === String(linkId)) ?? null;
+        return links.find((link) => String(comfyLinkId(link)) === String(linkId)) ?? null;
     }
     return links?.[String(linkId)] ?? null;
 }
@@ -295,7 +291,7 @@ export function resolveBoundaryLink(graph, linkId) {
                 return value;
         }
         else if (Array.isArray(container)) {
-            const value = container.find((entry) => String(entry.id) === String(linkId));
+            const value = container.find((entry) => String(comfyLinkId(entry)) === String(linkId));
             if (value)
                 return value;
         }
@@ -316,7 +312,7 @@ export function resolveGraphLink(graph, id) {
     if (links instanceof Map)
         return links.get(id) ?? null;
     if (Array.isArray(links))
-        return links.find((link) => link.id === id) ?? null;
+        return links.find((link) => comfyLinkId(link) === id) ?? null;
     return links?.[String(id)] ?? null;
 }
 /**

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Lease presentation-only fields through Comfy's actual node widget lifecycle. */
+import { markComfyWidgetTransient } from '../graph/ComfyWidgetPersistence.js';
 import { comfyWidgetType } from '../graph/ComfyWidgetType.js';
 import { comfyWidgetOptions, updateComfyPresentationOptions } from '../graph/ComfyWidgetOptions.js';
 import { clearComfyChoiceOptions, comfyChoiceOptions } from './ComfyChoiceOptions.js';
@@ -166,7 +167,7 @@ export class NativeNodeFields {
             }
             if (!isNativeWidget(widget))
                 throw new Error('Comfy returned an invalid native field.');
-            widget.serialize = false;
+            markComfyWidgetTransient(widget);
             widget.label = label;
             field = {
                 widget,

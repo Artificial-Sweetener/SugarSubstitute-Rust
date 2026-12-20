@@ -1860,6 +1860,7 @@
     "owner import frontend/comfyui/ui/core/ComfyVueMount.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
     "owner import frontend/comfyui/ui/surface/ComfyMountedComponent.ts",
     "owner import frontend/comfyui/ui/surface/ComfyNodeCardProps.ts",
@@ -1867,7 +1868,8 @@
     "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts"
   ],
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorModelInputs.ts": [
-    "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts"
   ],
   "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts": [
     "DOM lookup \".lg-node\"",
@@ -2143,10 +2145,14 @@
     "host link endpoint target",
     "host link endpoint target_id",
     "host link endpoint target_slot",
+    "host member link.id",
     "host member link.origin",
     "host member link.target",
+    "host member link.type",
+    "typed host member ComfyLink.id",
     "typed host member ComfyLink.origin",
-    "typed host member ComfyLink.target"
+    "typed host member ComfyLink.target",
+    "typed host member ComfyLink.type"
   ],
   "frontend/comfyui/ui/graph/ComfyLinkTuple.ts": [
     "host serialized link positional tuple"
@@ -2337,6 +2343,10 @@
   "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts": [
     "host widget option record options"
   ],
+  "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts": [
+    "host member widget.serialize",
+    "typed host member ComfyWidget.serialize"
+  ],
   "frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts": [
     "host member widget.computedDisabled",
     "host member widget.element",
@@ -2411,8 +2421,6 @@
   "frontend/comfyui/ui/graph/GraphQuery.ts": [
     "host graph hook getLink",
     "host graph node lookup getNodeById",
-    "host member entry.id",
-    "host member existing.type",
     "host member graph._groups",
     "host member graph._links",
     "host member graph.getLink",
@@ -2424,7 +2432,6 @@
     "host member graph?.getNodeById",
     "host member graph?.groups",
     "host member graph?.nodes",
-    "host member link.id",
     "host private member _groups",
     "host private member _links",
     "host private member _nodes",
@@ -2436,9 +2443,7 @@
     "typed host member ComfyGraph._links",
     "typed host member ComfyGraph.getLink",
     "typed host member ComfyGraph.getNodeById",
-    "typed host member ComfyGraph.links",
-    "typed host member ComfyLink.id",
-    "typed host member ComfyLink.type"
+    "typed host member ComfyGraph.links"
   ],
   "frontend/comfyui/ui/graph/GroupMetadata.ts": [
     "host group property record properties",
@@ -2486,14 +2491,13 @@
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
   ],
   "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts": [
-    "host member link.id",
     "owner import frontend/comfyui/ui/graph/ComfyInputWidget.ts",
     "owner import frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyLinkTuple.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketLinks.ts",
-    "owner import frontend/comfyui/ui/graph/ComfySocketName.ts",
-    "typed host member ComfyLink.id"
+    "owner import frontend/comfyui/ui/graph/ComfySocketName.ts"
   ],
   "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
@@ -2530,12 +2534,11 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperty.ts"
   ],
   "frontend/comfyui/ui/graph/WidgetValueSerialization.ts": [
-    "host member widget.serialize",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetType.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
-    "typed host member ComfyWidget.serialize"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
   ],
   "frontend/comfyui/ui/graph/WorkflowExecutionPaths.ts": [
     "host member graph.nodes",
@@ -2640,7 +2643,6 @@
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts": [
-    "host member link.id",
     "owner import frontend/comfyui/ui/graph/ComfyInputWidget.ts",
     "owner import frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
@@ -2651,8 +2653,7 @@
     "owner import frontend/comfyui/ui/graph/ComfySocketLinks.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketName.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketType.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyLink.id"
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts": [
     "host member graph.configure",
@@ -3791,13 +3792,12 @@
   "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts": [
     "dynamic member constructor",
     "dynamic member nodeData",
-    "host member widget.serialize",
     "host member widget.spec",
     "host member widget.value",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetType.ts",
-    "typed host member ComfyWidget.serialize",
     "typed host member ComfyWidget.spec",
     "typed host member ComfyWidget.value"
   ],
@@ -3887,7 +3887,6 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts": [
-    "host member link.id",
     "owner import frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
@@ -3895,8 +3894,7 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketLinks.ts",
     "owner import frontend/comfyui/ui/graph/ComfySocketName.ts",
-    "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyLink.id"
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
@@ -5087,11 +5085,11 @@
     "host member owner.widget.value",
     "host member this.node.addCustomWidget",
     "host member widget.label",
-    "host member widget.serialize",
     "host widget flag disabled",
     "host widget flag hidden",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetType.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
     "owner import frontend/comfyui/ui/surface/ComfyChoiceOptions.ts",
@@ -5099,7 +5097,6 @@
     "typed host member ComfyWidget.disabled",
     "typed host member ComfyWidget.hidden",
     "typed host member ComfyWidget.label",
-    "typed host member ComfyWidget.serialize",
     "typed host member ComfyWidget.value"
   ],
   "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts": [

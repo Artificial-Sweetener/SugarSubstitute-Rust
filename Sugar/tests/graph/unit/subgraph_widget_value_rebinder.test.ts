@@ -17,6 +17,24 @@
 import { describe, expect, test } from '@jest/globals';
 import { rebindSubgraphWidgetValues } from '../../../frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.js';
 
+import { isSerializedWidget } from '../../../frontend/comfyui/ui/graph/WidgetValueSerialization.js';
+
+test('native transient fields bypass options while ordinary fields retain their own policy', () => {
+  const widget = {
+    name: 'width',
+    serialize: false,
+    get options(): never {
+      throw new Error('unexpected options read');
+    },
+  };
+  expect(isSerializedWidget(widget)).toBe(false);
+  expect(isSerializedWidget({ name: 'width' })).toBe(true);
+  expect(
+    isSerializedWidget({ name: 'width', serialize: true, options: { serialize: false } }),
+  ).toBe(false);
+  expect(isSerializedWidget({ name: 'width', serialize: true, type: 'button' })).toBe(false);
+});
+
 describe('subgraph widget value rebinding', () => {
   test('rebinding reads the current positional values after node creation and replaces them once', () => {
     const events: string[] = [];

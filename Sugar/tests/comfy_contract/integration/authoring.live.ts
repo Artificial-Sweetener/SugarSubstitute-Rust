@@ -63,6 +63,10 @@ test('dirty snapshots preserve native link endpoints and distinguish edits from 
     width.value = 32;
     return { before, moved, edited, restored: capture(180, 130) };
   }, LINKED_IMAGES_WORKFLOW);
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(observed),
+    contentType: 'application/json',
+  });
   expect(observed.before.links).toEqual([
     // DirtySnapshotter deliberately normalizes LiteGraph's renderer-specific link type.
     { origin: '1', origin_slot: 0, target: '2', target_slot: 0, type: '' },

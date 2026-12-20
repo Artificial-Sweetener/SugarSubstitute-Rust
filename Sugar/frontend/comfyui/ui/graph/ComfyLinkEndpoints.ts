@@ -110,3 +110,13 @@ export function setComfyLinkTargetSlot<Link extends ComfyLinkEndpointRecord>(
 ): void {
   link.target_slot = slot;
 }
+
+/** Keep a link's native ID untouched so each lookup can apply its own equality policy. */
+export function comfyLinkId(link: ComfyLink): GraphId | null | undefined {
+  return link.id;
+}
+
+/** Preserve socket getter order when filling a missing type on the local reconstruction. */
+export function supplyComfyLinkType(link: ComfyLink, read: () => unknown): void {
+  if (!link.type && read()) link.type = read();
+}

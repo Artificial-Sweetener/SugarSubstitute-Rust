@@ -14,26 +14,41 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify widget fields supplied by a serialized subgraph input boundary. */
+import { readSerializedLinkTuple } from './ComfyLinkTuple.js';
 import { comfySocketName } from './ComfySocketName.js';
 import { comfyNodeInputs } from './ComfyNodeSockets.js';
 import { comfyInputWidgetName } from './ComfyInputWidget.js';
 import { comfySocketLink } from './ComfySocketLinks.js';
-import { comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
+import { comfyLinkTargetSlot, comfyLinkId, comfyLinkOriginId, comfyLinkTargetId, } from './ComfyLinkEndpoints.js';
 import { comfyNodeId } from './ComfyNodeIdentity.js';
 const SUBGRAPH_INPUT_NODE_ID = '-10';
 /** Index boundary-supplied widget names by their target node identity. */
 export function indexSubgraphBoundaryWidgetNames(subgraph) {
     const boundaryTargets = boundaryLinkTargets(subgraph.links);
     const indexed = new Map();
+    const seenNodes = new Set();
+    const usedLinks = new Set();
     for (const node of subgraph.nodes ?? []) {
         const nodeId = graphIdKey(comfyNodeId(node));
         if (!nodeId)
             continue;
+        if (seenNodes.has(nodeId))
+            throw new Error('Ambiguous subgraph node ID ' + nodeId);
+        seenNodes.add(nodeId);
         const names = new Set();
-        for (const input of comfyNodeInputs(node) ?? []) {
+        for (const [slot, input] of (comfyNodeInputs(node) ?? []).entries()) {
             const linkId = graphIdKey(comfySocketLink(input));
             const name = readWidgetName(input);
-            if (linkId && name && boundaryTargets.get(linkId) === nodeId)
+            const target = boundaryTargets.get(linkId);
+            if (!target)
+                continue;
+            if (usedLinks.has(linkId) ||
+                target.id !== nodeId ||
+                (target.slot != null && String(target.slot) !== String(slot))) {
+                throw new Error('Conflicting subgraph boundary for link ' + linkId);
+            }
+            usedLinks.add(linkId);
+            if (name)
                 names.add(name);
         }
         if (names.size > 0)
@@ -44,12 +59,22 @@ export function indexSubgraphBoundaryWidgetNames(subgraph) {
 /** Map subgraph-input link identities to their exact target nodes. */
 function boundaryLinkTargets(links) {
     const targets = new Map();
+    const seen = new Set();
     for (const link of links ?? []) {
-        const originId = graphIdKey(comfyLinkOriginId(link));
-        const linkId = graphIdKey(link.id);
-        const targetId = graphIdKey(comfyLinkTargetId(link));
-        if (originId === SUBGRAPH_INPUT_NODE_ID && linkId && targetId) {
-            targets.set(linkId, targetId);
+        const tuple = Array.isArray(link) ? readSerializedLinkTuple(link) : null;
+        const originId = graphIdKey(tuple ? tuple.originId : comfyLinkOriginId(link));
+        const linkId = graphIdKey(tuple ? tuple.id : comfyLinkId(link));
+        const targetId = graphIdKey(tuple ? tuple.targetId : comfyLinkTargetId(link));
+        if (!linkId)
+            continue;
+        if (seen.has(linkId) && (originId === SUBGRAPH_INPUT_NODE_ID || targets.has(linkId)))
+            throw new Error('Ambiguous subgraph boundary link ' + linkId);
+        seen.add(linkId);
+        if (originId === SUBGRAPH_INPUT_NODE_ID && targetId) {
+            targets.set(linkId, {
+                id: targetId,
+                slot: tuple ? tuple.targetSlot : comfyLinkTargetSlot(link),
+            });
         }
     }
     return targets;

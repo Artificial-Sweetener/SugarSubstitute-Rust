@@ -2886,11 +2886,17 @@
     "typed host member ComfyInput.dir": [
       "read-native-link-endpoint-directions"
     ],
+    "typed host member ComfyLink.id": [
+      "read-a-native-link-identity"
+    ],
     "typed host member ComfyLink.origin": [
       "resolve-and-assign-native-link-endpoint-ids"
     ],
     "typed host member ComfyLink.target": [
       "resolve-and-assign-native-link-endpoint-ids"
+    ],
+    "typed host member ComfyLink.type": [
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "typed host member ComfyNode.class_type": [
       "resolve-native-workflow-types-and-registered-node"
@@ -2969,6 +2975,9 @@
     ],
     "typed host member ComfyWidget.hidden": [
       "present-and-release-native-field-visibility"
+    ],
+    "typed host member ComfyWidget.serialize": [
+      "identify-transient-native-widget-fields"
     ],
     "typed host member ComfyWidget.type": [
       "read-native-field-control-kinds"
@@ -3264,8 +3273,10 @@
       "resolve-the-widget-binding-stored-on-a"
     ],
     "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts": [
+      "read-a-native-link-identity",
       "read-and-assign-the-native-socket-indices",
-      "resolve-and-assign-native-link-endpoint-ids"
+      "resolve-and-assign-native-link-endpoint-ids",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/graph/ComfyLinkTuple.ts": [
       "decode-and-update-positional-comfy-workflow-links"
@@ -3344,6 +3355,9 @@
     ],
     "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts": [
       "read-and-update-the-native-widget-options"
+    ],
+    "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts": [
+      "identify-transient-native-widget-fields"
     ],
     "frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts": [
       "read-the-mounted-native-field"
@@ -3838,7 +3852,8 @@
       "read-the-native-workflow-tabs-in-host",
       "resolve-and-assign-native-link-endpoint-ids",
       "retain-workflow-occurrences-through-native-rename-and",
-      "select-the-active-native-workflow"
+      "select-the-active-native-workflow",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "host-card-replaced-header": [
       "address-native-node-headers-and-titles",
@@ -3887,6 +3902,9 @@
     ],
     "installed-native-exact-job-seed": [
       "resolve-a-native-job-row-for-adopting"
+    ],
+    "installed-native-field-domain": [
+      "identify-transient-native-widget-fields"
     ],
     "installed-native-overlay-lifetime": [
       "paint-overlays-during-the-native-canvas-foreground"
@@ -4287,6 +4305,7 @@
       "observe-changes-to-native-connections-for-input"
     ],
     "native-input-browse-presentation-field": [
+      "identify-transient-native-widget-fields",
       "present-and-release-native-field-visibility"
     ],
     "native-input-image-upload": [
@@ -4515,6 +4534,9 @@
     "native-relation-root-title": [
       "read-and-restore-native-node-titles"
     ],
+    "native-relation-upstream-origin-slot": [
+      "read-a-native-link-identity"
+    ],
     "native-remove-finished-job": [
       "address-the-native-prompt-queue-and-its",
       "keep-the-pinned-native-queue-and-its",
@@ -4539,6 +4561,9 @@
       "locate-the-native-selection-toolbox"
     ],
     "native-saved-widget-name-order": [
+      "decode-and-update-positional-comfy-workflow-links",
+      "read-a-native-link-identity",
+      "read-and-assign-the-native-socket-indices",
       "read-and-write-comfy-s-positional-widget"
     ],
     "native-seed-menu-admission": [
@@ -4592,11 +4617,13 @@
     ],
     "native-socket-links": [
       "consume-ordered-native-node-input-and-output",
+      "read-a-native-link-identity",
       "read-and-preserve-the-link-ids-stored",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "resolve-a-native-graph-node-without-changing",
-      "resolve-and-enumerate-native-graph-links"
+      "resolve-and-enumerate-native-graph-links",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "native-socket-name-and-label": [
       "resolve-native-socket-names-and-display-labels"
@@ -4606,7 +4633,8 @@
       "read-live-comfy-graph-nodes-with-the",
       "read-the-data-type-of-a-live",
       "resolve-a-native-graph-node-without-changing",
-      "resolve-and-enumerate-native-graph-links"
+      "resolve-and-enumerate-native-graph-links",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "native-subgraph-authoring-deselection": [
       "notify-the-native-canvas-of-selection-changes"
@@ -4759,6 +4787,9 @@
     "plugin-override-persistence": [
       "capture-and-restore-native-graph-workflow-callbacks",
       "identify-virtual-presentation-nodes"
+    ],
+    "portable-transient-widget-values": [
+      "identify-transient-native-widget-fields"
     ],
     "project-file-commands": [
       "contribute-command-definitions-and-menu-placement"
@@ -5468,6 +5499,7 @@
     "frontend/comfyui/ui/cube/chain/CubeChainService.ts": [
       "consume-ordered-native-node-input-and-output",
       "measure-and-resize-native-nodes",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-preserve-the-link-ids-stored",
@@ -5481,7 +5513,8 @@
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
-      "resolve-native-socket-names-and-display-labels"
+      "resolve-native-socket-names-and-display-labels",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/cube/chain/CubeStackView.ts": [
       "read-and-rebind-the-subgraph-attached-to",
@@ -5556,15 +5589,19 @@
     ],
     "frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts": [
       "consume-ordered-native-node-input-and-output",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-preserve-the-link-ids-stored",
-      "resolve-and-assign-native-link-endpoint-ids"
+      "resolve-and-assign-native-link-endpoint-ids",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionClone.ts": [
       "decode-and-update-positional-comfy-workflow-links",
+      "read-a-native-link-identity",
       "read-and-assign-the-native-socket-indices",
-      "resolve-and-assign-native-link-endpoint-ids"
+      "resolve-and-assign-native-link-endpoint-ids",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts": [
       "access-the-live-node-property-record-for",
@@ -5581,6 +5618,7 @@
     ],
     "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts": [
       "consume-ordered-native-node-input-and-output",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-rebind-the-subgraph-attached-to",
@@ -5592,7 +5630,8 @@
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-socket-names-and-display-labels",
       "resolve-native-workflow-types-and-registered-node",
-      "resolve-the-widget-binding-stored-on-a"
+      "resolve-the-widget-binding-stored-on-a",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/cube/migration/LegacyCubeContainerMigrationAdapter.ts": [
       "access-the-native-graph-extra-metadata-slot",
@@ -5623,20 +5662,24 @@
     ],
     "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts": [
       "decode-and-update-positional-comfy-workflow-links",
+      "read-a-native-link-identity",
       "read-and-assign-the-native-socket-indices",
       "read-and-replace-embedded-definitions-in-a",
       "read-and-update-the-native-group-property",
-      "resolve-and-assign-native-link-endpoint-ids"
+      "resolve-and-assign-native-link-endpoint-ids",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/cube/migration/LegacySubgraphInstanceReconciler.ts": [
       "access-the-native-graph-extra-metadata-slot",
+      "read-a-native-link-identity",
       "read-and-assign-the-native-socket-indices",
       "read-and-synchronize-subgraph-boundary-definitions",
       "read-and-write-comfy-s-positional-widget",
       "read-the-native-subgraph-boundary-definitions-independently",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-native-socket-names-and-display-labels",
-      "resolve-the-widget-binding-stored-on-a"
+      "resolve-the-widget-binding-stored-on-a",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts": [
       "access-the-live-node-property-record-for",
@@ -5842,6 +5885,7 @@
       "address-the-native-seed-mode-control-within",
       "identify-native-vue-components-in-mounted-trees",
       "identify-the-native-vue-node-card",
+      "identify-transient-native-widget-fields",
       "locate-a-native-card-s-field-list",
       "locate-comfy-s-vue-mount-within-the",
       "locate-native-card-controls-for-collapse-advanced",
@@ -5862,6 +5906,7 @@
       "write-the-mounted-field-model-through-its"
     ],
     "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorModelInputs.ts": [
+      "identify-transient-native-widget-fields",
       "read-and-update-the-native-widget-options"
     ],
     "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts": [
@@ -6039,6 +6084,7 @@
       "consume-ordered-native-node-input-and-output",
       "measure-a-node-whose-geometry-comfy-lends",
       "preserve-native-collapse-expanded-widget-eligibility-and",
+      "read-a-native-link-identity",
       "read-a-widget-value-from-current-and",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
@@ -6057,7 +6103,8 @@
       "resolve-and-enumerate-native-graph-links",
       "resolve-expanded-and-collapsed-native-layout-for",
       "resolve-native-socket-names-and-display-labels",
-      "resolve-native-workflow-types-and-registered-node"
+      "resolve-native-workflow-types-and-registered-node",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/graph/DirtyStateApplier.ts": [
       "read-and-update-the-native-group-property"
@@ -6072,11 +6119,13 @@
     ],
     "frontend/comfyui/ui/graph/GraphQuery.ts": [
       "consume-ordered-native-node-input-and-output",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-preserve-the-link-ids-stored",
       "read-the-data-type-of-a-live",
-      "resolve-and-assign-native-link-endpoint-ids"
+      "resolve-and-assign-native-link-endpoint-ids",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/graph/GroupMetadata.ts": [
       "read-watch-and-mask-the-native-group"
@@ -6090,6 +6139,7 @@
       "resolve-and-enumerate-native-graph-links"
     ],
     "frontend/comfyui/ui/graph/InstanceBuilder.ts": [
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-update-the-native-group-property",
@@ -6097,7 +6147,8 @@
       "read-live-comfy-graph-nodes-with-the",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
-      "resolve-and-enumerate-native-graph-links"
+      "resolve-and-enumerate-native-graph-links",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts": [
       "consume-the-managed-group-import-marker",
@@ -6139,17 +6190,22 @@
     ],
     "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts": [
       "consume-ordered-native-node-input-and-output",
+      "decode-and-update-positional-comfy-workflow-links",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-preserve-the-link-ids-stored",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-native-socket-names-and-display-labels",
-      "resolve-the-widget-binding-stored-on-a"
+      "resolve-the-widget-binding-stored-on-a",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts": [
       "decode-and-update-positional-comfy-workflow-links",
+      "read-a-native-link-identity",
       "read-and-assign-the-native-socket-indices",
-      "resolve-and-assign-native-link-endpoint-ids"
+      "resolve-and-assign-native-link-endpoint-ids",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/graph/SubgraphSerialization.ts": [
       "access-the-native-graph-extra-metadata-slot",
@@ -6188,6 +6244,7 @@
       "apply-values-through-native-node-properties"
     ],
     "frontend/comfyui/ui/graph/WidgetValueSerialization.ts": [
+      "identify-transient-native-widget-fields",
       "read-a-widget-value-from-current-and",
       "read-and-update-the-native-widget-options",
       "read-native-field-control-kinds",
@@ -6253,6 +6310,7 @@
     ],
     "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts": [
       "consume-ordered-native-node-input-and-output",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-preserve-the-link-ids-stored",
@@ -6268,7 +6326,8 @@
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-socket-names-and-display-labels",
       "resolve-native-workflow-types-and-registered-node",
-      "resolve-the-widget-binding-stored-on-a"
+      "resolve-the-widget-binding-stored-on-a",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts": [
       "read-comfy-graph-groups",
@@ -6380,13 +6439,15 @@
       "resolve-and-enumerate-native-graph-links"
     ],
     "frontend/comfyui/ui/layout/CubeLayoutChainOrder.ts": [
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
-      "resolve-and-enumerate-native-graph-links"
+      "resolve-and-enumerate-native-graph-links",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/layout/CubeLayoutService.ts": [
       "acquire-the-application-root-workflow-graph",
@@ -6406,6 +6467,7 @@
     "frontend/comfyui/ui/model_library/ComfyModelCompatibilityContext.ts": [
       "access-the-native-graph-extra-metadata-slot",
       "consume-ordered-native-node-input-and-output",
+      "read-a-native-link-identity",
       "read-a-widget-value-from-current-and",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
@@ -6418,7 +6480,8 @@
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
-      "resolve-native-socket-names-and-display-labels"
+      "resolve-native-socket-names-and-display-labels",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/model_library/ComfyModelDiscoveryContext.ts": [
       "read-and-assign-native-graph-local-node",
@@ -6898,6 +6961,7 @@
       "resolve-the-graph-to-which-a-native"
     ],
     "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts": [
+      "read-a-native-link-identity",
       "read-a-widget-value-from-current-and",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
@@ -6909,7 +6973,8 @@
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-workflow-types-and-registered-node",
-      "resolve-the-graph-to-which-a-native"
+      "resolve-the-graph-to-which-a-native",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts": [
       "apply-a-native-widget-edit-within-its",
@@ -6968,6 +7033,7 @@
       "read-the-exact-identity-of-a-native"
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts": [
+      "identify-transient-native-widget-fields",
       "read-and-update-the-native-widget-options",
       "read-native-field-control-kinds",
       "read-project-and-restore-live-native-node",
@@ -7056,6 +7122,7 @@
     "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts": [
       "access-the-live-node-property-record-for",
       "consume-ordered-native-node-input-and-output",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-preserve-the-link-ids-stored",
@@ -7065,7 +7132,8 @@
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-socket-names-and-display-labels",
-      "resolve-the-graph-to-which-a-native"
+      "resolve-the-graph-to-which-a-native",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts": [
       "access-the-live-node-property-record-for",
@@ -7328,6 +7396,7 @@
     "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts": [
       "access-the-live-node-property-record-for",
       "address-native-media-files",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-rebind-the-subgraph-attached-to",
@@ -7339,7 +7408,8 @@
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
-      "resolve-the-graph-to-which-a-native"
+      "resolve-the-graph-to-which-a-native",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/surface/ComfyEditorGraph.ts": [
       "acquire-the-application-root-workflow-graph",
@@ -7662,6 +7732,7 @@
     ],
     "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts": [
       "consume-ordered-native-node-input-and-output",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-preserve-the-link-ids-stored",
@@ -7672,7 +7743,8 @@
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
-      "resolve-the-widget-binding-stored-on-a"
+      "resolve-the-widget-binding-stored-on-a",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/surface/CubeDomBoundaryGeometry.ts": [
       "preserve-nodes-2-0-socket-elements-ancestry"
@@ -7722,6 +7794,7 @@
     ],
     "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts": [
       "consume-ordered-native-node-input-and-output",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-preserve-the-link-ids-stored",
@@ -7732,7 +7805,8 @@
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-workflow-types-and-registered-node",
-      "resolve-the-graph-to-which-a-native"
+      "resolve-the-graph-to-which-a-native",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/surface/CubeFaceCardStateController.ts": [
       "read-and-assign-native-graph-local-node",
@@ -7778,6 +7852,7 @@
     ],
     "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts": [
       "consume-ordered-native-node-input-and-output",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-preserve-the-link-ids-stored",
@@ -7795,7 +7870,8 @@
       "resolve-and-enumerate-native-graph-links",
       "resolve-native-socket-names-and-display-labels",
       "resolve-native-workflow-types-and-registered-node",
-      "resolve-the-graph-to-which-a-native"
+      "resolve-the-graph-to-which-a-native",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/surface/CubeFaceRevealPolicy.ts": [
       "read-and-change-the-native-node-execution"
@@ -7817,6 +7893,7 @@
       "measure-and-resize-native-nodes"
     ],
     "frontend/comfyui/ui/surface/CubeOutputPreviewAncestry.ts": [
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-rebind-the-subgraph-attached-to",
@@ -7825,7 +7902,8 @@
       "read-the-installed-node-s-subgraph-predicate",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-assign-native-link-endpoint-ids",
-      "resolve-and-enumerate-native-graph-links"
+      "resolve-and-enumerate-native-graph-links",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/surface/CubePortGutterLayout.ts": [
       "read-and-synchronize-subgraph-boundary-definitions",
@@ -7953,6 +8031,7 @@
       "write-the-mounted-field-model-through-its"
     ],
     "frontend/comfyui/ui/surface/NativeNodeFields.ts": [
+      "identify-transient-native-widget-fields",
       "publish-and-read-restricted-native-choice-options",
       "read-a-widget-value-from-current-and",
       "read-and-update-the-native-widget-options",
@@ -8119,6 +8198,7 @@
     "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts": [
       "enter-and-finish-changes-on-the-native",
       "notify-and-observe-comfy-node-widget-changes",
+      "read-a-native-link-identity",
       "read-and-assign-native-graph-local-node",
       "read-and-assign-the-native-socket-indices",
       "read-and-rebind-the-subgraph-attached-to",
@@ -8135,7 +8215,8 @@
       "resolve-and-assign-native-link-endpoint-ids",
       "resolve-and-enumerate-native-graph-links",
       "resolve-the-graph-to-which-a-native",
-      "resolve-the-widget-binding-stored-on-a"
+      "resolve-the-widget-binding-stored-on-a",
+      "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.ts": [
       "address-native-node-headers-and-titles",
@@ -11006,6 +11087,7 @@
       "consumers": [
         "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionClone.ts",
         "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts",
+        "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts",
         "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts"
       ],
       "interaction": "Decode and update positional Comfy workflow links",
@@ -11013,6 +11095,7 @@
       "operation": "mutate",
       "outcomes": {
         "required": [
+          "native-saved-widget-name-order",
           "persisted-cube-boundary-links"
         ]
       },
@@ -11029,6 +11112,7 @@
           "tests/cube/unit/native_cube_definition_clone.test.ts::remaps native record and tuple links, promoted references and previews while retaining literal contents"
         ],
         "contracts": [
+          "native-saved-widget-name-order",
           "persisted-cube-boundary-links"
         ]
       },
@@ -12867,6 +12951,49 @@
           "native-selected-card-outline",
           "projected-layout-lifetime",
           "stylesheet-bindings"
+        ]
+      },
+      "aliases": []
+    },
+    "identify-transient-native-widget-fields": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
+        "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorModelInputs.ts",
+        "frontend/comfyui/ui/graph/WidgetValueSerialization.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts",
+        "frontend/comfyui/ui/surface/NativeNodeFields.ts"
+      ],
+      "interaction": "Identify transient native widget fields",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "installed-native-field-domain",
+          "native-input-browse-presentation-field",
+          "portable-transient-widget-values"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts",
+      "forms": [
+        "typed host member ComfyWidget.serialize"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/graph/unit/subgraph_widget_value_rebinder.test.ts::native transient fields bypass options while ordinary fields retain their own policy"
+        ],
+        "contracts": [
+          "installed-native-field-domain",
+          "native-input-browse-presentation-field",
+          "portable-transient-widget-values"
         ]
       },
       "aliases": []
@@ -16423,6 +16550,66 @@
       },
       "aliases": []
     },
+    "read-a-native-link-identity": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/chain/CubeChainService.ts",
+        "frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts",
+        "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionClone.ts",
+        "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts",
+        "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts",
+        "frontend/comfyui/ui/cube/migration/LegacySubgraphInstanceReconciler.ts",
+        "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
+        "frontend/comfyui/ui/graph/GraphQuery.ts",
+        "frontend/comfyui/ui/graph/InstanceBuilder.ts",
+        "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts",
+        "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts",
+        "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts",
+        "frontend/comfyui/ui/layout/CubeLayoutChainOrder.ts",
+        "frontend/comfyui/ui/model_library/ComfyModelCompatibilityContext.ts",
+        "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts",
+        "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+        "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
+        "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts",
+        "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
+        "frontend/comfyui/ui/surface/CubeOutputPreviewAncestry.ts",
+        "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
+      ],
+      "interaction": "Read a native link identity",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-relation-upstream-origin-slot",
+          "native-saved-widget-name-order",
+          "native-socket-links"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
+      "forms": [
+        "typed host member ComfyLink.id"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/cube/unit/cube_nested_widget_restoration.test.ts::a conflicting subgraph boundary never reorders any saved field before rejection"
+        ],
+        "contracts": [
+          "native-relation-upstream-origin-slot",
+          "native-saved-widget-name-order",
+          "native-socket-links"
+        ]
+      },
+      "aliases": []
+    },
     "read-a-registered-node-s-v1-compatible": {
       "applicability": [
         "1.57.6",
@@ -16690,6 +16877,7 @@
         "required": [
           "host-browser-members",
           "native-dirty-state",
+          "native-saved-widget-name-order",
           "persisted-cube-boundary-links"
         ]
       },
@@ -16708,6 +16896,7 @@
         "contracts": [
           "host-browser-members",
           "native-dirty-state",
+          "native-saved-widget-name-order",
           "persisted-cube-boundary-links"
         ]
       },
@@ -22608,6 +22797,66 @@
           "model-picker-native-checkpoint",
           "native-dimension-actions",
           "native-projected-numeric-edits"
+        ]
+      },
+      "aliases": []
+    },
+    "supply-the-missing-type-on-a-reconstructed-link": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/chain/CubeChainService.ts",
+        "frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts",
+        "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionClone.ts",
+        "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts",
+        "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts",
+        "frontend/comfyui/ui/cube/migration/LegacySubgraphInstanceReconciler.ts",
+        "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
+        "frontend/comfyui/ui/graph/GraphQuery.ts",
+        "frontend/comfyui/ui/graph/InstanceBuilder.ts",
+        "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts",
+        "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts",
+        "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts",
+        "frontend/comfyui/ui/layout/CubeLayoutChainOrder.ts",
+        "frontend/comfyui/ui/model_library/ComfyModelCompatibilityContext.ts",
+        "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts",
+        "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+        "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
+        "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts",
+        "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
+        "frontend/comfyui/ui/surface/CubeOutputPreviewAncestry.ts",
+        "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
+      ],
+      "interaction": "Supply the missing type on a reconstructed link",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "host-browser-members",
+          "native-socket-links",
+          "native-socket-type-projection"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
+      "forms": [
+        "typed host member ComfyLink.type"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/graph/unit/graph_helpers.test.ts::collectGraphLinks reconstructs links from node slots when link tables are unavailable"
+        ],
+        "contracts": [
+          "host-browser-members",
+          "native-socket-links",
+          "native-socket-type-projection"
         ]
       },
       "aliases": []

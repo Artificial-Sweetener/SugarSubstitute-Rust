@@ -26,6 +26,8 @@ import {
 } from './ComfyNodeSockets.js';
 import { optionalComfySocketLink, preferredComfyOutputLinkIds } from './ComfySocketLinks.js';
 import {
+  comfyLinkId,
+  supplyComfyLinkType,
   canonicalLinkOriginId,
   comfyLinkOriginId,
   comfyLinkTargetId,
@@ -185,7 +187,7 @@ function buildLinkKey(link: ComfyLink | null | undefined): string {
   if (!link || typeof link !== 'object') {
     return '';
   }
-  const id = normalizeLinkId(link.id);
+  const id = normalizeLinkId(comfyLinkId(link));
   if (id) {
     return `id:${id}`;
   }
@@ -273,17 +275,13 @@ function collectLinksFromSlots(graph: ComfyGraph): ComfyLink[] {
         if (comfyLinkOriginSlot(existing) == null) {
           setComfyLinkOriginSlot(existing, slotIndex);
         }
-        if (!existing.type && optionalComfySocketType(output)) {
-          existing.type = optionalComfySocketType(output);
-        }
+        supplyComfyLinkType(existing, () => optionalComfySocketType(output));
         const targets = inputsByLinkId.get(key);
         if (Array.isArray(targets) && targets.length) {
           const [target] = targets;
           setCanonicalLinkTargetId(existing, target?.targetNodeId ?? null);
           setComfyLinkTargetSlot(existing, target?.targetSlot ?? null);
-          if (!existing.type && target?.type) {
-            existing.type = target.type;
-          }
+          supplyComfyLinkType(existing, () => target?.type);
         }
         linksById.set(key, existing);
       }
@@ -339,7 +337,7 @@ export function resolvePublicGraphLink(
   const links = graph.links;
   if (links instanceof Map) return links.get(linkId) ?? null;
   if (Array.isArray(links)) {
-    return links.find((link) => String(link.id) === String(linkId)) ?? null;
+    return links.find((link) => String(comfyLinkId(link)) === String(linkId)) ?? null;
   }
   return links?.[String(linkId)] ?? null;
 }
@@ -357,7 +355,7 @@ export function resolveBoundaryLink(graph: ComfyGraph, linkId: GraphId): ComfyLi
       const value = container.get(linkId);
       if (value) return value;
     } else if (Array.isArray(container)) {
-      const value = container.find((entry) => String(entry.id) === String(linkId));
+      const value = container.find((entry) => String(comfyLinkId(entry)) === String(linkId));
       if (value) return value;
     } else if (isRecord(container)) {
       const value = container[String(linkId)];
@@ -373,7 +371,7 @@ export function resolveGraphLink(graph: ComfyGraph, id: GraphId): ComfyLink | nu
   if (fromMethod) return fromMethod;
   const links = preferredGraphLinks(graph);
   if (links instanceof Map) return links.get(id) ?? null;
-  if (Array.isArray(links)) return links.find((link) => link.id === id) ?? null;
+  if (Array.isArray(links)) return links.find((link) => comfyLinkId(link) === id) ?? null;
   return links?.[String(id)] ?? null;
 }
 

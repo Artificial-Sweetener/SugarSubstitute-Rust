@@ -485,6 +485,7 @@
   "frontend/comfyui/ui/graph/ComfySubgraphPorts.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
+  "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetType.ts",

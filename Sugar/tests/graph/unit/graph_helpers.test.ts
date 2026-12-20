@@ -296,6 +296,11 @@ describe('graph helpers', () => {
         type: 'IMAGE',
       },
     ]);
+
+    target.inputs[0]!.type = 'MASK';
+    expect(collectGraphLinks(graph)[0]?.type).toBe('IMAGE');
+    source.outputs[0]!.type = '';
+    expect(collectGraphLinks(graph)[0]?.type).toBe('MASK');
   });
 
   test('getGraphGroups returns _groups or groups arrays', () => {

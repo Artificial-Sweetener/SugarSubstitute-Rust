@@ -19,7 +19,7 @@ import { serializedWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.j
 import { hasComfyGraphExtra, comfyGraphExtra } from '../graph/ComfyGraphExtra.js';
 import { comfyWorkflowNodeType } from '../graph/ComfyNodeType.js';
 import { isCubeKind } from './CubeKind.js';
-import { rebindSubgraphWidgetValues } from '../graph/SubgraphWidgetValueRebinder.js';
+import { prepareSubgraphWidgetValues } from '../graph/SubgraphWidgetValueRebinder.js';
 import { isRecord } from '../types/common.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { ComfyGraph } from '../types/graph.js';
@@ -44,7 +44,7 @@ type OwnedWidgetValue = (node: ComfyNode, widgetName: string) => boolean;
 export class CubeSerializedWidgetRehydrator {
   readonly #createNode: LiveNodeFactory;
   readonly #ownedValue: OwnedWidgetValue;
-  readonly #nested = new CubeNestedWidgetRestoration();
+  #nested = new CubeNestedWidgetRestoration();
 
   /** Bind the current Comfy node factory used to discover live widget layouts. */
   constructor(createNode: LiveNodeFactory, ownedValue: OwnedWidgetValue = () => false) {
@@ -58,10 +58,14 @@ export class CubeSerializedWidgetRehydrator {
     const definitions = serializedWorkflowSubgraphs(workflow);
     if (!Array.isArray(definitions)) return 0;
 
+    const staged = new CubeNestedWidgetRestoration();
+    const commits: (() => void)[] = [];
+    const duplicates = new Set<string>();
     const byId = new Map<string, Record<string, unknown>>();
     for (const definition of definitions) {
       if (!isRecord(definition)) continue;
       const id = readString(definition.id);
+      if (id && byId.has(id)) duplicates.add(id);
       if (id) byId.set(id, definition);
     }
 
@@ -76,22 +80,25 @@ export class CubeSerializedWidgetRehydrator {
       if (!entry) continue;
       const { definition, historicalWidgetNames } = entry;
       const id = readString(definition.id);
+      if (duplicates.has(id)) throw new Error('Ambiguous subgraph definition ID ' + id);
       if (!id || visited.has(id)) continue;
       visited.add(id);
 
       // Native nested widgets require definitions that Comfy has not registered in this phase.
-      rebindSubgraphWidgetValues(
-        definition,
-        (type) => (type && !byId.has(type) ? this.#createNode(type) : null),
-        {
-          unavailableNode: 'preserve',
-          historicalWidgetNames: (node) =>
-            historicalWidgetNames.get(readString(comfyWorkflowNodeType(node))) ?? null,
-          unidentifiedValues: 'discard',
-          ownedValue: this.#ownedValue,
-        },
+      commits.push(
+        prepareSubgraphWidgetValues(
+          definition,
+          (type) => (type && !byId.has(type) ? this.#createNode(type) : null),
+          {
+            unavailableNode: 'preserve',
+            historicalWidgetNames: (node) =>
+              historicalWidgetNames.get(readString(comfyWorkflowNodeType(node))) ?? null,
+            unidentifiedValues: 'discard',
+            ownedValue: this.#ownedValue,
+          },
+        ),
       );
-      this.#nested.capture(definition, new Set(byId.keys()), this.#createNode);
+      staged.capture(definition, new Set(byId.keys()), this.#createNode);
       rehydrated += 1;
       for (const node of Array.isArray(definition.nodes) ? definition.nodes : []) {
         if (!isRecord(node)) continue;
@@ -101,6 +108,8 @@ export class CubeSerializedWidgetRehydrator {
         }
       }
     }
+    for (const commit of commits) commit();
+    this.#nested = staged;
     return rehydrated;
   }
 

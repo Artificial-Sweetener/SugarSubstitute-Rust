@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt recognized Comfy Vue controls without replacing their value or connection owners. */
+import { isTransientComfyWidget } from '../../graph/ComfyWidgetPersistence.js';
 import {
   mountedVueComponent,
   mountedVueProps,
@@ -258,7 +259,7 @@ function readUnrenderedField(
   )
     return null;
   const options = (): UnknownRecord => checkedComfyWidgetOptions(widget);
-  if (options().canvasOnly === true || widget.serialize === false) return null;
+  if (options().canvasOnly === true || isTransientComfyWidget(widget)) return null;
   const kind: EditorField['kind'] | null =
     widget.type === 'number' || (widget.type === 'color' && holdsIntegerColor(options()))
       ? 'number'

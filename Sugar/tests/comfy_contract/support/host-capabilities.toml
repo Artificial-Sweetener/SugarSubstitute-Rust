@@ -3049,6 +3049,7 @@ lifecycle = "owned"
 outcomes.required = [
   "host-browser-members",
   "native-dirty-state",
+  "native-saved-widget-name-order",
   "persisted-cube-boundary-links",
 ]
 consumers = [
@@ -3090,10 +3091,14 @@ applicability = [
 ]
 safety = "reversible"
 lifecycle = "owned"
-outcomes.required = ["persisted-cube-boundary-links"]
+outcomes.required = [
+  "native-saved-widget-name-order",
+  "persisted-cube-boundary-links",
+]
 consumers = [
   "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionClone.ts",
   "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts",
+  "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts",
   "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts",
 ]
 
@@ -8209,4 +8214,119 @@ outcomes.required = [
 consumers = [
   "frontend/comfyui/ui/graph/InstanceGroupPresenter.ts",
   "frontend/comfyui/ui/graph/InstanceManager.ts",
+]
+
+[[capability]]
+id = "read-a-native-link-identity"
+interaction = "Read a native link identity"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "native-relation-upstream-origin-slot",
+  "native-saved-widget-name-order",
+  "native-socket-links",
+]
+consumers = [
+  "frontend/comfyui/ui/cube/chain/CubeChainService.ts",
+  "frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts",
+  "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionClone.ts",
+  "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts",
+  "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts",
+  "frontend/comfyui/ui/cube/migration/LegacySubgraphInstanceReconciler.ts",
+  "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
+  "frontend/comfyui/ui/graph/GraphQuery.ts",
+  "frontend/comfyui/ui/graph/InstanceBuilder.ts",
+  "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts",
+  "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts",
+  "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts",
+  "frontend/comfyui/ui/layout/CubeLayoutChainOrder.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelCompatibilityContext.ts",
+  "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts",
+  "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+  "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
+  "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts",
+  "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
+  "frontend/comfyui/ui/surface/CubeOutputPreviewAncestry.ts",
+  "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
+]
+
+[[capability]]
+id = "identify-transient-native-widget-fields"
+interaction = "Identify transient native widget fields"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "installed-native-field-domain",
+  "native-input-browse-presentation-field",
+  "portable-transient-widget-values",
+]
+consumers = [
+  "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
+  "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorModelInputs.ts",
+  "frontend/comfyui/ui/graph/WidgetValueSerialization.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts",
+  "frontend/comfyui/ui/surface/NativeNodeFields.ts",
+]
+
+[[capability]]
+id = "supply-the-missing-type-on-a-reconstructed-link"
+interaction = "Supply the missing type on a reconstructed link"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "host-browser-members",
+  "native-socket-links",
+  "native-socket-type-projection",
+]
+consumers = [
+  "frontend/comfyui/ui/cube/chain/CubeChainService.ts",
+  "frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts",
+  "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionClone.ts",
+  "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts",
+  "frontend/comfyui/ui/cube/migration/LegacyCubeWorkflowExtractor.ts",
+  "frontend/comfyui/ui/cube/migration/LegacySubgraphInstanceReconciler.ts",
+  "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
+  "frontend/comfyui/ui/graph/GraphQuery.ts",
+  "frontend/comfyui/ui/graph/InstanceBuilder.ts",
+  "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts",
+  "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts",
+  "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationGraph.ts",
+  "frontend/comfyui/ui/layout/CubeLayoutChainOrder.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelCompatibilityContext.ts",
+  "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts",
+  "frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.ts",
+  "frontend/comfyui/ui/surface/CubeCardWidgetSources.ts",
+  "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts",
+  "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
+  "frontend/comfyui/ui/surface/CubeOutputPreviewAncestry.ts",
+  "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
 ]

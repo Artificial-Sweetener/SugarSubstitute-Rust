@@ -19,7 +19,7 @@ import { comfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
 import { comfyNodeProperties, rereadComfyNodeText } from '../../graph/ComfyNodeProperties.js';
 import { comfyNodeInputs } from '../../graph/ComfyNodeSockets.js';
 import { comfySocketLink, hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
-import { comfyLinkOriginId, comfyLinkOriginSlot, hasNumericLinkOriginSlot, } from '../../graph/ComfyLinkEndpoints.js';
+import { comfyLinkId, comfyLinkOriginId, comfyLinkOriginSlot, hasNumericLinkOriginSlot, } from '../../graph/ComfyLinkEndpoints.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { preferredGraphNodes, collectGraphLinks, readNativeGraphLink, } from '../../graph/GraphQuery.js';
 /** Cache connection inventories for one topology discovery operation. */
@@ -40,7 +40,7 @@ export class NativeRelationIdentity {
                 this.#links.set(graph, links);
             }
             const link = readNativeGraphLink(graph, comfySocketLink(input)) ??
-                links.find((link) => String(link.id) === String(comfySocketLink(input)));
+                links.find((link) => String(comfyLinkId(link)) === String(comfySocketLink(input)));
             const sourceId = link == null ? undefined : comfyLinkOriginId(link);
             const source = (preferredGraphNodes(graph) ?? []).find((candidate) => String(comfyNodeId(candidate)) === String(sourceId));
             if (!source ||
