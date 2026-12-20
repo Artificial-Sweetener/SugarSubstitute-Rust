@@ -64,7 +64,10 @@ def witnesses_for(rule: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                     "height": 20,
                 }
                 if subject in declared.get("effects", ()):
-                    witness |= {"requested": "asked", "observed": ["asked", "asked"]}
+                    witness |= {
+                        "requested": "asked",
+                        "observed": ["asked"] * len(declared["readbacks"]),
+                    }
                 recorded.setdefault(outcome, []).append(witness)
     return recorded
 
@@ -129,6 +132,11 @@ class RequiredEvidenceTests(unittest.TestCase):
                 self.assertLessEqual(
                     set(declared.get("effects", ())), set(declared["subjects"])
                 )
+                if declared.get("effects"):
+                    self.assertTrue(declared["readbacks"])
+                    self.assertEqual(
+                        len(declared["readbacks"]), len(set(declared["readbacks"]))
+                    )
 
     def test_measurements_that_satisfy_the_register_are_admitted(self) -> None:
         for rule in REQUIRED:
@@ -154,6 +162,12 @@ class RequiredEvidenceTests(unittest.TestCase):
                 "nothing under the control": altered(rule, receiver=""),
                 "zero width": altered(rule, width=0),
                 "width is true": altered(rule, width=True),
+                "infinite width": altered(rule, width=float("inf")),
+                "zero height": altered(rule, height=0),
+                "missing height": altered(rule, height=None),
+                "negative height": altered(rule, height=-1),
+                "boolean height": altered(rule, height=True),
+                "invalid clipping flag": altered(rule, clipped="false"),
                 "clipped": altered(rule, clipped=True),
                 "another state": altered(rule, context={"elsewhere": True}),
                 "false flag": replace(
@@ -180,6 +194,33 @@ class RequiredEvidenceTests(unittest.TestCase):
             for label, check in refused.items():
                 with self.subTest(rule["id"], case=label):
                     self.assertIsNotNone(evidence_gap(check, rule))
+
+    def test_field_edits_need_both_live_and_serialized_values(self) -> None:
+        """An empty request or one surviving reading cannot prove an edit."""
+        rule = next(r for r in REQUIRED if r["id"] == "toolbar-native-input")
+        for invalid in ("", "  ", {}, [], True, float("inf"), None):
+            with self.subTest(request=invalid):
+                self.assertIsNotNone(
+                    evidence_gap(
+                        altered(rule, requested=invalid, observed=[invalid, invalid]),
+                        rule,
+                    )
+                )
+        self.assertIsNotNone(evidence_gap(altered(rule, observed=["asked"]), rule))
+        self.assertIsNone(
+            evidence_gap(altered(rule, requested=0, observed=[0, 0]), rule)
+        )
+
+    def test_readbacks_follow_the_action_and_the_restored_widget(self) -> None:
+        """An action has one acknowledgement and the restored spinbox has three views."""
+        actions = next(r for r in REQUIRED if r["id"] == "toolbar-native-actions")
+        self.assertIsNone(evidence_gap(altered(actions, observed=["asked"]), actions))
+        denoise = next(r for r in REQUIRED if r["id"] == "native-denoise-width")
+        measurements = witnesses_for(denoise)
+        spin = next(w for w in measurements["restored"] if w["subject"] == "spinbutton")
+        self.assertEqual(len(spin["observed"]), 3)
+        spin["observed"].pop()
+        self.assertIsNotNone(evidence_gap(capture(denoise, measurements), denoise))
 
     def test_an_undeclared_subject_cannot_fail_or_replace_a_declared_one(self) -> None:
         for rule in REQUIRED:

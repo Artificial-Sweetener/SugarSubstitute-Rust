@@ -29,14 +29,14 @@ class WitnessRule(TypedDict):
     """State what the measurements behind one required outcome must show.
 
     In each of `contexts` every one of `subjects` must have been measured under its own
-    center at its smallest usable width or more, and each of `effects` must have been read
-    back as the value asked for. The compatibility report applies the rule; a scenario only
-    records what it measured.
+    center with positive height and at least its smallest usable width. Each effect
+    requires the requested value at every source listed in `readbacks`, in order.
     """
 
     contexts: list[dict[str, str | int | bool]]
     subjects: list[str]
     effects: NotRequired[list[str]]
+    readbacks: NotRequired[list[str]]
     min_width: NotRequired[int]
     min_widths: NotRequired[dict[str, int]]
 

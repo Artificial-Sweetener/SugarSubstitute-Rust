@@ -25,6 +25,7 @@ The same rule judges a fresh shard, the first alert and kept evidence a later ru
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -67,26 +68,34 @@ def _in_context(witness: dict[str, Any], context: dict[str, Any]) -> bool:
     )
 
 
+def _number(value: object) -> bool:
+    """Accept finite JSON numbers without treating a boolean as a dimension or value."""
+    return type(value) is int or (isinstance(value, float) and math.isfinite(value))
+
+
 def _received(witness: dict[str, Any], subject: str, min_width: float) -> bool:
     """Tell whether the addressed control itself was under the measurement at a usable size."""
     width = witness.get("width")
+    height = witness.get("height")
     return (
         witness.get("subject") == subject
         and witness.get("receiver") == subject
-        and isinstance(width, (int, float))
-        and not isinstance(width, bool)
+        and _number(width)
         and width >= min_width
-        and witness.get("clipped") is not True
+        and _number(height)
+        and height > 0
+        and witness.get("clipped", False) is False
     )
 
 
-def _took_effect(witness: dict[str, Any]) -> bool:
+def _took_effect(witness: dict[str, Any], readbacks: list[str]) -> bool:
     """Tell whether every place the value was read back from holds the value asked for."""
     requested, readings = witness.get("requested"), witness.get("observed")
     return (
-        requested is not None
+        (_number(requested) or (isinstance(requested, str) and bool(requested.strip())))
+        and bool(readbacks)
         and isinstance(readings, list)
-        and bool(readings)
+        and len(readings) == len(readbacks)
         and all(_same(reading, requested) for reading in readings)
     )
 
@@ -205,7 +214,7 @@ def outcome_gap(witnesses: object, rule: dict[str, Any]) -> str | None:
             if not received:
                 return f"{subject} was not received in {_described(context)}"
             if subject in rule.get("effects", ()) and not any(
-                _took_effect(witness) for witness in received
+                _took_effect(witness, rule.get("readbacks", [])) for witness in received
             ):
                 return f"{subject} shows no effect in {_described(context)}"
     return None
