@@ -4,26 +4,6 @@
 schema = 1
 
 [[debt]]
-fingerprint = "dfc2815126e1df00"
-path = "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts"
-dependency = "host selector or token [data-testid=\"convert-to-subgraph-button\"]"
-scope = "QUICK_ACTION_SELECTORS"
-expression = "'[data-testid=\"convert-to-subgraph-button\"]'"
-phase = "P5"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "26316bf48471f5b0"
-path = "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts"
-dependency = "host selector or token [data-testid=\"info-button\"]"
-scope = "QUICK_ACTION_SELECTORS"
-expression = "'[data-testid=\"info-button\"]'"
-phase = "P5"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "17cd0d790e5020e7"
 path = "frontend/comfyui/ui/console/ComfyLogFeed.ts"
 dependency = "host adapter member api.addEventListener"

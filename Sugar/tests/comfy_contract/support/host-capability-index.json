@@ -2022,6 +2022,9 @@
     "host selector or token [data-testid=\"color-picker-current-color\"]": [
       "match-the-native-colour-button-s-chevron"
     ],
+    "host selector or token [data-testid=\"convert-to-subgraph-button\"]": [
+      "adapt-the-native-quick-actions-for-a"
+    ],
     "host selector or token [data-testid=\"decrement\"]": [
       "read-native-numeric-step-buttons"
     ],
@@ -2036,6 +2039,9 @@
     ],
     "host selector or token [data-testid=\"increment\"]": [
       "read-native-numeric-step-buttons"
+    ],
+    "host selector or token [data-testid=\"info-button\"]": [
+      "adapt-the-native-quick-actions-for-a"
     ],
     "host selector or token [data-testid=\"job-assets-list\"]": [
       "resolve-a-native-job-row-for-adopting"
@@ -9565,6 +9571,8 @@
       "safety": "reversible",
       "owner": "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts",
       "forms": [
+        "host selector or token [data-testid=\"convert-to-subgraph-button\"]",
+        "host selector or token [data-testid=\"info-button\"]",
         "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelector(\"i[class*=\\\"lucide--book-open\\\"]\")",
         "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelector(\"i[class*=\\\"lucide--settings-2\\\"]\")",
         "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelectorAll(\"[data-testid=\\\"convert-to-subgraph-button\\\"]\")",
