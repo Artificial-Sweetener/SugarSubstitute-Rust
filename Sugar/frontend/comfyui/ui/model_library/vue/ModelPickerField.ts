@@ -167,7 +167,7 @@ export const ModelPickerField = defineComponent({
         props.binding.disabled()
       )
         return;
-      props.binding.writeValue(value);
+      if (!session.trySelect(value)) return;
       current.value = props.binding.readValue();
       close();
       input.value?.focus();

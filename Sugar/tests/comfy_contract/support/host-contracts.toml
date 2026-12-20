@@ -2486,6 +2486,20 @@ repair = "Check the graph ID and local node locator for each picker against both
 requested = [241, 241]
 
 [[contract]]
+id = "controlled-model-local-address"
+test = "controlled graph-local checkpoint IDs"
+owners = ["frontend/comfyui/ui/graph/ComfyGraphIdentity.ts", "frontend/comfyui/ui/model_library/ComfyModelGraph.ts", "frontend/comfyui/ui/model_library/ComfyModelFieldOwner.ts", "frontend/comfyui/ui/model_library/ModelPickerSessions.ts"]
+assumption = "With the same local key installed in two native graph indexes by the fixture, the mounted picker edits one checkpoint across refresh, serialization, reload and prompt construction. An ambiguous address rejects the edit before either write."
+repair = "Inspect both local indexes, actual graph identities, the mounted selection and each serialized and prompted value. Keep the controlled index distinct from live allocation."
+
+[[contract]]
+id = "reassigned-model-local-address"
+test = "host-reassigned checkpoint IDs"
+owners = ["frontend/comfyui/ui/graph/ComfyGraphIdentity.ts", "frontend/comfyui/ui/model_library/ComfyModelGraph.ts", "frontend/comfyui/ui/model_library/ComfyModelFieldOwner.ts", "frontend/comfyui/ui/model_library/ModelPickerSessions.ts"]
+assumption = "The host reassigns the second requested checkpoint ID. The first picker edits only its own loader across refresh, serialization, reload and prompt construction. An ambiguous address rejects the edit before either write."
+repair = "Compare each live assigned ID, native graph index and mounted selection against the saved workflow, both prompts and the non-target value."
+
+[[contract]]
 id = "mounted-loader-combo-refresh"
 test = "a catalog refresh offers a newly installed"
 owners = ["frontend/comfyui/ui/model_library/ComfyModelChoices.ts"]

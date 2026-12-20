@@ -64,7 +64,11 @@ export class ModelPickerSessions {
             const receiver = readComfyModelFields(current, snapshot, nodes).find(
               (candidate) => candidate.inputName === inputName && candidate.kind === kind,
             );
-            if (receiver) return receiver;
+            if (
+              receiver &&
+              comfyModelFieldOwner(this.#app, current, receiver).identity === owner.identity
+            )
+              return receiver;
           }
         return owner.receiver();
       });

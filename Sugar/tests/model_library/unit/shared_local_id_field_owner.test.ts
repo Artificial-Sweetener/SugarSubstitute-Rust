@@ -242,3 +242,26 @@ test('a host that reassigns the duplicate keeps each field on its own loader', (
     ).receiver(),
   ).toBeNull();
 });
+
+test('a late duplicate outside the first 2048 graphs invalidates a held receiver', () => {
+  const app = load(SAVED);
+  const first = app.graph._nodes[0]!;
+  const other = app.graph._nodes[1]!;
+  const field = comfyModelFieldOwner(
+    app,
+    document.createElement('div'),
+    binding('north-definition:241'),
+  );
+  const held = field.receiver()!;
+  const siblings = Array.from({ length: 2048 }, (_, i) => ({
+    id: i + 3,
+    subgraph: { id: String(i), _nodes: [], afterChange: jest.fn() },
+  }));
+  app.graph._nodes.splice(1, 0, ...siblings, {
+    ...other,
+    subgraph: { ...other.subgraph, id: first.subgraph.id },
+  });
+  expect(() => held.writeValue('refreshed.safetensors')).toThrow(/replaced/);
+  expect(first.subgraph._nodes[0]!.widgets[0]!.callback).not.toHaveBeenCalled();
+  expect(other.subgraph._nodes[0]!.widgets[0]!.callback).not.toHaveBeenCalled();
+});

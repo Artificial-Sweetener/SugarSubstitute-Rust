@@ -382,6 +382,10 @@
     "paint-photopro-menu",
     "paint-photopro-tieredmenu"
   ],
+  "native-model-address.live.ts": [
+    "controlled-model-local-address",
+    "reassigned-model-local-address"
+  ],
   "native-model-and-seed-fields.live.ts": [
     "background-model-choice-refresh",
     "installed-native-field-domain",

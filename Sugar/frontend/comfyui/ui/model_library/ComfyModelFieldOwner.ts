@@ -22,7 +22,7 @@ import { findComfyWidgetRecord } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ModelPickerBinding, ModelSelectionReceiver } from './ModelPickerBinding.js';
-import { findModelGraphNode, locateModelGraph } from './ComfyModelGraph.js';
+import { modelGraphLookup } from './ComfyModelGraph.js';
 
 /** Describe a field lifetime owned by a native graph node or a host-only presentation. */
 export interface ComfyModelFieldOwner {
@@ -37,19 +37,25 @@ export function comfyModelFieldOwner(
   root: HTMLElement,
   binding: ModelPickerBinding,
 ): ComfyModelFieldOwner {
-  const located = locateModelGraph(app, binding);
-  if (!located) return { identity: root, exists: () => root.isConnected, receiver: () => null };
-  const node = located.node;
+  const lookup = modelGraphLookup(app, binding);
+  if (!lookup) return { identity: root, exists: () => root.isConnected, receiver: () => null };
+  const located = lookup();
+  if (!located) return { identity: root, exists: () => false, receiver: () => null };
+  const { node, scope } = located;
+  const exists = (): boolean => {
+    const match = lookup();
+    return match?.node === node && match.scope.graph === scope.graph;
+  };
   const name = binding.inputName ?? binding.label;
   /** Read the refreshed native widget rather than retaining stale choices after installation. */
   const widget = (): UnknownRecord | null => findComfyWidgetRecord(node, name) ?? null;
   return {
     identity: node,
-    exists: () => findModelGraphNode(app, node) !== null,
+    exists,
     receiver: () => {
-      const scope = findModelGraphNode(app, node);
+      if (!exists()) return null;
       const current = widget();
-      if (!scope || !isRecord(current) || !hasCurrentComfyWidgetText(current)) return null;
+      if (!isRecord(current) || !hasCurrentComfyWidgetText(current)) return null;
       const options = checkedComfyWidgetOptions(current);
       const values = Array.isArray(options.values)
         ? options.values.filter((value: unknown): value is string => typeof value === 'string')
@@ -59,6 +65,7 @@ export function comfyModelFieldOwner(
         readValue: () => currentComfyWidgetText(current),
         disabled: () => current.disabled === true || options.disabled === true,
         writeValue: (value) => {
+          if (!exists() || widget() !== current) throw new Error('The model field was replaced.');
           commitComfyRecordWidgetEdit(node, current, value, 'value', () => name);
           notifyComfyGraphFieldChange(() => scope.graph);
         },

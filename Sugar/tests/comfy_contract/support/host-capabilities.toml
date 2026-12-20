@@ -173,9 +173,9 @@ applicability = [
 ]
 safety = "read-only"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyGraphIdentity.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5."
+outcomes.required = ["controlled-model-local-address", "reassigned-model-local-address"]
 consumers = [
+  "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
   "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
@@ -4000,6 +4000,7 @@ consumers = [
   "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
   "frontend/comfyui/ui/import/CubeImportHostCoordinator.ts",
   "frontend/comfyui/ui/layout/CubeLayoutService.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
   "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts",
   "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts",

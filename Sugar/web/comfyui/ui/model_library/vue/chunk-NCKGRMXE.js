@@ -82,13 +82,18 @@ var ModelPickerSession = class {
   }
   /** Write only an exact legal host option, preserving host path separator conventions. */
   select(filename) {
+    if (!this.trySelect(filename))
+      throw new Error("The model is installed, but its current Comfy field is unavailable.");
+  }
+  /** Decline a stale menu selection before dispatching a native widget callback. */
+  trySelect(filename) {
     const binding = this.#active ? this.#resolve() : null;
     const legal = binding?.options.find(
       (option) => option.replaceAll("\\", "/") === filename.replaceAll("\\", "/")
     );
-    if (!binding || legal === void 0 || binding.disabled())
-      throw new Error("The model is installed, but its current Comfy field is unavailable.");
+    if (!binding || legal === void 0 || binding.disabled()) return false;
     binding.writeValue(legal);
+    return true;
   }
   /** Publish one scoped transfer and clear it on success, cancellation, or failure. */
   async download(operation, model, signal) {
@@ -444,7 +449,7 @@ var ModelPickerField = defineComponent({
     const select = (value) => {
       if (browsing.pending.value || !props.binding.options.includes(value) || props.binding.disabled())
         return;
-      props.binding.writeValue(value);
+      if (!session.trySelect(value)) return;
       current.value = props.binding.readValue();
       close();
       input.value?.focus();

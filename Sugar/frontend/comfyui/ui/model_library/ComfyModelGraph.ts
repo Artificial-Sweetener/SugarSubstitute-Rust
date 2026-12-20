@@ -14,7 +14,9 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve exact graph-node ownership independently of a node's temporary presentation. */
+import { nullableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { COMFY_NODE_ID_SELECTOR, comfyCardNodeId } from '../core/ComfyNodeCardLandmarks.js';
+import { comfyGraphId } from '../graph/ComfyGraphIdentity.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeSubgraphDefinitions } from '../graph/ComfySubgraphDefinitions.js';
@@ -29,51 +31,87 @@ export interface GraphScope {
   readonly owner: UnknownRecord | null;
 }
 
-/** Find exact native graph ownership while refusing ambiguous numeric identities. */
-export function locateModelGraph(
+interface LocatedModel {
+  readonly scope: GraphScope;
+  readonly node: UnknownRecord;
+}
+
+/** A display-only field has no graph address. A failed native lookup must never use that fallback. */
+export type ModelGraphLookup = () => LocatedModel | null;
+
+function identifier(value: unknown): string | null {
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value);
+  return typeof value === 'string' && value.trim() ? value : null;
+}
+
+/** Capture the card address while mounted, and resolve it against the live graph at each use. */
+export function modelGraphLookup(
   app: unknown,
   binding: ModelPickerBinding,
-): { scope: GraphScope; node: UnknownRecord } | null {
-  if (!isRecord(app)) return null;
+): ModelGraphLookup | null {
   const locator =
     binding.anchor.closest<HTMLElement>('[data-cube-node-locator]')?.dataset.cubeNodeLocator ??
     binding.nodeLocator;
   const identified = binding.anchor.closest<HTMLElement>(COMFY_NODE_ID_SELECTOR);
   const nodeId = identified ? comfyCardNodeId(identified) : undefined;
-  const matches: { scope: GraphScope; node: UnknownRecord }[] = [];
-  for (const scope of graphScopes(app.graph, new Set()))
-    for (const node of scope.nodes)
-      if (
-        locator
-          ? `${String(scope.graph.id)}:${String(comfyNodeId(node))}` === locator
-          : scope.graph === app.graph && nodeId === String(comfyNodeId(node))
-      )
-        matches.push({ scope, node });
-  return matches.length === 1 ? (matches[0] ?? null) : null;
+  if (
+    !isRecord(app) ||
+    !isRecord(nullableComfyApplicationGraph(app)) ||
+    (locator == null && nodeId == null)
+  )
+    return null;
+  return () => {
+    const root = nullableComfyApplicationGraph(app);
+    let match: LocatedModel | null = null;
+    for (const scope of graphScopes(root)) {
+      if (locator == null && scope.graph !== root) continue;
+      const graphId = locator == null ? null : identifier(comfyGraphId(scope.graph));
+      if (locator != null && graphId === null) continue;
+      for (const node of scope.nodes) {
+        const id = identifier(comfyNodeId(node));
+        if (id === null || (locator != null ? locator !== `${graphId}:${id}` : nodeId !== id))
+          continue;
+        if (match) return null;
+        match = { scope, node };
+      }
+    }
+    return match;
+  };
 }
 
-/** Collect native subgraphs once while bounding cyclic host structures. */
-function graphScopes(
-  value: unknown,
-  seen: Set<object>,
-  owner: UnknownRecord | null = null,
-): GraphScope[] {
-  if (!isRecord(value) || seen.has(value) || seen.size > 2048) return [];
-  seen.add(value);
-  const nodes = hasNativeGraphNodes(value) ? nativeGraphNodes(value).filter(isRecord) : [];
-  const definitions = nativeSubgraphDefinitions(value);
-  return [
-    { graph: value, nodes, owner },
-    ...nodes.flatMap((node) => graphScopes(nativeNodeSubgraph(node), seen, node)),
-    ...(definitions ? [...definitions.values()].flatMap((graph) => graphScopes(graph, seen)) : []),
-  ];
+/** Find exact native graph ownership while refusing ambiguous numeric identities. */
+export function locateModelGraph(app: unknown, binding: ModelPickerBinding): LocatedModel | null {
+  return modelGraphLookup(app, binding)?.() ?? null;
+}
+
+/** Traverse each graph once, keeping the containing node ahead of registry aliases. */
+function graphScopes(root: unknown): GraphScope[] {
+  const scopes: GraphScope[] = [];
+  const seen = new Set<object>();
+  const pending: { graph: unknown; owner: UnknownRecord | null }[] = [{ graph: root, owner: null }];
+  for (let entry = pending.pop(); entry; entry = pending.pop()) {
+    const { graph, owner } = entry;
+    if (!isRecord(graph) || seen.has(graph)) continue;
+    seen.add(graph);
+    const nodes = hasNativeGraphNodes(graph) ? nativeGraphNodes(graph).filter(isRecord) : [];
+    scopes.push({ graph, nodes, owner });
+    const definitions = nativeSubgraphDefinitions(graph);
+    if (definitions)
+      for (const child of [...definitions.values()].reverse())
+        pending.push({ graph: child, owner: null });
+    for (const node of [...nodes].reverse()) {
+      const child = nativeNodeSubgraph(node);
+      if (child) pending.push({ graph: child, owner: node });
+    }
+  }
+  return scopes;
 }
 
 /** Locate the same node object after presentation remounts, rejecting replacement workflows. */
 export function findModelGraphNode(app: unknown, node: object): GraphScope | null {
   if (!isRecord(app)) return null;
   return (
-    graphScopes(app.graph, new Set()).find((scope) =>
+    graphScopes(nullableComfyApplicationGraph(app)).find((scope) =>
       scope.nodes.some((candidate) => candidate === node),
     ) ?? null
   );

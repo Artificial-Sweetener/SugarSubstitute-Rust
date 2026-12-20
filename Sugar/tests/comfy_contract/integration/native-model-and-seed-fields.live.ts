@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import type { APIRequestContext, Page, Worker } from '@playwright/test';
+import { refreshCheckpointCatalog } from '../support/CheckpointCatalog.js';
 import { test, expect } from '../support/LiveComfy.js';
 import {
   command,
@@ -373,15 +374,7 @@ test(
     ].entries()) {
       // The first loader must retain its selection across a real catalog refresh.
       if (i === 1) {
-        const scan = await request.post('/sugarcubes/v1/models/refresh?kind=checkpoints');
-        await expect(scan).toBeOK();
-        const { jobId } = (await scan.json()) as { jobId: string };
-        await expect
-          .poll(async () => {
-            const job = await request.get('/sugarcubes/v1/models/jobs/' + jobId);
-            return (await job.json()) as unknown;
-          })
-          .toMatchObject({ status: 'completed', error: null });
+        await refreshCheckpointCatalog(request);
       }
       await page.evaluate(async (i) => {
         const { app } = await import('/scripts/app.js');
@@ -496,15 +489,6 @@ test(
     });
   },
 );
-/** Rescan the installed checkpoints and wait for the scan to finish. */
-async function refreshCheckpointCatalog(request: APIRequestContext): Promise<void> {
-  const scan = await request.post('/sugarcubes/v1/models/refresh?kind=checkpoints');
-  await expect(scan).toBeOK();
-  const { jobId } = (await scan.json()) as { jobId: string };
-  await expect
-    .poll(async () => await (await request.get('/sugarcubes/v1/models/jobs/' + jobId)).json())
-    .toMatchObject({ status: 'completed', error: null });
-}
 
 test(
   'model choices that read alike are told apart by file and keep the intended file in each Cube',

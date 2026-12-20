@@ -3592,6 +3592,9 @@
       "register-the-sugarcubes-ui-lifecycle",
       "round-trip-the-preview-method-preference-from"
     ],
+    "controlled-model-local-address": [
+      "read-native-graph-identities"
+    ],
     "converted-socket-widget-identity": [
       "read-and-preserve-the-link-ids-stored",
       "resolve-the-widget-binding-stored-on-a"
@@ -4656,6 +4659,9 @@
       "read-the-exact-identity-of-a-native",
       "read-the-stored-native-run-progress-bar",
       "recognize-graph-insertion-and-removal-capabilities"
+    ],
+    "reassigned-model-local-address": [
+      "read-native-graph-identities"
     ],
     "recorded-editor-presentation": [
       "bind-the-page-to-its-injected-native",
@@ -6231,6 +6237,7 @@
       "read-the-exact-identity-of-a-native"
     ],
     "frontend/comfyui/ui/model_library/ComfyModelGraph.ts": [
+      "acquire-the-application-root-workflow-graph",
       "address-native-node-headers-and-titles",
       "address-the-native-seed-mode-control-within",
       "identify-the-native-vue-node-card",
@@ -6243,6 +6250,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-live-native-subgraph-registries",
+      "read-native-graph-identities",
       "read-the-installed-node-s-subgraph-predicate",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
@@ -8973,6 +8981,7 @@
         "frontend/comfyui/ui/flavors/FlavorGraphProjection.ts",
         "frontend/comfyui/ui/import/CubeImportHostCoordinator.ts",
         "frontend/comfyui/ui/layout/CubeLayoutService.ts",
+        "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
         "frontend/comfyui/ui/model_library/ComfyOutputThumbnailSource.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts",
         "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts",
@@ -17734,6 +17743,7 @@
       ],
       "authority": "documented",
       "consumers": [
+        "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
         "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
@@ -17743,10 +17753,12 @@
       "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
-        "required": []
+        "required": [
+          "controlled-model-local-address",
+          "reassigned-model-local-address"
+        ]
       },
       "safety": "read-only",
-      "unproven": "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyGraphIdentity.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5.",
       "owner": "frontend/comfyui/ui/graph/ComfyGraphIdentity.ts",
       "forms": [
         "typed host member ComfyGraph.id"
@@ -17755,7 +17767,10 @@
         "fixtures": [
           "tests/graph/unit/comfy_host_identity.test.ts::a graph identity is read once from an own field or an accessor and tolerates a detached node"
         ],
-        "contracts": []
+        "contracts": [
+          "controlled-model-local-address",
+          "reassigned-model-local-address"
+        ]
       },
       "aliases": []
     },

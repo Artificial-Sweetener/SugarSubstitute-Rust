@@ -259,3 +259,66 @@ test('closes accepted versions immediately, retains field progress, and selects 
     await browsing;
   }
 });
+
+test.each(['initial', 'late'] as const)(
+  'rejects an ambiguous mounted model field before either write (%s duplicate)',
+  (when) => {
+    const native = nativeModelFieldFixture();
+    const mount = native.card.parentElement;
+    native.card.dataset.cubeNodeLocator = 'alpha:checkpoint';
+    const sibling = { ...native.props.widget, value: 'sibling' };
+    const first = { ...native.graph, id: 'alpha' };
+    const other = {
+      id: when === 'initial' ? 'alpha' : 'beta',
+      _nodes: [{ ...native.nodeData, widgets: [sibling] }],
+    };
+    const app = { graph: { _nodes: [{ subgraph: first }, { subgraph: other }] } };
+    const sessions = new ModelPickerSessions(document, () => native.snapshot, app);
+    try {
+      const binding = readComfyModelFields(native.card, native.snapshot)[0]!;
+      const session = sessions.get(native.card, binding);
+      other.id = 'alpha';
+      expect(() => session.select('None')).toThrow(/unavailable/);
+      expect(native.emit).not.toHaveBeenCalled();
+      expect([native.props.widget.value, sibling.value]).toEqual([
+        'Flux\\alpha.safetensors',
+        'sibling',
+      ]);
+      other.id = 'beta';
+      sessions.reconcile();
+      sessions.get(native.card, binding).select('None');
+      expect(native.emit).toHaveBeenCalledTimes(1);
+      expect([native.props.widget.value, sibling.value]).toEqual(['None', 'sibling']);
+    } finally {
+      sessions.clear();
+      mount?.remove();
+    }
+  },
+);
+
+test('a card reused for another definition never receives the original loader selection', () => {
+  const native = nativeModelFieldFixture();
+  const mount = native.card.parentElement;
+  native.card.dataset.cubeNodeLocator = 'alpha:checkpoint';
+  const original = { ...native.props.widget };
+  const first = { id: 'alpha', _nodes: [{ ...native.nodeData, widgets: [original] }] };
+  const second = { ...native.graph, id: 'beta' };
+  const app = { graph: { _nodes: [{ subgraph: first }, { subgraph: second }] } };
+  const sessions = new ModelPickerSessions(document, () => native.snapshot, app);
+  try {
+    const session = sessions.get(
+      native.card,
+      readComfyModelFields(native.card, native.snapshot)[0]!,
+    );
+    native.card.dataset.cubeNodeLocator = 'beta:checkpoint';
+    session.select('None');
+    expect(native.emit).not.toHaveBeenCalled();
+    expect([original.value, native.props.widget.value]).toEqual([
+      'None',
+      'Flux\\alpha.safetensors',
+    ]);
+  } finally {
+    sessions.clear();
+    mount?.remove();
+  }
+});

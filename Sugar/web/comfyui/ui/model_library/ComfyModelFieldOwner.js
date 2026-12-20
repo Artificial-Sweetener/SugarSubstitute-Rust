@@ -20,23 +20,31 @@ import { notifyComfyGraphFieldChange } from '../graph/ComfyGraphHistory.js';
 import { commitComfyRecordWidgetEdit } from '../graph/ComfyWidgetChange.js';
 import { findComfyWidgetRecord } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
-import { findModelGraphNode, locateModelGraph } from './ComfyModelGraph.js';
+import { modelGraphLookup } from './ComfyModelGraph.js';
 /** Resolve native graph identity once, then validate it against the current workflow on every use. */
 export function comfyModelFieldOwner(app, root, binding) {
-    const located = locateModelGraph(app, binding);
-    if (!located)
+    const lookup = modelGraphLookup(app, binding);
+    if (!lookup)
         return { identity: root, exists: () => root.isConnected, receiver: () => null };
-    const node = located.node;
+    const located = lookup();
+    if (!located)
+        return { identity: root, exists: () => false, receiver: () => null };
+    const { node, scope } = located;
+    const exists = () => {
+        const match = lookup();
+        return match?.node === node && match.scope.graph === scope.graph;
+    };
     const name = binding.inputName ?? binding.label;
     /** Read the refreshed native widget rather than retaining stale choices after installation. */
     const widget = () => findComfyWidgetRecord(node, name) ?? null;
     return {
         identity: node,
-        exists: () => findModelGraphNode(app, node) !== null,
+        exists,
         receiver: () => {
-            const scope = findModelGraphNode(app, node);
+            if (!exists())
+                return null;
             const current = widget();
-            if (!scope || !isRecord(current) || !hasCurrentComfyWidgetText(current))
+            if (!isRecord(current) || !hasCurrentComfyWidgetText(current))
                 return null;
             const options = checkedComfyWidgetOptions(current);
             const values = Array.isArray(options.values)
@@ -47,6 +55,8 @@ export function comfyModelFieldOwner(app, root, binding) {
                 readValue: () => currentComfyWidgetText(current),
                 disabled: () => current.disabled === true || options.disabled === true,
                 writeValue: (value) => {
+                    if (!exists() || widget() !== current)
+                        throw new Error('The model field was replaced.');
                     commitComfyRecordWidgetEdit(node, current, value, 'value', () => name);
                     notifyComfyGraphFieldChange(() => scope.graph);
                 },
