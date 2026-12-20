@@ -2187,6 +2187,7 @@ outcomes.required = [
   "contributions",
   "project-file-commands",
   "workflow-start",
+  "workflow-start-overlap",
 ]
 consumers = ["frontend/comfyui/ui.ts"]
 
@@ -2328,6 +2329,7 @@ outcomes.required = [
   "selected-project-workflow",
   "separate-native-workflow-trackers",
   "workflow-start",
+  "workflow-start-overlap",
 ]
 consumers = [
   "frontend/comfyui/ui/core/ComfyAppMode.ts",
@@ -2449,7 +2451,7 @@ applicability = [
 ]
 safety = "reversible"
 lifecycle = "owned"
-outcomes.required = ["native-widget-dimension-edit"]
+outcomes.required = ["native-widget-dimension-edit", "nested-workflow-reconstruction"]
 consumers = [
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
   "frontend/comfyui/ui/graph/Markers.ts",
@@ -2935,7 +2937,7 @@ applicability = [
 ]
 safety = "read-only"
 lifecycle = "owned"
-outcomes.required = ["projected-cube-edit", "projected-prompt"]
+outcomes.required = ["projected-cube-edit", "projected-prompt", "nested-workflow-reconstruction"]
 consumers = [
   "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
   "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
@@ -3235,6 +3237,7 @@ outcomes.required = [
   "native-graph-history-edits",
   "projected-cube-edit",
   "projected-prompt",
+  "nested-workflow-reconstruction",
 ]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts",
@@ -5234,6 +5237,7 @@ outcomes.required = [
   "selected-project-workflow",
   "separate-native-workflow-trackers",
   "workflow-start",
+  "workflow-start-overlap",
 ]
 consumers = [
   "frontend/comfyui/ui/core/ComfyAppMode.ts",
@@ -5410,6 +5414,7 @@ outcomes.required = [
   "selected-project-workflow",
   "separate-native-workflow-trackers",
   "workflow-start",
+  "workflow-start-overlap",
 ]
 consumers = [
   "frontend/comfyui/ui/core/ComfyAppMode.ts",
@@ -5713,6 +5718,7 @@ outcomes.required = [
   "selected-project-workflow",
   "separate-native-workflow-trackers",
   "workflow-start",
+  "workflow-start-overlap",
 ]
 consumers = [
   "frontend/comfyui/ui/core/ComfyAppMode.ts",

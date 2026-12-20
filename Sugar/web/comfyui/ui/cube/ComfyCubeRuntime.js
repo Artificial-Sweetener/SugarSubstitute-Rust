@@ -85,7 +85,7 @@ export function createComfyCubeRuntime(options) {
     const presentedGraph = () => graphFromComfyApplicationRecord(() => app);
     const graph = requireRecord(presentedGraph(), 'Comfy root graph');
     const canvas = requireRecord(storedComfyApplicationCanvas(app), 'Comfy canvas');
-    const createNodeFunction = requireFunction(nativeNodeFactory(liteGraph), 'LiteGraph.createNode');
+    const createNodeFunction = requireFunction(nativeNodeFactory(liteGraph), 'LiteGraph node factory');
     const createSubgraphFunction = requireFunction(graph.createSubgraph, 'LGraph.createSubgraph');
     const selectedItems = requireComfySelectionSet(canvas);
     const processSelectFunction = requireFunction(canvas.processSelect, 'LGraphCanvas.processSelect');
@@ -151,13 +151,6 @@ export function createComfyCubeRuntime(options) {
         getLiteGraph: () => comfyConnectionLiteGraph(liteGraph),
         logger: options.logger,
     });
-    const chromeActions = {
-        subscribeAvailability: (listener) => chain.service.subscribe(listener),
-        ...(options.openAddCubeMenu ? { onAddCube: options.openAddCubeMenu } : {}),
-        onSwapLeft: (metadata) => chain.swap.swap(metadata, 'left'),
-        onSwapRight: (metadata) => chain.swap.swap(metadata, 'right'),
-        canSwap: (metadata, direction) => chain.swap.canSwap(metadata, direction),
-    };
     const legacyContainerMigration = new LegacyCubeContainerMigrationAdapter({
         graph: runtimeGraph,
         factory: nodeFactory,
@@ -217,56 +210,6 @@ export function createComfyCubeRuntime(options) {
         contexts,
         graphChanges: canvasGraphChanges,
         ...(metadataHud ? { metadataHud } : {}),
-    });
-    const presenter = new CubeSurfacePresenter({
-        document: options.document,
-        ...buildCubeRuntimeEditorBindings(options, (node) => editorNavigation.open(node)),
-        rootGraph: graph,
-        getCurrentGraph: () => comfyRecordCanvasGraphOr(canvas, null),
-        nodes,
-        setDirtyCanvas: (foreground, background) => history.setDirtyCanvas?.(foreground, background),
-        setDropTarget: (node) => {
-            app.dragOverNode = node;
-        },
-        logger: options.logger,
-        images: options.caches.images,
-        previewCatalog: new ComfyCubePreviewCatalog({
-            getRootGraph: () => graph,
-            getOutput: options.getWorkflowOutput,
-            getLivePreview: options.getWorkflowPreview,
-            getEffectiveLinks: () => options.getPreviewLinks?.() ?? [],
-            buildOutputImageUrl(image) {
-                const filename = readNonEmptyString(image.filename);
-                if (!filename)
-                    return null;
-                const params = new URLSearchParams();
-                params.set('filename', filename);
-                const subfolder = readNonEmptyString(image.subfolder);
-                const type = readNonEmptyString(image.type);
-                if (subfolder)
-                    params.set('subfolder', subfolder);
-                if (type)
-                    params.set('type', type);
-                const preview = callOptionalString(app.getPreviewFormatParam, app);
-                const random = callOptionalString(app.getRandParam, app);
-                const path = comfyFileViewPath(params) + preview + random;
-                const value = apiUrlFunction.call(api, path);
-                return typeof value === 'string' ? value : null;
-            },
-        }),
-        previewActions,
-        getRendererMode: () => resolveComfyRendererMode(app, liteGraph, options.document),
-        legacyCanvas,
-        titleHeight,
-        history,
-        chromeActions,
-        portPresentation,
-        graphChanges: canvasGraphChanges,
-        rendererChanges,
-        ...buildCubeRuntimePresentationBindings(options),
-        ...(options.onBoundaryGeometryChange
-            ? { onBoundaryGeometryChange: options.onBoundaryGeometryChange }
-            : {}),
     });
     const graphBuilder = new ComfyCubeGraphBuilder(graphBuilderHost);
     const subgraphRegistrar = new CubeSubgraphRegistrar({
@@ -329,6 +272,64 @@ export function createComfyCubeRuntime(options) {
             options.logger.error('SugarCubes could not move the Cube.', { error });
             options.feedback?.push?.('error', 'Cube not moved', error instanceof Error ? error.message : String(error));
         },
+    });
+    // Rehydrated nodes can subscribe to swap availability during the presenter's first sync.
+    const chromeActions = {
+        subscribeAvailability: (listener) => chain.service.subscribe(listener),
+        ...(options.openAddCubeMenu ? { onAddCube: options.openAddCubeMenu } : {}),
+        onSwapLeft: (metadata) => chain.swap.swap(metadata, 'left'),
+        onSwapRight: (metadata) => chain.swap.swap(metadata, 'right'),
+        canSwap: (metadata, direction) => chain.swap.canSwap(metadata, direction),
+    };
+    const presenter = new CubeSurfacePresenter({
+        document: options.document,
+        ...buildCubeRuntimeEditorBindings(options, (node) => editorNavigation.open(node)),
+        rootGraph: graph,
+        getCurrentGraph: () => comfyRecordCanvasGraphOr(canvas, null),
+        nodes,
+        setDirtyCanvas: (foreground, background) => history.setDirtyCanvas?.(foreground, background),
+        setDropTarget: (node) => {
+            app.dragOverNode = node;
+        },
+        logger: options.logger,
+        images: options.caches.images,
+        previewCatalog: new ComfyCubePreviewCatalog({
+            getRootGraph: () => graph,
+            getOutput: options.getWorkflowOutput,
+            getLivePreview: options.getWorkflowPreview,
+            getEffectiveLinks: () => options.getPreviewLinks?.() ?? [],
+            buildOutputImageUrl(image) {
+                const filename = readNonEmptyString(image.filename);
+                if (!filename)
+                    return null;
+                const params = new URLSearchParams();
+                params.set('filename', filename);
+                const subfolder = readNonEmptyString(image.subfolder);
+                const type = readNonEmptyString(image.type);
+                if (subfolder)
+                    params.set('subfolder', subfolder);
+                if (type)
+                    params.set('type', type);
+                const preview = callOptionalString(app.getPreviewFormatParam, app);
+                const random = callOptionalString(app.getRandParam, app);
+                const path = comfyFileViewPath(params) + preview + random;
+                const value = apiUrlFunction.call(api, path);
+                return typeof value === 'string' ? value : null;
+            },
+        }),
+        previewActions,
+        getRendererMode: () => resolveComfyRendererMode(app, liteGraph, options.document),
+        legacyCanvas,
+        titleHeight,
+        history,
+        chromeActions,
+        portPresentation,
+        graphChanges: canvasGraphChanges,
+        rendererChanges,
+        ...buildCubeRuntimePresentationBindings(options),
+        ...(options.onBoundaryGeometryChange
+            ? { onBoundaryGeometryChange: options.onBoundaryGeometryChange }
+            : {}),
     });
     const placement = new CubePlacementService({
         construction,
@@ -413,11 +414,11 @@ export function createComfyCubeRuntime(options) {
         detectLegacyBlueprints: () => blueprintMigration.scan(graph),
         dispose: () => {
             try {
+                presenter.dispose();
                 chain.dispose();
                 outputSurfaceSynchronizer.dispose();
                 editorNavigation.dispose();
                 metadataHud?.dispose();
-                presenter.dispose();
                 legacyContainerMigration.dispose();
                 nodeLifecycle.dispose();
                 nativeGeometry.dispose();

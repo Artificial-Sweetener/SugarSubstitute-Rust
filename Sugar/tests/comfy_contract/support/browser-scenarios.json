@@ -138,6 +138,7 @@
   "opening a masonry Cube suspends root presentation and Back restores the same native workflow",
   "output canvas stays flush with the graph panel through a resize and releases the viewport",
   "overlapping native cards mask only the covered surface and retain exposed sockets as native opacity changes",
+  "overlapping workflow previews keep each saved document and graph on a fresh open",
   "owned styles still match the native graph, Substitute frame and application menu",
   "photopro classic menu rows paint the authored palette and restore the original native look",
   "photopro installed ContextMenu paints native rows on hover and keyboard focus and releases its appearance",
@@ -237,6 +238,5 @@
   "uxp editor panel negotiates Plugin Mode and reserved geometry through real extension setup",
   "visible legacy extension content alone reserves width beside native Run",
   "vue delayed seed action survives a workflow switch and field remount",
-  "workflow start page opens a saved Comfy file without a preview",
-  "workflow start page opens a saved Comfy file without a preview or with a stale one after a fresh page open, with its own graph"
+  "workflow start page opens a saved Comfy file without a preview"
 ]

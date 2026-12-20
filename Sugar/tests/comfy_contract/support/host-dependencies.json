@@ -1270,7 +1270,6 @@
     "host member canvas.selectItems",
     "host member graph.createSubgraph",
     "host member liteGraph.NODE_TITLE_HEIGHT",
-    "module, endpoint or setting LiteGraph.createNode",
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/core/ComfyFileView.ts",

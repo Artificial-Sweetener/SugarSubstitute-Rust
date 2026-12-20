@@ -16,6 +16,7 @@
 /** Save a real graph while Plugin Mode mounts and removes its virtual Overrides card. */
 import { test, expect } from '../support/LiveComfy.js';
 import {
+  command,
   importIntoBlank,
   loadWorkflow,
   setting,
@@ -619,6 +620,7 @@ test(
       interface Widget {
         name: string;
         value: unknown;
+        callback?: (...args: unknown[]) => unknown;
       }
       interface Node {
         id: string | number;
@@ -628,10 +630,16 @@ test(
         outputs?: { type?: string }[];
         inputs?: { type?: string }[];
         subgraph?: Graph;
+        graph?: Graph;
+        rootGraph?: Graph;
+        properties: Record<string, unknown>;
+        onWidgetChanged?: (...args: unknown[]) => unknown;
         connect(slot: number, target: Node, targetSlot: number): unknown;
       }
       interface Graph {
         _nodes: Node[];
+        beforeChange(): void;
+        afterChange(): void;
         add(node: Node): void;
         serialize(): Saved;
       }
@@ -645,6 +653,10 @@ test(
         checkState(): void;
         undo(): Promise<unknown>;
         undoQueue: unknown[];
+        changeCount?: number;
+        isLoadingGraph?: boolean;
+        _restoringState?: boolean;
+        preview?: unknown;
       }
       const { app } = await import('/scripts/app.js');
       const h = app as unknown as {
@@ -659,12 +671,18 @@ test(
         graphToPrompt(): Promise<{ output: Record<string, unknown> }>;
         extensionManager: { workflow: { activeWorkflow: { changeTracker: Tracker } } };
       };
+      const base = '/extensions/SugarCubes/comfyui/ui/graph/';
+      const editHost: typeof import('../../../frontend/comfyui/ui/graph/ComfyWidgetTransaction.js') =
+        await import(base + 'ComfyWidgetTransaction.js');
+      const widgetHost: typeof import('../../../frontend/comfyui/ui/graph/ComfyWidgetChange.js') =
+        await import(base + 'ComfyWidgetChange.js');
       const tracker = () => h.extensionManager.workflow.activeWorkflow.changeTracker;
       // Each Cube's own graph gets a loader asking for the same local ID.
       h.canvas.emitBeforeChange?.();
       for (const root of h.graph._nodes) {
         const loader = window.LiteGraph!.createNode('CheckpointLoaderSimple') as unknown as Node;
         loader.id = 241;
+        loader.properties.fixtureMetadata = { owner: String(root.id), future: { unchanged: true } };
         loader.pos = [410, 220];
         root.subgraph!.add(loader);
       }
@@ -683,34 +701,33 @@ test(
           rerouted = true;
         }
       }
+      if (!rerouted || !north || !south || !reroute) throw Error('Missing routed IMAGE connection');
+      const addresses = [String(north.id), String(south.id)];
+      const rerouteId = String(reroute.id);
       h.canvas.emitAfterChange?.();
       tracker().checkState();
       /** Links by their endpoints, and each Cube graph's loaders, as the data a prompt is built from. */
       const topology = () => {
         const saved = h.graph.serialize();
-        const nodes = new Set((saved.nodes ?? []).map((node) => String(node.id)));
-        const links = (saved.links ?? [])
-          .map((link) => (Array.isArray(link) ? link : []))
-          .filter((link) => nodes.has(String(link[1])) && nodes.has(String(link[3])))
-          .map((link) => link.slice(1, 6).map(String).join(' '))
-          .sort();
-        const loaders = h.graph._nodes
-          .filter((node) => node.subgraph)
-          .map((node) =>
-            node
-              .subgraph!._nodes.filter((inner) => inner.type === 'CheckpointLoaderSimple')
-              .map((inner) => String(inner.id)),
-          );
-        return { links, loaders };
+
+        return {
+          links: saved.links ?? [],
+          roots: addresses.map((id) => {
+            const outer = h.graph._nodes.find((n) => String(n.id) === id)!;
+            const inner = outer.subgraph!._nodes.filter((n) => n.type === 'CheckpointLoaderSimple');
+            if (inner.length !== 1) throw Error('Expected one loader per Cube');
+            const loader = inner[0]!;
+            const widget = loader.widgets!.find((w) => w.name === 'ckpt_name')!;
+            return {
+              id,
+              local: String(loader.id),
+              value: widget.value,
+              metadata: loader.properties.fixtureMetadata,
+            };
+          }),
+        };
       };
-      const prompt = async () => {
-        const { output } = await h.graphToPrompt();
-        return JSON.stringify(
-          Object.keys(output)
-            .sort()
-            .map((key) => [key, output[key]]),
-        );
-      };
+      const prompt = async () => (await h.graphToPrompt()).output;
       /** Saved data without the view state, which follows the canvas, not the graph. */
       const saved = () => {
         const data = JSON.parse(JSON.stringify(h.graph.serialize())) as Saved;
@@ -724,6 +741,8 @@ test(
         prompt,
         saved,
         rerouted,
+        addresses,
+        rerouteId,
         ids: () =>
           h.graph._nodes
             .filter((node) => node.subgraph)
@@ -739,27 +758,112 @@ test(
           const inner = data.definitions?.subgraphs?.[0]?.nodes?.find(
             (node) => node.type === 'CheckpointLoaderSimple',
           );
-          if (inner && Array.isArray(inner.widgets_values))
-            inner.widgets_values = [...(inner.widgets_values as unknown[]), 'stale-extra'];
+          if (!inner || !Array.isArray(inner.widgets_values))
+            throw Error('Missing saved loader field list');
+          inner.widgets_values = [...(inner.widgets_values as unknown[]), 'stale-extra'];
+          const input = JSON.stringify(data);
           await h.loadGraphData(data);
           const after = h.graph.serialize();
           return {
+            injected: JSON.parse(input) as Saved,
             malformedKept: (after.links ?? []).some(
               (link) => Array.isArray(link) && link[0] === 987654,
             ),
             staleKept: JSON.stringify(after).includes('stale-extra'),
           };
         },
-        /** Change one loader inside the first Cube as one recorded edit. */
-        edit: () => {
-          const north = h.graph._nodes.find((node) => node.subgraph)!;
+        edit: (fail: boolean) => {
+          const north = h.graph._nodes.find((n) => String(n.id) === addresses[0])!;
           h.canvas.selectItems([north]);
           const loader = north.subgraph!._nodes.find((n) => n.type === 'CheckpointLoaderSimple')!;
           const widget = loader.widgets!.find((w) => w.name === 'ckpt_name')!;
-          const depth = tracker().undoQueue.length;
-          widget.value = 'p5-edited.safetensors';
+          const original = widget.callback;
+          const descriptor = Object.getOwnPropertyDescriptor(widget, 'callback');
+          const capture = () => ({
+            depth: tracker().undoQueue.length,
+            scope: tracker().changeCount,
+            loading: tracker().isLoadingGraph,
+            restoring: tracker()._restoringState,
+            preview: !!tracker().preview,
+          });
+          const start = capture();
+          const depth = start.depth;
+          const value = fail ? 'p5-interrupted.safetensors' : 'p5-edited.safetensors';
+          const owner = loader.rootGraph ?? loader.graph!;
+          const before = owner.beforeChange,
+            after = owner.afterChange;
+          const starts = Object.getOwnPropertyDescriptor(owner, 'beforeChange');
+          const ends = Object.getOwnPropertyDescriptor(owner, 'afterChange');
+          const reset = (receiver: object, key: string, prior?: PropertyDescriptor) => {
+            if (prior) Object.defineProperty(receiver, key, prior);
+            else Reflect.deleteProperty(receiver, key);
+          };
+          const notify = loader.onWidgetChanged;
+          const prior = Object.getOwnPropertyDescriptor(loader, 'onWidgetChanged');
+          const previous = widget.value;
+          let calls = 0,
+            notifications = 0,
+            begins = 0,
+            finishes = 0,
+            receiver = true,
+            reason = '';
+          try {
+            owner.beforeChange = function () {
+              receiver = receiver && this === owner;
+              begins++;
+              return before.call(this);
+            };
+            owner.afterChange = function () {
+              receiver = receiver && this === owner;
+              finishes++;
+              return after.call(this);
+            };
+            loader.onWidgetChanged = function (...args: unknown[]) {
+              notifications++;
+              receiver =
+                receiver &&
+                this === loader &&
+                args[0] === 'ckpt_name' &&
+                args[1] === value &&
+                args[2] === previous &&
+                args[3] === widget;
+              return notify?.apply(this, args);
+            };
+            widget.callback = function (...args: unknown[]) {
+              receiver = receiver && this === widget && args[0] === value && args[1] === loader;
+              calls++;
+              const result = original?.apply(this, args);
+              if (fail) throw Error('Injected loader callback');
+              return result;
+            };
+            const node = loader as unknown as ComfyNode;
+            const field = widget as unknown as NonNullable<ComfyNode['widgets']>[number];
+            const commit = editHost.captureComfyWidgetTransaction(node);
+            commit(() =>
+              widgetHost.commitComfyWidgetEdit(node, field, value, widget.value, 'canvas'),
+            );
+          } catch (e) {
+            reason = String(e);
+          } finally {
+            reset(widget, 'callback', descriptor);
+            reset(loader, 'onWidgetChanged', prior);
+            reset(owner, 'beforeChange', starts);
+            reset(owner, 'afterChange', ends);
+          }
           tracker().checkState();
-          return { steps: tracker().undoQueue.length - depth };
+          return {
+            steps: tracker().undoQueue.length - depth,
+            start,
+            end: capture(),
+            begins,
+            finishes,
+            receiver,
+            calls,
+            notifications,
+            reason,
+            value,
+            root: owner === h.graph,
+          };
         },
         selected: () => [...(h.canvas.selectedItems ?? [])].map((item) => String(item.id)),
         roundTrip: async () => {
@@ -773,16 +877,33 @@ test(
     const ids = await scene.evaluate((s) => s.ids());
     const damaged = await scene.evaluate((s) => s.reloadDamaged());
     const reloaded = await read();
-    await setting(page, 'Comfy.VueNodes.Enabled', false);
-    await setting(page, 'Comfy.VueNodes.Enabled', true);
-    const switched = await read();
-    const edit = await scene.evaluate((s) => s.edit());
-    const edited = await read();
-    const selected = await scene.evaluate((s) => s.selected());
-    await scene.evaluate(async (s) => {
-      await s.tracker().undo();
-    });
-    const undone = await read();
+    const { addresses, rerouteId } = await scene.evaluate((s) => ({
+      addresses: s.addresses,
+      rerouteId: s.rerouteId,
+    }));
+    const renderer = (enabled: boolean) => setting(page, 'Comfy.VueNodes.Enabled', enabled);
+    const faces = page.locator('.lg-node[data-node-id="' + addresses[0] + '"]');
+    const edits = [];
+    for (const vue of [false, true]) {
+      await waitForWorkflowRestore(page);
+      const masonry = page.getByRole('region', { name: 'Workflow masonry' });
+      if (await masonry.isVisible()) await command(page, 'SugarCubes.ToggleMasonry');
+      await expect(masonry).toBeHidden();
+      await renderer(vue);
+      await expect(page.locator('#graph-canvas')).toBeVisible();
+      if (vue) await expect(faces.locator('.sugarcubes-cube-face')).toBeVisible();
+      else await expect(faces).toHaveCount(0);
+      const switched = await read();
+      const edit = await scene.evaluate((s, fail) => s.edit(fail), !vue);
+      const selected = await scene.evaluate((s) => s.selected());
+      const edited = await read();
+      if (edit.steps === 1)
+        await scene.evaluate(async (s) => {
+          await s.tracker().undo();
+        });
+      const undone = await read();
+      edits.push({ vue, switched, edit, selected, edited, undone });
+    }
     const before = await scene.evaluate((s) => s.saved());
     await scene.evaluate((s) => s.roundTrip());
     const after = await scene.evaluate((s) => s.saved());
@@ -808,46 +929,75 @@ test(
         ),
       );
     };
-    const changedForms = differences(JSON.parse(before), JSON.parse(after)).slice(0, 20);
-    const rerouted = await scene.evaluate((s) => s.rerouted);
+    const changedForms = differences(JSON.parse(before), JSON.parse(after));
+    const roundTrip = await read();
     const outcome = {
-      reloaded: JSON.stringify(reloaded) === JSON.stringify(control),
-      switched: JSON.stringify(switched) === JSON.stringify(control),
-      editSteps: edit.steps,
-      editReachesPrompt: edited.prompt !== control.prompt,
-      editSelection: selected.length === 1,
-      undone: JSON.stringify(undone) === JSON.stringify(control),
-      // ComfyUI 1.61 gives a reloaded root graph a new document ID ($.id); the rest is the graph.
-      roundTrip: changedForms.every((difference) => difference.startsWith('$.id: ')),
+      rerouted: await scene.evaluate((s) => s.rerouted),
+      formed: control.topology.links.length,
+      selection: edits.map((e) => e.selected[0] === addresses[0]),
+      history: edits.map((e) => e.edit.steps),
+      staleKept: damaged.staleKept,
+      malformedKept: damaged.malformedKept,
     };
     await observeInstalledBehavior(
       info,
-      // The forms the host changed: reassigned IDs, and whether it kept the damaged parts.
-      {
-        ids,
-        rerouted,
-        damaged,
-        control,
-        reloaded,
-        switched,
-        edited,
-        selected,
-        undone,
-        changedForms,
-      },
+      { ids, addresses, rerouteId, damaged, control, reloaded, edits, roundTrip, changedForms },
       outcome,
     );
-    expect(
-      outcome,
-      'Reload, a renderer switch and a round trip keep the links, slots and prompt; one edit is one undo step that restores them',
-    ).toEqual({
-      reloaded: true,
-      switched: true,
-      editSteps: 1,
-      editReachesPrompt: true,
-      editSelection: true,
-      undone: true,
-      roundTrip: true,
-    });
+    expect(ids).toHaveLength(2);
+    expect(outcome.rerouted).toBe(true);
+    expect(control.topology.links).toHaveLength(2);
+    const [north, south] = addresses;
+    expect(control.topology.links.map((l) => (l as unknown[]).slice(1).map(String))).toEqual(
+      expect.arrayContaining([
+        [north, '0', rerouteId, '0', 'IMAGE'],
+        [rerouteId, '0', south, '0', 'IMAGE'],
+      ]),
+    );
+    const bad = [987654, 424242, 0, 424243, 0, 'IMAGE'];
+    expect(damaged.injected.links).toContainEqual(bad);
+    expect(JSON.stringify(damaged.injected)).toContain('stale-extra');
+    expect(damaged.staleKept).toBe(false);
+    const expected = {
+      ...control,
+      topology: {
+        ...control.topology,
+        links: damaged.malformedKept ? [...control.topology.links, bad] : control.topology.links,
+      },
+    };
+    expect(reloaded).toEqual(expected);
+    for (const entry of control.topology.roots) {
+      expect(entry.metadata).toEqual({ owner: entry.id, future: { unchanged: true } });
+      expect(typeof entry.value).toBe('string');
+      expect(control.prompt[entry.id + ':' + entry.local]).toMatchObject({
+        class_type: 'CheckpointLoaderSimple',
+        inputs: { ckpt_name: entry.value },
+      });
+    }
+    for (const { vue, switched, edit, selected, edited, undone } of edits) {
+      expect(switched).toEqual(expected);
+      expect(edit).toMatchObject({
+        steps: 1,
+        calls: 1,
+        notifications: vue ? 1 : 0,
+        receiver: true,
+        begins: 1,
+        finishes: 1,
+        reason: vue ? '' : 'Error: Injected loader callback',
+      });
+      expect(selected).toEqual([north]);
+      const target = structuredClone(expected);
+      const addressed = target.topology.roots[0]!;
+      expect(addressed.value).not.toBe(edit.value);
+      addressed.value = edit.value;
+      const loader = target.prompt[addressed.id + ':' + addressed.local] as {
+        inputs: { ckpt_name: string };
+      };
+      loader.inputs.ckpt_name = edit.value;
+      expect(edited).toEqual(target);
+      expect(undone).toEqual(expected);
+    }
+    expect(roundTrip).toEqual(expected);
+    expect(changedForms.filter((path) => !path.startsWith('$.id: '))).toEqual([]);
   },
 );

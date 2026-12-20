@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise the registered project commands against Comfy user storage and its workflow exporter. */
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { readFile } from 'node:fs/promises';
 import { test, expect } from '../support/LiveComfy.js';
 import { setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
@@ -200,9 +201,9 @@ test(
 );
 
 test(
-  'workflow start page opens a saved Comfy file without a preview or with a stale one after a fresh page open, with its own graph',
+  'overlapping workflow previews keep each saved document and graph on a fresh open',
   { tag: '@browser' },
-  async ({ loaded: page, request }, info) => {
+  async ({ loaded: page, request, browser }, info) => {
     const run = crypto.randomUUID();
     const folder = 'workflows/Start';
     const index = '/api/userdata/' + encodeURIComponent('sugar/workflow-previews/latest-v1.json');
@@ -237,13 +238,178 @@ test(
     const previous = await request.get(index);
     const original = previous.ok() ? await previous.text() : null;
     try {
-      // The index names a preview file the server no longer has: a stale entry.
-      const entries: Record<string, unknown> = original
-        ? (JSON.parse(original) as Record<string, unknown>)
-        : {};
-      entries[stale.path] = { filename: 'missing-' + run + '.png', subfolder: '', type: 'output' };
-      const replaced = await request.post(index + '?overwrite=true', { data: entries });
-      expect(replaced.ok()).toBe(true);
+      // Isolate native tab restoration and all in-memory previews from the reader.
+      const errors: string[] = [];
+      const overlap = await (async () => {
+        const writer = await browser.newPage();
+        writer.on('pageerror', (error) => errors.push(error.message));
+        try {
+          await writer.goto(page.url(), {
+            waitUntil: 'domcontentloaded',
+            timeout: OPERATION_HANG_GUARD_MS,
+          });
+          await writer.waitForFunction(() => !!window.SugarCubes, undefined, {
+            timeout: OPERATION_HANG_GUARD_MS,
+          });
+          await waitForWorkflowRestore(writer);
+          const measured = await writer.evaluate(
+            async ({ stale, absent, index, run }) => {
+              const { app } = await import('/scripts/app.js');
+              const base = '/extensions/SugarCubes/comfyui/ui/';
+              const {
+                ComfyWorkflowLibrary,
+              }: typeof import('../../../frontend/comfyui/ui/core/ComfyWorkflowOpening.js') =
+                await import(base + 'core/ComfyWorkflowOpening.js');
+              const {
+                WorkflowThumbnails,
+              }: typeof import('../../../frontend/comfyui/ui/workflow/application/WorkflowThumbnails.js') =
+                await import(base + 'workflow/application/WorkflowThumbnails.js');
+              const {
+                ComfyWorkflowPreviewIndex,
+              }: typeof import('../../../frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowPreviewIndex.js') =
+                await import(base + 'workflow/infrastructure/ComfyWorkflowPreviewIndex.js');
+              const library = new ComfyWorkflowLibrary(app);
+              const thumbnails = WorkflowThumbnails.prototype;
+              const refresh = thumbnails.refresh;
+              const preview = ComfyWorkflowPreviewIndex.prototype;
+              const remember = preview.remember;
+              type Sessions = Parameters<typeof refresh>[0];
+              const observed: { owner?: typeof thumbnails; sessions: Sessions } = { sessions: [] };
+              const writes: { path: string; filename: string }[] = [];
+              const problems: string[] = [];
+              const running: Promise<void>[] = [];
+              // Hold a second real index between its initial read and its write to Comfy user storage.
+              let release!: () => void, ready!: () => void;
+              const hold = new Promise<void>((resolve) => {
+                release = resolve;
+              });
+              const writing = new Promise<void>((resolve) => {
+                ready = resolve;
+              });
+              const folder = {
+                async read() {
+                  const response = await fetch(index);
+                  if (response.status === 404) return null;
+                  if (!response.ok) throw Error('Index read ' + response.status);
+                  return await response.text();
+                },
+                async write(_name: string, text: string) {
+                  ready();
+                  await hold;
+                  const response = await fetch(index + '?overwrite=true', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: text,
+                  });
+                  if (!response.ok) throw Error('Index write ' + response.status);
+                },
+              };
+              const peer = new ComfyWorkflowPreviewIndex(folder, (e) => {
+                problems.push(String(e));
+                ready();
+              });
+              thumbnails.refresh = function (open) {
+                observed.owner = this;
+                observed.sessions = open;
+                return refresh.call(this, open);
+              };
+              preview.remember = function (path, file) {
+                writes.push({ path, filename: file.filename });
+                const result = remember.call(path === stale.path ? peer : this, path, file);
+                running.push(result);
+                return result;
+              };
+              try {
+                await (
+                  app as unknown as {
+                    extensionManager: { workflow: { syncWorkflows(): Promise<void> } };
+                  }
+                ).extensionManager.workflow.syncWorkflows();
+                await library.open(stale.path);
+                await library.open(absent.path);
+                const owner = observed.owner;
+                const left = observed.sessions.find((x) => x.path === stale.path);
+                const right = observed.sessions.find((x) => x.path === absent.path);
+                if (!owner || !left || !right || left.sessionId === right.sessionId)
+                  throw Error(
+                    'Expected two open workflow sessions ' + JSON.stringify(observed.sessions),
+                  );
+                const deliver = (session: Sessions[number], order: number, filename: string) => {
+                  const source = {
+                    id: 'source:preview' as const,
+                    order: 1,
+                    label: 'Preview',
+                    executionPath: '1',
+                    breadcrumb: [],
+                  };
+                  const promptId = `prompt:${run}-${order}` as const;
+                  const job = { session, order, sources: [source], promptId };
+                  owner.receive({
+                    type: 'output',
+                    run: { ...job, status: 'running' },
+                    source,
+                    retained: true,
+                    payload: {
+                      images: [
+                        {
+                          file: { type: 'output', subfolder: '', filename },
+                          dimensions: null,
+                          mediaKind: 'image',
+                        },
+                      ],
+                      videos: [],
+                      models: [],
+                      text: [],
+                    },
+                  });
+                  owner.receive({ type: 'terminal', run: { ...job, status: 'complete' } });
+                  owner.receive({ type: 'settled', promptId });
+                };
+                deliver({ ...left, generation: left.generation + 1 }, 1, 'wrong-' + run + '.png');
+                const mismatch = writes.slice();
+                if (mismatch.length) throw Error('Retired generation attached a preview');
+                deliver(left, 2, 'missing-' + run + '.png');
+                if (!running.length) throw Error('No matching thumbnail delivery');
+                await writing;
+                deliver(right, 3, 'evicted-' + run + '.png');
+                await running[1];
+                const read = async () => {
+                  const entries = await new ComfyWorkflowPreviewIndex(folder, (error) =>
+                    problems.push(String(error)),
+                  ).read();
+                  return [
+                    entries.get(stale.path)?.filename ?? null,
+                    entries.get(absent.path)?.filename ?? null,
+                  ];
+                };
+                const first = await read();
+                release();
+                await Promise.all(running);
+                const fresh = await read();
+                return { left, right, mismatch, writes, first, fresh, problems };
+              } finally {
+                release();
+                await Promise.allSettled(running);
+                preview.remember = remember;
+                thumbnails.refresh = refresh;
+              }
+            },
+            { stale, absent, index, run },
+          );
+          return measured;
+        } finally {
+          await writer.close();
+        }
+      })();
+      expect(errors).toEqual([]);
+      expect(overlap.mismatch).toEqual([]);
+      expect(overlap.problems).toEqual([]);
+      expect(overlap.writes).toEqual([
+        { path: stale.path, filename: 'missing-' + run + '.png' },
+        { path: absent.path, filename: 'evicted-' + run + '.png' },
+      ]);
+      expect(overlap.first).toEqual([null, 'evicted-' + run + '.png']);
+      expect(overlap.fresh).toEqual(['missing-' + run + '.png', null]);
       await page.reload();
       await waitForWorkflowRestore(page);
       await page.evaluate(async () => {
@@ -255,10 +421,16 @@ test(
       });
       const opened = [];
       for (const document of [stale, absent]) {
+        const lost =
+          document === stale
+            ? page.waitForResponse((r) => r.url().includes('missing-' + run + '.png'))
+            : null;
         await page.locator('header.sc-substitute-frame [aria-label="Application menu"]').click();
         await page.getByRole('menuitem', { name: 'Workflow start page', exact: true }).click();
         const card = page.getByRole('button', { name: 'Open ' + document.path, exact: true });
         await expect(card).toBeVisible();
+        await expect(card).toContainText(document === stale ? 'Preview unavailable' : 'No preview');
+        if (lost) expect((await lost).ok()).toBe(false);
         const preview = await card.evaluate((element) => ({
           image: element.querySelector('img')?.getAttribute('src') ?? null,
           text: element.textContent ?? '',
@@ -288,7 +460,7 @@ test(
           graph.titles.includes(document.title) &&
           !graph.titles.includes((document === stale ? absent : stale).title),
       }));
-      await observeInstalledBehavior(info, { opened, folder }, outcome);
+      await observeInstalledBehavior(info, { opened, folder, overlap }, outcome);
       expect(
         outcome,
         'Each start card opens its own saved document and graph, with a stale or an absent preview',

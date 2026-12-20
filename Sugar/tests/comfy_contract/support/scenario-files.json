@@ -599,7 +599,8 @@
   ],
   "project-commands.live.ts": [
     "project-file-commands",
-    "workflow-start"
+    "workflow-start",
+    "workflow-start-overlap"
   ],
   "projected-field-models.live.ts": [
     "mounted-edit-frame-ownership",

@@ -4622,6 +4622,11 @@
       "read-and-subscribe-to-the-native-terminal",
       "read-comfy-s-native-command-keybinding-and"
     ],
+    "nested-workflow-reconstruction": [
+      "apply-a-native-widget-edit-within-its",
+      "enter-and-finish-changes-on-the-native",
+      "notify-and-observe-comfy-node-widget-changes"
+    ],
     "output-canvas-allocation": [
       "locate-the-native-graph-canvas-panel"
     ],
@@ -4956,6 +4961,13 @@
       "register-the-sugarcubes-ui-lifecycle"
     ],
     "workflow-start": [
+      "capture-the-native-workflow-tab-reorder-action",
+      "contribute-command-definitions-and-menu-placement",
+      "read-the-native-workflow-tabs-in-host",
+      "retain-workflow-occurrences-through-native-rename-and",
+      "select-the-active-native-workflow"
+    ],
+    "workflow-start-overlap": [
       "capture-the-native-workflow-tab-reorder-action",
       "contribute-command-definitions-and-menu-placement",
       "read-the-native-workflow-tabs-in-host",
@@ -9877,7 +9889,8 @@
       "outcomes": {
         "required": [
           "projected-cube-edit",
-          "projected-prompt"
+          "projected-prompt",
+          "nested-workflow-reconstruction"
         ]
       },
       "safety": "read-only",
@@ -9896,6 +9909,7 @@
           "tests/comfy_contract/integration/authoring.live.ts::editing a projected Cube field in masonry persists the change when the card remounts"
         ],
         "contracts": [
+          "nested-workflow-reconstruction",
           "projected-cube-edit",
           "projected-prompt"
         ]
@@ -10549,7 +10563,8 @@
           "native-workflow-tab-reorder",
           "selected-project-workflow",
           "separate-native-workflow-trackers",
-          "workflow-start"
+          "workflow-start",
+          "workflow-start-overlap"
         ]
       },
       "safety": "read-only",
@@ -10569,7 +10584,8 @@
           "native-workflow-tab-reorder",
           "selected-project-workflow",
           "separate-native-workflow-trackers",
-          "workflow-start"
+          "workflow-start",
+          "workflow-start-overlap"
         ]
       },
       "aliases": []
@@ -10830,7 +10846,8 @@
           "console",
           "contributions",
           "project-file-commands",
-          "workflow-start"
+          "workflow-start",
+          "workflow-start-overlap"
         ]
       },
       "safety": "reversible",
@@ -10847,7 +10864,8 @@
           "console",
           "contributions",
           "project-file-commands",
-          "workflow-start"
+          "workflow-start",
+          "workflow-start-overlap"
         ]
       },
       "aliases": []
@@ -11334,7 +11352,8 @@
         "required": [
           "native-graph-history-edits",
           "projected-cube-edit",
-          "projected-prompt"
+          "projected-prompt",
+          "nested-workflow-reconstruction"
         ]
       },
       "safety": "reversible",
@@ -11356,6 +11375,7 @@
         ],
         "contracts": [
           "native-graph-history-edits",
+          "nested-workflow-reconstruction",
           "projected-cube-edit",
           "projected-prompt"
         ]
@@ -15237,7 +15257,8 @@
       "operation": "register",
       "outcomes": {
         "required": [
-          "native-widget-dimension-edit"
+          "native-widget-dimension-edit",
+          "nested-workflow-reconstruction"
         ]
       },
       "safety": "reversible",
@@ -15258,7 +15279,8 @@
           "tests/surface/unit/prompt_widget_binding.test.ts::reports a value written in place of the edit by its own callbacks"
         ],
         "contracts": [
-          "native-widget-dimension-edit"
+          "native-widget-dimension-edit",
+          "nested-workflow-reconstruction"
         ]
       },
       "aliases": []
@@ -19508,7 +19530,8 @@
           "native-workflow-tab-reorder",
           "selected-project-workflow",
           "separate-native-workflow-trackers",
-          "workflow-start"
+          "workflow-start",
+          "workflow-start-overlap"
         ]
       },
       "safety": "read-only",
@@ -19528,7 +19551,8 @@
           "native-workflow-tab-reorder",
           "selected-project-workflow",
           "separate-native-workflow-trackers",
-          "workflow-start"
+          "workflow-start",
+          "workflow-start-overlap"
         ]
       },
       "aliases": []
@@ -21758,7 +21782,8 @@
           "native-workflow-tab-reorder",
           "selected-project-workflow",
           "separate-native-workflow-trackers",
-          "workflow-start"
+          "workflow-start",
+          "workflow-start-overlap"
         ]
       },
       "safety": "read-only",
@@ -21778,7 +21803,8 @@
           "native-workflow-tab-reorder",
           "selected-project-workflow",
           "separate-native-workflow-trackers",
-          "workflow-start"
+          "workflow-start",
+          "workflow-start-overlap"
         ]
       },
       "aliases": []
@@ -21970,7 +21996,8 @@
           "native-workflow-tab-reorder",
           "selected-project-workflow",
           "separate-native-workflow-trackers",
-          "workflow-start"
+          "workflow-start",
+          "workflow-start-overlap"
         ]
       },
       "safety": "read-only",
@@ -21995,7 +22022,8 @@
           "native-workflow-tab-reorder",
           "selected-project-workflow",
           "separate-native-workflow-trackers",
-          "workflow-start"
+          "workflow-start",
+          "workflow-start-overlap"
         ]
       },
       "aliases": []

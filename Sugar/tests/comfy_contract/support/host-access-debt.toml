@@ -64,16 +64,6 @@ reason = "transport binding: A caller injects a bound host transport with base a
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "e3fb73a51ce5ca10"
-path = "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
-dependency = "module, endpoint or setting LiteGraph.createNode"
-scope = "createComfyCubeRuntime.createNodeFunction"
-expression = "'LiteGraph.createNode'"
-phase = "P5"
-reason = "node factory: The diagnostic string names an existing factory lookup"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "3f946a73cf50d745"
 path = "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts"
 dependency = "host transport fetchApi /sugarcubes/v2/executions/queue"
