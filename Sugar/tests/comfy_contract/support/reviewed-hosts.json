@@ -4,6 +4,7 @@
     { "core": "989d93d0d968e704c589ce0146bb18c77f6b50cc", "frontend": "1.58.5" },
     { "core": "a277b5bf213e8a44fa34817b7770b54f86ef4cea", "frontend": "1.59.6" },
     { "core": "95dbea1fc9b78aca8143144779e3a3e1754e9313", "frontend": "1.59.15" },
-    { "core": "237920dcce5b5c100e91789f9058c486ceeb60cc", "frontend": "1.61.13" }
+    { "core": "237920dcce5b5c100e91789f9058c486ceeb60cc", "frontend": "1.61.13" },
+    { "core": "3c786618c44d24ee483cc5a5ca9f943e10a8ee3a", "frontend": "1.62.3" }
   ]
 }

@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compare deployed backend registration and frame interaction on a real ComfyUI release. */
 import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
-import { ConditionLog } from '../support/InstalledObservation.js';
+import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { appliedSetting, setting } from '../support/NativeWorkflow.js';
 import { test, expect } from '../support/LiveComfy.js';
 
@@ -23,6 +23,12 @@ test('backend registers SugarCubes with its running pack identity', async ({ req
   const response = await request.get('/sugarcubes/status');
   await expect(response).toBeOK();
   const status: unknown = await response.json();
+  const { workflowNodePack, sugarCubesVersion } = status as {
+    workflowNodePack?: { cnrId?: unknown };
+    sugarCubesVersion?: unknown;
+  };
+  const identity = { pack: workflowNodePack?.cnrId, version: sugarCubesVersion };
+  await observeInstalledBehavior(test.info(), { http: response.status(), ...identity }, identity);
   expect(status).toMatchObject({
     workflowNodePack: { cnrId: 'SugarCubes' },
     sugarCubesVersion: expect.any(String),
@@ -31,6 +37,13 @@ test('backend registers SugarCubes with its running pack identity', async ({ req
 
 test('installed frontend finishes setup and reads the Cube library', async ({ loaded: page }) => {
   const result = await page.evaluate(() => window.SugarCubes.listCubes());
+  const library = {
+    exists: result.exists,
+    count: result.count,
+    listed: Array.isArray(result.cubes) ? result.cubes.length : null,
+  };
+  await observeInstalledBehavior(test.info(), library, library);
+  expect(library.listed).toBe(library.count);
   expect(result).toMatchObject({
     exists: true,
     cubes: expect.any(Array),
@@ -266,11 +279,22 @@ test(
     await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
     const frame = page.locator('header.sc-substitute-frame');
     await frame.locator('.sc-app-orb[aria-label="Application menu"]').click();
-    await expect(page.getByRole('menuitem', { name: 'Open workflow', exact: true })).toBeVisible();
+    const open = page.getByRole('menuitem', { name: 'Open workflow', exact: true });
+    await expect(open).toBeVisible();
+    const opened = await open.isVisible();
     await page.keyboard.press('Escape');
     await page.evaluate(() => window.SugarCubes.setSubstituteFrame(false));
     await expect(frame).toHaveCount(0);
-    await expect(page.locator('[data-sc-substitute-toolbar-line]')).toHaveCount(0);
+    const lines = page.locator('[data-sc-substitute-toolbar-line]');
+    await expect(lines).toHaveCount(0);
+    const released = {
+      opened,
+      frames: await frame.count(),
+      lines: await lines.count(),
+      menu: await open.isVisible(),
+    };
+    await observeInstalledBehavior(test.info(), released, released);
+    expect(released).toEqual({ opened: true, frames: 0, lines: 0, menu: false });
   },
 );
 

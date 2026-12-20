@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify renderer transitions retain workflow data and restyle an actual upstream node. */
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { observeThemeDeclarations, recordThemeDivergence } from '../support/ThemeRoleEvidence.js';
 import { themeRoleNames } from '../support/PresentationProbes.js';
 import { test, expect, expectAppearance, recordAppearance } from '../support/LiveComfy.js';
@@ -166,6 +167,7 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
         collapse,
         style + ' must expose the native collapse control after remount',
       ).toBeVisible();
+      const transitions: boolean[] = [];
       for (const expected of [true, false]) {
         await collapse.click();
         await expect
@@ -173,15 +175,21 @@ for (const style of ['fluent', 'spectrum', 'photopro', 'gimp'] as const) {
             message: style + ' native node collapse state must become ' + expected,
           })
           .toBe(expected);
+        transitions.push(await isCollapsed());
       }
       await expectAuthoredFields(card, 'after expanding the remounted card');
-      const values = await page.evaluate(async () => {
+      const subject = await card.getAttribute('data-node-id');
+      if (subject !== '1') throw new Error('Unexpected remounted node identity.');
+      const values = await page.evaluate(async (id) => {
         const { app } = await import('/scripts/app.js');
         const host = app as typeof app & {
           graphToPrompt(): Promise<{ output: Record<string, { inputs: unknown }> }>;
         };
-        return (await host.graphToPrompt()).output['1']?.inputs;
-      });
+        return (await host.graphToPrompt()).output[id]?.inputs;
+      }, subject);
+      const observed = { style, transitions, values, subject };
+      await observeInstalledBehavior(test.info(), { ...observed, roles, restoredRoles }, observed);
+      expect(transitions).toEqual([true, false]);
       expect(values).toMatchObject({ width: 32, height: 16, batch_size: 1, color: 16711680 });
     },
   );

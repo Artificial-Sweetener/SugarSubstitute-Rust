@@ -283,7 +283,14 @@ test(
             rect.bottom <= innerHeight,
           color: style.color,
           fill: style.backgroundColor,
-          font: style.font,
+          // A numeric variant such as tabular-nums cannot be serialized by the font shorthand.
+          font: style.font || {
+            family: style.fontFamily,
+            size: style.fontSize,
+            weight: style.fontWeight,
+            lineHeight: style.lineHeight,
+            numeric: style.fontVariantNumeric,
+          },
           padding: style.padding,
           radius: style.borderRadius,
           pointerEvents: getComputedStyle(tip).pointerEvents,
@@ -647,7 +654,9 @@ test(
       const entry = page.getByText('Create Empty SugarCube', { exact: true });
       await expect(entry).toBeVisible();
       const observed = await entry.evaluate((element, roles) => {
-        const root = element.closest('.p-contextmenu,.p-tieredmenu,.p-menu,.litecontextmenu');
+        const root = element.closest(
+          '.p-contextmenu,.p-tieredmenu,.p-menu,.litecontextmenu,[role="menu"][data-reka-menu-content]',
+        );
         if (!root)
           throw new Error(
             'The native Cube authoring action is outside the supported menu roots: ' +

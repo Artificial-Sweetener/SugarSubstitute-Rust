@@ -134,6 +134,16 @@ test('all contributed routes, node schemas and consumed backend members survive 
     wireSchemas,
     members,
   };
+  await observeInstalledBehavior(
+    test.info(),
+    { routes: facts.routes, ...snapshot },
+    {
+      routes: facts.routes,
+      registered: Object.keys(snapshot.nodes),
+      wire: Object.keys(wireSchemas),
+      members,
+    },
+  );
   expect.soft(facts.routes).toEqual([...expectedHandlers.keys()].sort());
   expect(JSON.stringify(snapshot, null, 2)).toMatchSnapshot('backend-contract.json');
 });
