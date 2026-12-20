@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own transient native-node state used only while presenting Cube-face cards. */
 
+import {
+  comfyWidgetLabel,
+  setComfyWidgetLabel,
+  rememberComfyWidgetLabel,
+} from '../graph/ComfyWidgetLabel.js';
+import { restoreNativePresentation } from './NativePresentationRestoration.js';
 import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
 import {
   comfyNodeCollapsed,
@@ -42,12 +48,6 @@ import { comfyAdvancedShown } from './ComfyWidgetDisclosure.js';
 import { projectNativeWidgetOrigins } from './NativeWidgetOrigins.js';
 import { isComfyAdvancedWidget, nativeAdvancedInputControl } from './NativeAdvancedInputControl.js';
 import { copyableComfyField } from './ComfyNodeStateStore.js';
-
-interface RememberedWidgetLabel {
-  widget: Record<string, unknown>;
-  owned: boolean;
-  value: unknown;
-}
 
 /** Match the compact native bottom margin above ordinary Cube-face widget stacks. */
 export const CUBE_FACE_WIDGET_PADDING = 6;
@@ -113,47 +113,37 @@ export function withCubeFaceNodePresentation<Result>(
   node: ComfyNode,
   operation: () => Result,
 ): Result {
-  const restoreProperties = [
+  const undo = [
     rememberComfyFaceFlags(node),
     rememberComfyNodeWidgetProperty(node),
     rememberNodeProperty(node, 'widgets_start_y'),
     rememberNodeProperty(node, 'widgets_up'),
   ];
-  setComfyNodeWidgets(node, cubeFaceUnconsumedWidgets(node).filter(isNativeWidgetPresented));
-  const widgetLabels = applyDurableWidgetLabels(node);
-  expandComfyFaceFlags(node);
-  Reflect.set(node, 'widgets_up', true);
-  Reflect.set(node, 'widgets_start_y', cubeFaceNodeWidgetStartY(node));
+  const failures: unknown[] = [];
   try {
+    setComfyNodeWidgets(node, cubeFaceUnconsumedWidgets(node).filter(isNativeWidgetPresented));
+    applyDurableWidgetLabels(node, undo);
+    expandComfyFaceFlags(node);
+    Reflect.set(node, 'widgets_up', true);
+    Reflect.set(node, 'widgets_start_y', cubeFaceNodeWidgetStartY(node));
     return operation();
+  } catch (error: unknown) {
+    failures.push(error);
+    throw error;
   } finally {
-    restoreWidgetLabels(widgetLabels);
-    for (const restore of restoreProperties) restore();
+    restoreNativePresentation(undo, failures);
   }
 }
 
-/** Prefer a durable user-facing tooltip when a transient canvas label was lost. */
-function applyDurableWidgetLabels(node: ComfyNode): RememberedWidgetLabel[] {
-  const remembered: RememberedWidgetLabel[] = [];
+/** Enlist each caption before invoking its native setter, which can itself throw. */
+function applyDurableWidgetLabels(node: ComfyNode, undo: Array<() => void>): void {
   for (const widget of comfyNodeWidgets(node) ?? []) {
     const tooltip = comfyWidgetOptions(widget)?.tooltip;
     if (typeof tooltip !== 'string' || tooltip.trim() === '') continue;
-    if (typeof widget.label === 'string' && widget.label !== comfyWidgetName(widget)) continue;
-    remembered.push({
-      widget,
-      owned: Object.prototype.hasOwnProperty.call(widget, 'label'),
-      value: widget.label,
-    });
-    widget.label = tooltip;
-  }
-  return remembered;
-}
-
-/** Restore widget labels without manufacturing persistent graph state. */
-function restoreWidgetLabels(remembered: readonly RememberedWidgetLabel[]): void {
-  for (const entry of remembered) {
-    Reflect.set(entry.widget, 'label', entry.value);
-    if (!entry.owned) Reflect.deleteProperty(entry.widget, 'label');
+    const value = comfyWidgetLabel(widget);
+    if (typeof value === 'string' && value !== comfyWidgetName(widget)) continue;
+    undo.push(rememberComfyWidgetLabel(widget, value));
+    setComfyWidgetLabel(widget, tooltip);
   }
 }
 

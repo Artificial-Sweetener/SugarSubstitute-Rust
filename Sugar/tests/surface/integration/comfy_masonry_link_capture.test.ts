@@ -206,3 +206,74 @@ test('maps each canvas axis independently when CSS dimensions differ from the pa
   expect(snapshot?.strokes[0]?.transform).toBe('matrix(2 0 0 1 20 15)');
   snapshot?.restore();
 });
+
+test('leaves both drawing methods untouched when the second hook is sealed', () => {
+  const { container, canvas, renderer, drawPath, draw } = fixture();
+  const link = jest.fn();
+  Object.defineProperty(renderer, 'drawLink', { configurable: false, value: link });
+  expect(captureMasonryLinkPaths(canvas, container)).toBeNull();
+  expect(renderer.drawLinkPath).toBe(drawPath);
+  expect(Reflect.get(renderer, 'drawLink')).toBe(link);
+  expect(draw).not.toHaveBeenCalled();
+});
+
+test('resolves the renderer once and restores through the current canvas draw method', () => {
+  const { container, canvas, renderer, drawPath, draw } = fixture();
+  const rendererRead = jest.fn<() => unknown>().mockReturnValueOnce(canvas.linkRenderer);
+  Object.defineProperty(canvas, 'linkRenderer', { get: rendererRead });
+  const snapshot = captureMasonryLinkPaths(canvas, container);
+  expect(snapshot).not.toBeNull();
+  const redraw = jest.fn();
+  Object.assign(canvas, { draw: redraw });
+  snapshot?.restore();
+  snapshot?.restore();
+  expect(rendererRead).toHaveBeenCalledTimes(1);
+  expect(renderer.drawLinkPath).toBe(drawPath);
+  expect(draw).toHaveBeenCalledTimes(1);
+  expect(redraw.mock.contexts).toEqual([canvas]);
+  expect(redraw).toHaveBeenCalledWith(false, true);
+});
+
+test('restores the renderer even when initial and recovery draws both throw', () => {
+  const { container, canvas, renderer, drawPath, draw } = fixture();
+  const first = new Error('draw'),
+    second = new Error('redraw');
+  draw
+    .mockImplementationOnce(() => {
+      throw first;
+    })
+    .mockImplementationOnce(() => {
+      throw second;
+    });
+  let caught: unknown;
+  try {
+    captureMasonryLinkPaths(canvas, container);
+  } catch (error) {
+    caught = error;
+  }
+  expect(renderer.drawLinkPath).toBe(drawPath);
+  expect(draw).toHaveBeenCalledTimes(2);
+  expect(caught).toBeInstanceOf(AggregateError);
+  expect((caught as AggregateError).errors).toEqual([first, second]);
+});
+
+test('an interrupted second installation releases both hooks in reverse order', () => {
+  const { container, canvas, renderer, drawPath, draw } = fixture();
+  const link = jest.fn();
+  const failure = new Error('interrupted link hook');
+  const order: PropertyKey[] = [];
+  Object.assign(renderer, { drawLink: link });
+  canvas.linkRenderer.pathRenderer = new Proxy(renderer, {
+    defineProperty(target, key, descriptor) {
+      order.push(key);
+      const installed = Reflect.defineProperty(target, key, descriptor);
+      if (key === 'drawLink' && descriptor.value !== link) throw failure;
+      return installed;
+    },
+  });
+  expect(() => captureMasonryLinkPaths(canvas, container)).toThrow(failure);
+  expect(order).toEqual(['drawLinkPath', 'drawLink', 'drawLink', 'drawLinkPath']);
+  expect(renderer.drawLinkPath).toBe(drawPath);
+  expect(Reflect.get(renderer, 'drawLink')).toBe(link);
+  expect(draw).not.toHaveBeenCalled();
+});

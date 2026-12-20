@@ -8497,3 +8497,160 @@ consumers = [
   "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts",
   "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts",
 ]
+
+[[capability]]
+id = "project-native-widget-captions"
+interaction = "Project native widget captions"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "native-input-browse-presentation-field",
+  "native-locally-owned-widgets",
+  "native-projected-flag-ownership",
+  "projected-native-flags-restore",
+  "projected-native-widget-caption",
+  "projected-native-widget-list-restore",
+  "projected-native-widget-origin",
+]
+consumers = [
+  "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts",
+  "frontend/comfyui/ui/surface/NativeNodeFields.ts",
+]
+
+[[capability]]
+id = "capture-native-wire-travel"
+interaction = "Capture native wire travel"
+operation = "register"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "native-wire-background-dpi",
+  "native-wire-path-and-release",
+  "native-wire-stack-order",
+]
+consumers = [
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
+]
+
+[[capability]]
+id = "locate-native-relation-fields"
+interaction = "Locate native relation fields"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "native-relation-legacy-field-bounds",
+]
+consumers = [
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationViews.ts",
+]
+
+[[capability]]
+id = "find-native-linked-companions"
+interaction = "Find native linked companions"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "native-companion-override-lease",
+]
+consumers = [
+  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+]
+
+[[capability]]
+id = "measure-native-boundary-slot-height"
+interaction = "Measure native boundary slot height"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "legacy-native-wire-attachments",
+]
+consumers = [
+  "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts",
+]
+
+[[capability]]
+id = "hit-test-projected-native-fields"
+interaction = "Hit test projected native fields"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "legacy-hit-versus-empty",
+  "native-card-widget-pointer-coordinates",
+]
+consumers = [
+  "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts",
+]
+
+[[capability]]
+id = "measure-native-prompt-margins"
+interaction = "Measure native prompt margins"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = [
+  "native-prompt-margin-allocation",
+]
+consumers = [
+  "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts",
+]

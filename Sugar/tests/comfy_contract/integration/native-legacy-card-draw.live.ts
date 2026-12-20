@@ -111,7 +111,6 @@ for (const [id, title] of drawCases) {
       const width = items.find((w) => w.name === 'width'),
         height = items.find((w) => w.name === 'height');
       if (id === 'S72' && width && height) {
-        width.label = 'Authored swatch width';
         width.options = { ...width.options, tooltip: 'Width hint' };
         Reflect.deleteProperty(height, 'label');
         height.options = { ...height.options, tooltip: 'Swatch output height' };
@@ -148,6 +147,55 @@ for (const [id, title] of drawCases) {
         masked: node.drawTitleBox !== authored,
         suppressed: node.skip_subgraph_button === true,
       });
+      let preparation = null;
+      if (id === 'S72' && width && height) {
+        const first = Object.getOwnPropertyDescriptor(width, 'label');
+        const priorWidth = width.label;
+        const second = Object.getOwnPropertyDescriptor(height, 'label');
+        const failure = new Error('Caption preparation interrupted');
+        let original = false,
+          projected = false,
+          calls = 0;
+        try {
+          Reflect.deleteProperty(width, 'label');
+          Object.defineProperty(height, 'label', {
+            configurable: true,
+            get() {
+              return 'height';
+            },
+            set(value: string) {
+              projected = value === 'Swatch output height' && width.label === 'Width hint';
+              throw failure;
+            },
+          });
+          canvas.drawNode = () => {
+            calls++;
+          };
+          try {
+            drawNativeLiteGraphCubeCard(canvas, node as unknown as ComfyNode, ctx);
+          } catch (error) {
+            original = error === failure;
+          }
+          preparation = {
+            projected,
+            original,
+            calls,
+            unowned: !Object.hasOwn(width, 'label'),
+            restored: width.label === priorWidth,
+            list: node.widgets === list,
+            order:
+              items.length === node.widgets.length && items.every((w, i) => node.widgets[i] === w),
+            flags: node.flags === flags,
+          };
+        } finally {
+          canvas.drawNode = nativeDraw;
+          if (first) Object.defineProperty(width, 'label', first);
+          else Reflect.deleteProperty(width, 'label');
+          if (second) Object.defineProperty(height, 'label', second);
+          else Reflect.deleteProperty(height, 'label');
+        }
+        width.label = 'Authored swatch width';
+      }
       const rows = [];
       for (const interrupt of [false, true]) {
         if (interrupt && (id === 'S43' || id === 'S45')) {
@@ -188,6 +236,7 @@ for (const [id, title] of drawCases) {
           nativeDraw.call(canvas, neighbor as unknown as ComfyNode, ctx);
         }
         rows.push({
+          preparation,
           interrupt,
           error,
           priorLabel,
@@ -274,6 +323,17 @@ for (const [id, title] of drawCases) {
       },
     }[id];
     await observeInstalledBehavior(info, { operation: id, passes: state }, actual);
+    if (id === 'S72')
+      expect(state[0]?.preparation).toEqual({
+        projected: true,
+        original: true,
+        calls: 0,
+        unowned: true,
+        restored: true,
+        list: true,
+        order: true,
+        flags: true,
+      });
     expect(
       actual,
       id +

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture native link strokes once and suspend only their paint during presentation travel. */
+import { restoreNativePresentation } from '../NativePresentationRestoration.js';
 import { comfyDrawingElement } from '../../graph/ComfyDrawingSurface.js';
 import { isRecord } from '../../types/common.js';
 import { NativeLinkPathRecording, } from './NativeLinkPathRecording.js';
@@ -28,9 +29,12 @@ function method(owner, name) {
 const ROUTE_MODES = new Set(['spline', 'straight', 'linear']);
 /** Capture existing visible routes, preserving canonical paths and all unrelated canvas painting. */
 export function captureMasonryLinkPaths(canvas, container) {
-    if (!canvas || !isRecord(canvas.linkRenderer) || !isRecord(canvas.linkRenderer.pathRenderer))
+    if (!canvas)
         return null;
-    const renderer = canvas.linkRenderer.pathRenderer;
+    const links = canvas.linkRenderer;
+    const renderer = isRecord(links) ? links.pathRenderer : null;
+    if (!isRecord(renderer))
+        return null;
     const draw = method(canvas, 'draw');
     const drawPath = method(renderer, 'drawLinkPath');
     const drawLink = method(renderer, 'drawLink');
@@ -38,6 +42,9 @@ export function captureMasonryLinkPaths(canvas, container) {
         return null;
     const original = Object.getOwnPropertyDescriptor(renderer, 'drawLinkPath');
     const originalLink = Object.getOwnPropertyDescriptor(renderer, 'drawLink');
+    const available = (property) => property ? property.configurable : Object.isExtensible(renderer);
+    if (!available(original) || (drawLink && !available(originalLink)))
+        return null;
     const strokes = [];
     const bounds = container.getBoundingClientRect();
     const hostBounds = comfyDrawingElement(canvas)?.getBoundingClientRect();
@@ -60,15 +67,18 @@ export function captureMasonryLinkPaths(canvas, container) {
         if (typeof options.style.mode !== 'string' || !ROUTE_MODES.has(options.style.mode))
             return drawPath(...arguments_);
         const ownStroke = Object.getOwnPropertyDescriptor(context, 'stroke');
-        Object.defineProperty(context, 'stroke', { configurable: true, value: () => undefined });
+        const suppress = () => undefined;
+        Object.defineProperty(context, 'stroke', { configurable: true, value: suppress });
         try {
             return record(context, link, options, width, color, arguments_);
         }
         finally {
-            if (ownStroke)
-                Object.defineProperty(context, 'stroke', ownStroke);
-            else
-                Reflect.deleteProperty(context, 'stroke');
+            if (context.stroke === suppress) {
+                if (ownStroke)
+                    Object.defineProperty(context, 'stroke', ownStroke);
+                else
+                    Reflect.deleteProperty(context, 'stroke');
+            }
         }
     };
     /** Have the host build one route into a recording, then into its own path, without painting. */
@@ -111,47 +121,40 @@ export function captureMasonryLinkPaths(canvas, container) {
             style: { ...options.style, showArrows: false, showCenterMarker: false },
         });
     };
-    /** Restore exactly the native hook that existed before this presentation. */
-    const restore = () => {
+    const undo = [];
+    const release = (failures) => {
         if (restored)
             return;
         restored = true;
-        if (renderer.drawLinkPath === replacement) {
-            if (original)
-                Object.defineProperty(renderer, 'drawLinkPath', original);
-            else
-                Reflect.deleteProperty(renderer, 'drawLinkPath');
-        }
-        if (renderer.drawLink === linkReplacement) {
-            if (originalLink)
-                Object.defineProperty(renderer, 'drawLink', originalLink);
-            else
-                Reflect.deleteProperty(renderer, 'drawLink');
-        }
-        draw(false, true);
+        restoreNativePresentation(undo, failures);
     };
-    Object.defineProperty(renderer, 'drawLinkPath', {
-        configurable: true,
-        writable: true,
-        value: replacement,
-    });
-    if (drawLink)
-        Object.defineProperty(renderer, 'drawLink', {
-            configurable: true,
-            writable: true,
-            value: linkReplacement,
+    const restore = () => release([]);
+    const install = (name, hook, previous) => {
+        undo.push(() => {
+            if (Object.getOwnPropertyDescriptor(renderer, name)?.value !== hook)
+                return;
+            if (previous)
+                Object.defineProperty(renderer, name, previous);
+            else if (!Reflect.deleteProperty(renderer, name))
+                throw new TypeError('Could not release ' + name);
         });
+        Object.defineProperty(renderer, name, { configurable: true, writable: true, value: hook });
+    };
     try {
+        install('drawLinkPath', replacement, original);
+        if (drawLink)
+            install('drawLink', linkReplacement, originalLink);
+        undo.unshift(() => method(canvas, 'draw')?.(false, true));
         draw(false, true);
         collecting = false;
-        if (!strokes.length || overflow) {
-            restore();
-            return null;
-        }
-        return { strokes, restore };
     }
     catch (error) {
-        restore();
+        release([error]);
         throw error;
     }
+    if (!strokes.length || overflow) {
+        restore();
+        return null;
+    }
+    return { strokes, restore };
 }

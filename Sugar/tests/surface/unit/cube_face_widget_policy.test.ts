@@ -307,3 +307,46 @@ test('native visibility predicates preserve veto order, receiver identity and ca
   widget.isVisible = 0;
   expect(() => comfyDomWidgetVisible(node, widget)).toThrow('unavailable');
 });
+
+test.each(['read', 'write', 'cleanup', 'draw and cleanup'])(
+  'restores the whole projected face after a caption fault during %s',
+  (phase) => {
+    const first: ComfyWidget = { name: 'width', options: { tooltip: 'Width' } };
+    const second: ComfyWidget = { name: 'height', options: { tooltip: 'Height' } };
+    const failure = new Error('native caption');
+    const drawError = new Error('native draw');
+    let projected = false;
+    Object.defineProperty(second, 'label', {
+      get() {
+        if (phase === 'read') throw failure;
+        return projected ? 'Height' : undefined;
+      },
+      set(value: unknown) {
+        if (phase === 'write' || projected) throw failure;
+        projected = value === 'Height';
+      },
+    });
+    const flags = { collapsed: true };
+    const widgets = [first, second];
+    const node: ComfyNode = { flags, widgets };
+    const draw = jest.fn(() => {
+      if (phase === 'draw and cleanup') throw drawError;
+    });
+    let caught: unknown;
+    try {
+      withCubeFaceNodePresentation(node, draw);
+    } catch (error) {
+      caught = error;
+    }
+    expect(draw).toHaveBeenCalledTimes(phase.includes('cleanup') ? 1 : 0);
+    expect(node.widgets).toBe(widgets);
+    expect(node.flags).toBe(flags);
+    expect(Object.hasOwn(first, 'label')).toBe(false);
+    expect(Object.hasOwn(node, 'widgets_up')).toBe(false);
+    expect(Object.hasOwn(node, 'widgets_start_y')).toBe(false);
+    if (phase === 'draw and cleanup') {
+      expect(caught).toBeInstanceOf(AggregateError);
+      expect((caught as AggregateError).errors).toEqual([drawError, failure]);
+    } else expect(caught).toBe(failure);
+  },
+);

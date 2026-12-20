@@ -144,6 +144,10 @@ test(
     ).toBeVisible();
     await expectAppearance(menu, 'application-menu');
     const { 'sugarcubes-context-menu-styles': menuStyles, ...bindings } = await matchedRules(page);
+    await test.info().attach('measured-host-state', {
+      body: JSON.stringify({ menuStyles, bindings }),
+      contentType: 'application/json',
+    });
     expect(menuStyles).toEqual([
       'fluent-menu-list.sc-context-menu',
       'fluent-menu-list.sc-context-menu fluent-menu-item',

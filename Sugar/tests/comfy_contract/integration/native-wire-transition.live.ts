@@ -92,6 +92,43 @@ async function travel(page: Page, mode: Mode) {
       own: Object.getOwnPropertyDescriptor(renderer ?? {}, k),
       method: renderer?.[k],
     });
+    let interruption = null;
+    if (mode === 'route' && renderer) {
+      const before = names.map(descriptor);
+      const errors = [new Error('Interrupted native draw'), new Error('Interrupted recovery')];
+      const own = Object.getOwnPropertyDescriptor(canvas, 'draw');
+      const calls: boolean[] = [];
+      let preserved = false;
+      try {
+        Object.defineProperty(canvas, 'draw', {
+          configurable: true,
+          value: function (this: unknown) {
+            calls.push(this === canvas);
+            throw errors[calls.length - 1];
+          },
+        });
+        try {
+          captureMasonryLinkPaths(canvas, container);
+        } catch (error) {
+          preserved =
+            error instanceof AggregateError &&
+            error.errors.length === 2 &&
+            error.errors.every((item, i) => item === errors[i]);
+        }
+        interruption = {
+          calls,
+          preserved,
+          restored: names.map(
+            (key, i) =>
+              before[i]?.method === renderer[key] &&
+              before[i]?.own?.value === descriptor(key).own?.value,
+          ),
+        };
+      } finally {
+        if (own) Object.defineProperty(canvas, 'draw', own);
+        else Reflect.deleteProperty(canvas, 'draw');
+      }
+    }
     const rows = [];
     for (const style of mode === 'route' ? [0, 1, 2] : [2]) {
       canvas.links_render_mode = style;
@@ -204,6 +241,7 @@ async function travel(page: Page, mode: Mode) {
     return {
       rows,
       dpr: devicePixelRatio,
+      interruption,
       separate: canvas.canvas !== canvas.bgcanvas,
       foreground: canvas.canvas.width,
       background: canvas.bgcanvas.width,
@@ -224,6 +262,11 @@ test(
       links: r.links,
     }));
     await observeInstalledBehavior(info, seen, got);
+    expect(seen.interruption).toEqual({
+      calls: [true, true],
+      preserved: true,
+      restored: [true, true],
+    });
     expect(got).toEqual(
       ['MLLLLL', 'MLLL', 'MC'].map((shape) => ({
         routes: [shape, shape],

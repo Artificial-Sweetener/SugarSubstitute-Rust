@@ -2370,14 +2370,14 @@ repair = "Compare the real server Manager flag with the dialog heading and catal
 [[contract]]
 id = "projected-native-flags-restore"
 test = "collapsed native flags recover"
-owners = ["frontend/comfyui/ui/graph/ComfyNodeFlags.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyNodeFlags.ts", "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts", "frontend/comfyui/ui/graph/ComfyWidgetLabel.ts"]
 assumption = "The actual renderer sees expanded flags and retains custom flag 17. Both inherited and own collapsed flag records return with identical descriptors after drawing."
 repair = "Compare flags and ownership in the native renderer, after a successful draw, and after a forced renderer exception."
 
 [[contract]]
 id = "projected-native-widget-list-restore"
 test = "failed native card extraction restores"
-owners = ["frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyNodeWidgets.ts", "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts", "frontend/comfyui/ui/graph/ComfyWidgetLabel.ts"]
 assumption = "The installed width control is available in the projected draw. An interrupted extraction restores the exact native widget list, member identities, order and property ownership."
 repair = "Inspect the projected widget names and the original live list, descriptors and identity after each draw."
 
@@ -2398,14 +2398,14 @@ repair = "Inspect skip_subgraph_button and the neighboring native draw callback 
 [[contract]]
 id = "projected-native-widget-origin"
 test = "legacy face widgets occupy"
-owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"]
+owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts", "frontend/comfyui/ui/graph/ComfyWidgetLabel.ts"]
 assumption = "The projected image’s native fields start at y=6 above the slots. Leaving that draw restores inherited widgets_up=false and widgets_start_y=41."
 repair = "Compare the native drawing coordinates and property ownership during both draws and after their return."
 
 [[contract]]
 id = "projected-native-widget-caption"
 test = "native card labels retain the authored"
-owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"]
+owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts", "frontend/comfyui/ui/surface/NativePresentationRestoration.ts", "frontend/comfyui/ui/graph/ComfyWidgetLabel.ts"]
 assumption = "The authored width caption survives the real draw. The height field temporarily displays its saved tooltip, then returns to its inherited native label."
 repair = "Compare the native label and ownership before, during and after drawing both fields."
 
@@ -2730,14 +2730,14 @@ repair = "Compare HTML input state, adapter availability, write results and the 
 [[contract]]
 id = "native-locally-owned-widgets"
 test = "a linked promoted width leaves"
-owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"]
+owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts", "frontend/comfyui/ui/graph/ComfyWidgetLabel.ts"]
 assumption = "The promoted, connected width is absent from the local native Vue controls. Height, batch size and color retain their authored order and height remains editable."
 repair = "Inspect the native input link, both sets of visible widget names and the nested native height after editing."
 
 [[contract]]
 id = "native-projected-flag-ownership"
 test = "a projected collapse changes"
-owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"]
+owners = ["frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts", "frontend/comfyui/ui/graph/ComfyWidgetLabel.ts"]
 assumption = "The projected collapse state follows its graph node. The native pinned flag survives collapse, expansion and refresh without changing the adjacent graph node."
 repair = "Compare the pinned and collapsed flags on both graph nodes and Vue nodeData and the visible native header at each stage."
 
@@ -3193,7 +3193,7 @@ repair = "Compare the native link ID, upstream widget, compiled filename and act
 [[contract]]
 id = "native-wire-path-and-release"
 test = "graph to masonry captures both native wire types"
-owners = ["frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"]
+owners = ["frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts", "frontend/comfyui/ui/surface/NativePresentationRestoration.ts"]
 assumption = "Straight, linear and spline transitions retain the IMAGE and LATENT wire shapes and distinct colors. Returning to the graph restores both native renderer descriptors and both links."
 repair = "Compare the per-mode native routes, sampled command sequences, colors, and descriptor ownership before capture and after double release."
 
@@ -3207,7 +3207,7 @@ repair = "Compare the recorded SVG endpoint and native socket centers in screen 
 [[contract]]
 id = "native-wire-stack-order"
 test = "travelling wire paint stays below"
-owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts"]
+owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts", "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"]
 assumption = "During graph-to-masonry travel the wire SVG sits above the graph canvas and below the mounted native card layer, ignores pointer input, and disappears on return."
 repair = "Inspect the ordered direct children of the graph container, the layer actually containing the native card, the rendered SVG and its removal."
 
@@ -3312,7 +3312,7 @@ repair = "Compare promoted source/target names, individual displayed values, nat
 [[contract]]
 id = "native-input-browse-presentation-field"
 test = "the mounted file accessory opens"
-owners = ["frontend/comfyui/ui/surface/NativeNodeFields.ts", "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts"]
+owners = ["frontend/comfyui/ui/surface/NativeNodeFields.ts", "frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts", "frontend/comfyui/ui/graph/ComfyWidgetLabel.ts"]
 assumption = "Each native LoadImage shows its own selected file in the File row. Browse opens the native file chooser for that loader. Saving and reopening preserve both actual files and exclude the accessory from serialized widget values."
 repair = "Inspect the mounted File rows, native picker target, widget serialize flag, and exact saved and reopened LoadImage widget arrays."
 

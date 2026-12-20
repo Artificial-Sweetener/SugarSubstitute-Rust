@@ -2844,6 +2844,9 @@
     "typed host member ComfyCanvas.graph": [
       "select-the-displayed-canvas-graph-before-a"
     ],
+    "typed host member ComfyCanvas.linkRenderer": [
+      "capture-native-wire-travel"
+    ],
     "typed host member ComfyCanvas.selected_nodes": [
       "read-the-native-canvas-selection-at-its"
     ],
@@ -2928,6 +2931,9 @@
     "typed host member ComfyNode.class_type": [
       "resolve-native-workflow-types-and-registered-node"
     ],
+    "typed host member ComfyNode.getWidgetOnPos": [
+      "hit-test-projected-native-fields"
+    ],
     "typed host member ComfyNode.id": [
       "read-and-assign-native-graph-local-node"
     ],
@@ -3006,11 +3012,26 @@
     "typed host member ComfyWidget.hidden": [
       "present-and-release-native-field-visibility"
     ],
+    "typed host member ComfyWidget.label": [
+      "project-native-widget-captions"
+    ],
+    "typed host member ComfyWidget.last_y": [
+      "locate-native-relation-fields"
+    ],
+    "typed host member ComfyWidget.linkedWidgets": [
+      "find-native-linked-companions"
+    ],
+    "typed host member ComfyWidget.margin": [
+      "measure-native-prompt-margins"
+    ],
     "typed host member ComfyWidget.serialize": [
       "identify-transient-native-widget-fields"
     ],
     "typed host member ComfyWidget.type": [
       "read-native-field-control-kinds"
+    ],
+    "typed host member ComfyWidget.y": [
+      "locate-native-relation-fields"
     ],
     "typed host member LiteGraphHost.GROUP_FONT": [
       "read-native-group-appearance"
@@ -3023,6 +3044,9 @@
     ],
     "typed host member LiteGraphHost.LGraphNode": [
       "track-native-node-collapse-transitions"
+    ],
+    "typed host member LiteGraphHost.NODE_SLOT_HEIGHT": [
+      "measure-native-boundary-slot-height"
     ],
     "typed host member LiteGraphHost.NODE_TITLE_HEIGHT": [
       "have-comfy-measure-a-cube-card-s"
@@ -3388,6 +3412,9 @@
     "frontend/comfyui/ui/graph/ComfyWidgetChange.ts": [
       "notify-and-observe-comfy-node-widget-changes"
     ],
+    "frontend/comfyui/ui/graph/ComfyWidgetLabel.ts": [
+      "project-native-widget-captions"
+    ],
     "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts": [
       "read-and-update-the-native-widget-options"
     ],
@@ -3452,6 +3479,12 @@
     "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts": [
       "observe-and-restore-the-native-prompt-value"
     ],
+    "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts": [
+      "locate-native-relation-fields"
+    ],
+    "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts": [
+      "find-native-linked-companions"
+    ],
     "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts": [
       "legacy-run-strip"
     ],
@@ -3481,8 +3514,14 @@
       "recognize-the-installed-vue-and-primevue-vendor",
       "recognize-the-native-frontend-entry-script-and"
     ],
+    "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts": [
+      "measure-native-boundary-slot-height"
+    ],
     "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.ts": [
       "delegate-native-cube-drop-callbacks-to-the"
+    ],
+    "frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts": [
+      "hit-test-projected-native-fields"
     ],
     "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts": [
       "open-current-graph-errors-while-the-native"
@@ -3521,6 +3560,9 @@
     "frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts": [
       "apply-the-native-node-and-dom-widget",
       "read-and-override-native-advanced-widget-disclosure"
+    ],
+    "frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts": [
+      "measure-native-prompt-margins"
     ],
     "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts": [
       "hide-legacy-slot-container-on-cube-cards"
@@ -3591,6 +3633,9 @@
     "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts": [
       "keep-the-pinned-native-queue-and-its",
       "read-the-stored-native-run-progress-bar"
+    ],
+    "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts": [
+      "capture-native-wire-travel"
     ],
     "frontend/comfyui/ui/surface/masonry/RetainedMasonryViews.ts": [
       "check-the-native-graph-revision-before-reusing"
@@ -4013,8 +4058,14 @@
     "legacy-graph-only-wheel": [
       "resolve-the-current-comfy-canvas-and-its"
     ],
+    "legacy-hit-versus-empty": [
+      "hit-test-projected-native-fields"
+    ],
     "legacy-native-run-content-width": [
       "legacy-run-strip"
+    ],
+    "legacy-native-wire-attachments": [
+      "measure-native-boundary-slot-height"
     ],
     "library": [
       "register-the-sugarcubes-ui-lifecycle"
@@ -4110,6 +4161,7 @@
       "wrap-and-restore-the-native-graph-change"
     ],
     "native-card-widget-pointer-coordinates": [
+      "hit-test-projected-native-fields",
       "read-and-supply-litegraph-graph-coordinates-on"
     ],
     "native-checkpoint-multiple-roots": [
@@ -4153,6 +4205,9 @@
       "identify-native-commands-invoked-or-intercepted-by",
       "intercept-native-command-objects-while-preserving-keybinding",
       "read-the-live-comfy-command-service-and"
+    ],
+    "native-companion-override-lease": [
+      "find-native-linked-companions"
     ],
     "native-components": [
       "bind-the-installed-vue-renderer-by-its",
@@ -4373,7 +4428,8 @@
     ],
     "native-input-browse-presentation-field": [
       "identify-transient-native-widget-fields",
-      "present-and-release-native-field-visibility"
+      "present-and-release-native-field-visibility",
+      "project-native-widget-captions"
     ],
     "native-input-image-upload": [
       "upload-immutable-source-images-and-replace-named"
@@ -4401,6 +4457,9 @@
     ],
     "native-loader-two-projections": [
       "present-and-release-native-field-visibility"
+    ],
+    "native-locally-owned-widgets": [
+      "project-native-widget-captions"
     ],
     "native-managed-title-paint": [
       "read-native-group-appearance",
@@ -4501,6 +4560,9 @@
     "native-project-storage": [
       "address-native-user-files-and-preserve-each"
     ],
+    "native-projected-flag-ownership": [
+      "project-native-widget-captions"
+    ],
     "native-projected-number-steps": [
       "read-native-numeric-step-buttons"
     ],
@@ -4518,6 +4580,9 @@
     ],
     "native-prompt-editor-accessible-title": [
       "read-and-restore-native-node-titles"
+    ],
+    "native-prompt-margin-allocation": [
+      "measure-native-prompt-margins"
     ],
     "native-prompt-socket-alias-routing": [
       "resolve-the-widget-binding-stored-on-a"
@@ -4600,6 +4665,9 @@
     ],
     "native-registered-display-names": [
       "read-comfy-s-live-node-class-and"
+    ],
+    "native-relation-legacy-field-bounds": [
+      "locate-native-relation-fields"
     ],
     "native-relation-root-title": [
       "read-and-restore-native-node-titles"
@@ -4750,6 +4818,15 @@
       "present-and-release-native-field-visibility",
       "read-and-update-the-native-widget-options"
     ],
+    "native-wire-background-dpi": [
+      "capture-native-wire-travel"
+    ],
+    "native-wire-path-and-release": [
+      "capture-native-wire-travel"
+    ],
+    "native-wire-stack-order": [
+      "capture-native-wire-travel"
+    ],
     "native-workflow-hook-release": [
       "capture-and-restore-native-graph-workflow-callbacks"
     ],
@@ -4894,11 +4971,19 @@
       "style-the-native-vue-widget-wrapper"
     ],
     "projected-native-flags-restore": [
-      "preserve-native-collapse-expanded-widget-eligibility-and"
+      "preserve-native-collapse-expanded-widget-eligibility-and",
+      "project-native-widget-captions"
+    ],
+    "projected-native-widget-caption": [
+      "project-native-widget-captions"
     ],
     "projected-native-widget-list-restore": [
+      "project-native-widget-captions",
       "read-project-and-restore-live-native-node",
       "read-the-exact-identity-of-a-native"
+    ],
+    "projected-native-widget-origin": [
+      "project-native-widget-captions"
     ],
     "projected-prompt": [
       "apply-a-native-widget-edit-within-its",
@@ -7127,6 +7212,7 @@
       "address-the-native-seed-mode-control-within",
       "bind-active-toolbar",
       "capture-native-workflow-from-selected-graph",
+      "find-native-linked-companions",
       "identify-the-native-vue-node-card",
       "locate-a-native-card-s-field-list",
       "locate-native-card-controls-for-collapse-advanced",
@@ -7290,6 +7376,7 @@
       "identify-the-native-vue-node-card",
       "locate-a-native-card-s-field-list",
       "locate-native-card-controls-for-collapse-advanced",
+      "locate-native-relation-fields",
       "locate-the-mounted-native-card-body-field",
       "locate-the-native-node-state-outline",
       "read-and-assign-native-graph-local-node",
@@ -7579,6 +7666,7 @@
     "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts": [
       "apply-the-native-node-and-dom-widget",
       "convert-native-canvas-points-to-graph-offsets",
+      "measure-native-prompt-margins",
       "read-and-assign-native-graph-local-node",
       "read-and-mutate-the-active-litegraph-canvas",
       "read-and-override-native-advanced-widget-disclosure",
@@ -7599,9 +7687,11 @@
     ],
     "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts": [
       "delegate-native-cube-drop-callbacks-to-the",
+      "hit-test-projected-native-fields",
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2",
       "measure-and-resize-native-nodes",
+      "measure-native-boundary-slot-height",
       "read-and-assign-native-graph-local-node",
       "read-and-reposition-native-nodes",
       "resolve-the-current-dom-drawing-element-on",
@@ -7970,6 +8060,7 @@
       "apply-the-native-node-and-dom-widget",
       "expose-advanced-disclosure-for-the-projected-node",
       "preserve-native-collapse-expanded-widget-eligibility-and",
+      "project-native-widget-captions",
       "read-and-override-native-advanced-widget-disclosure",
       "read-and-update-the-native-widget-options",
       "read-project-and-restore-live-native-node",
@@ -8174,6 +8265,7 @@
     ],
     "frontend/comfyui/ui/surface/NativeNodeFields.ts": [
       "identify-transient-native-widget-fields",
+      "project-native-widget-captions",
       "publish-and-read-restricted-native-choice-options",
       "read-a-widget-value-from-current-and",
       "read-and-update-the-native-widget-options",
@@ -9031,6 +9123,7 @@
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts": [
       "acquire-the-application-root-workflow-graph",
+      "capture-native-wire-travel",
       "enter-a-cube-s-native-subgraph",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
@@ -10752,6 +10845,45 @@
       },
       "aliases": []
     },
+    "capture-native-wire-travel": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts"
+      ],
+      "interaction": "Capture native wire travel",
+      "lifecycle": "owned",
+      "operation": "register",
+      "outcomes": {
+        "required": [
+          "native-wire-background-dpi",
+          "native-wire-path-and-release",
+          "native-wire-stack-order"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts",
+      "forms": [
+        "typed host member ComfyCanvas.linkRenderer"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/comfy_contract/integration/native-wire-transition.live.ts::graph to masonry captures both native wire types in each route mode and releases the native renderer"
+        ],
+        "contracts": [
+          "native-wire-background-dpi",
+          "native-wire-path-and-release",
+          "native-wire-stack-order"
+        ]
+      },
+      "aliases": []
+    },
     "capture-native-workflow-from-selected-graph": {
       "applicability": [
         "1.57.6",
@@ -11873,6 +12005,41 @@
       },
       "aliases": []
     },
+    "find-native-linked-companions": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
+      ],
+      "interaction": "Find native linked companions",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-companion-override-lease"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts",
+      "forms": [
+        "typed host member ComfyWidget.linkedWidgets"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/comfy_contract/integration/native-seed-menu-ownership.live.ts::moving a native seed into global overrides hides its linked companion and restores both original controls"
+        ],
+        "contracts": [
+          "native-companion-override-lease"
+        ]
+      },
+      "aliases": []
+    },
     "find-place-and-relabel-reka-tooltips": {
       "applicability": [
         "1.57.6",
@@ -12538,6 +12705,43 @@
         "contracts": [
           "native-face-legacy-slot-container",
           "projected-cube-port-layout"
+        ]
+      },
+      "aliases": []
+    },
+    "hit-test-projected-native-fields": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"
+      ],
+      "interaction": "Hit test projected native fields",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "legacy-hit-versus-empty",
+          "native-card-widget-pointer-coordinates"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts",
+      "forms": [
+        "typed host member ComfyNode.getWidgetOnPos"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/comfy_contract/integration/native-legacy-face-input.live.ts::a projected native hit test distinguishes the height arrow from empty space on the same card"
+        ],
+        "contracts": [
+          "legacy-hit-versus-empty",
+          "native-card-widget-pointer-coordinates"
         ]
       },
       "aliases": []
@@ -14430,6 +14634,42 @@
       },
       "aliases": []
     },
+    "locate-native-relation-fields": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/relations/infrastructure/NativeRelationViews.ts"
+      ],
+      "interaction": "Locate native relation fields",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-relation-legacy-field-bounds"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts",
+      "forms": [
+        "typed host member ComfyWidget.last_y",
+        "typed host member ComfyWidget.y"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/comfy_contract/integration/native-relation-source-topology.live.ts::legacy relation controls follow the measured native row through zoom scroll and historical widget coordinates"
+        ],
+        "contracts": [
+          "native-relation-legacy-field-bounds"
+        ]
+      },
+      "aliases": []
+    },
     "locate-native-select-and-autocomplete-popups-over": {
       "applicability": [
         "1.57.6",
@@ -15614,6 +15854,76 @@
       },
       "aliases": []
     },
+    "measure-native-boundary-slot-height": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"
+      ],
+      "interaction": "Measure native boundary slot height",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "legacy-native-wire-attachments"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts",
+      "forms": [
+        "typed host member LiteGraphHost.NODE_SLOT_HEIGHT"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/comfy_contract/integration/native-legacy-face-input.live.ts::native Cube wire attachment points follow the actual local input and output socket centers"
+        ],
+        "contracts": [
+          "legacy-native-wire-attachments"
+        ]
+      },
+      "aliases": []
+    },
+    "measure-native-prompt-margins": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts"
+      ],
+      "interaction": "Measure native prompt margins",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-prompt-margin-allocation"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts",
+      "forms": [
+        "typed host member ComfyWidget.margin"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/comfy_contract/integration/native-legacy-face-input.live.ts::the legacy prompt allocation follows a custom native margin on all four sides"
+        ],
+        "contracts": [
+          "native-prompt-margin-allocation"
+        ]
+      },
+      "aliases": []
+    },
     "native-model-choice-refresh": {
       "applicability": [
         "1.57.6",
@@ -16750,6 +17060,54 @@
         ],
         "contracts": [
           "editor-readiness"
+        ]
+      },
+      "aliases": []
+    },
+    "project-native-widget-captions": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts",
+        "frontend/comfyui/ui/surface/NativeNodeFields.ts"
+      ],
+      "interaction": "Project native widget captions",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "native-input-browse-presentation-field",
+          "native-locally-owned-widgets",
+          "native-projected-flag-ownership",
+          "projected-native-flags-restore",
+          "projected-native-widget-caption",
+          "projected-native-widget-list-restore",
+          "projected-native-widget-origin"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/graph/ComfyWidgetLabel.ts",
+      "forms": [
+        "typed host member ComfyWidget.label"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/comfy_contract/integration/native-legacy-card-draw.live.ts::native card labels retain the authored caption and restore a tooltip-only widget"
+        ],
+        "contracts": [
+          "native-input-browse-presentation-field",
+          "native-locally-owned-widgets",
+          "native-projected-flag-ownership",
+          "projected-native-flags-restore",
+          "projected-native-widget-caption",
+          "projected-native-widget-list-restore",
+          "projected-native-widget-origin"
         ]
       },
       "aliases": []

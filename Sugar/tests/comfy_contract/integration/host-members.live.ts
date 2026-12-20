@@ -173,6 +173,10 @@ test('node layout measures and restores an actual native node in both renderer c
     }
     return { restoredOrigin, moves: measurements };
   }, LINKED_IMAGES_WORKFLOW);
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify(measured),
+    contentType: 'application/json',
+  });
   expect
     .soft(measured.restoredOrigin, 'position restored from the workflow before any layout writes')
     .toEqual([100, 100]);

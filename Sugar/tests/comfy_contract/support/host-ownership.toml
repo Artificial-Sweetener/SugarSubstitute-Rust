@@ -2188,3 +2188,52 @@ owner = "frontend/comfyui/ui/core/ComfyGraphPrompt.ts"
 dependencies = ["typed host member ComfyApplication.graphToPrompt"]
 behavior = "Resolve graphToPrompt on the current application receiver for each request. Preserve native throws, synchronous payloads and rejections. Optional callers retain their fallback. A save retires at replacement before submission and cannot reconcile into another workflow after submission."
 fixtures = ["tests/authoring/unit/cube_save_native.test.ts::saves one semantic Cube through its native definition and real node"]
+
+[[interaction]]
+name = "Project native widget captions"
+owner = "frontend/comfyui/ui/graph/ComfyWidgetLabel.ts"
+dependencies = ["typed host member ComfyWidget.label"]
+behavior = "Preserve authored labels. Set the caption of an owned transient field on creation. Supply a tooltip for unnamed captions only during the native operation. Restore prior labels and node state if preparation, drawing or a later release fails."
+fixtures = ["tests/comfy_contract/integration/native-legacy-card-draw.live.ts::native card labels retain the authored caption and restore a tooltip-only widget"]
+
+[[interaction]]
+name = "Capture native wire travel"
+owner = "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"
+dependencies = ["typed host member ComfyCanvas.linkRenderer"]
+behavior = "Record the current native renderer without replacing an unavailable hook. Restore each owned method in reverse order and redraw through the current canvas. Preserve peer replacements and failures during capture and recovery."
+fixtures = ["tests/comfy_contract/integration/native-wire-transition.live.ts::graph to masonry captures both native wire types in each route mode and releases the native renderer"]
+
+[[interaction]]
+name = "Locate native relation fields"
+owner = "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts"
+dependencies = ["typed host member ComfyWidget.last_y", "typed host member ComfyWidget.y"]
+behavior = "A numeric current y takes precedence over the historical last_y. Only a finite position can anchor a control."
+fixtures = ["tests/comfy_contract/integration/native-relation-source-topology.live.ts::legacy relation controls follow the measured native row through zoom scroll and historical widget coordinates"]
+
+[[interaction]]
+name = "Find native linked companions"
+owner = "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts"
+dependencies = ["typed host member ComfyWidget.linkedWidgets"]
+behavior = "Include the native widgets linked to a hidden source when projecting overrides. Release both original controls when the source returns."
+fixtures = ["tests/comfy_contract/integration/native-seed-menu-ownership.live.ts::moving a native seed into global overrides hides its linked companion and restores both original controls"]
+
+[[interaction]]
+name = "Measure native boundary slot height"
+owner = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts"
+dependencies = ["typed host member LiteGraphHost.NODE_SLOT_HEIGHT"]
+behavior = "Align wire attachment rows to native slot height, with a positive local override and a twenty pixel default."
+fixtures = ["tests/comfy_contract/integration/native-legacy-face-input.live.ts::native Cube wire attachment points follow the actual local input and output socket centers"]
+
+[[interaction]]
+name = "Hit test projected native fields"
+owner = "frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts"
+dependencies = ["typed host member ComfyNode.getWidgetOnPos"]
+behavior = "Require a callable native hit test and graph geometry. Supply projected graph coordinates on the original node, preserving native misses and restoring its editor geometry."
+fixtures = ["tests/comfy_contract/integration/native-legacy-face-input.live.ts::a projected native hit test distinguishes the height arrow from empty space on the same card"]
+
+[[interaction]]
+name = "Measure native prompt margins"
+owner = "frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts"
+dependencies = ["typed host member ComfyWidget.margin"]
+behavior = "Allocate the content height and both margins from the current native DOM widget, falling back when the margin is not a finite nonnegative number."
+fixtures = ["tests/comfy_contract/integration/native-legacy-face-input.live.ts::the legacy prompt allocation follows a custom native margin on all four sides"]

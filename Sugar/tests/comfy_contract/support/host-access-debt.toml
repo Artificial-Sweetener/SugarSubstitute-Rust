@@ -454,76 +454,6 @@ reason = "reached through a local type that extends the host type. Found when th
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "3a53948cc95e841d"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts"
-dependency = "typed host member ComfyWidget.last_y"
-scope = "canvasFields.y"
-expression = "widget.last_y"
-phase = "P5"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "708aa437736408aa"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts"
-dependency = "typed host member ComfyWidget.y"
-scope = "canvasFields.y"
-expression = "widget.y"
-phase = "P5"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "87b200e1e6f6af6b"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts"
-dependency = "typed host member ComfyWidget.y"
-scope = "canvasFields.y"
-expression = "widget.y"
-phase = "P5"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "cc8e83dc1178fa9f"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts"
-dependency = "typed host member ComfyWidget.linkedWidgets"
-scope = "NativeRelationVisibility.reconcile"
-expression = "owner.widget.linkedWidgets"
-phase = "P5"
-reason = "node fields: The host controls widget order and binding lifetime"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "f1e9d0c3cc859562"
-path = "frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts"
-dependency = "typed host member ComfyWidget.linkedWidgets"
-scope = "NativeRelationVisibility.reconcile"
-expression = "owner.widget.linkedWidgets"
-phase = "P5"
-reason = "node fields: The host controls widget order and binding lifetime"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "e5b20b249e2f2a29"
-path = "frontend/comfyui/ui/surface/ComfyLiteGraphCubeBoundaryHost.ts"
-dependency = "typed host member LiteGraphHost.NODE_SLOT_HEIGHT"
-scope = "ComfyLiteGraphCubeBoundaryHost.constructor"
-expression = "globalThis.LiteGraph?.NODE_SLOT_HEIGHT"
-phase = "P5"
-reason = "native group appearance: Group customization affects drawing and change detection"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "d58fc489fa59fe4b"
-path = "frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts"
-dependency = "typed host member ComfyNode.getWidgetOnPos"
-scope = "isInteractiveNode"
-expression = "node.getWidgetOnPos"
-phase = "P5"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "2c003ea3c2f27a6b"
 path = "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
 dependency = "bundle discovery '[A-Za-z_$][\\\\w$]*'"
@@ -554,56 +484,6 @@ reason = "native landmark: The host owns this DOM shape, including its relations
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "56f72aedc9005978"
-path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
-dependency = "typed host member ComfyWidget.label"
-scope = "applyDurableWidgetLabels"
-expression = "widget.label"
-phase = "P5"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "944ebb8f15b6b9d2"
-path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
-dependency = "typed host member ComfyWidget.label"
-scope = "applyDurableWidgetLabels"
-expression = "widget.label"
-phase = "P5"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "c4c647f42ff86e83"
-path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
-dependency = "typed host member ComfyWidget.label"
-scope = "applyDurableWidgetLabels"
-expression = "widget.label"
-phase = "P5"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "34b6254716bb8973"
-path = "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts"
-dependency = "typed host member ComfyWidget.label"
-scope = "applyDurableWidgetLabels.value"
-expression = "widget.label"
-phase = "P5"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "3f991b5eddc9dd7b"
-path = "frontend/comfyui/ui/surface/CubePromptDomWidgetSizingHost.ts"
-dependency = "typed host member ComfyWidget.margin"
-scope = "CubePromptDomWidgetSizingHost.reconcile.margin"
-expression = "widget.margin"
-phase = "P5"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "0a603d65911379be"
 path = "frontend/comfyui/ui/surface/NativeNodeFields.ts"
 dependency = "typed host member ComfyNode.addCustomWidget"
@@ -611,16 +491,6 @@ scope = "NativeNodeFields.#field.add"
 expression = "this.node.addCustomWidget"
 phase = "P6"
 reason = "node fields: The host controls widget order and binding lifetime"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "89dffd0d063bb3e0"
-path = "frontend/comfyui/ui/surface/NativeNodeFields.ts"
-dependency = "typed host member ComfyWidget.label"
-scope = "NativeNodeFields.#field"
-expression = "widget.label"
-phase = "P6"
-reason = "native widget view: A projected field depends on native widget structure or geometry"
 expires = 2027-06-30
 
 [[debt]]
@@ -861,36 +731,6 @@ scope = "ComfyQueueJobSource.subscribe"
 expression = "this.api.removeEventListener(type,this.#onRefresh)"
 phase = "P8"
 reason = "queue signal: The event name and listener lifetime select native queue changes."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "aa3eb2b5137e3c33"
-path = "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"
-dependency = "typed host member ComfyCanvas.linkRenderer"
-scope = "captureMasonryLinkPaths"
-expression = "canvas.linkRenderer"
-phase = "P5"
-reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "b68b1ba498747695"
-path = "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"
-dependency = "typed host member ComfyCanvas.linkRenderer"
-scope = "captureMasonryLinkPaths"
-expression = "canvas.linkRenderer"
-phase = "P5"
-reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "16d404b3666b451a"
-path = "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"
-dependency = "typed host member ComfyCanvas.linkRenderer"
-scope = "captureMasonryLinkPaths.renderer"
-expression = "canvas.linkRenderer"
-phase = "P5"
-reason = "canvas binding: Canvas commands depend on the current graph, editability and renderer"
 expires = 2027-06-30
 
 [[debt]]
