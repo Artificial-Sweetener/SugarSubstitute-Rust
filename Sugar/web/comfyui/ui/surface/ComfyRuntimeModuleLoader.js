@@ -22,7 +22,7 @@ import { comfyRuntimeFunctionName, exportsComfyNodeData, comfyVueFactoryExport, 
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
 import { deferredRestyledCardSlotRemeasure, loadRestyledCardSlotRemeasure, } from './ComfySlotOffsetSync.js';
 import { comfyNodeFieldRecords, comfyNodeStateLookup, registeredComfyNodeState, } from './ComfyNodeStateStore.js';
-import { discoverModules, requireModule, NativeRendererCompatibilityError, hasInstalledImport, resolveComfyModuleReferences, isComfyVendorModule, } from './ComfyFrontendModuleGraph.js';
+import { discoverComfyFrontendModules, discoverModules, requireModule, NativeRendererCompatibilityError, hasInstalledImport, resolveComfyModuleReferences, isComfyVendorModule, } from './ComfyFrontendModuleGraph.js';
 const NATIVE_NODE_COMPONENT_PATTERN = new RegExp(/(?<![\w$])([A-Za-z_$][\w$]{0,95})=([A-Za-z_$][\w$]{0,95})\(\{__name:[`'"]/.source +
     comfyVueComponent.graphNode +
     /[`'"]/.source);
@@ -41,28 +41,21 @@ export async function loadComfyNativeSlotLayoutSync(documentRef, fetchText = com
         const component = requireModule(discovery.modules, 'graphView');
         return await loadRestyledCardSlotRemeasure(documentRef, (url) => (url === component.url ? Promise.resolve(component.source) : fetchText(url)), importModule, component.url);
     }
-    let owner;
-    try {
-        const discovery = await discoverModules(documentRef, fetchText, [
-            { key: 'slotLayout', matches: exposesSlotLayoutCapability },
-        ]);
-        owner = discovery.modules.get('slotLayout');
+    const { modules } = await discoverComfyFrontendModules(documentRef, [
+        { key: 'slotLayout', matches: exposesSlotLayoutCapability },
+        { key: 'graphView', required: false, matches: exposesNativeNodeComponent },
+    ], fetchText);
+    const owner = modules.get('slotLayout');
+    if (!owner) {
+        const card = requireModule(modules, 'graphView');
+        return loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule, card.url);
     }
-    catch (error) {
-        if (!(error instanceof NativeRendererCompatibilityError))
-            throw error;
-    }
-    // No module of this host names the function: it measures each card's sockets itself.
-    if (!owner)
-        return await loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule);
     if (!isGlobalSlotOwner(owner.source))
         throw new NativeRendererCompatibilityError('Unexpected Comfy slot scheduler.');
     const synchronize = resolveComfySlotLayoutFunction(await importModule(owner.url), owner.source);
     if (!synchronize)
         throw new NativeRendererCompatibilityError('Comfy native socket synchronization is unavailable.');
-    return () => {
-        synchronize();
-    };
+    return () => synchronize();
 }
 /** Discover Nodes 2 assets by their semantic capabilities across Comfy's module graph. */
 export async function discoverComfyNodes2RuntimeAssets(documentRef, fetchText = comfyRuntimeDiscovery(documentRef).read, nodeDataFunction = true) {
@@ -277,8 +270,6 @@ export async function loadComfyVueRuntime(documentRef, fetchText = comfyRuntimeD
     if (!rendering || !extractVueNodeData || (layout && !globalSync)) {
         throw new NativeRendererCompatibilityError('Comfy native renderer capabilities changed; refusing a non-native fallback.');
     }
-    const requestSlotLayoutSyncForAllNodes = globalSync ??
-        deferredRestyledCardSlotRemeasure(documentRef, fetchText, importModule, graphView.url);
     return {
         ...rendering,
         extractVueNodeData: (node) => {
@@ -288,9 +279,9 @@ export async function loadComfyVueRuntime(documentRef, fetchText = comfyRuntimeD
             }
             return value;
         },
-        requestSlotLayoutSync: () => {
-            requestSlotLayoutSyncForAllNodes();
-        },
+        requestSlotLayoutSync: globalSync
+            ? () => globalSync()
+            : deferredRestyledCardSlotRemeasure(documentRef, fetchText, importModule, graphView.url),
     };
 }
 /** Load a retained private node-data function when the chunk does not export it. */

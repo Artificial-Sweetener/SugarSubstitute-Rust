@@ -29,7 +29,10 @@ export class NativeRendererAcquisition {
   ) {}
 
   /** Retain selection during transport outages; fail closed for unsupported component contracts. */
-  async acquire<Runtime>(load: () => Promise<Runtime>): Promise<Runtime | null> {
+  async acquire<Runtime>(
+    load: () => Promise<Runtime>,
+    discard?: (value: Runtime) => void,
+  ): Promise<Runtime | null> {
     this.cancel();
     const generation = this.#generation;
     let reported = false;
@@ -37,8 +40,8 @@ export class NativeRendererAcquisition {
       const readiness = comfyRuntimeReadiness(this.document);
       try {
         const renderer = await load();
-        if (readiness.aborted) continue;
-        return generation === this.#generation ? renderer : null;
+        if (!readiness.aborted && generation === this.#generation) return renderer;
+        discard?.(renderer);
       } catch (error: unknown) {
         if (generation !== this.#generation) return null;
         if (readiness.aborted) continue;

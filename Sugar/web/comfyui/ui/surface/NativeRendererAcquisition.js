@@ -28,7 +28,7 @@ export class NativeRendererAcquisition {
         this.logger = logger;
     }
     /** Retain selection during transport outages; fail closed for unsupported component contracts. */
-    async acquire(load) {
+    async acquire(load, discard) {
         this.cancel();
         const generation = this.#generation;
         let reported = false;
@@ -36,9 +36,9 @@ export class NativeRendererAcquisition {
             const readiness = comfyRuntimeReadiness(this.document);
             try {
                 const renderer = await load();
-                if (readiness.aborted)
-                    continue;
-                return generation === this.#generation ? renderer : null;
+                if (!readiness.aborted && generation === this.#generation)
+                    return renderer;
+                discard?.(renderer);
             }
             catch (error) {
                 if (generation !== this.#generation)

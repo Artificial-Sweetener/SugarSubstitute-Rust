@@ -16,6 +16,7 @@
 /** Prove projected native mounts always acquire their own lifecycle-safe component boundary. */
 import { afterEach, expect, jest, test } from '@jest/globals';
 import type { NativeNodeCardRenderer } from '../../../frontend/comfyui/ui/surface/NativeNodeCardRenderer.js';
+import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import type { ComfyVueRuntime } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
 
 const projectedComponent = { __name: 'LGraphNode' };
@@ -99,17 +100,70 @@ test('coalesces renderer acquisition and retries after a failed request', async 
 });
 
 /** Permit the Vue dependency to recover independently of component acquisition. */
-test('retries a failed Vue runtime and retains its successful identity', async () => {
+test('retries a failed Vue runtime once after readiness and retains its successful identity', async () => {
   const failure = new TypeError('Failed to fetch');
+  const doc = applicationDocument();
   loadRuntime.mockRejectedValueOnce(failure);
   const lifecycle = new CubeSurfaceRendererLifecycle({
-    document: applicationDocument(),
+    document: doc,
     logger: console,
   });
   const first = lifecycle.getRuntime();
   expect(lifecycle.getRuntime()).toBe(first);
   await expect(first).rejects.toBe(failure);
+  await expect(lifecycle.getRuntime()).rejects.toBe(failure);
+  expect(loadRuntime).toHaveBeenCalledTimes(1);
+  advanceComfyRuntimeReadiness(doc);
   expect(await lifecycle.getRuntime()).toBe(runtime);
+  expect(await lifecycle.getRuntime()).toBe(runtime);
+  expect(loadRuntime).toHaveBeenCalledTimes(2);
+  lifecycle.dispose();
+});
+test('two renderers share one runtime and retire a replaced store once', async () => {
+  const doc = applicationDocument();
+  const root = doc.createElement('div');
+  root.id = 'vue-app';
+  doc.body.append(root);
+  const stores = new Map([['nodeData', {}]]);
+  Reflect.set(root, '__vue_app__', {
+    _context: {},
+    config: { globalProperties: { $pinia: { _s: stores } } },
+  });
+  const dispose = jest.fn();
+  const old = { ...runtime, requestSlotLayoutSync: Object.assign(jest.fn(), { dispose }) };
+  loadRuntime.mockResolvedValueOnce(old);
+  const left = new CubeSurfaceRendererLifecycle({ document: doc, logger: console });
+  const right = new CubeSurfaceRendererLifecycle({ document: doc, logger: console });
+  const [a, b] = await Promise.all([left.getRuntime(), right.getRuntime()]);
+  expect(a).toBe(b);
+  expect(loadRuntime).toHaveBeenCalledTimes(1);
+  left.dispose();
+  await Promise.resolve();
+  expect(dispose).not.toHaveBeenCalled();
+  stores.set('nodeData', {});
+  expect(right.superseded).toBe(true);
+  expect(await right.getRuntime()).toBe(runtime);
+  expect(dispose).toHaveBeenCalledTimes(1);
+  expect(await right.getRuntime()).toBe(runtime);
+  expect(loadRuntime).toHaveBeenCalledTimes(2);
+  right.dispose();
+});
+
+test('a pending runtime cannot commit after readiness retires its application', async () => {
+  const doc = applicationDocument();
+  const lifecycle = new CubeSurfaceRendererLifecycle({ document: doc, logger: console });
+  const dispose = jest.fn();
+  let release!: (value: ComfyVueRuntime) => void;
+  loadRuntime.mockReturnValueOnce(
+    new Promise((resolve) => {
+      release = resolve;
+    }),
+  );
+  const obsolete = lifecycle.getRuntime();
+  advanceComfyRuntimeReadiness(doc);
+  release({ ...runtime, requestSlotLayoutSync: Object.assign(jest.fn(), { dispose }) });
+  await expect(obsolete).rejects.toThrow(/superseded/);
+  expect(dispose).toHaveBeenCalledTimes(1);
   expect(await lifecycle.getRuntime()).toBe(runtime);
   expect(loadRuntime).toHaveBeenCalledTimes(2);
   lifecycle.dispose();

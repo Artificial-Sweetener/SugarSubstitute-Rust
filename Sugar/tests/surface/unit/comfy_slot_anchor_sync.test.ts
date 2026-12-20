@@ -14,9 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove a host that places link ends from published anchors receives a Cube card's measured sockets. */
+import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { expect, jest, test } from '@jest/globals';
 
-import { loadRestyledCardSlotRemeasure } from '../../../frontend/comfyui/ui/surface/ComfySlotOffsetSync.js';
+import {
+  deferredRestyledCardSlotRemeasure,
+  loadRestyledCardSlotRemeasure,
+} from '../../../frontend/comfyui/ui/surface/ComfySlotOffsetSync.js';
 
 const ENTRY = 'http://host/assets/index-a.js';
 const STORE = 'http://host/assets/graphTraversalUtil-b.js';
@@ -151,13 +155,16 @@ test('keeps the per-card measuring function where the host has one', async () =>
   const sync = jest.fn();
   const own: Record<string, string> = {
     [ENTRY]: 'import{l}from"./slots-c.js";',
-    'http://host/assets/slots-c.js': 'function syncSlotOffsets(e,t,n){}export{s as l};',
+    'http://host/assets/slots-c.js':
+      'function syncSlotOffsets(e,t,n){const r=e.closest(selector);r.querySelectorAll(slots);r.getBoundingClientRect();store.updateNodeSlotOffsets(t,n,[])}export{s as l};',
   };
   const readOwn = async (url: string): Promise<string> => own[url] ?? '';
   // The older form imports a copy of the host chunk from a blob, which jsdom cannot mint.
   Object.assign(URL, { createObjectURL: () => 'blob:copy', revokeObjectURL: () => undefined });
   const remeasure = await loadRestyledCardSlotRemeasure(document, readOwn, async () => ({
-    sugarcubesSyncSlotOffsets: sync,
+    sugarcubesSyncSlotOffsets: function syncSlotOffsets(e: unknown, t: unknown, n: unknown) {
+      sync(e, t, n);
+    },
   }));
   remeasure();
   expect(sync.mock.calls.map(([, root, node]) => [root, node])).toEqual([['root', 'cube-1']]);
@@ -293,4 +300,179 @@ test('two distinct layout stores stay untouched, while aliases of one owner bind
   }));
   sync();
   expect(first).toHaveBeenCalledTimes(1);
+});
+test('one receiver serves separately owned documents and ambiguous publications pass through', async () => {
+  const a = mountHost(),
+    b = mountHost();
+  cubeCard(a);
+  cubeCard(b);
+  const previous = jest.fn();
+  const store = { setDerivedSlotAnchors: previous, derivedSlotAnchorOf: () => null };
+  const acquire = async () => ({ layout: store });
+  const first = await loadRestyledCardSlotRemeasure(a, read, acquire);
+  const installed = store.setDerivedSlotAnchors;
+  const peer = await loadRestyledCardSlotRemeasure(a, read, acquire);
+  const other = await loadRestyledCardSlotRemeasure(b, read, acquire);
+  expect(store.setDerivedSlotAnchors).toBe(installed);
+  const unchanged = { input: new Map(), output: new Map() };
+  store.setDerivedSlotAnchors('root', 'cube-1', unchanged);
+  expect(previous.mock.calls[0]?.[2]).toBe(unchanged);
+  first.dispose?.();
+  first.dispose?.();
+  expect(store.setDerivedSlotAnchors).toBe(installed);
+  other.dispose?.();
+  store.setDerivedSlotAnchors('root', 'cube-1', unchanged);
+  expect(previous.mock.calls[1]?.[2]).not.toBe(unchanged);
+  store.setDerivedSlotAnchors('another', 'cube-1', unchanged);
+  expect(previous.mock.calls[2]?.[2]).toBe(unchanged);
+  peer.dispose?.();
+  expect(store.setDerivedSlotAnchors).toBe(previous);
+  peer();
+  first();
+  other();
+  expect(previous).toHaveBeenCalledTimes(3);
+});
+
+test('negative and rejected lookups stay coalesced until readiness advances', async () => {
+  for (const state of ['absent', 'rejected']) {
+    const document = mountHost();
+    cubeCard(document);
+    let ready = false;
+    const fetcher = jest.fn(async (url: string) => {
+      if (ready) return read(url);
+      if (state === 'rejected') throw new TypeError('offline');
+      return 'export {}';
+    });
+    const previous = jest.fn();
+    const store = { setDerivedSlotAnchors: previous, derivedSlotAnchorOf: () => null };
+    const acquire = jest.fn(async () => ({ layout: store }));
+    const load = () => loadRestyledCardSlotRemeasure(document, fetcher, acquire);
+    const before = await Promise.allSettled([load(), load()]);
+    expect(before.map((x) => x.status)).toEqual(
+      Array(2).fill(state === 'absent' ? 'fulfilled' : 'rejected'),
+    );
+    ready = true;
+    await Promise.allSettled([load()]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(acquire).not.toHaveBeenCalled();
+    advanceComfyRuntimeReadiness(document);
+    const [one, two] = await Promise.all([load(), load()]);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(acquire).toHaveBeenCalledTimes(1);
+    one();
+    expect(previous).toHaveBeenCalledTimes(1);
+    one.dispose?.();
+    const replacement = jest.fn();
+    store.setDerivedSlotAnchors = replacement;
+    two.dispose?.();
+    expect(store.setDerivedSlotAnchors).toBe(replacement);
+  }
+});
+
+test('a late import never installs a stale wrapper and fifty replacements restore their owner', async () => {
+  const document = mountHost();
+  cubeCard(document);
+  const original = jest.fn();
+  const store = { setDerivedSlotAnchors: original, derivedSlotAnchorOf: () => null };
+  let finish: (m: Record<string, unknown>) => void = () => undefined;
+  let began: () => void = () => undefined;
+  const started = new Promise<void>((resolve) => {
+    began = resolve;
+  });
+  const pending = loadRestyledCardSlotRemeasure(
+    document,
+    read,
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+        began();
+      }),
+  );
+  await started;
+  advanceComfyRuntimeReadiness(document);
+  finish({ layout: store });
+  await expect(pending).rejects.toThrow(/retired/);
+  expect(store.setDerivedSlotAnchors).toBe(original);
+  for (let i = 0; i < 50; i++) {
+    const sync = await loadRestyledCardSlotRemeasure(document, read, async () => ({
+      layout: store,
+    }));
+    expect(store.setDerivedSlotAnchors).not.toBe(original);
+    sync();
+    advanceComfyRuntimeReadiness(document);
+    sync();
+    sync.dispose?.();
+    expect(store.setDerivedSlotAnchors).toBe(original);
+  }
+  expect(original).toHaveBeenCalledTimes(50);
+});
+test('requires the export the card actually uses and restores an inherited publisher', async () => {
+  const document = mountHost();
+  cubeCard(document);
+  const component = 'http://host/assets/Card.js';
+  const fetcher = async (url: string) =>
+    url === component
+      ? 'import{l as layout}from"./graphTraversalUtil-b.js";layout.derivedSlotAnchorOf(g,n,i,d);layout.setDerivedSlotAnchors(g,n,a);'
+      : read(url);
+  class Layout {
+    derivedSlotAnchorOf() {
+      return null;
+    }
+    setDerivedSlotAnchors() {
+      return undefined;
+    }
+  }
+  const store = new Layout();
+  await expect(
+    loadRestyledCardSlotRemeasure(document, fetcher, async () => ({ decoy: store }), component),
+  ).rejects.toThrow(/unique layout/);
+  expect(Object.hasOwn(store, 'setDerivedSlotAnchors')).toBe(false);
+  advanceComfyRuntimeReadiness(document);
+  const sync = await loadRestyledCardSlotRemeasure(
+    document,
+    fetcher,
+    async () => ({ l: store }),
+    component,
+  );
+  expect(Object.hasOwn(store, 'setDerivedSlotAnchors')).toBe(true);
+  sync.dispose?.();
+  expect(Object.hasOwn(store, 'setDerivedSlotAnchors')).toBe(false);
+});
+
+test('an unrelated per-card name cannot trigger execution', async () => {
+  const document = mountHost();
+  const load = jest.fn(async () => ({}));
+  const fetcher = async () => 'function syncSlotOffsets(e,t,n){return e}';
+  await expect(loadRestyledCardSlotRemeasure(document, fetcher, load, ENTRY)).rejects.toThrow(
+    /measurement/,
+  );
+  expect(load).not.toHaveBeenCalled();
+});
+test('disposing a queued card before its first read creates no request or subscriber', async () => {
+  const doc = mountHost();
+  const fetcher = jest.fn(read);
+  const load = jest.fn(async () => ({}));
+  const request = deferredRestyledCardSlotRemeasure(doc, fetcher, load, ENTRY);
+  request();
+  request.dispose?.();
+  await Promise.resolve();
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(load).not.toHaveBeenCalled();
+});
+
+test('a detached owner passes through host writes and leaves its replacement untouched', async () => {
+  const doc = mountHost();
+  const card = cubeCard(doc);
+  const prior = jest.fn();
+  const store = { setDerivedSlotAnchors: prior, derivedSlotAnchorOf: () => null };
+  const sync = await loadRestyledCardSlotRemeasure(doc, read, async () => ({ l: store }));
+  const rows = { input: new Map(), output: new Map() };
+  card.remove();
+  store.setDerivedSlotAnchors('root', 'cube-1', rows);
+  expect(prior.mock.calls[0]?.[2]).toBe(rows);
+  doc.getElementById('vue-app')?.remove();
+  store.setDerivedSlotAnchors('root', 'cube-1', rows);
+  expect(store.setDerivedSlotAnchors).toBe(prior);
+  expect(prior.mock.calls[1]?.[2]).toBe(rows);
+  sync.dispose?.();
 });

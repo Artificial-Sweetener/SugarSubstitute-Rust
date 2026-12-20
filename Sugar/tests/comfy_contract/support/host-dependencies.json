@@ -4568,6 +4568,7 @@
     "bundle discovery /(?<![\\w$])([\\w$]+)\\.derivedSlotAnchorOf\\(/g",
     "bundle discovery /(?<![\\w$])([\\w$]+)\\.setDerivedSlotAnchors\\(/g",
     "bundle discovery /\\bderivedSlotAnchorOf\\s*\\([\\w$]+(?:\\s*,\\s*[\\w$]+){3}\\s*\\)\\s*\\{/",
+    "dynamic member setDerivedSlotAnchors",
     "host member LiteGraph.NODE_TITLE_HEIGHT",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyVueSlotElements.ts",

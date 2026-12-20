@@ -283,14 +283,20 @@ test(
         .closest<HTMLElement>('.lg-slot--input')!
         .style.setProperty('transform', 'translateY(64px)', 'important');
       window.dispatchEvent(new CustomEvent('compatibility-slot-sync', { detail: end }));
+      let release: (() => void) | undefined;
       try {
-        const rt = await loadComfyVueRuntime(document);
-        rt.requestSlotLayoutSync?.();
-      } catch (e) {
-        error = String(e);
+        try {
+          const rt = await loadComfyVueRuntime(document);
+          release = rt.requestSlotLayoutSync.dispose;
+          rt.requestSlotLayoutSync();
+        } catch (e) {
+          error = String(e);
+        }
+        await settle();
+        return { before, after: read(), scale: c.ds.scale, error };
+      } finally {
+        release?.();
       }
-      await settle();
-      return { before, after: read(), scale: c.ds.scale, error };
     }, ids);
     const distance = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
     const got = {

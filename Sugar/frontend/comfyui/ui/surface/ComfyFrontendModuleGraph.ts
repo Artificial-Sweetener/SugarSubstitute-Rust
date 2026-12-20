@@ -50,6 +50,8 @@ export type ComfyRuntimeTextFetcher = (url: string) => Promise<string>;
 export interface ComfyFrontendModule {
   url: string;
   source: string;
+  /** Names imported by the selected operation from this direct dependency. */
+  importedNames?: ReadonlySet<string>;
 }
 
 export interface ComfyFrontendModuleRequirement {
@@ -167,16 +169,20 @@ export function hasInstalledImport(
 }
 
 /** Resolve the static imports used by a particular operation, irrespective of chunk order. */
-function importedOwners(module: ComfyFrontendModule, names: ReadonlySet<string>): Set<string> {
-  const urls = new Set<string>();
+function importedOwners(
+  module: ComfyFrontendModule,
+  names: ReadonlySet<string>,
+): Map<string, Set<string>> {
+  const urls = new Map<string, Set<string>>();
   for (const match of module.source.matchAll(STATIC_IMPORT_PATTERN)) {
     if (!match[1] || !match[3]) continue;
     for (const binding of match[1].split(',')) {
-      const local = binding
-        .trim()
-        .split(/\s+as\s+/)
-        .at(-1);
-      if (local && names.has(local)) urls.add(new URL(match[3], module.url).href);
+      const [exported, alias] = binding.trim().split(/\s+as\s+/);
+      if (!exported || !names.has(alias ?? exported)) continue;
+      const owner = new URL(match[3], module.url).href;
+      const references = urls.get(owner) ?? new Set<string>();
+      references.add(exported);
+      urls.set(owner, references);
     }
   }
   if (urls.size > 4) throw new Error('Comfy frontend has too many candidate imports.');
@@ -195,7 +201,11 @@ export async function findComfyFrontendModuleNear(
   const urls = importedOwners(near, bindings(near.source));
   urls.delete(moduleUrl);
   const children = await Promise.all(
-    [...urls].map(async (url) => ({ url, source: await fetchText(url) })),
+    [...urls].map(async ([url, importedNames]) => ({
+      url,
+      importedNames,
+      source: await fetchText(url),
+    })),
   );
   const candidates = children.filter(matches);
   if (candidates.length > 1) throw new Error('Comfy frontend module ownership is ambiguous.');

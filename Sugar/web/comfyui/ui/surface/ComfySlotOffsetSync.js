@@ -14,11 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep the link ends of the cards SugarCubes restyles on the sockets those cards show. */
+import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 import { COMFY_NODE_CARD, comfyCardNodeId } from '../core/ComfyNodeCardLandmarks.js';
 import { COMFY_SLOT_KEY, readComfySlotKey } from '../core/ComfyVueSlotElements.js';
 import { isRecord } from '../types/common.js';
-import { discoverComfyFrontendModules, findComfyFrontendModuleNear, resolveComfyModuleReferences, } from './ComfyFrontendModuleGraph.js';
-import { comfyRootGraphId } from './ComfyNodeStateStore.js';
+import { discoverComfyFrontendModules, findComfyFrontendModuleNear, findComfyFrontendEntry, resolveComfyModuleReferences, } from './ComfyFrontendModuleGraph.js';
+import { comfyRootGraphId, currentComfyNodeHost } from './ComfyNodeStateStore.js';
 const SLOT_OFFSETS_FUNCTION = 'syncSlotOffsets';
 const SLOT_OFFSETS_EXPORT = 'sugarcubesSyncSlotOffsets';
 /** The layout store method a host that places link ends from published slot anchors defines. */
@@ -37,6 +38,40 @@ const RESTYLED_CARD = `${CUBE_CARD}, ${COMFY_NODE_CARD}:is([data-sc-style-node],
 /** Views that show a node's card away from its place on the graph. */
 const OFF_GRAPH_VIEW = '.sugarcubes-cube-face__node-card, .sugarcubes-workflow-masonry';
 const slotOffsetSyncs = new WeakMap();
+/** Invalidate positive, negative and in-flight work on the same explicit generation change. */
+function slotSession(document, read, load, component) {
+    const entry = findComfyFrontendEntry(document);
+    const currentHost = currentComfyNodeHost(document);
+    const script = Array.from(document.scripts).find((node) => node.src === entry);
+    const previous = slotOffsetSyncs.get(document);
+    if (previous &&
+        previous.entry === entry &&
+        previous.component === component &&
+        previous.current())
+        return previous;
+    previous?.retire();
+    const controller = new AbortController();
+    const ready = comfyRuntimeReadiness(document);
+    const session = {
+        entry,
+        component,
+        controller,
+        users: 0,
+        current: () => !controller.signal.aborted &&
+            (!script || (script.isConnected && script.src === entry)) &&
+            currentHost(),
+        pending: Promise.resolve().then(() => loadComfySlotOffsetSync(document, read, load, component, controller.signal)),
+        retire() {
+            ready.removeEventListener('abort', session.retire);
+            if (slotOffsetSyncs.get(document) === session)
+                slotOffsetSyncs.delete(document);
+            controller.abort();
+        },
+    };
+    slotOffsetSyncs.set(document, session);
+    ready.addEventListener('abort', session.retire, { once: true });
+    return session;
+}
 /** Follow the receiver the card reads and publishes through, or its node tracking helper. */
 function slotLayoutBindings(source) {
     const readers = new Set();
@@ -67,86 +102,202 @@ function slotLayoutBindings(source) {
  * chunk; like the node component, it is exported from a copy of that chunk whose imports are
  * Comfy's own modules, so it writes to Comfy's one layout store.
  */
-function loadComfySlotOffsetSync(documentRef, fetchText, importModule, nodeComponentUrl) {
-    const known = slotOffsetSyncs.get(documentRef);
-    if (known)
-        return known;
-    const pending = (async () => {
-        const pattern = new RegExp(`function\\s+${SLOT_OFFSETS_FUNCTION}\\s*\\(`);
-        const declaresOffsets = (module) => pattern.test(module.source);
-        const declaresAnchors = (module) => DERIVED_ANCHORS_METHOD.test(module.source);
-        const declares = (module) => declaresOffsets(module) || declaresAnchors(module);
-        const owner = nodeComponentUrl
-            ? await findComfyFrontendModuleNear(nodeComponentUrl, declares, fetchText, slotLayoutBindings)
-            : (await discoverComfyFrontendModules(documentRef, [{ key: 'slotLayout', matches: declares }], fetchText)).modules.get('slotLayout');
-        if (!owner)
-            return null;
-        if (!declaresOffsets(owner))
-            return await loadDerivedSlotAnchorSync(documentRef, owner, importModule);
-        const source = `${resolveComfyModuleReferences(owner.source, owner.url)}\nexport{${SLOT_OFFSETS_FUNCTION} as ${SLOT_OFFSETS_EXPORT}};\n`;
-        const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-        try {
-            const sync = (await importModule(url))[SLOT_OFFSETS_EXPORT];
-            return typeof sync === 'function'
-                ? (card, rootGraphId, nodeId) => {
-                    Reflect.apply(sync, undefined, [card, rootGraphId, nodeId]);
+async function loadComfySlotOffsetSync(documentRef, fetchText, importModule, nodeComponentUrl, lifetime) {
+    if (lifetime.aborted)
+        return null;
+    const pattern = new RegExp(`function\\s+${SLOT_OFFSETS_FUNCTION}\\s*\\(`);
+    const declaresOffsets = (module) => pattern.test(module.source);
+    const declaresAnchors = (module) => DERIVED_ANCHORS_METHOD.test(module.source);
+    const declares = (module) => declaresOffsets(module) || declaresAnchors(module);
+    const owner = nodeComponentUrl
+        ? await findComfyFrontendModuleNear(nodeComponentUrl, declares, fetchText, slotLayoutBindings)
+        : (await discoverComfyFrontendModules(documentRef, [{ key: 'slotLayout', matches: declares }], fetchText)).modules.get('slotLayout');
+    if (!owner || lifetime.aborted)
+        return null;
+    if (!declaresOffsets(owner))
+        return await loadDerivedSlotAnchorSync(documentRef, owner, importModule, lifetime);
+    const declarations = owner.source.matchAll(new RegExp(pattern, 'g'));
+    const first = declarations.next().value;
+    if (!first || !declarations.next().done || declaresAnchors(owner))
+        throw new Error('Comfy card socket measurement is ambiguous.');
+    const body = owner.source.slice(first.index + first[0].length, first.index + 900);
+    const args = /^([\w$]+),([\w$]+),([\w$]+)\)\{/.exec(body);
+    if (!args?.[1] ||
+        !args[2] ||
+        !args[3] ||
+        !body.includes(args[1] + '.closest(') ||
+        !body.includes('.querySelectorAll(') ||
+        !body.includes('.getBoundingClientRect()') ||
+        !body.includes('.updateNodeSlotOffsets(' + args[2] + ',' + args[3] + ','))
+        throw new Error('Unexpected Comfy card socket measurement.');
+    const source = `${resolveComfyModuleReferences(owner.source, owner.url)}\nexport{${SLOT_OFFSETS_FUNCTION} as ${SLOT_OFFSETS_EXPORT}};\n`;
+    const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+    try {
+        const sync = (await importModule(url))[SLOT_OFFSETS_EXPORT];
+        if (typeof sync !== 'function' || sync.name !== SLOT_OFFSETS_FUNCTION || sync.length !== 3)
+            throw new Error('Invalid Comfy socket export.');
+        return !lifetime.aborted
+            ? (cards, rootGraphId) => {
+                for (const card of cards) {
+                    const nodeId = comfyCardNodeId(card);
+                    if (nodeId)
+                        Reflect.apply(sync, undefined, [card, rootGraphId, nodeId]);
                 }
-                : null;
-        }
-        finally {
-            URL.revokeObjectURL(url);
-        }
-    })();
-    slotOffsetSyncs.set(documentRef, pending);
-    pending.catch(() => {
-        if (slotOffsetSyncs.get(documentRef) === pending)
-            slotOffsetSyncs.delete(documentRef);
-    });
-    return pending;
+            }
+            : null;
+    }
+    finally {
+        URL.revokeObjectURL(url);
+    }
 }
-/**
- * Load the newer form: a host that places each link end at the slot anchor its card publishes
- * from the row layout it computes, and measures no socket. A Cube, and a theme with its own row
- * heights and insets, put sockets elsewhere than that layout, so SugarCubes publishes the anchors
- * it measures on the cards it restyles to the host's own store, the one instance the host's
- * chunk exports.
- *
- * The host card publishes again whenever its own layout changes, as when a link connects, which
- * would put the link ends back where the computed layout has its rows. The store therefore takes
- * a restyled card's measured anchors in place of any the host publishes for it.
- */
-async function loadDerivedSlotAnchorSync(documentRef, owner, importModule) {
-    const stores = new Set(Object.values(await importModule(owner.url)).filter(isDerivedSlotAnchorStore));
+const publishers = new WeakMap();
+/** Resolve one mounted card for the workflow the store is updating. */
+function anchorOwner(binding, graph, id) {
+    if (graph == null || binding.store.setDerivedSlotAnchors !== binding.wrapper)
+        return null;
+    let owner = null;
+    for (const subscriber of binding.subscribers) {
+        const session = slotOffsetSyncs.get(subscriber.document);
+        if (!session?.current()) {
+            session?.retire();
+            continue;
+        }
+        const card = subscriber.cards.get(id)?.deref();
+        if (!card?.isConnected ||
+            card.ownerDocument !== subscriber.document ||
+            comfyCardNodeId(card) !== id ||
+            !isRestyledGraphCard(card) ||
+            comfyRootGraphId(subscriber.document) !== graph)
+            continue;
+        if (owner)
+            return null;
+        owner = { subscriber, card };
+    }
+    return owner;
+}
+/** Publish positions for the live subject through the unwrapped receiver. */
+function publishMeasured(binding, card, graph, id) {
+    const anchors = measureSlotAnchors(card, id);
+    if (!anchors)
+        return false;
+    card.setAttribute(MEASURED_SOCKETS, '');
+    binding.publish.call(binding.store, graph, id, anchors);
+    return true;
+}
+/** Reconcile a burst of host row publications once after Vue commits the new layout. */
+function scheduleAnchors(binding, subscriber, graph, id) {
+    const view = subscriber.document.defaultView;
+    if (!view)
+        return;
+    subscriber.scheduled.set(id, graph);
+    if (subscriber.frame !== null)
+        return;
+    subscriber.frame = view.requestAnimationFrame(() => {
+        subscriber.frame = null;
+        const pending = [...subscriber.scheduled];
+        subscriber.scheduled.clear();
+        for (const [nodeId, workflow] of pending) {
+            const owner = anchorOwner(binding, workflow, nodeId);
+            if (owner?.subscriber === subscriber)
+                publishMeasured(binding, owner.card, workflow, nodeId);
+        }
+    });
+}
+/** Install just one wrapper on a shared receiver, preserving host writes on ambiguous ownership. */
+function anchorPublisher(store) {
+    const known = publishers.get(store);
+    if (known) {
+        if (store.setDerivedSlotAnchors !== known.wrapper)
+            throw new Error('Comfy layout publisher was replaced.');
+        return known;
+    }
+    const publish = store.setDerivedSlotAnchors;
+    const binding = {
+        store,
+        publish,
+        inherited: !Object.hasOwn(store, 'setDerivedSlotAnchors'),
+        subscribers: new Set(),
+        wrapper(graph, node, anchors) {
+            const id = String(node);
+            const owner = anchors ? anchorOwner(binding, graph, id) : null;
+            if (!owner || !publishMeasured(binding, owner.card, graph, id)) {
+                publish.call(store, graph, node, anchors);
+                return;
+            }
+            scheduleAnchors(binding, owner.subscriber, graph, id);
+        },
+    };
+    const descriptor = Object.getOwnPropertyDescriptor(store, 'setDerivedSlotAnchors');
+    if (descriptor ? !descriptor.writable : !Object.isExtensible(store))
+        throw new Error('Comfy slot publisher cannot be safely replaced.');
+    if (descriptor)
+        store.setDerivedSlotAnchors = binding.wrapper;
+    else
+        Object.defineProperty(store, 'setDerivedSlotAnchors', {
+            configurable: true,
+            writable: true,
+            value: binding.wrapper,
+        });
+    publishers.set(store, binding);
+    return binding;
+}
+/** Refresh card identities only when the presenter requests layout, never on host store reads. */
+function indexCards(subscriber, cards) {
+    subscriber.cards.clear();
+    for (const card of cards) {
+        const id = comfyCardNodeId(card);
+        if (id)
+            subscriber.cards.set(id, subscriber.cards.has(id) ? null : new WeakRef(card));
+    }
+}
+/** Share the exported receiver and retain a separately disposable registration per document. */
+async function loadDerivedSlotAnchorSync(documentRef, owner, importModule, lifetime) {
+    const fields = Object.getOwnPropertyDescriptors(await importModule(owner.url));
+    const stores = new Set();
+    for (const field of Object.values(fields))
+        if (isDerivedSlotAnchorStore(field.value))
+            stores.add(field.value);
+    const [alias] = owner.importedNames ?? [];
+    if (owner.importedNames &&
+        (owner.importedNames.size !== 1 || !alias || !isDerivedSlotAnchorStore(fields[alias]?.value)))
+        throw new Error('The installed card does not import a unique layout store.');
     if (stores.size > 1)
         throw new Error('Comfy slot layout store identity is ambiguous.');
     const [store] = stores;
-    if (!store)
+    if (!store || lifetime.aborted)
         return null;
-    const publish = store.setDerivedSlotAnchors.bind(store);
-    const publishMeasured = (card, rootGraphId, nodeId) => {
-        const anchors = measureSlotAnchors(card, nodeId);
-        if (!anchors)
-            return false;
-        card.setAttribute(MEASURED_SOCKETS, '');
-        publish(rootGraphId, nodeId, anchors);
-        return true;
+    const subscriber = {
+        document: documentRef,
+        frame: null,
+        cards: new Map(),
+        scheduled: new Map(),
     };
-    store.setDerivedSlotAnchors = (rootGraphId, nodeId, anchors) => {
-        const id = String(nodeId);
-        const card = anchors ? findRestyledCard(documentRef, id) : null;
-        if (!card || !publishMeasured(card, rootGraphId, id)) {
-            publish(rootGraphId, nodeId, anchors);
+    indexCards(subscriber, restyledCards(documentRef));
+    const binding = anchorPublisher(store);
+    binding.subscribers.add(subscriber);
+    lifetime.addEventListener('abort', () => {
+        if (subscriber.frame !== null)
+            documentRef.defaultView?.cancelAnimationFrame(subscriber.frame);
+        subscriber.scheduled.clear();
+        subscriber.cards.clear();
+        binding.subscribers.delete(subscriber);
+        if (binding.subscribers.size)
             return;
+        if (store.setDerivedSlotAnchors === binding.wrapper) {
+            if (binding.inherited)
+                Reflect.deleteProperty(store, 'setDerivedSlotAnchors');
+            else
+                store.setDerivedSlotAnchors = binding.publish;
         }
-        // The host publishes as its layout changes, before it renders that change; the sockets are
-        // measured again once the card shows it.
-        documentRef.defaultView?.requestAnimationFrame(() => {
-            if (card.isConnected)
-                publishMeasured(card, rootGraphId, id);
-        });
-    };
-    return (card, rootGraphId, nodeId) => {
-        publishMeasured(card, rootGraphId, nodeId);
+        publishers.delete(store);
+    }, { once: true });
+    return (cards, graph) => {
+        indexCards(subscriber, cards);
+        for (const id of subscriber.cards.keys()) {
+            const current = anchorOwner(binding, graph, id);
+            if (current?.subscriber === subscriber)
+                publishMeasured(binding, current.card, graph, id);
+        }
     };
 }
 /** Whether a card is one SugarCubes restyles where the graph shows it. */
@@ -156,10 +307,6 @@ function isRestyledGraphCard(card) {
 /** The restyled graph cards mounted in the document. */
 function restyledCards(documentRef) {
     return [...documentRef.querySelectorAll(RESTYLED_CARD)].filter(isRestyledGraphCard);
-}
-/** The mounted restyled card of one node; none for a node shown by Comfy's own card. */
-function findRestyledCard(documentRef, nodeId) {
-    return restyledCards(documentRef).find((card) => comfyCardNodeId(card) === nodeId) ?? null;
 }
 /** Recognize the exported layout store by the two anchor methods it defines. */
 function isDerivedSlotAnchorStore(value) {
@@ -194,18 +341,58 @@ function measureSlotAnchors(card, nodeId) {
     return anchors.input.size + anchors.output.size > 0 ? anchors : null;
 }
 /** Resolve a function that measures every mounted restyled card's sockets again. */
-export async function loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule, nodeComponentUrl = null) {
-    const sync = await loadComfySlotOffsetSync(documentRef, fetchText, importModule, nodeComponentUrl);
-    return () => {
-        const rootGraphId = comfyRootGraphId(documentRef);
-        if (!sync || rootGraphId === null)
-            return;
-        for (const card of restyledCards(documentRef)) {
-            const nodeId = comfyCardNodeId(card);
-            if (nodeId)
-                sync(card, rootGraphId, nodeId);
-        }
+export async function loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule, nodeComponentUrl = null, cancel) {
+    const session = slotSession(documentRef, fetchText, importModule, nodeComponentUrl);
+    session.users++;
+    const leave = () => {
+        if (--session.users === 0)
+            session.retire();
     };
+    if (cancel?.aborted) {
+        leave();
+        throw new Error('Comfy slot acquisition was cancelled.');
+    }
+    cancel?.addEventListener('abort', leave, { once: true });
+    let sync;
+    try {
+        sync = await session.pending;
+    }
+    catch (error) {
+        if (!cancel?.aborted)
+            session.users--;
+        throw error;
+    }
+    finally {
+        cancel?.removeEventListener('abort', leave);
+    }
+    if (cancel?.aborted)
+        throw new Error('Comfy slot acquisition was cancelled.');
+    const lifetime = session.controller.signal;
+    if (!session.current()) {
+        session.retire();
+        throw new Error('Comfy slot acquisition was retired.');
+    }
+    let disposed = false;
+    const remeasure = () => {
+        if (disposed || lifetime.aborted || !sync)
+            return;
+        if (!session.current()) {
+            session.retire();
+            return;
+        }
+        const rootGraphId = comfyRootGraphId(documentRef);
+        if (rootGraphId !== null)
+            sync(restyledCards(documentRef), rootGraphId);
+    };
+    return Object.assign(remeasure, {
+        dispose() {
+            if (disposed)
+                return;
+            disposed = true;
+            if (--session.users === 0 && sync)
+                session.retire();
+        },
+    });
 }
 /**
  * The same re-measurement, usable at once. Finding Comfy's per-card function reads and copies
@@ -215,15 +402,30 @@ export async function loadRestyledCardSlotRemeasure(documentRef, fetchText, impo
 export function deferredRestyledCardSlotRemeasure(documentRef, fetchText, importModule, nodeComponentUrl) {
     let remeasure = null;
     let requested = false;
-    void loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule, nodeComponentUrl).then((loaded) => {
+    const cancellation = new AbortController();
+    let retired = false;
+    void loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule, nodeComponentUrl, cancellation.signal).then((loaded) => {
+        if (retired) {
+            loaded.dispose?.();
+            return;
+        }
         remeasure = loaded;
         if (requested)
             loaded();
     }, () => undefined);
-    return () => {
+    return Object.assign(() => {
+        if (retired)
+            return;
         if (remeasure)
             remeasure();
         else
             requested = true;
-    };
+    }, {
+        dispose() {
+            retired = true;
+            cancellation.abort();
+            remeasure?.dispose?.();
+            remeasure = null;
+        },
+    });
 }

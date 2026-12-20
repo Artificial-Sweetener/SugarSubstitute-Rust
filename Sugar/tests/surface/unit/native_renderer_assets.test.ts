@@ -41,7 +41,7 @@ test('coalesces loads and retains only immutable component/runtime capabilities 
   expect(loadRuntime).toHaveBeenCalledTimes(1);
 });
 
-test('shares concurrent acquisitions and drops failures independently of successful assets', async () => {
+test('shares concurrent acquisitions and retains failures until replacement', async () => {
   const loadComponent = jest.fn(async () => ({ name: 'native' }));
   const loadRuntime = jest
     .fn<() => Promise<ComfyVueRuntime>>()
@@ -61,7 +61,11 @@ test('shares concurrent acquisitions and drops failures independently of success
   expect(assets.runtime()).toBe(first);
   await expect(first).rejects.toThrow('Transport failure');
   await assets.component();
-  await assets.runtime();
+  await expect(assets.runtime()).rejects.toThrow('Transport failure');
+  expect(loadRuntime).toHaveBeenCalledTimes(1);
+  assets.retire();
+  const replacement = new ComfyNativeNodeAssets(loadComponent, loadRuntime);
+  await replacement.runtime();
   expect(loadComponent).toHaveBeenCalledTimes(1);
   expect(loadRuntime).toHaveBeenCalledTimes(2);
 });

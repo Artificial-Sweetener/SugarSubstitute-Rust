@@ -16,25 +16,36 @@
 /** Reconcile native socket caches after a graph card first receives themed layout styling. */
 import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { loadComfyNativeSlotLayoutSync } from '../ComfyRuntimeModuleLoader.js';
+import { comfyRuntimeReadiness } from '../../core/ComfyRuntimeReadiness.js';
+import type { CardRemeasure } from '../ComfySlotOffsetSync.js';
 import { NativeRendererAcquisition } from '../NativeRendererAcquisition.js';
 
 export interface NativeCardGraphGeometryOptions {
   document: Document;
-  getSynchronizer?(): Promise<() => void>;
+  getSynchronizer?(): Promise<CardRemeasure>;
   reportError(error: unknown): void;
 }
 
 /** Coalesce initial graph styling without rebuilding inventory or responding to popup activity. */
 export class NativeCardGraphGeometry {
   readonly #options: NativeCardGraphGeometryOptions;
-  readonly #getSynchronizer: () => Promise<() => void>;
+  readonly #getSynchronizer: () => Promise<CardRemeasure>;
   readonly #acquisition: NativeRendererAcquisition;
-  #synchronizer: Promise<(() => void) | null> | null = null;
+  #synchronizer: Promise<CardRemeasure | null> | null = null;
   #styled = new WeakSet<HTMLElement>();
   #frame: number | null = null;
   #generation = 0;
   #pendingGeneration: number | null = null;
   #hasStyles = false;
+  #ready: AbortSignal | null = null;
+  readonly #replace = () => {
+    const styled = this.#hasStyles;
+    this.clear();
+    if (styled) {
+      this.#hasStyles = true;
+      this.#queue();
+    }
+  };
 
   /**
    * Resolve the native layout capability without loading another node renderer.
@@ -90,7 +101,13 @@ export class NativeCardGraphGeometry {
     this.#pendingGeneration = null;
     this.#styled = new WeakSet();
     this.#hasStyles = false;
+    this.#ready?.removeEventListener('abort', this.#replace);
+    this.#ready = null;
     this.#acquisition.cancel();
+    void this.#synchronizer?.then(
+      (sync) => sync?.dispose?.(),
+      () => undefined,
+    );
     this.#synchronizer = null;
   }
 
@@ -98,9 +115,17 @@ export class NativeCardGraphGeometry {
   async #synchronize(generation: number): Promise<void> {
     this.#pendingGeneration = generation;
     try {
-      this.#synchronizer ??= this.#acquisition.acquire(this.#getSynchronizer);
+      this.#synchronizer ??= this.#acquisition.acquire(this.#getSynchronizer, (sync) =>
+        sync.dispose?.(),
+      );
       const synchronize = await this.#synchronizer;
-      if (synchronize && generation === this.#generation) synchronize();
+      if (synchronize && generation === this.#generation) {
+        if (!this.#ready) {
+          this.#ready = comfyRuntimeReadiness(this.#options.document);
+          this.#ready.addEventListener('abort', this.#replace, { once: true });
+        }
+        synchronize();
+      }
     } catch (error: unknown) {
       if (generation === this.#generation) this.#options.reportError(error);
     } finally {

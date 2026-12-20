@@ -22,7 +22,7 @@ import { findComfyNodeCardProvisions, findComfyVueAppContext } from './ComfyVueT
 export class CubeSurfaceRendererLifecycle {
     options;
     renderer = null;
-    runtime = null;
+    #assets = null;
     createRenderer;
     constructor(options) {
         this.options = options;
@@ -33,6 +33,8 @@ export class CubeSurfaceRendererLifecycle {
     }
     /** Coalesce native renderer requests while allowing rejected acquisitions to retry. */
     getRenderer() {
+        if (this.superseded)
+            this.release();
         if (this.renderer)
             return this.renderer;
         const pending = this.createRenderer().catch((error) => {
@@ -43,25 +45,30 @@ export class CubeSurfaceRendererLifecycle {
         this.renderer = pending;
         return pending;
     }
-    /** Retain successful Vue identity while allowing failed native dependency loads to recover. */
+    /** Check only the active application and mounted store before a presentation update. */
+    get superseded() {
+        return !!this.#assets && !this.#assets.active;
+    }
+    /** Hold one lease across card and slot requests until this renderer leaves the page. */
+    #retainAssets() {
+        if (!this.#assets) {
+            this.#assets = comfyNativeNodeAssets(this.options.document);
+            this.#assets.retain();
+        }
+        return this.#assets;
+    }
+    /** Reuse the same runtime for all boundary layout requests. */
     getRuntime() {
-        if (this.runtime)
-            return this.runtime;
-        const pending = comfyNativeNodeAssets(this.options.document)
-            .runtime()
-            .catch((error) => {
-            if (this.runtime === pending)
-                this.runtime = null;
-            throw error;
-        });
-        this.runtime = pending;
-        return pending;
+        if (this.superseded)
+            this.release();
+        return this.#retainAssets().runtime();
     }
     /** Release renderer state tied to a replaced Comfy Vue application. */
     release() {
         const renderer = this.renderer;
         this.renderer = null;
-        this.runtime = null;
+        this.#assets?.release();
+        this.#assets = null;
         if (!renderer)
             return;
         void renderer
@@ -82,10 +89,10 @@ export class CubeSurfaceRendererLifecycle {
         const appContext = findComfyVueAppContext(vueRoot);
         if (!appContext)
             throw new Error('Comfy Vue application context is not mounted.');
-        const [component, runtime] = await Promise.all([
-            comfyNativeNodeAssets(this.options.document).component(),
-            this.getRuntime(),
-        ]);
+        const assets = this.#retainAssets();
+        const [component, runtime] = await Promise.all([assets.component(), assets.runtime()]);
+        if (assets !== this.#assets || !assets.active || findComfyVueAppContext(vueRoot) !== appContext)
+            throw new Error('Comfy application changed during renderer acquisition.');
         const provides = findComfyNodeCardProvisions(vueRoot);
         return new ComfyVueNodeCardRenderer({
             component,

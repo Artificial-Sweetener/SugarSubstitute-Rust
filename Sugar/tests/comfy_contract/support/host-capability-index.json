@@ -678,6 +678,9 @@
     "dynamic member createSubgraph": [
       "register-an-isolated-cube-definition"
     ],
+    "dynamic member setDerivedSlotAnchors": [
+      "have-comfy-measure-a-cube-card-s"
+    ],
     "dynamic member subgraphs": [
       "register-an-isolated-cube-definition"
     ],
@@ -12684,10 +12687,16 @@
         "bundle discovery /(?<![\\w$])([\\w$]+)\\.derivedSlotAnchorOf\\(/g",
         "bundle discovery /(?<![\\w$])([\\w$]+)\\.setDerivedSlotAnchors\\(/g",
         "bundle discovery /\\bderivedSlotAnchorOf\\s*\\([\\w$]+(?:\\s*,\\s*[\\w$]+){3}\\s*\\)\\s*\\{/",
+        "dynamic member setDerivedSlotAnchors",
         "typed host member LiteGraphHost.NODE_TITLE_HEIGHT"
       ],
       "proof": {
         "fixtures": [
+          "tests/surface/unit/comfy_slot_anchor_sync.test.ts::one receiver serves separately owned documents and ambiguous publications pass through",
+          "tests/surface/unit/comfy_slot_anchor_sync.test.ts::negative and rejected lookups stay coalesced until readiness advances",
+          "tests/surface/unit/comfy_slot_anchor_sync.test.ts::a late import never installs a stale wrapper and fifty replacements restore their owner",
+          "tests/surface/unit/comfy_slot_anchor_sync.test.ts::requires the export the card actually uses and restores an inherited publisher",
+          "tests/surface/unit/comfy_slot_anchor_sync.test.ts::disposing a queued card before its first read creates no request or subscriber",
           "tests/surface/unit/comfy_slot_anchor_sync.test.ts::a complete component miss leaves unrelated entry declarations alone",
           "tests/surface/unit/comfy_slot_anchor_sync.test.ts::two distinct layout stores stay untouched, while aliases of one owner bind once",
           "tests/comfy_contract/integration/native-cube-socket-layout.live.ts::the extracted native slot layout sync moves a connected wire with its displayed input socket",

@@ -243,11 +243,12 @@ export class CubeSurfacePresenter {
         }
         const shouldPresentVue = rendererMode === 'vue' && atRoot;
         const shouldPresentLegacy = rendererMode === 'litegraph' && atRoot;
-        if (!shouldPresentVue) {
+        const replaced = this.#renderers.superseded;
+        if (!shouldPresentVue || replaced) {
             for (const node of [...this.#views.keys()])
                 this.#unmount(node);
         }
-        if (rendererChanged && previousRendererMode === 'vue') {
+        if (replaced || (rendererChanged && previousRendererMode === 'vue')) {
             this.#renderers.release();
             this.#mountFailureSignatures.clear();
         }

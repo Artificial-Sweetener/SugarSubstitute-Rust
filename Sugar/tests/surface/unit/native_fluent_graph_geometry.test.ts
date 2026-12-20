@@ -100,15 +100,19 @@ test('discards a retired native capability acquisition and permits re-enabled st
   setup.owner.request(root);
   setup.frames[0]?.(0);
   setup.owner.clear();
-  resolve(setup.synchronize);
+  const dispose = jest.fn();
+  resolve(Object.assign(setup.synchronize, { dispose }));
   await settled();
   expect(setup.synchronize).not.toHaveBeenCalled();
+  expect(dispose).toHaveBeenCalledTimes(1);
   setup.getSynchronizer.mockResolvedValue(setup.synchronize);
   setup.owner.request(root);
   setup.frames[1]?.(0);
   await settled();
   expect(setup.synchronize).toHaveBeenCalledTimes(1);
   setup.owner.clear();
+  await settled();
+  expect(dispose).toHaveBeenCalledTimes(2);
 });
 
 test('cancels pending frames and reports native synchronization failures with their context', async () => {
@@ -160,4 +164,24 @@ test('resynchronizes the restored native layout once when Fluent styling is remo
   setup.owner.stylesRemoved();
   expect(setup.frames).toHaveLength(2);
   setup.owner.clear();
+});
+test('one readiness replacement rebinds styled cards and clearing releases the new owner', async () => {
+  const setup = fixture();
+  const dispose = jest.fn();
+  Object.assign(setup.synchronize, { dispose });
+  setup.owner.request(card('1'));
+  setup.frames[0]?.(0);
+  await settled();
+  advanceComfyRuntimeReadiness(document);
+  await settled();
+  expect(dispose).toHaveBeenCalledTimes(1);
+  setup.frames[1]?.(0);
+  await settled();
+  expect(setup.getSynchronizer).toHaveBeenCalledTimes(2);
+  expect(setup.synchronize).toHaveBeenCalledTimes(2);
+  setup.owner.clear();
+  advanceComfyRuntimeReadiness(document);
+  await settled();
+  expect(dispose).toHaveBeenCalledTimes(2);
+  expect(setup.frames).toHaveLength(2);
 });

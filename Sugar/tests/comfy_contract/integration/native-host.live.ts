@@ -83,7 +83,17 @@ test('projected cards can acquire the real native component and its matching Vue
       comfyNativeNodeAssets,
     }: { comfyNativeNodeAssets(document: Document): ComfyNativeNodeAssets } = await import(adapter);
     const assets = comfyNativeNodeAssets(document);
-    const [component, runtime] = await Promise.allSettled([assets.component(), assets.runtime()]);
+    assets.retain();
+    const componentFlight = assets.component();
+    const runtimeFlight = assets.runtime();
+    const shared = Array.from({ length: 50 }, () => comfyNativeNodeAssets(document)).every(
+      (other) =>
+        other === assets &&
+        other.component() === componentFlight &&
+        other.runtime() === runtimeFlight,
+    );
+    const [component, runtime] = await Promise.allSettled([componentFlight, runtimeFlight]);
+    assets.release();
     const describeFailure = (reason: unknown): string =>
       (reason instanceof Error ? reason.name + ': ' + reason.message : String(reason)).replaceAll(
         location.origin,
@@ -115,9 +125,10 @@ test('projected cards can acquire the real native component and its matching Vue
               layout: typeof runtime.value.requestSlotLayoutSync,
             }
           : describeFailure(runtime.reason),
-      diagnostics: { entry, fetchedModules },
+      diagnostics: { entry, fetchedModules, shared },
     };
   });
+  expect(capabilities.diagnostics.shared).toBe(true);
   let diagnostics: unknown = capabilities;
   if (
     capabilities.component !== 'LGraphNode' ||

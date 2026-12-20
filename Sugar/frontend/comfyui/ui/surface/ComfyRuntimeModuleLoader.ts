@@ -42,6 +42,7 @@ import {
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
 import {
   deferredRestyledCardSlotRemeasure,
+  type CardRemeasure,
   loadRestyledCardSlotRemeasure,
 } from './ComfySlotOffsetSync.js';
 import {
@@ -50,6 +51,7 @@ import {
   registeredComfyNodeState,
 } from './ComfyNodeStateStore.js';
 import {
+  discoverComfyFrontendModules,
   discoverModules,
   requireModule,
   NativeRendererCompatibilityError,
@@ -95,7 +97,7 @@ export interface ComfyVueNodeRenderRuntime extends ComfyVueRenderRuntime {
 }
 
 export interface ComfyVueRuntime extends ComfyVueNodeRenderRuntime {
-  requestSlotLayoutSync(): void;
+  requestSlotLayoutSync: CardRemeasure;
 }
 
 export type RuntimeModuleImporter = (url: string) => Promise<UnknownRecord>;
@@ -106,7 +108,7 @@ export async function loadComfyNativeSlotLayoutSync(
   documentRef: Document,
   fetchText: RuntimeTextFetcher = comfyRuntimeDiscovery(documentRef).read,
   importModule: RuntimeModuleImporter = installedImporter(documentRef, fetchText),
-): Promise<() => void> {
+): Promise<CardRemeasure> {
   // A host that registers one state per node measures each card's sockets itself and has no
   // function for all of them; searching its modules for one would read every module it ships.
   if (comfyNodeStateLookup(documentRef)) {
@@ -121,17 +123,19 @@ export async function loadComfyNativeSlotLayoutSync(
       component.url,
     );
   }
-  let owner: ComfyFrontendModule | undefined;
-  try {
-    const discovery = await discoverModules(documentRef, fetchText, [
+  const { modules } = await discoverComfyFrontendModules(
+    documentRef,
+    [
       { key: 'slotLayout', matches: exposesSlotLayoutCapability },
-    ]);
-    owner = discovery.modules.get('slotLayout');
-  } catch (error: unknown) {
-    if (!(error instanceof NativeRendererCompatibilityError)) throw error;
+      { key: 'graphView', required: false, matches: exposesNativeNodeComponent },
+    ],
+    fetchText,
+  );
+  const owner = modules.get('slotLayout');
+  if (!owner) {
+    const card = requireModule(modules, 'graphView');
+    return loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule, card.url);
   }
-  // No module of this host names the function: it measures each card's sockets itself.
-  if (!owner) return await loadRestyledCardSlotRemeasure(documentRef, fetchText, importModule);
   if (!isGlobalSlotOwner(owner.source))
     throw new NativeRendererCompatibilityError('Unexpected Comfy slot scheduler.');
   const synchronize = resolveComfySlotLayoutFunction(await importModule(owner.url), owner.source);
@@ -139,9 +143,7 @@ export async function loadComfyNativeSlotLayoutSync(
     throw new NativeRendererCompatibilityError(
       'Comfy native socket synchronization is unavailable.',
     );
-  return () => {
-    synchronize();
-  };
+  return () => synchronize();
 }
 
 /** Discover Nodes 2 assets by their semantic capabilities across Comfy's module graph. */
@@ -462,9 +464,7 @@ export async function loadComfyVueRuntime(
       'Comfy native renderer capabilities changed; refusing a non-native fallback.',
     );
   }
-  const requestSlotLayoutSyncForAllNodes =
-    globalSync ??
-    deferredRestyledCardSlotRemeasure(documentRef, fetchText, importModule, graphView.url);
+
   return {
     ...rendering,
     extractVueNodeData: (node) => {
@@ -476,9 +476,9 @@ export async function loadComfyVueRuntime(
       }
       return value;
     },
-    requestSlotLayoutSync: () => {
-      requestSlotLayoutSyncForAllNodes();
-    },
+    requestSlotLayoutSync: globalSync
+      ? () => globalSync()
+      : deferredRestyledCardSlotRemeasure(documentRef, fetchText, importModule, graphView.url),
   };
 }
 

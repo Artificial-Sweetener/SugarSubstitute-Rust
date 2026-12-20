@@ -17,7 +17,7 @@
 import { comfyGraphId } from '../graph/ComfyGraphIdentity.js';
 import { comfyWidgetType } from '../graph/ComfyWidgetType.js';
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
-import { vueMountById } from '../core/ComfyVueMount.js';
+import { mountedVueApplication, vueMountById } from '../core/ComfyVueMount.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { notifyComfyWidgetValue } from '../graph/ComfyWidgetChange.js';
@@ -25,6 +25,20 @@ import { comfyNodeWidgets, comfyWidgetName } from '../graph/ComfyNodeWidgets.js'
 import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
 import { assignComfyWidgetValue, comfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import { isRecord } from '../types/common.js';
+/**
+ * Capture the mounted card owner once. A warm check reads only the mount, its application and
+ * the current Pinia entry, including an in-place replacement of the store's lookup function.
+ */
+export function currentComfyNodeHost(document) {
+    const root = vueMountById(document);
+    const app = root && mountedVueApplication(root);
+    const store = mountedComfyStore(root, 'nodeData');
+    const lookup = isRecord(store) ? store.getGraphNodesFor : null;
+    return () => vueMountById(document) === root &&
+        (root && mountedVueApplication(root)) === app &&
+        mountedComfyStore(root, 'nodeData') === store &&
+        (!isRecord(store) || store.getGraphNodesFor === lookup);
+}
 /** The id of the root graph the mounted canvas shows, as Comfy's own canvas store states it. */
 export function comfyRootGraphId(document) {
     const store = mountedComfyStore(vueMountById(document), 'canvas');
