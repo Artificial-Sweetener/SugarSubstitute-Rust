@@ -14,30 +14,55 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Associate exact constructed objects with immutable entry-time workflow ownership. */
+import { isRecord } from '../../types/common.js';
 import { freezeWorkflowSubmissionContext } from '../domain/WorkflowSubmission.js';
+/** Comfy can rebuild the queue envelope while retaining both serialized objects by reference. */
+function promptPair(prompt) {
+    if (!isRecord(prompt))
+        return null;
+    const { workflow, output } = prompt;
+    return isRecord(workflow) && isRecord(output) ? { workflow, output } : null;
+}
 /** Retain lightweight associations weakly so batch reuse requires neither guessing nor a strong cache. */
 export class WorkflowSubmissionContexts {
     #contexts = new WeakMap();
+    #pairs = new WeakMap();
     /** Bind the original result object without adding fields to persisted workflow data. */
     associate(prompt, session, sources, graphRevision) {
-        this.#contexts.set(prompt, freezeWorkflowSubmissionContext({
+        const context = freezeWorkflowSubmissionContext({
             session,
             sources,
             ...(graphRevision !== undefined ? { graphRevision } : {}),
-        }));
+        });
+        this.#contexts.set(prompt, context);
+        const pair = promptPair(prompt);
+        if (!pair)
+            return;
+        let outputs = this.#pairs.get(pair.workflow);
+        if (!outputs) {
+            outputs = new WeakMap();
+            this.#pairs.set(pair.workflow, outputs);
+        }
+        // A reused pair no longer distinguishes submissions. Only the exact envelopes remain safe.
+        outputs.set(pair.output, outputs.has(pair.output) ? null : context);
     }
     /** Give one scene's prompt the original prompt's ownership, qualified by its scene. */
     associateScene(prompt, original, scene) {
-        const context = this.#contexts.get(original);
+        const context = this.read(original);
         if (context)
             this.#contexts.set(prompt, freezeWorkflowSubmissionContext({ ...context, scene }));
     }
-    /** Resolve only the exact known prompt object, including explicit reuse for multiple batch requests. */
+    /** Prefer the constructed prompt or scene, then a unique pair of original workflow and output objects. */
     read(prompt) {
-        return this.#contexts.get(prompt) ?? null;
+        const exact = this.#contexts.get(prompt);
+        if (exact)
+            return exact;
+        const pair = promptPair(prompt);
+        return pair ? (this.#pairs.get(pair.workflow)?.get(pair.output) ?? null) : null;
     }
     /** Retire every association when the owning integration lifetime ends. */
     dispose() {
         this.#contexts = new WeakMap();
+        this.#pairs = new WeakMap();
     }
 }

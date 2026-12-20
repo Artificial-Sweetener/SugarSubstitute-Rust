@@ -2905,7 +2905,7 @@ repair = "Compare native toolbar and reveal bounds, scale, node widths and origi
 [[contract]]
 id = "native-preview-format-cache"
 test = "the Cube preview requests the installed format"
-owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
+owners = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts", "frontend/comfyui/ui/execution/application/WorkflowSubmissionContexts.ts"]
 assumption = "The stable Cube preview identifies the saved file, preserves the native WebP quality setting and removes the native random query only after constructing the URL. Fetching it returns WebP bytes."
 repair = "Compare installed format and random suffixes, raw and stable URLs, file identity and response encoding."
 

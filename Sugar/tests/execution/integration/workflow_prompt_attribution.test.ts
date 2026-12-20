@@ -46,9 +46,14 @@ function deferred<T>() {
   };
 }
 
-test.each([false, true])(
-  'keeps submitting ownership across construction, preparation and response (direct=%s)',
-  async (direct) => {
+test.each([
+  [false, false],
+  [false, true],
+  [true, false],
+  [true, true],
+] as const)(
+  'keeps submitting ownership across construction, preparation and response (direct=%s, repacked=%s)',
+  async (direct, repacked) => {
     const sessions = new WorkflowSessionStore();
     sessions.synchronize([a, b], a.sessionId);
     const contexts = new WorkflowSubmissionContexts();
@@ -56,6 +61,7 @@ test.each([false, true])(
     const transformation = deferred<unknown>();
     const response = deferred<unknown>();
     const original = {
+      workflow: { nodes: [] },
       output: { '42:23': { class_type: 'PreviewImage', _meta: { title: '<literal>' } } },
     };
     const host = { graphToPrompt: async () => await construction.promise };
@@ -82,7 +88,7 @@ test.each([false, true])(
       }),
     });
     bridge.install();
-    const queued = api.queuePrompt?.(0, original);
+    const queued = api.queuePrompt?.(0, repacked ? { ...original } : original);
     const load = sessions.beginLoad();
     sessions.completeLoad(load, true);
     transformation.finish(original);
@@ -270,4 +276,51 @@ test('keeps accepted job ownership when return attribution fails and refuses nat
     expect.any(String),
     expect.objectContaining({ error: expect.any(Error) }),
   );
+});
+
+test('accepts a repacked queue envelope only for the exact constructed pair', () => {
+  const contexts = new WorkflowSubmissionContexts();
+  const first = { workflow: { nodes: [] }, output: {} };
+  const second = { workflow: { nodes: [] }, output: {} };
+  contexts.associate(first, { ...a, generation: 3 }, [], 17);
+  contexts.associate(second, { ...b, generation: 0 }, [], 18);
+  const copy = { ...first };
+  expect(contexts.read(copy)).toBe(contexts.read(first));
+  expect(contexts.read({ ...second })).toBe(contexts.read(second));
+  expect(contexts.read({ ...copy, output: second.output })).toBeNull();
+  expect(contexts.read({ ...copy, workflow: second.workflow })).toBeNull();
+  expect(contexts.read({ workflow: { nodes: [] }, output: {} })).toBeNull();
+  expect(contexts.read({ workflow: first.workflow })).toBeNull();
+  expect(contexts.read({ output: first.output })).toBeNull();
+  const scene = {
+    run: { id: 'run', scenes: [{ key: 'one', title: 'One', order: 0 }] },
+    key: 'one',
+  };
+  const child = { ...copy, output: {} };
+  contexts.associateScene(child, copy, scene);
+  expect(contexts.read(child)).toMatchObject({
+    session: { sessionId: a.sessionId, generation: 3 },
+    graphRevision: 17,
+    scene,
+  });
+  expect(contexts.read({ ...child })).toBeNull();
+  contexts.dispose();
+  expect(contexts.read(copy)).toBeNull();
+  expect(contexts.read(first)).toBeNull();
+});
+
+test('declines an ambiguous pair while keeping each exact submission and generation', () => {
+  const contexts = new WorkflowSubmissionContexts();
+  const first = { workflow: { nodes: [] }, output: {} };
+  const second = { ...first };
+  contexts.associate(first, { ...a, generation: 1 }, []);
+  expect(contexts.read({ ...first })?.session.generation).toBe(1);
+  contexts.associate(second, { ...a, generation: 2 }, []);
+  expect(contexts.read({ ...first })).toBeNull();
+  expect(contexts.read(first)?.session.generation).toBe(1);
+  expect(contexts.read(second)?.session.generation).toBe(2);
+  const third = { ...second };
+  contexts.associate(third, { ...b, generation: 1 }, []);
+  expect(contexts.read({ ...third })).toBeNull();
+  expect(contexts.read(third)?.session.sessionId).toBe(b.sessionId);
 });
