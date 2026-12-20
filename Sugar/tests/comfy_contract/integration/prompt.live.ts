@@ -19,7 +19,7 @@ import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObse
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import { expectSugarLoaded } from '../support/BrowserStartup.js';
 import { expectBrowserError } from '../support/BrowserErrorGate.js';
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page, Request } from '@playwright/test';
 import { expect, expectAppearance, test } from '../support/LiveComfy.js';
 import {
   command,
@@ -60,6 +60,42 @@ async function deployedWorkerEntries(): Promise<string[]> {
   ];
   if (!entries.length) throw new Error('Missing worker entries in the compatibility inventory.');
   return entries;
+}
+
+/** Capture the host's page scripts before any explicit worker entry import by this test. */
+async function reloadWithWorkerEntries(page: Page, entries: string[]): Promise<void> {
+  const requested = new Set<string>();
+  const capture = (request: Request) => {
+    if (request.resourceType() === 'script' && request.frame() === page.mainFrame())
+      requested.add(request.url());
+  };
+  page.on('request', capture);
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expectSugarLoaded(page);
+  } finally {
+    page.off('request', capture);
+  }
+  const identities = await page.evaluate(async (expected) => {
+    const listed = (await (await fetch('/extensions')).json()) as string[];
+    const results = [];
+    for (const entry of expected) {
+      const path = '/extensions/SugarCubes' + entry;
+      const matches = listed.filter((name) => name === path);
+      if (matches.length !== 1) throw new Error(`Expected one listed worker at ${path}`);
+      const url = new URL(path, location.origin);
+      const first: unknown = await import(url.href);
+      const repeated: unknown = await import(url.href);
+      const retry: unknown = await import(`${url.href}?realm-retry`);
+      results.push({ url: url.href, reused: first === repeated, distinct: first !== retry });
+    }
+    return results;
+  }, entries);
+  for (const { url, reused, distinct } of identities) {
+    expect(requested.has(url), `Host requested page script ${url}`).toBe(true);
+    expect(reused, `Repeated import reused ${url}`).toBe(true);
+    expect(distinct, `A different query selected a fresh module for ${url}`).toBe(true);
+  }
 }
 
 /** Drive the editor through the clipboard event produced by the browser. */
@@ -512,23 +548,11 @@ test(
       dictionary.outage = false;
       await page.context().unroute(dictionaryRoute);
       await seed({ [prefs]: null, [words]: [] });
-      await page.reload({ waitUntil: 'domcontentloaded' });
-      await expectSugarLoaded(page);
+      await reloadWithWorkerEntries(page, workerEntries);
       await edit();
       await expect(diagnostic('beautful')).toBeVisible();
       await expect(diagnostic('zorblax')).toBeVisible();
       await reached('typed');
-      const retried = await page.evaluate(async (entries) => {
-        // ComfyUI's own listing of the modules its frontend imports into the page.
-        const listed = (await (await fetch('/extensions')).json()) as string[];
-        const served = listed.filter((name) => entries.some((entry) => name.endsWith(entry)));
-        for (const entry of served) await import(`${entry}?realm-retry`);
-        return served.length;
-      }, workerEntries);
-      expect(
-        retried,
-        'The page imported every worker entry the pack starts, then again by a new URL',
-      ).toBe(workerEntries.length);
       expect(
         await workerEntryListeners(),
         'The spellchecker answers from its dedicated worker and no worker entry subscribes the page',
