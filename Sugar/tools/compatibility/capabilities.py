@@ -126,6 +126,12 @@ def _shape(capability: Mapping[str, Any], registers: Registers) -> list[str]:
     ):
         if capability.get(field) not in allowed:
             problems.append(f"{name}: {field} must be one of {sorted(allowed)}")
+    operation = capability.get("operation")
+    if (
+        operation in ("mutate", "register", "style")
+        and capability.get("safety") == "read-only"
+    ):
+        problems.append(f"{name}: {operation} cannot be read-only")
     applicability = capability.get("applicability")
     if not applicability or not set(applicability) <= registers.frontends:
         problems.append(f"{name}: applicability must name reviewed frontends")

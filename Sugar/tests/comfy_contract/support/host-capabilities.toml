@@ -29,7 +29,7 @@ consumers = [
 [[capability]]
 id = "bind-the-page-to-its-injected-native"
 interaction = "Bind the page to its injected native editor"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -38,7 +38,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "editor-presentation",
@@ -88,7 +88,7 @@ consumers = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.
 [[capability]]
 id = "publish-and-read-restricted-native-choice-options"
 interaction = "Publish and read restricted native choice options"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -97,7 +97,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["model-picker-native-checkpoint", "native-restricted-choice-options"]
 consumers = [
@@ -212,7 +212,7 @@ consumers = [
 [[capability]]
 id = "read-and-reposition-native-nodes"
 interaction = "Read and reposition native nodes"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -221,7 +221,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["queue-output-loader"]
 consumers = [
@@ -264,7 +264,7 @@ consumers = [
 [[capability]]
 id = "measure-and-resize-native-nodes"
 interaction = "Measure and resize native nodes"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -273,7 +273,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = []
 unproven = "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeSize.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5."
@@ -336,7 +336,7 @@ consumers = [
 [[capability]]
 id = "present-and-release-native-field-visibility"
 interaction = "Present and release native field visibility"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -345,7 +345,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "native-input-browse-presentation-field",
@@ -477,7 +477,7 @@ consumers = [
 [[capability]]
 id = "read-project-and-restore-live-native-node"
 interaction = "Read, project and restore live native node widget lists"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -486,7 +486,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "projected-native-widget-list-restore",
@@ -1029,7 +1029,7 @@ consumers = [
 [[capability]]
 id = "read-and-update-native-group-bounds-in"
 interaction = "Read and update native group bounds in place"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -1038,7 +1038,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "native-collapsed-layout",
@@ -1691,7 +1691,7 @@ consumers = [
 [[capability]]
 id = "read-and-temporarily-suppress-live-comfy-node"
 interaction = "Read and temporarily suppress live Comfy node preview images"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -1700,7 +1700,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-painted-media-allocation", "native-suppression-image-replacement"]
 consumers = [
@@ -1714,7 +1714,7 @@ consumers = [
 [[capability]]
 id = "read-and-rebind-the-subgraph-attached-to"
 interaction = "Read and rebind the subgraph attached to a native node"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -1723,7 +1723,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-cube-recognition"]
 consumers = [
@@ -1818,7 +1818,7 @@ consumers = [
 [[capability]]
 id = "read-and-assign-native-graph-local-node"
 interaction = "Read and assign native graph-local node IDs"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -1827,7 +1827,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = []
 unproven = "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeIdentity.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5."
@@ -2430,7 +2430,7 @@ consumers = [
 [[capability]]
 id = "notify-and-observe-comfy-node-widget-changes"
 interaction = "Notify and observe Comfy node widget changes"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -2439,7 +2439,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-widget-dimension-edit"]
 consumers = [
@@ -2548,7 +2548,7 @@ consumers = ["frontend/comfyui/ui.ts"]
 [[capability]]
 id = "invalidate-foreground-and-background-on-the-live"
 interaction = "Invalidate foreground and background on the live graph"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -2557,7 +2557,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-flavor-graph-redraw"]
 consumers = [
@@ -2634,7 +2634,7 @@ consumers = [
 [[capability]]
 id = "read-and-update-the-native-group-property"
 interaction = "Read and update the native group property record"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -2643,7 +2643,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "managed-group-roundtrip",
@@ -2683,7 +2683,7 @@ consumers = [
 [[capability]]
 id = "preserve-native-group-workflow-serialization"
 interaction = "Preserve native group workflow serialization"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -2692,7 +2692,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "persistent"
 lifecycle = "owned"
 outcomes.required = [
   "managed-group-roundtrip",
@@ -2732,7 +2732,7 @@ consumers = [
 [[capability]]
 id = "render-managed-group-title-icons"
 interaction = "Render managed group title icons"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -2741,7 +2741,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "persistent"
 lifecycle = "owned"
 outcomes.required = [
   "native-group-title",
@@ -2753,7 +2753,7 @@ consumers = ["frontend/comfyui/ui/overlays/CubeChromeOverlay.ts"]
 [[capability]]
 id = "paint-overlays-during-the-native-canvas-foreground"
 interaction = "Paint overlays during the native canvas foreground pass"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -2762,7 +2762,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["installed-native-overlay-lifetime", "native-prototypes"]
 consumers = ["frontend/comfyui/ui/overlays/OverlayManager.ts"]
@@ -2770,7 +2770,7 @@ consumers = ["frontend/comfyui/ui/overlays/OverlayManager.ts"]
 [[capability]]
 id = "track-native-node-collapse-transitions"
 interaction = "Track native node collapse transitions"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -2779,7 +2779,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "installed-clean-overlay-order",
@@ -2793,7 +2793,7 @@ consumers = ["frontend/comfyui/ui/overlays/OverlayManager.ts"]
 [[capability]]
 id = "capture-and-restore-native-graph-workflow-callbacks"
 interaction = "Capture and restore native graph workflow callbacks"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -2802,7 +2802,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-workflow-hook-release", "plugin-override-persistence"]
 consumers = [
@@ -2837,7 +2837,7 @@ consumers = [
 [[capability]]
 id = "observe-and-restore-native-canvas-graph-switches"
 interaction = "Observe and restore native canvas graph switches"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -2846,7 +2846,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-editor-roundtrip"]
 consumers = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
@@ -2896,7 +2896,7 @@ consumers = ["frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"]
 [[capability]]
 id = "enter-a-cube-s-native-subgraph"
 interaction = "Enter a Cube's native subgraph"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -2905,7 +2905,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-editor-roundtrip"]
 consumers = [
@@ -3093,7 +3093,7 @@ consumers = [
 [[capability]]
 id = "decode-and-update-positional-comfy-workflow-links"
 interaction = "Decode and update positional Comfy workflow links"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3102,7 +3102,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["persisted-cube-boundary-links"]
 consumers = [
@@ -3212,7 +3212,7 @@ consumers = [
 [[capability]]
 id = "enter-and-finish-changes-on-the-native"
 interaction = "Enter and finish changes on the native graph history"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3221,7 +3221,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "native-graph-history-edits",
@@ -3346,7 +3346,7 @@ consumers = [
 [[capability]]
 id = "observe-completion-of-comfy-s-multi-address"
 interaction = "Observe completion of Comfy's multi-address server start"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3355,14 +3355,14 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "persistent"
 lifecycle = "owned"
 outcomes.required = ["native-server-listening-hook"]
 
 [[capability]]
 id = "read-and-preserve-the-link-ids-stored"
 interaction = "Read and preserve the link IDs stored on native input and output sockets"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3371,7 +3371,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["converted-socket-widget-identity", "native-socket-links"]
 consumers = [
@@ -3486,7 +3486,7 @@ consumers = [
 [[capability]]
 id = "persist-a-host-encoded-model-file"
 interaction = "Persist a host-encoded model file"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3495,7 +3495,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "persistent"
 lifecycle = "owned"
 outcomes.required = [
   "model-output-mesh",
@@ -3506,7 +3506,7 @@ outcomes.required = [
 [[capability]]
 id = "apply-values-through-native-node-properties"
 interaction = "Apply values through native node properties"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3515,7 +3515,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-node-property-fallback"]
 consumers = [
@@ -3555,7 +3555,7 @@ outcomes.required = [
 [[capability]]
 id = "submit-the-validated-six-field-entry-to"
 interaction = "Submit the validated six-field entry to the native prompt queue"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3564,7 +3564,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "persistent"
 lifecycle = "owned"
 outcomes.required = [
   "connected-output-identities",
@@ -3580,7 +3580,7 @@ outcomes.required = [
 [[capability]]
 id = "observe-and-clean-up-a-bounded-spatial"
 interaction = "Observe and clean up a bounded spatial measurement on the native queue"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3589,14 +3589,14 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "persistent"
 lifecycle = "owned"
 outcomes.required = ["native-python-call-forms", "spatial-queue-history"]
 
 [[capability]]
 id = "decode-uploaded-source-images-with-the-installed"
 interaction = "Decode uploaded source images with the installed LoadImage node"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3617,7 +3617,7 @@ outcomes.required = [
 [[capability]]
 id = "observe-and-restore-the-native-prompt-value"
 interaction = "Observe and restore the native prompt value descriptor"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3626,7 +3626,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "desktop-prompt-capture",
@@ -3675,7 +3675,7 @@ consumers = [
 [[capability]]
 id = "forward-worker-thread-updater-state-to-comfy"
 interaction = "Forward worker-thread updater state to Comfy websocket subscribers"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3684,7 +3684,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "persistent"
 lifecycle = "owned"
 outcomes.required = [
   "native-server-listening-hook",
@@ -3764,7 +3764,7 @@ consumers = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]
 [[capability]]
 id = "intercept-native-paste-and-clone-before-nested"
 interaction = "Intercept native paste and clone before nested Cube placement changes the graph"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3773,7 +3773,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-clipboard-placement", "native-cube-clone-admission"]
 consumers = ["frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts"]
@@ -3861,7 +3861,7 @@ consumers = ["frontend/comfyui/ui/console/WorkspaceConsole.ts"]
 [[capability]]
 id = "acquire-and-replace-the-native-litegraph-node"
 interaction = "Acquire and replace the native LiteGraph node factory"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3870,7 +3870,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = []
 unproven = "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5."
@@ -3886,7 +3886,7 @@ consumers = [
 [[capability]]
 id = "unregister-a-stale-native-picker-type-or"
 interaction = "Unregister a stale native picker type or discard a temporary subgraph"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3895,7 +3895,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["copied-native-definition-discard", "native-picker-registry-refresh"]
 consumers = [
@@ -4125,7 +4125,7 @@ consumers = [
 [[capability]]
 id = "read-and-write-comfy-s-positional-widget"
 interaction = "Read and write Comfy's positional widget array in saved nodes"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -4134,7 +4134,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-saved-widget-name-order", "saved-run-prompt-text"]
 consumers = [
@@ -4165,7 +4165,7 @@ unproven = "No contract in host-contracts.toml names sugarcubes/cube_model/widge
 [[capability]]
 id = "read-and-mutate-comfy-workflow-definition-envelopes"
 interaction = "Read and mutate Comfy workflow definition envelopes in Python"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -4174,14 +4174,14 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["authoring-replay", "saved-workflow-definition-removal"]
 
 [[capability]]
 id = "read-and-replace-embedded-definitions-in-a"
 interaction = "Read and replace embedded definitions in a serialized workflow"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -4190,7 +4190,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["serialized-workflow-subgraph-definitions"]
 consumers = [
@@ -4242,7 +4242,7 @@ outcomes.required = ["native-queue-observers"]
 [[capability]]
 id = "invoke-the-installed-mask-node-according-to"
 interaction = "Invoke the installed mask node according to its declared execution method"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -4556,7 +4556,7 @@ consumers = [
 [[capability]]
 id = "invalidate-foreground-and-background-on-the-live-2"
 interaction = "Invalidate foreground and background on the live canvas"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -4565,7 +4565,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-flavor-graph-redraw"]
 consumers = [
@@ -4815,7 +4815,7 @@ consumers = [
 [[capability]]
 id = "participate-in-the-native-canvas-wheel-capture"
 interaction = "Participate in the native canvas wheel capture contract"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -4824,7 +4824,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["projected-prompt-wheel"]
 consumers = [
@@ -5089,7 +5089,7 @@ consumers = [
 [[capability]]
 id = "read-and-mutate-the-active-litegraph-canvas"
 interaction = "Read and mutate the active LiteGraph canvas transform"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -5098,7 +5098,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "modal-backdrop-wheel",
@@ -5154,7 +5154,7 @@ consumers = [
 [[capability]]
 id = "read-and-restore-native-tracked-graph-baseline"
 interaction = "Read and restore native tracked graph, baseline and inactive viewport"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -5163,7 +5163,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["separate-native-workflow-trackers"]
 consumers = [
@@ -5259,7 +5259,7 @@ consumers = [
 [[capability]]
 id = "consume-ordered-native-node-input-and-output"
 interaction = "Consume ordered native node input and output socket collections"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -5268,7 +5268,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-socket-links", "projected-cube-port-layout"]
 consumers = [
@@ -5582,7 +5582,7 @@ applicability = [
 safety = "read-only"
 lifecycle = "owned"
 outcomes.required = []
-unproven = "No contract in host-contracts.toml names integrations/photoshop/static/panel.css; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5."
+unproven = "The outer Photoshop panel owns these colors in a separate UXP document. P10 covers the packaged panel and its live host colors. The Comfy page cannot measure its embedding shell."
 
 [[capability]]
 id = "intercept-native-command-objects-while-preserving-keybinding"
@@ -5921,7 +5921,7 @@ consumers = [
 [[capability]]
 id = "preserve-native-collapse-expanded-widget-eligibility-and"
 interaction = "Preserve native collapse, expanded widget eligibility and authored node flags"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -5930,7 +5930,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "native-collapsed-layout",
@@ -6195,7 +6195,7 @@ consumers = ["frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts
 [[capability]]
 id = "use-the-live-sidebar-registry-from-the"
 interaction = "Use the live sidebar registry from the application menu and pinned queue"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -6204,7 +6204,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["frame-native-dock-selection", "native-sidebar-menu"]
 consumers = [
@@ -6313,7 +6313,7 @@ consumers = ["frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
 [[capability]]
 id = "retire-native-tooltip-overlays-when-the-originating"
 interaction = "Retire native tooltip overlays when the originating row disappears"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -6322,7 +6322,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "cube-header-and-native-tooltip",
@@ -6358,7 +6358,7 @@ consumers = [
 [[capability]]
 id = "capture-and-restore-the-native-tooltip-directive"
 interaction = "Capture and restore the native tooltip directive value on a relabeled action"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -6367,7 +6367,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["mounted-tooltip-relabel"]
 consumers = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]
@@ -6406,7 +6406,7 @@ consumers = ["frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
 [[capability]]
 id = "read-and-replace-the-workflow-composition-on"
 interaction = "Read and replace the workflow composition on browser graphs and import documents"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -6415,7 +6415,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["workflow-composition-round-trip"]
 consumers = [
@@ -6707,7 +6707,7 @@ consumers = [
 [[capability]]
 id = "access-the-native-graph-extra-metadata-slot"
 interaction = "Access the native graph extra metadata slot"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -6716,7 +6716,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["shared-graph-extras"]
 consumers = [
@@ -6756,7 +6756,7 @@ consumers = [
 [[capability]]
 id = "read-and-change-the-native-node-execution"
 interaction = "Read and change the native node execution mode"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -6765,7 +6765,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-node-execution-mode"]
 consumers = [
@@ -6786,7 +6786,7 @@ consumers = [
 [[capability]]
 id = "interpret-and-persist-native-node-execution-modes"
 interaction = "Interpret and persist native node execution modes in Python"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -6795,7 +6795,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["backend-node-execution-mode"]
 
@@ -6919,7 +6919,7 @@ consumers = [
 [[capability]]
 id = "delegate-native-cube-drop-callbacks-to-the"
 interaction = "Delegate native Cube drop callbacks to the hit internal card"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -6928,7 +6928,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-cube-card-drop"]
 consumers = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"]
@@ -6936,7 +6936,7 @@ consumers = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"]
 [[capability]]
 id = "observe-changes-to-native-connections-for-input"
 interaction = "Observe changes to native connections for input asset associations"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -6945,7 +6945,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-input-association-connection-observer"]
 consumers = [
@@ -7011,7 +7011,7 @@ consumers = [
 [[capability]]
 id = "read-watch-and-mask-the-native-group"
 interaction = "Read, watch and mask the native group title"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -7020,7 +7020,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-group-title"]
 consumers = [
@@ -7101,7 +7101,7 @@ consumers = [
 [[capability]]
 id = "read-and-synchronize-subgraph-boundary-definitions"
 interaction = "Read and synchronize subgraph boundary definitions"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -7110,7 +7110,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["renamed-native-output"]
 consumers = [
@@ -7138,7 +7138,7 @@ consumers = [
 [[capability]]
 id = "read-and-update-the-native-widget-options"
 interaction = "Read and update the native widget options object"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -7147,7 +7147,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "model-picker-native-checkpoint",
@@ -7240,7 +7240,7 @@ consumers = [
 [[capability]]
 id = "write-the-mounted-field-model-through-its"
 interaction = "Write the mounted field model through its native Vue instance"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -7249,7 +7249,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = [
   "model-picker-native-checkpoint",
@@ -7272,7 +7272,7 @@ consumers = [
 [[capability]]
 id = "subscribe-to-mounted-field-changes-through-the"
 interaction = "Subscribe to mounted field changes through the Vue public proxy"
-operation = "observe"
+operation = "subscribe"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -7325,7 +7325,7 @@ consumers = [
 [[capability]]
 id = "read-and-override-native-advanced-widget-disclosure"
 interaction = "Read and override native advanced widget disclosure"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -7334,7 +7334,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-disclosure-inspection"]
 consumers = [
@@ -7348,7 +7348,7 @@ consumers = [
 [[capability]]
 id = "apply-the-native-node-and-dom-widget"
 interaction = "Apply the native node and DOM widget visibility predicates"
-operation = "observe"
+operation = "invoke"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -7371,7 +7371,7 @@ consumers = [
 [[capability]]
 id = "restore-native-cube-controls-after-temporary-suppression"
 interaction = "Restore native Cube controls after temporary suppression"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -7380,7 +7380,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["historical-cube-menu-visibility", "native-cube-toolbox-visibility"]
 consumers = [
@@ -7393,7 +7393,7 @@ consumers = [
 [[capability]]
 id = "adapt-the-native-quick-actions-for-a"
 interaction = "Adapt the native quick actions for a single Cube"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -7402,7 +7402,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-cube-toolbox-visibility", "native-selected-cube-info"]
 consumers = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]
@@ -7427,7 +7427,7 @@ consumers = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]
 [[capability]]
 id = "suppress-incompatible-native-menu-rows-for-selections"
 interaction = "Suppress incompatible native menu rows for selections containing a Cube"
-operation = "observe"
+operation = "mutate"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -7436,7 +7436,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["historical-cube-menu-visibility", "native-mixed-menu-policy"]
 consumers = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]

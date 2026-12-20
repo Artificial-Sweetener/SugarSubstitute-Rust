@@ -112,6 +112,18 @@ def changed(edit: Callable[[dict[str, Any]], object]) -> list[str]:
     return problems(declaration)
 
 
+@pytest.mark.parametrize("operation", ["mutate", "register", "style"])
+def test_effectful_operations_require_write_safety(operation: str) -> None:
+    """Changing the operation without reviewing its impact cannot keep read-only safety."""
+    declaration = valid()
+    action = declaration["capability"][0]
+    action["operation"] = operation
+    assert problems(declaration) == [f"read-queue: {operation} cannot be read-only"]
+    for safety in ("reversible", "persistent"):
+        action["safety"] = safety
+        assert problems(declaration) == []
+
+
 @pytest.mark.parametrize(
     ("edit", "expected"),
     [

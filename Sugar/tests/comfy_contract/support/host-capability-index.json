@@ -8887,13 +8887,13 @@
       ],
       "interaction": "Access the native graph extra metadata slot",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "shared-graph-extras"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyGraphExtra.ts",
       "forms": [
         "host graph extra field extra"
@@ -8931,11 +8931,11 @@
       ],
       "interaction": "Acquire and replace the native LiteGraph node factory",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": []
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "unproven": "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5.",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts",
       "forms": [
@@ -9066,14 +9066,14 @@
       ],
       "interaction": "Adapt the native quick actions for a single Cube",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-cube-toolbox-visibility",
           "native-selected-cube-info"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts",
       "forms": [
         "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelector(\"i[class*=\\\"lucide--book-open\\\"]\")",
@@ -9807,7 +9807,7 @@
       ],
       "interaction": "Apply the native node and DOM widget visibility predicates",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "native-disclosure-inspection"
@@ -9850,13 +9850,13 @@
       ],
       "interaction": "Apply values through native node properties",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-node-property-fallback"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeProperty.ts",
       "forms": [
         "host node property method onPropertyChanged",
@@ -10039,7 +10039,7 @@
       ],
       "interaction": "Bind the page to its injected native editor",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "editor-presentation",
@@ -10047,7 +10047,7 @@
           "recorded-editor-presentation"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/core/embedded/NativePanelTransport.ts",
       "forms": [
         "dynamic member sugarcubesPanelHost",
@@ -10136,14 +10136,14 @@
       ],
       "interaction": "Capture and restore native graph workflow callbacks",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "native-workflow-hook-release",
           "plugin-override-persistence"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyGraphPersistence.ts",
       "forms": [
         "host workflow persistence hook onConfigure",
@@ -10178,13 +10178,13 @@
       ],
       "interaction": "Capture and restore the native tooltip directive value on a relabeled action",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "mounted-tooltip-relabel"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts",
       "forms": [
         "host private member $_ptooltipValue"
@@ -10468,14 +10468,14 @@
       ],
       "interaction": "Consume ordered native node input and output socket collections",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-socket-links",
           "projected-cube-port-layout"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
       "forms": [
         "host node socket collection inputs",
@@ -10612,13 +10612,13 @@
       ],
       "interaction": "Decode and update positional Comfy workflow links",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "persisted-cube-boundary-links"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyLinkTuple.ts",
       "forms": [
         "host serialized link positional tuple"
@@ -10647,7 +10647,7 @@
       "authority": "private",
       "interaction": "Decode uploaded source images with the installed LoadImage node",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "native-annotated-image-roots",
@@ -10690,13 +10690,13 @@
       ],
       "interaction": "Delegate native Cube drop callbacks to the hit internal card",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "native-cube-card-drop"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.ts",
       "forms": [
         "host node drop callback onDragDrop",
@@ -10962,13 +10962,13 @@
       ],
       "interaction": "Enter a Cube's native subgraph",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "native-editor-roundtrip"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts",
       "forms": [
         "host canvas graph transition openSubgraph"
@@ -11014,7 +11014,7 @@
       ],
       "interaction": "Enter and finish changes on the native graph history",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "native-graph-history-edits",
@@ -11022,7 +11022,7 @@
           "projected-prompt"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
       "forms": [
         "host graph history afterChange",
@@ -11599,7 +11599,7 @@
       "authority": "private",
       "interaction": "Forward worker-thread updater state to Comfy websocket subscribers",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "native-server-listening-hook",
@@ -11607,7 +11607,7 @@
           "updater-worker-websocket"
         ]
       },
-      "safety": "read-only",
+      "safety": "persistent",
       "owner": "sugarcubes/backend/self_update_routes.py",
       "forms": [
         "host server message sender send_sync",
@@ -12487,7 +12487,7 @@
         "required": []
       },
       "safety": "read-only",
-      "unproven": "No contract in host-contracts.toml names integrations/photoshop/static/panel.css; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5.",
+      "unproven": "The outer Photoshop panel owns these colors in a separate UXP document. P10 covers the packaged panel and its live host colors. The Comfy page cannot measure its embedding shell.",
       "owner": "integrations/photoshop/static/panel.css",
       "forms": [
         "Photoshop panel CSS property --uxp-host-background-color",
@@ -12633,14 +12633,14 @@
       ],
       "interaction": "Intercept native paste and clone before nested Cube placement changes the graph",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "native-clipboard-placement",
           "native-cube-clone-admission"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts",
       "forms": [
         "host clipboard deserializer _deserializeItems"
@@ -12672,13 +12672,13 @@
       "authority": "private",
       "interaction": "Interpret and persist native node execution modes in Python",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "backend-node-execution-mode"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "sugarcubes/comfy/node_execution_mode.py",
       "forms": [
         "backend native node execution mode mode"
@@ -12736,13 +12736,13 @@
       ],
       "interaction": "Invalidate foreground and background on the live graph",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "native-flavor-graph-redraw"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
       "forms": [
         "host graph redraw setDirtyCanvas"
@@ -12797,13 +12797,13 @@
       ],
       "interaction": "Invalidate foreground and background on the live canvas",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "native-flavor-graph-redraw"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
       "forms": [
         "host canvas redraw setDirty"
@@ -12831,7 +12831,7 @@
       "authority": "private",
       "interaction": "Invoke the installed mask node according to its declared execution method",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "native-image-inputs"
@@ -14737,11 +14737,11 @@
       ],
       "interaction": "Measure and resize native nodes",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": []
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "unproven": "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeSize.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5.",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeSize.ts",
       "forms": [
@@ -14837,13 +14837,13 @@
       ],
       "interaction": "Notify and observe Comfy node widget changes",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "native-widget-dimension-edit"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
       "forms": [
         "host node canvas attached canvas",
@@ -14914,14 +14914,14 @@
       "authority": "private",
       "interaction": "Observe and clean up a bounded spatial measurement on the native queue",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "native-python-call-forms",
           "spatial-queue-history"
         ]
       },
-      "safety": "read-only",
+      "safety": "persistent",
       "owner": "sugarcubes/execution/comfy_spatial_probe.py",
       "forms": [
         "host protocol SpatialNativeQueue.delete_history_item(self, prompt_id: str)",
@@ -14959,13 +14959,13 @@
       ],
       "interaction": "Observe and restore native canvas graph switches",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "native-editor-roundtrip"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/surface/ComfyCanvasGraphChangeAdapter.ts",
       "forms": [
         "host canvas graph transition setGraph"
@@ -14996,7 +14996,7 @@
       ],
       "interaction": "Observe and restore the native prompt value descriptor",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "desktop-prompt-capture",
@@ -15006,7 +15006,7 @@
           "prompt-empty-line-navigation"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
       "forms": [
         "host widget value descriptor value"
@@ -15041,13 +15041,13 @@
       ],
       "interaction": "Observe changes to native connections for input asset associations",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "native-input-association-connection-observer"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts",
       "forms": [
         "host node connection observer onConnectionsChange"
@@ -15075,13 +15075,13 @@
       "authority": "private",
       "interaction": "Observe completion of Comfy's multi-address server start",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "native-server-listening-hook"
         ]
       },
-      "safety": "read-only",
+      "safety": "persistent",
       "owner": "sugarcubes/backend/self_update/comfy_start.py",
       "forms": [
         "host server startup hook start_multi_address"
@@ -15231,14 +15231,14 @@
       ],
       "interaction": "Paint overlays during the native canvas foreground pass",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "installed-native-overlay-lifetime",
           "native-prototypes"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts",
       "forms": [
         "host prototype member LGraphCanvas.drawForeground"
@@ -15279,13 +15279,13 @@
       ],
       "interaction": "Participate in the native canvas wheel capture contract",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "projected-prompt-wheel"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/core/ComfyWheelCapture.ts",
       "forms": [
         "host wheel capture attribute data-capture-wheel",
@@ -15313,7 +15313,7 @@
       "authority": "private",
       "interaction": "Persist a host-encoded model file",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "model-output-mesh",
@@ -15321,7 +15321,7 @@
           "native-python-call-forms"
         ]
       },
-      "safety": "read-only",
+      "safety": "persistent",
       "owner": "sugarcubes/runtime/model_output_preview.py",
       "forms": [
         "host protocol _ModelFile.format(self)",
@@ -15471,7 +15471,7 @@
       ],
       "interaction": "Present and release native field visibility",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-input-browse-presentation-field",
@@ -15480,7 +15480,7 @@
           "native-widget-presentation-lifecycle"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/surface/NativeNodeFields.ts",
       "forms": [
         "host widget flag disabled",
@@ -15606,7 +15606,7 @@
       ],
       "interaction": "Preserve native collapse, expanded widget eligibility and authored node flags",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-collapsed-layout",
@@ -15614,7 +15614,7 @@
           "projected-native-flags-restore"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeFlags.ts",
       "forms": [
         "host node flags flags"
@@ -15675,7 +15675,7 @@
       ],
       "interaction": "Preserve native group workflow serialization",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "managed-group-roundtrip",
@@ -15684,7 +15684,7 @@
           "native-prototypes"
         ]
       },
-      "safety": "read-only",
+      "safety": "persistent",
       "owner": "frontend/comfyui/ui/graph/GroupMetadata.ts",
       "forms": [
         "host prototype member LGraphGroup.configure",
@@ -15860,14 +15860,14 @@
       ],
       "interaction": "Publish and read restricted native choice options",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "model-picker-native-checkpoint",
           "native-restricted-choice-options"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/surface/ComfyChoiceOptions.ts",
       "forms": [
         "host restricted choice option allowedValues",
@@ -16085,11 +16085,11 @@
       ],
       "interaction": "Read and assign native graph-local node IDs",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": []
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "unproven": "No contract in host-contracts.toml names frontend/comfyui/ui/graph/ComfyNodeIdentity.ts; its fixtures prove it in isolation. A live outcome for it is an open obligation of P5.",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
       "forms": [
@@ -16194,13 +16194,13 @@
       ],
       "interaction": "Read and change the native node execution mode",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-node-execution-mode"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts",
       "forms": [
         "host node execution mode mode"
@@ -16230,14 +16230,14 @@
       "authority": "private",
       "interaction": "Read and mutate Comfy workflow definition envelopes in Python",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "authoring-replay",
           "saved-workflow-definition-removal"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "sugarcubes/serialized_workflow_definitions.py",
       "forms": [
         "backend serialized workflow collection definitions.subgraphs"
@@ -16287,7 +16287,7 @@
       ],
       "interaction": "Read and mutate the active LiteGraph canvas transform",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "modal-backdrop-wheel",
@@ -16297,7 +16297,7 @@
           "native-viewport-drop-origin"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/core/ComfyCanvasTransform.ts",
       "forms": [
         "host canvas transform ds",
@@ -16341,13 +16341,13 @@
       ],
       "interaction": "Read and override native advanced widget disclosure",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-disclosure-inspection"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts",
       "forms": [
         "host node advanced state showAdvanced"
@@ -16397,14 +16397,14 @@
       ],
       "interaction": "Read and preserve the link IDs stored on native input and output sockets",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "converted-socket-widget-identity",
           "native-socket-links"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfySocketLinks.ts",
       "forms": [
         "host socket link field link",
@@ -16503,13 +16503,13 @@
       ],
       "interaction": "Read and rebind the subgraph attached to a native node",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-cube-recognition"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
       "forms": [
         "host node attachment subgraph",
@@ -16550,13 +16550,13 @@
       ],
       "interaction": "Read and replace embedded definitions in a serialized workflow",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "serialized-workflow-subgraph-definitions"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyWorkflowDefinitions.ts",
       "forms": [
         "host serialized workflow collection subgraphs"
@@ -16591,13 +16591,13 @@
       ],
       "interaction": "Read and replace the workflow composition on browser graphs and import documents",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "workflow-composition-round-trip"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowComposition.ts",
       "forms": [
         "workflow composition property sugarcubes_composition"
@@ -16659,13 +16659,13 @@
       ],
       "interaction": "Read and reposition native nodes",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "queue-output-loader"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyNodePosition.ts",
       "forms": [
         "host node position pos",
@@ -16703,13 +16703,13 @@
       ],
       "interaction": "Read and restore native tracked graph, baseline and inactive viewport",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "separate-native-workflow-trackers"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/core/ComfyTrackedDocument.ts",
       "forms": [
         "host tracked document activeState",
@@ -16848,13 +16848,13 @@
       ],
       "interaction": "Read and synchronize subgraph boundary definitions",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "renamed-native-output"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfySubgraphPorts.ts",
       "forms": [
         "host subgraph port field name",
@@ -16891,14 +16891,14 @@
       ],
       "interaction": "Read and temporarily suppress live Comfy node preview images",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-painted-media-allocation",
           "native-suppression-image-replacement"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts",
       "forms": [
         "host private member animatedImages",
@@ -16943,7 +16943,7 @@
       ],
       "interaction": "Read and update native group bounds in place",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-collapsed-layout",
@@ -16951,7 +16951,7 @@
           "native-group-title"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/Bounds.ts",
       "forms": [
         "host private member _bounding",
@@ -17014,7 +17014,7 @@
       ],
       "interaction": "Read and update the native group property record",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "managed-group-roundtrip",
@@ -17023,7 +17023,7 @@
           "native-prototypes"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/GroupMetadata.ts",
       "forms": [
         "host group property record properties"
@@ -17079,7 +17079,7 @@
       ],
       "interaction": "Read and update the native widget options object",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "model-picker-native-checkpoint",
@@ -17087,7 +17087,7 @@
           "widget-current-text-and-dimension-options"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
       "forms": [
         "host widget option record options"
@@ -17124,14 +17124,14 @@
       ],
       "interaction": "Read and write Comfy's positional widget array in saved nodes",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-saved-widget-name-order",
           "saved-run-prompt-text"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts",
       "forms": [
         "host serialized widget values widgets_values"
@@ -18025,7 +18025,7 @@
       ],
       "interaction": "Read, project and restore live native node widget lists",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "projected-native-widget-list-restore",
@@ -18033,7 +18033,7 @@
           "queue-output-loader"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
       "forms": [
         "host node widget list widgets",
@@ -19133,13 +19133,13 @@
       ],
       "interaction": "Read, watch and mask the native group title",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "native-group-title"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/graph/ComfyGroupTitle.ts",
       "forms": [
         "host group title field title",
@@ -19641,7 +19641,7 @@
       ],
       "interaction": "Render managed group title icons",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "native-group-title",
@@ -19649,7 +19649,7 @@
           "native-prototypes"
         ]
       },
-      "safety": "read-only",
+      "safety": "persistent",
       "owner": "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts",
       "forms": [
         "host prototype member LGraphGroup.draw"
@@ -21030,14 +21030,14 @@
       ],
       "interaction": "Restore native Cube controls after temporary suppression",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "historical-cube-menu-visibility",
           "native-cube-toolbox-visibility"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/affordance/ComfyControlVisibility.ts",
       "forms": [
         "host Cube affordance marker data-sugarcubes-hidden-affordance"
@@ -21127,7 +21127,7 @@
       ],
       "interaction": "Retire native tooltip overlays when the originating row disappears",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "cube-header-and-native-tooltip",
@@ -21135,7 +21135,7 @@
           "mounted-tooltip-relabel"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts",
       "forms": [
         "DOM selector declaration [data-pd-tooltip]",
@@ -21651,7 +21651,7 @@
       "authority": "private",
       "interaction": "Submit the validated six-field entry to the native prompt queue",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "connected-output-identities",
@@ -21664,7 +21664,7 @@
           "queue-and-output"
         ]
       },
-      "safety": "read-only",
+      "safety": "persistent",
       "owner": "sugarcubes/execution/comfy_execution_port.py",
       "forms": [
         "host member self._execution.SENSITIVE_EXTRA_DATA_KEYS",
@@ -21757,7 +21757,7 @@
       ],
       "interaction": "Subscribe to mounted field changes through the Vue public proxy",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "subscribe",
       "outcomes": {
         "required": [
           "model-picker-native-checkpoint",
@@ -21799,14 +21799,14 @@
       ],
       "interaction": "Suppress incompatible native menu rows for selections containing a Cube",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "mutate",
       "outcomes": {
         "required": [
           "historical-cube-menu-visibility",
           "native-mixed-menu-policy"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts",
       "forms": [
         "scoped native DOM probe .p-contextmenu querySelectorAll(\"i.pi-info-circle\")",
@@ -21883,7 +21883,7 @@
       ],
       "interaction": "Track native node collapse transitions",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "installed-clean-overlay-order",
@@ -21893,7 +21893,7 @@
           "native-rebound-managed-drag"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts",
       "forms": [
         "host prototype member LGraphNode.collapse"
@@ -21928,14 +21928,14 @@
       ],
       "interaction": "Unregister a stale native picker type or discard a temporary subgraph",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "copied-native-definition-discard",
           "native-picker-registry-refresh"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts",
       "forms": [
         "host type removal unregisterNodeType"
@@ -22261,14 +22261,14 @@
       ],
       "interaction": "Use the live sidebar registry from the application menu and pinned queue",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "frame-native-dock-selection",
           "native-sidebar-menu"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/core/ComfySidebarStore.ts",
       "forms": [
         "host sidebar registry sidebarTab",
@@ -22366,7 +22366,7 @@
       ],
       "interaction": "Write the mounted field model through its native Vue instance",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "invoke",
       "outcomes": {
         "required": [
           "model-picker-native-checkpoint",
@@ -22374,7 +22374,7 @@
           "native-projected-numeric-edits"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/surface/ComfyMountedComponent.ts",
       "forms": [
         "host Vue field emitter emit"
