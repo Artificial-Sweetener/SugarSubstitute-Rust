@@ -566,6 +566,46 @@ test(
         file: tile.querySelector('.sc-model-file')?.textContent ?? null,
       }));
     const log = new ConditionLog();
+    const otherTwin = 'twins/twin-a.safetensors';
+    const otherNamesake = 'active/same-name.safetensors';
+    const verifyFiles = async (reversed: boolean) => {
+      const files = reversed ? [otherTwin, otherNamesake] : [twin, namesake];
+      await refreshCheckpointCatalog(request);
+      expect(await values()).toEqual(files);
+      await page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const h = app as unknown as Host;
+        await h.loadGraphData(h.graph.serialize());
+      });
+      log.step('identity', {
+        phase: reversed ? 'reloaded-reversed' : 'reloaded',
+        values: await values(),
+      });
+      const prompted = await page.evaluate(
+        async (roots) => {
+          const { app } = await import('/scripts/app.js');
+          const { output } = (await (
+            app as unknown as { graphToPrompt(): Promise<{ output: Record<string, unknown> }> }
+          ).graphToPrompt()) as {
+            output: Record<string, { class_type: string; inputs: Record<string, unknown> }>;
+          };
+          // Each Cube's loader is prompted under its Cube's node ID.
+          return roots.map(
+            (root) =>
+              Object.entries(output).find(
+                ([key, node]) =>
+                  key.startsWith(root + ':') && node.class_type === 'CheckpointLoaderSimple',
+              )?.[1].inputs.ckpt_name ?? null,
+          );
+        },
+        loaders.map((loader) => loader.root),
+      );
+      log.step('identity', {
+        phase: reversed ? 'prompt-reversed' : 'prompt',
+        values: prompted.map((value) => String(value).replaceAll('\\', '/')),
+      });
+      expect(log.conditions.identity?.at(-1)).toMatchObject({ values: files });
+    };
     try {
       const north = await openLoader(0);
       await north.click();
@@ -613,42 +653,44 @@ test(
         values: await values(),
       });
       await command(page, 'Comfy.Graph.ExitSubgraph');
-      await page.evaluate(async () => {
-        const { app } = await import('/scripts/app.js');
-        const h = app as unknown as Host;
-        await h.loadGraphData(h.graph.serialize());
-      });
-      log.step('identity', { phase: 'reloaded', values: await values() });
-      const prompted = await page.evaluate(
-        async (roots) => {
-          const { app } = await import('/scripts/app.js');
-          const { output } = (await (
-            app as unknown as { graphToPrompt(): Promise<{ output: Record<string, unknown> }> }
-          ).graphToPrompt()) as {
-            output: Record<string, { class_type: string; inputs: Record<string, unknown> }>;
-          };
-          // Each Cube's loader is prompted under its Cube's node ID.
-          return roots.map(
-            (root) =>
-              Object.entries(output).find(
-                ([key, node]) =>
-                  key.startsWith(root + ':') && node.class_type === 'CheckpointLoaderSimple',
-              )?.[1].inputs.ckpt_name ?? null,
-          );
-        },
-        loaders.map((loader) => loader.root),
+      await verifyFiles(false);
+
+      const keyboardTwin = await openLoader(0);
+      await keyboardTwin.click();
+      await keyboardTwin.pressSequentially('twin-a');
+      await expect(wall.getByRole('option')).toHaveCount(1);
+      await expect(wall.getByRole('option')).toHaveAccessibleName(
+        'Twin Checkpoint, v1, twin-a.safetensors',
       );
+      await keyboardTwin.press('Enter');
+      await expect(keyboardTwin).toHaveValue('Twin Checkpoint - v1 (twin-a.safetensors)');
       log.step('identity', {
-        phase: 'prompt',
-        values: prompted.map((value) => String(value).replaceAll('\\', '/')),
+        phase: 'keyboard-twin',
+        field: await keyboardTwin.inputValue(),
+        values: await values(),
       });
+      await command(page, 'Comfy.Graph.ExitSubgraph');
+      const pointerNamesake = await openLoader(1);
+      await pointerNamesake.click();
+      await pointerNamesake.fill('same-name');
+      await expect(wall.getByRole('option')).toHaveCount(2);
+      await wall
+        .getByRole('option', { name: 'same-name, active/same-name.safetensors', exact: true })
+        .click();
+      await expect(pointerNamesake).toHaveValue('same-name (active/same-name.safetensors)');
+      log.step('identity', {
+        phase: 'pointer-namesake',
+        field: await pointerNamesake.inputValue(),
+        values: await values(),
+      });
+      await command(page, 'Comfy.Graph.ExitSubgraph');
+      await verifyFiles(true);
     } finally {
       await info.attach('measured-host-state', {
         body: JSON.stringify({ loaders, conditions: log.conditions }),
         contentType: 'application/json',
       });
     }
-    expect(log.conditions.identity?.at(-1)).toEqual({ phase: 'prompt', values: [twin, namesake] });
   },
 );
 
