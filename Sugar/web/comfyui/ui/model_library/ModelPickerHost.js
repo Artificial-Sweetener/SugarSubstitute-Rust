@@ -103,6 +103,7 @@ export class ModelPickerHost {
                 this.#schedule();
         }, {
             content: true,
+            textContent: false,
             attributes: ['aria-expanded'],
             exclude: '.sc-model-mount,[data-sc-floating-surface]',
         });

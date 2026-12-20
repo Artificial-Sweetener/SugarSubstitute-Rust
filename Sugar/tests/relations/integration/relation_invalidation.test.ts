@@ -309,6 +309,7 @@ test('ignores popup mounts, search input, and unrelated DOM replacement', async 
 });
 
 test('binds newly mounted native surfaces without rediscovering workflow fields', async () => {
+  const cards = jest.spyOn(CubeRelationPresenter.prototype, 'reconcile');
   const inventory = jest.spyOn(NativeRelationInventory.prototype, 'read');
   const host = new RelationHostLifecycle({
     seeds: new WorkflowSeedHistory(),
@@ -325,8 +326,21 @@ test('binds newly mounted native surfaces without rediscovering workflow fields'
   const root = document.createElement('div');
   root.className = 'lg-node';
   root.dataset.nodeId = '1';
+  const counter = document.createElement('span'),
+    label = document.createElement('span');
+  label.dataset.testid = 'widget-layout-field-label';
+  root.append(counter, label);
   document.body.append(root);
   await settle();
+  expect(inventory).not.toHaveBeenCalled();
+  expect(cards).toHaveBeenCalled();
+  cards.mockClear();
+  counter.textContent = '15';
+  await settle();
+  expect(cards).not.toHaveBeenCalled();
+  label.textContent = 'Sampler';
+  await settle();
+  expect(cards).toHaveBeenCalled();
   expect(inventory).not.toHaveBeenCalled();
   host.afterConfigureGraph();
   await settle();

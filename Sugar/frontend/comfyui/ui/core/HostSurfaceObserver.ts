@@ -23,10 +23,20 @@ export interface HostSurfaceChange {
 export interface HostSurfaceObservation {
   readonly content?: boolean;
   readonly characterData?: boolean;
+  /** Deliver text-only edits to consumers of that text. Structural changes always reach the surface. */
+  readonly textContent?: false | ((target: Element) => boolean);
   readonly attributes?: readonly string[];
   /** Map a changed ancestor to its known mount without rediscovering descendants. */
   readonly attributeSurface?: (target: Element) => HTMLElement | null;
   readonly exclude?: string;
+}
+
+/** Preserve element mounts and Vue fragment anchors even when they arrive with text. */
+function isTextChange(record: MutationRecord): boolean {
+  if (record.type !== 'childList') return record.type === 'characterData';
+  for (const child of record.addedNodes) if (child.nodeType !== Node.TEXT_NODE) return false;
+  for (const child of record.removedNodes) if (child.nodeType !== Node.TEXT_NODE) return false;
+  return true;
 }
 
 /** Filter host mutations at their source without promoting a portal's parent to a discovery root. */
@@ -92,6 +102,13 @@ export class HostSurfaceObserver {
           if (mount && !isExcluded(mount)) changes.set(mount, 'content');
           continue;
         }
+        if (
+          target &&
+          options.textContent !== undefined &&
+          isTextChange(record) &&
+          (!options.textContent || !options.textContent(target))
+        )
+          continue;
         if (target && isExcluded(target)) continue;
         const surface =
           options.content || record.type === 'attributes'

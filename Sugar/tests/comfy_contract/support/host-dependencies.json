@@ -3789,6 +3789,9 @@
     "worker entry frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts"
   ],
   "frontend/comfyui/ui/relations/RelationHostLifecycle.ts": [
+    "DOM lookup \"[data-testid=\\\"widget-layout-field-label\\\"]\"",
+    "DOM probe [data-testid=\"widget-layout-field-label\"]",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
@@ -5375,9 +5378,12 @@
     "DOM lookup \".lg-node\"",
     "DOM lookup `${COMFY_NODE_CARD}, ${surfaceSelector}`",
     "DOM lookup `${COMFY_NODE_CARD}, .sugarcubes-native-widget`",
+    "DOM lookup `${COMFY_NODE_TITLE_TEXT},${COMFY_CARD_FIELDS.label},${COMFY_CARD_FIELDS.inlineLabel}`",
     "DOM probe .lg-node",
     "DOM probe .lg-node, .sugarcubes-native-widget",
     "DOM probe .lg-node, .sugarcubes-workflow-masonry, .sugarcubes-masonry-toggle, .sc-overrides-toolbar, .sugarcubes-native-widget",
+    "native selector consumer [data-part=\"widget-label\"]",
+    "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyRendererMode.ts",
     "owner import frontend/comfyui/ui/core/ComfyUiSettings.ts",

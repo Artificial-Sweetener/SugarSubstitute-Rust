@@ -16,7 +16,11 @@
 /** Own the reversible appearance setting and native presentation lifetime. */
 import { comfySettingsRecord } from '../../core/ComfyUiSettings.js';
 import { vueMountById } from '../../core/ComfyVueMount.js';
-import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import {
+  COMFY_CARD_FIELDS,
+  COMFY_NODE_CARD,
+  COMFY_NODE_TITLE_TEXT,
+} from '../../core/ComfyNodeCardLandmarks.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import {
   createComfyRendererModeChangeSource,
@@ -186,6 +190,11 @@ export class AppearanceHost {
       {
         content: true,
         characterData: true,
+        textContent: (target) =>
+          !target.closest(COMFY_NODE_CARD) ||
+          !!target.closest(
+            `${COMFY_NODE_TITLE_TEXT},${COMFY_CARD_FIELDS.label},${COMFY_CARD_FIELDS.inlineLabel}`,
+          ),
         exclude: '.sc-style-scrollbar-layer,[data-sc-scrollbar-policy]',
       },
     );

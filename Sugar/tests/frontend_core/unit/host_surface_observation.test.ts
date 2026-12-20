@@ -128,3 +128,54 @@ test('keeps opaque editor paint out of host content observation while retaining 
   expect(changed).toHaveBeenLastCalledWith([{ element: card, kind: 'removed' }]);
   observer.disconnect();
 });
+
+test('text counters leave structural consumers idle while labels, replacements and expanded state remain observable', async () => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const counter = document.createElement('span'),
+    caption = document.createElement('span');
+  counter.textContent = '0';
+  card.append(counter, caption);
+  document.body.append(card);
+  const structure = jest.fn(),
+    labels = jest.fn();
+  const a = new HostSurfaceObserver(document.body, '.card', structure, {
+    content: true,
+    textContent: false,
+    attributes: ['aria-expanded'],
+  });
+  const b = new HostSurfaceObserver(document.body, '.card', labels, {
+    content: true,
+    characterData: true,
+    textContent: (target) => target === caption,
+  });
+  try {
+    for (let i = 1; i <= 200; i++) {
+      counter.textContent = String(i);
+      await Promise.resolve();
+    }
+    expect(structure).not.toHaveBeenCalled();
+    expect(labels).not.toHaveBeenCalled();
+    caption.textContent = 'title';
+    await Promise.resolve();
+    expect(labels).toHaveBeenCalledTimes(1);
+    if (!(caption.firstChild instanceof Text)) throw Error('Missing caption');
+    caption.firstChild.data = 'revised';
+    await Promise.resolve();
+    expect(labels).toHaveBeenCalledTimes(2);
+    expect(structure).not.toHaveBeenCalled();
+    counter.setAttribute('aria-expanded', 'true');
+    await Promise.resolve();
+    expect(structure).toHaveBeenCalledTimes(1);
+    caption.replaceChildren(document.createElement('input'));
+    await Promise.resolve();
+    expect(labels).toHaveBeenCalledTimes(3);
+    expect(structure).toHaveBeenCalledTimes(2);
+    card.remove();
+    await Promise.resolve();
+    expect(structure).toHaveBeenLastCalledWith([{ element: card, kind: 'removed' }]);
+  } finally {
+    a.disconnect();
+    b.disconnect();
+  }
+});

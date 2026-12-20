@@ -1,3 +1,15 @@
+/** Preserve element mounts and Vue fragment anchors even when they arrive with text. */
+function isTextChange(record) {
+    if (record.type !== 'childList')
+        return record.type === 'characterData';
+    for (const child of record.addedNodes)
+        if (child.nodeType !== Node.TEXT_NODE)
+            return false;
+    for (const child of record.removedNodes)
+        if (child.nodeType !== Node.TEXT_NODE)
+            return false;
+    return true;
+}
 /** Filter host mutations at their source without promoting a portal's parent to a discovery root. */
 export class HostSurfaceObserver {
     #observer;
@@ -56,6 +68,11 @@ export class HostSurfaceObserver {
                         changes.set(mount, 'content');
                     continue;
                 }
+                if (target &&
+                    options.textContent !== undefined &&
+                    isTextChange(record) &&
+                    (!options.textContent || !options.textContent(target)))
+                    continue;
                 if (target && isExcluded(target))
                     continue;
                 const surface = options.content || record.type === 'attributes'

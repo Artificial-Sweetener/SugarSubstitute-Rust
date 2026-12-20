@@ -18,7 +18,7 @@ import { optionalComfyGraphSnapshot } from '../graph/ComfyGraphSerialization.js'
 import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
-import { COMFY_IDENTIFIED_NODE_CARD, isWorkflowEditTarget, } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_FIELDS, COMFY_IDENTIFIED_NODE_CARD, isWorkflowEditTarget, } from '../core/ComfyNodeCardLandmarks.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { observeToolbar } from '../core/ToolbarSurface.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
@@ -113,7 +113,11 @@ export class RelationHostLifecycle {
             if (!this.#rendering)
                 this.#schedulePresentation();
         };
-        this.#presence = new HostSurfaceObserver(this.options.document.body, `.sugarcubes-cube-face__node-card,${COMFY_IDENTIFIED_NODE_CARD},[data-sugarcubes-cube-face-projection]`, changed, { content: true, exclude: '.sc-field-relation,.sc-overrides-toolbar' });
+        this.#presence = new HostSurfaceObserver(this.options.document.body, `.sugarcubes-cube-face__node-card,${COMFY_IDENTIFIED_NODE_CARD},[data-sugarcubes-cube-face-projection]`, changed, {
+            content: true,
+            textContent: (target) => !!target.closest(COMFY_CARD_FIELDS.label),
+            exclude: '.sc-field-relation,.sc-overrides-toolbar',
+        });
         const placeToolbar = () => {
             this.#placementPending = true;
             this.#schedulePresentation();

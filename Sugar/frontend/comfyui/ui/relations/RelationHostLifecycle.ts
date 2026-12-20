@@ -19,6 +19,7 @@ import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js'
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import {
+  COMFY_CARD_FIELDS,
   COMFY_IDENTIFIED_NODE_CARD,
   isWorkflowEditTarget,
 } from '../core/ComfyNodeCardLandmarks.js';
@@ -201,7 +202,11 @@ export class RelationHostLifecycle {
       this.options.document.body,
       `.sugarcubes-cube-face__node-card,${COMFY_IDENTIFIED_NODE_CARD},[data-sugarcubes-cube-face-projection]`,
       changed,
-      { content: true, exclude: '.sc-field-relation,.sc-overrides-toolbar' },
+      {
+        content: true,
+        textContent: (target) => !!target.closest(COMFY_CARD_FIELDS.label),
+        exclude: '.sc-field-relation,.sc-overrides-toolbar',
+      },
     );
     const placeToolbar = (): void => {
       this.#placementPending = true;
