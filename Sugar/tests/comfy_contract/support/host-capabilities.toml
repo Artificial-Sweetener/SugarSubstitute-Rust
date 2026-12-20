@@ -3747,7 +3747,7 @@ consumers = [
 [[capability]]
 id = "install-and-release-litegraph-final-menu-filters"
 interaction = "Install and release LiteGraph final-menu filters on the current canvas instance"
-operation = "observe"
+operation = "register"
 authority = "private"
 applicability = [
   "1.57.6",
@@ -3756,7 +3756,7 @@ applicability = [
   "1.59.15",
   "1.61.13",
 ]
-safety = "read-only"
+safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["native-final-menu-release"]
 consumers = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]

@@ -131,12 +131,35 @@ test('installed LiteGraph final menus release their native actions and follow a 
     select([ordinary], ordinary);
     const single = read();
     select([cube, ordinary], cube);
+    // A later extension can retain both filters across a workflow change.
+    const heldNode = h.canvas.getNodeMenuOptions;
+    const heldCanvas = h.canvas.getCanvasMenuOptions;
+    const peerNode = (node: MenuNode) => heldNode.call(h.canvas, node);
+    const peerCanvas = () => heldCanvas.call(h.canvas);
+    h.canvas.getNodeMenuOptions = peerNode;
+    h.canvas.getCanvasMenuOptions = peerCanvas;
     attached.owner.dispose();
     try {
+      const keptPeer = () =>
+        h.canvas.getNodeMenuOptions === peerNode && h.canvas.getCanvasMenuOptions === peerCanvas;
+      const peerAfter = keptPeer();
+      const retired = read();
+      attached.owner.install();
+      const reapplied = read();
+      attached.owner.dispose();
+      const peerBefore = keptPeer();
+      h.canvas.getNodeMenuOptions = attached.node;
+      h.canvas.getCanvasMenuOptions = attached.canvas;
+      attached.owner.install();
+      attached.owner.dispose();
       return {
         available: true,
         mixed,
         single,
+        peerAfter,
+        retired,
+        reapplied,
+        peerBefore,
         released: read(),
         same: [
           h.canvas.getNodeMenuOptions === attached.node,
@@ -144,6 +167,9 @@ test('installed LiteGraph final menus release their native actions and follow a 
         ],
       } as const;
     } finally {
+      attached.owner.dispose();
+      h.canvas.getNodeMenuOptions = attached.node;
+      h.canvas.getCanvasMenuOptions = attached.canvas;
       attached.owner.install();
     }
   }, attachments);
@@ -158,6 +184,12 @@ test('installed LiteGraph final menus release their native actions and follow a 
     mixedCanvas: included(details.mixed?.graph, 'Convert to Subgraph'),
     ordinary: included(details.single?.ordinary, 'Convert to Subgraph'),
     library: included(details.mixed?.cube, 'Save Cube'),
+    peerAfter: details.peerAfter,
+    peerBefore: details.peerBefore,
+    retiredCube: included(details.retired?.cube, 'Unpack Subgraph'),
+    retiredCanvas: included(details.retired?.graph, 'Convert to Subgraph'),
+    reappliedCube: included(details.reapplied?.cube, 'Unpack Subgraph'),
+    reappliedCanvas: included(details.reapplied?.graph, 'Convert to Subgraph'),
     releasedCube: included(details.released?.cube, 'Unpack Subgraph'),
     releasedCanvas: included(details.released?.graph, 'Convert to Subgraph'),
     methods: details.same,
@@ -173,6 +205,12 @@ test('installed LiteGraph final menus release their native actions and follow a 
     mixedCanvas: false,
     ordinary: true,
     library: true,
+    peerAfter: true,
+    peerBefore: true,
+    retiredCube: true,
+    retiredCanvas: true,
+    reappliedCube: false,
+    reappliedCanvas: false,
     releasedCube: true,
     releasedCanvas: true,
     methods: [true, true],

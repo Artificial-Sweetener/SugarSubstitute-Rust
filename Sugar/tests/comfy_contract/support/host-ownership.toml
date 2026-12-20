@@ -996,8 +996,8 @@ fixtures = ["tests/cube/integration/comfy_cube_native_menu_adapter.test.ts::the 
 name = "Install and release LiteGraph final-menu filters on the current canvas instance"
 owner = "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts"
 dependencies = ["host canvas final menu getNodeMenuOptions", "host canvas final menu getCanvasMenuOptions"]
-behavior = "Validate a Set, the node-menu method and then the canvas-menu method. Bind each original method to its native canvas at use. Filter conflicting structural actions on marked Cubes, preserve ordinary native options and restore both original methods on disposal."
-fixtures = ["tests/cube/integration/comfy_cube_native_menu_adapter.test.ts::the native menu reads a replaced selection after the captured host callback returns", "tests/cube/integration/comfy_cube_native_menu_adapter.test.ts::native menu acquisition stops at the first unavailable capability"]
+behavior = "Validate a Set and both menu methods. Invoke the methods present at installation on the native canvas. Filter structural actions only for marked Cubes. Retire both filters on disposal or partial installation, restoring only methods still owned and preserving later extensions."
+fixtures = ["tests/cube/integration/comfy_cube_native_menu_adapter.test.ts::the native menu reads a replaced selection after the captured host callback returns", "tests/cube/integration/comfy_cube_native_menu_adapter.test.ts::native menu acquisition stops at the first unavailable capability", "tests/cube/integration/comfy_cube_native_menu_adapter.test.ts::restores inherited menu methods and rolls back a partial installation"]
 
 [[interaction]]
 name = "Intercept native paste and clone before nested Cube placement changes the graph"

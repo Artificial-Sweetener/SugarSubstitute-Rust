@@ -2748,7 +2748,7 @@ repair = "Inspect renderer acquisition, native component error text, input avail
 id = "native-final-menu-release"
 test = "installed LiteGraph final menus release"
 owners = ["frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts"]
-assumption = "The selected Cube filters native structural commands from both final menus. Releasing the owner restores native commands and acquiring it again protects only Cube operands."
+assumption = "The selected Cube filters native structural commands from both final menus. Releasing the owner restores native actions while preserving peer hooks in either installation order. Reacquiring protects only Cube operands."
 repair = "Compare final native canvas, ordinary-node and Cube menus, including original callback identities before and after disposal."
 
 [[contract]]

@@ -108,10 +108,12 @@
     "typed host member ComfyNode.title"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts": [
-    "host adapter member canvas.getCanvasMenuOptions",
-    "host adapter member canvas.getNodeMenuOptions",
+    "dynamic member getCanvasMenuOptions",
+    "dynamic member getNodeMenuOptions",
     "host canvas final menu getCanvasMenuOptions",
     "host canvas final menu getNodeMenuOptions",
+    "host member canvas.getCanvasMenuOptions",
+    "host member canvas.getNodeMenuOptions",
     "owner import frontend/comfyui/ui/graph/ComfyCanvasSelection.ts"
   ],
   "frontend/comfyui/ui/affordance/ComfyCubeSaveButtonPresenter.ts": [

@@ -12510,13 +12510,13 @@
       ],
       "interaction": "Install and release LiteGraph final-menu filters on the current canvas instance",
       "lifecycle": "owned",
-      "operation": "observe",
+      "operation": "register",
       "outcomes": {
         "required": [
           "native-final-menu-release"
         ]
       },
-      "safety": "read-only",
+      "safety": "reversible",
       "owner": "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts",
       "forms": [
         "host canvas final menu getCanvasMenuOptions",
@@ -12525,7 +12525,8 @@
       "proof": {
         "fixtures": [
           "tests/cube/integration/comfy_cube_native_menu_adapter.test.ts::the native menu reads a replaced selection after the captured host callback returns",
-          "tests/cube/integration/comfy_cube_native_menu_adapter.test.ts::native menu acquisition stops at the first unavailable capability"
+          "tests/cube/integration/comfy_cube_native_menu_adapter.test.ts::native menu acquisition stops at the first unavailable capability",
+          "tests/cube/integration/comfy_cube_native_menu_adapter.test.ts::restores inherited menu methods and rolls back a partial installation"
         ],
         "contracts": [
           "native-final-menu-release"

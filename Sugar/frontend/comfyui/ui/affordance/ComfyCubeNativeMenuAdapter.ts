@@ -38,6 +38,7 @@ export function requireNativeMenuCanvas(canvas: unknown, failure: string): Nativ
   return host as NativeMenuCanvas;
 }
 
+const CANVAS_MENU_ACTIONS = new Set(['Convert to Subgraph']);
 const CUBE_NODE_MENU_ACTIONS = new Set([
   'Convert to Subgraph',
   'Edit Subgraph Widgets',
@@ -48,40 +49,63 @@ const CUBE_NODE_MENU_ACTIONS = new Set([
 /** Filter native structural and Subgraph-authoring items for Cube operands. */
 export class ComfyCubeNativeMenuAdapter {
   readonly #canvas: NativeMenuCanvas;
-  readonly #nativeNodeMenu: NativeMenuCanvas['getNodeMenuOptions'];
-  readonly #nativeCanvasMenu: NativeMenuCanvas['getCanvasMenuOptions'];
-  #installed = false;
+  #release: (() => void) | null = null;
 
-  /** Validate the stable LiteGraph final-menu methods used by both menu renderers. */
+  /** Validate the instance shared by both menu renderers. */
   constructor(canvas: unknown) {
     this.#canvas = requireNativeMenuCanvas(canvas, 'Comfy native menu integration is unavailable.');
-    this.#nativeNodeMenu = this.#canvas.getNodeMenuOptions;
-    this.#nativeCanvasMenu = this.#canvas.getCanvasMenuOptions;
   }
 
-  /** Install instance-scoped final-menu filters without changing LiteGraph prototypes. */
+  /** Capture the methods at installation, including any earlier extension's filters. */
   install(): void {
-    if (this.#installed) return;
-    this.#canvas.getNodeMenuOptions = (node: unknown) => {
-      const options = this.#nativeNodeMenu.call(this.#canvas, node);
-      if (!isCubeNode(node)) return options;
-      return filterMenuItems(options, CUBE_NODE_MENU_ACTIONS);
-    };
-    this.#canvas.getCanvasMenuOptions = () => {
-      const options = this.#nativeCanvasMenu.call(this.#canvas);
-      return [...comfySelectedItems(this.#canvas)].some(isCubeNode)
-        ? filterMenuItems(options, new Set(['Convert to Subgraph']))
+    if (this.#release) return;
+    const canvas = this.#canvas;
+    const priorNode = canvas.getNodeMenuOptions;
+    const priorCanvas = canvas.getCanvasMenuOptions;
+    const ownNode = Object.hasOwn(canvas, 'getNodeMenuOptions');
+    const ownCanvas = Object.hasOwn(canvas, 'getCanvasMenuOptions');
+    // A peer can retain either wrapper after disposal, even across a later install.
+    let active = true;
+    const nodeMenu = (node: unknown): unknown[] => {
+      const options = priorNode.call(canvas, node);
+      return active && isCubeNode(node)
+        ? filterMenuItems(options, CUBE_NODE_MENU_ACTIONS)
         : options;
     };
-    this.#installed = true;
+    const canvasMenu = (): unknown[] => {
+      const options = priorCanvas.call(canvas);
+      return active && [...comfySelectedItems(canvas)].some(isCubeNode)
+        ? filterMenuItems(options, CANVAS_MENU_ACTIONS)
+        : options;
+    };
+    const release = (): void => {
+      active = false;
+      // Some host canvases forward assignment without creating an own property.
+      if (canvas.getCanvasMenuOptions === canvasMenu) {
+        if (ownCanvas || !Object.hasOwn(canvas, 'getCanvasMenuOptions'))
+          canvas.getCanvasMenuOptions = priorCanvas;
+        else Reflect.deleteProperty(canvas, 'getCanvasMenuOptions');
+      }
+      if (canvas.getNodeMenuOptions === nodeMenu) {
+        if (ownNode || !Object.hasOwn(canvas, 'getNodeMenuOptions'))
+          canvas.getNodeMenuOptions = priorNode;
+        else Reflect.deleteProperty(canvas, 'getNodeMenuOptions');
+      }
+    };
+    try {
+      canvas.getNodeMenuOptions = nodeMenu;
+      canvas.getCanvasMenuOptions = canvasMenu;
+      this.#release = release;
+    } catch (error) {
+      release();
+      throw error;
+    }
   }
 
-  /** Restore host-owned menu methods when the integration is disposed. */
+  /** Retire the filters without replacing a later extension's menu methods. */
   dispose(): void {
-    if (!this.#installed) return;
-    this.#canvas.getNodeMenuOptions = this.#nativeNodeMenu;
-    this.#canvas.getCanvasMenuOptions = this.#nativeCanvasMenu;
-    this.#installed = false;
+    this.#release?.();
+    this.#release = null;
   }
 }
 
