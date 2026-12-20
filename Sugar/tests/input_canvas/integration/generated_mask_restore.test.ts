@@ -201,3 +201,39 @@ test('files pair with entries only while the record still matches the binding', 
     { kind: 'file', file: 'two.png' },
   ]);
 });
+
+test('a retired input loader cannot consume or commit an outstanding generated source', async () => {
+  const f = sourceMaskFixture();
+  const node = generated();
+  const loader = f.loaders.read('SimpleSyrup.LoadMaskBatch')!;
+  const before = JSON.stringify(node);
+  let resolve!: (value: boolean) => void;
+  const pending = new Promise<boolean>((done) => {
+    resolve = done;
+  });
+  const verifyFile = jest.fn(() => pending);
+  const binding = createComfyInputBinding(node, loader, {
+    ...f.ports,
+    canvases: { editable: () => true, provisions: () => true },
+    verifyFile,
+  });
+  const loading = binding.initialize();
+  for (let i = 0; i < 20 && !verifyFile.mock.calls.length; i++) await Promise.resolve();
+  expect(verifyFile).toHaveBeenCalledTimes(2);
+  binding.dispose();
+  resolve(true);
+  await loading;
+  expect(JSON.stringify(node)).toBe(before);
+  const live = createComfyInputBinding(node, loader, {
+    ...f.ports,
+    canvases: { editable: () => true, provisions: () => true },
+    verifyFile,
+  });
+  await live.initialize();
+  expect(node.sugarcubes_widget_values).toEqual({ channel: 'red' });
+  expect(live.state.entries[0]?.source).toEqual({
+    kind: 'file',
+    file: 'sugarcubes/sources/one.png',
+  });
+  live.dispose();
+});

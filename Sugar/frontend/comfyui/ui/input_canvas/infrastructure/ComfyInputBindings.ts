@@ -25,6 +25,7 @@ import {
   isComfyInputSourceLinked,
   type ComfyInputBindingPorts,
 } from './ComfyInputBinding.js';
+import { observeComfyInputRemoval } from './ComfyInputAssociationObserver.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
 
 /** Restore bound-node observers at native workflow loading, with no DOM-driven graph discovery. */
@@ -42,20 +43,9 @@ export class ComfyInputBindings {
   get(node: ComfyNode, loader: InputLoader): InputBindingController {
     let owner = this.#nodes.get(node);
     if (!owner) {
-      const previous = node.onRemoved;
-      const removed = (...args: unknown[]): unknown => {
-        try {
-          return typeof previous === 'function' ? previous.apply(node, args) : undefined;
-        } finally {
-          this.#release(node);
-        }
-      };
-      node.onRemoved = removed;
       owner = {
         bindings: new Map(),
-        stop: () => {
-          if (node.onRemoved === removed) node.onRemoved = previous;
-        },
+        stop: observeComfyInputRemoval(node, () => this.#release(node)),
       };
       this.#nodes.set(node, owner);
     }
@@ -115,7 +105,7 @@ export class ComfyInputBindings {
     const record = this.#nodes.get(node);
     if (!record) return;
     this.#nodes.delete(node);
-    for (const binding of record.bindings.values()) binding.dispose();
     record.stop();
+    for (const binding of record.bindings.values()) binding.dispose();
   }
 }

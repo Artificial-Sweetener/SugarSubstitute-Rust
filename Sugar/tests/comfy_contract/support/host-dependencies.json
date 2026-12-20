@@ -2682,20 +2682,20 @@
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts": [
     "host member graph.configure",
     "host member node.onConnectionsChange",
+    "host member node.onRemoved",
     "host node connection observer onConnectionsChange",
     "owner import frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
     "owner import frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts",
     "typed host member ComfyGraph.configure",
-    "typed host member ComfyNode.onConnectionsChange"
+    "typed host member ComfyNode.onConnectionsChange",
+    "typed host member ComfyNode.onRemoved"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts",
     "owner import frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts": [
-    "host member widget.value",
-    "host member widget?.value",
     "owner import frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
     "owner import frontend/comfyui/ui/graph/ComfyInputWidget.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
@@ -2706,15 +2706,13 @@
     "owner import frontend/comfyui/ui/graph/ComfySocketName.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
-    "owner import frontend/comfyui/ui/input_canvas/infrastructure/ComfyLoaderFiles.ts",
-    "typed host member ComfyWidget.value"
+    "owner import frontend/comfyui/ui/input_canvas/infrastructure/ComfyLoaderFiles.ts"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts": [
-    "host member node.onRemoved",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "typed host member ComfyNode.onRemoved"
+    "owner import frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"
   ],
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputSourceDefaults.ts": [
     "host member canvas.canvasId",

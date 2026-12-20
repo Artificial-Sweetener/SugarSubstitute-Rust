@@ -21,7 +21,7 @@ import { currentLoaderFiles } from './ComfyLoaderFiles.js';
 import { comfyNodeProperties, replaceComfyNodeProperties, } from '../../graph/ComfyNodeProperties.js';
 import { comfyNodeInputs } from '../../graph/ComfyNodeSockets.js';
 import { comfyInputFieldName } from '../../graph/ComfyInputWidget.js';
-import { assignComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
+import { assignComfyWidgetValue, currentComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
 import { hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
 import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
 import { comfyWidgetName, comfyNodeWidgets, findComfyNodeWidget, } from '../../graph/ComfyNodeWidgets.js';
@@ -67,7 +67,8 @@ export function createComfyInputBinding(node, loader, ports) {
                     choices.push(file);
         if (JSON.stringify(readInputBinding(comfyNodeProperties(node), loader.kind, loader.field)) ===
             JSON.stringify(normalized) &&
-            JSON.stringify(widget?.value) === JSON.stringify(nativeValue))
+            JSON.stringify(widget ? currentComfyWidgetValue(widget) : undefined) ===
+                JSON.stringify(nativeValue))
             return;
         const graph = comfyNodeGraph(node);
         beginComfyGraphChange(graph);
@@ -93,15 +94,17 @@ export function createComfyInputBinding(node, loader, ports) {
      * entries meanwhile, and it is written at once: the controller discards a load that such a
      * rebinding overtook.
      */
-    const restoreGenerated = async (saved) => {
+    const restoreGenerated = async (saved, active) => {
         const files = generatedSources(node, loader.field);
         if (!files || !saved.entries.some(restores))
             return saved;
-        forgetGeneratedSources(node, loader.field);
         const available = await Promise.all(files.map((file) => ports.verifyFile(file).catch((error) => {
             ports.report(error);
             return false;
         })));
+        if (!active() || JSON.stringify(generatedSources(node, loader.field)) !== JSON.stringify(files))
+            return saved;
+        forgetGeneratedSources(node, loader.field);
         const current = readInputBinding(comfyNodeProperties(node), loader.kind, loader.field) ?? saved;
         const restored = withGeneratedSources(current, loader.ordered, files, available, restores);
         if (!restored)
@@ -111,7 +114,7 @@ export function createComfyInputBinding(node, loader, ports) {
     };
     return new InputBindingController(loader, {
         read: () => readInputBinding(comfyNodeProperties(node), loader.kind, loader.field),
-        load: async () => {
+        load: async (active) => {
             if (isComfyInputSourceLinked(node, loader.field))
                 throw new Error('Disconnect the linked source field before selecting a canvas source.');
             const saved = readInputBinding(comfyNodeProperties(node), loader.kind, loader.field) ??
@@ -123,7 +126,7 @@ export function createComfyInputBinding(node, loader, ports) {
                     entry.source.file &&
                     !(await ports.verifyFile(entry.source.file)))
                     throw new Error('The selected input source file is unavailable.');
-            return saved ? await restoreGenerated(saved) : saved;
+            return saved ? await restoreGenerated(saved, active) : saved;
         },
         write,
         files: () => currentLoaderFiles(node, loader),
@@ -131,7 +134,7 @@ export function createComfyInputBinding(node, loader, ports) {
             isSerializedWidget(widget) &&
             !comfyNodeInputs(node)?.some((input) => hasComfySocketLink(input) &&
                 comfyInputFieldName(input) === comfyWidgetName(widget))
-            ? [[comfyWidgetName(widget), widget.value]]
+            ? [[comfyWidgetName(widget), currentComfyWidgetValue(widget)]]
             : []))),
         subscribe: (changed) => observeInputLoaderWidgets(node, loader, changed, ports.report),
     }, state, ports.host, ports.files, () => crypto.randomUUID(), ports.report, ports.maskEditing, ports.canvases, (sources) => ports.refreshPreviews(sources));

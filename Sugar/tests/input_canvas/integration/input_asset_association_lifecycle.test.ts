@@ -18,6 +18,10 @@ import { jest } from '@jest/globals';
 import { randomUUID } from 'node:crypto';
 import { associationGraph, associationNodes } from '../support/association_graph.js';
 import { sourceMaskFixture } from '../support/source_mask_fixture.js';
+import {
+  ComfyInputAssociationObserver,
+  observeComfyInputRemoval,
+} from '../../../frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.js';
 import { ComfyInputAssociations } from '../../../frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.js';
 import { ComfyInputBindings } from '../../../frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.js';
 import type { ComfyGraph, ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
@@ -422,4 +426,104 @@ test('keeps equal node IDs in separate Cube instances independent and refreshes 
   owner.dispose();
   bindings.clear();
   f.previews.dispose();
+});
+
+test('shared configure and connection taps restore inherited callbacks after out of order release', () => {
+  const { graph, add } = associationGraph();
+  const previous = jest.fn(function (this: unknown, n: number) {
+    expect(this).toBe(graph);
+    return n + 2;
+  });
+  Object.setPrototypeOf(graph, { configure: previous });
+  delete graph.configure;
+  const node = { id: 7 } as ComfyNode;
+  add(node);
+  const a = jest.fn(),
+    b = jest.fn();
+  const first = new ComfyInputAssociationObserver(graph, a);
+  const original = graph.configure;
+  const second = new ComfyInputAssociationObserver(graph, b);
+  expect(graph.configure).toBe(original);
+  if (typeof graph.configure !== 'function' || typeof node.onConnectionsChange !== 'function')
+    throw new Error('missing callbacks');
+  expect(graph.configure(3)).toBe(5);
+  expect(a).toHaveBeenCalledWith(true);
+  first.dispose();
+  first.reconcile();
+  node.onConnectionsChange();
+  expect(a).toHaveBeenCalledTimes(1);
+  expect(b.mock.calls).toEqual([[true], [false]]);
+  second.dispose();
+  expect(graph.configure).toBe(previous);
+  expect(Object.hasOwn(graph, 'configure')).toBe(false);
+  expect(Object.hasOwn(node, 'onConnectionsChange')).toBe(false);
+});
+test('retired removal callbacks cannot release a replacement binding and native errors still release both owners', () => {
+  const node = { id: 3 } as ComfyNode;
+  const original = jest.fn(function (this: unknown) {
+    expect(this).toBe(node);
+    throw new Error('native remove');
+  });
+  node.onRemoved = original;
+  const a = jest.fn(),
+    b = jest.fn();
+  const release = observeComfyInputRemoval(node, a);
+  const peer = observeComfyInputRemoval(node, b);
+  const removed = node.onRemoved;
+  if (typeof removed !== 'function') throw new Error('no callback');
+  expect(() => removed()).toThrow('native remove');
+  expect(a).toHaveBeenCalledTimes(1);
+  expect(b).toHaveBeenCalledTimes(1);
+  release();
+  peer();
+  expect(node.onRemoved).toBe(original);
+  const current = observeComfyInputRemoval(node, a);
+  expect(() => removed()).toThrow('native remove');
+  expect(a).toHaveBeenCalledTimes(1);
+  const next = jest.fn();
+  node.onRemoved = next;
+  current();
+  expect(node.onRemoved).toBe(next);
+});
+
+test('native removal can install its successor without stranding the retiring input binding', () => {
+  const successor = jest.fn();
+  const node = { id: 3 } as ComfyNode;
+  node.onRemoved = () => {
+    node.onRemoved = successor;
+  };
+  const changed = jest.fn();
+  const release = observeComfyInputRemoval(node, changed);
+  const retired = node.onRemoved;
+  if (typeof retired !== 'function') throw new Error('missing removal');
+  retired();
+  expect(changed).toHaveBeenCalledTimes(1);
+  retired();
+  expect(changed).toHaveBeenCalledTimes(1);
+  release();
+  expect(node.onRemoved).toBe(successor);
+});
+
+test('an unsupported removal slot cannot authorize an unobservable input binding', () => {
+  const node = { id: 3 } as ComfyNode;
+  const previous = jest.fn();
+  Object.defineProperty(node, 'onRemoved', { value: previous, writable: false });
+  expect(() => observeComfyInputRemoval(node, jest.fn())).toThrow('removal');
+  expect(node.onRemoved).toBe(previous);
+});
+
+test('failed configuration discovery releases the native membership observer', () => {
+  const { graph } = associationGraph();
+  const add = graph.add;
+  const remove = graph.remove;
+  Object.defineProperty(graph, 'configure', {
+    get() {
+      throw new Error('unavailable configuration');
+    },
+  });
+  expect(() => new ComfyInputAssociationObserver(graph, jest.fn())).toThrow(
+    'unavailable configuration',
+  );
+  expect(graph.add).toBe(add);
+  expect(graph.remove).toBe(remove);
 });

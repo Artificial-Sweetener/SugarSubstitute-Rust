@@ -1016,8 +1016,8 @@ repair = "Compare the ordered card and root calls, the promise identity, the out
 [[contract]]
 id = "native-input-association-connection-observer"
 test = "disconnecting a native image wire refreshes associations after Comfy and preserves replacement listeners"
-owners = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"]
-assumption = "Disconnecting the installed EmptyImage to ImageInvert wire invokes the target's native connection callback on that node before SugarCubes refreshes associations. Reconciliation keeps one callback per node. Disposal restores owned callbacks and preserves replacements."
+owners = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"]
+assumption = "A second observer retains the shared configure callback after the first retires. Removal releases the live input owner once and disposal restores the original callbacks. Disconnecting the installed EmptyImage to ImageInvert wire invokes the target's native connection callback on that node before SugarCubes refreshes associations. Reconciliation keeps one callback per node. Disposal restores owned callbacks and preserves replacements."
 repair = "Compare the native target and connections entries in calls, the link state and the restoration flags. Inspect the callback arguments and receiver during LiteGraph disconnectInput, then the observer's per-node reconciliation and disposal."
 
 [[contract]]

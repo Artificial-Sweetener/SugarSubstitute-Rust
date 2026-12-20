@@ -17,6 +17,69 @@
 import { hasNativeGraphTopology } from '../../graph/ComfyGraphTopology.js';
 import { NativeSubgraphChangeObserver } from '../../surface/NativeSubgraphChangeObserver.js';
 import { getGraphNodes } from '../../graph/GraphQuery.js';
+const configuring = new WeakMap();
+const connecting = new WeakMap();
+const removing = new WeakMap();
+/** Share one wrapper per native slot and restore only the descriptor we replaced. */
+function subscribe(table, target, name, read, listener) {
+    const current = read();
+    let tap = table.get(target);
+    if (!tap || current !== tap.invoke) {
+        const original = Object.getOwnPropertyDescriptor(target, name);
+        if ((original && (!('value' in original) || !original.writable)) ||
+            (!original && !Object.isExtensible(target)) ||
+            (typeof current !== 'function' && (current != null || name === 'configure'))) {
+            if (name === 'onRemoved')
+                throw new Error('The Comfy input removal callback is unavailable.');
+            return () => { };
+        }
+        const listeners = new Set();
+        const invoke = (...args) => {
+            // A native removal can replace its own callback during teardown.
+            const removingCurrent = name === 'onRemoved' && read() === invoke;
+            let success = false;
+            try {
+                const result = typeof current === 'function' ? current.apply(target, args) : undefined;
+                success = true;
+                return result;
+            }
+            finally {
+                if (name === 'onRemoved' ? removingCurrent : success && read() === invoke) {
+                    for (const notify of [...listeners])
+                        if (listeners.has(notify))
+                            notify();
+                }
+            }
+        };
+        const restore = () => {
+            if (read() !== invoke)
+                return;
+            if (original)
+                Object.defineProperty(target, name, original);
+            else
+                Reflect.deleteProperty(target, name);
+        };
+        Object.defineProperty(target, name, original
+            ? { ...original, value: invoke }
+            : { value: invoke, configurable: true, writable: true, enumerable: true });
+        tap = { invoke, listeners, restore };
+        table.set(target, tap);
+    }
+    const registered = tap;
+    const notify = () => listener();
+    registered.listeners.add(notify);
+    return () => {
+        if (!registered.listeners.delete(notify) || registered.listeners.size)
+            return;
+        if (table.get(target) === registered)
+            table.delete(target);
+        registered.restore();
+    };
+}
+/** Release bound input state even when native removal throws. */
+export function observeComfyInputRemoval(node, release) {
+    return subscribe(removing, node, 'onRemoved', () => node.onRemoved, release);
+}
 /** Keep one graph's reversible native callback leases with its association lifecycle. */
 export class ComfyInputAssociationObserver {
     graph;
@@ -35,26 +98,22 @@ export class ComfyInputAssociationObserver {
                     changed(true);
             }, (kind) => kind !== 'change')
             : null;
-        const configure = graph.configure;
-        if (typeof configure === 'function') {
-            const configured = (...args) => {
-                const result = configure.apply(graph, args);
+        try {
+            this.#stopConfigure = subscribe(configuring, graph, 'configure', () => graph.configure, () => {
                 if (this.#active)
                     changed(true);
-                return result;
-            };
-            graph.configure = configured;
-            this.#stopConfigure = () => {
-                if (graph.configure === configured)
-                    graph.configure = configure;
-            };
+            });
+            this.reconcile();
         }
-        else
-            this.#stopConfigure = () => { };
-        this.reconcile();
+        catch (error) {
+            this.dispose();
+            throw error;
+        }
     }
     /** Attach newly admitted nodes and retire removed handles after a real membership event. */
     reconcile() {
+        if (!this.#active)
+            return;
         const nodes = new Set(getGraphNodes(this.graph));
         for (const [node, stop] of this.#nodes)
             if (!nodes.has(node)) {
@@ -64,25 +123,17 @@ export class ComfyInputAssociationObserver {
         for (const node of nodes) {
             if (this.#nodes.has(node))
                 continue;
-            const previous = node.onConnectionsChange;
-            const changed = (...args) => {
-                const result = typeof previous === 'function' ? previous.apply(node, args) : undefined;
+            this.#nodes.set(node, subscribe(connecting, node, 'onConnectionsChange', () => node.onConnectionsChange, () => {
                 if (this.#active)
                     this.changed(false);
-                return result;
-            };
-            node.onConnectionsChange = changed;
-            this.#nodes.set(node, () => {
-                if (node.onConnectionsChange === changed)
-                    node.onConnectionsChange = previous;
-            });
+            }));
         }
     }
     /** Release all topology leases without disturbing callbacks installed by another native owner. */
     dispose() {
         this.#active = false;
         this.#membership?.dispose();
-        this.#stopConfigure();
+        this.#stopConfigure?.();
         for (const stop of this.#nodes.values())
             stop();
         this.#nodes.clear();

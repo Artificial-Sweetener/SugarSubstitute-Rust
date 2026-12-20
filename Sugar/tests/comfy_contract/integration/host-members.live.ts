@@ -1347,6 +1347,7 @@ test('disconnecting a native image wire refreshes associations after Comfy and p
       '/extensions/SugarCubes/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.js';
     const {
       ComfyInputAssociationObserver,
+      observeComfyInputRemoval,
     }: typeof import('../../../frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.js') =
       await import(url);
     interface NativeNode extends ComfyNode {
@@ -1356,6 +1357,54 @@ test('disconnecting a native image wire refreshes associations after Comfy and p
     const host = app as unknown as {
       loadGraphData(data: unknown): Promise<void>;
       graph: ComfyGraph & { getNodeById(id: number): NativeNode };
+    };
+    const Graph = Object.getPrototypeOf(app.graph).constructor as new () => ComfyGraph & {
+      configure(data: unknown): void;
+      getNodeById(id: number): ComfyNode | null;
+      remove(node: ComfyNode): void;
+    };
+    const isolated = new Graph();
+    const previous = isolated.configure;
+    let changes = 0;
+    const first = new ComfyInputAssociationObserver(isolated, () => {
+      throw new Error('retired subscriber');
+    });
+    const shared = isolated.configure;
+    const second = new ComfyInputAssociationObserver(isolated, (membership) => {
+      if (membership) changes++;
+    });
+    first.dispose();
+    const retained = isolated.configure === shared && shared !== previous;
+    let removals = 0;
+    let restored = false;
+    try {
+      isolated.configure(structuredClone(workflow));
+      const member = isolated.getNodeById(2);
+      if (!member) throw new Error('configuration lost target');
+      second.reconcile();
+      const original = member.onRemoved;
+      const a = observeComfyInputRemoval(member, () => {
+        removals += 10;
+      });
+      const b = observeComfyInputRemoval(member, () => {
+        removals++;
+      });
+      a();
+      try {
+        isolated.remove(member);
+      } finally {
+        b();
+      }
+      restored = original === member.onRemoved && isolated.getNodeById(2) == null;
+    } finally {
+      second.dispose();
+    }
+    const lifecycle = {
+      retained,
+      changed: changes > 0,
+      removals,
+      restored,
+      configure: isolated.configure === previous,
     };
     await host.loadGraphData(workflow);
     const source = host.graph.getNodeById(1);
@@ -1380,6 +1429,7 @@ test('disconnecting a native image wire refreshes associations after Comfy and p
       target.onConnectionsChange = replaced;
       observer.dispose();
       return {
+        lifecycle,
         linked,
         disconnected: target.inputs?.[0]?.link == null,
         stable,
@@ -1392,11 +1442,9 @@ test('disconnecting a native image wire refreshes associations after Comfy and p
       target.onConnectionsChange = original;
     }
   }, LINKED_IMAGES_WORKFLOW);
-  await info.attach('measured-host-state', {
-    body: JSON.stringify(measured),
-    contentType: 'application/json',
-  });
+  await observeInstalledBehavior(info, measured, measured);
   expect(measured).toMatchObject({
+    lifecycle: { retained: true, changed: true, removals: 1, restored: true, configure: true },
     linked: true,
     disconnected: true,
     stable: true,

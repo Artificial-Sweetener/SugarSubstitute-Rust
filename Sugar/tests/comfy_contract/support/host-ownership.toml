@@ -2278,3 +2278,10 @@ owner = "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts"
 dependencies = ["scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")"]
 behavior = "Reject ambiguous and nested actions. Retain the installed label and restore it on release."
 fixtures = ["tests/surface/unit/comfy_vue_cube_editor_footer.test.ts::duplicate footer actions retain native labels until one owner remains"]
+
+[[interaction]]
+name = "Observe native reconfiguration and retire removed input bindings"
+owner = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationObserver.ts"
+dependencies = ["typed host member ComfyGraph.configure", "typed host member ComfyNode.onRemoved"]
+behavior = "Share the native callback per slot. Publish a successful configuration to current observers. Retire removed inputs even on native failure and restore the original property after final release when still owned."
+fixtures = ["tests/comfy_contract/integration/host-members.live.ts::disconnecting a native image wire refreshes associations after Comfy and preserves replacement listeners", "tests/input_canvas/integration/input_asset_association_lifecycle.test.ts::shared configure and connection taps restore inherited callbacks after out of order release", "tests/input_canvas/integration/input_asset_association_lifecycle.test.ts::retired removal callbacks cannot release a replacement binding and native errors still release both owners", "tests/input_canvas/integration/generated_mask_restore.test.ts::a retired input loader cannot consume or commit an outstanding generated source"]

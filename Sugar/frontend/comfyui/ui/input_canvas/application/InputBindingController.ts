@@ -160,7 +160,7 @@ export class InputBindingController {
         }
         await this.#refreshContext();
         if (this.#disposed || generation !== this.#generation || !current()) return;
-        const saved = await this.port.load();
+        const saved = await this.port.load(() => !this.#disposed && current());
         if (this.#disposed || generation !== this.#generation || !current()) return;
         if (saved) this.#save(saved);
         else if (canvas && this.#context?.supported && !this.canvases.provisions(canvas.canvasId)) {
@@ -409,6 +409,7 @@ export class InputBindingController {
   }
   /** Persist through native workflow history and notify scoped consumers. */
   #save(value: InputBinding): void {
+    if (this.#disposed) return;
     this.port.write(value);
     this.#notify();
   }

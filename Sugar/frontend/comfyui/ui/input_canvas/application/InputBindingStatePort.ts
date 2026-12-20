@@ -19,7 +19,7 @@ import type { InputBinding } from '../domain/InputBinding.js';
 /** Supply exact owner state, authored source values and committed file-selection intent. */
 export interface InputBindingStatePort {
   read(): InputBinding | null;
-  load(): Promise<InputBinding | null>;
+  load(active: () => boolean): Promise<InputBinding | null>;
   write(state: InputBinding): void;
   files(): readonly string[];
   settings(): InputPreviewSettings;

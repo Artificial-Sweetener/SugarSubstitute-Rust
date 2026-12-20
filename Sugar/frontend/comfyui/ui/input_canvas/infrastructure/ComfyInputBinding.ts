@@ -24,7 +24,7 @@ import {
 } from '../../graph/ComfyNodeProperties.js';
 import { comfyNodeInputs } from '../../graph/ComfyNodeSockets.js';
 import { comfyInputFieldName } from '../../graph/ComfyInputWidget.js';
-import { assignComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
+import { assignComfyWidgetValue, currentComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
 
 import { hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
 import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
@@ -110,7 +110,8 @@ export function createComfyInputBinding(
     if (
       JSON.stringify(readInputBinding(comfyNodeProperties(node), loader.kind, loader.field)) ===
         JSON.stringify(normalized) &&
-      JSON.stringify(widget?.value) === JSON.stringify(nativeValue)
+      JSON.stringify(widget ? currentComfyWidgetValue(widget) : undefined) ===
+        JSON.stringify(nativeValue)
     )
       return;
     const graph = comfyNodeGraph(node);
@@ -140,10 +141,12 @@ export function createComfyInputBinding(
    * entries meanwhile, and it is written at once: the controller discards a load that such a
    * rebinding overtook.
    */
-  const restoreGenerated = async (saved: InputBinding): Promise<InputBinding> => {
+  const restoreGenerated = async (
+    saved: InputBinding,
+    active: () => boolean,
+  ): Promise<InputBinding> => {
     const files = generatedSources(node, loader.field);
     if (!files || !saved.entries.some(restores)) return saved;
-    forgetGeneratedSources(node, loader.field);
     const available = await Promise.all(
       files.map((file) =>
         ports.verifyFile(file).catch((error: unknown) => {
@@ -152,6 +155,9 @@ export function createComfyInputBinding(
         }),
       ),
     );
+    if (!active() || JSON.stringify(generatedSources(node, loader.field)) !== JSON.stringify(files))
+      return saved;
+    forgetGeneratedSources(node, loader.field);
     const current = readInputBinding(comfyNodeProperties(node), loader.kind, loader.field) ?? saved;
     const restored = withGeneratedSources(current, loader.ordered, files, available, restores);
     if (!restored) return current;
@@ -162,7 +168,7 @@ export function createComfyInputBinding(
     loader,
     {
       read: () => readInputBinding(comfyNodeProperties(node), loader.kind, loader.field),
-      load: async () => {
+      load: async (active) => {
         if (isComfyInputSourceLinked(node, loader.field))
           throw new Error('Disconnect the linked source field before selecting a canvas source.');
         const saved =
@@ -177,7 +183,7 @@ export function createComfyInputBinding(
             !(await ports.verifyFile(entry.source.file))
           )
             throw new Error('The selected input source file is unavailable.');
-        return saved ? await restoreGenerated(saved) : saved;
+        return saved ? await restoreGenerated(saved, active) : saved;
       },
       write,
       files: () => currentLoaderFiles(node, loader),
@@ -193,7 +199,7 @@ export function createComfyInputBinding(
                   hasComfySocketLink(input) &&
                   comfyInputFieldName(input) === comfyWidgetName(widget),
               )
-                ? [[comfyWidgetName(widget), widget.value]]
+                ? [[comfyWidgetName(widget), currentComfyWidgetValue(widget)]]
                 : [],
             ),
           ),
