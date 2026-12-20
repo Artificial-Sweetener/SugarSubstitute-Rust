@@ -8443,3 +8443,25 @@ consumers = [
   "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
   "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts",
 ]
+
+[[capability]]
+id = "own-the-native-proximity-graph-subscription"
+interaction = "Own the native proximity graph subscription"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.15",
+  "1.59.6",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = [
+  "proximity-native-mutations",
+  "installed-overlay-reconfiguration",
+]
+consumers = [
+  "frontend/comfyui/ui/overlays/OverlayManager.ts",
+]

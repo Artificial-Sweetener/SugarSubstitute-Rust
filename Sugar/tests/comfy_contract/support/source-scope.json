@@ -953,6 +953,7 @@
   "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts",
   "frontend/comfyui/ui/overlays/OverlaySwapCoordinator.ts",
   "frontend/comfyui/ui/overlays/ProximityOverlay.ts",
+  "frontend/comfyui/ui/overlays/ReleaseOverlayHooks.ts",
   "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts",
   "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts",
   "frontend/comfyui/ui/overlays/proximity/ProximityInputIndex.ts",

@@ -474,3 +474,62 @@ test('the native dirty marker follows the active graph subscription', () => {
   overlay.hooks.dispose();
   expect(second.graph).toHaveProperty('__sugarcubes_dirty_wrapped', false);
 });
+
+test('releases canvas ownership when a graph callback refuses installation and allows a retry', () => {
+  const { graph, canvas } = hostCanvas();
+  const { hooks, requestDirtyRefresh } = lifecycle(canvas);
+  const before = Object.getOwnPropertyDescriptors(canvas);
+  const failure = new Error('Host refused graph callback');
+  Object.defineProperty(graph, 'onConnectionChange', {
+    configurable: true,
+    set() {
+      throw failure;
+    },
+  });
+  expect(() => hooks.ensureGraphHooks()).toThrow(failure);
+  expect(Object.getOwnPropertyDescriptors(canvas)).toEqual(before);
+  expect(Object.hasOwn(graph, 'onNodeAdded')).toBe(false);
+  Reflect.deleteProperty(graph, 'onConnectionChange');
+  hooks.ensureGraphHooks();
+  const notify: unknown = Reflect.get(graph, 'onNodeAdded');
+  if (typeof notify !== 'function') throw new Error('Missing callback after retry');
+  notify.call(graph);
+  expect(requestDirtyRefresh).toHaveBeenCalledTimes(1);
+  hooks.dispose();
+  expect(Object.hasOwn(graph, 'onNodeAdded')).toBe(false);
+});
+
+test.each(['locked', 'write then throw'])(
+  'allows retry after a canvas callback refuses installation (%s)',
+  (mode) => {
+    const { canvas } = hostCanvas();
+    const { hooks } = lifecycle(canvas);
+    const failure = new Error('interrupted');
+    const original = jest.fn();
+    let value: unknown = original;
+    const descriptor =
+      mode === 'locked'
+        ? { writable: false, value: original }
+        : {
+            get: () => value,
+            set: (next: unknown) => {
+              value = next;
+              if (next !== original) throw failure;
+            },
+          };
+    Object.defineProperty(canvas, 'onNodeMoved', { configurable: true, ...descriptor });
+    const before = Object.getOwnPropertyDescriptors(canvas);
+    expect(() => hooks.ensureGraphHooks()).toThrow(mode === 'locked' ? TypeError : failure);
+    expect(canvas.onNodeMoved).toBe(original);
+    expect(Object.getOwnPropertyDescriptors(canvas)).toEqual(before);
+    Object.defineProperty(canvas, 'onNodeMoved', {
+      configurable: true,
+      writable: true,
+      value: original,
+    });
+    hooks.ensureGraphHooks();
+    expect(canvas.onNodeMoved).not.toBe(original);
+    hooks.dispose();
+    expect(canvas.onNodeMoved).toBe(original);
+  },
+);

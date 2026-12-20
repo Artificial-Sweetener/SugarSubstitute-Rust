@@ -16,6 +16,7 @@
 /**
  * Refresh proximity ownership after authoritative LiteGraph mutations.
  */
+import { releaseOverlayHooks } from '../ReleaseOverlayHooks.js';
 /**
  * Observe graph mutations that can change proximity candidates or noodle ownership.
  */
@@ -43,39 +44,32 @@ export class ProximityGraphMutationTracker {
             return;
         const existing = this.#attachments.get(graph);
         if (existing) {
+            if (report && !existing.report) {
+                report(true);
+                existing.report = report;
+            }
             if (notify !== undefined)
                 existing.notify = notify;
-            if (report && !existing.report) {
-                existing.report = report;
-                report(true);
-            }
             return;
         }
         // These installation flags are observable on the host graph across extension loads.
         if (graph.__sugarcubes_proximity_mutation_wrapped)
             return;
-        graph.__sugarcubes_proximity_mutation_wrapped = true;
-        report?.(true);
-        const restore = [
-            () => {
-                graph.__sugarcubes_proximity_mutation_wrapped = false;
-                binding.report?.(false);
-            },
-        ];
+        const flag = Object.getOwnPropertyDescriptor(graph, '__sugarcubes_proximity_mutation_wrapped');
+        const restore = [];
         const binding = {
             notify: notify ?? null,
             report,
-            restore: () => {
-                for (const release of restore.splice(0).reverse())
-                    release();
-            },
+            restore: () => releaseOverlayHooks(restore.splice(0).reverse()),
         };
+        let installed = false;
         this.#attachments.set(graph, binding);
         const reference = new WeakRef(graph);
         this.#graphs.add(reference);
         restore.push(() => this.#graphs.delete(reference));
         const tracker = this;
-        const current = () => !this.#disposed &&
+        const current = () => installed &&
+            !this.#disposed &&
             this.#attachments.get(graph) === binding &&
             (!this.currentGraph || this.currentGraph() === graph);
         let pending = false;
@@ -106,7 +100,6 @@ export class ProximityGraphMutationTracker {
                 }
                 return result;
             };
-            graph[key] = wrapped;
             restore.push(() => {
                 if (graph[key] !== wrapped)
                     return;
@@ -115,12 +108,38 @@ export class ProximityGraphMutationTracker {
                 else
                     Reflect.deleteProperty(graph, key);
             });
+            graph[key] = wrapped;
         };
-        wrap('onNodeAdded');
-        wrap('onNodeRemoved');
-        wrap('onConnectionChange');
-        wrap('onNodeConnectionChange');
-        wrap('removeLink');
+        try {
+            wrap('onNodeAdded');
+            wrap('onNodeRemoved');
+            wrap('onConnectionChange');
+            wrap('onNodeConnectionChange');
+            wrap('removeLink');
+            restore.push(() => {
+                if (installed)
+                    graph.__sugarcubes_proximity_mutation_wrapped = false;
+                else if (flag)
+                    Object.defineProperty(graph, '__sugarcubes_proximity_mutation_wrapped', flag);
+                else
+                    Reflect.deleteProperty(graph, '__sugarcubes_proximity_mutation_wrapped');
+            });
+            graph.__sugarcubes_proximity_mutation_wrapped = true;
+            restore.push(() => binding.report?.(false));
+            report?.(true);
+            installed = true;
+        }
+        catch (error) {
+            try {
+                this.detach(graph);
+            }
+            catch (cleanup) {
+                throw new AggregateError([error, cleanup], 'Graph mutation setup and recovery failed.', {
+                    cause: error,
+                });
+            }
+            throw error;
+        }
     }
     /** Invalidate held callbacks and their pending frames before a graph can be reused. */
     detach(graph) {
@@ -133,12 +152,13 @@ export class ProximityGraphMutationTracker {
     /** Release only callbacks we still own and suppress pending frame work after teardown. */
     dispose() {
         this.#disposed = true;
-        for (const reference of this.#graphs) {
+        const graphs = [...this.#graphs].reverse();
+        this.#graphs.clear();
+        releaseOverlayHooks(graphs.map((reference) => () => {
             const graph = reference.deref();
             if (graph)
                 this.detach(graph);
-        }
-        this.#graphs.clear();
+        }));
     }
     /**
      * Request a candidate refresh without creating work while proximity is disabled.

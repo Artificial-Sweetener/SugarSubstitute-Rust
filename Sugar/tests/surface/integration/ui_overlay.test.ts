@@ -403,6 +403,40 @@ describe('ui overlay rendering', () => {
     expect(schedulePreview).toHaveBeenCalledWith({ graph });
   });
 
+  test('a failed graph release still disposes draw callbacks and reports the original error', async () => {
+    const { OverlayManager } = await import(
+      '../../../frontend/comfyui/ui/overlays/OverlayManager.js'
+    );
+    const { ProximityGraphMutationTracker } = await import(
+      '../../../frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.js'
+    );
+    const { OverlayDrawHookLifecycle } = await import(
+      '../../../frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.js'
+    );
+    const manager = new OverlayManager({
+      adapter: {
+        getApp: () => app as unknown as ComfyApplication,
+        getLiteGraph: () => globalThis.LiteGraph,
+        getConsole: () => console,
+      },
+      scheduler: { raf: () => 1, timeout: () => 1 },
+    });
+
+    const failure = new Error('native teardown');
+    const mutations = jest
+      .spyOn(ProximityGraphMutationTracker.prototype, 'dispose')
+      .mockImplementationOnce(() => {
+        throw failure;
+      });
+    const draw = jest.spyOn(OverlayDrawHookLifecycle.prototype, 'dispose');
+    try {
+      expect(() => manager.dispose()).toThrow(failure);
+      expect(draw).toHaveBeenCalledTimes(1);
+    } finally {
+      mutations.mockRestore();
+      draw.mockRestore();
+    }
+  });
   test('overlay manager disposal hands every canvas callback back to ComfyUI', async () => {
     const { OverlayManager } = await import(
       '../../../frontend/comfyui/ui/overlays/OverlayManager.js'

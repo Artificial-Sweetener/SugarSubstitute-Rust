@@ -94,6 +94,32 @@ test('proximity refresh sees native link removal after two frames and node membe
       },
       { raf: (callback) => frames.push(callback) },
     );
+    const key = 'onConnectionChange';
+    const prior = Object.getOwnPropertyDescriptor(graph, key);
+    const previous = Reflect.get(graph, 'onNodeAdded');
+    const failure = new Error('Blocked connection callback');
+    let rejected = false;
+    try {
+      Object.defineProperty(graph, key, {
+        configurable: true,
+        set() {
+          throw failure;
+        },
+      });
+      try {
+        tracker.attach(graph);
+      } catch (error) {
+        rejected = error === failure;
+      }
+    } finally {
+      if (prior) Object.defineProperty(graph, key, prior);
+      else Reflect.deleteProperty(graph, key);
+    }
+    const interrupted = {
+      rejected,
+      original: Reflect.get(graph, 'onNodeAdded') === previous,
+      clean: !Reflect.get(graph, '__sugarcubes_proximity_mutation_wrapped'),
+    };
     tracker.attach(graph);
     tracker.attach(graph);
     graph.removeLink(link);
@@ -105,7 +131,14 @@ test('proximity refresh sees native link removal after two frames and node membe
     graph.remove(target);
     const afterRemoval = refreshes.length;
     graph.add(target);
-    return { refreshCounts, afterRemoval, refreshes };
+    tracker.dispose();
+    return {
+      refreshCounts,
+      afterRemoval,
+      refreshes,
+      interrupted,
+      released: Reflect.get(graph, 'onNodeAdded') === previous,
+    };
   }, LINKED_IMAGES_WORKFLOW);
   await info.attach('measured-host-state', {
     body: JSON.stringify(measured),
@@ -121,6 +154,8 @@ test('proximity refresh sees native link removal after two frames and node membe
     measured,
     'Removing and adding a real node refreshes proximity with its current graph membership',
   ).toMatchObject({
+    interrupted: { rejected: true, original: true, clean: true },
+    released: true,
     afterRemoval: 2,
     refreshes: [
       { onGraph: true, linked: false, member: true },

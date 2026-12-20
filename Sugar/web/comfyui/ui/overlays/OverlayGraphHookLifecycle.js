@@ -101,16 +101,24 @@ export class OverlayGraphHookLifecycle {
     /** Install `wrapper` as `owner[key]` and register its release. */
     #install(owner, key, wrapper, original) {
         const own = Object.prototype.hasOwnProperty.call(owner, key);
-        Reflect.set(owner, key, wrapper);
         const releases = owner === this.#bound?.canvas ? this.#canvasReleases : this.#releases;
-        releases.push(() => {
+        const restore = () => {
             if (Reflect.get(owner, key) !== wrapper)
                 return;
             if (own)
                 Reflect.set(owner, key, original);
             else
                 Reflect.deleteProperty(owner, key);
-        });
+        };
+        try {
+            if (!Reflect.set(owner, key, wrapper))
+                throw new TypeError(`Comfy callback ${key} is not writable.`);
+        }
+        catch (error) {
+            this.#isolate(restore);
+            throw error;
+        }
+        releases.push(restore);
     }
     ensureCleanHook(attempt = 0) {
         if (this.cleanHooked || this.#disposed) {
@@ -207,6 +215,18 @@ export class OverlayGraphHookLifecycle {
         const canvas = hostCanvas;
         const bound = { canvas, graph };
         this.#bound = bound;
+        try {
+            this.#installGraphHooks(bound);
+        }
+        catch (error) {
+            if (this.#bound === bound)
+                this.releaseGraph();
+            throw error;
+        }
+    }
+    /** Keep partially installed canvas hooks releasable if a later native write fails. */
+    #installGraphHooks(bound) {
+        const { canvas, graph } = bound;
         const current = () => !this.#disposed &&
             this.#bound === bound &&
             this.adapter?.getApp?.()?.canvas === canvas &&

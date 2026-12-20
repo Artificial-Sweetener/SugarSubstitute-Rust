@@ -2174,3 +2174,10 @@ owner = "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts"
 dependencies = ["dynamic member createSubgraph", "dynamic member subgraphs"]
 behavior = "Reserve a distinct ID in the original native registry, dispatch to the current createSubgraph method and track the new definition for cleanup before entering the host."
 fixtures = ["tests/cube/unit/native_cube_definition_ownership.test.ts::retains original roots and metadata and does not clone again after repeated reorder"]
+
+[[interaction]]
+name = "Own the native proximity graph subscription"
+owner = "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts"
+dependencies = ["dynamic member __sugarcubes_proximity_mutation_wrapped", "host member graph.__sugarcubes_proximity_mutation_wrapped", "host member graph.removeLink"]
+behavior = "Attach node, connection and link removal callbacks once per graph. Restore the installation marker and original callbacks on failure, preserve later wrappers and retire queued refreshes on release."
+fixtures = ["tests/graph/unit/proximity_graph_mutation_tracker.test.ts::attaches only once to a graph", "tests/graph/unit/proximity_graph_mutation_tracker.test.ts::releases every retained graph in reverse order when a dirty callback throws", "tests/comfy_contract/integration/proximity.live.ts::proximity refresh sees native link removal after two frames and node membership changes immediately"]

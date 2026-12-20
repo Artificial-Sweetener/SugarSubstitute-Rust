@@ -16,6 +16,7 @@
 /**
  * Own the SugarCubes overlay rendering layer in `frontend/comfyui/ui/overlays/OverlayManager.js`.
  */
+import { releaseOverlayHooks } from './ReleaseOverlayHooks.js';
 import { activeComfyGraph } from '../graph/ComfyActiveGraph.js';
 import { ProximityOverlay } from './ProximityOverlay.js';
 import { CubeChromeOverlay } from './CubeChromeOverlay.js';
@@ -175,10 +176,12 @@ export class OverlayManager {
     }
     dispose() {
         // Release in the reverse of setup: the host callbacks went in last.
-        this.graphHooks.dispose();
-        this.proximityGraphMutations.dispose();
-        this.drawHooks.dispose();
-        this.chrome?.dispose?.();
+        releaseOverlayHooks([
+            () => this.graphHooks.dispose(),
+            () => this.proximityGraphMutations.dispose(),
+            () => this.drawHooks.dispose(),
+            () => this.chrome?.dispose?.(),
+        ]);
     }
     isOverlayHookActive(canvas) {
         return this.drawHooks.isOverlayHookActive(canvas);

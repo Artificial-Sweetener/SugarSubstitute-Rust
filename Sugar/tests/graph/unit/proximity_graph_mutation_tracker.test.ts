@@ -191,3 +191,105 @@ describe('ProximityGraphMutationTracker', () => {
     tracker.dispose();
   });
 });
+
+test.each(['locked', 'setter', 'report'])(
+  'retries graph mutation installation after a failed %s',
+  (mode) => {
+    const schedulePreview = jest.fn();
+    const tracker = new ProximityGraphMutationTracker(
+      { isProximityEnabled: () => true, schedulePreview },
+      null,
+    );
+    const original = jest.fn(() => 11);
+    const graph: MutableTestGraph = { onNodeAdded: original };
+    const failure = new Error(mode);
+    if (mode === 'locked')
+      Object.defineProperty(graph, 'onConnectionChange', {
+        configurable: true,
+        writable: false,
+        value: () => 9,
+      });
+    if (mode === 'setter')
+      Object.defineProperty(graph, 'onConnectionChange', {
+        configurable: true,
+        set() {
+          throw failure;
+        },
+      });
+    const report = jest.fn((active: boolean) => {
+      if (active && mode === 'report') throw failure;
+    });
+    let caught: unknown;
+    try {
+      tracker.attach(graph, null, report);
+    } catch (error) {
+      caught = error;
+    }
+    if (mode === 'locked') expect(caught).toBeInstanceOf(TypeError);
+    else expect(caught).toBe(failure);
+    expect(graph.onNodeAdded).toBe(original);
+    expect(graph.onNodeAdded?.(1)).toBe(11);
+    expect(schedulePreview).not.toHaveBeenCalled();
+    expect(Object.hasOwn(graph, 'onNodeRemoved')).toBe(false);
+    expect(Object.hasOwn(graph, '__sugarcubes_proximity_mutation_wrapped')).toBe(false);
+    Reflect.deleteProperty(graph, 'onConnectionChange');
+    tracker.attach(graph);
+    expect(graph.onConnectionChange).toBeInstanceOf(Function);
+    expect(graph.onNodeAdded?.(2)).toBe(11);
+    expect(schedulePreview).toHaveBeenCalledTimes(1);
+    tracker.dispose();
+    expect(graph.onNodeAdded).toBe(original);
+  },
+);
+
+test('keeps the earlier draw observer when adding a dirty callback fails', () => {
+  const graph: MutableTestGraph = {};
+  const tracker = new ProximityGraphMutationTracker(
+    { isProximityEnabled: () => false, schedulePreview: jest.fn() },
+    null,
+  );
+  const original = jest.fn(),
+    refused = jest.fn(),
+    report = jest.fn();
+  const failure = new Error('rejected');
+  tracker.attach(graph, original);
+  expect(() =>
+    tracker.attach(graph, refused, (active) => {
+      if (active) throw failure;
+    }),
+  ).toThrow(failure);
+  graph.onNodeAdded?.(1);
+  expect(original).toHaveBeenCalledTimes(1);
+  expect(refused).not.toHaveBeenCalled();
+  tracker.attach(graph, undefined, report);
+  tracker.dispose();
+  expect(report.mock.calls).toEqual([[true], [false]]);
+});
+
+test('releases every retained graph in reverse order when a dirty callback throws', () => {
+  const first: MutableTestGraph = {},
+    second: MutableTestGraph = {};
+  const tracker = new ProximityGraphMutationTracker(
+    { isProximityEnabled: () => false, schedulePreview: jest.fn() },
+    null,
+  );
+  const failure = new Error('cleanup');
+  const calls: string[] = [];
+  tracker.attach(first, null, (active) => {
+    if (!active) calls.push('first');
+  });
+  tracker.attach(second, null, (active) => {
+    if (!active) {
+      calls.push('second');
+      throw failure;
+    }
+  });
+  expect(() => tracker.dispose()).toThrow(failure);
+  expect(calls).toEqual(['second', 'first']);
+  for (const graph of [first, second]) {
+    expect(Object.hasOwn(graph, 'onNodeAdded')).toBe(false);
+    expect(graph.__sugarcubes_proximity_mutation_wrapped).toBe(false);
+  }
+  tracker.dispose();
+  expect(calls).toHaveLength(2);
+});

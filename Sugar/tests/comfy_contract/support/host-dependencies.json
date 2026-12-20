@@ -3482,7 +3482,8 @@
   "frontend/comfyui/ui/overlays/OverlayManager.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
     "owner import frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts",
-    "owner import frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
+    "owner import frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts",
+    "owner import frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts"
   ],
   "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
@@ -3520,6 +3521,7 @@
     "typed host member ComfyNode.getSlotPosition"
   ],
   "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts": [
+    "dynamic member __sugarcubes_proximity_mutation_wrapped",
     "host member graph.__sugarcubes_proximity_mutation_wrapped",
     "host member graph.removeLink",
     "host member graph[key]"

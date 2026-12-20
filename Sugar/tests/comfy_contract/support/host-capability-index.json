@@ -657,6 +657,9 @@
     "dynamic attribute getattr(loader, 'load_image', None)": [
       "decode-uploaded-source-images-with-the-installed"
     ],
+    "dynamic member __sugarcubes_proximity_mutation_wrapped": [
+      "own-the-native-proximity-graph-subscription"
+    ],
     "dynamic member _internalConfigureAfterSlots": [
       "refresh-copied-subgraph-slots"
     ],
@@ -1209,8 +1212,14 @@
     "host member canvas.updateSelectedItems": [
       "notify-the-native-canvas-of-selection-changes"
     ],
+    "host member graph.__sugarcubes_proximity_mutation_wrapped": [
+      "own-the-native-proximity-graph-subscription"
+    ],
     "host member graph._version": [
       "check-the-native-graph-revision-before-reusing"
+    ],
+    "host member graph.removeLink": [
+      "own-the-native-proximity-graph-subscription"
     ],
     "host member model_detection.convert_diffusers_mmdit": [
       "detect-checkpoint-architectures-using-comfy-model-detection"
@@ -3425,6 +3434,9 @@
     "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts": [
       "locate-native-connection-sockets-for-proximity-links"
     ],
+    "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts": [
+      "own-the-native-proximity-graph-subscription"
+    ],
     "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts": [
       "read-native-link-endpoint-directions"
     ],
@@ -3949,6 +3961,7 @@
     ],
     "installed-overlay-reconfiguration": [
       "mark-the-active-graph-dirty-subscription",
+      "own-the-native-proximity-graph-subscription",
       "track-native-node-collapse-transitions"
     ],
     "installed-picker-vue-order": [
@@ -4882,6 +4895,9 @@
     "prompt-spelling-preferences": [
       "read-the-current-native-binding-for-a",
       "round-trip-the-preview-method-preference-from"
+    ],
+    "proximity-native-mutations": [
+      "own-the-native-proximity-graph-subscription"
     ],
     "public-route-resolution": [
       "read-native-server-applications-and-route-registries"
@@ -6890,6 +6906,7 @@
     ],
     "frontend/comfyui/ui/overlays/OverlayManager.ts": [
       "mark-the-active-graph-dirty-subscription",
+      "own-the-native-proximity-graph-subscription",
       "paint-overlays-during-the-native-canvas-foreground",
       "select-the-displayed-canvas-graph-before-a",
       "track-native-node-collapse-transitions"
@@ -15961,6 +15978,47 @@
         ],
         "contracts": [
           "masonry"
+        ]
+      },
+      "aliases": []
+    },
+    "own-the-native-proximity-graph-subscription": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.15",
+        "1.59.6",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/overlays/OverlayManager.ts"
+      ],
+      "interaction": "Own the native proximity graph subscription",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "proximity-native-mutations",
+          "installed-overlay-reconfiguration"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/overlays/proximity/ProximityGraphMutationTracker.ts",
+      "forms": [
+        "dynamic member __sugarcubes_proximity_mutation_wrapped",
+        "host member graph.__sugarcubes_proximity_mutation_wrapped",
+        "host member graph.removeLink"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/graph/unit/proximity_graph_mutation_tracker.test.ts::attaches only once to a graph",
+          "tests/graph/unit/proximity_graph_mutation_tracker.test.ts::releases every retained graph in reverse order when a dirty callback throws",
+          "tests/comfy_contract/integration/proximity.live.ts::proximity refresh sees native link removal after two frames and node membership changes immediately"
+        ],
+        "contracts": [
+          "installed-overlay-reconfiguration",
+          "proximity-native-mutations"
         ]
       },
       "aliases": []
