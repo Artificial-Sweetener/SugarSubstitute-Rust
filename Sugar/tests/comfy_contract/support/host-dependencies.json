@@ -7372,7 +7372,8 @@
     "frontend type import /scripts/app.js"
   ],
   "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.ts": [
-    "extension request path POST /sugarcubes/wildcards/open_folder"
+    "extension request path POST /sugarcubes/wildcards/open_folder",
+    "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"
   ],
   "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeProperties.ts"

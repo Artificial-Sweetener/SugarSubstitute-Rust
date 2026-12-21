@@ -58,25 +58,27 @@ export class ComfyProjectFiles
   }
 
   async list(): Promise<readonly ProjectFile[]> {
-    const response = await this.listUserFiles();
-    if (response.status === 404) return [];
-    if (!response.ok)
-      throw new Error(`The projects folder could not be listed (${String(response.status)}).`);
-    const entries: unknown = await response.json();
-    if (!Array.isArray(entries)) throw new Error('The projects folder listing is invalid.');
-    return entries.flatMap((entry: unknown): ProjectFile[] =>
-      isRecord(entry) && typeof entry.path === 'string' && entry.path
-        ? [{ path: entry.path, modified: time(entry.modified), created: time(entry.created) }]
-        : [],
-    );
+    return this.listUserFiles(async (response) => {
+      if (response.status === 404) return [];
+      if (!response.ok)
+        throw new Error(`The projects folder could not be listed (${String(response.status)}).`);
+      const entries: unknown = await response.json();
+      if (!Array.isArray(entries)) throw new Error('The projects folder listing is invalid.');
+      return entries.flatMap((entry: unknown): ProjectFile[] =>
+        isRecord(entry) && typeof entry.path === 'string' && entry.path
+          ? [{ path: entry.path, modified: time(entry.modified), created: time(entry.created) }]
+          : [],
+      );
+    });
   }
 
   async read(path: string): Promise<string | null> {
-    const response = await this.readFile(path);
-    if (response.status === 404) return null;
-    if (!response.ok)
-      throw new Error(`The project file could not be read (${String(response.status)}).`);
-    return await response.text();
+    return this.readFile(path, async (response) => {
+      if (response.status === 404) return null;
+      if (!response.ok)
+        throw new Error(`The project file could not be read (${String(response.status)}).`);
+      return await response.text();
+    });
   }
 
   async write(path: string, text: string): Promise<void> {
@@ -86,11 +88,12 @@ export class ComfyProjectFiles
   }
 
   async readBytes(path: string): Promise<Blob | null> {
-    const response = await this.readFile(path);
-    if (response.status === 404) return null;
-    if (!response.ok)
-      throw new Error(`The project file could not be read (${String(response.status)}).`);
-    return await response.blob();
+    return this.readFile(path, async (response) => {
+      if (response.status === 404) return null;
+      if (!response.ok)
+        throw new Error(`The project file could not be read (${String(response.status)}).`);
+      return await response.blob();
+    });
   }
 
   async writeBytes(path: string, bytes: Blob): Promise<void> {

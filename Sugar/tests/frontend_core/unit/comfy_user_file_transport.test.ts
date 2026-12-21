@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove the native user file request lifetime through each production repository. */
 import { jest } from '@jest/globals';
+import { ComfyWildcardFiles } from '../../../frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.js';
 import { ComfyProjectFiles } from '../../../frontend/comfyui/ui/projects/infrastructure/ComfyProjects.js';
 import { ComfyPresetRepository } from '../../../frontend/comfyui/ui/editor_actions/infrastructure/ComfyPresetRepository.js';
 import { ComfyUserFolder } from '../../../frontend/comfyui/ui/core/user_files/ComfyUserFolder.js';
@@ -88,3 +89,98 @@ test.each(['Sky%20Blue.txt', 'a%2fb', '%FF', '../peer', 'a\\b', 'a//b', './file'
     expect(fetchFile).not.toHaveBeenCalled();
   },
 );
+
+test('a stalled body expires even when the reader ignores abort, and the next read recovers', async () => {
+  jest.useFakeTimers();
+  try {
+    let finish!: (text: string) => void;
+    const pending = new Promise<string>((resolve) => {
+      finish = resolve;
+    });
+    const signals: AbortSignal[] = [];
+    const folder = new ComfyUserFolder(
+      async (_, options) => {
+        if (!options?.signal) throw new Error('missing signal');
+        signals.push(options.signal);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => [],
+          text: () => (signals.length === 1 ? pending : Promise.resolve('current')),
+        };
+      },
+      'sugar/wildcards',
+      'wildcard file',
+    );
+    const first = folder.read('late.txt');
+    const check = expect(first).rejects.toThrow(/timed out/);
+    await jest.advanceTimersByTimeAsync(30_000);
+    const aborted = signals[0]?.aborted;
+    finish('obsolete');
+    await check;
+    expect(aborted).toBe(true);
+    expect(await folder.read('late.txt')).toBe('current');
+    expect(jest.getTimerCount()).toBe(0);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('JSON, binary and folder error bodies share their request deadline', async () => {
+  jest.useFakeTimers();
+  try {
+    const stalled = jest.fn(() => new Promise<never>(() => {}));
+    const fetchFile = async () => ({
+      ok: true,
+      status: 200,
+      json: stalled,
+      blob: stalled,
+      text: stalled,
+    });
+    const projects = new ComfyProjectFiles(fetchFile);
+    const wildcards = new ComfyWildcardFiles(async () => ({
+      ...(await fetchFile()),
+      ok: false,
+      status: 500,
+    }));
+    const checks = Promise.all(
+      [
+        new ComfyPresetRepository(fetchFile).load(),
+        projects.list(),
+        projects.readBytes('mask'),
+        wildcards.openFolder(),
+      ].map((request) => expect(request).rejects.toThrow(/timed out/)),
+    );
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(stalled).toHaveBeenCalledTimes(4);
+    expect(jest.getTimerCount()).toBe(3);
+    await jest.advanceTimersByTimeAsync(20_000);
+    await checks;
+    expect(jest.getTimerCount()).toBe(0);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('a failed body preserves its error and clears the deadline', async () => {
+  jest.useFakeTimers();
+  try {
+    const failure = new Error('body interrupted');
+    const folder = new ComfyUserFolder(
+      async () => ({
+        ok: true,
+        status: 200,
+        json: async () => [],
+        text: async () => {
+          throw failure;
+        },
+      }),
+      'sugar/wildcards',
+      'wildcard file',
+    );
+    await expect(folder.read('failed.txt')).rejects.toBe(failure);
+    expect(jest.getTimerCount()).toBe(0);
+  } finally {
+    jest.useRealTimers();
+  }
+});

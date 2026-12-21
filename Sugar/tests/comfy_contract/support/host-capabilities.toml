@@ -5993,6 +5993,7 @@ consumers = [
   "frontend/comfyui/ui/core/user_files/ComfyUserFolder.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/ComfyPresetRepository.ts",
   "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts",
+  "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.ts",
 ]
 
 [[capability]]

@@ -41,16 +41,18 @@ export class ComfyUserFileTransport<Reply> {
   ) {}
 
   /** List all entries with the metadata required by the calling repository. */
-  protected listUserFiles(): Promise<Reply> {
-    return this.request(
+  protected listUserFiles<T>(consume: (reply: Reply) => Promise<T>): Promise<T> {
+    return this.consume(
       '/userdata?' +
         new URLSearchParams({ dir: this.folder, recurse: 'true', full_info: 'true' }).toString(),
+      {},
+      consume,
     );
   }
 
   /** Read current bytes even when a browser would reuse its heuristic cache for the same path. */
-  protected readFile(name: string): Promise<Reply> {
-    return this.request(comfyUserFilePath(this.folder, name), { cache: 'no-store' });
+  protected readFile<T>(name: string, consume: (reply: Reply) => Promise<T>): Promise<T> {
+    return this.consume(comfyUserFilePath(this.folder, name), { cache: 'no-store' }, consume);
   }
 
   /** Delete one file from this user's folder. */
@@ -82,13 +84,42 @@ export class ComfyUserFileTransport<Reply> {
     );
   }
 
-  private async request(path: string, options: RequestInit = {}): Promise<Reply> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
-    try {
-      return await this.fetchApi(path, { ...options, signal: controller.signal });
-    } finally {
-      clearTimeout(timeout);
-    }
+  private request(path: string, options: RequestInit): Promise<Reply> {
+    return this.consume(path, options, (reply) => Promise.resolve(reply));
+  }
+
+  private consume<T>(
+    path: string,
+    options: RequestInit,
+    consume: (reply: Reply) => Promise<T>,
+  ): Promise<T> {
+    return completeFileRequest(
+      this.timeoutMs,
+      (signal) => this.fetchApi(path, { ...options, signal }),
+      consume,
+    );
+  }
+}
+
+/** A single deadline covers headers and body, even for readers that ignore abort. */
+export async function completeFileRequest<Reply, T>(
+  timeoutMs: number,
+  send: (signal: AbortSignal) => Promise<Reply>,
+  consume: (reply: Reply) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timeout = setTimeout(() => {
+      controller.abort();
+      reject(new Error('The file request timed out.'));
+    }, timeoutMs);
+  });
+  try {
+    const reply = await Promise.race([send(controller.signal), expired]);
+    if (controller.signal.aborted) throw new Error('The file request timed out.');
+    return await Promise.race([consume(reply), expired]);
+  } finally {
+    clearTimeout(timeout);
   }
 }

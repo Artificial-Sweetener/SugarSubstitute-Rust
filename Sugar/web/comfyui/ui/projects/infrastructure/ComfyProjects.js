@@ -32,25 +32,27 @@ export class ComfyProjectFiles extends ComfyUserFileTransport {
         super(fetchApi, PROJECTS_FOLDER, 30_000);
     }
     async list() {
-        const response = await this.listUserFiles();
-        if (response.status === 404)
-            return [];
-        if (!response.ok)
-            throw new Error(`The projects folder could not be listed (${String(response.status)}).`);
-        const entries = await response.json();
-        if (!Array.isArray(entries))
-            throw new Error('The projects folder listing is invalid.');
-        return entries.flatMap((entry) => isRecord(entry) && typeof entry.path === 'string' && entry.path
-            ? [{ path: entry.path, modified: time(entry.modified), created: time(entry.created) }]
-            : []);
+        return this.listUserFiles(async (response) => {
+            if (response.status === 404)
+                return [];
+            if (!response.ok)
+                throw new Error(`The projects folder could not be listed (${String(response.status)}).`);
+            const entries = await response.json();
+            if (!Array.isArray(entries))
+                throw new Error('The projects folder listing is invalid.');
+            return entries.flatMap((entry) => isRecord(entry) && typeof entry.path === 'string' && entry.path
+                ? [{ path: entry.path, modified: time(entry.modified), created: time(entry.created) }]
+                : []);
+        });
     }
     async read(path) {
-        const response = await this.readFile(path);
-        if (response.status === 404)
-            return null;
-        if (!response.ok)
-            throw new Error(`The project file could not be read (${String(response.status)}).`);
-        return await response.text();
+        return this.readFile(path, async (response) => {
+            if (response.status === 404)
+                return null;
+            if (!response.ok)
+                throw new Error(`The project file could not be read (${String(response.status)}).`);
+            return await response.text();
+        });
     }
     async write(path, text) {
         const response = await this.writeFile(path, text, 'text/plain; charset=utf-8', true);
@@ -58,12 +60,13 @@ export class ComfyProjectFiles extends ComfyUserFileTransport {
             throw new Error(`The project file could not be written (${String(response.status)}).`);
     }
     async readBytes(path) {
-        const response = await this.readFile(path);
-        if (response.status === 404)
-            return null;
-        if (!response.ok)
-            throw new Error(`The project file could not be read (${String(response.status)}).`);
-        return await response.blob();
+        return this.readFile(path, async (response) => {
+            if (response.status === 404)
+                return null;
+            if (!response.ok)
+                throw new Error(`The project file could not be read (${String(response.status)}).`);
+            return await response.blob();
+        });
     }
     async writeBytes(path, bytes) {
         const response = await this.writeFile(path, bytes, 'application/octet-stream', true);

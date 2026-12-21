@@ -30,26 +30,28 @@ export class ComfyUserFolder extends ComfyUserFileTransport {
     }
     /** Every file under the folder; a folder that does not exist yet holds none. */
     async list() {
-        const response = await this.listUserFiles();
-        if (response.status === 404)
-            return [];
-        if (!response.ok)
-            throw new Error(`The ${this.noun} folder could not be listed (${String(response.status)}).`);
-        const entries = await response.json();
-        if (!Array.isArray(entries))
-            throw new Error(`The ${this.noun} folder listing is invalid.`);
-        return entries.flatMap((entry) => isRecord(entry) && typeof entry.path === 'string'
-            ? [{ path: entry.path, stamp: `${String(entry.modified)}:${String(entry.size)}` }]
-            : []);
+        return this.listUserFiles(async (response) => {
+            if (response.status === 404)
+                return [];
+            if (!response.ok)
+                throw new Error(`The ${this.noun} folder could not be listed (${String(response.status)}).`);
+            const entries = await response.json();
+            if (!Array.isArray(entries))
+                throw new Error(`The ${this.noun} folder listing is invalid.`);
+            return entries.flatMap((entry) => isRecord(entry) && typeof entry.path === 'string'
+                ? [{ path: entry.path, stamp: `${String(entry.modified)}:${String(entry.size)}` }]
+                : []);
+        });
     }
     /** One file's text; null when it does not exist. */
     async read(path) {
-        const response = await this.readFile(path);
-        if (response.status === 404)
-            return null;
-        if (!response.ok)
-            throw new Error(`The ${this.noun} could not be read (${String(response.status)}).`);
-        return await response.text();
+        return this.readFile(path, async (response) => {
+            if (response.status === 404)
+                return null;
+            if (!response.ok)
+                throw new Error(`The ${this.noun} could not be read (${String(response.status)}).`);
+            return await response.text();
+        });
     }
     /** Create a file with the given text, never replacing one that exists. */
     async create(path, text) {

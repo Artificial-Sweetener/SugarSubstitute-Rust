@@ -33,11 +33,12 @@ export class ComfyPresetRepository
   }
   /** Treat only a missing file as a fresh library; errors must never become an empty save. */
   async load(): Promise<readonly UserPreset[]> {
-    const response = await this.readFile(name);
-    if (response.status === 404) return [];
-    if (!response.ok)
-      throw new Error(`Preset library could not be read (${String(response.status)}).`);
-    return decodePresetDocument(await response.json());
+    return this.readFile(name, async (response) => {
+      if (response.status === 404) return [];
+      if (!response.ok)
+        throw new Error(`Preset library could not be read (${String(response.status)}).`);
+      return decodePresetDocument(await response.json());
+    });
   }
   /** Persist the validated common schema through Comfy's same-directory atomic replacement. */
   async save(presets: readonly UserPreset[]): Promise<void> {

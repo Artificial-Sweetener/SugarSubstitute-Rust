@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reach the user's wildcard folder through Comfy's per-user file storage. */
+import { completeFileRequest } from '../../core/user_files/ComfyUserFileTransport.js';
 import { backendFailure } from '../../core/BackendFailure.js';
 import { wildcardFile, type WildcardFile } from '../domain/WildcardSource.js';
 import type { WildcardFileStore } from '../application/WildcardLibrary.js';
@@ -73,19 +74,14 @@ export class ComfyWildcardFiles implements WildcardFileStore {
 
   /** Show the folder in the file manager of the machine ComfyUI runs on, creating it if needed. */
   async openFolder(): Promise<void> {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 30_000);
-    let response: WildcardApiResponse;
-    try {
-      response = await this.fetchApi('/sugarcubes/wildcards/open_folder', {
-        method: 'POST',
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeout);
-    }
-    if (response.ok) return;
-    const body: unknown = await response.json().catch(() => null);
-    throw new Error(backendFailure(body).text || 'The wildcard folder could not be opened.');
+    return completeFileRequest(
+      30_000,
+      (signal) => this.fetchApi('/sugarcubes/wildcards/open_folder', { method: 'POST', signal }),
+      async (response) => {
+        if (response.ok) return;
+        const body: unknown = await response.json().catch(() => null);
+        throw new Error(backendFailure(body).text || 'The wildcard folder could not be opened.');
+      },
+    );
   }
 }
