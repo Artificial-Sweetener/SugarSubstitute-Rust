@@ -64,3 +64,27 @@ test('every user-file consumer retains its own callback receiver and abort deadl
     jest.useRealTimers();
   }
 });
+
+test.each(['Sky%20Blue.txt', 'a%2fb', '%FF', '../peer', 'a\\b', 'a//b', './file', ''])(
+  'rejects ambiguous user file %s before sending any request',
+  async (name) => {
+    const fetchFile = jest.fn(async (): Promise<never> => {
+      throw new Error('unexpected transport');
+    });
+    const folder = new ComfyUserFolder(fetchFile, 'sugar/wildcards', 'wildcard file');
+    const projects = new ComfyProjectFiles(fetchFile);
+    for (const operation of [
+      () => folder.read(name),
+      () => folder.create(name, 'new'),
+      () => folder.write(name, 'replace'),
+      () => folder.rename(name, 'safe'),
+      () => folder.rename('safe', name),
+      () => folder.delete(name),
+      () => projects.write(name, 'replace'),
+      () => projects.move('safe', name),
+    ]) {
+      await expect(operation()).rejects.toThrow('ambiguous');
+    }
+    expect(fetchFile).not.toHaveBeenCalled();
+  },
+);

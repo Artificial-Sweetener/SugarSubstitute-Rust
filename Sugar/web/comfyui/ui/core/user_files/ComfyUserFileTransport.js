@@ -15,8 +15,17 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build Comfy user-file URLs and bound the configured transport at each caller's historical deadline. */
 /** The complete relative filename belongs to one encoded path segment. */
+function encodedUserFile(folder, name) {
+    // Comfy unquotes the already routed name again. A literal escape can target a sibling.
+    const path = folder + '/' + name;
+    if (/%[\da-f]{2}/i.test(path) ||
+        path.includes('\\') ||
+        path.split('/').some((part) => !part || part === '.' || part === '..'))
+        throw new Error('The file path is ambiguous in Comfy user storage.');
+    return encodeURIComponent(path);
+}
 function comfyUserFilePath(folder, name) {
-    return '/userdata/' + encodeURIComponent(folder + '/' + name);
+    return '/userdata/' + encodedUserFile(folder, name);
 }
 /** The host fetch runs with its owning repository as the receiver and a fresh abort signal. */
 export class ComfyUserFileTransport {
@@ -52,7 +61,7 @@ export class ComfyUserFileTransport {
     }
     /** The source and destination are independently encoded and an existing destination wins. */
     moveFile(from, to) {
-        const destination = encodeURIComponent(this.folder + '/' + to);
+        const destination = encodedUserFile(this.folder, to);
         return this.request(comfyUserFilePath(this.folder, from) + '/move/' + destination + '?overwrite=false', { method: 'POST' });
     }
     async request(path, options = {}) {
