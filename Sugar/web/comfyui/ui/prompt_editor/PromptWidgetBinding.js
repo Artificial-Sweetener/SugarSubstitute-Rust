@@ -20,8 +20,15 @@ import { captureComfyWidgetTransaction } from '../graph/ComfyWidgetTransaction.j
 import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { commitComfyWidgetEdit } from '../graph/ComfyWidgetChange.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
+const closingEdits = new WeakMap();
+/** Identify a settled editor write only while its own native history step closes. */
+export function closingPromptEdit(document, graph) {
+    const closingEdit = closingEdits.get(document);
+    return closingEdit && comfyNodeGraph(closingEdit.node) === graph ? closingEdit : null;
+}
 /** Observe programmatic widget replacement while preserving native accessors and callback ownership. */
 export class PromptWidgetBinding {
+    document;
     #node;
     #widget;
     #descriptor;
@@ -29,9 +36,11 @@ export class PromptWidgetBinding {
     #changed;
     #value;
     #writing = false;
+    #disposed = false;
     #observing = false;
     /** Capture the actual widget once; renderer projections never become value owners. */
-    constructor(node, widget, changed) {
+    constructor(document, node, widget, changed) {
+        this.document = document;
         this.#node = node;
         this.#widget = widget;
         this.#changed = changed;
@@ -71,22 +80,31 @@ export class PromptWidgetBinding {
      * only when its callbacks resized the node.
      */
     commit(source) {
-        if (this.#writing || source === currentComfyWidgetValue(this.#widget))
+        if (this.#disposed || this.#writing || source === currentComfyWidgetValue(this.#widget))
             return;
         const node = this.#node;
         const widget = this.#widget;
         const transaction = captureComfyWidgetTransaction(node);
         const previous = currentComfyWidgetValue(widget);
         const size = nodeSize(node);
+        const outer = closingEdits.get(this.document);
+        if (outer)
+            closingEdits.delete(this.document);
         this.#writing = true;
         try {
             transaction(() => {
                 commitComfyWidgetEdit(node, widget, source, previous, 'canvas');
                 if (nodeSize(node) !== size)
                     redrawAttachedComfyGraph(comfyNodeGraph(node));
+                else if (!this.#disposed && currentComfyWidgetValue(widget) === source)
+                    closingEdits.set(this.document, { node, widget, source });
             });
         }
         finally {
+            if (outer)
+                closingEdits.set(this.document, outer);
+            else
+                closingEdits.delete(this.document);
             this.#writing = false;
         }
         // A host owner may rewrite the value while this edit's callbacks run, inside the same step.
@@ -96,6 +114,7 @@ export class PromptWidgetBinding {
     }
     /** Restore native property ownership while retaining the last committed text. */
     dispose() {
+        this.#disposed = true;
         if (!this.#observing)
             return;
         this.#observing = false;

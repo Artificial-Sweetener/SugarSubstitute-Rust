@@ -15,6 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove semantic prompt links through native Cube ownership and workflow order. */
 import { afterEach, expect, jest, test } from '@jest/globals';
+import { WorkflowSessionStore } from '../../../frontend/comfyui/ui/execution/application/WorkflowSessionStore.js';
+import { WorkflowSeedHistory } from '../../../frontend/comfyui/ui/execution/application/WorkflowSeedHistory.js';
+import { RelationHostLifecycle } from '../../../frontend/comfyui/ui/relations/RelationHostLifecycle.js';
+import { PromptWidgetBinding } from '../../../frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.js';
+import { CubeSurfaceChangeObserver } from '../../../frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.js';
+import type { ObservableNativeSubgraph } from '../../../frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.js';
 import { WorkflowRelations } from '../../../frontend/comfyui/ui/relations/application/WorkflowRelations.js';
 import { NativeRelationWorkflowPort } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.js';
 import { NativeRelationInventory } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.js';
@@ -567,5 +573,63 @@ test('opening an independent legacy script does not auto-link its matching promp
     const snapshot = new WorkflowRelations(port).reconcile();
     expect(snapshot.nodes).toHaveLength(2);
     expect(snapshot.state.nodeLinks[snapshot.nodes[step - 1]!.id]).toBeNull();
+  }
+});
+
+test('typing in a projected prompt skips its own card and boundary while external edits and topology still refresh', async () => {
+  const field = prompt('positive', 'Positive', 'a');
+  const cube = nativeCube('a', [field]);
+  const graph: ComfyGraph & ObservableNativeSubgraph = cube.subgraph;
+  graph.beforeChange = jest.fn();
+  graph.afterChange = () => graph.onAfterChange?.(graph);
+  const root = { _nodes: [cube], extra: {}, add: jest.fn(), remove: jest.fn() };
+  const errors = jest.fn();
+  const host = new RelationHostLifecycle({
+    seeds: new WorkflowSeedHistory(),
+    sessions: new WorkflowSessionStore(),
+    app: { graph: root },
+    document,
+    logger: console,
+    reportError: errors,
+    getCardState: () => null,
+  });
+  const settle = async () => {
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+  };
+  const changed = jest.fn();
+  const observer = new CubeSurfaceChangeObserver(document, cube, changed);
+  const widget = field.widgets![0]!;
+  Object.defineProperty(widget, 'value', { configurable: false, writable: true, value: 'a' });
+  const binding = new PromptWidgetBinding(document, field, widget, jest.fn());
+  const refresh = jest.fn();
+  document.addEventListener('sugarcubes-native-node-card-change', refresh);
+  try {
+    host.setup();
+    await settle();
+    changed.mockClear();
+    refresh.mockClear();
+    for (const text of ['ab', 'abc']) {
+      binding.commit(text);
+      await settle();
+      expect(host.relations.snapshot().fields[0]?.value).toBe(text);
+    }
+    expect(changed).not.toHaveBeenCalled();
+    expect(refresh).not.toHaveBeenCalled();
+    widget.value = 'external';
+    graph.afterChange();
+    await settle();
+    expect(host.relations.snapshot().fields[0]?.value).toBe('external');
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(changed).toHaveBeenCalled();
+    changed.mockClear();
+    graph.add?.({ id: 'other' });
+    await settle();
+    expect(changed).toHaveBeenCalled();
+    expect(errors).not.toHaveBeenCalled();
+  } finally {
+    document.removeEventListener('sugarcubes-native-node-card-change', refresh);
+    observer.dispose();
+    binding.dispose();
+    host.dispose();
   }
 });

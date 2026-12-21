@@ -245,6 +245,8 @@ function removeOrphanFaceHosts(body, preserve) {
 /** Ignore Cube-owned face mutations while retaining repairs for native shell replacement. */
 function requiresNativeHostReconcile(record, mount) {
     const target = record.target;
+    if (!mount.nodeRoot.contains(target))
+        return false;
     if (target === mount.faceHost || mount.faceHost.contains(target))
         return false;
     if (mount.header && (target === mount.header || mount.header.contains(target)))

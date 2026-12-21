@@ -24,7 +24,7 @@ type Edit = (node: ComfyNode, widget: ComfyWidget, changed: () => void) => void;
 
 const prompt: Edit = (node, widget, changed) => {
   widget.callback = changed;
-  const binding = new PromptWidgetBinding(node, widget, () => {});
+  const binding = new PromptWidgetBinding(document, node, widget, () => {});
   try {
     binding.commit('edited');
   } finally {

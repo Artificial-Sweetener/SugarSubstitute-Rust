@@ -23,6 +23,7 @@ import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import { observeToolbar } from '../core/ToolbarSurface.js';
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { NativeSubgraphChangeObserver } from '../surface/NativeSubgraphChangeObserver.js';
+import { closingPromptEdit, } from '../prompt_editor/PromptWidgetBinding.js';
 import { subscribeNativeNodeCardRefresh } from '../surface/NativeNodeCardRefresh.js';
 import { WorkflowRelations } from './application/WorkflowRelations.js';
 import { NativeRelationWorkflowPort } from './infrastructure/NativeRelationWorkflowPort.js';
@@ -66,6 +67,7 @@ export class RelationHostLifecycle {
     #chromePresence = null;
     #pending = false;
     #valuesPending = false;
+    #presented = null;
     #active = false;
     #rendering = false;
     #configuring = false;
@@ -140,6 +142,7 @@ export class RelationHostLifecycle {
         this.#presentationFrame = null;
         this.#pending = false;
         this.#valuesPending = false;
+        this.#presented = null;
         for (const observer of this.#graphs.values())
             observer.dispose();
         this.#graphs.clear();
@@ -184,7 +187,7 @@ export class RelationHostLifecycle {
         this.#port.joinTransaction(() => {
             if (discover)
                 this.#observeGraphs();
-            this.relations.reconcile(discover);
+            this.#reconcileValues(discover);
         });
     };
     /** Prepare either queue path through the same workflow relation owner, once per submission. */
@@ -246,12 +249,27 @@ export class RelationHostLifecycle {
                 return;
             this.#valuesPending = false;
             try {
-                this.relations.reconcile(false);
+                this.#reconcileValues(false);
             }
             catch (error) {
                 this.options.reportError(error);
             }
         }));
+    }
+    /** A prompt commit already updated its editor. Other fields still need their native projection. */
+    #reconcileValues(discover) {
+        const edit = this.#presented;
+        this.#presented = null;
+        if (!edit || discover) {
+            this.relations.reconcile(discover);
+            return;
+        }
+        this.relations.reconcile(false, (field) => {
+            if (field.value !== edit.source)
+                return false;
+            const owner = this.#port.inventorySource.owners.get(field.id);
+            return owner?.face === edit.node && owner.node === edit.node && owner.widget === edit.widget;
+        });
     }
     /** Observe topology changes independently from the currently active graph or masonry surface. */
     #observeGraphs() {
@@ -271,7 +289,14 @@ export class RelationHostLifecycle {
                         this.#schedule();
                     else
                         this.#scheduleValues();
-                }, (kind) => kind !== 'change' || !this.#port.editing));
+                }, (kind) => {
+                    if (kind !== 'change')
+                        return true;
+                    if (this.#port.editing)
+                        return false;
+                    this.#presented = closingPromptEdit(this.options.document, graph);
+                    return true;
+                }));
         };
         visit(optionalComfyApplicationGraph(this.options.app));
         for (const [graph, observer] of this.#graphs)

@@ -37,7 +37,7 @@ export class WorkflowRelations {
         this.#inventory = null;
     }
     /** Discover on topology changes; reuse validated bindings for value-only edits. */
-    reconcile(discover = true) {
+    reconcile(discover = true, presented) {
         if (this.#reconciling && this.#snapshot)
             return this.#snapshot;
         this.#reconciling = true;
@@ -96,7 +96,8 @@ export class WorkflowRelations {
                 const previous = previousSnapshot?.resolved.find((field) => field.field.id === item.field.id);
                 if (item.value !== item.field.value)
                     writes = true;
-                if (item.value !== item.field.value || (previous && previous.value !== item.value))
+                if (item.value !== item.field.value ||
+                    (previous && previous.value !== item.value && !presented?.(item.field)))
                     changedNodes.add(item.field.nodeId);
             }
             for (const node of inventory.nodes)

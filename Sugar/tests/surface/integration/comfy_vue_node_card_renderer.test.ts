@@ -475,6 +475,44 @@ describe('ComfyVueNodeCardRenderer', () => {
     expect(render).toHaveBeenCalledWith(null, expect.any(HTMLElement));
   });
 
+  test('ignores discarded prompt decorations and still inspects structural changes', async () => {
+    const target = document.createElement('div');
+    const readTree = jest.fn(() => ({ type: { __name: 'LGraphNode' } }));
+    Object.defineProperty(target, '_vnode', { get: readTree });
+    const root = document.createElement('div');
+    root.className = 'lg-node';
+    const editor = document.createElement('div');
+    editor.dataset.scPromptEditor = '';
+    const decoration = document.createElement('span');
+    editor.append(decoration);
+    root.append(editor);
+    const renderer = new ComfyVueNodeCardRenderer({
+      component: { __name: 'LGraphNode' },
+      appContext: {},
+      runtime: {
+        render: (vnode) => {
+          if (vnode !== null) target.append(root);
+        },
+        h: () => ({ type: 'node' }),
+        extractVueNodeData: () => ({ id: 'inside' }),
+      },
+    });
+    const mount = renderer.mount(target, { id: 'inside', type: 'CLIPTextEncode' });
+    try {
+      await Promise.resolve();
+      readTree.mockClear();
+      decoration.textContent = 'updated';
+      decoration.remove();
+      await Promise.resolve();
+      expect(readTree).not.toHaveBeenCalled();
+      root.append(document.createElement('div'));
+      await Promise.resolve();
+      expect(readTree).toHaveBeenCalled();
+    } finally {
+      mount.unmount();
+    }
+  });
+
   test('applies Cube-face mode idempotently without replacing widgets', async () => {
     const componentRoots = {
       slots: document.createElement('div'),

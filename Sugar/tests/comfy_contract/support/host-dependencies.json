@@ -3805,6 +3805,7 @@
     "owner import frontend/comfyui/ui/graph/ComfyGraphTopology.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
+    "owner import frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
     "owner import frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts",
     "owner import frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts"
   ],
@@ -5004,6 +5005,7 @@
   "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
+    "owner import frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
     "owner import frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceDomLayout.ts": [

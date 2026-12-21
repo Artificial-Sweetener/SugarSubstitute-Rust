@@ -126,7 +126,8 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
       if (
         records.every(
           (record) =>
-            record.target instanceof Element && record.target.closest('[data-sc-prompt-editor]'),
+            !target.contains(record.target) ||
+            (record.target instanceof Element && record.target.closest('[data-sc-prompt-editor]')),
         )
       )
         return;

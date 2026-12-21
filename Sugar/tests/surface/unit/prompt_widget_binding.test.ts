@@ -15,7 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove prompt edits retain native value, callback, history and external-update behavior. */
 import { jest } from '@jest/globals';
-import { PromptWidgetBinding } from '../../../frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.js';
+import {
+  closingPromptEdit,
+  PromptWidgetBinding,
+} from '../../../frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.js';
 import type { ComfyNode, ComfyWidget } from '../../../frontend/comfyui/ui/types/graph.js';
 
 test('preserves inherited native widget accessors and their serialized DOM value', () => {
@@ -30,7 +33,7 @@ test('preserves inherited native widget accessors and their serialized DOM value
       textarea.value = source;
     },
   });
-  const binding = new PromptWidgetBinding({}, widget, () => undefined);
+  const binding = new PromptWidgetBinding(document, {}, widget, () => undefined);
   binding.commit('committed rich source');
   expect(textarea.value).toBe('committed rich source');
   textarea.value = 'native workflow restore';
@@ -52,7 +55,7 @@ test('commits exact source once inside native history and restores property owne
       afterChange: () => steps.push('after'),
     },
   };
-  const binding = new PromptWidgetBinding(node, widget, changed);
+  const binding = new PromptWidgetBinding(document, node, widget, changed);
   const source = '(literal <b>text</b>:1.20)\r\n<lora:folder/model:0.8>';
   binding.commit(source);
   binding.commit(source);
@@ -85,6 +88,7 @@ test('preserves a native accessor and balances graph history when its callback f
   };
   Object.defineProperty(widget, 'value', descriptor);
   const binding = new PromptWidgetBinding(
+    document,
     { graph: { beforeChange: jest.fn(), afterChange: after } },
     widget,
     jest.fn(),
@@ -104,7 +108,7 @@ test('repaints the graph canvas only when the edit resizes the node', () => {
     size: [400, 200],
     graph: { beforeChange: jest.fn(), afterChange: jest.fn(), setDirtyCanvas },
   };
-  const binding = new PromptWidgetBinding(node, widget, jest.fn());
+  const binding = new PromptWidgetBinding(document, node, widget, jest.fn());
   binding.commit('typed');
   expect(setDirtyCanvas).not.toHaveBeenCalled();
   // Native resizes either mutate the size vector in place or replace it.
@@ -135,7 +139,7 @@ test('reports a value written in place of the edit by its own callbacks', () => 
   node.onWidgetChanged = () => {
     widget.value = 'normalized by the host';
   };
-  const binding = new PromptWidgetBinding(node, widget, changed);
+  const binding = new PromptWidgetBinding(document, node, widget, changed);
   binding.commit('typed');
   expect(widget.value).toBe('normalized by the host');
   expect(changed.mock.calls).toEqual([['normalized by the host']]);
@@ -185,9 +189,39 @@ test('native edit notifications reread the listener after validation and close h
       };
     },
   };
-  const binding = new PromptWidgetBinding(node, widget, () => {});
+  const binding = new PromptWidgetBinding(document, node, widget, () => {});
   expect(() => binding.commit('edited')).toThrow('native notification failed');
   expect(order).toEqual(['before', 'widget', 'read', 'read', 'node', 'after']);
   expect(widget.value).toBe('edited');
   binding.dispose();
+});
+
+test('only the matching document and graph can identify a settled prompt while its history closes', () => {
+  const widget: ComfyWidget = { name: 'text', value: 'before' };
+  const other = document.implementation.createHTMLDocument();
+  const reads: unknown[] = [];
+  const graph = {
+    beforeChange: jest.fn(),
+    afterChange: () => {
+      expect(closingPromptEdit(other, graph)).toBeNull();
+      expect(closingPromptEdit(document, {})).toBeNull();
+      reads.push(closingPromptEdit(document, graph)?.source);
+    },
+  };
+  const node: ComfyNode = { graph, widgets: [widget], size: [200, 100] };
+  const binding = new PromptWidgetBinding(document, node, widget, jest.fn());
+  binding.commit('edited');
+  expect(closingPromptEdit(document, graph)).toBeNull();
+  widget.callback = () => {
+    node.size = [200, 130];
+  };
+  binding.commit('resized');
+  widget.callback = () => {
+    widget.value = 'normalized';
+  };
+  binding.commit('rewritten');
+  binding.dispose();
+  binding.commit('expired');
+  expect(widget.value).toBe('normalized');
+  expect(reads).toEqual(['edited', undefined, undefined]);
 });

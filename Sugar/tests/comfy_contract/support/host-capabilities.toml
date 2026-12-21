@@ -3660,7 +3660,11 @@ outcomes.required = [
   "projected-prompt-exact-weight",
   "prompt-empty-line-navigation",
 ]
-consumers = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"]
+consumers = [
+  "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
+  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts",
+]
 
 [[capability]]
 id = "resolve-the-current-comfy-canvas-and-its"

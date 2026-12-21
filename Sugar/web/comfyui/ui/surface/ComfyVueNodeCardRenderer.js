@@ -71,7 +71,8 @@ export class ComfyVueNodeCardRenderer {
         const disclosureMotion = new CardDisclosureMotion(target);
         const contentDisclosure = new NativeCardContentDisclosure(target, disclosureMotion);
         const observer = new MutationObserver((records) => {
-            if (records.every((record) => record.target instanceof Element && record.target.closest('[data-sc-prompt-editor]')))
+            if (records.every((record) => !target.contains(record.target) ||
+                (record.target instanceof Element && record.target.closest('[data-sc-prompt-editor]'))))
                 return;
             if (!disposed) {
                 this.#applyPresentation(target, node, headerAccessoryHost, promptTextareaScope, collapseHost, advancedInputsHost, scrollBoundary, options);

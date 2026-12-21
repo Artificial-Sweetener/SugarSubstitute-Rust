@@ -171,7 +171,7 @@ export class CubePromptEditorHost {
         if (!session) {
             const created = {
                 node: surface.node,
-                binding: new PromptWidgetBinding(surface.node, surface.widget, (source) => {
+                binding: new PromptWidgetBinding(this.#document, surface.node, surface.widget, (source) => {
                     created.editor?.refresh(source, this.#readOnly(created.active));
                 }),
                 surfaces: new Set(),

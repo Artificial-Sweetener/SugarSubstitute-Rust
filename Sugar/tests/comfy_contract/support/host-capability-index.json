@@ -7329,6 +7329,7 @@
       "locate-native-card-controls-for-collapse-advanced",
       "locate-the-mounted-native-card-body-field",
       "locate-the-native-node-state-outline",
+      "observe-and-restore-the-native-prompt-value",
       "read-and-rebind-the-subgraph-attached-to",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -8285,6 +8286,7 @@
       "read-the-exact-identity-of-a-native"
     ],
     "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts": [
+      "observe-and-restore-the-native-prompt-value",
       "read-and-rebind-the-subgraph-attached-to",
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
@@ -16474,7 +16476,9 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts"
+        "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
+        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+        "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts"
       ],
       "interaction": "Observe and restore the native prompt value descriptor",
       "lifecycle": "owned",
