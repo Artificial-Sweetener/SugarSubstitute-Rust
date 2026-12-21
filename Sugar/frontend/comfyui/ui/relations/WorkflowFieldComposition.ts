@@ -20,6 +20,7 @@ import { AppearanceHost } from '../surface/appearance/AppearanceHost.js';
 import { OwnedSurfaceAppearance } from '../surface/appearance/OwnedSurfaceAppearance.js';
 import { WorkflowEditorNavigationHost } from '../surface/WorkflowEditorNavigationHost.js';
 import { SubstituteFrameHost } from '../surface/frame/SubstituteFrameHost.js';
+import type { WorkflowSessionId } from '../execution/domain/ExecutionIdentity.js';
 import type { WorkflowOutputActivity } from '../execution/application/WorkflowOutputActivity.js';
 import type { WorkflowProgressStore } from '../execution/application/WorkflowProgressStore.js';
 import type { CubeStackFrameControls } from '../surface/stack/CubeStackHost.js';
@@ -63,6 +64,7 @@ export interface WorkflowFieldHostOptions
     pushToast(severity: 'success' | 'info' | 'warn', title: string, message: string): void;
     showHostLine(line: HostLine): boolean;
   };
+  readHostWorkflow(id: WorkflowSessionId): unknown;
   activity: WorkflowOutputActivity;
   progress: WorkflowProgressStore;
   stackControls(): CubeStackFrameControls;
@@ -154,6 +156,7 @@ export function createWorkflowFieldHost(options: WorkflowFieldHostOptions): {
     palette: appearance.palette,
     hostColorScheme: appearance.hostColorScheme,
     sessions: options.sessions,
+    readHostWorkflow: options.readHostWorkflow,
     activity: options.activity,
     progress: options.progress,
     draggedFiles,

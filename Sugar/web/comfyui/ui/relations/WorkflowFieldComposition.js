@@ -94,6 +94,7 @@ export function createWorkflowFieldHost(options) {
         palette: appearance.palette,
         hostColorScheme: appearance.hostColorScheme,
         sessions: options.sessions,
+        readHostWorkflow: options.readHostWorkflow,
         activity: options.activity,
         progress: options.progress,
         draggedFiles,

@@ -118,6 +118,7 @@ test('mode restores host presentation and preserves native controls, graph, and 
     document,
     app,
     sessions,
+    readHostWorkflow: (id) => (id === a ? workflow : null),
     hostColorScheme,
     activity: new WorkflowOutputActivity(),
     progress: {
@@ -843,6 +844,7 @@ test('a tab row that holds the native strip directly keeps the row, hides the st
       },
     },
     sessions,
+    readHostWorkflow: (id) => (id === a ? workflow : null),
     hostColorScheme: { follow: jest.fn(), release: jest.fn() },
     activity: new WorkflowOutputActivity(),
     progress: {

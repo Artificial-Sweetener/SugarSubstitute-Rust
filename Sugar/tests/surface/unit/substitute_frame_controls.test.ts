@@ -89,6 +89,7 @@ test('activation and inactive close invoke the existing native handlers without 
     { extensionManager: { workflow: store } },
     native,
     async () => null,
+    () => workflow,
   );
   expect(adapter.read(sessions)[0]?.title).toBe('<literal>');
   adapter.activate(id, sessions);
@@ -96,6 +97,12 @@ test('activation and inactive close invoke the existing native handlers without 
   expect(activated).toBe(1);
   expect(closed).toBe(1);
   expect(store.activeWorkflow).toBe(null);
+  store.openWorkflows = [{ ...workflow }];
+  expect(adapter.read(sessions)).toEqual([]);
+  expect(() => adapter.activate(id, sessions)).toThrow('action surface changed');
+  expect(() => adapter.close(id, sessions)).toThrow('action surface changed');
+  expect([activated, closed]).toEqual([1, 1]);
+  store.openWorkflows = [workflow];
   native.replaceChildren();
   expect(() => adapter.close(id, sessions)).toThrow('action surface changed');
 });
@@ -176,6 +183,7 @@ test.each([false, true])(
       { extensionManager: { workflow: store } },
       native,
       async () => 'Renamed',
+      () => workflow,
     );
     const entries = await adapter.menu(
       id,
@@ -205,6 +213,7 @@ test('command delegation preserves asynchronous failures for the frame error bou
     { extensionManager: { workflow: { openWorkflows: [] }, command: { execute } } },
     document.createElement('div'),
     async () => null,
+    () => null,
   );
   await adapter.command('Comfy.ShowSettingsDialog');
   expect(execute).toHaveBeenCalledWith('Comfy.ShowSettingsDialog');
@@ -227,6 +236,7 @@ test('closing the active tab serializes the current root after checking it and f
     },
     document.createElement('div'),
     async () => null,
+    () => workflow,
   );
   expect((await adapter.snapshots([])).get(workflow)?.graphJson).toBe('{"view":"root"}');
   expect(reads).toEqual([false]);
@@ -249,6 +259,7 @@ test('closing one tab never loads a peer for reopen history', async () => {
     },
     document.createElement('div'),
     async () => null,
+    () => workflow,
   );
   const sessionId = workflowSessionId('selected');
   const selected = await adapter.snapshots(

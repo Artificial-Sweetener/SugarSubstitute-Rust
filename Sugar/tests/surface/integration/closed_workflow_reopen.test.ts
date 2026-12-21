@@ -215,6 +215,7 @@ function fixture() {
     document,
     app,
     sessions,
+    readHostWorkflow: (id) => store.openWorkflows.find((tab) => sessionId(tab) === id),
     hostColorScheme: { follow: jest.fn(), release: jest.fn() },
     activity: new WorkflowOutputActivity(),
     progress: {

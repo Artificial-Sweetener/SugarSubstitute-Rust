@@ -210,26 +210,36 @@ export class SubstituteFrameHost {
         }
     }
     /**
-     * Capture the requested tab, or all open tabs for a native menu command with unknown targets. A capture that
-     * fails is reported and the action still runs: the person asked for it.
+     * Capture the requested tab, or all open tabs for a native menu command with unknown targets.
+     * Keep the captured objects and tab order stable until dispatch.
      */
     #afterCapture(action, target) {
         const adapter = this.#adapter;
         if (!adapter)
             return;
+        const before = this.options.sessions.read();
+        if (before.loading)
+            return;
         void adapter
-            .snapshots(this.options.sessions.read().open, target)
-            .then((open) => this.#closed.capture(open), (error) => this.options.report(error))
-            .then(() => {
+            .snapshots(before.open, target)
+            .then((open) => {
             if (this.#adapter !== adapter)
                 return;
-            try {
-                action();
-            }
-            catch (error) {
-                this.options.report(error);
-            }
-        });
+            const after = this.options.sessions.read();
+            if (after.loading ||
+                after.active?.sessionId !== before.active?.sessionId ||
+                after.open.length !== before.open.length ||
+                before.open.some((tab, index) => {
+                    const now = after.open[index];
+                    return (now?.sessionId !== tab.sessionId ||
+                        now.generation !== tab.generation ||
+                        now.path !== tab.path);
+                }))
+                throw new Error('The open workflows changed. Choose the tab again.');
+            this.#closed.capture(open);
+            action();
+        })
+            .catch(this.options.report);
     }
     /**
      * Record captured workflows the host has now closed. Comfy announces a closed tab through
@@ -268,7 +278,7 @@ export class SubstituteFrameHost {
             confirmLabel: 'Rename',
             normalizeValue: (value) => value.trim(),
             validate,
-        }));
+        }), this.options.readHostWorkflow);
         this.#stopWorkflow = this.#adapter.subscribe(() => this.#queue());
         const command = (id) => {
             void this.#adapter?.command(id).catch(this.options.report);

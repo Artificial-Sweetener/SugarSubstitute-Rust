@@ -31,10 +31,11 @@ export class ComfyWorkflowTabMenuAdapter {
   /** Read the exact tab's translated commands, availability and conditional actions. */
   read(
     tab: HTMLElement,
-    path: unknown,
+    target: UnknownRecord,
     report: (error: unknown) => void,
+    current: () => boolean,
   ): Promise<readonly ContextMenuEntry[]> {
-    const result = this.#pending.then(() => this.#capture(tab, path, report));
+    const result = this.#pending.then(() => this.#capture(tab, target, report, current));
     // The caller receives the original rejection; the sequencing tail must still accept later reads.
     this.#pending = result.then(
       () => undefined,
@@ -46,26 +47,28 @@ export class ComfyWorkflowTabMenuAdapter {
   /** Mount Comfy's lazy action list invisibly and close it before presenting the shared menu. */
   async #capture(
     tab: HTMLElement,
-    path: unknown,
+    target: UnknownRecord,
     report: (error: unknown) => void,
+    current: () => boolean,
   ): Promise<readonly ContextMenuEntry[]> {
     if (!tab.isConnected) throw new Error('Comfy workflow tab was replaced; reopen its menu.');
-    if (typeof path !== 'string' || !path)
-      throw new Error('Comfy workflow tab identity is unavailable.');
+    if (!current()) throw new Error('Comfy workflow tab identity is unavailable.');
     const app = vueMountById(this.document);
     const root: unknown = app ? mountedVueTree(app) : null;
-    const workflow = findVueComponents(root, comfyVueComponent.workflowTab).find((node) => {
+    const matches = findVueComponents(root, comfyVueComponent.workflowTab).filter((node) => {
       const component = mountedVueComponent(node);
       const props = mountedVueProps(component);
       const option = isRecord(props.workflowOption) ? props.workflowOption : {};
-      return isRecord(option.workflow) && option.workflow.path === path;
+      return option.workflow === target;
     });
-    const menu = findVueComponent(workflow, comfyVueComponent.contextMenuRoot);
+    const menu =
+      matches.length === 1 ? findVueComponent(matches[0], comfyVueComponent.contextMenuRoot) : null;
     const component = menu == null ? {} : mountedVueComponent(menu);
     const provides = isRecord(component.provides) ? component.provides : {};
-    const key = Reflect.ownKeys(provides).find(
+    const keys = Reflect.ownKeys(provides).filter(
       (candidate) => String(candidate) === 'Symbol(ContextMenuRootContext)',
     );
+    const key = keys.length === 1 ? keys[0] : undefined;
     const context: unknown = key === undefined ? null : Reflect.get(provides, key);
     if (!isRecord(context) || typeof context.onOpenChange !== 'function')
       throw new Error('Comfy workflow tab menu controls are unavailable.');
@@ -96,7 +99,7 @@ export class ComfyWorkflowTabMenuAdapter {
         if (Array.isArray(props.items) && nativeSurface) {
           if (!tab.isConnected)
             throw new Error('Comfy workflow tab was replaced; reopen its menu.');
-          return projectEntries(props.items, report, () => tab.isConnected);
+          return projectEntries(props.items, report, () => tab.isConnected && current());
         }
         const window = this.document.defaultView;
         if (!window) break;

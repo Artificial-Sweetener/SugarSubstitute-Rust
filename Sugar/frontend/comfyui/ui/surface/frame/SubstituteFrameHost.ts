@@ -57,6 +57,7 @@ export interface SubstituteFrameHostOptions {
   /** Applies the connected host's theme to Comfy's own palette for this document. */
   readonly hostColorScheme: HostColorScheme;
   readonly sessions: WorkflowSessionStore;
+  readHostWorkflow(id: WorkflowSessionId): unknown;
   readonly activity: WorkflowOutputActivity;
   readonly progress: Pick<WorkflowProgressStore, 'read' | 'readActive' | 'subscribe'>;
   /** The host's ComfyUI: whether it can be started again now, and the request to do so. */
@@ -266,26 +267,37 @@ export class SubstituteFrameHost {
   }
 
   /**
-   * Capture the requested tab, or all open tabs for a native menu command with unknown targets. A capture that
-   * fails is reported and the action still runs: the person asked for it.
+   * Capture the requested tab, or all open tabs for a native menu command with unknown targets.
+   * Keep the captured objects and tab order stable until dispatch.
    */
   #afterCapture(action: () => void, target?: WorkflowSessionId): void {
     const adapter = this.#adapter;
     if (!adapter) return;
+    const before = this.options.sessions.read();
+    if (before.loading) return;
     void adapter
-      .snapshots(this.options.sessions.read().open, target)
-      .then(
-        (open) => this.#closed.capture(open),
-        (error: unknown) => this.options.report(error),
-      )
-      .then(() => {
+      .snapshots(before.open, target)
+      .then((open) => {
         if (this.#adapter !== adapter) return;
-        try {
-          action();
-        } catch (error: unknown) {
-          this.options.report(error);
-        }
-      });
+        const after = this.options.sessions.read();
+        if (
+          after.loading ||
+          after.active?.sessionId !== before.active?.sessionId ||
+          after.open.length !== before.open.length ||
+          before.open.some((tab, index) => {
+            const now = after.open[index];
+            return (
+              now?.sessionId !== tab.sessionId ||
+              now.generation !== tab.generation ||
+              now.path !== tab.path
+            );
+          })
+        )
+          throw new Error('The open workflows changed. Choose the tab again.');
+        this.#closed.capture(open);
+        action();
+      })
+      .catch(this.options.report);
   }
 
   /**
@@ -317,15 +329,19 @@ export class SubstituteFrameHost {
   #attach(mount: HTMLElement, native: HTMLElement): void {
     this.#mount = mount;
     this.#native = native;
-    this.#adapter = new ComfyFrameWorkflowAdapter(this.options.app, native, (name, validate) =>
-      this.#renamePrompt.open({
-        title: 'Rename workflow',
-        label: 'Name',
-        initialValue: name,
-        confirmLabel: 'Rename',
-        normalizeValue: (value) => value.trim(),
-        validate,
-      }),
+    this.#adapter = new ComfyFrameWorkflowAdapter(
+      this.options.app,
+      native,
+      (name, validate) =>
+        this.#renamePrompt.open({
+          title: 'Rename workflow',
+          label: 'Name',
+          initialValue: name,
+          confirmLabel: 'Rename',
+          normalizeValue: (value) => value.trim(),
+          validate,
+        }),
+      this.options.readHostWorkflow,
     );
     this.#stopWorkflow = this.#adapter.subscribe(() => this.#queue());
     const command = (id: string): void => {

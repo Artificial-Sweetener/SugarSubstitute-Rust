@@ -184,7 +184,7 @@ test('the frame tab labels and identities follow the actual native documents whe
 test(
   'closing one frame tab retires only its named native workflow and preserves the neighboring graph',
   { tag: '@browser' },
-  async ({ loaded: page }) => {
+  async ({ loaded: page }, info) => {
     await openPair(page);
     await confirmClose(page);
     const before = await nativeState(page);
@@ -194,10 +194,12 @@ test(
       tab(page, names[0]),
       'S162-close: the closed workflow alone leaves the frame',
     ).toHaveCount(0);
-    expect(
-      await nativeState(page),
-      'S162-close: native neighbors and the active graph survive unchanged',
-    ).toEqual({
+    const after = await nativeState(page);
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ before, after }),
+    });
+    expect(after, 'S162-close: native neighbors and the active graph survive unchanged').toEqual({
       ...before,
       names: before.names.filter((x) => x !== names[0]),
       paths: before.paths.filter((_, i) => before.names[i] !== names[0]),
@@ -207,7 +209,7 @@ test(
 
 test('the inactive workflow menu closes its own native document without switching the active graph', async ({
   loaded: page,
-}) => {
+}, info) => {
   await openPair(page);
   await confirmClose(page);
   await tab(page, names[0]).click({ button: 'right' });
@@ -216,19 +218,25 @@ test('the inactive workflow menu closes its own native document without switchin
     close,
     'S164: the inactive tab projects its own native Close Tab action',
   ).toHaveAttribute('data-sc-native-tab-action', 'close-tab');
-  expect((await nativeState(page)).active).toBe(names[1]);
+  const before = await nativeState(page);
+  expect(before.active).toBe(names[1]);
   await close.click();
   await expect(tab(page, names[0])).toHaveCount(0);
-  expect(
-    (await nativeState(page)).active,
-    'S164: closing the inactive tab leaves the other workflow active',
-  ).toBe(names[1]);
+  const after = await nativeState(page);
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({ before, after }),
+  });
+  expect(after.paths).toEqual(before.paths.filter((_, i) => before.names[i] !== names[0]));
+  expect(after.active, 'S164: closing the inactive tab leaves the other workflow active').toBe(
+    names[1],
+  );
 });
 
 test(
   'reopening a closed edited workflow loads its captured graph beside the surviving document',
   { tag: '@browser' },
-  async ({ loaded: page }) => {
+  async ({ loaded: page }, info) => {
     await openPair(page, true);
     await confirmClose(page);
     await expect.poll(() => nativeState(page)).toMatchObject({ active: names[0] });
@@ -243,6 +251,7 @@ test(
       node.widgets.find((w) => w.name === 'width')!.value = 96;
       graph.change();
     });
+    const before = await nativeState(page);
     await tab(page, names[0]).hover();
     await tab(page, names[0]).locator('.sc-workflow-close[aria-label="Close workflow"]').click();
     await expect(tab(page, names[0])).toHaveCount(0);
@@ -269,13 +278,19 @@ test(
       })
       .toMatchObject({ active: names[0], graphTitle: 'Edited apricot swatch', width: 96 });
     await expect(tab(page, names[0])).toHaveCount(1);
-    expect((await nativeState(page)).names).toContain(names[1]);
+    const after = await nativeState(page);
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ before, after }),
+    });
+    expect(after.paths).toContain(before.paths[before.names.indexOf(names[1])]);
+    expect(after.names).toContain(names[1]);
   },
 );
 
 test('remounting the native topbar preserves workflow order selection and a single frame tab strip', async ({
   loaded: page,
-}) => {
+}, info) => {
   await openPair(page);
   const initial = await nativeState(page);
   const native = page.locator('.workflow-tabs-container .workflow-tabs-container').first();
@@ -299,7 +314,12 @@ test('remounting the native topbar preserves workflow order selection and a sing
       initial.names,
     );
     await expect(tab(page, initial.active)).toHaveAttribute('aria-selected', 'true');
-    expect(await nativeState(page)).toEqual(initial);
+    const after = await nativeState(page);
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ initial, after }),
+    });
+    expect(after).toEqual(initial);
   } finally {
     await original.dispose();
   }

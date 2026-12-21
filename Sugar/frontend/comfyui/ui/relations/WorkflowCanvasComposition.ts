@@ -55,6 +55,7 @@ export function createWorkflowCanvasComposition(
     | 'connected'
     | 'subscribeConnection'
     | 'sessions'
+    | 'readHostWorkflow'
     | 'promptPreferences'
   > & {
     api: unknown;
@@ -126,6 +127,7 @@ export function createWorkflowCanvasComposition(
   const workflowFields = createWorkflowFieldHost({
     ...options,
     sessions: workflowExecution.sessions,
+    readHostWorkflow: workflowExecution.workflowDocuments.readHostWorkflow,
     seeds: workflowExecution.seeds,
     activity: workflowExecution.activity,
     progress: workflowExecution.progress,

@@ -44,14 +44,16 @@ export function activateComfyWorkflowTab(tab) {
 /** Keep external component compatibility isolated from the Fluent view and session identity owner. */
 export class ComfyFrameWorkflowAdapter {
     native;
+    readHostWorkflow;
     #app;
     #manager;
     #workflow;
     #menus;
     #rename;
     /** Validate the public store and retain the existing native tab component as its action port. */
-    constructor(app, native, promptRename) {
+    constructor(app, native, promptRename, readHostWorkflow) {
         this.native = native;
+        this.readHostWorkflow = readHostWorkflow;
         const manager = comfyExtensionManager(app, null);
         if (!manager || !hasComfyWorkflowStore(manager))
             throw new Error('Comfy workflow controls are unavailable.');
@@ -64,7 +66,7 @@ export class ComfyFrameWorkflowAdapter {
     /** Project only host-owned labels, order and dirty state onto existing session identities. */
     read(sessions) {
         return this.#open().flatMap((workflow) => {
-            const session = sessions.find((candidate) => candidate.path === workflow.path);
+            const session = sessions.find((candidate) => this.readHostWorkflow(candidate.sessionId) === workflow);
             return session
                 ? [
                     {
@@ -102,16 +104,18 @@ export class ComfyFrameWorkflowAdapter {
         const captured = new Map();
         const selected = sessions.find((session) => session.sessionId === target);
         for (const workflow of this.#open()) {
-            if (target && (!selected || workflow.path !== selected.path))
+            if (target && (!selected || workflow !== this.readHostWorkflow(target)))
                 continue;
             let graph = this.#document(workflow);
             if (!isRecord(graph) && workflow.isLoading !== true && typeof workflow.load === 'function') {
                 await workflow.load();
+                if (!this.#open().includes(workflow))
+                    throw new Error('The workflow was replaced before it could be captured.');
                 graph = this.#document(workflow);
             }
             if (!isRecord(graph))
                 continue;
-            const session = sessions.find((candidate) => candidate.path === workflow.path);
+            const session = sessions.find((candidate) => this.readHostWorkflow(candidate.sessionId) === workflow);
             const named = typeof workflow.filename === 'string' ? workflow.filename : 'Workflow';
             captured.set(workflow, {
                 title: session?.title ?? named,
@@ -132,16 +136,29 @@ export class ComfyFrameWorkflowAdapter {
     /** Project the retained native tab's complete action model without changing the active workflow. */
     async menu(id, sessions, report) {
         const tab = this.#nativeTab(id, sessions);
-        const session = sessions.find((candidate) => candidate.sessionId === id);
-        const entries = await this.#menus.read(tab, session?.path, report);
-        const workflow = this.#open().find((item) => item.path === session?.path);
-        if (!workflow || !this.#rename.available(workflow))
+        const workflow = this.readHostWorkflow(id);
+        if (!isRecord(workflow))
+            throw new Error('The workflow is no longer open.');
+        const before = this.#open().slice();
+        const current = () => {
+            const open = this.#open();
+            return (this.readHostWorkflow(id) === workflow &&
+                before.length === open.length &&
+                before.every((item, index) => item === open[index]) &&
+                this.#nativeTab(id, sessions) === tab);
+        };
+        const entries = await this.#menus.read(tab, workflow, report, current);
+        if (!current())
+            throw new Error('The workflow changed. Reopen its menu.');
+        if (!this.#rename.available(workflow))
             return entries;
         return entries.map((entry) => entry.attributes?.['data-sc-native-tab-action'] === 'rename'
             ? {
                 ...entry,
                 disabled: false,
                 select: () => {
+                    if (!current())
+                        throw new Error('The workflow changed. Reopen its menu.');
                     void this.#rename.rename(workflow).catch(report);
                 },
             }
@@ -175,7 +192,8 @@ export class ComfyFrameWorkflowAdapter {
     #nativeTab(id, sessions) {
         const session = sessions.find((candidate) => candidate.sessionId === id);
         const open = this.#open();
-        const index = open.findIndex((workflow) => workflow.path === session?.path);
+        const target = this.readHostWorkflow(id);
+        const index = open.findIndex((workflow) => workflow === target && workflow.path === session?.path);
         const tabs = this.native.querySelectorAll('.workflow-tab');
         const tab = tabs.item(index);
         const label = tab?.querySelector('.workflow-label')?.textContent?.trim();
@@ -194,6 +212,9 @@ export class ComfyFrameWorkflowAdapter {
     }
     /** Narrow the dynamic host collection before exposing any workflow facts. */
     #open() {
+        if (comfyExtensionManager(this.#app, null) !== this.#manager ||
+            rawComfyWorkflowStore(this.#manager) !== this.#workflow)
+            throw new Error('Comfy workflow controls were replaced.');
         return requireComfyOpenWorkflows(this.#workflow, () => new Error('Comfy open workflows are malformed.'));
     }
 }

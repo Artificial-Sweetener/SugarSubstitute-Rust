@@ -43,6 +43,11 @@ function mount(initial: readonly unknown[], deferSurface = false, list = 'Workfl
   focusScope.setAttribute('role', 'menu');
   surface.append(focusScope);
   const cleanup: boolean[] = [];
+  const workflow = { path: 'target' };
+  let current = true;
+  const provides = {
+    [Symbol('ContextMenuRootContext')]: { onOpenChange: (open: boolean) => setOpen(open) },
+  };
   const tree: Record<string, unknown> = { children: [] };
   const setOpen = jest.fn((open: boolean) => {
     expect(document.documentElement.hasAttribute('data-sc-tab-menu-capture')).toBe(true);
@@ -71,11 +76,11 @@ function mount(initial: readonly unknown[], deferSurface = false, list = 'Workfl
     value: {
       type: { __name: 'WorkflowTab' },
       component: {
-        props: { workflowOption: { workflow: { path: 'target' } } },
+        props: { workflowOption: { workflow } },
         subTree: {
           type: { __name: 'ContextMenuRoot' },
           component: {
-            provides: { [Symbol('ContextMenuRootContext')]: { onOpenChange: setOpen } },
+            provides,
             subTree: tree,
           },
         },
@@ -90,7 +95,11 @@ function mount(initial: readonly unknown[], deferSurface = false, list = 'Workfl
     setOpen,
     surface,
     cleanup,
-    read: () => adapter.read(tab, 'target', report),
+    read: () => adapter.read(tab, workflow, report, () => current),
+    retire: () => {
+      current = false;
+    },
+    provides,
     replace: (next: readonly unknown[]) => {
       items = next;
     },
@@ -235,7 +244,7 @@ test('computed actions arriving before their native element still wait for porta
 test('missing host menu controllers fail closed without hiding existing menus', async () => {
   const f = mount([]);
   await expect(
-    new ComfyWorkflowTabMenuAdapter(document).read(f.tab, 'missing', f.report),
+    new ComfyWorkflowTabMenuAdapter(document).read(f.tab, { path: 'target' }, f.report, () => true),
   ).rejects.toThrow('controls are unavailable');
   expect(f.setOpen).not.toHaveBeenCalled();
   expect(document.documentElement.hasAttribute('data-sc-tab-menu-capture')).toBe(false);
@@ -252,3 +261,22 @@ test.each([{ disabled: 'true' }, { visible: 'true' }])(
     expect(document.documentElement.hasAttribute('data-sc-tab-menu-capture')).toBe(false);
   },
 );
+
+test('a connected menu cannot dispatch after its workflow is replaced', async () => {
+  const command = jest.fn();
+  const f = mount([{ label: 'Close', command }]);
+  const entries = await f.read();
+  f.retire();
+  entries[0]?.select?.();
+  expect(command).not.toHaveBeenCalled();
+  expect(f.report).toHaveBeenCalledTimes(1);
+});
+
+test('ambiguous menu controllers cannot open either portal', async () => {
+  const f = mount([]);
+  const peer = jest.fn();
+  f.provides[Symbol('ContextMenuRootContext')] = { onOpenChange: peer };
+  await expect(f.read()).rejects.toThrow('controls are unavailable');
+  expect(f.setOpen).not.toHaveBeenCalled();
+  expect(peer).not.toHaveBeenCalled();
+});
