@@ -15,11 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the shared execution lifetime while keeping host registration and cube queue policy thin. */
 
+import { ComfyUserFiles } from '../../core/user_files/ComfyUserFileTransport.js';
 import { ComfyWorkflowScenePrompts, type ComfySceneApp } from './ComfyWorkflowScenePrompts.js';
 import { WildcardLibrary } from '../../wildcards/application/WildcardLibrary.js';
 import {
   ComfyWildcardFiles,
-  type WildcardApiFetch,
+  type WildcardApiResponse,
 } from '../../wildcards/infrastructure/ComfyWildcardFiles.js';
 import { ComfyWildcardPrompts } from '../../wildcards/infrastructure/ComfyWildcardPrompts.js';
 import { WorkflowSessionStore } from '../application/WorkflowSessionStore.js';
@@ -168,12 +169,8 @@ export class ComfyWorkflowExecutionRuntime {
       this.#contexts,
       { pushToast: (severity, title, message) => options.notify?.(severity, title, message) },
     );
-    this.wildcardFiles = new ComfyWildcardFiles((path, init) => {
-      const api = options.api;
-      if (!isRecord(api) || typeof api.fetchApi !== 'function')
-        throw new Error('The Comfy API is unavailable for wildcard files.');
-      return (api.fetchApi as WildcardApiFetch).call(api, path, init);
-    });
+    const account = new ComfyUserFiles<WildcardApiResponse>(() => options.api);
+    this.wildcardFiles = new ComfyWildcardFiles((path, init) => account.fetch(path, init));
     this.wildcardLibrary = new WildcardLibrary(this.wildcardFiles, (error) =>
       options.logger.error('SugarCubes could not read the wildcard folder.', { error }),
     );

@@ -16,7 +16,6 @@
 /** Compose editor-action collaborators and their renderer lifecycle at the host boundary. */
 import { createComfyRendererModeChangeSource, resolveComfyRendererMode, } from '../core/ComfyRendererMode.js';
 import { UserPresetLibrary } from './application/UserPresetLibrary.js';
-import { ComfyPresetRepository } from './infrastructure/ComfyPresetRepository.js';
 import { editorModelScopes } from './infrastructure/EditorModelScopeAdapter.js';
 import { EditorContextMenuHost } from './presentation/EditorContextMenuHost.js';
 import { canvasDimensionMenuEntries } from './presentation/CanvasDimensionMenu.js';
@@ -36,7 +35,7 @@ export class EditorActionsRuntime {
     /** Prepare explicit collaborators without loading or changing user libraries during construction. */
     constructor(options) {
         this.#options = options;
-        this.#library = new UserPresetLibrary(new ComfyPresetRepository(options.fetchApi), () => crypto.randomUUID().replaceAll('-', ''), () => new Date().toISOString());
+        this.#library = new UserPresetLibrary(options.presets, () => crypto.randomUUID().replaceAll('-', ''), () => new Date().toISOString());
         this.#host = new EditorContextMenuHost({
             document: options.document,
             library: this.#library,

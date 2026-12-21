@@ -1818,6 +1818,7 @@
   "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts": [
     "host member api.fetchApi",
     "host member api?.fetchApi",
+    "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts",
     "typed host member ComfyHostApi.fetchApi"
   ],
   "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts": [
@@ -1915,6 +1916,7 @@
     "host transport removeEventListener progress_state"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts": [
+    "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts",
     "owner import frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": [
@@ -3692,7 +3694,8 @@
     "extension request path POST /sugarcubes/projects/script/write",
     "owner import frontend/comfyui/ui/core/ComfyCommandIds.ts",
     "owner import frontend/comfyui/ui/core/ComfyCommandService.ts",
-    "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts"
+    "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
+    "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"
   ],
   "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts": [
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
@@ -3810,7 +3813,8 @@
     "owner import frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts"
   ],
   "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts": [
-    "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts"
+    "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
+    "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"
   ],
   "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts": [
     "owner import frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",

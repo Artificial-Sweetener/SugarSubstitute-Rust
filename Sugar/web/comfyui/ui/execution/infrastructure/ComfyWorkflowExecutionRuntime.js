@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the shared execution lifetime while keeping host registration and cube queue policy thin. */
+import { ComfyUserFiles } from '../../core/user_files/ComfyUserFileTransport.js';
 import { ComfyWorkflowScenePrompts } from './ComfyWorkflowScenePrompts.js';
 import { WildcardLibrary } from '../../wildcards/application/WildcardLibrary.js';
 import { ComfyWildcardFiles, } from '../../wildcards/infrastructure/ComfyWildcardFiles.js';
@@ -124,12 +125,8 @@ export class ComfyWorkflowExecutionRuntime {
             },
         });
         this.scenes = new ComfyWorkflowScenePrompts(() => options.app, this.#contexts, { pushToast: (severity, title, message) => options.notify?.(severity, title, message) });
-        this.wildcardFiles = new ComfyWildcardFiles((path, init) => {
-            const api = options.api;
-            if (!isRecord(api) || typeof api.fetchApi !== 'function')
-                throw new Error('The Comfy API is unavailable for wildcard files.');
-            return api.fetchApi.call(api, path, init);
-        });
+        const account = new ComfyUserFiles(() => options.api);
+        this.wildcardFiles = new ComfyWildcardFiles((path, init) => account.fetch(path, init));
         this.wildcardLibrary = new WildcardLibrary(this.wildcardFiles, (error) => options.logger.error('SugarCubes could not read the wildcard folder.', { error }));
         this.wildcards = new ComfyWildcardPrompts(() => options.app, this.wildcardLibrary, options.resolveWildcards);
         this.previews = new ComfyWorkflowPreviewDelivery(this.results, options.logger, (frame) => this.canvases.preview(frame));

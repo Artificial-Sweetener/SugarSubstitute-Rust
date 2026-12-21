@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove projects are opened and saved with the files, names and backups SugarSubstitute used. */
+import { createProjects } from '../../../frontend/comfyui/ui/projects/ProjectComposition.js';
+import { CubeLibraryApi } from '../../../frontend/comfyui/ui/core/CubeLibraryApi.js';
 import { readFileSync } from 'node:fs';
 import { WILDCARD_FOLDER } from '../../../frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.js';
 import { expect, jest, test } from '@jest/globals';
@@ -54,6 +56,8 @@ function folder(initial: Readonly<Record<string, string>> = {}) {
   const bytes = new Map<string, Blob>();
   const log: string[] = [];
   const store: ProjectFileStore = {
+    requireCurrent: () => undefined,
+    validatePath: () => undefined,
     list: async (): Promise<ProjectFile[]> =>
       [...texts.keys(), ...bytes.keys()].map((path) => ({ path, modified: created, created })),
     readBytes: async (path) => bytes.get(path) ?? null,
@@ -62,7 +66,7 @@ function folder(initial: Readonly<Record<string, string>> = {}) {
       bytes.set(path, content);
     },
     read: async (path) => texts.get(path) ?? null,
-    write: async (path, text) => {
+    create: async (path, text) => {
       log.push(`write ${path}`);
       texts.set(path, text);
     },
@@ -250,28 +254,36 @@ test('project files travel through Comfy’s per-user file routes', async () => 
     text: async () => String(body),
     blob: async () => new Blob([String(body)]),
   });
-  const files = new ComfyProjectFiles(async (path, options) => {
-    requests.push({ path, method: options?.method ?? 'GET', body: options?.body ?? null });
-    if (path.startsWith('/userdata?'))
-      return reply(200, [
-        { path: 'Demo/Demo.sugar', size: 3, modified: 1000, created: 500 },
-        { path: 5 },
-      ]);
-    if (path.includes('/move/')) return reply(409);
-    if (options?.method === 'POST') return reply(200);
-    return reply(404);
-  });
+  const files = new ComfyProjectFiles(
+    async (path, options) => {
+      requests.push({ path, method: options?.method ?? 'GET', body: options?.body ?? null });
+      if (path.startsWith('/userdata?'))
+        return reply(200, [
+          { path: 'Demo/Demo.sugar', size: 3, modified: 1000, created: 500 },
+          { path: 5 },
+        ]);
+      if (path.includes('/move/'))
+        return path.includes('versions') ? reply(409) : reply(200, 'projects\\Demo\\Demo.sugar');
+      if (options?.method === 'POST')
+        return reply(200, decodeURIComponent(path.slice(10).split('?')[0] ?? ''));
+      return reply(404);
+    },
+    () => undefined,
+  );
 
   expect(await files.list()).toEqual([
     { path: 'Demo/Demo.sugar', modified: new Date(1000), created: new Date(500) },
   ]);
   expect(await files.read('Demo/Demo.sugar')).toBeNull();
-  await files.write('Demo/Demo.sugar', 'a\r\nb');
+  await files.create('Demo/Demo.sugar', 'a\r\nb');
   expect(await files.move('Demo/Demo.sugar', 'Demo/versions/Demo_1.sugar')).toBe('exists');
   expect(requests.map((request) => `${request.method} ${request.path}`)).toEqual([
     'GET /userdata?dir=projects&recurse=true&full_info=true',
     'GET /userdata/projects%2FDemo%2FDemo.sugar',
-    'POST /userdata/projects%2FDemo%2FDemo.sugar?overwrite=true',
+    expect.stringMatching(
+      /^POST \/userdata\/projects%2F\.sugar-[a-f0-9]{32}\.pending\?overwrite=false$/,
+    ),
+    expect.stringContaining('.pending/move/projects%2FDemo%2FDemo.sugar?overwrite=false'),
     'POST /userdata/projects%2FDemo%2FDemo.sugar/move/projects%2FDemo%2Fversions%2FDemo_1.sugar?overwrite=false',
   ]);
   expect(requests[2]?.body).toBe('a\r\nb');
@@ -374,11 +386,14 @@ test('the four commands keep their names and order and report their own failures
   const notices: string[] = [];
   const exported = jest.fn(async () => undefined);
   const commands = projectCommands({
-    scripts: new ProjectScripts(f.store, t.host, async () => written('use "a" as A\n')),
+    storage: () => ({
+      scripts: new ProjectScripts(f.store, t.host, async () => written('use "a" as A\n')),
+      projectsFolder: async () => 'C:\\user\\projects',
+      external,
+    }),
     dialogs: { promptText: async () => 'a/b' },
     pickScript: async () => ({ name: 'Bune.sugar', text: '# Project: Bune\n' }),
-    projectsFolder: async () => 'C:\\user\\projects',
-    external,
+
     notify: (severity, title, message) => notices.push(`${severity}: ${title}: ${message}`),
     describe: (error) => (error instanceof Error ? error.message : String(error)),
     exportWorkflow: exported,
@@ -447,12 +462,15 @@ test('in a host with a file dialog, Open starts in the projects folder and opens
   ]);
   const picked = jest.fn(async () => null);
   const [open] = projectCommands({
-    scripts: new ProjectScripts(f.store, t.host, async () => written('use "a" as A\n')),
+    storage: () => ({
+      scripts: new ProjectScripts(f.store, t.host, async () => written('use "a" as A\n')),
+      projectsFolder: async () => 'C:\\user\\projects',
+      external,
+    }),
     dialogs: { promptText: async () => null },
     pickScript: picked,
     hostDialog: host.dialog,
-    projectsFolder: async () => 'C:\\user\\projects',
-    external,
+
     notify: (severity, title, message) => notices.push(`${severity}: ${title}: ${message}`),
     describe: (error) => (error instanceof Error ? error.message : String(error)),
     exportWorkflow: async () => undefined,
@@ -487,12 +505,15 @@ test('in a host with a file dialog, Save As asks the operating system where and 
   ]);
   const prompted = jest.fn(async () => null);
   const commands = projectCommands({
-    scripts: new ProjectScripts(f.store, t.host, async () => written('use "a" as A\n')),
+    storage: () => ({
+      scripts: new ProjectScripts(f.store, t.host, async () => written('use "a" as A\n')),
+      projectsFolder: async () => 'C:\\user\\projects',
+      external,
+    }),
     dialogs: { promptText: prompted },
     pickScript: async () => null,
     hostDialog: host.dialog,
-    projectsFolder: async () => 'C:\\user\\projects',
-    external,
+
     notify: (severity, title, message) => notices.push(`${severity}: ${title}: ${message}`),
     describe: (error) => (error instanceof Error ? error.message : String(error)),
     exportWorkflow: async () => undefined,
@@ -590,7 +611,7 @@ test('masks travel through Comfy’s input folder and the project folder as byte
     return {
       ok: !missing,
       status: missing ? 404 : 200,
-      json: async () => null,
+      json: async () => 'projects/Bune/masks/m1.png',
       text: async () => '',
       blob: async () => new Blob(['pixels']),
     };
@@ -615,7 +636,7 @@ test('masks travel through Comfy’s input folder and the project folder as byte
   await inputs.put('sugarcubes\\sources\\project-0000abcd-m1.png', bytes);
   expect((requests.at(-1)?.body as FormData).get('subfolder')).toBe('sugarcubes/sources');
 
-  const files = new ComfyProjectFiles(fetchApi);
+  const files = new ComfyProjectFiles(fetchApi, () => undefined);
   await files.writeBytes('Bune/masks/m1.png', bytes);
   expect(requests.at(-1)).toEqual({
     path: '/userdata/projects%2FBune%2Fmasks%2Fm1.png?overwrite=true',
@@ -748,8 +769,8 @@ test.each(['tab', 'tracker', 'edit', 'revision', 'rename', 'new save'])(
     const pendingWrite = new Promise<void>((resolve) => {
       finish = resolve;
     });
-    const write = files.store.write;
-    files.store.write = async (path, text) => {
+    const write = files.store.create;
+    files.store.create = async (path, text) => {
       signalStart();
       await pendingWrite;
       await write(path, text);
@@ -773,3 +794,53 @@ test.each(['tab', 'tracker', 'edit', 'revision', 'rename', 'new save'])(
     expect(resets).toEqual([]);
   },
 );
+
+test('project commands retain the user who chose the destination and abort superseded reads', async () => {
+  const calls: string[] = [];
+  const notices: string[] = [];
+  const signals: AbortSignal[] = [];
+  const api = {
+    user: 'owner',
+    async fetchApi(path: string, init?: RequestInit) {
+      calls.push(this.user + ' ' + path);
+      if (init?.signal) signals.push(init.signal);
+      if (signals.length === 1)
+        await new Promise<void>((resolve) => {
+          init?.signal?.addEventListener('abort', () => resolve(), { once: true });
+        });
+      return {
+        status: 200,
+        ok: true,
+        json: async () => [],
+        text: async () => '',
+        blob: async () => new Blob(),
+      };
+    },
+  };
+  const projects = createProjects({
+    api,
+    app: { extensionManager: { workflow: { activeWorkflow: { filename: 'Same' } } } },
+    cubeApi: new CubeLibraryApi({}),
+    dialogs: {
+      promptText: async () => {
+        api.user = 'peer';
+        return 'other';
+      },
+    },
+    notify: (_level, _title, message) => notices.push(message),
+    describe: String,
+    prepareScript: async () => {
+      throw new Error('current compile');
+    },
+    documentBuilt: () => undefined,
+    stack: () => null,
+    prepareInputs: async (payload) => ({ payload }),
+  });
+  await projects.commands[2]?.function();
+  expect(calls).toEqual([]);
+  expect(notices[0]).toContain('current Comfy user');
+  const prior = expect(projects.open('earlier.sugar', 'earlier')).rejects.toThrow(/expired|abort/i);
+  const current = expect(projects.open('later.sugar', 'later')).rejects.toThrow('current compile');
+  await Promise.all([prior, current]);
+  expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+});

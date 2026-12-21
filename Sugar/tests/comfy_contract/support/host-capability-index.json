@@ -6164,6 +6164,9 @@
     "frontend/comfyui/ui/dialogs/WhatsNewModal.ts": [
       "apply-comfy-s-primevue-button-and-text"
     ],
+    "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts": [
+      "address-native-user-files-and-preserve-each"
+    ],
     "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts": [
       "acquire-the-application-root-workflow-graph",
       "enter-and-finish-changes-on-the-native",
@@ -6227,6 +6230,7 @@
       "read-and-write-comfy-s-positional-widget"
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts": [
+      "address-native-user-files-and-preserve-each",
       "follow-native-job-execution-progress-and-preview"
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": [
@@ -7247,6 +7251,7 @@
       "participate-in-the-native-canvas-wheel-capture"
     ],
     "frontend/comfyui/ui/projects/ProjectComposition.ts": [
+      "address-native-user-files-and-preserve-each",
       "identify-native-commands-invoked-or-intercepted-by",
       "read-the-live-comfy-command-service-and",
       "resolve-the-native-extension-manager"
@@ -7342,7 +7347,8 @@
       "wrap-and-restore-the-native-graph-change"
     ],
     "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts": [
-      "acquire-the-application-root-workflow-graph"
+      "acquire-the-application-root-workflow-graph",
+      "address-native-user-files-and-preserve-each"
     ],
     "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts": [
       "open-current-graph-errors-while-the-native",
@@ -10145,8 +10151,12 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/core/user_files/ComfyUserFolder.ts",
+        "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/ComfyPresetRepository.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts",
+        "frontend/comfyui/ui/projects/ProjectComposition.ts",
         "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts",
+        "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts",
         "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.ts"
       ],
       "interaction": "Address native user files and preserve each storage consumer\u2019s wire behavior",
@@ -10172,6 +10182,7 @@
       ],
       "proof": {
         "fixtures": [
+          "tests/frontend_core/unit/comfy_user_file_transport.test.ts::a user change between upload and move prevents publication under another account",
           "tests/frontend_core/unit/comfy_user_file_transport.test.ts::a stalled body expires even when the reader ignores abort, and the next read recovers",
           "tests/frontend_core/unit/comfy_user_file_transport.test.ts::every user-file consumer retains its own callback receiver and abort deadline",
           "tests/authoring/unit/project_scripts.test.ts::project files travel through Comfy\u2019s per-user file routes",

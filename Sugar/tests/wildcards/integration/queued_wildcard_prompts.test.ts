@@ -67,18 +67,22 @@ function userdata(files: Record<string, string>) {
       .slice('/userdata/'.length)
       .split('/');
     const name = decodeURIComponent(location ?? '').replace(/^sugar\/wildcards\//u, '');
+    if (options?.method === 'DELETE') {
+      Reflect.deleteProperty(files, name);
+      return response(204, null);
+    }
     if (action === 'move') {
       const target = decodeURIComponent(destination ?? '').replace(/^sugar\/wildcards\//u, '');
       if (!(name in files)) return response(404, '');
       if (target in files) return response(409, '');
       files[target] = files[name] ?? '';
       Reflect.deleteProperty(files, name);
-      return response(200, target);
+      return response(200, 'sugar/wildcards/' + target);
     }
     if (options?.method === 'POST') {
       if (name in files && !path.endsWith('?overwrite=true')) return response(409, '');
       files[name] = String(options.body);
-      return response(200, name);
+      return response(200, 'sugar/wildcards/' + name);
     }
     return name in files ? response(200, files[name]) : response(404, '');
   });
@@ -127,8 +131,8 @@ test('the wildcard folder is listed, read, created in and renamed through Comfy 
   expect(await files.rename('Sets/moods.txt', 'x.txt')).toBe('missing');
   expect(await files.rename('colors.txt', 'Sets/feelings.txt')).toBe('exists');
   expect(api.files).toEqual({ 'colors.txt': 'red\n', 'Sets/feelings.txt': 'calm\n' });
-  expect(api.requests).toContain(
-    'POST /userdata/sugar%2Fwildcards%2FSets%2Fmoods.txt?overwrite=false',
+  expect(api.requests).toContainEqual(
+    expect.stringContaining('.pending/move/sugar%2Fwildcards%2FSets%2Fmoods.txt?overwrite=false'),
   );
   expect(api.requests).toContain(
     'POST /userdata/sugar%2Fwildcards%2FSets%2Fmoods.txt/move/sugar%2Fwildcards%2FSets%2Ffeelings.txt?overwrite=false',

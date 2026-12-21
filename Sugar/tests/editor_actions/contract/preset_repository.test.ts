@@ -45,7 +45,7 @@ test('writes the common schema under the current Comfy user without browser-loca
   const repository = new ComfyPresetRepository(async (path, options) => {
     expect(path).toBe('/userdata/sugar%2Fpresets.json');
     request = options;
-    return { ok: true, status: 200, json: async () => null };
+    return { ok: true, status: 200, json: async () => 'sugar/presets.json' };
   });
   await repository.save([]);
   expect(request?.method).toBe('POST');

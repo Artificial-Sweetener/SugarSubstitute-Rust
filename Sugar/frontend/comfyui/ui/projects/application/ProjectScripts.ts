@@ -37,12 +37,15 @@ export interface ProjectFile {
 
 /** The projects folder. */
 export interface ProjectFileStore {
+  /** Refuse a superseded request or a different Comfy user. */
+  requireCurrent(): void;
+  validatePath(path: string): void;
   /** Every file of the folder; a folder that does not exist yet holds none. */
   list(): Promise<readonly ProjectFile[]>;
   /** One file's text, or `null` when it does not exist. */
   read(path: string): Promise<string | null>;
-  /** Write one file, replacing what is there. */
-  write(path: string, text: string): Promise<void>;
+  /** Publish a new script without replacing another writer. */
+  create(path: string, text: string): Promise<void>;
   /** Move one file, never replacing another. */
   move(from: string, to: string): Promise<'moved' | 'exists' | 'missing'>;
   /** One file's bytes, or `null` when it does not exist. */
@@ -149,9 +152,12 @@ export class ProjectScripts {
     const plain = stored.replace(/\r\n?/g, '\n');
     const owner = projectOwnerOf(path);
     const text = owner && this.masks ? await this.masks.bring(owner, plain) : plain;
+    this.files.requireCurrent();
     const build = await this.workflows.prepareScript(text);
+    this.files.requireCurrent();
     const name = uniqueTabName(projectNameOf(text, path), this.workflows.openNames());
     return this.workflows.openWorkflow(name, (title) => {
+      this.files.requireCurrent();
       build();
       return title;
     });
@@ -223,6 +229,7 @@ export class ProjectSave {
    */
   async saveElsewhere(write: (text: string) => Promise<void>): Promise<void> {
     const name = this.#name();
+    this.files.requireCurrent();
     const rendered = await this.render(await this.source.serialize());
     this.source.requireCurrent();
     const script = this.masks
@@ -230,6 +237,7 @@ export class ProjectSave {
       : rendered.source;
     this.source.requireCurrent();
     await write(projectDocument(name, script));
+    this.files.requireCurrent();
     this.source.markSaved();
   }
 
@@ -243,6 +251,8 @@ export class ProjectSave {
 
   /** Render first, so a workflow that cannot be written leaves the existing script untouched. */
   async #write(name: string, path: string): Promise<SavedProject> {
+    this.files.validatePath(path);
+    this.files.requireCurrent();
     const rendered = await this.render(await this.source.serialize());
     this.source.requireCurrent();
     const script = this.masks
@@ -270,7 +280,16 @@ export class ProjectSave {
         throw new Error('The previous copy of the project script could not be kept.');
     }
     if (!kept) this.source.requireCurrent();
-    await this.files.write(path, projectDocument(name, script));
+    try {
+      await this.files.create(path, projectDocument(name, script));
+    } catch (cause) {
+      if (!kept) throw cause;
+      throw new Error(
+        'Check ' + path + ' before retrying. The previous script is at ' + kept + '.',
+        { cause },
+      );
+    }
+    this.files.requireCurrent();
     this.source.markSaved();
     return { path, kept };
   }

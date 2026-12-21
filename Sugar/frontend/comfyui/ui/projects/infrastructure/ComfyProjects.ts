@@ -53,8 +53,12 @@ export class ComfyProjectFiles
   implements ProjectFileStore
 {
   /** Bind the host's configured backend fetch. */
-  constructor(fetchApi: ProjectApiFetch) {
-    super(fetchApi, PROJECTS_FOLDER, 30_000);
+  constructor(
+    fetchApi: ProjectApiFetch,
+    readonly requireCurrent: () => void,
+    signal?: AbortSignal,
+  ) {
+    super(fetchApi, PROJECTS_FOLDER, 30_000, signal);
   }
 
   async list(): Promise<readonly ProjectFile[]> {
@@ -81,8 +85,10 @@ export class ComfyProjectFiles
     });
   }
 
-  async write(path: string, text: string): Promise<void> {
-    const response = await this.writeFile(path, text, 'text/plain; charset=utf-8', true);
+  async create(path: string, text: string): Promise<void> {
+    const response = await this.createFile(path, text);
+    if (response.status === 409)
+      throw new Error('Another file already exists at ' + path + '. Choose another name.');
     if (!response.ok)
       throw new Error(`The project file could not be written (${String(response.status)}).`);
   }

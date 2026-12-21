@@ -5991,8 +5991,12 @@ outcomes.required = [
 ]
 consumers = [
   "frontend/comfyui/ui/core/user_files/ComfyUserFolder.ts",
+  "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts",
   "frontend/comfyui/ui/editor_actions/infrastructure/ComfyPresetRepository.ts",
+  "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts",
+  "frontend/comfyui/ui/projects/ProjectComposition.ts",
   "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts",
+  "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts",
   "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.ts",
 ]
 

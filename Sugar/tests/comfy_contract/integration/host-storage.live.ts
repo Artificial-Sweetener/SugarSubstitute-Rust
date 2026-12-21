@@ -40,16 +40,19 @@ test('project files preserve Unicode, bytes and move conflicts in native per-use
       const path = '/extensions/SugarCubes/comfyui/ui/projects/infrastructure/ComfyProjects.js';
       const mod: { ComfyProjectFiles: typeof ComfyProjectFiles } = await import(path);
       const { api } = await import('/scripts/api.js');
-      const files = new mod.ComfyProjectFiles((url, options) => api.fetchApi(url, options));
+      const files = new mod.ComfyProjectFiles(
+        (url, options) => api.fetchApi(url, options),
+        () => undefined,
+      );
       const first = browser + '/原稿.sugar';
       const second = browser + '/renamed.sugar';
       const binary = browser + '/mask.bin';
       const sample = 'use "fixture/🍬"\n';
-      await files.write(first, sample);
+      await files.create(first, sample);
       await files.writeBytes(binary, new Blob([new Uint8Array([0, 128, 255])]));
       const listed = (await files.list()).map((file) => file.path);
       const moved = await files.move(first, second);
-      await files.write(first, 'another script');
+      await files.create(first, 'another script');
       const conflict = await files.move(first, second);
       const blob = await files.readBytes(binary);
       return {
@@ -184,7 +187,7 @@ test('GIMP companion accepts the real loopback readiness response within its byt
 
 test('the projects folder returned to the desktop contains the file saved by the active Comfy user', async ({
   request,
-}) => {
+}, info) => {
   const response = await request.get('/sugarcubes/projects/folder');
   await expect(response).toBeOK();
   const result: unknown = await response.json();
@@ -201,7 +204,13 @@ test('the projects folder returned to the desktop contains the file saved by the
   });
   await expect(saved).toBeOK();
   try {
-    expect(await readFile(join(result.folder, name), 'utf8')).toBe(content);
+    const bytes = await readFile(join(result.folder, name));
+    expect(bytes).toEqual(Buffer.from(content, 'utf8'));
+    await observeInstalledBehavior(
+      info,
+      { name, content, stored: bytes.toString('utf8') },
+      { matches: bytes.equals(Buffer.from(content, 'utf8')) },
+    );
   } finally {
     await expect(await request.delete(url)).toBeOK();
   }

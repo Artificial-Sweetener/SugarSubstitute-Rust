@@ -19,6 +19,7 @@ import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js'
 import { PromptEditorPreferences } from '../prompt_editor/PromptEditorPreferences.js';
 import { AutocompleteListLibrary } from '../autocomplete_lists/application/AutocompleteListLibrary.js';
 import { AUTOCOMPLETE_LIST_FOLDER } from '../autocomplete_lists/domain/AutocompleteList.js';
+import { ComfyUserFiles } from '../core/user_files/ComfyUserFileTransport.js';
 import { ComfyUserFolder } from '../core/user_files/ComfyUserFolder.js';
 import { isRecord } from '../types/common.js';
 import { DanbooruRoutes } from '../danbooru/infrastructure/DanbooruRoutes.js';
@@ -48,12 +49,8 @@ export function createWorkflowCanvasComposition(options) {
             throw new Error('The Comfy API is unavailable for Danbooru lookups.');
         return api.fetchApi.call(api, path, init);
     });
-    const fetchUserFile = (path, init) => {
-        const api = options.api;
-        if (!isRecord(api) || typeof api.fetchApi !== 'function')
-            throw new Error('The Comfy user file API is unavailable.');
-        return api.fetchApi.call(api, path, init);
-    };
+    const account = new ComfyUserFiles(() => options.api);
+    const fetchUserFile = (path, init) => account.fetch(path, init);
     const autocompleteLists = new AutocompleteListLibrary(new ComfyUserFolder(fetchUserFile, AUTOCOMPLETE_LIST_FOLDER, 'autocomplete list'), (error) => options.logger.error('SugarCubes could not read the autocomplete lists.', { error }));
     const workflowFields = createWorkflowFieldHost({
         ...options,

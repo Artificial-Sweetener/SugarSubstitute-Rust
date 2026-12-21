@@ -21,8 +21,7 @@ import {
 import type { ModelCatalogClient } from '../model_library/ModelCatalogClient.js';
 import type { ModelContextContribution } from '../model_library/ModelContextProjection.js';
 import { UserPresetLibrary } from './application/UserPresetLibrary.js';
-import { ComfyPresetRepository } from './infrastructure/ComfyPresetRepository.js';
-import type { PresetApiFetch } from './infrastructure/ComfyPresetRepository.js';
+import type { UserPresetRepository } from './application/UserPresetLibrary.js';
 import { editorModelScopes } from './infrastructure/EditorModelScopeAdapter.js';
 import { EditorContextMenuHost } from './presentation/EditorContextMenuHost.js';
 import { canvasDimensionMenuEntries } from './presentation/CanvasDimensionMenu.js';
@@ -40,7 +39,7 @@ import { isRecord } from '../types/common.js';
 export interface EditorActionsRuntimeOptions {
   readonly document: Document;
   readonly app: unknown;
-  readonly fetchApi: PresetApiFetch;
+  readonly presets: UserPresetRepository;
   readonly catalog: ModelCatalogClient;
   readonly reportError: (error: unknown) => void;
   readonly skipped: (names: readonly string[]) => void;
@@ -65,7 +64,7 @@ export class EditorActionsRuntime {
   constructor(options: EditorActionsRuntimeOptions) {
     this.#options = options;
     this.#library = new UserPresetLibrary(
-      new ComfyPresetRepository(options.fetchApi),
+      options.presets,
       () => crypto.randomUUID().replaceAll('-', ''),
       () => new Date().toISOString(),
     );

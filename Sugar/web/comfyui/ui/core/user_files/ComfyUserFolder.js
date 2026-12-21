@@ -55,7 +55,7 @@ export class ComfyUserFolder extends ComfyUserFileTransport {
     }
     /** Create a file with the given text, never replacing one that exists. */
     async create(path, text) {
-        const response = await this.writeFile(path, text, 'text/plain; charset=utf-8', false);
+        const response = await this.createFile(path, text);
         if (response.status === 409)
             return 'exists';
         if (!response.ok)

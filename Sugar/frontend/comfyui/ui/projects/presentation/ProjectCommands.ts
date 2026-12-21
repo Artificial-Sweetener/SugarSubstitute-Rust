@@ -64,8 +64,16 @@ export interface ExternalScripts {
 /** The extension the host's dialog offers, without its dot. */
 const SCRIPT_TYPE = 'sugar';
 
-export interface ProjectCommandOptions {
+export interface ProjectStorage {
   readonly scripts: ProjectScripts;
+  /** The projects folder's own path on the machine ComfyUI runs on. */
+  projectsFolder(): Promise<string>;
+  /** Scripts the person keeps outside the projects folder. */
+  readonly external: ExternalScripts;
+}
+
+export interface ProjectCommandOptions {
+  storage(operation: 'open' | 'save'): ProjectStorage;
   readonly dialogs: ProjectDialogs;
   /** Let the person choose a script in the operating system's file dialog; `null` when dismissed. */
   pickScript(): Promise<PickedScript | null>;
@@ -74,10 +82,6 @@ export interface ProjectCommandOptions {
    * Save As is the operating system's save dialog.
    */
   readonly hostDialog?: ProjectHostDialog;
-  /** The projects folder's own path on the machine ComfyUI runs on. */
-  projectsFolder(): Promise<string>;
-  /** Scripts the person keeps outside the projects folder. */
-  readonly external: ExternalScripts;
   /** Tell the person what a command did. */
   notify(severity: 'success' | 'error', title: string, message: string): void;
   /** Describe an unknown failure. */
@@ -109,7 +113,7 @@ export const EXPORT_COMFY_WORKFLOW = 'SugarCubes.ExportComfyWorkflow';
  * reject.
  */
 export function projectCommands(options: ProjectCommandOptions): readonly ProjectCommand[] {
-  const { scripts, dialogs, notify, describe } = options;
+  const { dialogs, notify, describe } = options;
   /** Run one action; a failure is told to the person under the action's own title. */
   const guarded = (title: string, action: () => Promise<void>) => async (): Promise<void> => {
     try {
@@ -123,16 +127,13 @@ export function projectCommands(options: ProjectCommandOptions): readonly Projec
       id: OPEN_SUGAR_SCRIPT,
       label: 'Open Sugar Script...',
       function: guarded('Sugar script not opened', async () => {
+        const { scripts, projectsFolder, external } = options.storage('open');
         if (options.hostDialog?.available) {
-          const chosen = await options.hostDialog.open(
-            await options.projectsFolder(),
-            '',
-            SCRIPT_TYPE,
-          );
+          const chosen = await options.hostDialog.open(await projectsFolder(), '', SCRIPT_TYPE);
           if (chosen === null) return;
           // A script kept elsewhere opens as a script of its own, as one dropped on the window does.
           if (!chosen.relative) {
-            await scripts.openPicked(chosen.name, await options.external.read(chosen.path));
+            await scripts.openPicked(chosen.name, await external.read(chosen.path));
             return;
           }
           await scripts.open(chosen.relative);
@@ -147,7 +148,7 @@ export function projectCommands(options: ProjectCommandOptions): readonly Projec
       id: SAVE_SUGAR_SCRIPT,
       label: 'Save Sugar Script',
       function: guarded('Sugar script not saved', async () => {
-        const saved = await scripts.beginSave().save();
+        const saved = await options.storage('save').scripts.beginSave().save();
         notify('success', 'Sugar script saved', saved.path);
       }),
     },
@@ -155,18 +156,19 @@ export function projectCommands(options: ProjectCommandOptions): readonly Projec
       id: SAVE_SUGAR_SCRIPT_AS,
       label: 'Save Sugar Script As...',
       function: guarded('Sugar script not saved', async () => {
+        const { scripts, projectsFolder, external } = options.storage('save');
         const save = scripts.beginSave();
         if (options.hostDialog?.available) {
           const place = await save.saveAsPlace();
           const chosen = await options.hostDialog.save(
-            await options.projectsFolder(),
+            await projectsFolder(),
             place.folder,
             place.file,
             SCRIPT_TYPE,
           );
           if (chosen === null) return;
           if (!chosen.relative) {
-            await save.saveElsewhere((text) => options.external.write(chosen.path, text));
+            await save.saveElsewhere((text) => external.write(chosen.path, text));
             notify('success', 'Sugar script saved', chosen.path);
             return;
           }

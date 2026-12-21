@@ -71,9 +71,12 @@ export class ProjectScripts {
         const plain = stored.replace(/\r\n?/g, '\n');
         const owner = projectOwnerOf(path);
         const text = owner && this.masks ? await this.masks.bring(owner, plain) : plain;
+        this.files.requireCurrent();
         const build = await this.workflows.prepareScript(text);
+        this.files.requireCurrent();
         const name = uniqueTabName(projectNameOf(text, path), this.workflows.openNames());
         return this.workflows.openWorkflow(name, (title) => {
+            this.files.requireCurrent();
             build();
             return title;
         });
@@ -139,6 +142,7 @@ export class ProjectSave {
      */
     async saveElsewhere(write) {
         const name = this.#name();
+        this.files.requireCurrent();
         const rendered = await this.render(await this.source.serialize());
         this.source.requireCurrent();
         const script = this.masks
@@ -146,6 +150,7 @@ export class ProjectSave {
             : rendered.source;
         this.source.requireCurrent();
         await write(projectDocument(name, script));
+        this.files.requireCurrent();
         this.source.markSaved();
     }
     /** The shown workflow's name, refused when it cannot name a project folder. */
@@ -158,6 +163,8 @@ export class ProjectSave {
     }
     /** Render first, so a workflow that cannot be written leaves the existing script untouched. */
     async #write(name, path) {
+        this.files.validatePath(path);
+        this.files.requireCurrent();
         const rendered = await this.render(await this.source.serialize());
         this.source.requireCurrent();
         const script = this.masks
@@ -183,7 +190,15 @@ export class ProjectSave {
         }
         if (!kept)
             this.source.requireCurrent();
-        await this.files.write(path, projectDocument(name, script));
+        try {
+            await this.files.create(path, projectDocument(name, script));
+        }
+        catch (cause) {
+            if (!kept)
+                throw cause;
+            throw new Error('Check ' + path + ' before retrying. The previous script is at ' + kept + '.', { cause });
+        }
+        this.files.requireCurrent();
         this.source.markSaved();
         return { path, kept };
     }

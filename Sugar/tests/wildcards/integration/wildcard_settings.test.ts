@@ -163,10 +163,10 @@ test('opening the folder asks the backend, and its refusal reaches the person', 
 
 test('saving and deleting a file go through Comfy’s per-user file routes', async () => {
   const fetchApi = jest.fn(
-    async (): Promise<WildcardApiResponse> => ({
+    async (_path: string, options?: RequestInit): Promise<WildcardApiResponse> => ({
       ok: true,
-      status: 200,
-      json: async () => null,
+      status: options?.method === 'DELETE' ? 204 : 200,
+      json: async () => 'sugar/wildcards/people/hair.txt',
       text: async () => '',
     }),
   );

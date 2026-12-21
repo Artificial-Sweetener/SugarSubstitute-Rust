@@ -27,9 +27,11 @@ import { isRecord } from '../../types/common.js';
 import { maskLeaf, PROJECTS_FOLDER } from '../domain/ProjectScript.js';
 /** List, read, write and move project files through Comfy's per-user file storage. */
 export class ComfyProjectFiles extends ComfyUserFileTransport {
+    requireCurrent;
     /** Bind the host's configured backend fetch. */
-    constructor(fetchApi) {
-        super(fetchApi, PROJECTS_FOLDER, 30_000);
+    constructor(fetchApi, requireCurrent, signal) {
+        super(fetchApi, PROJECTS_FOLDER, 30_000, signal);
+        this.requireCurrent = requireCurrent;
     }
     async list() {
         return this.listUserFiles(async (response) => {
@@ -54,8 +56,10 @@ export class ComfyProjectFiles extends ComfyUserFileTransport {
             return await response.text();
         });
     }
-    async write(path, text) {
-        const response = await this.writeFile(path, text, 'text/plain; charset=utf-8', true);
+    async create(path, text) {
+        const response = await this.createFile(path, text);
+        if (response.status === 409)
+            throw new Error('Another file already exists at ' + path + '. Choose another name.');
         if (!response.ok)
             throw new Error(`The project file could not be written (${String(response.status)}).`);
     }
