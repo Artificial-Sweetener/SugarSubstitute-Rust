@@ -122,6 +122,7 @@ export class SugarCubesUI {
   readonly workflowPreconfiguration: CubeWorkflowPreconfiguration;
   readonly workflowNodePackMetadata: CubeWorkflowNodePackMetadata;
   readonly overlayManager: OverlayManager;
+  private installed = false;
   private setupTask: Promise<void> | null = null;
   private releaseInstanceRefresh: (() => void) | null = null;
   private disposed = false;
@@ -347,6 +348,11 @@ export class SugarCubesUI {
     }
   }
 
+  /** Report completed installation to the desktop startup probe for this UI lifetime. */
+  get _setupDone(): boolean {
+    return this.installed && !this.disposed;
+  }
+
   /** Share installation across concurrent callers, releasing acquired hooks on failure. */
   setup(): Promise<void> {
     if (this.disposed) return Promise.reject(new Error('SugarCubes UI was disposed.'));
@@ -379,6 +385,7 @@ export class SugarCubesUI {
       this.scheduleCubeInstanceRefresh(options as InstanceRefreshOptions);
     });
     this.overlayManager.setup();
+    this.installed = true;
   }
 
   private releaseGraphHooks(): void {

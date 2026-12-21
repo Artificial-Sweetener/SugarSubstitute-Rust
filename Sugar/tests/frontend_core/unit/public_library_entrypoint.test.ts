@@ -54,7 +54,8 @@ test('desktop configuration and read-only receipt delegate to the same presentat
   ui.dispose();
 });
 
-test('failed setup releases native group methods and preserves another UI lease', async () => {
+/** Give each setup test its own native prototype so leases cannot cross tests. */
+function groupHost() {
   class Group {
     [key: string]: unknown;
     title = '';
@@ -76,6 +77,59 @@ test('failed setup releases native group methods and preserves another UI lease'
       },
     },
   };
+  return { Group, options };
+}
+
+test('the desktop probe sees only a completed, live UI even across setup retry', async () => {
+  const { options } = groupHost();
+  const ui = new SugarCubesUI(options);
+  const status = {
+    response: { ok: true },
+    data: { workflowNodePack: { cnrId: 'sugarcubes', version: '1' } },
+  };
+  jest.spyOn(ui.api, 'getStatus').mockResolvedValue(status);
+  jest.spyOn(ui.modelSuggestions, 'setup').mockResolvedValue(undefined);
+  jest.spyOn(ui.libraryCatalog, 'refresh').mockResolvedValue([]);
+  jest.spyOn(ui.flavorService, 'setup').mockResolvedValue(undefined);
+  jest.spyOn(ui.rendererGeometry, 'setup').mockImplementation(() => {});
+  const overlay = jest
+    .spyOn(ui.overlayManager, 'setup')
+    .mockImplementationOnce(() => {
+      throw new Error('overlay unavailable');
+    })
+    .mockImplementation(() => {
+      expect(ui._setupDone).toBe(false);
+    });
+  try {
+    expect(ui._setupDone).toBe(false);
+    await expect(ui.setup()).rejects.toThrow('overlay unavailable');
+    expect(ui._setupDone).toBe(false);
+    const retry = ui.setup();
+    expect(ui._setupDone).toBe(false);
+    expect(ui.setup()).toBe(retry);
+    await retry;
+    expect(ui._setupDone).toBe(true);
+    await ui.setup();
+    expect(overlay).toHaveBeenCalledTimes(2);
+  } finally {
+    ui.dispose();
+  }
+  expect(ui._setupDone).toBe(false);
+  await expect(ui.setup()).rejects.toThrow('disposed');
+});
+
+test('disposing while metadata is pending never enables the desktop frame', async () => {
+  const { options } = groupHost();
+  const ui = new SugarCubesUI(options);
+  jest.spyOn(ui.api, 'getStatus').mockResolvedValue({ response: { ok: true }, data: {} });
+  const pending = ui.setup();
+  ui.dispose();
+  await pending;
+  expect(ui._setupDone).toBe(false);
+});
+
+test('failed setup releases native group methods and preserves another UI lease', async () => {
+  const { Group, options } = groupHost();
   const prototype = Group.prototype;
   const original = [prototype.configure, prototype.serialize];
   const one = new SugarCubesUI(options);

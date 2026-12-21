@@ -98,6 +98,7 @@ export class SugarCubesUI {
     workflowPreconfiguration;
     workflowNodePackMetadata;
     overlayManager;
+    installed = false;
     setupTask = null;
     releaseInstanceRefresh = null;
     disposed = false;
@@ -277,6 +278,10 @@ export class SugarCubesUI {
             this.scheduleCubeDirtyRefresh({ graph, reason: 'definition-update' });
         }
     }
+    /** Report completed installation to the desktop startup probe for this UI lifetime. */
+    get _setupDone() {
+        return this.installed && !this.disposed;
+    }
     /** Share installation across concurrent callers, releasing acquired hooks on failure. */
     setup() {
         if (this.disposed)
@@ -312,6 +317,7 @@ export class SugarCubesUI {
             this.scheduleCubeInstanceRefresh(options);
         });
         this.overlayManager.setup();
+        this.installed = true;
     }
     releaseGraphHooks() {
         this.releaseInstanceRefresh?.();
