@@ -100,3 +100,54 @@ test('the workflow a file load opens owns the live graph before the host activat
   load.dispose();
   adapter.dispose();
 });
+
+test('only the newly opened object holding the load graph may commit during an unnamed load', () => {
+  const previous = workflowFixture('same');
+  const target = workflowFixture('same');
+  const peer = workflowFixture('peer');
+  const host = new WorkflowHostFixture(previous);
+  const store = host.extensionManager.workflow;
+  const commits: string[] = [];
+  for (const [name, tab] of Object.entries({ previous, target, peer }))
+    Object.assign(tab.changeTracker, { checkState: () => commits.push(name) });
+  let key = 0;
+  const adapter = new ComfyWorkflowSessionAdapter({
+    app: host,
+    sessions: new WorkflowSessionStore(),
+    nextKey: () => String(++key),
+    logger: { error: jest.fn() },
+  });
+  adapter.install();
+  expect(adapter.identifyHostWorkflow(target)).toBeNull();
+  expect(adapter.identifyHostWorkflow({ ...previous })).toBe(
+    adapter.identifyHostWorkflow(previous),
+  );
+  adapter.beginLoad(1, [target.changeTracker.activeState, true, true, 'same']);
+  store.openWorkflows.push(peer);
+  adapter.commitLoadedWorkflowState();
+  expect(commits).toEqual([]);
+  store.openWorkflows.splice(1, 0, target);
+  expect(adapter.readPeerWorkflowStates()).toEqual([
+    previous.changeTracker.activeState,
+    peer.changeTracker.activeState,
+  ]);
+  adapter.commitLoadedWorkflowState();
+  expect(commits).toEqual(['target']);
+  peer.changeTracker.activeState = target.changeTracker.activeState;
+  adapter.commitLoadedWorkflowState();
+  adapter.beginLoad(2, [{}, true, true, peer]);
+  adapter.commitLoadedWorkflowState();
+  adapter.endLoad(2);
+  adapter.commitLoadedWorkflowState();
+  adapter.endLoad(1);
+  adapter.beginLoad(3, [{}, true, true, previous]);
+  store.openWorkflows.shift();
+  expect(adapter.identifyHostWorkflow(previous)).toBeNull();
+  adapter.commitLoadedWorkflowState();
+  adapter.endLoad(3);
+  store.activeWorkflow = peer;
+  host.extensionManager.workflow = { ...store };
+  adapter.commitLoadedWorkflowState();
+  expect(commits).toEqual(['target']);
+  adapter.dispose();
+});

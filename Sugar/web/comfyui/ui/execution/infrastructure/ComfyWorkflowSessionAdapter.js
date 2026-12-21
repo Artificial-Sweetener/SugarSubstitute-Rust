@@ -16,7 +16,7 @@
 /** Translate public workflow-store objects into explicit in-memory session bindings. */
 import { captureComfyStoreSubscription } from '../../core/ComfyStoreSubscription.js';
 import { comfyTrackedGraph, storedComfyWorkflowDocument } from '../../core/ComfyTrackedDocument.js';
-import { comfyWorkflowTracker, hasComfyWorkflowTracker, checkedWorkflowTracker, } from '../../core/ComfyTrackedWorkflow.js';
+import { comfyWorkflowTracker, checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflow, comfyWorkflowStoreBusy, rawComfyOpenWorkflows, requireComfyOpenWorkflows, hasComfyWorkflowStore, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
 import { isRecord } from '../../types/common.js';
@@ -155,10 +155,8 @@ export class ComfyWorkflowSessionAdapter {
     identifyHostWorkflow(workflow) {
         if (!isRecord(workflow))
             return null;
-        const direct = this.#identities.get(workflow);
-        if (direct)
-            return direct;
-        return [...this.#open].find(([, candidate]) => sameWorkflow(candidate, workflow))?.[0] ?? null;
+        const owner = resolveOpenWorkflow(this.#opened(), workflow);
+        return owner ? (this.#identities.get(owner) ?? null) : null;
     }
     /** Expose the observed public-load frontier so materialization rejects competing or nested loads. */
     readLoadSequence() {
@@ -176,7 +174,8 @@ export class ComfyWorkflowSessionAdapter {
         const target = args[3];
         this.#loads.set(sequence, {
             target: isRecord(target) ? target : null,
-            open: new Set(this.#opened().map((workflow) => text(workflow.path))),
+            graph: isRecord(args[0]) ? args[0] : null,
+            open: new Set(this.#opened()),
         });
     }
     /** Forget a settled load; the store's committed active workflow owns the graph again. */
@@ -193,12 +192,13 @@ export class ComfyWorkflowSessionAdapter {
      * and a closed workflow is nobody's peer.
      */
     readPeerWorkflowStates() {
-        const owner = this.#graphOwner();
-        return this.#opened().flatMap((workflow) => {
-            if (owner && sameWorkflow(workflow, owner))
+        const open = this.#opened();
+        const owner = this.#graphOwner(open);
+        return open.flatMap((workflow) => {
+            if (owner === workflow)
                 return [];
             const state = storedComfyWorkflowDocument(workflow);
-            return state === undefined ? [] : [state];
+            return state ? [state] : [];
         });
     }
     /**
@@ -207,31 +207,35 @@ export class ComfyWorkflowSessionAdapter {
      * previously active workflow never records another workflow's graph.
      */
     commitLoadedWorkflowState() {
-        const owner = this.#graphOwner();
+        const owner = this.#graphOwner(this.#opened());
         const tracker = checkedWorkflowTracker(owner);
         const check = tracker?.checkState;
         if (typeof check === 'function')
             check.call(tracker);
     }
-    /**
-     * The workflow owning the live graph. With no load pending it is the active workflow. During a
-     * load it is the load's target; a load that names none owns the workflow the host has opened
-     * since it began, and nothing until the host opens one.
-     */
-    #graphOwner() {
-        const load = [...this.#loads.values()].at(-1);
-        if (!load) {
+    /** During a load, only its target or the exact graph handed to the host proves ownership. */
+    #graphOwner(open) {
+        if (this.#loads.size === 0) {
             const active = activeComfyWorkflow(this.#workflow);
-            return isRecord(active) ? active : null;
+            return isRecord(active) ? resolveOpenWorkflow(open, active) : null;
         }
+        const load = this.#loads.get(this.#lastLoadSequence);
+        if (!load || this.#loads.size !== 1)
+            return null;
         if (load.target)
-            return load.target;
-        return (this.#opened()
-            .filter((workflow) => !load.open.has(text(workflow.path)))
-            .at(-1) ?? null);
+            return resolveOpenWorkflow(open, load.target);
+        if (!load.graph)
+            return null;
+        const candidates = open.filter((workflow) => !load.open.has(workflow) && storedComfyWorkflowDocument(workflow) === load.graph);
+        return candidates.length === 1 ? (candidates[0] ?? null) : null;
     }
-    /** The host's open workflows as its store holds them now. */
+    /** A detached adapter cannot confer ownership on tabs from its old store. */
     #opened() {
+        if (!this.#active)
+            return [];
+        const manager = comfyExtensionManager(this.options.app, null);
+        if (!manager || rawComfyWorkflowStore(manager) !== this.#workflow)
+            return [];
         const workflows = rawComfyOpenWorkflows(this.#workflow);
         return Array.isArray(workflows) ? workflows.filter(isRecord) : [];
     }
@@ -246,17 +250,15 @@ export class ComfyWorkflowSessionAdapter {
         this.#loads.clear();
     }
 }
-/**
- * Match one host workflow across Comfy's raw object and the store's reactive proxy: by object,
- * by its unproxied change tracker, or by its unique open path.
- */
-function sameWorkflow(open, other) {
-    if (open === other)
-        return true;
-    if (hasComfyWorkflowTracker(open) && comfyWorkflowTracker(open) === comfyWorkflowTracker(other))
-        return true;
-    const path = text(open.path);
-    return path !== '' && path === text(other.path);
+/** Pinia exposes the raw workflow through a proxy but keeps its tracker unproxied. */
+function resolveOpenWorkflow(open, target) {
+    if (open.includes(target))
+        return target;
+    const tracker = checkedWorkflowTracker(target);
+    if (!tracker)
+        return null;
+    const matches = open.filter((workflow) => checkedWorkflowTracker(workflow) === tracker);
+    return matches.length === 1 ? (matches[0] ?? null) : null;
 }
 /** Normalize display metadata without using it as an identity or association key. */
 function text(value) {
