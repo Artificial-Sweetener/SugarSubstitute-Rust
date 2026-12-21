@@ -203,6 +203,7 @@ test(
   'desktop frame reserves caption geometry and follows light and dark material colors',
   { tag: '@browser' },
   async ({ loaded: page }) => {
+    const themes = [];
     for (const darkTheme of [true, false]) {
       await page.evaluate(
         (darkTheme) =>
@@ -230,7 +231,22 @@ test(
         '--sc-desktop-body-wash',
         darkTheme ? 'rgba(32, 32, 32, 0.5882)' : 'rgba(251, 251, 251, 0.7373)',
       );
+      themes.push(
+        await page.evaluate(() => ({
+          frame: window.SugarCubes.readDesktopFrame(),
+          wash: getComputedStyle(document.documentElement)
+            .getPropertyValue('--sc-desktop-body-wash')
+            .trim(),
+          caption: getComputedStyle(document.querySelector('[data-sc-desktop-frame-host]')!)
+            .getPropertyValue('--sc-native-caption-width')
+            .trim(),
+        })),
+      );
     }
+    await test.info().attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ themes }),
+    });
   },
 );
 
@@ -602,6 +618,10 @@ test(
       }
       return result;
     }, bindings);
+    await test.info().attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify(measured),
+    });
     expect.soft(measured).toMatchObject({
       '/scripts/api.js#api': 'object',
       '/scripts/app.js#app': 'object',

@@ -257,12 +257,25 @@ test(
     await expect(details).toContainText('read_file_slice');
     await expect(details).toContainText('unregister_inactive_pins');
     await expect(details.locator('b')).toHaveCount(0);
+    const errorText = await details.innerText();
+    const markup = await details.locator('b').count();
     await details.getByRole('button', { name: 'Close', exact: true }).last().click();
     await expect(details).toBeHidden();
     await expect(masonry).toBeVisible();
+    const retained = await masonry.isVisible();
     await command(page, 'SugarCubes.ToggleMasonry');
     await expect(masonry).toBeHidden();
     await expect(page.locator('#graph-canvas')).toBeVisible();
+    await test.info().attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({
+        errorText,
+        markup,
+        retained,
+        closed: await masonry.isHidden(),
+        graph: await page.locator('#graph-canvas').isVisible(),
+      }),
+    });
   },
 );
 

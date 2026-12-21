@@ -85,6 +85,10 @@ test('Comfy registers the full SugarCubes command, menu, lifecycle and settings 
       ),
     };
   });
+  await test.info().attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify(facts),
+  });
   expect(facts.commands.map((c) => c.id)).toContain('SugarCubes.SaveSugarScript');
   expect(facts.settings).toHaveProperty(['SugarCubes.Appearance.VisualStyle']);
   expect(JSON.stringify(facts, null, 2)).toMatchSnapshot('extension-registration.json');
