@@ -50,7 +50,7 @@ export class ProjectMasks {
         return text;
     }
     /** Return the script with each named mask kept in `owner`'s folder under its project name. */
-    async keep(owner, script, maskFiles) {
+    async keep(owner, script, maskFiles, requireCurrent) {
         let text = script;
         const taken = new Map();
         for (const mask of maskFiles) {
@@ -65,6 +65,7 @@ export class ProjectMasks {
             for (let variant = 2; taken.has(name.toLowerCase()) && taken.get(name.toLowerCase()) !== mask.file; variant += 1)
                 name = mask.name.replace(/(\.[^.]*)?$/u, `__v${String(variant).padStart(2, '0')}$1`);
             taken.set(name.toLowerCase(), mask.file);
+            requireCurrent();
             await this.files.writeBytes(`${owner}/masks/${name}`, bytes);
             text = replaceQuotedToken(text, mask.file, name);
         }

@@ -78,6 +78,25 @@ export class ProjectScripts {
             return title;
         });
     }
+    /** Bind the source before collecting a destination. */
+    beginSave() {
+        return new ProjectSave(this.workflows.captureSave(), this.files, this.render, this.masks, this.now);
+    }
+}
+/** Persist one captured workflow to the chosen destination. */
+export class ProjectSave {
+    source;
+    files;
+    render;
+    masks;
+    now;
+    constructor(source, files, render, masks, now) {
+        this.source = source;
+        this.files = files;
+        this.render = render;
+        this.masks = masks;
+        this.now = now;
+    }
     /** Save the shown workflow as its project's script. */
     async save() {
         const name = this.#name();
@@ -120,16 +139,18 @@ export class ProjectScripts {
      */
     async saveElsewhere(write) {
         const name = this.#name();
-        const rendered = await this.render(await this.workflows.serialize());
+        const rendered = await this.render(await this.source.serialize());
+        this.source.requireCurrent();
         const script = this.masks
-            ? await this.masks.keep(name, rendered.source, rendered.maskFiles)
+            ? await this.masks.keep(name, rendered.source, rendered.maskFiles, this.source.requireCurrent)
             : rendered.source;
+        this.source.requireCurrent();
         await write(projectDocument(name, script));
-        this.workflows.markSaved();
+        this.source.markSaved();
     }
     /** The shown workflow's name, refused when it cannot name a project folder. */
     #name() {
-        const name = this.workflows.activeName()?.trim() ?? '';
+        const name = this.source.name?.trim() ?? '';
         const error = projectNameError(name);
         if (error)
             throw new Error(`The workflow's name cannot name a project. ${error}`);
@@ -137,17 +158,20 @@ export class ProjectScripts {
     }
     /** Render first, so a workflow that cannot be written leaves the existing script untouched. */
     async #write(name, path) {
-        const rendered = await this.render(await this.workflows.serialize());
+        const rendered = await this.render(await this.source.serialize());
+        this.source.requireCurrent();
         const script = this.masks
-            ? await this.masks.keep(projectOwnerOf(path) ?? name, rendered.source, rendered.maskFiles)
+            ? await this.masks.keep(projectOwnerOf(path) ?? name, rendered.source, rendered.maskFiles, this.source.requireCurrent)
             : rendered.source;
         const existing = (await this.files.list()).find((file) => file.path === path);
+        this.source.requireCurrent();
         let kept = null;
         if (existing) {
             // The kept copy is named for when its file was created, as SugarSubstitute named it.
             const written = existing.created ?? existing.modified ?? this.now();
             for (let attempt = 0; attempt < MOVE_ATTEMPTS && kept === null; attempt += 1) {
                 const destination = versionPath(path, written, attempt);
+                this.source.requireCurrent();
                 const moved = await this.files.move(path, destination);
                 if (moved === 'moved')
                     kept = destination;
@@ -157,8 +181,10 @@ export class ProjectScripts {
             if (kept === null && (await this.files.read(path)) !== null)
                 throw new Error('The previous copy of the project script could not be kept.');
         }
+        if (!kept)
+            this.source.requireCurrent();
         await this.files.write(path, projectDocument(name, script));
-        this.workflows.markSaved();
+        this.source.markSaved();
         return { path, kept };
     }
 }

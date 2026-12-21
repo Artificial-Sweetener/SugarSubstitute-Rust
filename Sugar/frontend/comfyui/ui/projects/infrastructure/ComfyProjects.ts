@@ -18,7 +18,8 @@ import { requireComfyGraphPrompt } from '../../core/ComfyGraphPrompt.js';
 import { ComfyUserFileTransport } from '../../core/user_files/ComfyUserFileTransport.js';
 import { openNewComfyDocument } from '../../core/ComfyWorkflowOpening.js';
 import { comfyInputImageUpload } from '../../core/ComfyInputImageUpload.js';
-import { comfyWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
+import { comfyTrackedGraph } from '../../core/ComfyTrackedDocument.js';
+import { checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
 import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
 import {
@@ -33,6 +34,7 @@ import type {
   ProjectFile,
   ProjectFileStore,
   ProjectWorkflowHost,
+  ProjectSaveSource,
 } from '../application/ProjectScripts.js';
 
 /** The part of a fetch response this adapter reads. */
@@ -163,6 +165,7 @@ export interface ComfyProjectWorkflowsOptions {
 /** Read and drive the workflow tabs Comfy owns, for opening a project into one. */
 export class ComfyProjectWorkflows implements ProjectWorkflowHost {
   #opening = false;
+  #saveGeneration = 0;
 
   constructor(private readonly options: ComfyProjectWorkflowsOptions) {}
 
@@ -180,15 +183,59 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
       : [];
   }
 
+  /** Capture native identity before a file dialog can transfer focus to a different tab. */
+  captureSave(): ProjectSaveSource {
+    const generation = ++this.#saveGeneration;
+    const store = this.#store();
+    const workflow = activeComfyWorkflow(store);
+    if (!isRecord(workflow)) throw new Error('No workflow is selected.');
+    const name = workflow.filename;
+    const path = workflow.path;
+    const tracker = checkedWorkflowTracker(workflow);
+    const current = (): boolean =>
+      generation === this.#saveGeneration &&
+      store === this.#store() &&
+      activeComfyWorkflow(store) === workflow &&
+      workflow.filename === name &&
+      workflow.path === path &&
+      checkedWorkflowTracker(workflow) === tracker;
+    const check = (): void => {
+      if (tracker && current() && typeof tracker.checkState === 'function') tracker.checkState();
+    };
+    check();
+    const revision = tracker && comfyTrackedGraph(tracker);
+    const unchanged = (): boolean =>
+      current() && (!tracker || revision === comfyTrackedGraph(tracker));
+    const requireCurrent = (): void => {
+      if (!unchanged())
+        throw new Error('The workflow changed. Choose the workflow and save again.');
+    };
+    return {
+      name: typeof name === 'string' ? name : null,
+      requireCurrent,
+      serialize: () => this.serialize(requireCurrent),
+      markSaved: () => {
+        if (!tracker || !unchanged()) return;
+        check();
+        if (!unchanged()) return;
+        if (typeof tracker.reset === 'function') tracker.reset();
+        if (unchanged() && typeof tracker.updateModified === 'function') tracker.updateModified();
+      },
+    };
+  }
+
   /**
    * Read the workflow as a run would send it, so the input canvas can capture what it holds
    * exactly as it does for a run: it reads a loader's settings from the prompt beside the
    * workflow, which the workflow alone does not carry.
    */
-  async serialize(): Promise<unknown> {
+  async serialize(requireCurrent: () => void): Promise<unknown> {
+    requireCurrent();
     const app = this.options.app;
     const payload = await requireComfyGraphPrompt(app, 'The workflow cannot be read.');
+    requireCurrent();
     const prepared = await this.options.captureInputs(payload);
+    requireCurrent();
     const workflow: unknown = isRecord(prepared) ? prepared.workflow : null;
     if (!isRecord(workflow)) throw new Error('The workflow cannot be read.');
     return workflow;
@@ -217,20 +264,6 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
       );
     } finally {
       this.#opening = false;
-    }
-  }
-
-  /**
-   * Take the workflow as it is now for Comfy's saved state, so closing its tab does not ask to
-   * save a project that was just written. A later edit makes it unsaved again as usual.
-   */
-  markSaved(): void {
-    const workflow = activeComfyWorkflow(this.#store());
-    const tracker = isRecord(workflow) ? comfyWorkflowTracker(workflow) : null;
-    if (!isRecord(tracker)) return;
-    for (const step of ['checkState', 'reset', 'updateModified']) {
-      const run = tracker[step];
-      if (typeof run === 'function') Reflect.apply(run, tracker, []);
     }
   }
 

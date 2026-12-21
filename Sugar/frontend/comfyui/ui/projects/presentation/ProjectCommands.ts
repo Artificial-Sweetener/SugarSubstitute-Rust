@@ -147,7 +147,7 @@ export function projectCommands(options: ProjectCommandOptions): readonly Projec
       id: SAVE_SUGAR_SCRIPT,
       label: 'Save Sugar Script',
       function: guarded('Sugar script not saved', async () => {
-        const saved = await scripts.save();
+        const saved = await scripts.beginSave().save();
         notify('success', 'Sugar script saved', saved.path);
       }),
     },
@@ -155,8 +155,9 @@ export function projectCommands(options: ProjectCommandOptions): readonly Projec
       id: SAVE_SUGAR_SCRIPT_AS,
       label: 'Save Sugar Script As...',
       function: guarded('Sugar script not saved', async () => {
+        const save = scripts.beginSave();
         if (options.hostDialog?.available) {
-          const place = await scripts.saveAsPlace();
+          const place = await save.saveAsPlace();
           const chosen = await options.hostDialog.save(
             await options.projectsFolder(),
             place.folder,
@@ -165,11 +166,11 @@ export function projectCommands(options: ProjectCommandOptions): readonly Projec
           );
           if (chosen === null) return;
           if (!chosen.relative) {
-            await scripts.saveElsewhere((text) => options.external.write(chosen.path, text));
+            await save.saveElsewhere((text) => options.external.write(chosen.path, text));
             notify('success', 'Sugar script saved', chosen.path);
             return;
           }
-          const saved = await scripts.saveTo(chosen.relative);
+          const saved = await save.saveTo(chosen.relative);
           notify('success', 'Sugar script saved', saved.path);
           return;
         }
@@ -180,7 +181,7 @@ export function projectCommands(options: ProjectCommandOptions): readonly Projec
           validate: projectNameError,
         });
         if (file === null) return;
-        const saved = await scripts.saveAs(file);
+        const saved = await save.saveAs(file);
         notify('success', 'Sugar script saved', saved.path);
       }),
     },

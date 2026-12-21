@@ -116,8 +116,8 @@ async function photos(page: Page, request: APIRequestContext, nested: boolean) {
       loaders = this;
       return all.apply(this, a);
     };
-    pp.serialize = async function () {
-      const result = await serialize.call(this);
+    pp.serialize = async function (check) {
+      const result = await serialize.call(this, check);
       project.push(result as Saved);
       return result;
     };

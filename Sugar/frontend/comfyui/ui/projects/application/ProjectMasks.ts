@@ -61,6 +61,7 @@ export class ProjectMasks {
     owner: string,
     script: string,
     maskFiles: readonly ProjectMaskFile[],
+    requireCurrent: () => void,
   ): Promise<string> {
     let text = script;
     const taken = new Map<string, string>();
@@ -78,6 +79,7 @@ export class ProjectMasks {
       )
         name = mask.name.replace(/(\.[^.]*)?$/u, `__v${String(variant).padStart(2, '0')}$1`);
       taken.set(name.toLowerCase(), mask.file);
+      requireCurrent();
       await this.files.writeBytes(`${owner}/masks/${name}`, bytes);
       text = replaceQuotedToken(text, mask.file, name);
     }

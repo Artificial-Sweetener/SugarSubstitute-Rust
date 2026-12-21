@@ -86,9 +86,15 @@ function tabs(active: string | null, open: readonly string[] = active ? [active]
   const discarded: string[] = [];
   const saved: string[] = [];
   const host: ProjectWorkflowHost = {
-    activeName: () => active,
+    captureSave: () => ({
+      name: active,
+      requireCurrent: () => undefined,
+      serialize: async () => ({ nodes: [] }),
+      markSaved: () => {
+        saved.push(active ?? '<none>');
+      },
+    }),
     openNames: () => [...open, ...opened],
-    serialize: async () => ({ nodes: [] }),
     prepareScript: async (source) => {
       if (source.includes('missing')) throw new Error('Cube not found');
       return () => {
@@ -104,9 +110,6 @@ function tabs(active: string | null, open: readonly string[] = active ? [active]
         discarded.push(opened.pop() ?? '<none>');
         throw error;
       }
-    },
-    markSaved: () => {
-      saved.push(active ?? '<none>');
     },
   };
   return { host, opened, imported, discarded, saved };
@@ -167,7 +170,7 @@ test('saving writes the tab’s own script and first keeps the copy it replaces'
     written('use "a" as A\n'),
   );
 
-  const saved = await scripts.save();
+  const saved = await scripts.beginSave().save();
 
   expect(saved).toEqual({
     path: 'Demo/Demo.sugar',
@@ -186,13 +189,16 @@ test('a first save keeps nothing, and save-as writes beside the project’s own 
   const t = tabs('Demo');
   const scripts = new ProjectScripts(f.store, t.host, async () => written('use "a" as A\n'));
 
-  expect(await scripts.save()).toEqual({ path: 'Demo/Demo.sugar', kept: null });
-  expect(await scripts.saveAs('Demo_new')).toEqual({ path: 'Demo/Demo_new.sugar', kept: null });
+  expect(await scripts.beginSave().save()).toEqual({ path: 'Demo/Demo.sugar', kept: null });
+  expect(await scripts.beginSave().saveAs('Demo_new')).toEqual({
+    path: 'Demo/Demo_new.sugar',
+    kept: null,
+  });
   // Each write leaves the tab with nothing unsaved, so closing it does not ask.
   expect(t.saved).toEqual(['Demo', 'Demo']);
   // The header names the tab, not the file.
   expect(f.texts.get('Demo/Demo_new.sugar')).toBe('# Project: Demo\r\n\r\nuse "a" as A\r\n');
-  await expect(scripts.saveAs('a/b')).rejects.toThrow('without slashes');
+  await expect(scripts.beginSave().saveAs('a/b')).rejects.toThrow('without slashes');
 });
 
 test('a workflow that cannot be written leaves the existing script untouched', async () => {
@@ -200,12 +206,12 @@ test('a workflow that cannot be written leaves the existing script untouched', a
   const failing = new ProjectScripts(f.store, tabs('Demo').host, async () => {
     throw new Error('Two Cubes are named the same.');
   });
-  await expect(failing.save()).rejects.toThrow('named the same');
+  await expect(failing.beginSave().save()).rejects.toThrow('named the same');
   expect(f.log).toEqual([]);
   const unnamed = new ProjectScripts(f.store, tabs('a:b').host, async () => written('x'));
-  await expect(unnamed.save()).rejects.toThrow('cannot name a project');
+  await expect(unnamed.beginSave().save()).rejects.toThrow('cannot name a project');
   await expect(
-    new ProjectScripts(f.store, tabs(null).host, async () => written('x')).save(),
+    new ProjectScripts(f.store, tabs(null).host, async () => written('x')).beginSave().save(),
   ).rejects.toThrow('cannot name a project');
 });
 
@@ -318,7 +324,7 @@ test('a project builds in its allocated native tab', async () => {
   expect(host.activeName()).toBe('Unsaved Workflow');
   expect(host.openNames()).toEqual(['Unsaved Workflow', 'Other']);
   // What the input canvas holds is captured into the workflow a save writes.
-  expect(await host.serialize()).toEqual({ captured: { nodes: [1] } });
+  expect(await host.captureSave().serialize()).toEqual({ captured: { nodes: [1] } });
   // Comfy's own tracker takes the workflow as saved: read, reset, then tell the tab.
   const tracked: string[] = [];
   Object.assign(active, {
@@ -328,8 +334,8 @@ test('a project builds in its allocated native tab', async () => {
       updateModified: () => tracked.push('updateModified'),
     },
   });
-  host.markSaved();
-  expect(tracked).toEqual(['checkState', 'reset', 'updateModified']);
+  host.captureSave().markSaved();
+  expect(tracked).toEqual(['checkState', 'checkState', 'reset', 'updateModified']);
   await host.openWorkflow('Bune', () => undefined);
   const opened = store.activeWorkflow;
   expect(opened).toBe(allocated.get('workflows/Bune.json'));
@@ -510,11 +516,14 @@ test('in a host with a file dialog, Save As asks the operating system where and 
 test('a project never saved has no folder yet, so its save dialog starts in the projects folder', async () => {
   const f = folder();
   const scripts = new ProjectScripts(f.store, tabs('New').host, async () => written('x\n'));
-  expect(await scripts.saveAsPlace()).toEqual({ folder: '', file: 'New.sugar' });
-  expect(await scripts.saveTo('New/New.sugar')).toEqual({ path: 'New/New.sugar', kept: null });
-  expect(await scripts.saveAsPlace()).toEqual({ folder: 'New', file: 'New.sugar' });
-  await expect(scripts.saveTo('New/../x.sugar')).rejects.toThrow('Enter a name.');
-  await expect(scripts.saveTo('New/x.txt')).rejects.toThrow('.sugar file');
+  expect(await scripts.beginSave().saveAsPlace()).toEqual({ folder: '', file: 'New.sugar' });
+  expect(await scripts.beginSave().saveTo('New/New.sugar')).toEqual({
+    path: 'New/New.sugar',
+    kept: null,
+  });
+  expect(await scripts.beginSave().saveAsPlace()).toEqual({ folder: 'New', file: 'New.sugar' });
+  await expect(scripts.beginSave().saveTo('New/../x.sugar')).rejects.toThrow('Enter a name.');
+  await expect(scripts.beginSave().saveTo('New/x.txt')).rejects.toThrow('.sugar file');
 });
 
 test('a project’s masks become loadable when it opens and come home when it is saved', async () => {
@@ -563,7 +572,7 @@ test('a project’s masks become loadable when it opens and come home when it is
   );
 
   inputs.set('sugarcubes/sources/source-1.png', other);
-  await scripts.save();
+  await scripts.beginSave().save();
   // Each mask the host still has is kept beside the script under its bare name; two masks of
   // one name stay two files, and a mask the host no longer has keeps the name it was used by.
   expect(f.bytes.get('Bune/masks/m1.png')).toBe(mask);
@@ -679,7 +688,7 @@ test('project mask names preserve individual files, case and uncommon characters
     const original = new Blob([input]);
     inputs.set(input, original);
     const script = 'set A.L.image = ' + JSON.stringify(input);
-    const stored = await masks.keep(owner, script, [{ file: input, name }]);
+    const stored = await masks.keep(owner, script, [{ file: input, name }], () => undefined);
     expect(stored).toBe('set A.L.image = ' + JSON.stringify(name));
     inputs.clear();
     expect(await masks.bring(owner, stored)).toBe(script);
@@ -690,8 +699,77 @@ test('project mask names preserve individual files, case and uncommon characters
   const names = ['Face.png', 'face.PNG'];
   const files = names.map((name, index) => ({ file: 'mask-' + index + '.png', name }));
   for (const { file } of files) inputs.set(file, new Blob([file]));
-  const script = await masks.keep(owner, JSON.stringify(files.map((item) => item.file)), files);
+  const script = await masks.keep(
+    owner,
+    JSON.stringify(files.map((item) => item.file)),
+    files,
+    () => undefined,
+  );
   expect(JSON.parse(script)).toEqual(['Face.png', 'face__v02.PNG']);
   const unrelated = 'set A.P.value = "other.txt"';
   expect(await masks.bring(owner, unrelated)).toBe(unrelated);
 });
+
+test.each(['tab', 'tracker', 'edit', 'revision', 'rename', 'new save'])(
+  'writes the captured bytes and leaves later state alone after a %s change',
+  async (change) => {
+    const resets: string[] = [];
+    const tracker = (id: string) => ({
+      activeState: { id },
+      reset: () => resets.push(id),
+    });
+    const first = { filename: 'Same', changeTracker: tracker('first') };
+    const second = { filename: 'Same', changeTracker: tracker('peer') };
+    const workflow = { activeWorkflow: first };
+    const host = new ComfyProjectWorkflows({
+      app: {
+        extensionManager: { workflow },
+        graphToPrompt: async () => ({
+          workflow: workflow.activeWorkflow.changeTracker.activeState,
+        }),
+      },
+      captureInputs: async (payload) => payload,
+      prepareScript: async () => () => undefined,
+    });
+    const files = folder();
+    const scripts = new ProjectScripts(files.store, host, async (graph) =>
+      written(JSON.stringify(graph)),
+    );
+    const dialog = scripts.beginSave();
+    workflow.activeWorkflow = second;
+    await expect(dialog.saveAs('chosen')).rejects.toThrow('workflow changed');
+    expect(files.log).toEqual([]);
+    workflow.activeWorkflow = first;
+    let signalStart!: () => void;
+    let finish!: () => void;
+    const started = new Promise<void>((resolve) => {
+      signalStart = resolve;
+    });
+    const pendingWrite = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const write = files.store.write;
+    files.store.write = async (path, text) => {
+      signalStart();
+      await pendingWrite;
+      await write(path, text);
+    };
+    const pending = scripts.beginSave().save();
+    await started;
+    if (change === 'tab') workflow.activeWorkflow = second;
+    if (change === 'tracker') first.changeTracker = tracker('replacement');
+    if (change === 'edit') first.changeTracker.activeState = { id: 'newer' };
+    if (change === 'revision')
+      Object.assign(first.changeTracker, {
+        checkState: () => {
+          first.changeTracker.activeState = { id: 'newer' };
+        },
+      });
+    if (change === 'rename') first.filename = 'renamed';
+    if (change === 'new save') scripts.beginSave();
+    finish();
+    await pending;
+    expect(files.texts.get('Same/Same.sugar')).toBe(projectDocument('Same', '{"id":"first"}'));
+    expect(resets).toEqual([]);
+  },
+);

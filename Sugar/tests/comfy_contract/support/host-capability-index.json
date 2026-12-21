@@ -7256,6 +7256,7 @@
       "address-native-user-files-and-preserve-each",
       "capture-the-native-workflow-tab-reorder-action",
       "compile-the-current-workflow-prompt",
+      "read-and-restore-native-tracked-graph-baseline",
       "read-the-native-workflow-tabs-in-host",
       "resolve-the-host-workflow-change-tracker-and",
       "resolve-the-native-extension-manager",
@@ -18441,6 +18442,7 @@
       "consumers": [
         "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts",
+        "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts",
         "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts",
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocumentAdoption.ts",
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts",
@@ -22992,7 +22994,7 @@
       ],
       "proof": {
         "fixtures": [
-          "tests/workflow/unit/comfy_tracked_workflow.test.ts::keeps raw identity and rereads checked workflow tracker getters",
+          "tests/workflow/unit/comfy_tracked_workflow.test.ts::keeps raw identity and checks the exact tracker returned by a mutable getter",
           "tests/workflow/integration/desktop_document_adoption.test.ts::a tab Comfy reopened with an older document takes the document its checkpoint saved",
           "tests/comfy_contract/integration/host-storage.live.ts::switching the saved workflow view updates its root document and keeps native undo depth",
           "tests/comfy_contract/integration/host-storage.live.ts::opening a second workflow keeps the first tab graph, saved view and undo history independent"

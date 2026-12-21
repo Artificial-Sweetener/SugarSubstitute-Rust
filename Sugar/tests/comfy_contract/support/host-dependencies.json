@@ -3699,6 +3699,7 @@
     "owner import frontend/comfyui/ui/core/ComfyFileView.ts",
     "owner import frontend/comfyui/ui/core/ComfyGraphPrompt.ts",
     "owner import frontend/comfyui/ui/core/ComfyInputImageUpload.ts",
+    "owner import frontend/comfyui/ui/core/ComfyTrackedDocument.ts",
     "owner import frontend/comfyui/ui/core/ComfyTrackedWorkflow.ts",
     "owner import frontend/comfyui/ui/core/ComfyWorkflowStore.ts",
     "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"

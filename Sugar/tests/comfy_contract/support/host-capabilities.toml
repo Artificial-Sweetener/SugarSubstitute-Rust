@@ -5238,6 +5238,7 @@ outcomes.required = ["separate-native-workflow-trackers"]
 consumers = [
   "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts",
+  "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts",
   "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocumentAdoption.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts",

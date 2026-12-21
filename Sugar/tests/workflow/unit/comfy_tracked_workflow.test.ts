@@ -34,7 +34,7 @@ import {
   checkedWorkflowTracker,
 } from '../../../frontend/comfyui/ui/core/ComfyTrackedWorkflow.js';
 
-test('keeps raw identity and rereads checked workflow tracker getters', () => {
+test('keeps raw identity and checks the exact tracker returned by a mutable getter', () => {
   const raw = { activeState: { nodes: [] } };
   const replacement = { activeState: { nodes: [1] } };
   let reads = 0;
@@ -45,6 +45,8 @@ test('keeps raw identity and rereads checked workflow tracker getters', () => {
   };
   expect(comfyWorkflowTracker(workflow)).toBe(raw);
   expect(comfyWorkflowTracker(workflow)).toBe(replacement);
+  expect(checkedWorkflowTracker(workflow)).toBe(raw);
+  expect(reads).toBe(3);
   expect(checkedWorkflowTracker(workflow)).toBe(replacement);
   expect(reads).toBe(4);
   expect(hasComfyWorkflowTracker(workflow)).toBe(true);

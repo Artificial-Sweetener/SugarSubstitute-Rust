@@ -23,7 +23,8 @@ export function comfyWorkflowTracker(workflow) {
 export function hasComfyWorkflowTracker(workflow) {
     return isRecord(workflow.changeTracker);
 }
-/** Return the second getter value after validating the first, as the installed adapters do. */
+/** Validate the exact tracker handed to the caller. */
 export function checkedWorkflowTracker(workflow) {
-    return workflow && hasComfyWorkflowTracker(workflow) ? comfyWorkflowTracker(workflow) : null;
+    const tracker = workflow && comfyWorkflowTracker(workflow);
+    return isRecord(tracker) ? tracker : null;
 }
