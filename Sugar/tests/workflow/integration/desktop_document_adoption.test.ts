@@ -77,12 +77,19 @@ test('a tab Comfy reopened with an older document takes the document its checkpo
   // The shown tab is loaded with the saved graph; the background tab holds it for its activation.
   expect(f.host.app.rootGraph.serialize()).toEqual(saved[0]);
   expect(tabs[0]?.changeTracker?.activeState).toEqual(saved[0]);
-  expect(tabs[1]?.changeTracker?.activeState).toEqual(saved[1]);
-  expect(tabs.map((tab) => tab.isModified)).toEqual(
+  expect(f.host.workflow.openWorkflows[1]?.changeTracker?.activeState).toEqual(saved[1]);
+  expect(tabs[1]?.changeTracker?.activeState ?? JSON.parse(tabs[1]?.content ?? '{}')).toEqual(
+    older,
+  );
+  expect(f.host.workflow.openWorkflows.slice(0, 2).map((tab) => tab.isModified)).toEqual(
     f.checkpoint.entries.map((entry) => entry.document.dirty),
   );
-  // Comfy reopened every tab in checkpoint order: none was opened, closed or moved.
-  expect(f.host.workflow.openWorkflows).toEqual(tabs);
+  // An unrelated temporary with the checkpoint title stays open after the restored tabs.
+  expect(f.host.workflow.openWorkflows).toEqual([
+    tabs[0],
+    expect.objectContaining({ filename: 'Unsaved duplicate (2)' }),
+    tabs[1],
+  ]);
   expect(f.host.workflow.activeWorkflow).toBe(tabs[0]);
   // The restore is not an edit: every tab keeps the revision its checkpoint recorded.
   expect(bindings.map((binding) => binding.graphRevision)).toEqual(
@@ -127,7 +134,11 @@ test('a freshly copied Python project reopens with its unsaved edits and origina
     JSON.parse(doc.baselineGraphJson ?? doc.graphJson),
   );
   expect(named.isModified).toBe(doc.dirty);
-  expect(f.host.workflow.openWorkflows).toEqual(tabs);
+  expect(f.host.workflow.openWorkflows).toEqual([
+    tabs[0],
+    expect.objectContaining({ filename: 'Unsaved duplicate (2)' }),
+    tabs[1],
+  ]);
   expect(f.host.workflow.activeWorkflow).toBe(named);
   expect(f.errors).toEqual([]);
   f.dispose();
@@ -142,7 +153,10 @@ test('a draft older than the checkpoint does not keep its tab, whichever tab Com
   expect(shown).toBe(0);
   expect(f.host.app.rootGraph.serialize()).toEqual(saved[0]);
   expect(tabs[0]?.changeTracker?.activeState).toEqual(saved[0]);
-  expect(tabs[1]?.changeTracker?.activeState).toEqual(saved[1]);
+  expect(f.host.workflow.openWorkflows[1]?.changeTracker?.activeState).toEqual(saved[1]);
+  expect(tabs[1]?.changeTracker?.activeState ?? JSON.parse(tabs[1]?.content ?? '{}')).toEqual(
+    older,
+  );
   expect(f.host.workflow.activeWorkflow).toBe(tabs[0]);
   expect(f.errors).toEqual([]);
   f.dispose();
@@ -153,7 +167,11 @@ test('when Comfy’s draft times cannot be read, every tab keeps what Comfy reop
   f.setDraftTimes(() => 'unreadable');
   await restore();
   expect(f.host.app.rootGraph.serialize()).toEqual(older);
-  expect(f.host.workflow.openWorkflows).toEqual(tabs);
+  expect(f.host.workflow.openWorkflows).toEqual([
+    tabs[0],
+    expect.objectContaining({ filename: 'Unsaved duplicate (2)' }),
+    tabs[1],
+  ]);
   expect(f.errors).toEqual([]);
   f.dispose();
 });

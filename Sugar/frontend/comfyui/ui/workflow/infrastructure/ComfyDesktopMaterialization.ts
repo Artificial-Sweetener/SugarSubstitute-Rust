@@ -125,7 +125,7 @@ export class ComfyDesktopMaterialization {
       this.options.documents.arrange(checkpoint.entries);
       const shownEntry = checkpoint.entries.find((entry) => entry.id === checkpoint.activeEntry);
       if (shownEntry && contexts.has(shownEntry.id)) {
-        if (await this.options.documents.activate(shownEntry)) adopted = true;
+        if (await this.options.documents.activate(shownEntry, current)) adopted = true;
         this.options.assertCurrent(cancellation);
       }
       // Loading a document gives its tab a new occurrence; name the tabs again.

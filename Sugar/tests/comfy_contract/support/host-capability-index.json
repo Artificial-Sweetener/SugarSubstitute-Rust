@@ -3939,6 +3939,7 @@
       "wrap-and-restore-the-native-graph-change"
     ],
     "desktop-multi-workspace-drafts": [
+      "read-native-graph-identities",
       "read-the-most-recent-recoverable-comfy-draft"
     ],
     "desktop-native-card-overlap": [
@@ -9474,6 +9475,7 @@
       "convert-native-canvas-points-to-graph-offsets",
       "read-and-mutate-the-active-litegraph-canvas",
       "read-and-restore-native-tracked-graph-baseline",
+      "read-native-graph-identities",
       "read-the-native-workflow-tabs-in-host",
       "resolve-the-current-comfy-canvas-and-its",
       "resolve-the-host-workflow-change-tracker-and",
@@ -19571,7 +19573,8 @@
         "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
-        "frontend/comfyui/ui/surface/NativeNodeCardHost.ts"
+        "frontend/comfyui/ui/surface/NativeNodeCardHost.ts",
+        "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts"
       ],
       "interaction": "Read native graph identities",
       "lifecycle": "owned",
@@ -19579,6 +19582,7 @@
       "outcomes": {
         "required": [
           "controlled-model-local-address",
+          "desktop-multi-workspace-drafts",
           "reassigned-model-local-address"
         ]
       },
@@ -19589,10 +19593,12 @@
       ],
       "proof": {
         "fixtures": [
-          "tests/graph/unit/comfy_host_identity.test.ts::a graph identity is read once from an own field or an accessor and tolerates a detached node"
+          "tests/graph/unit/comfy_host_identity.test.ts::a graph identity is read once from an own field or an accessor and tolerates a detached node",
+          "tests/workflow/unit/comfy_desktop_reopen.test.ts::a newer draft keeps its named graph even alongside a clone and a same-title peer"
         ],
         "contracts": [
           "controlled-model-local-address",
+          "desktop-multi-workspace-drafts",
           "reassigned-model-local-address"
         ]
       },

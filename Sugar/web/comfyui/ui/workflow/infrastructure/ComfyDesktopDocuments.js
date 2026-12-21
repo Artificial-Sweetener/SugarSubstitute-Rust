@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture and materialize Comfy-owned documents through the exposed workflow and graph surfaces. */
-import { activateStoredComfyWorkflow, loadComfyWorkflowFile, } from '../../core/ComfyWorkflowOpening.js';
+import { optionalComfyGraphId } from '../../graph/ComfyGraphIdentity.js';
+import { activateStoredComfyWorkflow, loadComfyWorkflowFile, reserveComfyWorkflow, } from '../../core/ComfyWorkflowOpening.js';
 import { hasComfyApplicationCanvasRecord, storedComfyApplicationCanvas, } from '../../core/ComfyApplicationCanvas.js';
 import { comfyTrackedGraph, comfyTrackedBaseline, savedComfyWorkflowBaseline, storedComfyWorkflowDocument, comfyTrackedViewport, } from '../../core/ComfyTrackedDocument.js';
 import { comfyWorkflowTracker, checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
@@ -65,20 +66,28 @@ export class ComfyDesktopDocuments {
             return false;
         const store = this.#workflow;
         const byPath = store.getWorkflowByPath;
-        if (typeof byPath !== 'function' || typeof store.createTemporary !== 'function')
+        if (typeof byPath !== 'function')
             throw new TypeError('Comfy workflow reopening is unavailable.');
         const paths = [];
+        const existing = this.#open();
         for (const entry of entries) {
             const document = entry.document;
             let workflow = this.#matched.get(entry.id) ??
                 (!document.temporary && document.path
                     ? Reflect.apply(byPath, store, [document.path])
                     : null);
-            if (missing.has(entry.id) && !isRecord(workflow))
-                workflow = Reflect.apply(store.createTemporary, store, [
-                    `${document.name}.json`,
-                    JSON.parse(document.graphJson),
-                ]);
+            if (missing.has(entry.id) &&
+                (!isRecord(workflow) ||
+                    existing.includes(workflow) ||
+                    workflow.isTemporary === true ||
+                    typeof workflow.path !== 'string' ||
+                    workflow.path !== document.path ||
+                    paths.includes(workflow.path))) {
+                const graph = parseGraph(document.graphJson);
+                if (!graph)
+                    throw new TypeError('Invalid checkpoint graph.');
+                workflow = reserveComfyWorkflow(store, graph, document.name).owned;
+            }
             if (isRecord(workflow) && typeof workflow.path === 'string') {
                 this.#matched.set(entry.id, workflow);
                 paths.push(workflow.path);
@@ -111,12 +120,20 @@ export class ComfyDesktopDocuments {
      * Show the tab of `document` as Comfy opens a tab: read its document if Comfy has not, then
      * load it into that tab. Returns whether the shown tab changed.
      */
-    async activate(entry) {
+    async activate(entry, current) {
         const workflow = this.#matched.get(entry.id) ?? matchDocument(this.#open(), entry.document);
-        if (!workflow || workflow === activeComfyWorkflow(this.#workflow))
+        const previous = activeComfyWorkflow(this.#workflow);
+        if (!workflow)
+            return false;
+        const path = workflow.path;
+        const valid = () => current() && this.#open().includes(workflow) && workflow.path === path;
+        assertCurrent(valid);
+        if (workflow === previous)
             return false;
         await loadComfyWorkflowFile(workflow);
+        assertCurrent(() => valid() && activeComfyWorkflow(this.#workflow) === previous);
         await activateStoredComfyWorkflow(this.#app, workflow);
+        assertCurrent(valid);
         return true;
     }
     /** A fresh WebView starts with a blank temporary tab before receiving the imported workspace. */
@@ -152,6 +169,9 @@ export class ComfyDesktopDocuments {
     }
     /** Comfy's open tabs, in their order. */
     #open() {
+        const manager = comfyExtensionManager(this.#app, null);
+        if (!manager || rawComfyWorkflowStore(manager) !== this.#workflow)
+            throw new DesktopSessionRefusal('stale', 'The desktop workflow store was replaced.');
         return requireComfyOpenWorkflows(this.#workflow, () => new TypeError('Comfy desktop open workflows are malformed.'));
     }
     /**
@@ -247,7 +267,7 @@ export class ComfyDesktopDocuments {
     }
     /**
      * Name the tab Comfy restored for each checkpoint entry: a saved entry by its path, a
-     * temporary one by its name among Comfy's temporary tabs. An entry Comfy did not reopen has
+     * temporary one by stable graph identity or an exact named document. An entry Comfy did not reopen has
      * no tab and is left out; a tab no entry describes keeps only what Comfy restored. A matched
      * tab keeps the source identity its checkpoint entry recorded.
      */
@@ -263,11 +283,9 @@ export class ComfyDesktopDocuments {
         for (const entry of entries) {
             const document = entry.document;
             const previous = this.#matched.get(entry.id);
-            // createTemporary returns the actual workflow while Pinia can expose a proxy in the tab list.
-            const existing = previous &&
-                unclaimed.find((workflow) => workflow === previous ||
-                    (typeof previous.path === 'string' && workflow.path === previous.path));
-            const matched = existing ?? matchDocument(unclaimed, document);
+            if (previous && !unclaimed.includes(previous))
+                throw new DesktopSessionRefusal('stale', 'A restored workflow was replaced.');
+            const matched = previous ?? matchDocument(unclaimed, document);
             const index = matched ? unclaimed.indexOf(matched) : -1;
             if (index < 0)
                 continue;
@@ -283,10 +301,11 @@ export class ComfyDesktopDocuments {
         return contexts;
     }
 }
-/** Match replacements by saved path or stable input identity before considering an unsaved name. */
+/** Match a single saved path or a uniquely identified temporary document. */
 function matchDocument(open, document) {
+    const named = open.filter((workflow) => describes(workflow, document));
     if (!document.temporary)
-        return open.find((workflow) => describes(workflow, document));
+        return named.length === 1 ? named[0] : undefined;
     const graph = parseGraph(document.graphJson);
     const workflowId = readComfyWorkflowInputState(graph)?.id;
     if (workflowId && workflowId !== 'workflow-none') {
@@ -295,10 +314,18 @@ function matchDocument(open, document) {
         if (matches.length === 1)
             return matches[0];
     }
-    const named = open.filter((workflow) => describes(workflow, document));
-    if (named.length <= 1)
-        return named[0];
-    return named.find((workflow) => JSON.stringify(storedComfyWorkflowDocument(workflow)) === document.graphJson);
+    // Cloned tabs can share a graph id. Compare it only within the recorded name.
+    const graphId = text(optionalComfyGraphId(graph));
+    if (graphId) {
+        const drafts = named.filter((workflow) => {
+            const stored = storedComfyWorkflowDocument(workflow);
+            return isRecord(stored) && optionalComfyGraphId(stored) === graphId;
+        });
+        if (drafts.length === 1)
+            return drafts[0];
+    }
+    const exact = named.filter((workflow) => JSON.stringify(storedComfyWorkflowDocument(workflow)) === document.graphJson);
+    return exact.length === 1 ? exact[0] : undefined;
 }
 /** Whether a Comfy tab is the checkpoint document's: a saved one by path, an unsaved one by name. */
 function describes(workflow, document) {

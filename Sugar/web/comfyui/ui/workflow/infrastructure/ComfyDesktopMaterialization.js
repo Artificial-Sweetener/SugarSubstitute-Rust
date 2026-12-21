@@ -58,7 +58,7 @@ export class ComfyDesktopMaterialization {
             this.options.documents.arrange(checkpoint.entries);
             const shownEntry = checkpoint.entries.find((entry) => entry.id === checkpoint.activeEntry);
             if (shownEntry && contexts.has(shownEntry.id)) {
-                if (await this.options.documents.activate(shownEntry))
+                if (await this.options.documents.activate(shownEntry, current))
                     adopted = true;
                 this.options.assertCurrent(cancellation);
             }

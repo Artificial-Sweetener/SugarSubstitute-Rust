@@ -117,3 +117,22 @@ test('reopening refreshes media overwritten at the same output path', async () =
     now.mockRestore();
   }
 });
+
+test('only the latest library request can activate after overlapping reads', async () => {
+  const { library, store, saved, loadGraphData } = host();
+  const other = {
+    ...saved,
+    path: 'workflows/Another/Bird.json',
+    load: jest.fn(async () => undefined),
+  };
+  store.workflows.push(other);
+  const first = library.open(path);
+  const last = library.open(other.path);
+  await expect(first).rejects.toThrow('selection changed');
+  await last;
+  expect(store.activeWorkflow).toBe(other);
+  expect(loadGraphData).toHaveBeenCalledTimes(1);
+  store.workflows.push({ ...saved });
+  await expect(library.open(path)).rejects.toThrow('no longer available');
+  expect(saved.load).toHaveBeenCalledTimes(1);
+});

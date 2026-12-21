@@ -38,7 +38,6 @@ export interface HostWorkflow {
 /** Model the exposed workflow store and actual load reset/baseline behavior at the Comfy boundary. */
 export function comfyDesktopHostBoundary() {
   let graph: object = { nodes: [], extra: { title: 'active' } };
-  let key = 0;
   const workspaceListeners = new Set<() => void>();
   const listeners = new Set<() => void>();
   const files = new Map<string, string>();
@@ -46,7 +45,7 @@ export function comfyDesktopHostBoundary() {
   let trackerGate: Promise<void> = Promise.resolve();
   const failingLoads = new Set<string>();
   const loadedPaths: string[] = [];
-  const temporaries = new Map<string, HostWorkflow>();
+  const inventory = new Map<string, HostWorkflow>();
   const workflow = {
     openWorkflows: [] as HostWorkflow[],
     activeWorkflow: null as HostWorkflow | null,
@@ -63,12 +62,6 @@ export function comfyDesktopHostBoundary() {
         path.replace(/^workflows\//, '').replace(/\.json$/, ''),
         content.length,
       );
-    },
-    createNewTemporary(name: string, state: object): HostWorkflow {
-      const created = hostWorkflow(`workflows/${name}-${++key}.json`, name, -1);
-      created.content = JSON.stringify(state);
-      created.originalContent = created.content;
-      return created;
     },
     async closeWorkflow(target: HostWorkflow) {
       this.openWorkflows = this.openWorkflows.filter((item) => item !== target);
@@ -88,17 +81,21 @@ export function comfyDesktopHostBoundary() {
     getWorkflowByPath(path: string): HostWorkflow | null {
       const open = this.openWorkflows.find((item) => item.path === path);
       if (open) return open;
-      const known = temporaries.get(path);
+      const known = inventory.get(path);
       if (known) return known;
-      return files.has(path) ? this.createSaved(path) : null;
+      if (!files.has(path)) return null;
+      const saved = this.createSaved(path);
+      inventory.set(path, saved);
+      return saved;
     },
     /** Model Comfy's unsaved workflow made from a document, not yet open. */
-    createTemporary(filename: string, state: object): HostWorkflow {
+    createNewTemporary(title: string, state: object): HostWorkflow {
+      const filename = title.endsWith('.json') ? title : title + '.json';
       const name = filename.replace(/\.json$/, '');
       const created = hostWorkflow(`workflows/${filename}`, name, -1);
       created.content = JSON.stringify(state);
       created.originalContent = created.content;
-      temporaries.set(created.path, created);
+      inventory.set(created.path, created);
       return created;
     },
     /** Model Comfy putting paths first, in order, then the tabs it already had open. */

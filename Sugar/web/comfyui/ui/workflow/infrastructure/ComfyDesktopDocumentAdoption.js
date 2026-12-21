@@ -45,14 +45,18 @@ export class ComfyDesktopDocumentAdoption {
      * Returns whether the tab changed. A tab Comfy is opening for the person is left to that load.
      */
     async adopt(document, context, capturedAt, current, pythonImport = false) {
+        assertCurrent(current);
         const workflow = this.options.adapter.readHostWorkflow(context.sessionId);
         if (!isRecord(workflow) || workflow.isLoading === true)
             return false;
         const active = this.options.sessions.read().active?.sessionId === context.sessionId;
+        const owned = () => current() &&
+            this.options.adapter.readHostWorkflow(context.sessionId) === workflow &&
+            (this.options.sessions.read().active?.sessionId === context.sessionId) === active;
         if (!active && !hasComfyWorkflowTracker(workflow)) {
             // Comfy applies its draft when it builds the tracker; build it before replacing its state.
             await invoke(workflow, 'load');
-            assertCurrent(current);
+            assertCurrent(owned);
         }
         const draft = this.options.draftTimes(text(workflow.path) ?? '');
         if (draft === 'unreadable' && !pythonImport)
@@ -68,7 +72,8 @@ export class ComfyDesktopDocumentAdoption {
         const sameGraph = this.options.documents.capture(context, 0).graphJson === document.graphJson;
         if (active) {
             if (!sameGraph)
-                await this.#load(graph, workflow, current);
+                await this.#load(graph, workflow, owned);
+            assertCurrent(owned);
             const canvas = storedComfyApplicationCanvas(this.#app);
             if (isRecord(canvas))
                 adoptComfyCanvasView(canvas, view);

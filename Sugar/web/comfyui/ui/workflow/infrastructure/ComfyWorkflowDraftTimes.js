@@ -17,7 +17,8 @@
 import { isRecord } from '../../types/common.js';
 /** Comfy's draft index, one per Comfy workspace; any other version is a format this reader does not know. */
 const DRAFT_INDEX = 'Comfy.Workflow.DraftIndex.';
-const KNOWN_DRAFT_INDEX = `${DRAFT_INDEX}v2:`;
+// The IndexedDB payload store uses a v3 key with the same v2 index schema.
+const KNOWN_DRAFT_INDEXES = [`${DRAFT_INDEX}v2:`, `${DRAFT_INDEX}v3:`];
 /**
  * Read every draft time once, now.
  *
@@ -32,7 +33,9 @@ export function readComfyDraftTimes(storage) {
             const key = storage.key(index);
             if (!key?.startsWith(DRAFT_INDEX))
                 continue;
-            const entries = key.startsWith(KNOWN_DRAFT_INDEX) ? draftEntries(storage.getItem(key)) : null;
+            const entries = KNOWN_DRAFT_INDEXES.some((prefix) => key.startsWith(prefix))
+                ? draftEntries(storage.getItem(key))
+                : null;
             if (!entries) {
                 readable = false;
                 break;
@@ -58,7 +61,7 @@ function draftEntries(stored) {
     catch {
         return null;
     }
-    if (!isRecord(index) || index.v !== 2 || !isRecord(index.entries))
+    if (!isRecord(index) || index.v !== 2 || Array.isArray(index.entries) || !isRecord(index.entries))
         return null;
     const entries = [];
     for (const entry of Object.values(index.entries)) {

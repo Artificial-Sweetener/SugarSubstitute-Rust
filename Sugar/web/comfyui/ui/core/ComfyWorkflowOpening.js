@@ -43,22 +43,13 @@ export function openEmbeddedComfyWorkflow(app, graph, title, args, delegate) {
         deferWarnings: isRecord(options) ? options.deferWarnings : undefined,
     });
 }
-/** Reserve the document synchronously. Pinia exposes one proxy for the allocator's raw result. */
-export async function openNewComfyDocument(app, graph, title, build, options) {
-    const store = workflowStore(app);
-    const create = store?.createNewTemporary;
-    const lookup = store?.getWorkflowByPath;
-    const close = store?.closeWorkflow;
-    const rows = store && rawComfyOpenWorkflows(store);
-    if (!store ||
-        !Array.isArray(rows) ||
-        typeof create !== 'function' ||
-        typeof lookup !== 'function' ||
-        typeof close !== 'function' ||
-        !isRecord(app) ||
-        typeof app.loadGraphData !== 'function')
+/** Reserve one native workflow and retain its canonical store object across activation. */
+export function reserveComfyWorkflow(store, graph, title) {
+    const create = store.createNewTemporary;
+    const lookup = store.getWorkflowByPath;
+    const rows = rawComfyOpenWorkflows(store);
+    if (!Array.isArray(rows) || typeof create !== 'function' || typeof lookup !== 'function')
         throw new Error('Comfy workflow creation is unavailable.');
-    const previous = activeComfyWorkflow(store);
     const name = availableComfyWorkflowTitle(store, title);
     const path = 'workflows/' + name + '.json';
     const allocated = Reflect.apply(create, store, [name + '.json', graph]);
@@ -73,6 +64,19 @@ export async function openNewComfyDocument(app, graph, title, build, options) {
         typeof owned.content !== 'string' ||
         owned.content !== allocated.content)
         throw new Error('Comfy did not allocate the new workflow.');
+    return { owned, name, path, find };
+}
+/** Reserve the document synchronously. Pinia exposes one proxy for the allocator's raw result. */
+export async function openNewComfyDocument(app, graph, title, build, options) {
+    const store = workflowStore(app);
+    const close = store?.closeWorkflow;
+    if (!store ||
+        typeof close !== 'function' ||
+        !isRecord(app) ||
+        typeof app.loadGraphData !== 'function')
+        throw new Error('Comfy workflow creation is unavailable.');
+    const previous = activeComfyWorkflow(store);
+    const { owned, name, path, find } = reserveComfyWorkflow(store, graph, title);
     const current = () => workflowStore(app) === store &&
         find() === owned &&
         owned.path === path &&
@@ -121,7 +125,14 @@ export async function activateStoredComfyWorkflow(app, workflow) {
         throw new Error('The restored workflow holds no document.');
     const baseline = savedComfyWorkflowBaseline(workflow);
     const dirty = workflow.isModified === true;
+    const store = workflowStore(app);
+    const path = workflow.path;
     await load(app, graph, workflow);
+    if (!store ||
+        workflowStore(app) !== store ||
+        activeComfyWorkflow(store) !== workflow ||
+        workflow.path !== path)
+        throw new Error('Comfy did not activate the selected workflow.');
     if (baseline)
         restoreComfyWorkflowBaseline(workflow, baseline, dirty);
 }
@@ -142,6 +153,7 @@ export async function loadComfyWorkflowFile(workflow) {
 /** List and activate the very same Comfy documents used for desktop restoration. */
 export class ComfyWorkflowLibrary {
     app;
+    #generation = 0;
     constructor(app) {
         this.app = app;
     }
@@ -164,14 +176,21 @@ export class ComfyWorkflowLibrary {
     async open(path) {
         const store = this.#store();
         const previous = activeComfyWorkflow(store);
-        const find = () => comfyWorkflowFiles(store)?.find((row) => savedWorkflowPath(row) === path);
+        const generation = ++this.#generation;
+        const find = () => {
+            const candidates = comfyWorkflowFiles(store)?.filter((row) => savedWorkflowPath(row) === path);
+            return candidates?.length === 1 ? candidates[0] : undefined;
+        };
         const workflow = find();
         if (!isRecord(workflow))
             throw new Error('This workflow is no longer available.');
         if (previous === workflow)
             return;
         await loadComfyWorkflowFile(workflow);
-        if (this.#store() !== store || activeComfyWorkflow(store) !== previous || find() !== workflow)
+        if (generation !== this.#generation ||
+            this.#store() !== store ||
+            activeComfyWorkflow(store) !== previous ||
+            find() !== workflow)
             throw new Error('The workflow selection changed. Choose the file again.');
         await activateStoredComfyWorkflow(this.app, workflow);
         if (activeComfyWorkflow(store) !== workflow)

@@ -173,13 +173,14 @@ applicability = [
 ]
 safety = "read-only"
 lifecycle = "owned"
-outcomes.required = ["controlled-model-local-address", "reassigned-model-local-address"]
+outcomes.required = ["controlled-model-local-address", "desktop-multi-workspace-drafts", "reassigned-model-local-address"]
 consumers = [
   "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
   "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
   "frontend/comfyui/ui/surface/NativeNodeCardHost.ts",
+  "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts",
 ]
 
 [[capability]]

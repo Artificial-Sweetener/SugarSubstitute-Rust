@@ -42,7 +42,7 @@ test('each workflow answers with the latest time any Comfy workspace kept it', (
         a: { path: 'workflows/a.json', updatedAt: 100 },
         b: { path: 'workflows/b.json', updatedAt: 300 },
       }),
-      'Comfy.Workflow.DraftIndex.v2:team': index({
+      'Comfy.Workflow.DraftIndex.v3:team': index({
         a: { path: 'workflows/a.json', updatedAt: 200 },
       }),
     }),
@@ -57,7 +57,9 @@ test('storage with no draft index holds no copy of any workflow', () => {
 });
 
 test.each([
-  ['an index of another version', { 'Comfy.Workflow.DraftIndex.v3:personal': index({}) }],
+  ['an index of another version', { 'Comfy.Workflow.DraftIndex.v4:personal': index({}) }],
+  ['a different payload schema', { 'Comfy.Workflow.DraftIndex.v3:team': '{"v":3,"entries":{}}' }],
+  ['an array of entries', { 'Comfy.Workflow.DraftIndex.v3:team': '{"v":2,"entries":[]}' }],
   ['an index that is not JSON', { 'Comfy.Workflow.DraftIndex.v2:personal': '{' }],
   ['an index of another shape', { 'Comfy.Workflow.DraftIndex.v2:personal': '{"v":2}' }],
   [

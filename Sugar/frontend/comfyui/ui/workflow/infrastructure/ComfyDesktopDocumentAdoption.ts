@@ -70,13 +70,18 @@ export class ComfyDesktopDocumentAdoption {
     current: () => boolean,
     pythonImport = false,
   ): Promise<boolean> {
+    assertCurrent(current);
     const workflow = this.options.adapter.readHostWorkflow(context.sessionId);
     if (!isRecord(workflow) || workflow.isLoading === true) return false;
     const active = this.options.sessions.read().active?.sessionId === context.sessionId;
+    const owned = (): boolean =>
+      current() &&
+      this.options.adapter.readHostWorkflow(context.sessionId) === workflow &&
+      (this.options.sessions.read().active?.sessionId === context.sessionId) === active;
     if (!active && !hasComfyWorkflowTracker(workflow)) {
       // Comfy applies its draft when it builds the tracker; build it before replacing its state.
       await invoke(workflow, 'load');
-      assertCurrent(current);
+      assertCurrent(owned);
     }
     const draft = this.options.draftTimes(text(workflow.path) ?? '');
     if (draft === 'unreadable' && !pythonImport) return false;
@@ -92,7 +97,8 @@ export class ComfyDesktopDocumentAdoption {
     const view = { scale: document.view.scale, offset: [document.view.x, document.view.y] };
     const sameGraph = this.options.documents.capture(context, 0).graphJson === document.graphJson;
     if (active) {
-      if (!sameGraph) await this.#load(graph, workflow, current);
+      if (!sameGraph) await this.#load(graph, workflow, owned);
+      assertCurrent(owned);
       const canvas = storedComfyApplicationCanvas(this.#app);
       if (isRecord(canvas)) adoptComfyCanvasView(canvas, view);
     }

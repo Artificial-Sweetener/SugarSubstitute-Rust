@@ -38,13 +38,22 @@ function entry(id: string, name: string, path: string | null): SessionEntry {
 test('tabs Comfy did not reopen come back in the background, checkpoint tabs first and in order', () => {
   const saved = { path: 'workflows/saved.json' };
   const kept = { path: 'workflows/kept.json' };
+  const known = new Map<string, object>([
+    [saved.path, saved],
+    [kept.path, kept],
+  ]);
   const store = {
-    getWorkflowByPath: jest.fn((path: string) =>
-      path === saved.path ? saved : path === kept.path ? kept : null,
-    ),
-    createTemporary: jest.fn((filename: string, _graph: unknown) => ({
-      path: `workflows/${filename}`,
-    })),
+    openWorkflows: [kept],
+    getWorkflowByPath: (path: string) => known.get(path),
+    createNewTemporary: jest.fn((filename: string, graph: unknown) => {
+      const created = {
+        path: 'workflows/' + filename,
+        isTemporary: true,
+        content: JSON.stringify(graph),
+      };
+      known.set(created.path, created);
+      return created;
+    }),
     openWorkflowsInBackground: jest.fn(),
   };
   const documents = new ComfyDesktopDocuments({
@@ -61,7 +70,7 @@ test('tabs Comfy did not reopen come back in the background, checkpoint tabs fir
   expect(documents.reopen(entries, new Set())).toBe(false);
   expect(documents.reopen(entries, new Set(['b', 'c', 'd']))).toBe(true);
   // The unsaved tab, and the saved one whose file is gone, reopen from the checkpoint's document.
-  expect(store.createTemporary.mock.calls.map(([name]) => name)).toEqual([
+  expect(store.createNewTemporary.mock.calls.map(([name]) => name)).toEqual([
     'Unsaved.json',
     'gone.json',
   ]);
@@ -82,7 +91,10 @@ test('the checkpoint decides the tab order, whichever tabs Comfy restored itself
     isTemporary,
   });
   const kept = tab('workflows/kept.json', 'kept');
-  const unsaved = tab('workflows/Unsaved.json', 'Unsaved', true);
+  const unsaved = {
+    ...tab('workflows/Unsaved.json', 'Unsaved', true),
+    content: entry('b', 'Unsaved', null).document.graphJson,
+  };
   const saved = tab('workflows/saved.json', 'saved');
   const other = tab('workflows/other.json', 'other');
   const store = {
@@ -139,10 +151,10 @@ test('the shown tab is opened as Comfy opens a tab: its document read first, the
     adapter: {} as never,
   });
   const document = entry('c', 'saved', saved.path);
-  expect(await documents.activate(document)).toBe(true);
+  expect(await documents.activate(document, () => true)).toBe(true);
   expect(calls).toEqual(['load', 'loadGraphData']);
   // The tab already shown is left alone.
-  expect(await documents.activate(document)).toBe(false);
+  expect(await documents.activate(document, () => true)).toBe(false);
   expect(calls).toEqual(['load', 'loadGraphData']);
 });
 
@@ -196,17 +208,17 @@ test('restores five distinct occurrences with duplicate labels and a missing sav
   const store = {
     openWorkflows: [...initial],
     getWorkflowByPath: (path: string) => known.get(path),
-    createTemporary(filename: string, graph: unknown) {
-      const path = 'workflows/recovered/' + filename;
+    createNewTemporary(filename: string, graph: unknown) {
+      const path = 'workflows/' + filename;
       const created = { filename, isTemporary: true, path, content: JSON.stringify(graph) };
-      known.set(path, created);
+      known.set(path, new Proxy(created, {}));
       return created;
     },
     openWorkflowsInBackground({ left }: { left: string[] }) {
-      // Pinia supplies a different view of the same newly allocated workflow.
+      // Both native lookups expose the same canonical Pinia proxy.
       this.openWorkflows = left.flatMap((path) => {
         const item = known.get(path);
-        return item ? [new Proxy(item, {})] : [];
+        return item ? [item] : [];
       });
     },
     reorderWorkflows(from: number, to: number) {
@@ -241,4 +253,82 @@ test('restores five distinct occurrences with duplicate labels and a missing sav
   expect(store.openWorkflows.map((item) => item.path)).toEqual(
     [...matched.values()].map((context) => context.path),
   );
+});
+
+test.each(['cancel', 'replace', 'switch', 'rename'])(
+  'refuses desktop activation after a delayed read and %s',
+  async (change) => {
+    let current = true;
+    const peer = { path: 'workflows/peer.json' };
+    const tab = {
+      path: 'workflows/saved.json',
+      isTemporary: false,
+      isLoaded: false,
+      content: '{"nodes":[]}',
+      async load() {
+        if (change === 'cancel') current = false;
+        if (change === 'replace') store.openWorkflows = [{ ...tab }];
+        if (change === 'switch') store.activeWorkflow = peer;
+        if (change === 'rename') tab.path = 'workflows/renamed.json';
+      },
+    };
+    const store = { openWorkflows: [tab], activeWorkflow: null as unknown };
+    const loadGraphData = jest.fn();
+    const documents = new ComfyDesktopDocuments({
+      app: { extensionManager: { workflow: store }, loadGraphData },
+      sessions: {} as never,
+      adapter: {} as never,
+    });
+    await expect(
+      documents.activate(entry('saved', 'saved', tab.path), () => current),
+    ).rejects.toThrow('superseded');
+    expect(loadGraphData).not.toHaveBeenCalled();
+  },
+);
+
+test('requires unique document evidence and retains the exact matched object', () => {
+  const checkpoint = entry('id', 'Same', null);
+  const first = {
+    path: 'workflows/Same.json',
+    filename: 'Same',
+    isTemporary: true,
+    isModified: true,
+    content: '{"nodes":[1]}',
+  };
+  const store = { openWorkflows: [first] };
+  const documents = new ComfyDesktopDocuments({
+    app: { extensionManager: { workflow: store } },
+    sessions: { read: () => ({ open: [{ sessionId: 'native' }] }) } as never,
+    adapter: { refresh: () => true, identifyHostWorkflow: () => 'native' } as never,
+  });
+  const match = () => documents.match([checkpoint], () => true);
+  expect(match().size).toBe(0);
+  first.content = checkpoint.document.graphJson;
+  store.openWorkflows.push({ ...first, path: 'workflows/peer.json' });
+  expect(match().size).toBe(0);
+  store.openWorkflows.pop();
+  expect(match().size).toBe(1);
+  store.openWorkflows = [{ ...first }];
+  expect(match).toThrow('replaced');
+});
+
+test('a newer draft keeps its named graph even alongside a clone and a same-title peer', () => {
+  const request = entry('id', 'Same', null);
+  const checkpoint = {
+    ...request,
+    document: { ...request.document, graphJson: '{"id":"original","nodes":[]}' },
+  };
+  const draft = { filename: 'Same', isTemporary: true, content: '{"id":"original","nodes":[1]}' };
+  const peer = { ...draft, content: '{"id":"peer","nodes":[]}' };
+  const clone = { ...draft, filename: 'Clone' };
+  const store = { openWorkflows: [peer, clone, draft] };
+  const documents = new ComfyDesktopDocuments({
+    app: { extensionManager: { workflow: store } },
+    sessions: { read: () => ({ open: [{ sessionId: 'native' }] }) } as never,
+    adapter: {
+      refresh: () => true,
+      identifyHostWorkflow: (workflow: unknown) => (workflow === draft ? 'native' : null),
+    } as never,
+  });
+  expect(documents.match([checkpoint], () => true).size).toBe(1);
 });

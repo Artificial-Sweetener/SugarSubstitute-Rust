@@ -87,8 +87,8 @@ fixtures = ["tests/comfy_contract/integration/host-storage.live.ts::the projects
 name = "Read native graph identities"
 owner = "frontend/comfyui/ui/graph/ComfyGraphIdentity.ts"
 dependencies = ["typed host member ComfyGraph.id"]
-behavior = "Read the identity of a root workflow graph or a subgraph once at the point of use. Preserve an absent identity as undefined so the search corpus can label the root graph, a detached node writes no card locator, and a node state lookup names both its root and its owning graph."
-fixtures = ["tests/graph/unit/comfy_host_identity.test.ts::a graph identity is read once from an own field or an accessor and tolerates a detached node"]
+behavior = "Read the identity of a root workflow graph or a subgraph once at the point of use. Preserve an absent identity as undefined so the search corpus can label the root graph, a detached node writes no card locator, and a node state lookup names both its root and its owning graph. Desktop restoration pairs an edited temporary draft with its recorded name and graph identity."
+fixtures = ["tests/graph/unit/comfy_host_identity.test.ts::a graph identity is read once from an own field or an accessor and tolerates a detached node", "tests/workflow/unit/comfy_desktop_reopen.test.ts::a newer draft keeps its named graph even alongside a clone and a same-title peer"]
 
 [[interaction]]
 name = "Read native field control kinds"
