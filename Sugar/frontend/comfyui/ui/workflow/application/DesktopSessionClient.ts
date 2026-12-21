@@ -26,6 +26,7 @@ import {
 } from '../../core/embedded/SessionRuntime.js';
 import type {
   SessionCapabilities,
+  SessionFence,
   SessionMessage,
   SessionOperation,
   SessionScope,
@@ -88,6 +89,7 @@ export class DesktopSessionClient {
     readonly revision: number;
     readonly bindings: readonly SessionBinding[];
     readonly phase: 'durable' | 'restored';
+    readonly fence: SessionFence;
   } | null = null;
 
   /** Keep transport, hashing, identity generation and semantic materialization explicitly injected. */
@@ -102,11 +104,16 @@ export class DesktopSessionClient {
       this.#stops.push(this.options.runtime.bindObservationDelivery(() => this.#flushReady()));
     this.#stops.push(
       this.options.transport.subscribe((value) => {
-        void this.receive(value).catch((error: unknown) => this.options.report(error, 'protocol'));
+        void this.receive(value).catch((error: unknown) => this.#reportProtocol(error));
       }),
       this.options.runtime.subscribe(() => this.ready()),
     );
     this.ready();
+  }
+
+  /** A retired transport no longer owns the visible workspace. */
+  #reportProtocol(error: unknown): void {
+    if (!this.#disposed) this.options.report(error, 'protocol');
   }
 
   /** Republish only a complete immutable observation, distinct from host checkpoint revision. */
@@ -125,7 +132,7 @@ export class DesktopSessionClient {
     this.#readySignature = signature;
     this.#pendingReady = operation;
     if (!this.#readySending)
-      void this.#sendReady().catch((error: unknown) => this.options.report(error, 'protocol'));
+      void this.#sendReady().catch((error: unknown) => this.#reportProtocol(error));
   }
 
   /** Admit origin/scope/shape and full fences before retaining chunks or invoking semantic owners. */
@@ -134,18 +141,13 @@ export class DesktopSessionClient {
     const { transport, runtime } = this.options;
     const error = sessionMessageError(value, transport.scope, transport.origin);
     if (error || !isSessionMessage(value)) return;
-    const state = runtime.readiness();
-    const admission = sessionAdmission(
-      value,
-      capabilities,
-      state.committed,
-      state.workflowPersistence,
-      runtime.fence(),
-    );
+    const admission = this.#admission(value);
     if (admission) return this.#error(value.requestId, admission);
     const operation = value.operation;
     if (operation.kind === 'cancel') {
       this.#transfer.cancel(operation.targetRequestId);
+      if (this.#awaitingAcknowledgement?.requestId === operation.targetRequestId)
+        this.#awaitingAcknowledgement = null;
       if (this.#active?.requestId === operation.targetRequestId) {
         this.#active.hostCancelled = true;
         this.#active.cancellation.cancel();
@@ -163,8 +165,15 @@ export class DesktopSessionClient {
         JSON.stringify(operation.bindings) !== JSON.stringify(expected.bindings)
       )
         return;
-      runtime.acknowledged(operation.checkpointId, operation.revision);
       this.#awaitingAcknowledgement = null;
+      const state = runtime.readiness();
+      // The desktop waits for delivery confirmation on close. Only the captured owner may adopt it.
+      if (
+        state.committed &&
+        state.workflowPersistence &&
+        sameSessionFence(expected.fence, runtime.fence())
+      )
+        runtime.acknowledged(operation.checkpointId, operation.revision);
       if (operation.phase === 'durable')
         await this.#send(value.requestId, { ...operation, bindings: expected.bindings });
       return;
@@ -233,8 +242,8 @@ export class DesktopSessionClient {
           active.cancellation,
         );
         if (!this.#current(active)) return;
-        if (!sameSessionFence(operation.fence, this.options.runtime.fence()))
-          return await this.#refuse(active, 'stale');
+        const afterCapture = this.#admission(message);
+        if (afterCapture) return await this.#refuse(active, afterCapture);
         // Validate the complete producer result once at the outbound protocol boundary.
         const rule = desktopCheckpointError(checkpoint);
         if (rule !== null)
@@ -252,8 +261,8 @@ export class DesktopSessionClient {
         const chunks = desktopSessionChunks(text);
         const digest = await this.options.digest(text);
         if (!this.#current(active)) return;
-        if (!sameSessionFence(operation.fence, this.options.runtime.fence()))
-          return await this.#refuse(active, 'stale');
+        const afterDigest = this.#admission(message);
+        if (afterDigest) return await this.#refuse(active, afterDigest);
         const transferId = this.options.nextId();
         await this.#send(message.requestId, {
           kind: 'begin',
@@ -269,19 +278,25 @@ export class DesktopSessionClient {
         });
         for (const [index, text] of chunks.entries()) {
           if (!this.#current(active)) return;
-          if (!sameSessionFence(operation.fence, this.options.runtime.fence()))
-            return await this.#refuse(active, 'stale');
+          const beforeChunk = this.#admission(message);
+          if (beforeChunk) return await this.#refuse(active, beforeChunk);
           await this.#send(message.requestId, { kind: 'chunk', transferId, index, text });
         }
         if (!this.#current(active)) return;
+        const beforeCommit = this.#admission(message);
+        if (beforeCommit) return await this.#refuse(active, beforeCommit);
+        await this.#send(message.requestId, { kind: 'commit', transferId });
+        if (!this.#current(active)) return;
+        const afterCommit = this.#admission(message);
+        if (afterCommit) return await this.#refuse(active, afterCommit);
         this.#awaitingAcknowledgement = {
           requestId: message.requestId,
           checkpointId: checkpoint.id,
           revision: checkpoint.revision,
           bindings: operation.fence.bindings,
           phase: 'durable',
+          fence: operation.fence,
         };
-        await this.#send(message.requestId, { kind: 'commit', transferId });
         await this.#send(message.requestId, {
           kind: 'acknowledged',
           checkpointId: checkpoint.id,
@@ -296,14 +311,23 @@ export class DesktopSessionClient {
         if (!this.#current(active)) return;
         if (!sameScope(checkpoint.scope, this.options.transport.scope))
           return await this.#refuse(active, 'stale');
+        const beforeRestore = this.#admission(message);
+        if (beforeRestore) return await this.#refuse(active, beforeRestore);
         const bindings = await this.options.runtime.materialize(checkpoint, active.cancellation);
         if (!this.#current(active)) return;
+        // Restoring advances the fence and may leave unrelated tabs open.
+        const fence = this.options.runtime.fence();
+        const restored = new Set(bindings.map((binding) => binding.entryId));
+        const current = fence.bindings.filter((binding) => restored.has(binding.entryId));
+        if (!sameSessionFence({ ...fence, bindings }, { ...fence, bindings: current }))
+          return await this.#refuse(active, 'stale');
         this.#awaitingAcknowledgement = {
           requestId: message.requestId,
           checkpointId: checkpoint.id,
           revision: checkpoint.revision,
           bindings,
           phase: 'restored',
+          fence,
         };
         await this.#send(message.requestId, {
           kind: 'acknowledged',
@@ -315,6 +339,8 @@ export class DesktopSessionClient {
         active.answered = true;
       }
     } catch (cause: unknown) {
+      if (this.#awaitingAcknowledgement?.requestId === active.requestId)
+        this.#awaitingAcknowledgement = null;
       // A failure after cancellation is the cancellation's own outcome, such as an aborted asset
       // read, never a separate fault to show the user.
       if (active.cancellation.cancelled() || this.#disposed) return;
@@ -349,6 +375,19 @@ ${cause instanceof Error ? cause.message : String(cause)}`;
     if (signature === this.#reportedCapture) return false;
     this.#reportedCapture = signature;
     return true;
+  }
+
+  /** Recheck user consent, readiness and the complete workspace after each native wait. */
+  #admission(message: SessionMessage): SessionErrorCode | null {
+    const { runtime } = this.options;
+    const state = runtime.readiness();
+    return sessionAdmission(
+      message,
+      capabilities,
+      state.committed,
+      state.workflowPersistence,
+      runtime.fence(),
+    );
   }
 
   /** Send one terminal refusal for the active request. */

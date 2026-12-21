@@ -231,6 +231,7 @@ export class ComfyDesktopSessionRuntime {
         if (!this.#intent.restoreAllowed())
             throw new DesktopSessionRefusal('stale', 'Explicit workflow intent superseded startup restoration.');
         const bindings = await this.#materialization.materialize(checkpoint, cancellation);
+        this.#assertCurrent(cancellation);
         this.#capture.restore(checkpoint);
         return bindings;
     }

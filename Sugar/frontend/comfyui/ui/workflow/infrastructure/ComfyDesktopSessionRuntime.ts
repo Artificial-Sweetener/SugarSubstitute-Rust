@@ -343,6 +343,7 @@ export class ComfyDesktopSessionRuntime implements DesktopSessionRuntime {
         'Explicit workflow intent superseded startup restoration.',
       );
     const bindings = await this.#materialization.materialize(checkpoint, cancellation);
+    this.#assertCurrent(cancellation);
     this.#capture.restore(checkpoint);
     return bindings;
   }

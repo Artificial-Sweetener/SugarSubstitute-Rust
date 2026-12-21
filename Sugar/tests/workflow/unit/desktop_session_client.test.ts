@@ -672,3 +672,105 @@ test('the client refuses an invalid producer document before transfer admission'
   );
   host.client.dispose();
 });
+
+test.each(['chunk', 'commit', 'detach', 'cancel', 'replace', 'opt out'])(
+  'checkpoint completion cannot update a retired owner after %s',
+  async (boundary) => {
+    const host = fixture();
+    const request = host.message({
+      kind: 'capture',
+      fence: host.fence,
+      checkpointId: host.checkpoint.id,
+      revision: 77,
+    });
+    const replace = () =>
+      host.setFence({ ...host.fence, revision: host.fence.revision + 1, bindings: [] });
+    host.transport.send = async (message) => {
+      host.sent.push(message);
+      const kind = message.operation.kind;
+      if (kind === 'commit' && boundary === 'detach') host.client.dispose();
+      if (kind === boundary) replace();
+    };
+    await host.client.receive(request);
+    if (boundary === 'cancel')
+      await host.client.receive({
+        ...host.message({ kind: 'cancel', targetRequestId: request.requestId }),
+        requestId: '00000000-0000-4000-8000-0000000000ac',
+      });
+    if (boundary === 'replace') replace();
+    if (boundary === 'opt out') host.setPersistence(false);
+    await host.client.receive(
+      host.message({
+        kind: 'acknowledged',
+        checkpointId: host.checkpoint.id,
+        revision: 77,
+        phase: 'durable',
+        bindings: host.fence.bindings,
+      }),
+    );
+    expect(host.acknowledged).toEqual([]);
+    const sent = host.sent
+      .map(({ operation }) =>
+        operation.kind === 'acknowledged'
+          ? operation.phase
+          : operation.kind === 'error'
+            ? operation.failure.code
+            : operation.kind,
+      )
+      .filter((op) => op !== 'ready');
+    if (boundary === 'chunk') expect(sent).toEqual(['begin', 'chunk', 'stale']);
+    else if (boundary === 'commit') expect(sent).toEqual(['begin', 'chunk', 'commit', 'stale']);
+    else if (boundary === 'detach') expect(sent).toEqual(['begin', 'chunk', 'commit']);
+    else
+      expect(sent).toEqual([
+        'begin',
+        'chunk',
+        'commit',
+        'captured',
+        boundary === 'cancel' ? 'cancelled' : 'durable',
+      ]);
+    expect(host.errors).toEqual([]);
+    host.client.dispose();
+  },
+);
+
+test('a restore superseded during digest validation never starts materialization', async () => {
+  const host = fixture();
+  const request = await requestMaterialization(host);
+  const pending = host.client.receive(request);
+  host.setFence({ ...host.fence, revision: host.fence.revision + 1 });
+  await pending;
+  expect(host.materialized).toEqual([]);
+  expect(host.sent.find((message) => message.operation.kind === 'error')?.operation).toMatchObject({
+    failure: { code: 'stale' },
+  });
+  host.client.dispose();
+});
+
+test('materialization cannot advertise an entry replaced before its callback returned', async () => {
+  const host = fixture();
+  host.runtime.materialize = async () => {
+    host.setFence({ ...host.fence, revision: host.fence.revision + 1, bindings: [] });
+    return host.fence.bindings;
+  };
+  await host.client.receive(await requestMaterialization(host));
+  expect(host.sent.some(({ operation }) => operation.kind === 'acknowledged')).toBe(false);
+  expect(host.sent.find((message) => message.operation.kind === 'error')?.operation).toMatchObject({
+    failure: { code: 'stale' },
+  });
+  host.client.dispose();
+});
+
+test('a retired ready callback does not report into a replacement workspace', async () => {
+  const host = fixture();
+  let fail!: () => void;
+  host.transport.send = () =>
+    new Promise<void>((_, reject) => {
+      fail = () => reject(new Error('detached'));
+    });
+  host.client.install();
+  host.client.dispose();
+  fail();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(host.errors).toEqual([]);
+});
