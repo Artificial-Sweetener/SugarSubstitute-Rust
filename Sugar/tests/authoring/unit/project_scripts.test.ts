@@ -271,40 +271,42 @@ test('project files travel through Comfy’s per-user file routes', async () => 
   expect(requests[2]?.body).toBe('a\r\nb');
 });
 
-test('a project opens into Comfy’s own new tab, renamed to the project', async () => {
+test('a project builds in its allocated native tab', async () => {
   const active = {
     isTemporary: true,
     path: 'workflows/Unsaved Workflow.json',
     filename: 'Unsaved Workflow',
     fullFilename: 'Unsaved Workflow.json',
   };
-  const renamed: unknown[] = [];
-  const opened = {
-    ...active,
-    path: 'workflows/Untitled.json',
-    filename: 'Untitled',
-    fullFilename: 'Untitled.json',
-  };
+  const allocated = new Map<string, typeof active>();
   const store = {
     activeWorkflow: active,
     openWorkflows: [active, { filename: 'Other' }],
-    renameWorkflow: async (workflow: unknown, path: string) => {
-      renamed.push([workflow, path]);
+    getWorkflowByPath: (path: string) => allocated.get(path),
+    createNewTemporary(fullFilename: string, graph: object) {
+      const tab = {
+        isTemporary: true,
+        fullFilename,
+        path: 'workflows/' + fullFilename,
+        filename: fullFilename.slice(0, -5),
+        content: JSON.stringify(graph),
+      };
+      allocated.set(tab.path, tab);
+      return tab;
     },
-    closeWorkflow: async (workflow: unknown) => {
+    closeWorkflow: async (workflow: typeof active) => {
+      allocated.delete(workflow.path);
       store.openWorkflows = store.openWorkflows.filter((tab) => tab !== workflow);
     },
   };
-  const commands: string[] = [];
   const host = new ComfyProjectWorkflows({
     app: {
       extensionManager: { workflow: store },
       graphToPrompt: async () => ({ workflow: { nodes: [1] }, output: { '1': {} } }),
-    },
-    command: async (id) => {
-      commands.push(id);
-      store.openWorkflows.push(opened);
-      store.activeWorkflow = opened;
+      async loadGraphData(_graph: object, _clean: boolean, _restore: boolean, tab: typeof active) {
+        store.openWorkflows.push(tab);
+        store.activeWorkflow = tab;
+      },
     },
     prepareScript: async () => () => undefined,
     captureInputs: async (payload) => ({
@@ -329,8 +331,8 @@ test('a project opens into Comfy’s own new tab, renamed to the project', async
   host.markSaved();
   expect(tracked).toEqual(['checkState', 'reset', 'updateModified']);
   await host.openWorkflow('Bune', () => undefined);
-  expect(commands).toEqual(['Comfy.NewBlankWorkflow']);
-  expect(renamed).toEqual([[opened, 'workflows/Bune.json']]);
+  const opened = store.activeWorkflow;
+  expect(opened).toBe(allocated.get('workflows/Bune.json'));
   const before = JSON.stringify(active);
   store.openWorkflows = store.openWorkflows.filter((tab) => tab !== opened);
   store.activeWorkflow = active;
@@ -341,7 +343,8 @@ test('a project opens into Comfy’s own new tab, renamed to the project', async
       throw new Error('Failed build');
     }),
   ).rejects.toThrow('Failed build');
-  expect(store.openWorkflows).not.toContain(opened);
+  expect(allocated.has('workflows/Broken.json')).toBe(false);
+  expect(store.openWorkflows).toEqual([active, { filename: 'Other' }]);
   expect(store.openWorkflows).toContain(active);
   expect(JSON.stringify(active)).toBe(before);
 });
@@ -635,7 +638,6 @@ test('project naming reads each native service once and observes the next store 
         };
       },
     },
-    command: async () => {},
     prepareScript: async () => () => undefined,
     captureInputs: async (payload) => payload,
   });

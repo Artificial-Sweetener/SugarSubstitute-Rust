@@ -26,28 +26,39 @@ import type { PngArtifactInput } from '../../../frontend/comfyui/ui/sugarscript/
 test('native workflow failures restore the prior graph and close only the failed destination', async () => {
   const previous = { filename: 'Previous', content: JSON.stringify(ordinaryWorkflow()) };
   const sibling = { filename: 'Sibling', content: '{}' };
-  const incomplete = { filename: 'Rejected', content: '{}' };
   const openWorkflows = [sibling, previous];
+  const allocated = new Map<string, typeof previous>();
   const workflow = {
     activeWorkflow: previous,
     openWorkflows,
-    closeWorkflow: jest.fn(async (target: typeof incomplete) => {
-      openWorkflows.splice(openWorkflows.indexOf(target), 1);
-      workflow.activeWorkflow = sibling;
+    getWorkflowByPath: (path: string) => allocated.get(path),
+    createNewTemporary(name: string, graph: object) {
+      const path = 'workflows/' + name;
+      const tab = {
+        filename: name.slice(0, -5),
+        content: JSON.stringify(graph),
+        path,
+        isTemporary: true,
+      };
+      allocated.set(path, tab);
+      return tab;
+    },
+    closeWorkflow: jest.fn(async (target: typeof previous) => {
+      allocated.delete('workflows/' + target.filename + '.json');
+      const index = openWorkflows.indexOf(target);
+      if (index >= 0) openWorkflows.splice(index, 1);
     }),
   };
   let current = previous.content;
   const host = {
     extensionManager: { workflow },
-    handleFile: async (_file: File) => {
-      current = incomplete.content;
-      return undefined;
-    },
-    async loadGraphData(graph: unknown, _clean: boolean, _view: boolean, target: object | string) {
+    handleFile: jest.fn(async (_file: File) => undefined),
+    async loadGraphData(graph: unknown, _clean: boolean, _view: boolean, target: typeof previous) {
       current = JSON.stringify(graph);
-      if (typeof target === 'string') {
-        openWorkflows.push(incomplete);
-        workflow.activeWorkflow = incomplete;
+      if (target.filename === 'recipe') return;
+      if (target !== previous) {
+        openWorkflows.push(target);
+        workflow.activeWorkflow = target;
         throw new Error('Native graph loading failed.');
       }
       workflow.activeWorkflow = previous;
@@ -58,12 +69,17 @@ test('native workflow failures restore the prior graph and close only the failed
   await expect(host.handleFile(png)).rejects.toThrow('Comfy did not open the new workflow.');
   expect(current).toBe(previous.content);
   expect(openWorkflows).toEqual([sibling, previous]);
-  expect(workflow.closeWorkflow).not.toHaveBeenCalled();
+  expect(workflow.closeWorkflow).toHaveBeenCalledWith(
+    expect.objectContaining({ filename: 'recipe' }),
+  );
+  expect(allocated.size).toBe(0);
 
   await expect(openSerializedComfyWorkflow(host, {}, 'Rejected')).rejects.toThrow(
     'Native graph loading failed.',
   );
-  expect(workflow.closeWorkflow).toHaveBeenCalledWith(incomplete);
+  expect(workflow.closeWorkflow).toHaveBeenLastCalledWith(
+    expect.objectContaining({ filename: 'Rejected' }),
+  );
   expect(openWorkflows).toEqual([sibling, previous]);
   expect(workflow.activeWorkflow).toBe(previous);
   expect(current).toBe(previous.content);
@@ -744,3 +760,91 @@ function concatenate(...parts: Uint8Array[]): Uint8Array {
   }
   return result;
 }
+
+test.each(['peer alone', 'rejected', 'replaced', 'success'])(
+  'overlapping native opens retain exact ownership on %s',
+  async (outcome) => {
+    interface Tab {
+      path: string;
+      filename: string;
+      isTemporary: boolean;
+      content: string;
+      isModified: boolean;
+    }
+    const previous: Tab = {
+      path: 'workflows/dirty.json',
+      filename: 'dirty',
+      isTemporary: true,
+      content: '{"edit":42}',
+      isModified: true,
+    };
+    const inventory = new Map<string, Tab>([[previous.path, previous]]);
+    const pending: { tab: Tab; finish: () => void; fail: () => void }[] = [];
+    const workflow = {
+      activeWorkflow: previous,
+      openWorkflows: [previous],
+      getWorkflowByPath: (path: string) => inventory.get(path),
+      createNewTemporary(name: string, graph: object) {
+        const raw = {
+          path: 'workflows/' + name,
+          filename: name.slice(0, -5),
+          isTemporary: true,
+          content: JSON.stringify(graph),
+          isModified: false,
+        };
+        inventory.set(raw.path, new Proxy(raw, {}));
+        return raw;
+      },
+      closeWorkflow: jest.fn(async (tab: Tab) => {
+        inventory.delete(tab.path);
+        workflow.openWorkflows = workflow.openWorkflows.filter((row) => row !== tab);
+      }),
+    };
+    const host = {
+      extensionManager: { workflow },
+      loadGraphData(_graph: unknown, _clean: boolean, _view: boolean, tab: Tab) {
+        return new Promise<void>((resolve, reject) =>
+          pending.push({ tab, finish: resolve, fail: () => reject(new Error('rejected load')) }),
+        );
+      },
+    };
+    const first = openSerializedComfyWorkflow(host, { edit: 1 }, 'same');
+    const peer = openSerializedComfyWorkflow(host, { edit: 2 }, 'same');
+    const other = openSerializedComfyWorkflow(host, { edit: 3 }, 'other');
+    expect(pending.map((entry) => entry.tab.filename)).toEqual(['same', 'same (2)', 'other']);
+    const commit = async (index: number, request: Promise<void>) => {
+      const entry = pending[index]!;
+      workflow.openWorkflows.push(entry.tab);
+      workflow.activeWorkflow = entry.tab;
+      entry.finish();
+      await request;
+      entry.tab.isModified = true;
+    };
+    await commit(2, other);
+    await commit(1, peer);
+    const own = pending[0]!;
+    const sameTitle = pending[1]!.tab;
+    sameTitle.filename = 'same';
+    if (outcome === 'success') await commit(0, first);
+    else {
+      if (outcome === 'replaced') inventory.set(own.tab.path, { ...own.tab });
+      if (outcome === 'rejected') {
+        workflow.openWorkflows.push(own.tab);
+        own.fail();
+      } else own.finish();
+      await expect(first).rejects.toThrow(
+        outcome === 'rejected' ? 'rejected load' : 'did not open',
+      );
+      expect(workflow.activeWorkflow).toBe(sameTitle);
+    }
+    expect(workflow.closeWorkflow.mock.calls.map(([tab]) => tab === own.tab)).toEqual(
+      outcome === 'peer alone' || outcome === 'rejected' ? [true] : [],
+    );
+    expect(workflow.openWorkflows.slice(0, 3)).toEqual([previous, pending[2]!.tab, sameTitle]);
+    expect(workflow.openWorkflows.slice(0, 3).map((tab) => [tab.content, tab.isModified])).toEqual([
+      ['{"edit":42}', true],
+      ['{"edit":3}', true],
+      ['{"edit":2}', true],
+    ]);
+  },
+);

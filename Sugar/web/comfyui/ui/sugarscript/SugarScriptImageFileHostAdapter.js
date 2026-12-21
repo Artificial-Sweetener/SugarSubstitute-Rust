@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose independent SugarScript and reconciled-workflow PNG import paths. */
-import { newComfyWorkflowTitle, openNewComfyDocument } from '../core/ComfyWorkflowOpening.js';
+import { newComfyWorkflowTitle, openEmbeddedComfyWorkflow } from '../core/ComfyWorkflowOpening.js';
 import { imageWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
 import { PngSugarScriptArtifactError, readPngSugarScriptMetadata, } from './PngSugarScriptArtifactReader.js';
 /** What an open that reported its failure returns: nothing was opened to restore a run into. */
@@ -109,11 +109,11 @@ export class SugarScriptImageFileHostAdapter {
                 return result;
             }
             catch (error) {
-                return this.#loadEmbeddedWorkflow(file, arguments_, null, error);
+                return this.#loadEmbeddedWorkflow(file, arguments_, metadata.workflow, null, error);
             }
         }
         if (metadata.sugarScript === null)
-            return this.#delegate(file, arguments_, true);
+            return this.#delegate(file, arguments_, metadata.workflow);
         const managedWorkflow = isManagedCubeWorkflow(metadata.workflow) ? metadata.workflow : null;
         let workflowValidated = false;
         let workflowValidationFailure;
@@ -138,14 +138,14 @@ export class SugarScriptImageFileHostAdapter {
                     result = await this.#importWorkflow(managedWorkflow, undefined, file.name);
                 }
                 catch (workflowError) {
-                    return this.#loadEmbeddedWorkflow(file, arguments_, metadata.sugarScript, workflowError);
+                    return this.#loadEmbeddedWorkflow(file, arguments_, managedWorkflow, metadata.sugarScript, workflowError);
                 }
                 await this.#retainSourceWithoutBlocking(metadata.sugarScript);
                 this.#feedback?.push?.('warning', 'Workflow imported after SugarScript failed', this.#readErrorMessage(error));
                 return result;
             }
             if (metadata.workflow !== null) {
-                return this.#loadEmbeddedWorkflow(file, arguments_, metadata.sugarScript, workflowValidationFailure ?? error);
+                return this.#loadEmbeddedWorkflow(file, arguments_, metadata.workflow, metadata.sugarScript, workflowValidationFailure ?? error);
             }
             this.#reportFailure(error);
             return NOT_OPENED;
@@ -163,9 +163,9 @@ export class SugarScriptImageFileHostAdapter {
         }
     }
     /** Load attached workflow bytes when optional Cube reconstruction is unavailable. */
-    async #loadEmbeddedWorkflow(file, arguments_, source, reconstructionFailure) {
+    async #loadEmbeddedWorkflow(file, arguments_, workflow, source, reconstructionFailure) {
         try {
-            const result = await this.#delegate(file, arguments_, true);
+            const result = await this.#delegate(file, arguments_, workflow);
             if (source !== null)
                 await this.#retainSourceWithoutBlocking(source);
             this.#feedback?.push?.('warning', 'Embedded workflow loaded after reconstruction failed', this.#readErrorMessage(reconstructionFailure));
@@ -190,7 +190,7 @@ export class SugarScriptImageFileHostAdapter {
         this.#feedback?.push?.('error', summary, this.#readErrorMessage(error));
     }
     /** Preserve the original receiver and all evolving host arguments. */
-    #delegate(file, arguments_, embeddedWorkflow = false) {
+    #delegate(file, arguments_, embeddedWorkflow) {
         const match = /^(.*)(\.(?:json|png|webp|avif|svg|webm|mp4|mov|m4v|mp3|ogg|flac|glb))$/i.exec(file.name);
         const title = match?.[1] ?? '';
         const open = (name) => {
@@ -206,7 +206,7 @@ export class SugarScriptImageFileHostAdapter {
             ]);
         };
         if (embeddedWorkflow && title)
-            return openNewComfyDocument(this.#host, title, open);
+            return openEmbeddedComfyWorkflow(this.#host, embeddedWorkflow, title, arguments_, () => open(title));
         return open(title ? newComfyWorkflowTitle(this.#host, title) : title);
     }
 }

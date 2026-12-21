@@ -98,7 +98,6 @@ export function createProjects(options: ProjectCompositionOptions): Projects {
   const language = new SugarScriptAuthoringApi(options.cubeApi);
   const workflows = new ComfyProjectWorkflows({
     app: options.app,
-    command,
     prepareScript: options.prepareScript,
     documentBuilt: options.documentBuilt,
     captureInputs: async (payload) => (await options.prepareInputs(payload)).payload,

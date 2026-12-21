@@ -5614,7 +5614,6 @@ outcomes.required = [
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
   "frontend/comfyui/ui/projects/ProjectComposition.ts",
-  "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts",
   "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
   "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts",

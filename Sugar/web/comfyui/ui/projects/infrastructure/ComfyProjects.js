@@ -16,13 +16,12 @@
 /** Reach the user's projects folder and workflow tabs through Comfy's own services. */
 import { requireComfyGraphPrompt } from '../../core/ComfyGraphPrompt.js';
 import { ComfyUserFileTransport } from '../../core/user_files/ComfyUserFileTransport.js';
-import { rollbackComfyWorkflowOpen } from '../../core/ComfyWorkflowOpening.js';
-import { comfyCommandIds } from '../../core/ComfyCommandIds.js';
+import { openNewComfyDocument } from '../../core/ComfyWorkflowOpening.js';
 import { comfyInputImageUpload } from '../../core/ComfyInputImageUpload.js';
 import { comfyWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
 import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import { comfyExtensionManagerValue } from '../../core/ComfyExtensionManager.js';
-import { activeComfyWorkflow, availableComfyWorkflowTitle, rawComfyOpenWorkflows, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
+import { activeComfyWorkflow, rawComfyOpenWorkflows, rawComfyWorkflowStore, } from '../../core/ComfyWorkflowStore.js';
 import { isRecord } from '../../types/common.js';
 import { maskLeaf, PROJECTS_FOLDER } from '../domain/ProjectScript.js';
 /** List, read, write and move project files through Comfy's per-user file storage. */
@@ -151,42 +150,19 @@ export class ComfyProjectWorkflows {
     async openWorkflow(name, build) {
         if (this.#opening)
             throw new Error('A workflow is already opening.');
-        const store = this.#store();
-        if (typeof store.closeWorkflow !== 'function' || typeof store.renameWorkflow !== 'function')
-            throw new Error('Comfy workflow creation is unavailable.');
-        const before = rawComfyOpenWorkflows(store);
-        if (!Array.isArray(before))
-            throw new Error('Comfy workflow inventory is unavailable.');
-        const existing = new Set(before);
-        const previous = activeComfyWorkflow(store);
-        let opened;
         this.#opening = true;
         try {
-            await this.options.command(comfyCommandIds.newBlankWorkflow);
-            const workflow = activeComfyWorkflow(store);
-            if (!isRecord(workflow) || existing.has(workflow) || workflow.isTemporary !== true)
-                throw new Error('Comfy did not open a new workflow.');
-            opened = workflow;
-            const { path, filename, fullFilename } = workflow;
-            if (typeof path !== 'string' ||
-                typeof filename !== 'string' ||
-                typeof fullFilename !== 'string' ||
-                !fullFilename.startsWith(filename))
-                throw new Error('Comfy workflow renaming is unavailable.');
-            const title = filename === name ? name : availableComfyWorkflowTitle(store, name);
-            if (filename !== title) {
-                const next = path.slice(0, path.lastIndexOf('/') + 1) + title + fullFilename.slice(filename.length);
-                await Reflect.apply(store.renameWorkflow, store, [workflow, next]);
-            }
-            if (activeComfyWorkflow(store) !== workflow)
-                throw new Error('The workflow changed before import.');
-            const result = build(title);
-            this.options.documentBuilt?.();
-            return result;
-        }
-        catch (error) {
-            await rollbackComfyWorkflowOpen(this.options.app, store, previous, opened, error);
-            throw error;
+            return await openNewComfyDocument(this.options.app, {
+                version: 0.4,
+                nodes: [],
+                links: [],
+                groups: [],
+                extra: {},
+            }, name, (title) => {
+                const result = build(title);
+                this.options.documentBuilt?.();
+                return result;
+            });
         }
         finally {
             this.#opening = false;

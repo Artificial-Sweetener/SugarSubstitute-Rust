@@ -15,16 +15,17 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Configure a Comfy workflow while preserving native tab and baseline custody. */
 import { isRecord, type UnknownRecord } from '../types/common.js';
-import { comfyExtensionManager } from './ComfyExtensionManager.js';
+import { comfyExtensionManagerValue } from './ComfyExtensionManager.js';
 import {
   activeComfyWorkflow,
   comfyWorkflowFiles,
   savedWorkflowPath,
   availableComfyWorkflowTitle,
-  comfyWorkflowStoreOr,
+  rawComfyWorkflowStore,
   rawComfyOpenWorkflows,
 } from './ComfyWorkflowStore.js';
 import {
+  parseComfyWorkflowDocument,
   restoreComfyWorkflowBaseline,
   savedComfyWorkflowBaseline,
   storedComfyWorkflowDocument,
@@ -36,77 +37,117 @@ export function newComfyWorkflowTitle(app: unknown, title: string): string {
 }
 
 function workflowStore(app: unknown): UnknownRecord | null {
-  const manager = comfyExtensionManager(app, null);
-  return manager ? comfyWorkflowStoreOr(manager, null) : null;
+  const manager = comfyExtensionManagerValue(app);
+  const store = isRecord(manager) ? rawComfyWorkflowStore(manager) : null;
+  return isRecord(store) ? store : null;
 }
 
-/** Load a named graph through Comfy's native creation and graph-validation path. */
+/** Load a saved graph into its own native tab. */
 export async function openSerializedComfyWorkflow(
   app: unknown,
   graph: unknown,
   title: string,
 ): Promise<void> {
   if (!isRecord(graph) || Array.isArray(graph)) throw new Error('The workflow has no graph.');
-  await openNewComfyDocument(app, title, (name) => load(app, graph, name));
+  await openNewComfyDocument(app, graph, title, () => undefined);
 }
 
-/** Let the native loader validate and commit a newly named document. */
+/** Preserve native file delegation on hosts without workflow tabs. */
+export function openEmbeddedComfyWorkflow(
+  app: unknown,
+  graph: UnknownRecord,
+  title: string,
+  args: readonly unknown[],
+  delegate: () => Promise<unknown>,
+): Promise<unknown> {
+  if (!workflowStore(app)) return delegate();
+  const [openSource, options] = args;
+  return openNewComfyDocument(app, graph, title, () => undefined, {
+    openSource,
+    deferWarnings: isRecord(options) ? options.deferWarnings : undefined,
+  });
+}
+
+/** Reserve the document synchronously. Pinia exposes one proxy for the allocator's raw result. */
 export async function openNewComfyDocument<T>(
   app: unknown,
+  graph: UnknownRecord,
   title: string,
-  open: (title: string) => Promise<T>,
+  build: (name: string) => T,
+  options?: UnknownRecord,
 ): Promise<T> {
   const store = workflowStore(app);
-  const name = availableComfyWorkflowTitle(store, title);
-  const before = store ? rawComfyOpenWorkflows(store) : null;
-  if (!store || !Array.isArray(before)) return await open(name);
-  const existing = new Set(before);
+  const create = store?.createNewTemporary;
+  const lookup = store?.getWorkflowByPath;
+  const close = store?.closeWorkflow;
+  const rows = store && rawComfyOpenWorkflows(store);
+  if (
+    !store ||
+    !Array.isArray(rows) ||
+    typeof create !== 'function' ||
+    typeof lookup !== 'function' ||
+    typeof close !== 'function' ||
+    !isRecord(app) ||
+    typeof app.loadGraphData !== 'function'
+  )
+    throw new Error('Comfy workflow creation is unavailable.');
   const previous = activeComfyWorkflow(store);
-  const opened = (): UnknownRecord | undefined => {
-    const rows = rawComfyOpenWorkflows(store);
-    return Array.isArray(rows)
-      ? rows.find(
-          (row): row is UnknownRecord =>
-            isRecord(row) && !existing.has(row) && row.filename === name,
-        )
-      : undefined;
-  };
+  const name = availableComfyWorkflowTitle(store, title);
+  const path = 'workflows/' + name + '.json';
+  const allocated: unknown = Reflect.apply(create, store, [name + '.json', graph]);
+  const find = (): unknown => Reflect.apply(lookup, store, [path]);
+  const owned = find();
+  if (
+    !isRecord(allocated) ||
+    allocated.path !== path ||
+    !isRecord(owned) ||
+    owned.path !== path ||
+    owned.isTemporary !== true ||
+    rows.includes(owned) ||
+    typeof owned.content !== 'string' ||
+    owned.content !== allocated.content
+  )
+    throw new Error('Comfy did not allocate the new workflow.');
+  const current = (): boolean =>
+    workflowStore(app) === store &&
+    find() === owned &&
+    owned.path === path &&
+    owned.isTemporary === true;
+  let activated = false;
   try {
-    const result = await open(name);
-    // A native configuration error can resolve without committing a workflow.
-    if (!opened()) throw new Error('Comfy did not open the new workflow.');
-    return result;
-  } catch (error: unknown) {
-    await rollbackComfyWorkflowOpen(app, store, previous, opened(), error);
-    throw error;
-  }
-}
-
-/** Close the failed destination and restore the previously active document if still relevant. */
-export async function rollbackComfyWorkflowOpen(
-  app: unknown,
-  store: UnknownRecord,
-  previous: unknown,
-  opened: UnknownRecord | undefined,
-  error: unknown,
-): Promise<void> {
-  const rows = rawComfyOpenWorkflows(store);
-  if (!Array.isArray(rows)) return;
-  const active = activeComfyWorkflow(store);
-  try {
-    if (opened && rows.includes(opened)) {
-      const close = store.closeWorkflow;
-      if (typeof close !== 'function') throw new Error('Comfy workflow close is unavailable.');
-      await Reflect.apply(close, store, [opened]);
-    }
+    const document = parseComfyWorkflowDocument(owned.content);
+    if (!document || !current()) throw new Error('The allocated workflow is unavailable.');
+    await load(app, document, owned, options);
+    const open = rawComfyOpenWorkflows(store);
     if (
-      isRecord(previous) &&
-      rows.includes(previous) &&
-      (opened ? active === opened : active === previous)
+      !current() ||
+      !Array.isArray(open) ||
+      !open.includes(owned) ||
+      activeComfyWorkflow(store) !== owned
     )
-      await activateStoredComfyWorkflow(app, previous);
-  } catch (rollback: unknown) {
-    throw new AggregateError([error, rollback], 'Workflow import and tab rollback failed.');
+      throw new Error('Comfy did not open the new workflow.');
+    activated = true;
+    return build(name);
+  } catch (error: unknown) {
+    if (!current() || owned.isModified === true) throw error;
+    try {
+      const active = activeComfyWorkflow(store);
+      await Reflect.apply(close, store, [owned]);
+      const remaining = rawComfyOpenWorkflows(store);
+      const selected = activeComfyWorkflow(store);
+      if (
+        workflowStore(app) === store &&
+        isRecord(previous) &&
+        Array.isArray(remaining) &&
+        remaining.includes(previous) &&
+        (active === owned || (!activated && active === previous)) &&
+        (selected === owned || selected === previous || selected == null)
+      )
+        await activateStoredComfyWorkflow(app, previous);
+    } catch (rollback: unknown) {
+      throw new AggregateError([error, rollback], 'Workflow import and tab rollback failed.');
+    }
+    throw error;
   }
 }
 
@@ -126,12 +167,13 @@ export async function activateStoredComfyWorkflow(
 async function load(
   app: unknown,
   graph: unknown,
-  destination: string | UnknownRecord,
+  destination: UnknownRecord,
+  options?: UnknownRecord,
 ): Promise<void> {
   const method = isRecord(app) ? app.loadGraphData : null;
   if (typeof method !== 'function' || !isRecord(graph) || Array.isArray(graph))
     throw new Error('Comfy workflow loading is unavailable.');
-  await Reflect.apply(method, app, [graph, true, true, destination]);
+  await Reflect.apply(method, app, [graph, true, true, destination, ...(options ? [options] : [])]);
 }
 
 /** Ask the host for the document only when it does not already hold an editable copy. */

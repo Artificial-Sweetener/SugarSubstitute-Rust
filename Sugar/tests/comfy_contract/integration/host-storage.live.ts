@@ -57,13 +57,19 @@ test('project files preserve Unicode, bytes and move conflicts in native per-use
         moved,
         conflict,
         restored: await files.read(second),
+        source: await files.read(first),
         bytes: blob ? Array.from(new Uint8Array(await blob.arrayBuffer())) : null,
       };
     },
     info.project.name + '-' + info.retry.toString(),
   );
+  await observeInstalledBehavior(info, outcome, {
+    moved: outcome.moved,
+    conflict: outcome.conflict,
+  });
   expect(outcome).toEqual({
     listed: true,
+    source: 'another script',
     moved: 'moved',
     conflict: 'exists',
     restored: 'use "fixture/🍬"\n',
@@ -204,10 +210,15 @@ test('the projects folder returned to the desktop contains the file saved by the
 test(
   'opening a SugarCubes project selects its native tab and discarding it removes only that tab',
   { tag: '@browser' },
-  async ({ loaded: page }) => {
+  async ({ loaded: page }, info) => {
+    const trials = [];
     for (const nodes2 of [false, true]) {
       await setting(page, 'Comfy.VueNodes.Enabled', nodes2);
       await loadWorkflow(page);
+      const header = page.getByTestId('node-header-1');
+      if (nodes2) await expect(header).toBeVisible();
+      else await expect(header).toBeHidden();
+      const mounted = await header.isVisible();
       const title = 'compat-project-' + randomUUID();
       const result = await page.evaluate(async (name) => {
         const { app } = await import('/scripts/app.js');
@@ -219,17 +230,21 @@ test(
           await import(modulePath);
         const host = app as typeof app & {
           extensionManager: {
-            command: { execute(id: string): Promise<void> };
-            workflow: { activeWorkflow: unknown };
+            workflow: {
+              activeWorkflow: unknown;
+              openWorkflows: unknown[];
+              getWorkflowByPath(path: string): unknown;
+            };
           };
         };
         const adapter = new ComfyProjectWorkflows({
           app,
-          command: (id) => host.extensionManager.command.execute(id),
           prepareScript: async () => () => undefined,
           captureInputs: async (payload) => payload,
         });
-        const before = host.extensionManager.workflow.activeWorkflow;
+        const store = host.extensionManager.workflow;
+        const priorRows = store.openWorkflows.slice();
+        const before = store.activeWorkflow;
         const priorName = adapter.activeName();
         const originalGraph = JSON.stringify(app.graph.serialize());
         const priorTabs = adapter.openNames();
@@ -247,6 +262,11 @@ test(
         }
         return {
           observed,
+          sameDocument: store.activeWorkflow === before,
+          sameRows:
+            store.openWorkflows.length === priorRows.length &&
+            priorRows.every((row, index) => store.openWorkflows[index] === row),
+          removed: !store.getWorkflowByPath('workflows/' + name + '.json'),
           priorName,
           priorTabs,
           active: adapter.activeName(),
@@ -255,11 +275,14 @@ test(
           rolledBackGraph: JSON.stringify(app.graph.serialize()),
         };
       }, title);
+      trials.push({ title, mounted, ...result });
+      expect(result).toMatchObject({ sameDocument: true, sameRows: true, removed: true });
       expect(result.observed).toEqual({ name: title, opened: true, distinct: true });
       expect(result.tabs).toEqual(result.priorTabs);
       expect(result.active).toBe(result.priorName);
       expect(result.rolledBackGraph).toBe(result.originalGraph);
     }
+    await observeInstalledBehavior(info, { trials }, { restored: trials.length });
   },
 );
 

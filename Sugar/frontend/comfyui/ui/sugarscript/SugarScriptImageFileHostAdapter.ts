@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose independent SugarScript and reconciled-workflow PNG import paths. */
-import { newComfyWorkflowTitle, openNewComfyDocument } from '../core/ComfyWorkflowOpening.js';
+import { newComfyWorkflowTitle, openEmbeddedComfyWorkflow } from '../core/ComfyWorkflowOpening.js';
 import { imageWorkflowSubgraphs } from '../graph/ComfyWorkflowDefinitions.js';
 
 import {
@@ -150,10 +150,10 @@ export class SugarScriptImageFileHostAdapter {
         this.#feedback?.push?.('success', 'Cube workflow imported', file.name);
         return result;
       } catch (error: unknown) {
-        return this.#loadEmbeddedWorkflow(file, arguments_, null, error);
+        return this.#loadEmbeddedWorkflow(file, arguments_, metadata.workflow, null, error);
       }
     }
-    if (metadata.sugarScript === null) return this.#delegate(file, arguments_, true);
+    if (metadata.sugarScript === null) return this.#delegate(file, arguments_, metadata.workflow);
 
     const managedWorkflow = isManagedCubeWorkflow(metadata.workflow) ? metadata.workflow : null;
     let workflowValidated = false;
@@ -176,7 +176,13 @@ export class SugarScriptImageFileHostAdapter {
         try {
           result = await this.#importWorkflow(managedWorkflow, undefined, file.name);
         } catch (workflowError: unknown) {
-          return this.#loadEmbeddedWorkflow(file, arguments_, metadata.sugarScript, workflowError);
+          return this.#loadEmbeddedWorkflow(
+            file,
+            arguments_,
+            managedWorkflow,
+            metadata.sugarScript,
+            workflowError,
+          );
         }
         await this.#retainSourceWithoutBlocking(metadata.sugarScript);
         this.#feedback?.push?.(
@@ -190,6 +196,7 @@ export class SugarScriptImageFileHostAdapter {
         return this.#loadEmbeddedWorkflow(
           file,
           arguments_,
+          metadata.workflow,
           metadata.sugarScript,
           workflowValidationFailure ?? error,
         );
@@ -213,11 +220,12 @@ export class SugarScriptImageFileHostAdapter {
   async #loadEmbeddedWorkflow(
     file: File,
     arguments_: readonly unknown[],
+    workflow: Record<string, unknown>,
     source: string | null,
     reconstructionFailure: unknown,
   ): Promise<unknown> {
     try {
-      const result = await this.#delegate(file, arguments_, true);
+      const result = await this.#delegate(file, arguments_, workflow);
       if (source !== null) await this.#retainSourceWithoutBlocking(source);
       this.#feedback?.push?.(
         'warning',
@@ -249,7 +257,7 @@ export class SugarScriptImageFileHostAdapter {
   #delegate(
     file: File,
     arguments_: readonly unknown[],
-    embeddedWorkflow = false,
+    embeddedWorkflow?: Record<string, unknown> | null,
   ): Promise<unknown> {
     const match = /^(.*)(\.(?:json|png|webp|avif|svg|webm|mp4|mov|m4v|mp3|ogg|flac|glb))$/i.exec(
       file.name,
@@ -268,7 +276,10 @@ export class SugarScriptImageFileHostAdapter {
         ...arguments_,
       ]) as Promise<unknown>;
     };
-    if (embeddedWorkflow && title) return openNewComfyDocument(this.#host, title, open);
+    if (embeddedWorkflow && title)
+      return openEmbeddedComfyWorkflow(this.#host, embeddedWorkflow, title, arguments_, () =>
+        open(title),
+      );
     return open(title ? newComfyWorkflowTitle(this.#host, title) : title);
   }
 }

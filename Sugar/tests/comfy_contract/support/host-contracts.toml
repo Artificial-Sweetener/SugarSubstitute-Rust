@@ -392,7 +392,7 @@ id = "selected-project-workflow"
 test = "opening a SugarCubes project selects its native tab"
 owners = ["frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "frontend/comfyui/ui/core/ComfyExtensionManager.ts", "frontend/comfyui/ui/core/ComfyWorkflowStore.ts", "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts"]
 assumption = "Creating a project opens and names a distinct native workflow tab. A failed build removes the temporary tab and restores the prior graph, selection and tab order in both renderer modes."
-repair = "Compare the active native workflow object and filename, the untouched list of pre-existing tabs, and the native selection after close and the temporary tab returned after Comfy.NewBlankWorkflow. Check renameWorkflow and closeWorkflow on the active manager's workflow store."
+repair = "Compare the path reserved by createNewTemporary with the store object returned by getWorkflowByPath. Check the destination passed to loadGraphData, the active tab and the exact object passed to closeWorkflow after failure."
 
 [[contract]]
 id = "installed-widget-components"
@@ -1129,7 +1129,7 @@ repair = "If no prompt opens, inspect the frame menu dispatch and Comfy.SaveWork
 id = "project-file-commands"
 test = "the frame opens a Sugar script, saves both project files"
 registered_commands = ["SugarCubes.OpenSugarScript", "SugarCubes.SaveSugarScript", "SugarCubes.SaveSugarScriptAs", "SugarCubes.ExportComfyWorkflow"]
-owners = ["frontend/comfyui/ui/SugarCubesCommands.ts", "frontend/comfyui/ui/projects/presentation/ProjectCommands.ts", "frontend/comfyui/ui/projects/application/ProjectScripts.ts", "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "frontend/comfyui/ui/projects/ProjectComposition.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts"]
+owners = ["frontend/comfyui/ui/SugarCubesCommands.ts", "frontend/comfyui/ui/projects/presentation/ProjectCommands.ts", "frontend/comfyui/ui/projects/application/ProjectScripts.ts", "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts", "frontend/comfyui/ui/projects/ProjectComposition.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts", "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts"]
 assumption = "Opening a chosen Sugar script selects the named workflow tab. Save and Save As preserve the Cube alias and authored width in two user files. Export to Comfy Workflow downloads a native graph from which the same Cube and value can be recovered."
 repair = "Check which frame action stopped. Inspect command registration and the active workflow name if no project opens, the user file path and script text if a save changes, or the exported JSON and graphToPrompt if the recovered alias or value changes."
 

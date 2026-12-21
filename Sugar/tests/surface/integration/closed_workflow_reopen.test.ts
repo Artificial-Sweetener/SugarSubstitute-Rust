@@ -128,7 +128,21 @@ function fixture() {
       unread.content = '{"nodes":[{"id":3,"type":"Unread"}]}';
     },
   };
+  const allocated = new Map<string, object>();
   const store = {
+    getWorkflowByPath: (path: string) => allocated.get(path),
+    createNewTemporary(name: string, graph: object) {
+      const tab = {
+        path: 'workflows/' + name,
+        filename: name.slice(0, -5),
+        content: JSON.stringify(graph),
+        isTemporary: true,
+        changeTracker: { activeState: graph },
+      };
+      allocated.set(tab.path, tab);
+      return tab;
+    },
+    closeWorkflow: jest.fn(),
     openWorkflows: [first, second, unread] as object[],
     activeWorkflow: second as object,
     // Comfy's store does not announce a closed tab to its subscribers.
@@ -177,12 +191,7 @@ function fixture() {
   };
   let closes = true;
   const loadGraphData = jest.fn(
-    async (graph: unknown, _clean: boolean, _view: boolean, name: string) => {
-      const tab = {
-        path: `workflows/${name}.json`,
-        filename: name,
-        changeTracker: { activeState: graph },
-      };
+    async (_graph: unknown, _clean: boolean, _view: boolean, tab: object) => {
       store.openWorkflows.push(tab);
       store.activeWorkflow = tab;
       synchronize();
@@ -277,14 +286,10 @@ test('a closed workflow is reopened from the tab bar with its document and title
   rows[0]?.click();
   await settle();
   expect(f.loadGraphData).toHaveBeenCalledTimes(1);
-  const [graph, clean, restoreView, title] = f.loadGraphData.mock.calls[0] as unknown as [
-    unknown,
-    boolean,
-    boolean,
-    string,
-  ];
+  const [graph, clean, restoreView, tab] = f.loadGraphData.mock.calls[0]!;
   expect(graph).toEqual(f.firstGraph);
-  expect([clean, restoreView, title]).toEqual([true, true, 'First']);
+  expect([clean, restoreView]).toEqual([true, true]);
+  expect(tab).toMatchObject({ filename: 'First' });
   // Reopening consumes the record.
   const after = await f.menu(f.strip());
   expect(after[0]?.getAttribute('aria-disabled')).toBe('true');
@@ -323,7 +328,7 @@ test('a tab Comfy had not read yet is read before it closes, so it too can be re
     { nodes: [{ id: 3, type: 'Unread' }] },
     true,
     true,
-    'Unread',
+    expect.objectContaining({ filename: 'Unread' }),
   ]);
   expect(f.report).not.toHaveBeenCalled();
   f.host.dispose();

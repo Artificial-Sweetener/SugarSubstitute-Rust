@@ -7256,7 +7256,6 @@
       "address-native-user-files-and-preserve-each",
       "capture-the-native-workflow-tab-reorder-action",
       "compile-the-current-workflow-prompt",
-      "identify-native-commands-invoked-or-intercepted-by",
       "read-the-native-workflow-tabs-in-host",
       "resolve-the-host-workflow-change-tracker-and",
       "resolve-the-native-extension-manager",
@@ -13058,7 +13057,6 @@
       "consumers": [
         "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
         "frontend/comfyui/ui/projects/ProjectComposition.ts",
-        "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts",
         "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
         "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts",
@@ -13098,7 +13096,6 @@
       "proof": {
         "fixtures": [
           "tests/comfy_contract/integration/presentation-contract.live.ts::the native command registry retains the actions used by the Substitute frame and Cube editor",
-          "tests/authoring/unit/project_scripts.test.ts::a project opens into Comfy\u2019s own new tab, renamed to the project",
           "tests/cube/integration/comfy_cube_command_adapter.test.ts::routes Cube commands and retains captured native functions for ordinary Subgraphs",
           "tests/comfy_contract/integration/workspace.live.ts::Substitute settings mounts inside the native dialog and releases it after search"
         ],
@@ -23555,6 +23552,8 @@
       ],
       "proof": {
         "fixtures": [
+          "tests/authoring/unit/project_scripts.test.ts::a project builds in its allocated native tab",
+          "tests/authoring/unit/sugarscript_image_file_host_adapter.test.ts::native workflow failures restore the prior graph and close only the failed destination",
           "tests/surface/integration/workflow_start_page.test.ts::opens the exact saved file once, ignoring temporary workflows and subgraphs",
           "tests/comfy_contract/integration/project-commands.live.ts::workflow start page opens a saved Comfy file without a preview",
           "tests/frontend_core/unit/comfy_app_mode.test.ts::preserves the native failure when a validated manager or store disappears on its second read",

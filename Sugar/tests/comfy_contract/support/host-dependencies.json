@@ -3695,7 +3695,6 @@
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts"
   ],
   "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts": [
-    "owner import frontend/comfyui/ui/core/ComfyCommandIds.ts",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
     "owner import frontend/comfyui/ui/core/ComfyFileView.ts",
     "owner import frontend/comfyui/ui/core/ComfyGraphPrompt.ts",

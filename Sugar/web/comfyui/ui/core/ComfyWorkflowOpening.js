@@ -15,70 +15,103 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Configure a Comfy workflow while preserving native tab and baseline custody. */
 import { isRecord } from '../types/common.js';
-import { comfyExtensionManager } from './ComfyExtensionManager.js';
-import { activeComfyWorkflow, comfyWorkflowFiles, savedWorkflowPath, availableComfyWorkflowTitle, comfyWorkflowStoreOr, rawComfyOpenWorkflows, } from './ComfyWorkflowStore.js';
-import { restoreComfyWorkflowBaseline, savedComfyWorkflowBaseline, storedComfyWorkflowDocument, } from './ComfyTrackedDocument.js';
+import { comfyExtensionManagerValue } from './ComfyExtensionManager.js';
+import { activeComfyWorkflow, comfyWorkflowFiles, savedWorkflowPath, availableComfyWorkflowTitle, rawComfyWorkflowStore, rawComfyOpenWorkflows, } from './ComfyWorkflowStore.js';
+import { parseComfyWorkflowDocument, restoreComfyWorkflowBaseline, savedComfyWorkflowBaseline, storedComfyWorkflowDocument, } from './ComfyTrackedDocument.js';
 /** A new serialized document never takes the name of a saved workflow in Comfy's lookup. */
 export function newComfyWorkflowTitle(app, title) {
     return availableComfyWorkflowTitle(workflowStore(app), title);
 }
 function workflowStore(app) {
-    const manager = comfyExtensionManager(app, null);
-    return manager ? comfyWorkflowStoreOr(manager, null) : null;
+    const manager = comfyExtensionManagerValue(app);
+    const store = isRecord(manager) ? rawComfyWorkflowStore(manager) : null;
+    return isRecord(store) ? store : null;
 }
-/** Load a named graph through Comfy's native creation and graph-validation path. */
+/** Load a saved graph into its own native tab. */
 export async function openSerializedComfyWorkflow(app, graph, title) {
     if (!isRecord(graph) || Array.isArray(graph))
         throw new Error('The workflow has no graph.');
-    await openNewComfyDocument(app, title, (name) => load(app, graph, name));
+    await openNewComfyDocument(app, graph, title, () => undefined);
 }
-/** Let the native loader validate and commit a newly named document. */
-export async function openNewComfyDocument(app, title, open) {
+/** Preserve native file delegation on hosts without workflow tabs. */
+export function openEmbeddedComfyWorkflow(app, graph, title, args, delegate) {
+    if (!workflowStore(app))
+        return delegate();
+    const [openSource, options] = args;
+    return openNewComfyDocument(app, graph, title, () => undefined, {
+        openSource,
+        deferWarnings: isRecord(options) ? options.deferWarnings : undefined,
+    });
+}
+/** Reserve the document synchronously. Pinia exposes one proxy for the allocator's raw result. */
+export async function openNewComfyDocument(app, graph, title, build, options) {
     const store = workflowStore(app);
-    const name = availableComfyWorkflowTitle(store, title);
-    const before = store ? rawComfyOpenWorkflows(store) : null;
-    if (!store || !Array.isArray(before))
-        return await open(name);
-    const existing = new Set(before);
+    const create = store?.createNewTemporary;
+    const lookup = store?.getWorkflowByPath;
+    const close = store?.closeWorkflow;
+    const rows = store && rawComfyOpenWorkflows(store);
+    if (!store ||
+        !Array.isArray(rows) ||
+        typeof create !== 'function' ||
+        typeof lookup !== 'function' ||
+        typeof close !== 'function' ||
+        !isRecord(app) ||
+        typeof app.loadGraphData !== 'function')
+        throw new Error('Comfy workflow creation is unavailable.');
     const previous = activeComfyWorkflow(store);
-    const opened = () => {
-        const rows = rawComfyOpenWorkflows(store);
-        return Array.isArray(rows)
-            ? rows.find((row) => isRecord(row) && !existing.has(row) && row.filename === name)
-            : undefined;
-    };
+    const name = availableComfyWorkflowTitle(store, title);
+    const path = 'workflows/' + name + '.json';
+    const allocated = Reflect.apply(create, store, [name + '.json', graph]);
+    const find = () => Reflect.apply(lookup, store, [path]);
+    const owned = find();
+    if (!isRecord(allocated) ||
+        allocated.path !== path ||
+        !isRecord(owned) ||
+        owned.path !== path ||
+        owned.isTemporary !== true ||
+        rows.includes(owned) ||
+        typeof owned.content !== 'string' ||
+        owned.content !== allocated.content)
+        throw new Error('Comfy did not allocate the new workflow.');
+    const current = () => workflowStore(app) === store &&
+        find() === owned &&
+        owned.path === path &&
+        owned.isTemporary === true;
+    let activated = false;
     try {
-        const result = await open(name);
-        // A native configuration error can resolve without committing a workflow.
-        if (!opened())
+        const document = parseComfyWorkflowDocument(owned.content);
+        if (!document || !current())
+            throw new Error('The allocated workflow is unavailable.');
+        await load(app, document, owned, options);
+        const open = rawComfyOpenWorkflows(store);
+        if (!current() ||
+            !Array.isArray(open) ||
+            !open.includes(owned) ||
+            activeComfyWorkflow(store) !== owned)
             throw new Error('Comfy did not open the new workflow.');
-        return result;
+        activated = true;
+        return build(name);
     }
     catch (error) {
-        await rollbackComfyWorkflowOpen(app, store, previous, opened(), error);
-        throw error;
-    }
-}
-/** Close the failed destination and restore the previously active document if still relevant. */
-export async function rollbackComfyWorkflowOpen(app, store, previous, opened, error) {
-    const rows = rawComfyOpenWorkflows(store);
-    if (!Array.isArray(rows))
-        return;
-    const active = activeComfyWorkflow(store);
-    try {
-        if (opened && rows.includes(opened)) {
-            const close = store.closeWorkflow;
-            if (typeof close !== 'function')
-                throw new Error('Comfy workflow close is unavailable.');
-            await Reflect.apply(close, store, [opened]);
+        if (!current() || owned.isModified === true)
+            throw error;
+        try {
+            const active = activeComfyWorkflow(store);
+            await Reflect.apply(close, store, [owned]);
+            const remaining = rawComfyOpenWorkflows(store);
+            const selected = activeComfyWorkflow(store);
+            if (workflowStore(app) === store &&
+                isRecord(previous) &&
+                Array.isArray(remaining) &&
+                remaining.includes(previous) &&
+                (active === owned || (!activated && active === previous)) &&
+                (selected === owned || selected === previous || selected == null))
+                await activateStoredComfyWorkflow(app, previous);
         }
-        if (isRecord(previous) &&
-            rows.includes(previous) &&
-            (opened ? active === opened : active === previous))
-            await activateStoredComfyWorkflow(app, previous);
-    }
-    catch (rollback) {
-        throw new AggregateError([error, rollback], 'Workflow import and tab rollback failed.');
+        catch (rollback) {
+            throw new AggregateError([error, rollback], 'Workflow import and tab rollback failed.');
+        }
+        throw error;
     }
 }
 /** Activate the exact tab and restore its original saved baseline after native configuration. */
@@ -92,11 +125,11 @@ export async function activateStoredComfyWorkflow(app, workflow) {
     if (baseline)
         restoreComfyWorkflowBaseline(workflow, baseline, dirty);
 }
-async function load(app, graph, destination) {
+async function load(app, graph, destination, options) {
     const method = isRecord(app) ? app.loadGraphData : null;
     if (typeof method !== 'function' || !isRecord(graph) || Array.isArray(graph))
         throw new Error('Comfy workflow loading is unavailable.');
-    await Reflect.apply(method, app, [graph, true, true, destination]);
+    await Reflect.apply(method, app, [graph, true, true, destination, ...(options ? [options] : [])]);
 }
 /** Ask the host for the document only when it does not already hold an editable copy. */
 export async function loadComfyWorkflowFile(workflow) {
