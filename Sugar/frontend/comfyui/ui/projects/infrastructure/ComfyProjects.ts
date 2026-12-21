@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Reach the user's projects folder and workflow tabs through Comfy's own services. */
+import type { WorkflowFileIntent } from '../../core/file_drag/DraggedFiles.js';
 import { requireComfyGraphPrompt } from '../../core/ComfyGraphPrompt.js';
 import { backendFailure } from '../../core/BackendFailure.js';
 import {
@@ -343,7 +344,11 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
   }
 
   /** Build synchronously in the exact new workflow and retain every pre-existing tab on failure. */
-  async openWorkflow<T>(name: string, build: (title: string) => T): Promise<T> {
+  async openWorkflow<T>(
+    name: string,
+    build: (title: string) => T,
+    intent?: WorkflowFileIntent,
+  ): Promise<T> {
     if (this.#opening) throw new Error('A workflow is already opening.');
     this.#opening = true;
     try {
@@ -362,6 +367,8 @@ export class ComfyProjectWorkflows implements ProjectWorkflowHost {
           this.options.documentBuilt?.();
           return result;
         },
+        undefined,
+        intent,
       );
     } finally {
       this.#opening = false;

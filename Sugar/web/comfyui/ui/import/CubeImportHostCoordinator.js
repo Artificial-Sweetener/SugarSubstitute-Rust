@@ -58,7 +58,8 @@ export class CubeImportHostCoordinator {
         this.#sugarScriptFiles = document
             ? new SugarScriptFileDropAdapter({
                 document,
-                openFile: (name, source) => options.openSugarScriptFile(name, source),
+                beginFile: options.beginFile,
+                openFile: options.openSugarScriptFile,
                 feedback: this.#ui.toast,
                 readErrorMessage: (error) => this.#feedback.readErrorMessage(error),
             })
@@ -70,8 +71,9 @@ export class CubeImportHostCoordinator {
         this.#sugarScriptImages = isSugarScriptFileHost(this.#app)
             ? new SugarScriptImageFileHostAdapter({
                 host: this.#app,
-                importSource: (source, name) => options.openSugarScriptFile(name.replace(/\.png$/i, '') + '.sugar', source),
-                importWorkflow: (workflow, source, name) => this.openLegacyWorkflow(workflow, source, name),
+                beginFile: options.beginFile,
+                importSource: (source, intent) => options.openSugarScriptFile(intent.file.name.replace(/\.png$/i, '') + '.sugar', source, intent),
+                importWorkflow: (workflow, source, intent) => this.openLegacyWorkflow(workflow, source, intent),
                 validateWorkflow: (workflow) => this.#legacyWorkflowApi.compile(workflow),
                 retainWorkflowSource: (source) => new SugarScriptWorkflowArtifactCompanionService(this.#sugarScriptApi, () => nullableComfyApplicationGraph(this.#app)).retain(source),
                 restoreRun: options.restoreRun,
@@ -126,12 +128,12 @@ export class CubeImportHostCoordinator {
      * The file's Cubes keep their identities, so adding them to the workflow already open would
      * merge two workflows, or fail where both hold the same Cube.
      */
-    async openLegacyWorkflow(workflow, source, name) {
+    async openLegacyWorkflow(workflow, source, intent) {
         const response = await this.#legacyWorkflowApi.compile(workflow, source);
         if (!response.plan)
             throw new Error('Persisted Cube workflow produced no native plan.');
-        const title = name.replace(/\.(json|png|webp)$/i, '') || 'Imported Workflow';
-        return this.#openWorkflow(title, () => this.#legacyWorkflows().materialize(response, this.computeDropOrigin(), workflow));
+        const title = intent.file.name.replace(/\.(json|png|webp)$/i, '') || 'Imported Workflow';
+        return this.#openWorkflow(title, () => this.#legacyWorkflows().materialize(response, this.computeDropOrigin(), workflow), intent);
     }
     /** Bind the persisted-workflow import to the current root graph. */
     #legacyWorkflows() {

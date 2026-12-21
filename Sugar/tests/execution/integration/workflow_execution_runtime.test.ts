@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify unified runtime composition against public host load, queue and event boundaries. */
 
+import { WorkflowFileIntent } from '../../../frontend/comfyui/ui/core/file_drag/DraggedFiles.js';
 import { jest } from '@jest/globals';
 import { ComfyWorkflowExecutionRuntime } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.js';
 import { ComfyPromptQueueBridge } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
@@ -660,4 +661,35 @@ test('releases cube preview bytes when the browser document is hidden and resume
   f.bridge.dispose();
   f.runtime.dispose();
   expect(f.visibility.listeners.size).toBe(0);
+});
+
+test('a late dropped image search cannot restore into the next active workflow', async () => {
+  const f = fixture();
+  f.runtime.install();
+  const restore = jest.spyOn(f.runtime, 'restoreRunImages');
+  const descriptor = Object.getOwnPropertyDescriptor(crypto, 'subtle');
+  Object.defineProperty(crypto, 'subtle', {
+    configurable: true,
+    value: { digest: async () => new ArrayBuffer(32) },
+  });
+  try {
+    const file = Object.assign(new File([], 'run.png'), {
+      arrayBuffer: async () => new ArrayBuffer(0),
+    });
+    const intent = new WorkflowFileIntent(file, () => undefined);
+    const query = jest.spyOn(f.api, 'fetchApi').mockImplementationOnce(async () => {
+      await f.host.loadGraphData({}, true, true, f.b);
+      return { ok: true, json: async () => ({ images: [] }) };
+    });
+    await expect(f.runtime.restoreDroppedImage(intent, 'original')).resolves.toBe(0);
+    expect(query).toHaveBeenCalled();
+    expect(restore).not.toHaveBeenCalled();
+    query.mockResolvedValueOnce({ ok: true, json: async () => ({ images: [] }) });
+    await f.runtime.restoreDroppedImage(intent, 'fresh');
+    expect(restore).toHaveBeenCalledWith('fresh', []);
+  } finally {
+    if (descriptor) Object.defineProperty(crypto, 'subtle', descriptor);
+    else Reflect.deleteProperty(crypto, 'subtle');
+    f.runtime.dispose();
+  }
 });

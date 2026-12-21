@@ -208,6 +208,21 @@ export class ComfyFrameWorkflowAdapter {
     );
   }
 
+  /** Insert only the dropped file's new workflow before the original neighbor. */
+  placement(index: number): (workflow: object) => void {
+    const before = this.#open().slice();
+    const anchor = before[index];
+    return (workflow) => {
+      if (!anchor || before.some((item) => item === workflow)) return;
+      const open = this.#open();
+      const from = open.findIndex((item) => item === workflow);
+      const at = open.indexOf(anchor);
+      if (from < 0 || at < 0) return;
+      const to = from < at ? at - 1 : at;
+      if (from !== to) this.reorder(from, to);
+    };
+  }
+
   /** Reorder through the host store without mutating workflow contents or session identities. */
   reorder(from: number, to: number): void {
     const action = requireComfyWorkflowReorder(

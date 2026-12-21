@@ -269,3 +269,27 @@ test('closing one tab never loads a peer for reopen history', async () => {
   expect([...selected.keys()]).toEqual([workflow]);
   expect(selected.get(workflow)?.graphJson).toContain('last character!');
 });
+
+test('a drop before an inactive tab moves only the reserved document despite an arriving peer', () => {
+  const active = {},
+    inactive = {},
+    imported = {},
+    peer = {};
+  const reorderWorkflows = jest.fn();
+  const store = { openWorkflows: [active, inactive], activeWorkflow: active, reorderWorkflows };
+  const adapter = new ComfyFrameWorkflowAdapter(
+    { extensionManager: { workflow: store } },
+    document.createElement('div'),
+    async () => null,
+    () => null,
+  );
+  const place = adapter.placement(1);
+  store.openWorkflows.push(imported, peer);
+  place(imported);
+  expect(reorderWorkflows.mock.calls).toEqual([[2, 1]]);
+  place(active);
+  store.openWorkflows.splice(1, 1, {});
+  place(imported);
+  expect(reorderWorkflows).toHaveBeenCalledTimes(1);
+  expect(store.activeWorkflow).toBe(active);
+});

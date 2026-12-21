@@ -19,6 +19,8 @@ const MAX_SOURCE_BYTES = 1_000_000;
 export class SugarScriptFileDropAdapter {
     #document;
     #openFile;
+    #beginFile;
+    #generation = 0;
     #feedback;
     #readErrorMessage;
     #onDragOver = (event) => this.#handleDragOver(event);
@@ -28,6 +30,7 @@ export class SugarScriptFileDropAdapter {
     constructor(options) {
         this.#document = options.document;
         this.#openFile = options.openFile;
+        this.#beginFile = options.beginFile;
         this.#feedback = options.feedback ?? null;
         this.#readErrorMessage = options.readErrorMessage;
     }
@@ -44,6 +47,7 @@ export class SugarScriptFileDropAdapter {
         if (!this.#active)
             return;
         this.#active = false;
+        this.#generation++;
         this.#document.removeEventListener('dragover', this.#onDragOver, true);
         this.#document.removeEventListener('drop', this.#onDrop, true);
     }
@@ -71,8 +75,11 @@ export class SugarScriptFileDropAdapter {
         try {
             if (file.size > MAX_SOURCE_BYTES)
                 throw new Error('SugarScript source exceeds 1 MB.');
+            const generation = ++this.#generation;
+            const intent = this.#beginFile(file, () => this.#active && generation === this.#generation);
             const source = await file.text();
-            await this.#openFile(file.name, source);
+            intent.requireCurrent();
+            await this.#openFile(file.name, source, intent);
         }
         catch (error) {
             this.#feedback?.push?.('error', 'Sugar script not opened', this.#readErrorMessage(error));

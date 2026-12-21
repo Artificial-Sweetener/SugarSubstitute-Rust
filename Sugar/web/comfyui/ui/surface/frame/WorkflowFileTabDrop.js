@@ -1,3 +1,20 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/** Preview on the tab bar the workflow tab that a file dragged from the desktop would open. */
+import { placeDroppedWorkflow } from '../../core/file_drag/DraggedFiles.js';
 /** File types ComfyUI opens as a workflow of their own. */
 const WORKFLOW_FILE = /\.(json|png|webp|sugar)$/i;
 /** The title ComfyUI gives the tab of a dropped file, or null when the file opens no workflow. */
@@ -20,7 +37,7 @@ export class WorkflowFileTabDrop {
     #names = null;
     #shown = null;
     #stop = null;
-    #awaitingOpen = false;
+    #cancel = null;
     constructor(host) {
         this.host = host;
     }
@@ -74,14 +91,18 @@ export class WorkflowFileTabDrop {
     };
     #drop = (event) => {
         const file = event.dataTransfer?.files[0];
-        const index = file && fileTabTitle(file.name)
-            ? this.host.tabBar.hit(event.clientX, event.clientY)
-            : this.#shown;
+        this.#forget();
         this.#ended();
+        if (!file || !fileTabTitle(file.name))
+            return;
+        const index = this.host.tabBar.hit(event.clientX, event.clientY);
         if (index === null)
             return;
-        this.host.placeNextOpened(index);
-        this.#awaitingOpen = true;
+        const place = this.host.placement(index);
+        this.#cancel = placeDroppedWorkflow(file, (workflow) => {
+            this.#forget();
+            place(workflow);
+        });
         // The file may open no workflow; the request ends when the person does anything else.
         this.host.document.addEventListener('pointerdown', this.#forget, true);
         this.host.document.addEventListener('keydown', this.#forget, true);
@@ -93,10 +114,10 @@ export class WorkflowFileTabDrop {
     }
     /** Withdraw a placement request that no opened workflow took. */
     #forget = () => {
-        if (!this.#awaitingOpen)
+        if (!this.#cancel)
             return;
-        this.#awaitingOpen = false;
-        this.host.placeNextOpened(null);
+        this.#cancel();
+        this.#cancel = null;
         this.host.document.removeEventListener('pointerdown', this.#forget, true);
         this.host.document.removeEventListener('keydown', this.#forget, true);
     };

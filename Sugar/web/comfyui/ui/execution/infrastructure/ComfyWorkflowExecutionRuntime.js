@@ -215,11 +215,30 @@ export class ComfyWorkflowExecutionRuntime {
      * opened: the image and the other images of its run saved beside it. Returns how many outputs
      * received images; none when the image is not one saved here.
      */
-    async restoreDroppedImage(file, runId) {
+    async restoreDroppedImage(intent, runId) {
         const api = this.options.api;
         if (typeof api?.fetchApi !== 'function')
             return 0;
-        const images = await findRunImages({ fetchApi: (path, init) => api.fetchApi.call(api, path, init) }, file, runId);
+        const before = this.sessions.read();
+        const target = before.active;
+        if (!target || before.loading)
+            return 0;
+        const workflow = this.workflowDocuments.readHostWorkflow(target.sessionId);
+        if (!workflow)
+            return 0;
+        const images = await findRunImages({
+            fetchApi: (path, init) => {
+                intent.requireCurrent();
+                return api.fetchApi.call(api, path, init);
+            },
+        }, intent.file, runId);
+        intent.requireCurrent();
+        const after = this.sessions.read();
+        if (after.loading ||
+            after.active?.sessionId !== target.sessionId ||
+            after.active.generation !== target.generation ||
+            this.workflowDocuments.readHostWorkflow(target.sessionId) !== workflow)
+            return 0;
         return this.restoreRunImages(runId, images);
     }
     /**

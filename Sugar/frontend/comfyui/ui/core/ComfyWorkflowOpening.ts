@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Configure a Comfy workflow while preserving native tab and baseline custody. */
+import type { WorkflowFileIntent } from './file_drag/DraggedFiles.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
 import { comfyExtensionManagerValue } from './ComfyExtensionManager.js';
 import {
@@ -59,13 +60,21 @@ export function openEmbeddedComfyWorkflow(
   title: string,
   args: readonly unknown[],
   delegate: () => Promise<unknown>,
+  intent: WorkflowFileIntent,
 ): Promise<unknown> {
   if (!workflowStore(app)) return delegate();
   const [openSource, options] = args;
-  return openNewComfyDocument(app, graph, title, () => undefined, {
-    openSource,
-    deferWarnings: isRecord(options) ? options.deferWarnings : undefined,
-  });
+  return openNewComfyDocument(
+    app,
+    graph,
+    title,
+    () => undefined,
+    {
+      openSource,
+      deferWarnings: isRecord(options) ? options.deferWarnings : undefined,
+    },
+    intent,
+  );
 }
 
 /** Reserve one native workflow and retain its canonical store object across activation. */
@@ -101,7 +110,9 @@ export async function openNewComfyDocument<T>(
   title: string,
   build: (name: string) => T,
   options?: UnknownRecord,
+  intent?: WorkflowFileIntent,
 ): Promise<T> {
+  intent?.requireCurrent();
   const store = workflowStore(app);
   const close = store?.closeWorkflow;
   if (
@@ -132,7 +143,10 @@ export async function openNewComfyDocument<T>(
     )
       throw new Error('Comfy did not open the new workflow.');
     activated = true;
-    return build(name);
+    intent?.requireCurrent();
+    const result = build(name);
+    intent?.opened(owned, () => current() && activeComfyWorkflow(store) === owned);
+    return result;
   } catch (error: unknown) {
     if (!current() || owned.isModified === true) throw error;
     try {

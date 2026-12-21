@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the project feature over Comfy's file storage, workflow tabs and SugarCubes' dialogs. */
+import { WorkflowFileIntent } from '../core/file_drag/DraggedFiles.js';
 import { ComfyUserFiles } from '../core/user_files/ComfyUserFileTransport.js';
 import { isRecord } from '../types/common.js';
 import { comfyCommandIds } from '../core/ComfyCommandIds.js';
@@ -70,7 +71,18 @@ export function createProjects(options) {
     });
     return {
         commands,
-        open: (name, text) => storage('open').scripts.openPicked(name, text),
-        openWorkflow: (name, build) => workflows.openWorkflow(uniqueTabName(name, workflows.openNames()), build),
+        beginFile: (file, active) => {
+            const account = new ComfyUserFiles(() => options.api);
+            return new WorkflowFileIntent(file, () => {
+                if (!active())
+                    throw new Error('The file import was cancelled.');
+                account.requireCurrent();
+            });
+        },
+        open: (name, text, intent) => {
+            intent.requireCurrent();
+            return storage('open').scripts.openPicked(name, text, intent);
+        },
+        openWorkflow: (name, build, intent) => workflows.openWorkflow(uniqueTabName(name, workflows.openNames()), build, intent),
     };
 }

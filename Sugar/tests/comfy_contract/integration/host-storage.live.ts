@@ -341,20 +341,50 @@ test(
       if (nodes2) await expect(header).toBeVisible();
       else await expect(header).toBeHidden();
       const mounted = await header.isVisible();
-      for (const destination of ['canvas', 'tabs']) {
+      await setting(page, 'Comfy.Workflow.WorkflowTabsPosition', 'Topbar');
+      for (const destination of ['canvas', 'native', 'tabs']) {
+        await page.evaluate(
+          (enabled) => window.SugarCubes.setSubstituteFrame(enabled),
+          destination === 'tabs',
+        );
         for (const [sample, { extension, contents, cube }] of files.entries()) {
           const title = 'compat-recipe-' + randomUUID();
-          const before = await page.evaluate(
+          if (destination === 'tabs')
+            await expect(
+              page.locator('[data-sc-workflow-tab]:not([aria-selected=true])').first(),
+            ).toBeAttached();
+          const drop = await page.evaluateHandle(
             async ({ title, extension, contents, destination }) => {
               const { app } = await import('/scripts/app.js');
               const host = app as typeof app & {
-                extensionManager: { workflow: { openWorkflows: unknown[] } };
+                extensionManager: { workflow: { openWorkflows: object[]; activeWorkflow: object } };
               };
-              const count = host.extensionManager.workflow.openWorkflows.length;
+              const store = host.extensionManager.workflow;
+              const previous = store.openWorkflows.slice();
+              const tabs = Array.from(
+                document.querySelectorAll<HTMLElement>('[data-sc-workflow-tab]'),
+              );
+              const index = tabs.findIndex(
+                (tab, i) =>
+                  tab.getAttribute('aria-selected') !== 'true' &&
+                  previous[i] !== store.activeWorkflow,
+              );
               const target =
                 destination === 'canvas'
                   ? document.querySelector('#graph-canvas')
-                  : document.querySelector('.sc-workflow-title, .workflow-tab');
+                  : destination === 'native'
+                    ? document.querySelector('.workflow-tab')
+                    : tabs[index];
+              const anchor = previous[index];
+              if (destination === 'tabs') {
+                if (!anchor || tabs.length !== previous.length)
+                  throw new Error('Inactive destination unavailable');
+                target?.scrollIntoView({
+                  block: 'nearest',
+                  inline: 'nearest',
+                  behavior: 'instant',
+                });
+              }
               if (!target)
                 throw new Error(`The workflow drop destination ${destination} was not mounted.`);
               const rect = target.getBoundingClientRect();
@@ -372,15 +402,31 @@ test(
                     bubbles: true,
                     cancelable: true,
                     dataTransfer: transfer,
-                    clientX: rect.left + 1,
-                    clientY: rect.top + 1,
+                    clientX: rect.left + Math.min(10, rect.width / 4),
+                    clientY: rect.top + rect.height / 2,
                   }),
                 );
               }
-              return count;
+              return {
+                count: previous.length,
+                read: () => {
+                  const open = store.openWorkflows;
+                  const imported = open.indexOf(store.activeWorkflow);
+                  return {
+                    originals: previous.every(
+                      (tab, i) => open.filter((w) => w !== store.activeWorkflow)[i] === tab,
+                    ),
+                    destination:
+                      destination === 'tabs'
+                        ? open[imported + 1] === anchor
+                        : imported === previous.length,
+                  };
+                },
+              };
             },
             { title, extension, contents, destination },
           );
+          const before = await drop.evaluate((state) => state.count);
           const read = () =>
             page.evaluate(async () => {
               const { app } = await import('/scripts/app.js');
@@ -404,7 +450,11 @@ test(
           await expect.poll(read).toEqual(expected);
           const actual = await read();
           expect(actual).toEqual(expected);
+          const placement = await drop.evaluate((state) => state.read());
+          await drop.dispose();
+          expect(placement).toEqual({ originals: true, destination: true });
           openings.push({
+            placement,
             nodes2,
             mounted,
             destination,
@@ -418,7 +468,7 @@ test(
       }
     }
     await observeInstalledBehavior(test.info(), { openings }, { opened: openings.length });
-    expect(openings).toHaveLength(16);
+    expect(openings).toHaveLength(24);
   },
 );
 

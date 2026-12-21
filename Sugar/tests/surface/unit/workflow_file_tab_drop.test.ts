@@ -15,7 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove a file dragged over the tab bar is previewed as the tab it opens and lands where dropped. */
 import { expect, jest, test } from '@jest/globals';
-import { DraggedFiles } from '../../../frontend/comfyui/ui/core/file_drag/DraggedFiles.js';
+import {
+  DraggedFiles,
+  WorkflowFileIntent,
+} from '../../../frontend/comfyui/ui/core/file_drag/DraggedFiles.js';
 import {
   fileTabTitle,
   WorkflowFileTabDrop,
@@ -27,10 +30,11 @@ function fixture() {
     hit: jest.fn((_x: number, y: number): number | null => (y < 30 ? 1 : null)),
     preview: jest.fn(),
   };
-  const placeNextOpened = jest.fn();
-  const drop = new WorkflowFileTabDrop({ document, dragged, tabBar, placeNextOpened });
+  const place = jest.fn();
+  const placement = jest.fn(() => place);
+  const drop = new WorkflowFileTabDrop({ document, dragged, tabBar, placement });
   drop.setup();
-  return { dragged, tabBar, placeNextOpened, drop };
+  return { dragged, tabBar, placement, place, drop };
 }
 
 /** Dispatch one drag event that carries files, as a browser reports a drag from the desktop. */
@@ -48,6 +52,7 @@ function drag(
   });
   Object.defineProperty(event, 'relatedTarget', { value: init.related ?? null });
   document.body.dispatchEvent(event);
+  return (event as DragEvent).dataTransfer?.files[0];
 }
 
 test('only files ComfyUI opens as a workflow get a tab title, without their extension', () => {
@@ -85,9 +90,14 @@ test('dropping on the tab bar asks for the opened workflow to take that place', 
   // The host may say the drag ended before the page sees its own drop.
   f.dragged.set(null);
   expect(f.tabBar.preview).toHaveBeenLastCalledWith('Portrait', 1);
-  drag('drop', 10);
+  const file = drag('drop', 10, { file: 'Portrait.json' })!;
   expect(f.tabBar.preview).toHaveBeenLastCalledWith(null, 0);
-  expect(f.placeNextOpened.mock.calls).toEqual([[1]]);
+  expect(f.placement.mock.calls).toEqual([[1]]);
+  new WorkflowFileIntent(new File([], file.name), () => undefined).opened({}, () => true);
+  expect(f.place).not.toHaveBeenCalled();
+  const owned = {};
+  new WorkflowFileIntent(file, () => undefined).opened(owned, () => true);
+  expect(f.place.mock.calls[0]?.[0]).toBe(owned);
   f.drop.dispose();
 });
 
@@ -96,7 +106,7 @@ test('a browser without drag filenames still places a dropped script at the actu
   drag('dragover', 10);
   expect(f.tabBar.preview).not.toHaveBeenCalled();
   drag('drop', 10, { file: 'Workflow.sugar' });
-  expect(f.placeNextOpened).toHaveBeenCalledWith(1);
+  expect(f.placement).toHaveBeenCalledWith(1);
   f.drop.dispose();
 });
 
@@ -104,10 +114,11 @@ test('a placement no workflow took is withdrawn when the person does anything el
   const f = fixture();
   f.dragged.set(['Portrait.json']);
   drag('dragover', 10);
-  drag('drop', 10);
+  const file = drag('drop', 10, { file: 'Portrait.json' })!;
   document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
   document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-  expect(f.placeNextOpened.mock.calls).toEqual([[1], [null]]);
+  new WorkflowFileIntent(file, () => undefined).opened({}, () => true);
+  expect(f.place).not.toHaveBeenCalled();
   f.drop.dispose();
 });
 
@@ -121,6 +132,6 @@ test('a drop away from the tab bar, or a drag that leaves the window, places not
   expect(f.tabBar.preview).toHaveBeenLastCalledWith('Portrait', 1);
   drag('dragleave', 10);
   expect(f.tabBar.preview).toHaveBeenLastCalledWith(null, 0);
-  expect(f.placeNextOpened).not.toHaveBeenCalled();
+  expect(f.placement).not.toHaveBeenCalled();
   f.drop.dispose();
 });

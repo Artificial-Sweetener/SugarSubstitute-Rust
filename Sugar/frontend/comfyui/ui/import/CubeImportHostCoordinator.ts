@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate native workflow imports and SugarScript host adapters. */
 
+import type { WorkflowFileIntent } from '../core/file_drag/DraggedFiles.js';
 import {
   nullableComfyApplicationGraph,
   optionalComfyApplicationGraph,
@@ -62,10 +63,11 @@ interface CubeImportHostCoordinatorOptions {
   /** Resolve the owner of the values Cubes share, once the workflow's relations exist. */
   relations: () => ImportedCubeRelations;
   /** Open a dropped Sugar script, by its file name and text, in a workflow tab of its own. */
-  openSugarScriptFile(name: string, source: string): Promise<unknown>;
+  beginFile(file: File, active: () => boolean): WorkflowFileIntent;
+  openSugarScriptFile(name: string, source: string, intent: WorkflowFileIntent): Promise<unknown>;
   /** Bring a dropped generated image's run back to the output canvas of the workflow it opened. */
-  restoreRun(file: File, runId: string): Promise<unknown>;
-  openWorkflow<T>(name: string, build: () => T): Promise<T>;
+  restoreRun(intent: WorkflowFileIntent, runId: string): Promise<unknown>;
+  openWorkflow<T>(name: string, build: () => T, intent: WorkflowFileIntent): Promise<T>;
 }
 
 /** What importing Cubes asks of the owner of the values Cubes share. */
@@ -108,7 +110,8 @@ export class CubeImportHostCoordinator {
     this.#sugarScriptFiles = document
       ? new SugarScriptFileDropAdapter({
           document,
-          openFile: (name, source) => options.openSugarScriptFile(name, source),
+          beginFile: options.beginFile,
+          openFile: options.openSugarScriptFile,
           feedback: this.#ui.toast,
           readErrorMessage: (error) => this.#feedback.readErrorMessage(error),
         })
@@ -119,10 +122,15 @@ export class CubeImportHostCoordinator {
     this.#sugarScriptImages = isSugarScriptFileHost(this.#app)
       ? new SugarScriptImageFileHostAdapter({
           host: this.#app,
-          importSource: (source, name) =>
-            options.openSugarScriptFile(name.replace(/\.png$/i, '') + '.sugar', source),
-          importWorkflow: (workflow, source, name) =>
-            this.openLegacyWorkflow(workflow, source, name),
+          beginFile: options.beginFile,
+          importSource: (source, intent) =>
+            options.openSugarScriptFile(
+              intent.file.name.replace(/\.png$/i, '') + '.sugar',
+              source,
+              intent,
+            ),
+          importWorkflow: (workflow, source, intent) =>
+            this.openLegacyWorkflow(workflow, source, intent),
           validateWorkflow: (workflow) => this.#legacyWorkflowApi.compile(workflow),
           retainWorkflowSource: (source) =>
             new SugarScriptWorkflowArtifactCompanionService(this.#sugarScriptApi, () =>
@@ -201,13 +209,15 @@ export class CubeImportHostCoordinator {
   async openLegacyWorkflow(
     workflow: Record<string, unknown>,
     source: string | undefined,
-    name: string,
+    intent: WorkflowFileIntent,
   ): Promise<NativeWorkflowMaterializationResult> {
     const response = await this.#legacyWorkflowApi.compile(workflow, source);
     if (!response.plan) throw new Error('Persisted Cube workflow produced no native plan.');
-    const title = name.replace(/\.(json|png|webp)$/i, '') || 'Imported Workflow';
-    return this.#openWorkflow(title, () =>
-      this.#legacyWorkflows().materialize(response, this.computeDropOrigin(), workflow),
+    const title = intent.file.name.replace(/\.(json|png|webp)$/i, '') || 'Imported Workflow';
+    return this.#openWorkflow(
+      title,
+      () => this.#legacyWorkflows().materialize(response, this.computeDropOrigin(), workflow),
+      intent,
     );
   }
 

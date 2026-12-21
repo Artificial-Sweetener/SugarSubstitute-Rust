@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify SugarScript file drops compose with Comfy's normal file handling. */
 
+import { WorkflowFileIntent } from '../../../frontend/comfyui/ui/core/file_drag/DraggedFiles.js';
 import { jest } from '@jest/globals';
 import { SugarScriptFileDropAdapter } from '../../../frontend/comfyui/ui/sugarscript/SugarScriptFileDropAdapter.js';
 
@@ -49,7 +50,11 @@ test('captures one SugarScript file and imports its exact source', async () => {
   expect(event.defaultPrevented).toBe(true);
   expect(hostDrop).not.toHaveBeenCalled();
   // The file opens by its own name, as Open Sugar Script opens it: never into the shown workflow.
-  expect(openFile).toHaveBeenCalledWith('Recipe.SUGAR', 'use "sdxl" as Base\n');
+  expect(openFile).toHaveBeenCalledWith(
+    'Recipe.SUGAR',
+    'use "sdxl" as Base\n',
+    expect.any(WorkflowFileIntent),
+  );
   adapter.dispose();
   document.removeEventListener('drop', hostDrop);
 });
@@ -59,6 +64,7 @@ test('rejects an oversized source before reading or importing it', async () => {
   const feedback = { push: jest.fn() };
   const oversized = file('large.sugar', 'ignored', 1_000_001);
   const adapter = new SugarScriptFileDropAdapter({
+    beginFile,
     document,
     openFile,
     feedback,
@@ -83,6 +89,7 @@ function createAdapter(
   openFile: (name: string, source: string) => Promise<unknown>,
 ): SugarScriptFileDropAdapter {
   return new SugarScriptFileDropAdapter({
+    beginFile,
     document,
     openFile,
     readErrorMessage: (error) => String(error),
@@ -107,3 +114,27 @@ async function settleAsyncDrop(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();
 }
+
+/** Keep each fixture tied to the installed file handler. */
+function beginFile(file: File, active: () => boolean): WorkflowFileIntent {
+  return new WorkflowFileIntent(file, () => {
+    if (!active()) throw new Error('Detached file handler');
+  });
+}
+
+test('a detached or superseded file read never opens over a later drop', async () => {
+  const openFile = jest.fn(async () => undefined);
+  const adapter = createAdapter(openFile);
+  adapter.setup();
+  document.dispatchEvent(dropEvent([file('earlier.sugar', 'early')]));
+  document.dispatchEvent(dropEvent([file('later.sugar', 'later')]));
+  await settleAsyncDrop();
+  expect(openFile).toHaveBeenCalledTimes(1);
+  expect(openFile).toHaveBeenCalledWith('later.sugar', 'later', expect.any(WorkflowFileIntent));
+  document.dispatchEvent(dropEvent([file('old.sugar', 'detached')]));
+  adapter.dispose();
+  adapter.setup();
+  await settleAsyncDrop();
+  expect(openFile).toHaveBeenCalledTimes(1);
+  adapter.dispose();
+});

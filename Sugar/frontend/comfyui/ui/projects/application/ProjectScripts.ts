@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Open and save project scripts the way SugarSubstitute did, over ports this owner does not implement. */
+import type { WorkflowFileIntent } from '../../core/file_drag/DraggedFiles.js';
 import {
   isProjectScript,
   namedScriptPath,
@@ -62,7 +63,11 @@ export interface ProjectWorkflowHost {
   /** Compile once before creating any workflow tab. */
   prepareScript(source: string): Promise<() => unknown>;
   /** Allocate, name and build in a new tab, closing that exact tab on failure. */
-  openWorkflow<T>(name: string, build: (title: string) => T): Promise<T>;
+  openWorkflow<T>(
+    name: string,
+    build: (title: string) => T,
+    intent?: WorkflowFileIntent,
+  ): Promise<T>;
 }
 
 /** A save owns one native workflow and its original revision. */
@@ -131,7 +136,7 @@ export class ProjectScripts {
   }
 
   /** Resolve companion masks only when the picked bytes identify a single project folder. */
-  async openPicked(file: string, stored: string): Promise<string> {
+  async openPicked(file: string, stored: string, intent?: WorkflowFileIntent): Promise<string> {
     let match: string | null = null;
     for (const candidate of await this.scripts()) {
       if (candidate.path.slice(candidate.path.lastIndexOf('/') + 1) !== file) continue;
@@ -140,30 +145,35 @@ export class ProjectScripts {
         throw new Error('Several projects contain this script. Open it by its project path.');
       match = candidate.path;
     }
-    return match ? this.#build(match, stored) : this.openExternal(file, stored);
+    return match ? this.#build(match, stored, intent) : this.openExternal(file, stored, intent);
   }
 
   /** A script outside the projects folder has no project directory to read masks from. */
-  openExternal(name: string, stored: string): Promise<string> {
+  openExternal(name: string, stored: string, intent?: WorkflowFileIntent): Promise<string> {
     if (!name || /[\\/]/u.test(name)) throw new Error('The script file name is invalid.');
-    return this.#build(name, stored);
+    return this.#build(name, stored, intent);
   }
 
   /** Build `stored`, the text of the script at `path`, in a new tab. */
-  async #build(path: string, stored: string): Promise<string> {
+  async #build(path: string, stored: string, intent?: WorkflowFileIntent): Promise<string> {
     // A script is stored with Windows line endings; a multi-line value holds plain newlines.
     const plain = stored.replace(/\r\n?/g, '\n');
+    intent?.requireCurrent();
     const owner = projectOwnerOf(path);
     const text = owner && this.masks ? await this.masks.bring(owner, plain) : plain;
     this.files.requireCurrent();
     const build = await this.workflows.prepareScript(text);
     this.files.requireCurrent();
     const name = uniqueTabName(projectNameOf(text, path), this.workflows.openNames());
-    return this.workflows.openWorkflow(name, (title) => {
-      this.files.requireCurrent();
-      build();
-      return title;
-    });
+    return this.workflows.openWorkflow(
+      name,
+      (title) => {
+        this.files.requireCurrent();
+        build();
+        return title;
+      },
+      intent,
+    );
   }
 
   /** Bind the source before collecting a destination. */

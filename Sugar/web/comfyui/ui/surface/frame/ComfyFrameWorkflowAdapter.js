@@ -164,6 +164,23 @@ export class ComfyFrameWorkflowAdapter {
             }
             : entry);
     }
+    /** Insert only the dropped file's new workflow before the original neighbor. */
+    placement(index) {
+        const before = this.#open().slice();
+        const anchor = before[index];
+        return (workflow) => {
+            if (!anchor || before.some((item) => item === workflow))
+                return;
+            const open = this.#open();
+            const from = open.findIndex((item) => item === workflow);
+            const at = open.indexOf(anchor);
+            if (from < 0 || at < 0)
+                return;
+            const to = from < at ? at - 1 : at;
+            if (from !== to)
+                this.reorder(from, to);
+        };
+    }
     /** Reorder through the host store without mutating workflow contents or session identities. */
     reorder(from, to) {
         const action = requireComfyWorkflowReorder(this.#workflow, () => new Error('Comfy workflow ordering is unavailable.'));

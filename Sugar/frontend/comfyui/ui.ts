@@ -290,9 +290,10 @@ const importHostCoordinator = new CubeImportHostCoordinator({
   getRuntime: requireCubeRuntime,
   logger,
   relations: () => relations.relations,
-  openSugarScriptFile: (name, source) => projects.open(name, source),
-  restoreRun: (file, runId) => workflowExecution.restoreDroppedImage(file, runId),
-  openWorkflow: (name, build) => projects.openWorkflow(name, build),
+  beginFile: (file, active) => projects.beginFile(file, active),
+  openSugarScriptFile: (name, source, intent) => projects.open(name, source, intent),
+  restoreRun: (intent, runId) => workflowExecution.restoreDroppedImage(intent, runId),
+  openWorkflow: (name, build, intent) => projects.openWorkflow(name, build, intent),
 });
 const extensionSetupLifecycle = new CubeExtensionSetupLifecycle({
   api,

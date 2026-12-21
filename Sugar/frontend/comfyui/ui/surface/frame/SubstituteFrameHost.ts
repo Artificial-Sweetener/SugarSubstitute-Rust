@@ -412,7 +412,18 @@ export class SubstituteFrameHost {
       document: this.options.document,
       dragged: this.options.draggedFiles,
       tabBar: view.tabDrop,
-      placeNextOpened: (index) => view.placeNextOpened(index),
+      placement: (index) => {
+        const adapter = this.#adapter;
+        const place = adapter?.placement(index);
+        return (workflow) => {
+          if (adapter !== this.#adapter) return;
+          try {
+            place?.(workflow);
+          } catch (error: unknown) {
+            this.options.report(error);
+          }
+        };
+      },
     });
     this.#fileTabDrop.setup();
     this.#toolbarLayout = new SubstituteToolbarLayout(

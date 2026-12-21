@@ -843,10 +843,21 @@ test('project commands retain the user who chose the destination and abort super
   await projects.commands[2]?.function();
   expect(calls).toEqual([]);
   expect(notices[0]).toContain('current Comfy user');
-  const prior = expect(projects.open('earlier.sugar', 'earlier')).rejects.toThrow(/expired|abort/i);
-  const current = expect(projects.open('later.sugar', 'later')).rejects.toThrow('current compile');
+  const intent = projects.beginFile(new File([], 'earlier.sugar'), () => true);
+  const prior = expect(projects.open('earlier.sugar', 'earlier', intent)).rejects.toThrow(
+    /expired|abort/i,
+  );
+  const current = expect(
+    projects.open(
+      'later.sugar',
+      'later',
+      projects.beginFile(new File([], 'later.sugar'), () => true),
+    ),
+  ).rejects.toThrow('current compile');
   await Promise.all([prior, current]);
   expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
+  api.user = 'replacement';
+  expect(() => projects.open('earlier.sugar', 'earlier', intent)).toThrow('current Comfy user');
 });
 
 test('an identical script in two folders cannot authorize either mask upload', async () => {

@@ -44,3 +44,38 @@ export class DraggedFiles {
     return () => this.#listeners.delete(listener);
   }
 }
+
+/** A tab placement belongs to the browser File delivered by this particular drop. */
+const placements = new WeakMap<File, (workflow: object) => void>();
+
+/** Bind one drop to the tab it creates, and retire only this request on cancellation. */
+export function placeDroppedWorkflow(file: File, place: (workflow: object) => void): () => void {
+  placements.set(file, place);
+  return () => {
+    if (placements.get(file) === place) placements.delete(file);
+  };
+}
+
+/** Retain the originating account and host through file decoding and reconstruction. */
+export class WorkflowFileIntent {
+  #owns: (() => boolean) | null = null;
+
+  constructor(
+    readonly file: File,
+    private readonly current: () => void,
+  ) {}
+
+  requireCurrent(): void {
+    this.current();
+    if (this.#owns && !this.#owns()) throw new Error('The imported workflow changed.');
+  }
+
+  /** Only the allocator can identify the exact native document a file created. */
+  opened(workflow: object, owns: () => boolean): void {
+    this.#owns = owns;
+    this.requireCurrent();
+    const place = placements.get(this.file);
+    placements.delete(this.file);
+    place?.(workflow);
+  }
+}

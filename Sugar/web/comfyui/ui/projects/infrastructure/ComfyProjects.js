@@ -1,19 +1,3 @@
-//    SugarCubes - composable workflow units for ComfyUI
-//    Copyright (C) 2026  Artificial Sweetener and contributors
-//
-//    This program is free software: you can redistribute it and/or modify
-//    it under the terms of the GNU Affero General Public License as published by
-//    the Free Software Foundation, either version 3 of the License, or
-//    (at your option) any later version.
-//
-//    This program is distributed in the hope that it will be useful,
-//    but WITHOUT ANY WARRANTY; without even the implied warranty of
-//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//    GNU Affero General Public License for more details.
-//
-//    You should have received a copy of the GNU Affero General Public License
-//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Reach the user's projects folder and workflow tabs through Comfy's own services. */
 import { requireComfyGraphPrompt } from '../../core/ComfyGraphPrompt.js';
 import { backendFailure } from '../../core/BackendFailure.js';
 import { ComfyUserFileTransport, completeFileRequest, } from '../../core/user_files/ComfyUserFileTransport.js';
@@ -273,7 +257,7 @@ export class ComfyProjectWorkflows {
         return workflow;
     }
     /** Build synchronously in the exact new workflow and retain every pre-existing tab on failure. */
-    async openWorkflow(name, build) {
+    async openWorkflow(name, build, intent) {
         if (this.#opening)
             throw new Error('A workflow is already opening.');
         this.#opening = true;
@@ -288,7 +272,7 @@ export class ComfyProjectWorkflows {
                 const result = build(title);
                 this.options.documentBuilt?.();
                 return result;
-            });
+            }, undefined, intent);
         }
         finally {
             this.#opening = false;

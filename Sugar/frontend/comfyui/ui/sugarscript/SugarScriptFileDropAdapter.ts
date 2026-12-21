@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Open a `.sugar` file dropped on the page as its own workflow, as Open Sugar Script does. */
 
+import type { WorkflowFileIntent } from '../core/file_drag/DraggedFiles.js';
+
 const MAX_SOURCE_BYTES = 1_000_000;
 
 interface SugarScriptFileDropFeedback {
@@ -24,7 +26,8 @@ interface SugarScriptFileDropFeedback {
 export interface SugarScriptFileDropAdapterOptions {
   document: Document;
   /** Open one script, by its file name and text, in a workflow tab of its own. */
-  openFile(name: string, source: string): Promise<unknown>;
+  beginFile(file: File, active: () => boolean): WorkflowFileIntent;
+  openFile(name: string, source: string, intent: WorkflowFileIntent): Promise<unknown>;
   feedback?: SugarScriptFileDropFeedback | null;
   readErrorMessage(error: unknown): string;
 }
@@ -32,7 +35,9 @@ export interface SugarScriptFileDropAdapterOptions {
 /** Own capture-phase interception only for a single bounded `.sugar` file. */
 export class SugarScriptFileDropAdapter {
   readonly #document: Document;
-  readonly #openFile: (name: string, source: string) => Promise<unknown>;
+  readonly #openFile: SugarScriptFileDropAdapterOptions['openFile'];
+  readonly #beginFile: SugarScriptFileDropAdapterOptions['beginFile'];
+  #generation = 0;
   readonly #feedback: SugarScriptFileDropFeedback | null;
   readonly #readErrorMessage: (error: unknown) => string;
   readonly #onDragOver = (event: DragEvent): void => this.#handleDragOver(event);
@@ -43,6 +48,7 @@ export class SugarScriptFileDropAdapter {
   constructor(options: SugarScriptFileDropAdapterOptions) {
     this.#document = options.document;
     this.#openFile = options.openFile;
+    this.#beginFile = options.beginFile;
     this.#feedback = options.feedback ?? null;
     this.#readErrorMessage = options.readErrorMessage;
   }
@@ -59,6 +65,7 @@ export class SugarScriptFileDropAdapter {
   dispose(): void {
     if (!this.#active) return;
     this.#active = false;
+    this.#generation++;
     this.#document.removeEventListener('dragover', this.#onDragOver, true);
     this.#document.removeEventListener('drop', this.#onDrop, true);
   }
@@ -85,8 +92,11 @@ export class SugarScriptFileDropAdapter {
   async #open(file: File): Promise<void> {
     try {
       if (file.size > MAX_SOURCE_BYTES) throw new Error('SugarScript source exceeds 1 MB.');
+      const generation = ++this.#generation;
+      const intent = this.#beginFile(file, () => this.#active && generation === this.#generation);
       const source = await file.text();
-      await this.#openFile(file.name, source);
+      intent.requireCurrent();
+      await this.#openFile(file.name, source, intent);
     } catch (error: unknown) {
       this.#feedback?.push?.('error', 'Sugar script not opened', this.#readErrorMessage(error));
     }

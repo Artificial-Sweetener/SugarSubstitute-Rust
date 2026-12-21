@@ -1,19 +1,3 @@
-//    SugarCubes - composable workflow units for ComfyUI
-//    Copyright (C) 2026  Artificial Sweetener and contributors
-//
-//    This program is free software: you can redistribute it and/or modify
-//    it under the terms of the GNU Affero General Public License as published by
-//    the Free Software Foundation, either version 3 of the License, or
-//    (at your option) any later version.
-//
-//    This program is distributed in the hope that it will be useful,
-//    but WITHOUT ANY WARRANTY; without even the implied warranty of
-//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//    GNU Affero General Public License for more details.
-//
-//    You should have received a copy of the GNU Affero General Public License
-//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Configure a Comfy workflow while preserving native tab and baseline custody. */
 import { isRecord } from '../types/common.js';
 import { comfyExtensionManagerValue } from './ComfyExtensionManager.js';
 import { activeComfyWorkflow, comfyWorkflowFiles, savedWorkflowPath, availableComfyWorkflowTitle, rawComfyWorkflowStore, rawComfyOpenWorkflows, } from './ComfyWorkflowStore.js';
@@ -34,14 +18,14 @@ export async function openSerializedComfyWorkflow(app, graph, title) {
     await openNewComfyDocument(app, graph, title, () => undefined);
 }
 /** Preserve native file delegation on hosts without workflow tabs. */
-export function openEmbeddedComfyWorkflow(app, graph, title, args, delegate) {
+export function openEmbeddedComfyWorkflow(app, graph, title, args, delegate, intent) {
     if (!workflowStore(app))
         return delegate();
     const [openSource, options] = args;
     return openNewComfyDocument(app, graph, title, () => undefined, {
         openSource,
         deferWarnings: isRecord(options) ? options.deferWarnings : undefined,
-    });
+    }, intent);
 }
 /** Reserve one native workflow and retain its canonical store object across activation. */
 export function reserveComfyWorkflow(store, graph, title) {
@@ -67,7 +51,8 @@ export function reserveComfyWorkflow(store, graph, title) {
     return { owned, name, path, find };
 }
 /** Reserve the document synchronously. Pinia exposes one proxy for the allocator's raw result. */
-export async function openNewComfyDocument(app, graph, title, build, options) {
+export async function openNewComfyDocument(app, graph, title, build, options, intent) {
+    intent?.requireCurrent();
     const store = workflowStore(app);
     const close = store?.closeWorkflow;
     if (!store ||
@@ -94,7 +79,10 @@ export async function openNewComfyDocument(app, graph, title, build, options) {
             activeComfyWorkflow(store) !== owned)
             throw new Error('Comfy did not open the new workflow.');
         activated = true;
-        return build(name);
+        intent?.requireCurrent();
+        const result = build(name);
+        intent?.opened(owned, () => current() && activeComfyWorkflow(store) === owned);
+        return result;
     }
     catch (error) {
         if (!current() || owned.isModified === true)
