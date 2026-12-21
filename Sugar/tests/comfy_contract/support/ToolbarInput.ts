@@ -173,7 +173,7 @@ async function choose(page: Page, key: 'sampler_name' | 'scheduler', value: stri
   } else await option.click();
   await expect(overlays).toHaveCount(0);
   await expect(trigger).toBeFocused();
-  return pointer(trigger);
+  return trigger;
 }
 
 /** Enter through the actual drag target and require focus before changing a numeric value. */
@@ -185,7 +185,7 @@ async function enter(page: Page, key: 'steps' | 'cfg' | 'seed', value: number) {
   await page.keyboard.press('Control+a');
   await page.keyboard.type(String(value));
   await page.keyboard.press('Enter');
-  return pointer(input);
+  return input;
 }
 
 /**
@@ -204,12 +204,21 @@ export async function editOverrides(page: Page, id: string, pass: number, witnes
   };
   const result: Record<string, unknown[]> = {};
   for (const key of Object.keys(fields) as Key[]) {
-    const { receiver, width, height } =
+    const field =
       key === 'sampler_name' || key === 'scheduler'
         ? await choose(page, key, expected[key])
         : await enter(page, key, expected[key]);
     result[key] = [expected[key], expected[key]];
     await expect.poll(() => values(page, id)).toMatchObject(result);
+    // Let the committed value resize the row without scrolling it back to the field.
+    await field.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    const { receiver, width, height, reachable } = await pointer(field);
+    expect({ receiver, reachable }).toEqual({ receiver: key, reachable: true });
     witness?.({
       context: await toolbarContext(page),
       subject: key,

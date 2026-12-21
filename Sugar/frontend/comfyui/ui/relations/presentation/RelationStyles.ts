@@ -71,6 +71,8 @@ export function ensureRelationStyles(document: Document): void {
   .sc-overrides-fields { display:flex; align-items:center; gap:4px; flex:0 1 auto; min-width:0; margin-right:4px; overflow-x:auto; }
   .sc-overrides-fields[hidden] { display:none; }
   .sc-overrides-toolbar[data-sc-override-moving] { overflow:clip; }
+  /* The row measures its new flex widths immediately, even under the host's reduced-motion duration. */
+  .sc-overrides-fields > .sc-override-control { transition-property:none; }
   .sc-overrides-fields[data-sc-override-overflow] > .sc-override-control { flex-shrink:0; }
   .sc-overrides-toolbar[data-sc-override-moving] .sc-overrides-fields { overflow:clip; }
   .sc-overrides-toolbar[data-collapsed="true"] .sc-overrides-menu > :last-child { display:none; }
