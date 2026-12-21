@@ -1177,6 +1177,7 @@
     "DOM lookup COMFY_TOOLBAR_MOUNTS",
     "DOM probe :scope > .sugarcubes-masonry-toggle",
     "DOM probe [data-testid=\"queue-overlay-toggle\"]",
+    "host member graph.contains",
     "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
   ],
   "frontend/comfyui/ui/core/embedded/BrowserPanelTransport.ts": [

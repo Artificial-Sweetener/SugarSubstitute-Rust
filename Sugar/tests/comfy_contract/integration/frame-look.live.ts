@@ -22,6 +22,7 @@
  * is compared with the control's own measurement and a failure names the part, what this host
  * draws and what the control draws.
  */
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
@@ -178,6 +179,13 @@ async function frameState(page: Page): Promise<void> {
   await expect(page.locator('[data-sc-substitute-toolbar]')).toHaveCount(1);
   await page.locator('.sc-workflow-new').click();
   await expect(page.locator('sc-workflow-tab')).toHaveCount(2);
+  // Hosts with a start screen keep the toolbar inert until the user enters the canvas.
+  const emptyWorkflow = page.getByTestId('new-tab-start-empty-workflow');
+  if (await emptyWorkflow.isVisible()) {
+    await emptyWorkflow.click();
+    await expect(emptyWorkflow).toBeHidden();
+    await expect(page.locator('[data-sc-substitute-toolbar]')).toBeVisible();
+  }
   await page.mouse.move(700, 600);
 }
 
@@ -202,6 +210,7 @@ test(
       )
       .toBe(true);
     const measured = look as unknown as FrameLook;
+    await observeInstalledBehavior(info, measured, measured);
     await info.attach('frame-look', {
       body: JSON.stringify(measured, null, 2),
       contentType: 'application/json',

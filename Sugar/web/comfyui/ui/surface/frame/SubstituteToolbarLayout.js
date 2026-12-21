@@ -48,7 +48,7 @@ export class SubstituteToolbarLayout {
         this.#size = Observer ? new Observer(this.#reveal) : null;
         document.addEventListener('focusin', this.#reveal);
         document.addEventListener('wheel', this.#scroll, { passive: false });
-        this.#stopToolbar = observeToolbar(document, () => this.#reconcile());
+        this.#stopToolbar = observeToolbar(document, () => this.#reconcile(), 'workspace');
         this.#presence = new HostSurfaceObserver(document.body, `${COMFY_WORKFLOW_ACTIONS},${EXTENSIONS_ICON}`, () => this.#reconcile());
         this.#reconcile();
     }
@@ -126,8 +126,8 @@ export class SubstituteToolbarLayout {
                 next.set(line, 'data-sc-substitute-toolbar-line');
                 // Newer frontends nest the row in wrappers of their own inside the menu; the frame docks
                 // the menu and flattens every wrapper, so the row keeps one look on every host form.
-                const menu = line.parentElement?.closest('.sc-output-workspace-topmenu');
-                if (menu) {
+                const menu = surface.workspaceMenu;
+                if (menu && menu !== line && menu.contains(line)) {
                     next.set(menu, 'data-sc-substitute-toolbar-menu');
                     for (let wrapper = line.parentElement; wrapper && wrapper !== menu; wrapper = wrapper.parentElement)
                         next.set(wrapper, 'data-sc-substitute-toolbar-wrapper');

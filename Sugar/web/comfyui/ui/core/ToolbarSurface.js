@@ -42,9 +42,12 @@ export function toolbarSurface(scope) {
 export class ToolbarSurface {
     graph;
     bar;
+    workspaceMenu;
     constructor(graph, bar) {
         this.graph = graph;
         this.bar = bar;
+        const menu = bar.closest('.sc-output-workspace-topmenu');
+        this.workspaceMenu = graph.contains(menu) ? menu : null;
     }
     /** Pair workflow actions and progress without searching unrelated rows. */
     workflow() {
@@ -115,11 +118,17 @@ class ToolbarOwner {
                 !changes.some((change) => change.relocated &&
                     (change.element === previous.surface.bar ||
                         change.element === previous.surface.graph))) {
-                this.binding = previous;
+                // The canvas publishes the measured menu after a temporarily inert bar returns.
+                if (previous.surface.workspaceMenu !== this.binding.surface.workspaceMenu) {
+                    for (const notify of this.listeners)
+                        notify(true);
+                }
+                else
+                    this.binding = previous;
                 return;
             }
             for (const notify of this.listeners)
-                notify();
+                notify(false);
         }, {
             attributes: ['hidden', 'inert', 'aria-hidden', 'style', 'class', 'id'],
             attributeSurface: (target) => target instanceof HTMLElement &&
@@ -144,10 +153,13 @@ class ToolbarOwner {
     }
 }
 /** Subscribe to changes of the validated graph and bar, with independently disposable leases. */
-export function observeToolbar(document, changed) {
+export function observeToolbar(document, changed, scope = 'bar') {
     const owner = bindings.get(document) ?? new ToolbarOwner(document);
     bindings.set(document, owner);
-    const notify = () => changed();
+    const notify = (menuOnly) => {
+        if (!menuOnly || scope === 'workspace')
+            changed();
+    };
     owner.listeners.add(notify);
     return () => {
         if (owner.listeners.delete(notify) && !owner.listeners.size)

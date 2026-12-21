@@ -1981,9 +1981,9 @@ fixtures = ["tests/surface/integration/substitute_frame_plugin_strips.test.ts::r
 [[interaction]]
 name = "Place controls in the active action region"
 owner = "frontend/comfyui/ui/core/ToolbarSurface.ts"
-dependencies = ["DOM lookup COMFY_TOOLBAR_MOUNTS"]
-behavior = "Share mount observation until final release. Withhold placement on ambiguity. Preserve focus and native sibling order. Only the current registration may remove its own control."
-fixtures = ["tests/surface/integration/substitute_toolbar_layout.test.ts::only a unique live graph receives actions and stale releases cannot erase a successor"]
+dependencies = ["DOM lookup COMFY_TOOLBAR_MOUNTS", "host member graph.contains"]
+behavior = "Share mount observation until final release. Withhold placement on ambiguity. Preserve focus and native sibling order. The graph element contains the measured workspace menu. Notify the frame when that menu changes on the same bar. Only the current registration may remove its own control."
+fixtures = ["tests/surface/integration/substitute_toolbar_layout.test.ts::only a unique live graph receives actions and stale releases cannot erase a successor", "tests/surface/integration/substitute_toolbar_layout.test.ts::the frame follows a late workspace menu and releases it while the native bar survives"]
 
 [[interaction]]
 name = "Collapse an empty legacy toolbar slot"

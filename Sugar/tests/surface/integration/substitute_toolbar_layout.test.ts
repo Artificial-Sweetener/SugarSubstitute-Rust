@@ -17,6 +17,7 @@
 import { graphShell } from '../support/GraphShell.js';
 import {
   mountToolbarAction,
+  observeToolbar,
   toolbarSurface,
   toolbarBinding,
 } from '../../../frontend/comfyui/ui/core/ToolbarSurface.js';
@@ -556,4 +557,41 @@ test('a focused late action stays revealed after the frame shrinks and retires w
   } finally {
     window.ResizeObserver = original;
   }
+});
+
+test('the frame follows a late workspace menu and releases it while the native bar survives', async () => {
+  const menu = graphShell().appendChild(document.createElement('div'));
+  const wrapper = menu.appendChild(document.createElement('div'));
+  const line = wrapper.appendChild(document.createElement('div'));
+  const actions = line
+    .appendChild(document.createElement('div'))
+    .appendChild(document.createElement('button'));
+  actions.setAttribute('aria-label', 'Workflow actions');
+  const bar = line.appendChild(document.createElement('div'));
+  bar.className = 'actionbar-container';
+  const [frame, progress] = frameProgress();
+  const layout = new SubstituteToolbarLayout(document, frame, progress);
+  const marker = 'sc-output-workspace-topmenu';
+  const rebound = jest.fn();
+  const stop = observeToolbar(document, rebound);
+  try {
+    for (const mounted of [false, true, false, true]) {
+      menu.classList.toggle(marker, mounted);
+      await Promise.resolve();
+      expect(menu.hasAttribute('data-sc-substitute-toolbar-menu')).toBe(mounted);
+      expect(wrapper.hasAttribute('data-sc-substitute-toolbar-wrapper')).toBe(mounted);
+      expect(toolbarSurface(document)?.bar).toBe(bar);
+      expect(progress.parentElement).toBe(line);
+      expect(rebound).not.toHaveBeenCalled();
+    }
+  } finally {
+    stop();
+    layout.dispose();
+  }
+  menu.classList.remove(marker);
+  await Promise.resolve();
+  menu.classList.add(marker);
+  await Promise.resolve();
+  expect(menu.hasAttribute('data-sc-substitute-toolbar-menu')).toBe(false);
+  expect(progress.parentElement).toBe(frame);
 });

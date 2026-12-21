@@ -57,10 +57,15 @@ export function toolbarSurface(scope: Document | HTMLElement | null): ToolbarSur
 
 /** Comfy retains the bar, its reactive children, their order, and all popup anchors. */
 export class ToolbarSurface {
+  readonly workspaceMenu: HTMLElement | null;
+
   constructor(
     readonly graph: HTMLElement,
     readonly bar: HTMLElement,
-  ) {}
+  ) {
+    const menu = bar.closest<HTMLElement>('.sc-output-workspace-topmenu');
+    this.workspaceMenu = graph.contains(menu) ? menu : null;
+  }
 
   /** Pair workflow actions and progress without searching unrelated rows. */
   workflow(): ReturnType<typeof workflowRow> {
@@ -109,7 +114,7 @@ type Listener = () => void;
 
 /** Own one invalidation subscription per document until the final toolbar client retires. */
 class ToolbarOwner {
-  readonly listeners = new Set<Listener>();
+  readonly listeners = new Set<(menuOnly: boolean) => void>();
   readonly #observer: HostSurfaceObserver;
   readonly #mounts: Set<HTMLElement>;
   #ancestors = new WeakSet<Element>();
@@ -142,10 +147,13 @@ class ToolbarOwner {
                 change.element === previous.surface.graph),
           )
         ) {
-          this.binding = previous;
+          // The canvas publishes the measured menu after a temporarily inert bar returns.
+          if (previous.surface.workspaceMenu !== this.binding.surface.workspaceMenu) {
+            for (const notify of this.listeners) notify(true);
+          } else this.binding = previous;
           return;
         }
-        for (const notify of this.listeners) notify();
+        for (const notify of this.listeners) notify(false);
       },
       {
         attributes: ['hidden', 'inert', 'aria-hidden', 'style', 'class', 'id'],
@@ -180,10 +188,16 @@ class ToolbarOwner {
 }
 
 /** Subscribe to changes of the validated graph and bar, with independently disposable leases. */
-export function observeToolbar(document: Document, changed: Listener): () => void {
+export function observeToolbar(
+  document: Document,
+  changed: Listener,
+  scope: 'bar' | 'workspace' = 'bar',
+): () => void {
   const owner = bindings.get(document) ?? new ToolbarOwner(document);
   bindings.set(document, owner);
-  const notify = () => changed();
+  const notify = (menuOnly: boolean) => {
+    if (!menuOnly || scope === 'workspace') changed();
+  };
   owner.listeners.add(notify);
   return () => {
     if (owner.listeners.delete(notify) && !owner.listeners.size) owner.dispose();
