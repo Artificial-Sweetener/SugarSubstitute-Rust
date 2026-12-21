@@ -14,7 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Allocate the native graph viewport beneath chrome while retaining its mounted render layers. */
-import { COMFY_GRAPH_CONTAINER, graphCanvasOf } from '../../core/ComfyGraphContainer.js';
+import {
+  COMFY_GRAPH_CONTAINER,
+  COMFY_WORKSPACE_GRID,
+  graphCanvasOf,
+} from '../../core/ComfyGraphContainer.js';
 import { COMFY_GRAPH_CANVAS_PANEL, graphChromeLayer } from '../../core/ComfyGraphChromeLayer.js';
 
 /**
@@ -68,7 +72,7 @@ export class ComfyCanvasFrameAllocation {
       !splitter ||
       splitter === chrome ||
       !canvas ||
-      !frame?.matches('.comfyui-body')
+      !frame?.matches(COMFY_WORKSPACE_GRID)
     )
       throw new Error('The Comfy graph workspace layout is unsupported.');
     this.#chrome = chrome;

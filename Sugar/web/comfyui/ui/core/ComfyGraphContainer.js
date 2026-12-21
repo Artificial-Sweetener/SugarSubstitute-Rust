@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve the native graph container while preserving its independent ID and pointer-layer class. */
 const graphContainerId = 'graph-canvas-container';
+/** Native workspace grid that directly contains the graph and frame extension slots. */
+export const COMFY_WORKSPACE_GRID = '.comfyui-body';
 /** Identify the native container by document ID, ID selector or pointer-layer class. */
 export const COMFY_GRAPH_CONTAINER = Object.freeze({
     id: graphContainerId,

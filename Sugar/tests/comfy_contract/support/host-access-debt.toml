@@ -264,16 +264,6 @@ reason = "extension transport: Sugar owns the endpoint payload. The host owns di
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "c5d9afa008aba5cf"
-path = "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts"
-dependency = "host selector or token .comfyui-body"
-scope = "ComfyCanvasFrameAllocation.constructor"
-expression = "'.comfyui-body'"
-phase = "P7"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "2477979d678c2765"
 path = "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"
 dependency = "host selector or token [data-testid=\"image-grid\"]"
@@ -340,36 +330,6 @@ dependency = "scoped native DOM probe [data-testid=\"job-history-sidebar\"] clos
 scope = "findGenerationQueueDock"
 expression = "COMFY_SIDEBAR_PANEL"
 phase = "P8"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "751d569b14054953"
-path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
-dependency = "host selector or token .comfyui-body"
-scope = "substituteFrameCss"
-expression = ".comfyui-body"
-phase = "P7"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "9d8b38c5d62d1b14"
-path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
-dependency = "host selector or token .comfyui-body"
-scope = "substituteFrameCss"
-expression = ".comfyui-body"
-phase = "P7"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "fdc678a9dbda134c"
-path = "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
-dependency = "host selector or token .comfyui-body"
-scope = "substituteFrameCss"
-expression = ".comfyui-body"
-phase = "P7"
 reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
 expires = 2027-06-30
 

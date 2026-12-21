@@ -2632,6 +2632,8 @@ applicability = [
 safety = "read-only"
 lifecycle = "owned"
 outcomes.required = [
+  "output-canvas-allocation",
+  "substitute-extension-strip",
   "native-docked-queue-gutter",
   "native-proximity-current-container",
   "native-queue-trigger",

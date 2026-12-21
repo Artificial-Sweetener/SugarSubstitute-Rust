@@ -126,6 +126,18 @@ test('anchors ComfyUI graph chrome on the graph’s own edges, beside the output
   expect(f.splitter.style.cssText).toBe('');
 });
 
+test('requires the workspace grid as immediate parent before changing canvas geometry', () => {
+  const f = frame();
+  const wrapper = document.createElement('div');
+  f.parent.append(wrapper);
+  wrapper.append(f.root);
+  expect(() => new ComfyCanvasFrameAllocation(f.root, f.panel)).toThrow('unsupported');
+  expect(wrapper.style.cssText).toBe('');
+  expect(f.root.style.cssText).toBe('');
+  f.parent.append(f.root);
+  new ComfyCanvasFrameAllocation(f.root, f.panel).dispose();
+});
+
 test('restores pre-existing inline styles and priorities on disposal and rejects unsupported roots', () => {
   const f = frame();
   f.root.style.setProperty('width', '90%', 'important');

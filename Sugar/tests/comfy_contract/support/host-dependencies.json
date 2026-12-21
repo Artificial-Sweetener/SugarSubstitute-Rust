@@ -450,6 +450,7 @@
     "DOM probe :scope > #graph-canvas, :scope > * > #graph-canvas",
     "DOM probe ID=graph-canvas-container",
     "DOM selector declaration #graph-canvas-container",
+    "DOM selector declaration .comfyui-body",
     "DOM selector declaration .graph-canvas-container",
     "DOM selector declaration .splitter-overlay",
     "DOM selector declaration :is(.p-splitter,[data-panel-group])",
@@ -462,6 +463,7 @@
     "host graph container landmark graph-canvas-container",
     "host graph container landmark p-splitterpanel",
     "host selector or token #graph-canvas",
+    "host selector or token .comfyui-body",
     "host selector or token .graph-canvas-container",
     "host selector or token .p-splitter",
     "host selector or token .p-splitter-gutter",
@@ -3230,11 +3232,10 @@
     "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts": [
+    "DOM lookup \".comfyui-body\"",
     "DOM lookup \".graph-canvas-panel\"",
-    "DOM lookup '.comfyui-body'",
     "DOM probe .comfyui-body",
     "DOM probe .graph-canvas-panel",
-    "host selector or token .comfyui-body",
     "native selector consumer graph-canvas-container",
     "owner import frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
     "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts",
@@ -6960,7 +6961,6 @@
     "owner import frontend/comfyui/ui/core/ComfyUiSettings.ts"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts": [
-    "host selector or token .comfyui-body",
     "host selector or token .comfyui-body-bottom",
     "host selector or token .comfyui-body-left",
     "host selector or token .comfyui-body-right",

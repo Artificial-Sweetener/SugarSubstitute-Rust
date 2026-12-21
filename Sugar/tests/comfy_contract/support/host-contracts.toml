@@ -208,7 +208,7 @@ steps = [
 [[contract]]
 id = "substitute-extension-strip"
 test = "the Substitute frame docks a third-party strip below the live workspace and restores its native position"
-owners = ["frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyGraphContainer.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"]
 assumption = "Comfy mounts extension strips in the top region of the graph grid. The frame keeps the graph and both sidebars in the first row and places the visible strip immediately below that workspace. An rgthree progress bar pinned to the viewport follows that strip while mounted. Closing the frame restores native placement."
 repair = "Compare the native and docked measurements with the failing expectation. Locate the real graph, both sidebars and the extension mount in GraphView and inspect their parent grid and computed rows. Update the frame grid selectors and verify both placements with the same mounted strip."
 
@@ -248,7 +248,7 @@ id = "output-canvas-allocation"
 registered_commands = ["SugarCubes.ToggleOutputCanvas"]
 test = "output canvas stays flush with the graph panel"
 appearance_states = ["output-pane"]
-owners = ["frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts", "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts"]
+owners = ["frontend/comfyui/ui/core/ComfyGraphContainer.ts", "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts", "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasWorkspace.ts"]
 assumption = "The graph panel and output pane meet at the same x coordinate, including after resizing."
 repair = "Compare the panel and pane bounding boxes and trace the native splitter, graph chrome, and root containers used by the allocation owner. If the accessibility status region never mounts, inspect BrowserCanvasAttachment and the Vue overlay initialization before comparing the pane screenshot."
 

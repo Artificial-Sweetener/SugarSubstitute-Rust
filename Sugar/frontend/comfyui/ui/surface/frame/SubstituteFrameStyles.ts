@@ -17,7 +17,11 @@
 import { COMFY_QUEUE_FLYOUT } from '../../core/ComfyToolbarLandmarks.js';
 import { comfyBreadcrumb } from '../../core/ComfyBreadcrumbLandmarks.js';
 import { COMFY_GRAPH_CANVAS_PANEL } from '../../core/ComfyGraphChromeLayer.js';
-import { COMFY_GRAPH_CONTAINER, comfySplitter } from '../../core/ComfyGraphContainer.js';
+import {
+  COMFY_GRAPH_CONTAINER,
+  COMFY_WORKSPACE_GRID,
+  comfySplitter,
+} from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import {
   FRAME_TAB_START,
@@ -49,9 +53,9 @@ export const substituteFrameCss = `
      first row of the page. The frame's title bar must be that first row, where the desktop host
      places the window buttons, so Comfy's top area docks under the workspace, above Comfy's
      bottom area: whatever a pack shows there stays visible and never displaces the title bar. */
-  :root[data-sc-substitute-frame] .comfyui-body { grid-template-rows:1fr auto auto; }
-  :root[data-sc-substitute-frame] .comfyui-body > :is(.comfyui-body-left,.comfyui-body-right,${COMFY_GRAPH_CONTAINER.byClass}) { grid-row:1; }
-  :root[data-sc-substitute-frame] .comfyui-body > .comfyui-body-top { grid-row:2; }
+  :root[data-sc-substitute-frame] ${COMFY_WORKSPACE_GRID} { grid-template-rows:1fr auto auto; }
+  :root[data-sc-substitute-frame] ${COMFY_WORKSPACE_GRID} > :is(.comfyui-body-left,.comfyui-body-right,${COMFY_GRAPH_CONTAINER.byClass}) { grid-row:1; }
+  :root[data-sc-substitute-frame] ${COMFY_WORKSPACE_GRID} > .comfyui-body-top { grid-row:2; }
   /* rgthree can pin its strip to the window even when its host slot is already docked. */
   :root[data-sc-substitute-frame] :is(.comfyui-body-top,.comfyui-body-bottom) > rgthree-progress-bar {
     position:relative!important; inset:auto!important; }
