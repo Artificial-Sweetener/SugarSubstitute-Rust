@@ -3689,15 +3689,15 @@
     "owner import frontend/comfyui/ui/core/ComfyWheelCapture.ts"
   ],
   "frontend/comfyui/ui/projects/ProjectComposition.ts": [
-    "extension request path GET /sugarcubes/projects/folder",
-    "extension request path POST /sugarcubes/projects/script/read",
-    "extension request path POST /sugarcubes/projects/script/write",
     "owner import frontend/comfyui/ui/core/ComfyCommandIds.ts",
     "owner import frontend/comfyui/ui/core/ComfyCommandService.ts",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
     "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"
   ],
   "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts": [
+    "extension request path GET /sugarcubes/projects/folder",
+    "extension request path POST /sugarcubes/projects/script/read",
+    "extension request path POST /sugarcubes/projects/script/write",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
     "owner import frontend/comfyui/ui/core/ComfyFileView.ts",
     "owner import frontend/comfyui/ui/core/ComfyGraphPrompt.ts",

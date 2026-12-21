@@ -39,6 +39,7 @@ import {
 } from '../../../frontend/comfyui/ui/projects/application/ProjectScripts.js';
 import { ProjectMasks } from '../../../frontend/comfyui/ui/projects/application/ProjectMasks.js';
 import {
+  ComfyExternalScripts,
   ComfyProjectFiles,
   ComfyProjectMaskInputs,
   ComfyProjectWorkflows,
@@ -611,7 +612,10 @@ test('masks travel through Comfy’s input folder and the project folder as byte
     return {
       ok: !missing,
       status: missing ? 404 : 200,
-      json: async () => 'projects/Bune/masks/m1.png',
+      json: async () =>
+        path === '/upload/image'
+          ? { name: 'project-0000abcd-m1.png', subfolder: 'sugarcubes/sources', type: 'input' }
+          : 'projects/Bune/masks/m1.png',
       text: async () => '',
       blob: async () => new Blob(['pixels']),
     };
@@ -844,3 +848,131 @@ test('project commands retain the user who chose the destination and abort super
   await Promise.all([prior, current]);
   expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
 });
+
+test('an identical script in two folders cannot authorize either mask upload', async () => {
+  const source = 'use "mask.png" as M';
+  const f = folder({ 'A/Same.sugar': source, 'B/Same.sugar': source });
+  for (const owner of ['A', 'B']) f.bytes.set(owner + '/masks/mask.png', new Blob([owner]));
+  const t = tabs('Active');
+  const put = jest.fn(async () => undefined);
+  const masks = new ProjectMasks(f.store, { put, get: async () => null });
+  const scripts = new ProjectScripts(f.store, t.host, async () => written(''), masks);
+  await expect(scripts.openPicked('Same.sugar', source)).rejects.toThrow('Several projects');
+  expect(t.opened).toEqual([]);
+  await scripts.openExternal('Same.sugar', source);
+  expect(t.imported).toEqual([source]);
+  expect(put).not.toHaveBeenCalled();
+  await scripts.open('B/Same.sugar');
+  expect(put).toHaveBeenCalledWith(maskInputName('B', 'mask.png'), f.bytes.get('B/masks/mask.png'));
+});
+
+test.each(['lost', 'mismatch', 'invalid', 'stalled', 'confirmed'])(
+  'external save requires a complete confirmation and exact readback (%s)',
+  async (mode) => {
+    const calls: string[] = [];
+    const path = 'D:/choice %20 + 🍬.sugar';
+    const text = '# Project: Demo\r\n';
+    let signal: AbortSignal | null | undefined;
+    const scripts = new ComfyExternalScripts(
+      async (route, init) => {
+        calls.push(route);
+        signal = init?.signal;
+        const writing = route.endsWith('/write');
+        expect(init?.body).toBe(JSON.stringify(writing ? { path, text } : { path }));
+        if (mode === 'lost') throw new Error('disconnected');
+        return {
+          ok: true,
+          status: 200,
+          text: async () => '',
+          blob: async () => new Blob(),
+          json: async () => {
+            if (mode === 'stalled') return new Promise<never>(() => undefined);
+            if (writing) return { written: mode !== 'invalid' };
+            return { text: mode === 'mismatch' ? text.trim() : text };
+          },
+        };
+      },
+      () => undefined,
+    );
+    jest.useFakeTimers();
+    try {
+      const saving = scripts.write(path, text);
+      if (mode === 'confirmed') await saving;
+      else {
+        const failure = expect(saving).rejects.toThrow('Save unconfirmed. Check ' + path);
+        if (mode === 'stalled') {
+          await jest.advanceTimersByTimeAsync(30_001);
+          expect(signal?.aborted).toBe(true);
+        }
+        await failure;
+      }
+      expect(calls.filter((route) => route.endsWith('/write'))).toHaveLength(1);
+      expect(calls.length).toBe(['confirmed', 'mismatch'].includes(mode) ? 2 : 1);
+    } finally {
+      jest.useRealTimers();
+    }
+  },
+);
+
+test.each(['headers', 'body'])(
+  'project masks require the exact upload reply and cancel pending %s',
+  async (phase) => {
+    let started: () => void = () => undefined;
+    const consuming = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const parent = new AbortController();
+    const inputs = new ComfyProjectMaskInputs(
+      async () => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ type: 'input', subfolder: 'chosen', name: 'peer.png' }),
+        text: async () => '',
+        blob: async () => {
+          started();
+          return new Promise<Blob>(() => undefined);
+        },
+      }),
+      parent.signal,
+    );
+    await expect(inputs.put('chosen/mask.png', new Blob())).rejects.toThrow('did not confirm');
+    const reading = inputs.get('chosen/mask.png');
+    if (phase === 'body') await consuming;
+    parent.abort();
+    await expect(reading).rejects.toThrow('aborted');
+  },
+);
+
+test.each(['', 'Demo/peer.sugar'])(
+  'a mismatched relative dialog path %s cannot redirect a save',
+  async (relative) => {
+    const f = folder({});
+    const tab = tabs('Demo');
+    const write = jest.fn(async () => undefined);
+    const notify = jest.fn();
+    const commands = projectCommands({
+      storage: () => ({
+        projectsFolder: async () => 'C:\\projects',
+        scripts: new ProjectScripts(f.store, tab.host, async () => written('input')),
+        external: { ...external, write },
+      }),
+      dialogs: { promptText: async () => null },
+      hostDialog: hostDialog([
+        { name: 'file.sugar', relative, path: 'C:\\projects\\Demo\\file.sugar' },
+      ]).dialog,
+      pickScript: async () => null,
+      notify,
+      describe: String,
+      exportWorkflow: async () => undefined,
+    });
+    await commands[2]?.function();
+    expect(notify).toHaveBeenCalledWith(
+      'error',
+      expect.any(String),
+      expect.stringContaining('inconsistent'),
+    );
+    expect(write).not.toHaveBeenCalled();
+    expect(f.log).toEqual([]);
+    expect(tab.saved).toEqual([]);
+  },
+);

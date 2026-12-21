@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the project feature over Comfy's file storage, workflow tabs and SugarCubes' dialogs. */
 import { ComfyUserFiles } from '../core/user_files/ComfyUserFileTransport.js';
-import { backendFailure } from '../core/BackendFailure.js';
+import { isRecord } from '../types/common.js';
 import { comfyCommandIds } from '../core/ComfyCommandIds.js';
 import {
   rawComfyCommandService,
@@ -23,7 +23,6 @@ import {
   rawComfyCommandExecutor,
 } from '../core/ComfyCommandService.js';
 import { comfyExtensionManagerValue } from '../core/ComfyExtensionManager.js';
-import { isRecord } from '../types/common.js';
 import type { CubeLibraryApi } from '../core/CubeLibraryApi.js';
 import { SugarScriptAuthoringApi } from '../sugarscript/SugarScriptAuthoringApi.js';
 import type { CubeStackView } from '../cube/chain/CubeStackView.js';
@@ -31,6 +30,7 @@ import { uniqueTabName } from './domain/ProjectScript.js';
 import { ProjectScripts } from './application/ProjectScripts.js';
 import { ProjectMasks } from './application/ProjectMasks.js';
 import {
+  ComfyExternalScripts,
   ComfyProjectFiles,
   ComfyProjectMaskInputs,
   ComfyProjectWorkflows,
@@ -62,11 +62,6 @@ export interface ProjectCompositionOptions {
   prepareInputs(payload: unknown): Promise<{ readonly payload: unknown }>;
   /** The host's own file dialog, used while the page runs in a host that shows one. */
   readonly hostDialog?: ProjectHostDialog;
-}
-
-/** The backend's own words for a failed read or write, or `fallback` when it gave none. */
-function externalFailure(body: unknown, fallback: string): string {
-  return backendFailure(body).text || fallback;
 }
 
 /** The project feature as the page uses it. */
@@ -112,46 +107,10 @@ export function createProjects(options: ProjectCompositionOptions): Projects {
       files,
       workflows,
       (workflow) => language.render(workflow, options.stack()),
-      new ProjectMasks(files, new ComfyProjectMaskInputs(fetchApi)),
+      new ProjectMasks(files, new ComfyProjectMaskInputs(fetchApi, signal)),
     );
-    return {
-      scripts,
-      external: {
-        read: async (path) => {
-          const response = await fetchApi('/sugarcubes/projects/script/read', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path }),
-          });
-          const body: unknown = await response.json().catch(() => null);
-          const text = isRecord(body) ? body.text : null;
-          if (!response.ok || typeof text !== 'string')
-            throw new Error(externalFailure(body, 'The Sugar script could not be read.'));
-          return text;
-        },
-        write: async (path, text) => {
-          const response = await fetchApi('/sugarcubes/projects/script/write', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path, text }),
-          });
-          const body: unknown = await response.json().catch(() => null);
-          if (response.ok && (!isRecord(body) || body.written !== true))
-            throw new Error('Save unconfirmed. Check ' + path + ' before retrying.');
-          if (!response.ok)
-            throw new Error(externalFailure(body, 'The Sugar script could not be written.'));
-        },
-      },
-      projectsFolder: async () => {
-        const response = await fetchApi('/sugarcubes/projects/folder');
-        const body: unknown = response.ok ? await response.json() : null;
-        requireCurrent();
-        const folder = isRecord(body) ? body.folder : null;
-        if (typeof folder !== 'string' || !folder)
-          throw new Error('The projects folder is unavailable.');
-        return folder;
-      },
-    };
+    const external = new ComfyExternalScripts(fetchApi, requireCurrent, signal);
+    return { scripts, external, projectsFolder: () => external.folder() };
   }
   const commands = projectCommands({
     storage,

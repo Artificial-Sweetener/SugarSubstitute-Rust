@@ -15,22 +15,17 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the project feature over Comfy's file storage, workflow tabs and SugarCubes' dialogs. */
 import { ComfyUserFiles } from '../core/user_files/ComfyUserFileTransport.js';
-import { backendFailure } from '../core/BackendFailure.js';
+import { isRecord } from '../types/common.js';
 import { comfyCommandIds } from '../core/ComfyCommandIds.js';
 import { rawComfyCommandService, hasComfyCommandExecutor, rawComfyCommandExecutor, } from '../core/ComfyCommandService.js';
 import { comfyExtensionManagerValue } from '../core/ComfyExtensionManager.js';
-import { isRecord } from '../types/common.js';
 import { SugarScriptAuthoringApi } from '../sugarscript/SugarScriptAuthoringApi.js';
 import { uniqueTabName } from './domain/ProjectScript.js';
 import { ProjectScripts } from './application/ProjectScripts.js';
 import { ProjectMasks } from './application/ProjectMasks.js';
-import { ComfyProjectFiles, ComfyProjectMaskInputs, ComfyProjectWorkflows, } from './infrastructure/ComfyProjects.js';
+import { ComfyExternalScripts, ComfyProjectFiles, ComfyProjectMaskInputs, ComfyProjectWorkflows, } from './infrastructure/ComfyProjects.js';
 import { projectCommands, } from './presentation/ProjectCommands.js';
 import { pickScriptFile } from './presentation/ScriptFilePicker.js';
-/** The backend's own words for a failed read or write, or `fallback` when it gave none. */
-function externalFailure(body, fallback) {
-    return backendFailure(body).text || fallback;
-}
 /** Build the project feature over Comfy's services. */
 export function createProjects(options) {
     /** Run one Comfy command through the host's own command service. */
@@ -60,45 +55,9 @@ export function createProjects(options) {
         const fetchApi = (path, init) => account.fetch(path, init);
         const requireCurrent = () => account.requireCurrent();
         const files = new ComfyProjectFiles(fetchApi, requireCurrent, signal);
-        const scripts = new ProjectScripts(files, workflows, (workflow) => language.render(workflow, options.stack()), new ProjectMasks(files, new ComfyProjectMaskInputs(fetchApi)));
-        return {
-            scripts,
-            external: {
-                read: async (path) => {
-                    const response = await fetchApi('/sugarcubes/projects/script/read', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ path }),
-                    });
-                    const body = await response.json().catch(() => null);
-                    const text = isRecord(body) ? body.text : null;
-                    if (!response.ok || typeof text !== 'string')
-                        throw new Error(externalFailure(body, 'The Sugar script could not be read.'));
-                    return text;
-                },
-                write: async (path, text) => {
-                    const response = await fetchApi('/sugarcubes/projects/script/write', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ path, text }),
-                    });
-                    const body = await response.json().catch(() => null);
-                    if (response.ok && (!isRecord(body) || body.written !== true))
-                        throw new Error('Save unconfirmed. Check ' + path + ' before retrying.');
-                    if (!response.ok)
-                        throw new Error(externalFailure(body, 'The Sugar script could not be written.'));
-                },
-            },
-            projectsFolder: async () => {
-                const response = await fetchApi('/sugarcubes/projects/folder');
-                const body = response.ok ? await response.json() : null;
-                requireCurrent();
-                const folder = isRecord(body) ? body.folder : null;
-                if (typeof folder !== 'string' || !folder)
-                    throw new Error('The projects folder is unavailable.');
-                return folder;
-            },
-        };
+        const scripts = new ProjectScripts(files, workflows, (workflow) => language.render(workflow, options.stack()), new ProjectMasks(files, new ComfyProjectMaskInputs(fetchApi, signal)));
+        const external = new ComfyExternalScripts(fetchApi, requireCurrent, signal);
+        return { scripts, external, projectsFolder: () => external.folder() };
     }
     const commands = projectCommands({
         storage,

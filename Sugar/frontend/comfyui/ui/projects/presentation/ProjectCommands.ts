@@ -129,11 +129,13 @@ export function projectCommands(options: ProjectCommandOptions): readonly Projec
       function: guarded('Sugar script not opened', async () => {
         const { scripts, projectsFolder, external } = options.storage('open');
         if (options.hostDialog?.available) {
-          const chosen = await options.hostDialog.open(await projectsFolder(), '', SCRIPT_TYPE);
+          const folder = await projectsFolder();
+          const chosen = await options.hostDialog.open(folder, '', SCRIPT_TYPE);
           if (chosen === null) return;
+          requireScriptChoice(folder, chosen);
           // A script kept elsewhere opens as a script of its own, as one dropped on the window does.
           if (!chosen.relative) {
-            await scripts.openPicked(chosen.name, await external.read(chosen.path));
+            await scripts.openExternal(chosen.name, await external.read(chosen.path));
             return;
           }
           await scripts.open(chosen.relative);
@@ -160,13 +162,15 @@ export function projectCommands(options: ProjectCommandOptions): readonly Projec
         const save = scripts.beginSave();
         if (options.hostDialog?.available) {
           const place = await save.saveAsPlace();
+          const folder = await projectsFolder();
           const chosen = await options.hostDialog.save(
-            await projectsFolder(),
+            folder,
             place.folder,
             place.file,
             SCRIPT_TYPE,
           );
           if (chosen === null) return;
+          requireScriptChoice(folder, chosen);
           if (!chosen.relative) {
             await save.saveElsewhere((text) => external.write(chosen.path, text));
             notify('success', 'Sugar script saved', chosen.path);
@@ -193,4 +197,20 @@ export function projectCommands(options: ProjectCommandOptions): readonly Projec
       function: guarded('Workflow not exported', () => options.exportWorkflow()),
     },
   ];
+}
+
+/** Verify the native dialog's leaf and relative route against the full chosen path. */
+function requireScriptChoice(folder: string, chosen: ProjectChoice): void {
+  const path = chosen.path.replaceAll('\\', '/');
+  const root = folder.replaceAll('\\', '/').replace(/\/+$/u, '') + '/';
+  const relative =
+    path.slice(0, root.length).toLowerCase() === root.toLowerCase() ? path.slice(root.length) : '';
+  if (
+    !/^(?:[a-z]:)?\//iu.test(path) ||
+    path.split('/').some((segment) => segment === '.' || segment === '..') ||
+    path.slice(path.lastIndexOf('/') + 1) !== chosen.name ||
+    !chosen.name.toLowerCase().endsWith('.sugar') ||
+    relative !== chosen.relative
+  )
+    throw new Error('The file dialog returned inconsistent script paths. Choose the file again.');
 }

@@ -222,7 +222,8 @@ export async function completeFileRequest<Reply, T>(
   try {
     if (parent?.aborted) throw new Error('The file request was aborted.');
     const reply = await Promise.race([send(controller.signal), expired]);
-    if (controller.signal.aborted) throw new Error('The file request timed out.');
+    // A resolved header can win the race in the same turn as cancellation.
+    if (controller.signal.aborted) return await expired;
     return await Promise.race([consume(reply), expired]);
   } finally {
     if (cancel) parent?.removeEventListener('abort', cancel);

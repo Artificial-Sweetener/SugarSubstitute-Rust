@@ -49,21 +49,25 @@ export class ProjectScripts {
             throw new Error('The project script no longer exists.');
         return this.#build(path, stored);
     }
-    /**
-     * Open a script the person chose from disk, by its file name and text.
-     *
-     * A file chosen from the projects folder is that project's script, so its masks come with
-     * it: it is recognised by a script there with the same file name and the same text. Any
-     * other file opens as a script of its own, named by its header or its file name.
-     */
+    /** Resolve companion masks only when the picked bytes identify a single project folder. */
     async openPicked(file, stored) {
+        let match = null;
         for (const candidate of await this.scripts()) {
             if (candidate.path.slice(candidate.path.lastIndexOf('/') + 1) !== file)
                 continue;
-            if ((await this.files.read(candidate.path)) === stored)
-                return this.#build(candidate.path, stored);
+            if ((await this.files.read(candidate.path)) !== stored)
+                continue;
+            if (match && projectOwnerOf(match) !== projectOwnerOf(candidate.path))
+                throw new Error('Several projects contain this script. Open it by its project path.');
+            match = candidate.path;
         }
-        return this.#build(file, stored);
+        return match ? this.#build(match, stored) : this.openExternal(file, stored);
+    }
+    /** A script outside the projects folder has no project directory to read masks from. */
+    openExternal(name, stored) {
+        if (!name || /[\\/]/u.test(name))
+            throw new Error('The script file name is invalid.');
+        return this.#build(name, stored);
     }
     /** Build `stored`, the text of the script at `path`, in a new tab. */
     async #build(path, stored) {
