@@ -32694,7 +32694,7 @@ var SemanticRefresh = class {
   }
   /** Yield large-source work between canonical phases and admit only one complete current publication. */
   prepare(view, state, generation, reservation) {
-    const preparation = prepareSemanticEffects(state), interleave = state.doc.length > 8192;
+    const preparation = prepareSemanticEffects(state), interleave = state.doc.length > 4096;
     let resuming = false;
     const advance = () => {
       let waiting = false;

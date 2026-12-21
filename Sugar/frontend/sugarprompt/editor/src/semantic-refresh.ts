@@ -345,8 +345,9 @@ export class SemanticRefresh {
     generation: number,
     reservation: PreparationReservation,
   ): void {
+    // Dense prompts can spend a full key cycle publishing decorations before the next edit arrives.
     const preparation = prepareSemanticEffects(state),
-      interleave = state.doc.length > 8192;
+      interleave = state.doc.length > 4096;
     let resuming = false;
     /** Revalidate every resumed phase so typing, composition, configuration and disposal retire partial work. */
     const advance = (): void => {

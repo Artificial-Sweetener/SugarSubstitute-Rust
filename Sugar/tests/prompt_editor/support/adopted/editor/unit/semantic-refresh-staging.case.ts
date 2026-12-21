@@ -27,6 +27,34 @@ import { refreshFixture } from './semantic-refresh-fixture.ts';
 
 const source = 'plain, (soft eyes:1.2), {colors}, tail, '.repeat(300);
 
+test('a burst in a dense prompt retires the previous decoration batch before publication', () => {
+  const prompt = ' a quiet harbor at dawn,'.repeat(250);
+  const f = refreshFixture('prompt', false, prompt);
+  try {
+    const first = f.jobs[0]!;
+    first.read();
+    first.write();
+    f.task();
+    assert.equal(f.publications(), 0);
+    assert.equal(f.backgroundTasks(), 1);
+    f.apply(f.state().update(exactReplacement(f.state(), prompt.length, prompt.length, ' blue')));
+    f.task();
+    assert.equal(f.publications(), 0);
+    const settled = f.jobs.at(-1)!;
+    assert.notEqual(settled, first);
+    settled.read();
+    settled.write();
+    for (let step = 0; step < 20 && f.backgroundTasks(); step++) f.task();
+    assert.equal(f.backgroundTasks(), 0);
+    assert.equal(f.publications(), 1);
+    const prepared = f.state().field(semanticStructures).native!;
+    assert.equal(prepared.scopes.scopes[0]!.document.sourceText, prompt + ' blue');
+    assert.equal(f.state().field(richProjection).sourceIdentity, prepared.sourceIdentity);
+  } finally {
+    f.destroy();
+  }
+});
+
 test('large preparation yields between canonical phases and publishes once without editing source or history', () => {
   const f = refreshFixture('prompt', false, source);
   try {
