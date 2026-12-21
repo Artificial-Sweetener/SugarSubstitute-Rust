@@ -2094,6 +2094,9 @@
     "host selector or token [data-testid=\"graph-canvas-gutter\"]": [
       "locate-the-reka-splitter-that-replaced-primevue"
     ],
+    "host selector or token [data-testid=\"image-grid\"]": [
+      "resolve-native-gallery-thumbnail"
+    ],
     "host selector or token [data-testid=\"increment\"]": [
       "read-native-numeric-step-buttons"
     ],
@@ -3530,6 +3533,9 @@
     "frontend/comfyui/ui/model_library/ComfyModelChoices.ts": [
       "native-model-choice-refresh"
     ],
+    "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts": [
+      "resolve-native-gallery-thumbnail"
+    ],
     "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": [
       "render-managed-group-title-icons"
     ],
@@ -4472,6 +4478,9 @@
       "display-the-installed-comfyui-version-in-about",
       "register-the-independent-page-load-reporter",
       "register-the-sugarcubes-ui-lifecycle"
+    ],
+    "native-gallery-reveal-identity": [
+      "resolve-native-gallery-thumbnail"
     ],
     "native-graph-cleared-event": [
       "notify-comfy-after-clearing-a-cube-root"
@@ -6973,7 +6982,8 @@
     ],
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts": [
       "acquire-the-application-root-workflow-graph",
-      "resolve-and-observe-the-native-node-renderer"
+      "resolve-and-observe-the-native-node-renderer",
+      "resolve-native-gallery-thumbnail"
     ],
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasMedia.ts": [
       "address-native-media-files"
@@ -22593,6 +22603,42 @@
           "host-vue-mount-identities",
           "native-cube-forwarded-dimensions",
           "native-provider-backed-fields"
+        ]
+      },
+      "aliases": []
+    },
+    "resolve-native-gallery-thumbnail": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts"
+      ],
+      "interaction": "Resolve a native thumbnail within its current gallery",
+      "lifecycle": "owned",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-gallery-reveal-identity"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts",
+      "forms": [
+        "host selector or token [data-testid=\"image-grid\"]"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/output_canvas/integration/canvas_native_thumbnail_actions.test.ts::reveals only the current thumbnail at its own native grid position",
+          "tests/comfy_contract/integration/native-output-gallery.live.ts::the second installed gallery image retains its reveal identity from the native button and context menu"
+        ],
+        "contracts": [
+          "native-gallery-reveal-identity"
         ]
       },
       "aliases": []

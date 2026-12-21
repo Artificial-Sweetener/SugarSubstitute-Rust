@@ -2285,3 +2285,10 @@ owner = "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociationOb
 dependencies = ["typed host member ComfyGraph.configure", "typed host member ComfyNode.onRemoved"]
 behavior = "Share the native callback per slot. Publish a successful configuration to current observers. Retire removed inputs even on native failure and restore the original property after final release when still owned."
 fixtures = ["tests/comfy_contract/integration/host-members.live.ts::disconnecting a native image wire refreshes associations after Comfy and preserves replacement listeners", "tests/input_canvas/integration/input_asset_association_lifecycle.test.ts::shared configure and connection taps restore inherited callbacks after out of order release", "tests/input_canvas/integration/input_asset_association_lifecycle.test.ts::retired removal callbacks cannot release a replacement binding and native errors still release both owners", "tests/input_canvas/integration/generated_mask_restore.test.ts::a retired input loader cannot consume or commit an outstanding generated source"]
+
+[[interaction]]
+name = "Resolve a native thumbnail within its current gallery"
+owner = "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"
+dependencies = ['host selector or token [data-testid="image-grid"]']
+behavior = "Resolve the local image index for repeated file names in a mounted native grid. Accept the original session, source, run, item and batch position only while the same thumbnail remains current."
+fixtures = ["tests/output_canvas/integration/canvas_native_thumbnail_actions.test.ts::reveals only the current thumbnail at its own native grid position", "tests/comfy_contract/integration/native-output-gallery.live.ts::the second installed gallery image retains its reveal identity from the native button and context menu"]

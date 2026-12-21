@@ -16,6 +16,16 @@
 /** Add out-of-flow native preview actions without replacing Comfy's controls, images, or popup identity. */
 import { menuSurface } from '../../menus/MenuDispatcher.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
+/** Compare the mounted file and its recorded position across workflow and run changes. */
+function sameThumbnail(current, original) {
+    return (current !== null &&
+        current.sessionId === original.sessionId &&
+        current.generation === original.generation &&
+        current.sourceId === original.sourceId &&
+        current.runOrder === original.runOrder &&
+        current.itemId === original.itemId &&
+        current.batchIndex === original.batchIndex);
+}
 /** Retain action identity for unchanged thumbnails and reflow only this mounted preview. */
 export class ComfyImageRevealDom {
     root;
@@ -39,9 +49,7 @@ export class ComfyImageRevealDom {
         const images = new Set(this.root.querySelectorAll('img'));
         for (const [image, binding] of this.#buttons) {
             const target = images.has(image) ? this.options.target(image) : null;
-            if (!target ||
-                target.itemId !== binding.target.itemId ||
-                target.generation !== binding.target.generation) {
+            if (!sameThumbnail(target, binding.target)) {
                 binding.button.remove();
                 this.#buttons.delete(image);
             }
@@ -52,7 +60,15 @@ export class ComfyImageRevealDom {
             const target = this.options.target(image);
             if (!target)
                 continue;
-            const button = createImageRevealButton(this.root.ownerDocument, () => this.options.reveal(target));
+            const button = createImageRevealButton(this.root.ownerDocument, () => {
+                if (this.#buttons.get(image)?.button !== button ||
+                    button.parentElement !== this.root ||
+                    !this.root.isConnected ||
+                    !this.root.contains(image))
+                    return;
+                if (sameThumbnail(this.options.target(image), target))
+                    this.options.reveal(target);
+            });
             this.#buttons.set(image, { button, target });
             this.root.append(button);
         }

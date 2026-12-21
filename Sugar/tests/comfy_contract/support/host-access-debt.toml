@@ -264,16 +264,6 @@ reason = "extension transport: Sugar owns the endpoint payload. The host owns di
 expires = 2027-06-30
 
 [[debt]]
-fingerprint = "2477979d678c2765"
-path = "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"
-dependency = "host selector or token [data-testid=\"image-grid\"]"
-scope = "ComfyImageRevealHost.#target.grid"
-expression = "'[data-testid=\"image-grid\"]'"
-phase = "P7"
-reason = "native landmark: The host owns this DOM shape, including its relationship to the query root."
-expires = 2027-06-30
-
-[[debt]]
 fingerprint = "40ccb1f16febd9c8"
 path = "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts"
 dependency = "host adapter member app.publishNodeDefs"

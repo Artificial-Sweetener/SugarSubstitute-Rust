@@ -190,6 +190,7 @@ export class ComfyImageRevealHost {
   #target(root: HTMLElement, image: HTMLImageElement): CanvasRevealTarget | null {
     const path = this.#path(root);
     const grid = image.closest('[data-testid="image-grid"]');
+    if (grid && !root.contains(grid)) return null;
     const node = this.options.sources().find((source) => source.path === path)?.node;
     const index = grid ? [...grid.querySelectorAll('img')].indexOf(image) : node?.imageIndex;
     const batchIndex =

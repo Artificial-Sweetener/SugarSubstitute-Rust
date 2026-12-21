@@ -190,7 +190,8 @@ test('normalizes thumbnail URL encodings without accepting another source or a t
   ).toBeNull();
 });
 
-test('refuses an ambiguous repeated file rather than revealing the wrong batch position', () => {
+/** Two positions in the same output refer to the same stored file. */
+function repeatedFileCatalog() {
   const catalog = canvasCatalogFixture();
   const entry = catalog.entries[0]!;
   const item = entry.items[0]!;
@@ -211,6 +212,58 @@ test('refuses an ambiguous repeated file rather than revealing the wrong batch p
       { ...entry, items: [item, { ...item, id: 'result:duplicate' as const, batchIndex: 1 }] },
     ],
   };
+  return duplicated;
+}
+
+test('reveals only the current thumbnail at its own native grid position', () => {
+  const catalog = repeatedFileCatalog();
+  const [first, second] = catalog.entries[0]!.items;
+  const card = document.createElement('section');
+  card.dataset.nodeId = '1';
+  card.innerHTML =
+    '<div class="image-preview"><div data-testid="image-grid"><img><img></div></div>';
+  const root = card.firstElementChild!;
+  const grid = root.firstElementChild!;
+  const images = Array.from(grid.querySelectorAll('img'));
+  for (const image of images) image.src = '/api/view?filename=1.png&type=output';
+  document.body.append(card);
+  const reveal = jest.fn(async () => true);
+  const host = new ComfyImageRevealHost({
+    document,
+    app: { ui: { settings: { getSettingValue: () => true } } },
+    logger: console,
+    catalog: () => catalog,
+    sources: () => [{ path: '1', node: { id: '1' } }],
+    subscribe: () => () => {},
+    reveal,
+  });
+  host.setup();
+  const buttons = root.querySelectorAll<HTMLButtonElement>('[data-sc-image-reveal]');
+  try {
+    expect(buttons).toHaveLength(2);
+    buttons[1]!.click();
+    expect(reveal).toHaveBeenCalledWith(canvasRevealTarget(second!));
+    card.dataset.testid = 'image-grid';
+    grid.removeAttribute('data-testid');
+    buttons[1]!.click();
+    grid.setAttribute('data-testid', 'image-grid');
+    grid.prepend(images[1]!);
+    buttons[1]!.click();
+    grid.append(images[1]!);
+    images[1]!.src = '/api/view?filename=another.png&type=output';
+    buttons[1]!.click();
+    buttons[0]!.click();
+    expect(reveal).toHaveBeenLastCalledWith(canvasRevealTarget(first!));
+    expect(reveal).toHaveBeenCalledTimes(2);
+  } finally {
+    host.dispose();
+  }
+  buttons[0]!.click();
+  expect(reveal).toHaveBeenCalledTimes(2);
+});
+
+test('refuses an ambiguous repeated file rather than revealing the wrong batch position', () => {
+  const duplicated = repeatedFileCatalog();
   expect(
     resolveComfyImageReveal(
       duplicated,

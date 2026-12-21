@@ -3244,7 +3244,8 @@
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts": [
     "host member app.canvas",
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
-    "owner import frontend/comfyui/ui/core/ComfyRendererMode.ts"
+    "owner import frontend/comfyui/ui/core/ComfyRendererMode.ts",
+    "owner import frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasMedia.ts": [
     "owner import frontend/comfyui/ui/core/ComfyFileView.ts"
