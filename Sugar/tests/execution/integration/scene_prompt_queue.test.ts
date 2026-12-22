@@ -162,6 +162,55 @@ test('prompts inside a Cube split by scene, with roles from the sampler inputs t
   ]);
 });
 
+test('scenes expand on a plain-HTTP origin, where crypto.randomUUID does not exist', () => {
+  const contexts = new WorkflowSubmissionContexts();
+  const text = 'a castle\n\n**Morning\nsunrise\n\n**Night\nstars';
+  const cube = {
+    id: 73,
+    type: 'cube',
+    widgets: [{ name: 'text', type: 'customtext', value: text }],
+    subgraph: {
+      _nodes: [
+        {
+          id: 72,
+          type: 'CLIPTextEncode',
+          title: 'Positive Prompt',
+          widgets: [{ name: 'text', type: 'customtext', value: text }],
+          outputs: [],
+        },
+      ],
+    },
+  };
+  const scenes = new ComfyWorkflowScenePrompts(
+    () => ({ graph: { _nodes: [cube] } as unknown as ComfyGraph }),
+    contexts,
+    { pushToast: jest.fn() },
+  );
+  const payload = {
+    output: {
+      '73:72': { class_type: 'CLIPTextEncode', inputs: { text } },
+      '3': { class_type: 'KSampler', inputs: { positive: ['73:72', 0] } },
+    },
+  };
+  contexts.associate(
+    payload,
+    { sessionId: workflowSessionId('plain'), title: 'P', path: '', generation: 0 },
+    [],
+  );
+  const secure = Object.getOwnPropertyDescriptor(crypto, 'randomUUID');
+  Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+  try {
+    const prompts = scenes.expand(payload) ?? [];
+    expect(prompts.map((prompt) => contexts.read(prompt)?.scene?.key)).toEqual([
+      'morning',
+      'night',
+    ]);
+  } finally {
+    if (secure) Object.defineProperty(crypto, 'randomUUID', secure);
+    else Reflect.deleteProperty(crypto, 'randomUUID');
+  }
+});
+
 test('a scene prompt keeps its scene texts through preparation copies for direct execution', () => {
   const f = fixture('a castle\n\n**Morning\nsunrise\n\n**Night\nstars');
   const [, night] = f.scenes.expand(f.payload) ?? [];

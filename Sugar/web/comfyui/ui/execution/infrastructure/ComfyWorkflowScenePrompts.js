@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Queue one Comfy prompt per authored prompt scene through the existing submission ownership. */
+import { randomUuid } from '../../core/RandomUuid.js';
 import { comfyWidgetType } from '../../graph/ComfyWidgetType.js';
 import { comfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
@@ -46,7 +47,7 @@ export class ComfyWorkflowScenePrompts {
     nextId;
     #only = null;
     /** Read the live app whose root graph constructs the prompts being queued. */
-    constructor(app, contexts, notice, nextId = () => crypto.randomUUID()) {
+    constructor(app, contexts, notice, nextId = randomUuid) {
         this.app = app;
         this.contexts = contexts;
         this.notice = notice;

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Queue one Comfy prompt per authored prompt scene through the existing submission ownership. */
+import { randomUuid } from '../../core/RandomUuid.js';
 import { comfyWidgetType } from '../../graph/ComfyWidgetType.js';
 import { comfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
@@ -70,7 +71,7 @@ export class ComfyWorkflowScenePrompts {
     private readonly app: () => ComfySceneApp | null | undefined,
     private readonly contexts: WorkflowSubmissionContexts,
     private readonly notice: SceneQueueNotice,
-    private readonly nextId: () => string = () => crypto.randomUUID(),
+    private readonly nextId: () => string = randomUuid,
   ) {}
 
   /** Queue only one scene of its scene run through Comfy's own queue. */

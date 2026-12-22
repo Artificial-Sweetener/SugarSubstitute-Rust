@@ -137,7 +137,7 @@ class DirectComfyExecutionPort:
         prompt = deepcopy(prepared.prompt)
         encode_atomic_list_widget_values(prompt, prepared.node_definitions)
         self._apply_replacements(prompt)
-        prompt_id = str(self._uuid_factory())
+        prompt_id = prepared.queue.prompt_id or str(self._uuid_factory())
         queued = False
         try:
             if self._node_resolvers is not None:

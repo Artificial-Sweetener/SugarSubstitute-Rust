@@ -397,6 +397,8 @@ class CubeQueueOptions:
     number: float | None = None
     partial_execution_targets: tuple[str, ...] = ()
     atomic: bool = True
+    # The job id the caller names, so it can find the job when the reply is lost.
+    prompt_id: str | None = None
 
 
 QueueMetadata = CubeQueueOptions

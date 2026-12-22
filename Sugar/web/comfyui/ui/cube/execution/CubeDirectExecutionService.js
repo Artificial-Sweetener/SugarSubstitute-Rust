@@ -17,6 +17,7 @@
 import { requireComfyGraphSerializer } from '../../graph/ComfyGraphSerialization.js';
 import { isCubeKind } from '../CubeKind.js';
 import { enrichWorkflowPayload } from '../../graph/WorkflowPayloadBuilder.js';
+import { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
 import { isRecord } from '../../types/common.js';
 import { CubeExecutionApiClient } from './CubeExecutionApiClient.js';
 /** Own browser-side request projection without interpreting Cube graph semantics. */
@@ -93,7 +94,7 @@ export class CubeDirectExecutionService {
 /** Compose direct execution without expanding the root UI composition owner. */
 export function createCubeDirectExecution(options) {
     return new CubeDirectExecutionService({
-        client: new CubeExecutionApiClient(options.api),
+        client: new CubeExecutionApiClient({ api: new ComfyApiRequests(options.api) }),
         hostApi: options.api,
         ...(options.logger ? { logger: options.logger } : {}),
         getGraph: options.getGraph,

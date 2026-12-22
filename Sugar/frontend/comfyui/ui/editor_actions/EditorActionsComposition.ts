@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate the established Comfy adapter into explicit editor-action collaborators. */
 import { ComfyPresetRepository } from './infrastructure/ComfyPresetRepository.js';
+import { ComfyApiRequests } from '../core/ComfyApiRequests.js';
 import { ComfyUserFiles } from '../core/user_files/ComfyUserFileTransport.js';
 import type { ApiResponse } from '../types/graph.js';
 import type { ComfyAdapter } from '../core/ComfyAdapter.js';
@@ -45,11 +46,10 @@ export function createEditorActionsRuntime(
   preparePrompt: (payload: unknown) => Promise<unknown>,
 ): EditorActionsRuntime {
   const document = adapter.getDocument(),
-    api = adapter.getApi();
-  if (!document || !api?.fetchApi)
+    requests = new ComfyApiRequests(adapter.getApi());
+  if (!document || !requests.available)
     throw new Error('Comfy editor actions require a document and API adapter.');
-  const fetchApi = api.fetchApi;
-  const fetch = (path: string, options?: RequestInit) => fetchApi.call(api, path, options);
+  const fetch = (path: string, options?: RequestInit) => requests.fetchApi(path, options);
   const discovery = new ComfyDimensionDiscovery(
     adapter.getApp(),
     preparePrompt,

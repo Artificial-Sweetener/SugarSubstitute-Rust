@@ -19,6 +19,7 @@
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import asdict, dataclass
 from enum import Enum
 from typing import Any, Mapping
@@ -164,7 +165,22 @@ def _parse_queue(value: object) -> QueueMetadata:
         number=float(number) if number is not None else None,
         partial_execution_targets=tuple(targets),
         atomic=record.get("atomic", True) is not False,
+        prompt_id=_parse_prompt_id(record.get("prompt_id")),
     )
+
+
+def _parse_prompt_id(value: object) -> str | None:
+    """Accept the job id a caller names only in the one form Comfy's own ids take."""
+
+    if value is None:
+        return None
+    try:
+        canonical = str(uuid.UUID(value)) if isinstance(value, str) else None
+    except ValueError:
+        canonical = None
+    if canonical != value:
+        raise BackendError("Prompt id must be a lowercase UUID", status=400)
+    return canonical
 
 
 def _parse_optimization(value: object) -> CubeOptimizationOptions:

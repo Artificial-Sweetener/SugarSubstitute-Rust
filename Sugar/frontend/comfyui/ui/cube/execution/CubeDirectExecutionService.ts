@@ -18,6 +18,7 @@
 import { requireComfyGraphSerializer } from '../../graph/ComfyGraphSerialization.js';
 import { isCubeKind } from '../CubeKind.js';
 import { enrichWorkflowPayload } from '../../graph/WorkflowPayloadBuilder.js';
+import { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
 import { isRecord } from '../../types/common.js';
 import type { ComfyGraph, ComfyHostApi } from '../../types/graph.js';
 import type { CubeStackView } from '../chain/CubeStackView.js';
@@ -131,7 +132,7 @@ export function createCubeDirectExecution(
   options: CreateCubeDirectExecutionOptions,
 ): CubeDirectExecutionService {
   return new CubeDirectExecutionService({
-    client: new CubeExecutionApiClient(options.api as ComfyHostApi),
+    client: new CubeExecutionApiClient({ api: new ComfyApiRequests(options.api) }),
     hostApi: options.api as ComfyHostApi,
     ...(options.logger ? { logger: options.logger } : {}),
     getGraph: options.getGraph,

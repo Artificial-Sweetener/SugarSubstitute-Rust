@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover exact known-job outputs through bounded, cancellable public history requests. */
 
+import { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
+import { comfyPromptHistoryEntry } from '../../core/ComfyPromptHistory.js';
 import { comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { PromptId, WorkflowSessionId, OutputSourceId } from '../domain/ExecutionIdentity.js';
@@ -43,7 +45,7 @@ export interface ComfyWorkflowHistoryAdapterOptions {
 
 /** Share one two-request queue across workflows; never hydrate a global recent-history list. */
 export class ComfyWorkflowHistoryAdapter {
-  readonly #api: UnknownRecord;
+  readonly #api: ComfyApiRequests;
   readonly #jobs = new Map<PromptId, RecoveryJob>();
   #queue: RecoveryJob[] = [];
   #active = 0;
@@ -51,9 +53,8 @@ export class ComfyWorkflowHistoryAdapter {
 
   /** Validate public transport before any known job can request reconciliation. */
   constructor(private readonly options: ComfyWorkflowHistoryAdapterOptions) {
-    if (!isRecord(options.api) || typeof options.api.fetchApi !== 'function')
-      throw new TypeError('Comfy history transport is unavailable.');
-    this.#api = options.api;
+    this.#api = new ComfyApiRequests(options.api);
+    if (!this.#api.available) throw new TypeError('Comfy history transport is unavailable.');
   }
 
   /** Deduplicate one outstanding exact-job request and refuse foreign or obsolete workflow generations. */
@@ -227,11 +228,11 @@ export class ComfyWorkflowHistoryAdapter {
     }
   }
 
-  /** Request only the associated job through the public Comfy transport, forwarding abort all the way to JSON parsing. */
   /**
    * Read the job's history entry, waiting for Comfy to record a job it already reported complete.
    *
-   * Comfy announces a job's success while it executes and stores the history entry only after, so a
+   * Only the associated job is requested, and the recovery's abort reaches the request. Comfy
+   * announces a job's success while it executes and stores the history entry only after, so a
    * completed job can briefly have none. The request repeats until the entry is there or the
    * recovery's own deadline aborts it.
    */
@@ -242,8 +243,11 @@ export class ComfyWorkflowHistoryAdapter {
   ): Promise<unknown> {
     const rawId = job.run.promptId.slice('prompt:'.length);
     for (let attempt = 0; ; attempt++) {
-      const payload = await Promise.race([this.#fetch(job, signal), aborted]);
-      const entry = isRecord(payload) && !Array.isArray(payload) ? payload[rawId] : null;
+      const history = comfyPromptHistoryEntry(
+        await Promise.race([this.#api.json(comfyPromptHistoryPath(rawId), signal), aborted]),
+        rawId,
+      );
+      const entry = history.kind === 'recorded' ? history.entry : null;
       if (!job.terminalAtStart || hasRecordedOutputs(entry) || job.cancelled || this.#disposed)
         return entry;
       await Promise.race([
@@ -251,20 +255,6 @@ export class ComfyWorkflowHistoryAdapter {
         aborted,
       ]);
     }
-  }
-
-  async #fetch(job: RecoveryJob, signal: AbortSignal): Promise<unknown> {
-    const fetchApi = this.#api.fetchApi;
-    if (typeof fetchApi !== 'function')
-      throw new TypeError('Comfy history transport is unavailable.');
-    const id = job.run.promptId.slice('prompt:'.length);
-    const response: unknown = await fetchApi.call(this.#api, comfyPromptHistoryPath(id), {
-      signal,
-    });
-    if (!isRecord(response) || response.ok !== true || typeof response.json !== 'function')
-      throw new Error('Comfy exact-job history request did not return a successful response.');
-    const payload: unknown = await response.json.call(response);
-    return payload;
   }
 
   /** Settle ownership cancellation without logging intentional workflow closure as a transport error. */

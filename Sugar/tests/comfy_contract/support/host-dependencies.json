@@ -331,6 +331,10 @@
     "host adapter member api.addEventListener",
     "host adapter member api.removeEventListener"
   ],
+  "frontend/comfyui/ui/core/ComfyApiRequests.ts": [
+    "host member this.#client?.fetchApi",
+    "typed host member ComfyHostApi.fetchApi"
+  ],
   "frontend/comfyui/ui/core/ComfyAppMode.ts": [
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
     "owner import frontend/comfyui/ui/core/ComfyStoreSubscription.ts",
@@ -1149,9 +1153,7 @@
     "extension request path POST /sugarcubes/v2/cubes/classify-workflow",
     "extension request path POST /sugarcubes/v2/cubes/forks",
     "extension request path POST /sugarcubes/v2/cubes/sync-source",
-    "host member api.fetchApi",
-    "host member api?.fetchApi",
-    "typed host member ComfyHostApi.fetchApi"
+    "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts"
   ],
   "frontend/comfyui/ui/core/HostSurfaceObserver.ts": [
     "DOM lookup options.exclude",
@@ -1433,6 +1435,8 @@
     "host member hostApi?.apiKey",
     "host member hostApi?.authToken",
     "host member this.options.hostApi?.clientId",
+    "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts",
+    "owner import frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphSerialization.ts",
     "typed host member ComfyHostApi.apiKey",
     "typed host member ComfyHostApi.authToken",
@@ -1440,12 +1444,14 @@
   ],
   "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts": [
     "extension request path POST /sugarcubes/v2/executions/queue",
-    "host member this.api.fetchApi",
     "host transport fetchApi /sugarcubes/v2/executions/queue",
-    "typed host member ComfyHostApi.fetchApi"
+    "owner import frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts",
+    "owner import frontend/comfyui/ui/core/ComfyQueuedPrompts.ts"
   ],
   "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts": [
-    "owner import frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"
+    "owner import frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
+    "owner import frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts",
+    "owner import frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts"
   ],
   "frontend/comfyui/ui/cube/execution/CubeOutputPromptAdapter.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts",
@@ -1821,10 +1827,8 @@
     "owner import frontend/comfyui/ui/core/ComfyControlClasses.ts"
   ],
   "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts": [
-    "host member api.fetchApi",
-    "host member api?.fetchApi",
-    "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts",
-    "typed host member ComfyHostApi.fetchApi"
+    "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts",
+    "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"
   ],
   "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
@@ -1922,10 +1926,11 @@
     "owner import frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": [
-    "host adapter member api.fetchApi",
+    "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts",
     "owner import frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts",
     "owner import frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts",
     "owner import frontend/comfyui/ui/core/ComfyQueuedPrompts.ts"
   ],

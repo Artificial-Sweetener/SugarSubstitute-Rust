@@ -79,6 +79,39 @@ def test_queue_validates_instrumented_prompt_once_and_preserves_metadata() -> No
     assert server.node_replace_manager.calls == 1
 
 
+def test_queue_enters_the_job_under_the_id_its_request_names() -> None:
+    """Validate, queue and report under the caller's id, so a lost reply can be settled by it."""
+
+    named = "7d0e3f6a-2f0b-4c58-9d3e-0f5a1b2c3d4e"
+    server = _PromptServer(number=3)
+    execution = _Execution(valid=(True, None, ["output"], {}))
+
+    def unused_factory() -> uuid.UUID:
+        raise AssertionError("A named job must not be given another id.")
+
+    coordinator = CubeExecutionCoordinator(
+        comfy=DirectComfyExecutionPort(
+            prompt_server=server,
+            execution_module=execution,
+            uuid_factory=unused_factory,
+        )
+    )
+
+    result = asyncio.run(
+        coordinator.queue(
+            CubeExecutionRequest(
+                workflow=cube_workflow({"cube-a": provider_document()}),
+                queue=QueueMetadata(client_id="client", prompt_id=named),
+            )
+        )
+    )
+
+    assert result.receipt.accepted is True
+    assert result.receipt.prompt_id == named
+    assert [call[0] for call in execution.calls] == [named]
+    assert [item[1] for item in server.prompt_queue.items] == [named]
+
+
 def test_validation_failure_queues_nothing_atomically() -> None:
     """Return Comfy validation diagnostics and leave the queue untouched."""
 

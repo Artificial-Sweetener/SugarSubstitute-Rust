@@ -1934,7 +1934,7 @@ repair = "Compare both actual HTTP routes and prompt IDs, the retained transport
 [[contract]]
 id = "browser-direct-service-metadata"
 test = "displayed Cube passes the real browser client"
-owners = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "frontend/comfyui/ui/graph/ComfyGraphSerialization.ts"]
+owners = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts", "frontend/comfyui/ui/core/ComfyApiRequests.ts", "frontend/comfyui/ui/graph/ComfyGraphSerialization.ts"]
 assumption = "The outgoing direct submission carries the installed client ID, both service fields and the displayed Cube stack."
 repair = "Compare receipt acceptance and transmitted client, service and stack metadata at the queue request. Test service values are unique public fixtures."
 
@@ -2216,7 +2216,7 @@ repair = "Trace the selected native job ID, raw history digits, seed extraction 
 [[contract]]
 id = "installed-workflow-exact-history"
 test = "workflow history adapter restores only"
-owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts"]
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts", "frontend/comfyui/ui/core/ComfyApiRequests.ts"]
 assumption = "The selected workflow restores the exact image from its own native history record. Duplicate requests coalesce, a second workflow cancels and an unassociated ID triggers no lookup."
 repair = "Compare the two real native image filenames, request IDs, cancellation and each workflow’s recovered outputs."
 
@@ -3557,3 +3557,10 @@ test = "an installed overlay releases old movement callbacks before a saved root
 owners = ["frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts", "frontend/comfyui/ui/overlays/OverlayManager.ts", "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts"]
 assumption = "Loading saved data replaces a node. A held movement callback can forward to its native receiver but cannot move the retired node. The current callback queues one movement on the displayed graph."
 repair = "Compare the active canvas, node identity and movement queue before and after native graph configuration."
+
+[[contract]]
+id = "browser-direct-lost-reply"
+test = "a direct run whose reply is lost is accepted"
+owners = ["frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts", "frontend/comfyui/ui/core/ComfyApiRequests.ts", "sugarcubes/backend/execution_routes.py", "sugarcubes/execution/comfy_execution_port.py"]
+assumption = "The server queues a direct run under the job id its request names and lists that id in the native queue and history, so a page that never receives the reply finds its run there and sends nothing again."
+repair = "Compare the id in the single posted request with the native queue row and history key, the status of the withheld reply, the number of requests the server received and the images the run saved."

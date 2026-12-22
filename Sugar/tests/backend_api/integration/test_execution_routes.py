@@ -110,6 +110,61 @@ def test_execution_route_queues_once_and_returns_deterministic_report(
     assert len(port.prepared) == 1
 
 
+def test_execution_route_queues_under_the_job_id_the_request_names(
+    tmp_path: Path,
+    backend_services_factory: BackendServicesFactory,
+) -> None:
+    """Carry the caller's job id to the queue boundary unchanged."""
+
+    named = "7d0e3f6a-2f0b-4c58-9d3e-0f5a1b2c3d4e"
+    port = _AcceptingPort()
+    services = replace(
+        backend_services_factory(tmp_path),
+        execution=CubeExecutionCoordinator(comfy=port),
+    )
+    response = asyncio.run(
+        build_route_handlers(services).queue_execution(
+            FakeRequest(
+                body={
+                    "schema_version": 1,
+                    "workflow": cube_workflow({"cube-a": provider_document()}),
+                    "queue": {"prompt_id": named},
+                }
+            )
+        )
+    )
+
+    assert response.status == 200
+    assert [prepared.queue.prompt_id for prepared in port.prepared] == [named]
+
+
+def test_execution_route_refuses_a_job_id_that_is_not_a_uuid_before_queueing(
+    tmp_path: Path,
+    backend_services_factory: BackendServicesFactory,
+) -> None:
+    """Keep an id ComfyUI's routes and history could not address out of the queue."""
+
+    port = _AcceptingPort()
+    services = replace(
+        backend_services_factory(tmp_path),
+        execution=CubeExecutionCoordinator(comfy=port),
+    )
+    for unusable in ("", "../history", 7, "7D0E3F6A-2F0B-4C58-9D3E-0F5A1B2C3D4E"):
+        response = asyncio.run(
+            build_route_handlers(services).queue_execution(
+                FakeRequest(
+                    body={
+                        "schema_version": 1,
+                        "workflow": cube_workflow({"cube-a": provider_document()}),
+                        "queue": {"prompt_id": unusable},
+                    }
+                )
+            )
+        )
+        assert response.status == 400
+    assert port.prepared == []
+
+
 def test_execution_route_rejects_invalid_schema_before_queueing(
     tmp_path: Path,
     backend_services_factory: BackendServicesFactory,

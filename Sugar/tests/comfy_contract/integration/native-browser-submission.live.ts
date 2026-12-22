@@ -411,3 +411,62 @@ test('the real Cube output event identifies its queued prompt, executed node, li
     await state.dispose();
   }
 });
+
+test('a direct run whose reply is lost is accepted from the native queue under the id the page named and is sent once', async ({
+  loaded: page,
+}, info) => {
+  const state = await displayed(page);
+  const route = '**/sugarcubes/v2/executions/queue';
+  const sent: { id: string | undefined; status: number }[] = [];
+  await page.route(route, async (routed) => {
+    // The server receives and queues the run; only its reply is kept from the page.
+    const reply = await routed.fetch();
+    const body = routed.request().postDataJSON() as { queue?: { prompt_id?: string } };
+    sent.push({ id: body.queue?.prompt_id, status: reply.status() });
+    await routed.abort('failed');
+  });
+  try {
+    const receipt = await state.evaluate((s) => s.submit());
+    const named = sent[0]?.id ?? '';
+    const record = async () =>
+      (
+        (await (await page.request.get('/history/' + named)).json()) as Record<
+          string,
+          {
+            status?: { status_str?: string };
+            outputs?: Record<string, { images?: unknown[] }>;
+          }
+        >
+      )[named];
+    await expect
+      .poll(async () => (await record())?.status?.status_str, {
+        message: 'the run the page named finishes in the native history',
+      })
+      .toBe('success');
+    const outcome = {
+      posts: sent.length,
+      serverStatus: sent[0]?.status,
+      namedUuid: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(named),
+      receiptMatches: receipt.prompt_id === named,
+      accepted: receipt.accepted,
+      images: Object.values((await record())?.outputs ?? {}).flatMap(
+        (output) => output.images ?? [],
+      ).length,
+    };
+    await observeInstalledBehavior(info, { sent, receipt: receipt.prompt_id }, outcome);
+    expect(
+      outcome,
+      'the server queued the one request it received, and the page accepted that run by its id without sending another',
+    ).toEqual({
+      posts: 1,
+      serverStatus: 200,
+      namedUuid: true,
+      receiptMatches: true,
+      accepted: true,
+      images: 1,
+    });
+  } finally {
+    await page.unroute(route);
+    await state.dispose();
+  }
+});

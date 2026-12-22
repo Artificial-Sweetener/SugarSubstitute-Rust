@@ -4510,6 +4510,7 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["pending-job-cancellation"]
 consumers = [
+  "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts",
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts",
 ]
@@ -4566,6 +4567,7 @@ outcomes.required = [
   "native-remove-finished-job",
 ]
 consumers = [
+  "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts",
   "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts",
@@ -8828,3 +8830,71 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["native-queue-events", "queue-native-progress-preview"]
 consumers = ["frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts"]
+
+[[capability]]
+id = "send-sugarcubes-requests-through-the-native-api-client-fetch"
+interaction = "Send SugarCubes requests through the native API client fetch"
+operation = "request"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "persistent"
+lifecycle = "owned"
+outcomes.required = ["browser-direct-service-metadata", "browser-direct-lost-reply", "installed-workflow-exact-history"]
+consumers = ["frontend/comfyui/ui/core/CubeLibraryApi.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"]
+
+[[capability]]
+id = "queue-a-direct-cube-run-once-under-a-job-id-the-page-names"
+interaction = "Queue a direct Cube run once under a job id the page names"
+operation = "request"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "persistent"
+lifecycle = "owned"
+outcomes.required = ["browser-direct-service-metadata", "browser-direct-lost-reply"]
+consumers = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"]
+
+[[capability]]
+id = "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent"
+interaction = "Replace the native API fetch while a direct Cube run is being sent"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = ["browser-tagged-direct-handoff"]
+consumers = ["frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"]
+
+[[capability]]
+id = "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+interaction = "Wrap the native prompt queue for SugarCubes submission"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = ["browser-queue-observer-chain", "scene-press-shares-seed", "scene-press-shares-unseeded-draw"]
+consumers = ["frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"]

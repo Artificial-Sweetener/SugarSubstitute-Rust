@@ -22,10 +22,10 @@
  * and each known waiting job that a complete queue reply does not hold and the history confirms
  * was never run is ended as cancelled. A reply that cannot be read in full ends nothing.
  */
+import { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
 import { comfyPromptHistoryEntry } from '../../core/ComfyPromptHistory.js';
 import { comfyQueueHoldings } from '../../core/ComfyQueuedPrompts.js';
 import { COMFY_PROMPT_QUEUE, comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
-import { isRecord } from '../../types/common.js';
 /** Read ComfyUI's queue only when its own count shows a known job may be gone. */
 export class ComfyWorkflowQueueReconciler {
     options;
@@ -36,9 +36,11 @@ export class ComfyWorkflowQueueReconciler {
     #counted = new Set();
     /** The unreadable reply already reported, so a host that keeps sending it is reported once. */
     #reported = null;
+    #api;
     /** Bind the run owners and the public Comfy transport. */
     constructor(options) {
         this.options = options;
+        this.#api = new ComfyApiRequests(options.api);
     }
     /** Receive ComfyUI's count of jobs still running or waiting, for every client. */
     remaining(count) {
@@ -84,7 +86,7 @@ export class ComfyWorkflowQueueReconciler {
         const waiting = this.options.runs.outstanding().filter((run) => run.status === 'queued');
         if (!waiting.length)
             return;
-        const holdings = comfyQueueHoldings(await this.#json(COMFY_PROMPT_QUEUE));
+        const holdings = comfyQueueHoldings(await this.#api.timedJson(COMFY_PROMPT_QUEUE));
         if (!holdings.recognized) {
             this.#report(`ComfyUI's queue reply was not recognized: ${holdings.reason}.`);
             return;
@@ -94,7 +96,7 @@ export class ComfyWorkflowQueueReconciler {
             const raw = run.promptId.slice('prompt:'.length);
             if (holdings.ids.has(raw) || !this.#waits(run))
                 continue;
-            const history = comfyPromptHistoryEntry(await this.#json(comfyPromptHistoryPath(raw)), raw);
+            const history = comfyPromptHistoryEntry(await this.#api.timedJson(comfyPromptHistoryPath(raw)), raw);
             if (history.kind === 'unrecognized') {
                 recognized = false;
                 this.#report("ComfyUI's history reply for a waiting job was not recognized.");
@@ -131,23 +133,5 @@ export class ComfyWorkflowQueueReconciler {
             return;
         this.#reported = reason;
         this.options.logger.error('SugarCubes left its waiting jobs as they were.', { reason });
-    }
-    /** Read one JSON document through the public Comfy transport. */
-    async #json(path) {
-        const api = this.options.api;
-        if (!isRecord(api) || typeof api.fetchApi !== 'function')
-            throw new TypeError('Comfy queue transport is unavailable.');
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(new Error(`Comfy ${path} timed out after 15 seconds.`)), 15000);
-        try {
-            const response = await api.fetchApi.call(api, path, { signal: controller.signal });
-            if (!isRecord(response) || response.ok !== true || typeof response.json !== 'function')
-                throw new Error(`Comfy ${path} request did not return a successful response.`);
-            const payload = await response.json.call(response);
-            return payload;
-        }
-        finally {
-            clearTimeout(timeout);
-        }
     }
 }

@@ -203,6 +203,7 @@
     "installed-user-blueprint-guard"
   ],
   "native-browser-submission.live.ts": [
+    "browser-direct-lost-reply",
     "browser-direct-service-metadata",
     "browser-queue-observer-chain",
     "browser-tagged-direct-handoff",

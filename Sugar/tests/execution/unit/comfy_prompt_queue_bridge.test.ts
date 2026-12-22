@@ -311,3 +311,46 @@ function pendingTransformation(): { promise: Promise<unknown>; resolve(value: un
     },
   };
 }
+
+test.each([
+  { position: 0, sent: ['a'], stages: ['accepted a', 'rejected b'] },
+  { position: -1, sent: ['c'], stages: ['accepted c', 'rejected b'] },
+])(
+  'a refused scene stops its batch at position $position, and each scene accepted before it was sent once',
+  async ({ position, sent, stages }) => {
+    const scene = (payload: unknown): string => (payload as { scene: string }).scene;
+    const failure = new Error('Scene refused');
+    const accepted: string[] = [];
+    const observed: string[] = [];
+    const queuePrompt = jest.fn(async (_position: number, payload: unknown) => {
+      if (scene(payload) === 'b') throw failure;
+      accepted.push(scene(payload));
+      return { prompt_id: scene(payload) };
+    });
+    const api = { queuePrompt };
+    const bridge = new ComfyPromptQueueBridge({
+      api,
+      transform: async (payload) => ({ payload }),
+      expand: (payload) => (payload as { scenes?: unknown[] }).scenes ?? null,
+      observer: {
+        logger: { error: jest.fn() },
+        capture: (payload) => ({
+          prepared: () => undefined,
+          accepted: () => observed.push(`accepted ${scene(payload)}`),
+          rejected: () => observed.push(`rejected ${scene(payload)}`),
+          cancelled: () => observed.push(`cancelled ${scene(payload)}`),
+        }),
+      },
+    });
+    bridge.install();
+
+    await expect(
+      api.queuePrompt(position, { scenes: [{ scene: 'a' }, { scene: 'b' }, { scene: 'c' }] }),
+    ).rejects.toBe(failure);
+
+    expect(accepted).toEqual(sent);
+    expect(observed).toEqual(stages);
+    expect(queuePrompt).toHaveBeenCalledTimes(2);
+    bridge.dispose();
+  },
+);

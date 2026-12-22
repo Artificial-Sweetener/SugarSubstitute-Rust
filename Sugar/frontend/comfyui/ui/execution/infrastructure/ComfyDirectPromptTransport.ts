@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route Cube submissions at Comfy's transport boundary while preserving queue observers. */
+import { randomUuid } from '../../core/RandomUuid.js';
 import { isRecord } from '../../types/common.js';
 import type { ApiResponse } from '../../types/graph.js';
 import type { ComfyPromptSubmission } from './ComfyPromptQueueBridge.js';
@@ -55,7 +56,7 @@ export class ComfyDirectPromptTransport {
     if (!isTransportApi(options.api))
       throw new TypeError('Comfy prompt queue transport is unavailable.');
     this.#api = options.api;
-    this.#nextId = options.nextId ?? (() => crypto.randomUUID());
+    this.#nextId = options.nextId ?? randomUuid;
     this.#response = options.response ?? promptResponse;
   }
 

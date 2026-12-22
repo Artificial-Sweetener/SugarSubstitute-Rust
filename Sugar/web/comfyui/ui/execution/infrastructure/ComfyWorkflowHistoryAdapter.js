@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover exact known-job outputs through bounded, cancellable public history requests. */
+import { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
+import { comfyPromptHistoryEntry } from '../../core/ComfyPromptHistory.js';
 import { comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
 import { isRecord } from '../../types/common.js';
 import { decodeComfyMedia } from './ComfyMediaDecoder.js';
@@ -28,9 +30,9 @@ export class ComfyWorkflowHistoryAdapter {
     /** Validate public transport before any known job can request reconciliation. */
     constructor(options) {
         this.options = options;
-        if (!isRecord(options.api) || typeof options.api.fetchApi !== 'function')
+        this.#api = new ComfyApiRequests(options.api);
+        if (!this.#api.available)
             throw new TypeError('Comfy history transport is unavailable.');
-        this.#api = options.api;
     }
     /** Deduplicate one outstanding exact-job request and refuse foreign or obsolete workflow generations. */
     reconcile(promptId) {
@@ -189,19 +191,19 @@ export class ComfyWorkflowHistoryAdapter {
                 this.options.ingestor.retire(job.run.promptId);
         }
     }
-    /** Request only the associated job through the public Comfy transport, forwarding abort all the way to JSON parsing. */
     /**
      * Read the job's history entry, waiting for Comfy to record a job it already reported complete.
      *
-     * Comfy announces a job's success while it executes and stores the history entry only after, so a
+     * Only the associated job is requested, and the recovery's abort reaches the request. Comfy
+     * announces a job's success while it executes and stores the history entry only after, so a
      * completed job can briefly have none. The request repeats until the entry is there or the
      * recovery's own deadline aborts it.
      */
     async #historyEntry(job, signal, aborted) {
         const rawId = job.run.promptId.slice('prompt:'.length);
         for (let attempt = 0;; attempt++) {
-            const payload = await Promise.race([this.#fetch(job, signal), aborted]);
-            const entry = isRecord(payload) && !Array.isArray(payload) ? payload[rawId] : null;
+            const history = comfyPromptHistoryEntry(await Promise.race([this.#api.json(comfyPromptHistoryPath(rawId), signal), aborted]), rawId);
+            const entry = history.kind === 'recorded' ? history.entry : null;
             if (!job.terminalAtStart || hasRecordedOutputs(entry) || job.cancelled || this.#disposed)
                 return entry;
             await Promise.race([
@@ -209,19 +211,6 @@ export class ComfyWorkflowHistoryAdapter {
                 aborted,
             ]);
         }
-    }
-    async #fetch(job, signal) {
-        const fetchApi = this.#api.fetchApi;
-        if (typeof fetchApi !== 'function')
-            throw new TypeError('Comfy history transport is unavailable.');
-        const id = job.run.promptId.slice('prompt:'.length);
-        const response = await fetchApi.call(this.#api, comfyPromptHistoryPath(id), {
-            signal,
-        });
-        if (!isRecord(response) || response.ok !== true || typeof response.json !== 'function')
-            throw new Error('Comfy exact-job history request did not return a successful response.');
-        const payload = await response.json.call(response);
-        return payload;
     }
     /** Settle ownership cancellation without logging intentional workflow closure as a transport error. */
     #cancel(job) {

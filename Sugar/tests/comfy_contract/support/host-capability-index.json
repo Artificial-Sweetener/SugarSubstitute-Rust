@@ -813,8 +813,14 @@
     "host adapter member api.addEventListener": [
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
     ],
+    "host adapter member api.fetchApi": [
+      "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent"
+    ],
     "host adapter member api.getRawLogs": [
       "read-and-subscribe-to-the-native-terminal"
+    ],
+    "host adapter member api.queuePrompt": [
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
     "host adapter member api.removeEventListener": [
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
@@ -2391,6 +2397,9 @@
     "host transport addEventListener status": [
       "refresh-the-generation-queue-on-native-queue-signals"
     ],
+    "host transport fetchApi /sugarcubes/v2/executions/queue": [
+      "queue-a-direct-cube-run-once-under-a-job-id-the-page-names"
+    ],
     "host transport removeEventListener execution_error": [
       "refresh-the-generation-queue-on-native-queue-signals"
     ],
@@ -2534,6 +2543,9 @@
     ],
     "legacy export schema member RETURN_NAMES": [
       "read-the-legacy-node-metadata-persisted-in"
+    ],
+    "module, endpoint or setting /prompt": [
+      "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent"
     ],
     "module, endpoint or setting /scripts/ui.js": [
       "construct-dialog-elements-with-the-installed-comfy"
@@ -3006,6 +3018,9 @@
     "typed host member ComfyHostApi.clientId": [
       "preserve-direct-execution-client-and-service-metadata"
     ],
+    "typed host member ComfyHostApi.fetchApi": [
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
+    ],
     "typed host member ComfyInput.dir": [
       "read-native-link-endpoint-directions"
     ],
@@ -3203,6 +3218,9 @@
     "frontend/comfyui/ui/core/ComfyApiEvents.ts": [
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
     ],
+    "frontend/comfyui/ui/core/ComfyApiRequests.ts": [
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
+    ],
     "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts": [
       "resolve-the-current-comfy-canvas-and-its"
     ],
@@ -3365,6 +3383,9 @@
     "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts": [
       "preserve-direct-execution-client-and-service-metadata"
     ],
+    "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts": [
+      "queue-a-direct-cube-run-once-under-a-job-id-the-page-names"
+    ],
     "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts": [
       "register-an-isolated-cube-definition",
       "unregister-a-stale-native-picker-type-or"
@@ -3377,6 +3398,12 @@
     ],
     "frontend/comfyui/ui/dialogs/ComfyDialogParts.ts": [
       "build-and-locate-the-primevue-dialog-shell"
+    ],
+    "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts": [
+      "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent"
+    ],
+    "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts": [
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
       "follow-native-job-execution-progress-and-preview"
@@ -3921,9 +3948,21 @@
     "background-model-choice-refresh": [
       "native-model-choice-refresh"
     ],
+    "browser-direct-lost-reply": [
+      "queue-a-direct-cube-run-once-under-a-job-id-the-page-names",
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
+    ],
     "browser-direct-service-metadata": [
       "capture-native-workflow-from-selected-graph",
-      "preserve-direct-execution-client-and-service-metadata"
+      "preserve-direct-execution-client-and-service-metadata",
+      "queue-a-direct-cube-run-once-under-a-job-id-the-page-names",
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
+    ],
+    "browser-queue-observer-chain": [
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "browser-tagged-direct-handoff": [
+      "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent"
     ],
     "canvas-selection-actions": [
       "read-the-native-canvas-selection-at-its",
@@ -4187,6 +4226,9 @@
     "installed-workflow-event-owner-replacement": [
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client",
       "follow-native-job-execution-progress-and-preview"
+    ],
+    "installed-workflow-exact-history": [
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
     ],
     "installed-workflow-owned-events": [
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client",
@@ -5241,7 +5283,11 @@
       "read-and-mutate-comfy-workflow-definition-envelopes"
     ],
     "scene-press-shares-seed": [
-      "capture-native-workflow-from-selected-graph"
+      "capture-native-workflow-from-selected-graph",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-press-shares-unseeded-draw": [
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
     "selected-project-workflow": [
       "capture-the-native-workflow-tab-reorder-action",
@@ -5653,6 +5699,9 @@
       "retain-workflow-occurrences-through-native-rename-and",
       "select-the-active-native-workflow"
     ],
+    "frontend/comfyui/ui/core/CubeLibraryApi.ts": [
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
+    ],
     "frontend/comfyui/ui/core/SegmentedSlider.ts": [
       "use-native-graph-theme-and-control-css"
     ],
@@ -5891,10 +5940,18 @@
       "resolve-native-socket-names-and-display-labels"
     ],
     "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts": [
-      "capture-native-workflow-from-selected-graph"
+      "capture-native-workflow-from-selected-graph",
+      "queue-a-direct-cube-run-once-under-a-job-id-the-page-names",
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
+    ],
+    "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts": [
+      "address-the-native-prompt-queue-and-its",
+      "read-the-running-and-pending-native-prompt"
     ],
     "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts": [
-      "preserve-direct-execution-client-and-service-metadata"
+      "preserve-direct-execution-client-and-service-metadata",
+      "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
     "frontend/comfyui/ui/cube/execution/CubeOutputPromptAdapter.ts": [
       "access-the-live-node-property-record-for",
@@ -6233,7 +6290,8 @@
       "apply-comfy-s-primevue-button-and-text"
     ],
     "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts": [
-      "address-native-user-files-and-preserve-each"
+      "address-native-user-files-and-preserve-each",
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
     ],
     "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts": [
       "acquire-the-application-root-workflow-graph",
@@ -6305,11 +6363,13 @@
       "follow-native-job-execution-progress-and-preview"
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": [
-      "address-the-native-prompt-queue-and-its"
+      "address-the-native-prompt-queue-and-its",
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts": [
       "address-the-native-prompt-queue-and-its",
-      "read-the-running-and-pending-native-prompt"
+      "read-the-running-and-pending-native-prompt",
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": [
       "read-and-update-the-native-widget-options",
@@ -10282,6 +10342,7 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts",
         "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts",
@@ -17633,6 +17694,53 @@
       },
       "aliases": []
     },
+    "queue-a-direct-cube-run-once-under-a-job-id-the-page-names": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"
+      ],
+      "interaction": "Queue a direct Cube run once under a job id the page names",
+      "lifecycle": "owned",
+      "operation": "request",
+      "outcomes": {
+        "required": [
+          "browser-direct-service-metadata",
+          "browser-direct-lost-reply"
+        ]
+      },
+      "safety": "persistent",
+      "owner": "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
+      "forms": [
+        "host transport fetchApi /sugarcubes/v2/executions/queue"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/execution/integration/direct_submission_confirmation.test.ts::an answered run is sent once under the id the page named",
+          "tests/execution/integration/direct_submission_confirmation.test.ts::a run that already finished is accepted from the history when its reply is lost",
+          "tests/execution/integration/direct_submission_confirmation.test.ts::a run that enters the queue after its reply is lost is still found",
+          "tests/execution/integration/direct_submission_confirmation.test.ts::a lost reply for a run ComfyUI never queued ends unconfirmed after a bounded number of reads",
+          "tests/execution/integration/direct_submission_confirmation.test.ts::a lost reply from a server that cannot be read ends unconfirmed at once",
+          "tests/execution/integration/direct_submission_confirmation.test.ts::a refusal keeps its diagnostics and reads nothing",
+          "tests/execution/integration/direct_submission_confirmation.test.ts::overlapping runs settle under their own ids",
+          "tests/backend_api/integration/test_execution_routes.py::test_execution_route_queues_under_the_job_id_the_request_names",
+          "tests/backend_api/integration/test_execution_routes.py::test_execution_route_refuses_a_job_id_that_is_not_a_uuid_before_queueing",
+          "tests/execution/integration/test_direct_comfy_execution.py::test_queue_enters_the_job_under_the_id_its_request_names",
+          "tests/comfy_contract/integration/native-browser-submission.live.ts::a direct run whose reply is lost is accepted from the native queue under the id the page named and is sent once"
+        ],
+        "contracts": [
+          "browser-direct-lost-reply",
+          "browser-direct-service-metadata"
+        ]
+      },
+      "aliases": []
+    },
     "read-a-native-link-identity": {
       "applicability": [
         "1.57.6",
@@ -21042,6 +21150,7 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts",
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
@@ -22074,6 +22183,49 @@
         ],
         "contracts": [
           "installed-sidebar-scrollbar"
+        ]
+      },
+      "aliases": []
+    },
+    "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"
+      ],
+      "interaction": "Replace the native API fetch while a direct Cube run is being sent",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "browser-tagged-direct-handoff"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts",
+      "forms": [
+        "host adapter member api.fetchApi",
+        "module, endpoint or setting /prompt"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/execution/integration/direct_queue_extension_observation.test.ts::direct Cube runs traverse earlier queue observers exactly once without sending a native prompt",
+          "tests/execution/integration/direct_queue_extension_observation.test.ts::overlapping direct requests and unrelated native requests retain their own results",
+          "tests/execution/integration/direct_queue_extension_observation.test.ts::backend failure preserves its cause, releases transport and creates no accepted prompt",
+          "tests/execution/integration/direct_queue_extension_observation.test.ts::an extension that bypasses the expected transport cannot silently submit a different prompt",
+          "tests/execution/integration/direct_queue_extension_observation.test.ts::duplicate transport calls fail closed and never enqueue the Cube twice",
+          "tests/execution/integration/direct_queue_extension_observation.test.ts::later fetch wrappers remain installed and retained adapters pass ordinary requests through",
+          "tests/execution/integration/direct_submission_confirmation.test.ts::an earlier extension sees one accepted prompt for a run whose reply was lost",
+          "tests/comfy_contract/integration/native-browser-submission.live.ts::the tagged direct browser submission passes a concurrent ordinary prompt through and preserves a later transport owner"
+        ],
+        "contracts": [
+          "browser-tagged-direct-handoff"
         ]
       },
       "aliases": []
@@ -23868,6 +24020,55 @@
       },
       "aliases": []
     },
+    "send-sugarcubes-requests-through-the-native-api-client-fetch": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/core/CubeLibraryApi.ts",
+        "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
+        "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"
+      ],
+      "interaction": "Send SugarCubes requests through the native API client fetch",
+      "lifecycle": "owned",
+      "operation": "request",
+      "outcomes": {
+        "required": [
+          "browser-direct-service-metadata",
+          "browser-direct-lost-reply",
+          "installed-workflow-exact-history"
+        ]
+      },
+      "safety": "persistent",
+      "owner": "frontend/comfyui/ui/core/ComfyApiRequests.ts",
+      "forms": [
+        "typed host member ComfyHostApi.fetchApi"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/frontend_core/unit/comfy_api_requests.test.ts::a request is sent by the fetch the API client carries at that moment, with the client as receiver",
+          "tests/frontend_core/unit/comfy_api_requests.test.ts::an API client without a fetch is unavailable, and a request through it fails",
+          "tests/frontend_core/unit/comfy_api_requests.test.ts::a JSON read returns the body of a successful reply and refuses every other reply",
+          "tests/frontend_core/unit/comfy_api_requests.test.ts::a timed read gives up after fifteen seconds and leaves no timer behind an answered one",
+          "tests/execution/integration/direct_submission_confirmation.test.ts::an earlier extension sees one accepted prompt for a run whose reply was lost",
+          "tests/comfy_contract/integration/native-browser-submission.live.ts::the displayed Cube passes the real browser client and service metadata to its direct queue request",
+          "tests/comfy_contract/integration/native-browser-submission.live.ts::a direct run whose reply is lost is accepted from the native queue under the id the page named and is sent once"
+        ],
+        "contracts": [
+          "browser-direct-lost-reply",
+          "browser-direct-service-metadata",
+          "installed-workflow-exact-history"
+        ]
+      },
+      "aliases": []
+    },
     "serve-managed-images-through-native-media-routes": {
       "applicability": [
         "1.57.6",
@@ -24902,6 +25103,52 @@
           "desktop-edit-isolation",
           "native-bulk-clear-receipts",
           "native-graph-topology-observation"
+        ]
+      },
+      "aliases": []
+    },
+    "wrap-the-native-prompt-queue-for-sugarcubes-submission": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"
+      ],
+      "interaction": "Wrap the native prompt queue for SugarCubes submission",
+      "lifecycle": "owned",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "browser-queue-observer-chain",
+          "scene-press-shares-seed",
+          "scene-press-shares-unseeded-draw"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts",
+      "forms": [
+        "host adapter member api.queuePrompt"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/execution/unit/comfy_prompt_queue_bridge.test.ts::transforms prompts and restores only its own queue wrapper",
+          "tests/execution/unit/comfy_prompt_queue_bridge.test.ts::preserves ordinary callback order, host receiver, options and response identity",
+          "tests/execution/unit/comfy_prompt_queue_bridge.test.ts::an already started submission completes through the captured host after disposal",
+          "tests/execution/unit/comfy_prompt_queue_bridge.test.ts::repeated installation is stable and disposal preserves a later extension wrapper",
+          "tests/execution/unit/comfy_prompt_queue_bridge.test.ts::installation without a host queue fails without creating a replacement",
+          "tests/execution/unit/comfy_prompt_queue_bridge.test.ts::a retained later wrapper still delegates after disposal and a fresh installation",
+          "tests/execution/integration/direct_queue_extension_observation.test.ts::queue wrappers installed after composition are captured at queue installation",
+          "tests/comfy_contract/integration/native-browser-submission.live.ts::the installed queuePrompt observer chain sees native acceptance and rejection once and preserves the later wrapper after disposal"
+        ],
+        "contracts": [
+          "browser-queue-observer-chain",
+          "scene-press-shares-seed",
+          "scene-press-shares-unseeded-draw"
         ]
       },
       "aliases": []

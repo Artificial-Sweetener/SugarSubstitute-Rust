@@ -17,6 +17,7 @@
  * Own the SugarCubes core UI service layer in `frontend/comfyui/ui/core/CubeLibraryApi.js`.
  */
 
+import { ComfyApiRequests } from './ComfyApiRequests.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ComfyHostApi } from '../types/graph.js';
@@ -52,11 +53,11 @@ export class CubeLibraryApi {
   }
 
   async fetchJson(url: string, options: RequestInit = {}): Promise<ApiJsonResult> {
-    const api = this.adapter?.getApi?.() || null;
-    if (!api?.fetchApi) {
+    const requests = new ComfyApiRequests(this.adapter?.getApi?.());
+    if (!requests.available) {
       throw new Error('ComfyUI API unavailable');
     }
-    const response = await api.fetchApi(url, options);
+    const response = await requests.fetchApi(url, options);
     const decoded: unknown = await response.json().catch(() => ({}));
     const data = isRecord(decoded) ? decoded : {};
     return { response, data };

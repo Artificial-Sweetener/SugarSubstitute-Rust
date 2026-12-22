@@ -1,0 +1,307 @@
+//    SugarCubes - composable workflow units for ComfyUI
+//    Copyright (C) 2026  Artificial Sweetener and contributors
+//
+//    This program is free software: you can redistribute it and/or modify
+//    it under the terms of the GNU Affero General Public License as published by
+//    the Free Software Foundation, either version 3 of the License, or
+//    (at your option) any later version.
+//
+//    This program is distributed in the hope that it will be useful,
+//    but WITHOUT ANY WARRANTY; without even the implied warranty of
+//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+//    GNU Affero General Public License for more details.
+//
+//    You should have received a copy of the GNU Affero General Public License
+//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+/**
+ * Prove a direct run is sent once and settled from ComfyUI's own queue when its reply is lost.
+ *
+ * The server here is observed only at the wire: what was posted, what was read, and what its queue
+ * and history hold. The page's direct execution is the product composition.
+ */
+import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
+import { createCubeDirectExecution } from '../../../frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.js';
+import { ComfyDirectPromptTransport } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.js';
+import { ComfyPromptQueueBridge } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
+import type { ApiResponse, ComfyGraph } from '../../../frontend/comfyui/ui/types/graph.js';
+import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
+
+type Reply = 'answered' | 'lost' | 'unreadable' | 'gateway' | 'refused';
+
+/** A ComfyUI that queues what it accepts, whatever becomes of its reply. */
+class DirectQueueServer {
+  readonly posts: Record<string, unknown>[] = [];
+  readonly reads: string[] = [];
+  readonly waiting: string[] = [];
+  readonly history = new Set<string>();
+  reply: Reply = 'answered';
+  reachable = true;
+  /** Queue reads that pass before an accepted run enters the queue. */
+  entersAfterReads = 0;
+  #minted = 0;
+  #entering: { id: string; reads: number }[] = [];
+
+  readonly fetchApi = async (path: string, options?: RequestInit): Promise<ApiResponse> => {
+    if (options?.method === 'POST') return this.#post(path, options);
+    if (!this.reachable) throw new TypeError('Failed to fetch');
+    this.reads.push(path);
+    if (path === '/queue') {
+      for (const entering of this.#entering) entering.reads--;
+      for (const entering of this.#entering.filter((candidate) => candidate.reads < 0))
+        this.waiting.push(entering.id);
+      this.#entering = this.#entering.filter((candidate) => candidate.reads >= 0);
+      return answer(200, {
+        queue_running: [],
+        queue_pending: this.waiting.map((id, index) => [index, id, {}, {}, []]),
+      });
+    }
+    const id = path.slice('/history/'.length);
+    return answer(
+      200,
+      this.history.has(id)
+        ? { [id]: { outputs: {}, status: { completed: true, status_str: 'success' } } }
+        : {},
+    );
+  };
+
+  /** Finish a waiting run, as ComfyUI does when it records it in the history. */
+  finish(id: string): void {
+    this.waiting.splice(this.waiting.indexOf(id), 1);
+    this.history.add(id);
+  }
+
+  #post(path: string, options: RequestInit): ApiResponse {
+    if (path !== '/sugarcubes/v2/executions/queue') throw new Error(`Unexpected POST ${path}`);
+    const body: unknown = JSON.parse(String(options.body));
+    if (!isRecord(body)) throw new Error('Expected a request object');
+    this.posts.push(body);
+    const named = isRecord(body.queue) ? body.queue.prompt_id : undefined;
+    const id = typeof named === 'string' ? named : `server-minted-${++this.#minted}`;
+    if (this.reply === 'refused')
+      return answer(400, {
+        accepted: false,
+        prompt_id: id,
+        number: null,
+        error: { type: 'prompt_outputs_failed_validation', message: 'Outputs failed validation' },
+        node_errors: { '4': { errors: [] } },
+      });
+    if (this.entersAfterReads) this.#entering.push({ id, reads: this.entersAfterReads });
+    else this.waiting.push(id);
+    if (this.reply === 'lost') throw new TypeError('Failed to fetch');
+    if (this.reply === 'unreadable') return unreadable(200);
+    if (this.reply === 'gateway') return unreadable(504);
+    return answer(200, {
+      accepted: true,
+      prompt_id: id,
+      number: this.posts.length,
+      error: null,
+      node_errors: {},
+      execution_prompt: {},
+      report: {},
+    });
+  }
+}
+
+function answer(status: number, value: unknown): ApiResponse {
+  return { ok: status < 400, status, json: async () => value };
+}
+
+function unreadable(status: number): ApiResponse {
+  return {
+    ok: status < 400,
+    status,
+    json: async () => {
+      throw new SyntaxError('Unexpected token < in JSON');
+    },
+  };
+}
+
+/** The product's direct execution over one scripted server. */
+function direct(server: DirectQueueServer) {
+  const api = { fetchApi: server.fetchApi, clientId: 'page' };
+  const graph = {
+    _nodes: [],
+    _subgraphs: new Map(),
+    serialize: () => ({ nodes: [], definitions: { subgraphs: [] } }),
+  } as unknown as ComfyGraph;
+  return {
+    api,
+    service: createCubeDirectExecution({ api, getGraph: () => graph, getStack: () => null }),
+  };
+}
+
+type Outcome = { readonly value: unknown } | { readonly error: unknown };
+
+/** Let every bounded wait of a submission pass, then report how it ended. */
+async function settle(submission: Promise<unknown>): Promise<Outcome> {
+  const outcome = submission.then(
+    (value): Outcome => ({ value }),
+    (error: unknown): Outcome => ({ error }),
+  );
+  await jest.advanceTimersByTimeAsync(120_000);
+  return await outcome;
+}
+
+function namedId(server: DirectQueueServer, post = 0): unknown {
+  const queue = server.posts[post]?.queue;
+  return isRecord(queue) ? queue.prompt_id : undefined;
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+test('an answered run is sent once under the id the page named', async () => {
+  const server = new DirectQueueServer();
+  const outcome = await settle(direct(server).service.queue(0, {}));
+  expect(server.posts).toHaveLength(1);
+  expect(namedId(server)).toEqual(expect.stringMatching(/^[0-9a-f-]{36}$/));
+  expect(outcome).toMatchObject({ value: { accepted: true, prompt_id: namedId(server) } });
+  expect(server.waiting).toEqual([namedId(server)]);
+  expect(server.reads).toEqual([]);
+});
+
+test.each<Reply>(['lost', 'unreadable', 'gateway'])(
+  'a run ComfyUI queued is accepted from its queue when the reply is %s, and is not sent again',
+  async (reply) => {
+    const server = new DirectQueueServer();
+    server.reply = reply;
+    const outcome = await settle(direct(server).service.queue(0, {}));
+    expect(server.posts).toHaveLength(1);
+    expect(server.waiting).toEqual([namedId(server)]);
+    expect(outcome).toMatchObject({ value: { accepted: true, prompt_id: namedId(server) } });
+  },
+);
+
+test('a run that already finished is accepted from the history when its reply is lost', async () => {
+  const server = new DirectQueueServer();
+  server.reply = 'lost';
+  const submission = direct(server).service.queue(0, {});
+  await Promise.resolve();
+  const id = server.waiting[0];
+  if (!id) throw new Error('The run did not reach the server before its reply was lost.');
+  server.finish(id);
+  const outcome = await settle(submission);
+  expect(server.posts).toHaveLength(1);
+  expect(outcome).toMatchObject({ value: { accepted: true, prompt_id: id } });
+});
+
+test('a run that enters the queue after its reply is lost is still found', async () => {
+  const server = new DirectQueueServer();
+  server.reply = 'lost';
+  server.entersAfterReads = 2;
+  const outcome = await settle(direct(server).service.queue(0, {}));
+  expect(server.posts).toHaveLength(1);
+  expect(outcome).toMatchObject({ value: { accepted: true, prompt_id: namedId(server) } });
+  expect(server.waiting).toEqual([namedId(server)]);
+});
+
+test('a lost reply for a run ComfyUI never queued ends unconfirmed after a bounded number of reads', async () => {
+  const server = new DirectQueueServer();
+  server.reply = 'lost';
+  server.entersAfterReads = Number.MAX_SAFE_INTEGER;
+  const outcome = await settle(direct(server).service.queue(0, {}));
+  expect(server.posts).toHaveLength(1);
+  expect(outcome).toMatchObject({
+    error: { name: 'CubeExecutionUnconfirmedError', promptId: namedId(server) },
+  });
+  const queueReads = server.reads.filter((path) => path === '/queue').length;
+  expect(queueReads).toBeGreaterThan(1);
+  expect(queueReads).toBeLessThanOrEqual(8);
+  expect(server.reads.length).toBeLessThanOrEqual(16);
+  const settledReads = server.reads.length;
+  await jest.advanceTimersByTimeAsync(600_000);
+  expect(server.reads).toHaveLength(settledReads);
+});
+
+test('a lost reply from a server that cannot be read ends unconfirmed at once', async () => {
+  const server = new DirectQueueServer();
+  server.reply = 'lost';
+  const submission = direct(server).service.queue(0, {});
+  server.reachable = false;
+  const outcome = await settle(submission);
+  expect(server.posts).toHaveLength(1);
+  expect(server.reads).toEqual([]);
+  expect(outcome).toMatchObject({ error: { name: 'CubeExecutionUnconfirmedError' } });
+});
+
+test('a refusal keeps its diagnostics and reads nothing', async () => {
+  const server = new DirectQueueServer();
+  server.reply = 'refused';
+  const outcome = await settle(direct(server).service.queue(0, {}));
+  expect(server.posts).toHaveLength(1);
+  expect(server.reads).toEqual([]);
+  expect(server.waiting).toEqual([]);
+  expect(outcome).toMatchObject({
+    error: {
+      name: 'CubeExecutionApiError',
+      status: 400,
+      payload: { node_errors: { '4': { errors: [] } } },
+    },
+  });
+});
+
+test('overlapping runs settle under their own ids', async () => {
+  const server = new DirectQueueServer();
+  const { service } = direct(server);
+  server.reply = 'lost';
+  const lost = service.queue(0, {});
+  await Promise.resolve();
+  server.reply = 'answered';
+  const answered = service.queue(0, {});
+  const [first, second] = await Promise.all([settle(lost), settle(answered)]);
+  expect(server.posts).toHaveLength(2);
+  expect(namedId(server, 0)).not.toEqual(namedId(server, 1));
+  expect(first).toMatchObject({ value: { prompt_id: namedId(server, 0) } });
+  expect(second).toMatchObject({ value: { prompt_id: namedId(server, 1) } });
+  expect(server.waiting).toEqual([namedId(server, 0), namedId(server, 1)]);
+});
+
+test('an earlier extension sees one accepted prompt for a run whose reply was lost', async () => {
+  const server = new DirectQueueServer();
+  server.reply = 'lost';
+  const { api, service } = direct(server);
+  const seen: unknown[] = [];
+  const host: typeof api & {
+    queuePrompt?(position: number, payload: unknown, options?: unknown): Promise<unknown>;
+  } = api;
+  host.queuePrompt = async (position, payload) => {
+    if (!isRecord(payload)) throw new TypeError('Expected prompt payload');
+    const reply = await host.fetchApi('/prompt', {
+      method: 'POST',
+      body: JSON.stringify({
+        prompt: payload.output,
+        number: position,
+        extra_data: { extra_pnginfo: { workflow: payload.workflow } },
+      }),
+    });
+    const value = await reply.json();
+    seen.push(value);
+    return value;
+  };
+  const native = host.fetchApi;
+  const transport = new ComfyDirectPromptTransport({
+    api: host,
+    response: (value) => answer(200, value),
+  });
+  const bridge = new ComfyPromptQueueBridge({
+    api: host,
+    transform: async (payload) => ({ payload }),
+    executeDirect: (position, payload, options, submit, prepared) =>
+      transport.queue(payload, () => service.queue(position, payload, options, prepared), submit),
+  });
+  bridge.install();
+  const outcome = await settle(
+    host.queuePrompt(0, { output: {}, workflow: { nodes: [] } }) ?? Promise.resolve(null),
+  );
+  expect(server.posts).toHaveLength(1);
+  expect(seen).toHaveLength(1);
+  expect(seen[0]).toMatchObject({ prompt_id: namedId(server) });
+  expect(outcome).toMatchObject({ value: { prompt_id: namedId(server) } });
+  expect(host.fetchApi).toBe(native);
+  bridge.dispose();
+});
