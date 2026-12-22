@@ -13,7 +13,12 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Read the native /queue response used by execution reconciliation and the generation queue. */
+/**
+ * Read the native /queue response, once for showing jobs and once for acting on their absence.
+ *
+ * A listing shows whatever rows it can read. A caller that ends a job because the queue no longer
+ * holds it needs the whole reply, so the two readings share the row form and nothing else.
+ */
 import { isRecord } from '../types/common.js';
 
 interface QueuedPrompt {
@@ -21,13 +26,18 @@ interface QueuedPrompt {
   readonly extraData: unknown;
 }
 
+/** The jobs ComfyUI's queue holds, or why its reply cannot say. */
+export type ComfyQueueHoldings =
+  | { readonly recognized: true; readonly ids: ReadonlySet<string> }
+  | { readonly recognized: false; readonly reason: string };
+
 /** Visit running before pending, reading extra data only when a consumer requests it. */
 export function* comfyQueuedPrompts(queue: unknown): IterableIterator<QueuedPrompt> {
   if (!isRecord(queue)) return;
   for (const key of ['queue_running', 'queue_pending'] as const) {
     const entries: unknown[] = Array.isArray(queue[key]) ? queue[key] : [];
     for (const entry of entries) {
-      if (!Array.isArray(entry) || typeof entry[1] !== 'string') continue;
+      if (!isQueueRow(entry)) continue;
       yield {
         id: entry[1],
         get extraData(): unknown {
@@ -36,4 +46,30 @@ export function* comfyQueuedPrompts(queue: unknown): IterableIterator<QueuedProm
       };
     }
   }
+}
+
+/**
+ * Read every job the queue holds, for a caller that acts on a job being absent.
+ *
+ * One list or row that cannot be read makes the whole reply unrecognized: a job cannot be called
+ * absent from a reply that may have left it out.
+ */
+export function comfyQueueHoldings(queue: unknown): ComfyQueueHoldings {
+  if (!isRecord(queue)) return { recognized: false, reason: 'the reply is not an object' };
+  const ids = new Set<string>();
+  for (const key of ['queue_running', 'queue_pending'] as const) {
+    const entries: unknown = queue[key];
+    if (!Array.isArray(entries)) return { recognized: false, reason: `${key} is not a list` };
+    for (const entry of entries) {
+      if (!isQueueRow(entry))
+        return { recognized: false, reason: `${key} holds a row without a job id` };
+      ids.add(entry[1]);
+    }
+  }
+  return { recognized: true, ids };
+}
+
+/** A queue row carries its job id second, after its queue number. */
+function isQueueRow(entry: unknown): entry is [unknown, string, ...unknown[]] {
+  return Array.isArray(entry) && typeof entry[1] === 'string';
 }

@@ -91,6 +91,7 @@
   "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
   "frontend/comfyui/ui/core/ComfyPaletteLandmarks.ts",
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
+  "frontend/comfyui/ui/core/ComfyPromptHistory.ts",
   "frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts",
   "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
   "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts",

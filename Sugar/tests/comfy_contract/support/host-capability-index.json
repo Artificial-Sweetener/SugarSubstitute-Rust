@@ -20955,6 +20955,9 @@
           "tests/surface/unit/comfy_queue_job_source.test.ts::queue traversal preserves group order and reads extra data only for a requesting consumer",
           "tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job",
           "tests/execution/integration/workflow_event_lifetime.test.ts::a waiting job deleted from the queue ends, while one still held or already run is left alone",
+          "tests/execution/integration/workflow_queue_reconciliation.test.ts::a waiting job ComfyUI confirms deleted is retired once, and the jobs it still holds stay waiting",
+          "tests/execution/integration/workflow_queue_reconciliation.test.ts::a queue reply with %s retires nothing and is reported once",
+          "tests/execution/integration/workflow_queue_reconciliation.test.ts::two running jobs are both held and only the missing waiting job is retired",
           "tests/comfy_contract/integration/job-cancellation.live.ts::single and batch cancellation remove only the selected pending jobs and retain workflow names"
         ],
         "contracts": [

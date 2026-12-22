@@ -13,7 +13,12 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Read the native /queue response used by execution reconciliation and the generation queue. */
+/**
+ * Read the native /queue response, once for showing jobs and once for acting on their absence.
+ *
+ * A listing shows whatever rows it can read. A caller that ends a job because the queue no longer
+ * holds it needs the whole reply, so the two readings share the row form and nothing else.
+ */
 import { isRecord } from '../types/common.js';
 /** Visit running before pending, reading extra data only when a consumer requests it. */
 export function* comfyQueuedPrompts(queue) {
@@ -22,7 +27,7 @@ export function* comfyQueuedPrompts(queue) {
     for (const key of ['queue_running', 'queue_pending']) {
         const entries = Array.isArray(queue[key]) ? queue[key] : [];
         for (const entry of entries) {
-            if (!Array.isArray(entry) || typeof entry[1] !== 'string')
+            if (!isQueueRow(entry))
                 continue;
             yield {
                 id: entry[1],
@@ -32,4 +37,30 @@ export function* comfyQueuedPrompts(queue) {
             };
         }
     }
+}
+/**
+ * Read every job the queue holds, for a caller that acts on a job being absent.
+ *
+ * One list or row that cannot be read makes the whole reply unrecognized: a job cannot be called
+ * absent from a reply that may have left it out.
+ */
+export function comfyQueueHoldings(queue) {
+    if (!isRecord(queue))
+        return { recognized: false, reason: 'the reply is not an object' };
+    const ids = new Set();
+    for (const key of ['queue_running', 'queue_pending']) {
+        const entries = queue[key];
+        if (!Array.isArray(entries))
+            return { recognized: false, reason: `${key} is not a list` };
+        for (const entry of entries) {
+            if (!isQueueRow(entry))
+                return { recognized: false, reason: `${key} holds a row without a job id` };
+            ids.add(entry[1]);
+        }
+    }
+    return { recognized: true, ids };
+}
+/** A queue row carries its job id second, after its queue number. */
+function isQueueRow(entry) {
+    return Array.isArray(entry) && typeof entry[1] === 'string';
 }
