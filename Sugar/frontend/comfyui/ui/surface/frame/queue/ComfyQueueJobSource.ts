@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read ComfyUI's server-wide jobs and project the active execution's progress. */
+import { ComfyApiEvents } from '../../../core/ComfyApiEvents.js';
 import { comfyQueuedPrompts } from '../../../core/ComfyQueuedPrompts.js';
 import type { WorkflowProgressStore } from '../../../execution/application/WorkflowProgressStore.js';
 import { promptId } from '../../../execution/domain/ExecutionIdentity.js';
@@ -70,6 +71,7 @@ export class ComfyQueueJobSource {
   readonly #names = new Map<string, string | null>();
   readonly #listeners = new Set<(snapshot: QueueSnapshot) => void>();
   readonly #onRefresh = (): void => void this.refresh();
+  readonly #eventApi: ComfyApiEvents;
   #jobs: readonly QueueJob[] = [];
   #preview: { readonly blob: Blob; readonly url: string } | null = null;
   #stopProgress: (() => void) | null = null;
@@ -88,7 +90,9 @@ export class ComfyQueueJobSource {
     > | null = null,
     private readonly nodeName: (nodeId: string) => string | null = () => null,
     private readonly urls: Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'> = URL,
-  ) {}
+  ) {
+    this.#eventApi = new ComfyApiEvents(api);
+  }
 
   /** The latest snapshot, for a view that opens between changes. */
   get snapshot(): QueueSnapshot {
@@ -128,7 +132,7 @@ export class ComfyQueueJobSource {
     this.#listeners.add(listener);
     if (!this.#started) {
       this.#started = true;
-      for (const type of REFRESH_EVENTS) this.api.addEventListener(type, this.#onRefresh);
+      for (const type of REFRESH_EVENTS) this.#eventApi.addEventListener(type, this.#onRefresh);
       this.#stopProgress = this.progress?.subscribe(() => this.#publish()) ?? null;
       void this.refresh();
     }
@@ -136,7 +140,7 @@ export class ComfyQueueJobSource {
       this.#listeners.delete(listener);
       if (this.#listeners.size > 0 || !this.#started) return;
       this.#started = false;
-      for (const type of REFRESH_EVENTS) this.api.removeEventListener(type, this.#onRefresh);
+      for (const type of REFRESH_EVENTS) this.#eventApi.removeEventListener(type, this.#onRefresh);
       this.#stopProgress?.();
       this.#stopProgress = null;
       this.#forgetPreview();

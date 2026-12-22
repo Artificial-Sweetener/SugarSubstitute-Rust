@@ -159,6 +159,56 @@ test('jobs carry the workflow name their page recorded, read once per job', asyn
   expect(host.listening()).toBe(0);
 });
 
+test('a queue signal reads once for the source it reaches, and a replaced source answers neither host', async () => {
+  const jobs = (id: string) => ({
+    [ACTIVE]: { jobs: [{ id, status: 'pending' }] },
+    [HISTORY]: { jobs: [] },
+    '/queue': { queue_running: [], queue_pending: [[1, id, {}, {}]] },
+  });
+  const old = comfy(jobs('old'));
+  const next = comfy(jobs('next'));
+  const first = new ComfyQueueJobSource(old.api, jest.fn());
+  const stopFirst = first.subscribe(() => {});
+  const stopSecondListener = first.subscribe(() => {});
+  await settle();
+  expect(old.listening()).toBe(6);
+
+  for (const signal of [
+    'status',
+    'execution_start',
+    'execution_success',
+    'execution_error',
+    'execution_interrupted',
+    'reconnected',
+  ]) {
+    old.asked.length = 0;
+    old.raise(signal);
+    await settle();
+    expect(old.asked.filter((route) => route === ACTIVE)).toHaveLength(1);
+  }
+
+  stopFirst();
+  expect(old.listening()).toBe(6);
+  stopSecondListener();
+  expect(old.listening()).toBe(0);
+  const second = new ComfyQueueJobSource(next.api, jest.fn());
+  const stopSecond = second.subscribe(() => {});
+  await settle();
+
+  old.asked.length = 0;
+  next.asked.length = 0;
+  old.raise('status');
+  next.raise('status');
+  await settle();
+  expect(old.asked).toEqual([]);
+  expect(next.asked.filter((route) => route === ACTIVE)).toHaveLength(1);
+  expect(first.snapshot.jobs.map((job) => job.id)).toEqual(['old']);
+  expect(second.snapshot.jobs.map((job) => job.id)).toEqual(['next']);
+
+  stopSecond();
+  stopSecond();
+  expect(next.listening()).toBe(0);
+});
 test('queue overlays only the active job with the execution store’s sampler and frame', async () => {
   const host = comfy({
     [ACTIVE]: {

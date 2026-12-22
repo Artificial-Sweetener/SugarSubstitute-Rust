@@ -284,14 +284,13 @@
     "owner import frontend/comfyui/ui/core/ComfyPiniaStores.ts"
   ],
   "frontend/comfyui/ui/console/ComfyLogFeed.ts": [
-    "host adapter member api.addEventListener",
     "host adapter member api.getRawLogs",
-    "host adapter member api.removeEventListener",
     "host adapter member api.subscribeLogs",
     "host terminal feed method getRawLogs",
     "host terminal feed method subscribeLogs",
     "host transport addEventListener logs",
-    "host transport removeEventListener logs"
+    "host transport removeEventListener logs",
+    "owner import frontend/comfyui/ui/core/ComfyApiEvents.ts"
   ],
   "frontend/comfyui/ui/console/ConsoleCaptionButton.ts": [
     "product CSS custom property --sc-caption-icon",
@@ -327,6 +326,10 @@
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
     "owner import frontend/comfyui/ui/core/ComfyRendererMode.ts"
+  ],
+  "frontend/comfyui/ui/core/ComfyApiEvents.ts": [
+    "host adapter member api.addEventListener",
+    "host adapter member api.removeEventListener"
   ],
   "frontend/comfyui/ui/core/ComfyAppMode.ts": [
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
@@ -1910,12 +1913,9 @@
     "host adapter member api.queuePrompt"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
-    "host adapter member api.addEventListener",
-    "host adapter member api.removeEventListener",
     "host transport addEventListener b_preview_with_metadata",
     "host transport addEventListener progress_state",
-    "host transport removeEventListener b_preview_with_metadata",
-    "host transport removeEventListener progress_state"
+    "owner import frontend/comfyui/ui/core/ComfyApiEvents.ts"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts": [
     "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts",
@@ -7095,6 +7095,7 @@
     "host transport removeEventListener execution_success",
     "host transport removeEventListener reconnected",
     "host transport removeEventListener status",
+    "owner import frontend/comfyui/ui/core/ComfyApiEvents.ts",
     "owner import frontend/comfyui/ui/core/ComfyFileView.ts",
     "owner import frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts",
     "owner import frontend/comfyui/ui/core/ComfyQueuedPrompts.ts",
@@ -7106,7 +7107,8 @@
     "DOM selector declaration button[data-sc-generation-queue]",
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
-    "owner import frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
+    "owner import frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts",
+    "owner import frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueFlyout.ts": [
     "product CSS custom property --sc-gq-arrow"

@@ -810,8 +810,14 @@
     "host active viewport singleton active_canvas": [
       "resolve-the-current-comfy-canvas-and-its"
     ],
+    "host adapter member api.addEventListener": [
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
+    ],
     "host adapter member api.getRawLogs": [
       "read-and-subscribe-to-the-native-terminal"
+    ],
+    "host adapter member api.removeEventListener": [
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
     ],
     "host adapter member api.subscribeLogs": [
       "read-and-subscribe-to-the-native-terminal"
@@ -2361,20 +2367,50 @@
     "host transport addEventListener b_preview_with_metadata": [
       "follow-native-job-execution-progress-and-preview"
     ],
+    "host transport addEventListener execution_error": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
+    "host transport addEventListener execution_interrupted": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
+    "host transport addEventListener execution_start": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
+    "host transport addEventListener execution_success": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
     "host transport addEventListener logs": [
       "read-and-subscribe-to-the-native-terminal"
     ],
     "host transport addEventListener progress_state": [
       "follow-native-job-execution-progress-and-preview"
     ],
-    "host transport removeEventListener b_preview_with_metadata": [
-      "follow-native-job-execution-progress-and-preview"
+    "host transport addEventListener reconnected": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
+    "host transport addEventListener status": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
+    "host transport removeEventListener execution_error": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
+    "host transport removeEventListener execution_interrupted": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
+    "host transport removeEventListener execution_start": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
+    "host transport removeEventListener execution_success": [
+      "refresh-the-generation-queue-on-native-queue-signals"
     ],
     "host transport removeEventListener logs": [
       "read-and-subscribe-to-the-native-terminal"
     ],
-    "host transport removeEventListener progress_state": [
-      "follow-native-job-execution-progress-and-preview"
+    "host transport removeEventListener reconnected": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
+    "host transport removeEventListener status": [
+      "refresh-the-generation-queue-on-native-queue-signals"
     ],
     "host type removal unregisterNodeType": [
       "unregister-a-stale-native-picker-type-or"
@@ -3164,6 +3200,9 @@
     "frontend/comfyui/ui/console/ComfyLogFeed.ts": [
       "read-and-subscribe-to-the-native-terminal"
     ],
+    "frontend/comfyui/ui/core/ComfyApiEvents.ts": [
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
+    ],
     "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts": [
       "resolve-the-current-comfy-canvas-and-its"
     ],
@@ -3725,6 +3764,9 @@
       "keep-the-pinned-native-queue-and-its",
       "read-the-stored-native-run-progress-bar"
     ],
+    "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
     "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts": [
       "capture-native-wire-travel"
     ],
@@ -4143,9 +4185,11 @@
       "resolve-installed-widget-family"
     ],
     "installed-workflow-event-owner-replacement": [
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client",
       "follow-native-job-execution-progress-and-preview"
     ],
     "installed-workflow-owned-events": [
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client",
       "follow-native-job-execution-progress-and-preview"
     ],
     "interrupted-native-cube-transaction": [
@@ -4316,6 +4360,7 @@
       "resolve-installed-node-data-extraction-and-socket"
     ],
     "native-console-log-feed": [
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client",
       "read-and-subscribe-to-the-native-terminal"
     ],
     "native-credential-header-ownership": [
@@ -4747,7 +4792,9 @@
     ],
     "native-queue-events": [
       "apply-native-node-replacements-and-validate-the",
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client",
       "preserve-direct-execution-client-and-service-metadata",
+      "refresh-the-generation-queue-on-native-queue-signals",
       "submit-the-validated-six-field-entry-to"
     ],
     "native-queue-observers": [
@@ -5154,6 +5201,9 @@
       "read-the-optional-execution-context-for-cube",
       "submit-the-validated-six-field-entry-to"
     ],
+    "queue-native-progress-preview": [
+      "refresh-the-generation-queue-on-native-queue-signals"
+    ],
     "queue-output-loader": [
       "keep-the-pinned-native-queue-and-its",
       "read-and-reposition-native-nodes",
@@ -5497,6 +5547,9 @@
     ],
     "frontend/comfyui/ui/console/ComfyConsoleBinding.ts": [
       "read-comfy-s-native-command-keybinding-and"
+    ],
+    "frontend/comfyui/ui/console/ComfyLogFeed.ts": [
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
     ],
     "frontend/comfyui/ui/console/ConsoleStyles.ts": [
       "use-native-graph-theme-and-control-css"
@@ -6243,6 +6296,9 @@
     ],
     "frontend/comfyui/ui/execution/application/WorkflowPromptTexts.ts": [
       "read-and-write-comfy-s-positional-widget"
+    ],
+    "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts": [
       "address-native-user-files-and-preserve-each",
@@ -9209,6 +9265,7 @@
       "address-active-finished-and-cancelable-native-jobs",
       "address-native-media-files",
       "address-the-native-prompt-queue-and-its",
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client",
       "read-the-running-and-pending-native-prompt"
     ],
     "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": [
@@ -9217,6 +9274,7 @@
       "read-comfy-graph-groups",
       "read-live-comfy-graph-nodes-with-the",
       "read-the-stored-native-run-progress-bar",
+      "refresh-the-generation-queue-on-native-queue-signals",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links"
     ],
@@ -10717,6 +10775,59 @@
         ],
         "contracts": [
           "native-node-property-fallback"
+        ]
+      },
+      "aliases": []
+    },
+    "attach-and-detach-sugarcubes-listeners-on-the-native-api-client": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/console/ComfyLogFeed.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts",
+        "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+      ],
+      "interaction": "Attach and detach SugarCubes listeners on the native API client",
+      "lifecycle": "owned",
+      "operation": "subscribe",
+      "outcomes": {
+        "required": [
+          "native-console-log-feed",
+          "installed-workflow-owned-events",
+          "installed-workflow-event-owner-replacement",
+          "native-queue-events"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/core/ComfyApiEvents.ts",
+      "forms": [
+        "host adapter member api.addEventListener",
+        "host adapter member api.removeEventListener"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/frontend_core/unit/comfy_api_events.test.ts::a listener attached twice is one subscription and detaching it leaves the host clean",
+          "tests/frontend_core/unit/comfy_api_events.test.ts::detaching a listener this owner never attached leaves another owner\u2019s subscription alone",
+          "tests/frontend_core/unit/comfy_api_events.test.ts::release detaches a listener the host kept before failing and goes on past a failed detach",
+          "tests/frontend_core/unit/comfy_api_events.test.ts::a client without events is refused before anything is attached",
+          "tests/frontend_core/unit/comfy_api_events.test.ts::a reopened log feed delivers each line once and a closed feed delivers none",
+          "tests/execution/integration/workflow_event_lifetime.test.ts::a reconnect, a repeated install and a reinstall each leave one subscription per event",
+          "tests/execution/integration/workflow_event_lifetime.test.ts::rolls back registration that throws after the host retained a listener",
+          "tests/execution/integration/workflow_event_lifetime.test.ts::continues teardown after a host removal failure and disables any retained callback",
+          "tests/comfy_contract/integration/backend-shapes.live.ts::the Comfy console replays kept lines and streams new lines only to its current listener",
+          "tests/comfy_contract/integration/native-runtime-recovery.live.ts::replacing a workflow runtime retires its native event listeners before the next real job starts"
+        ],
+        "contracts": [
+          "installed-workflow-event-owner-replacement",
+          "installed-workflow-owned-events",
+          "native-console-log-feed",
+          "native-queue-events"
         ]
       },
       "aliases": []
@@ -12713,9 +12824,7 @@
       "owner": "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts",
       "forms": [
         "host transport addEventListener b_preview_with_metadata",
-        "host transport addEventListener progress_state",
-        "host transport removeEventListener b_preview_with_metadata",
-        "host transport removeEventListener progress_state"
+        "host transport addEventListener progress_state"
       ],
       "proof": {
         "fixtures": [
@@ -21647,6 +21756,56 @@
           "copied-native-definition-edit",
           "copied-native-promoted-edit",
           "copied-native-type-rollback"
+        ]
+      },
+      "aliases": []
+    },
+    "refresh-the-generation-queue-on-native-queue-signals": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts"
+      ],
+      "interaction": "Refresh the generation queue on native queue signals",
+      "lifecycle": "owned",
+      "operation": "subscribe",
+      "outcomes": {
+        "required": [
+          "native-queue-events",
+          "queue-native-progress-preview"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts",
+      "forms": [
+        "host transport addEventListener execution_error",
+        "host transport addEventListener execution_interrupted",
+        "host transport addEventListener execution_start",
+        "host transport addEventListener execution_success",
+        "host transport addEventListener reconnected",
+        "host transport addEventListener status",
+        "host transport removeEventListener execution_error",
+        "host transport removeEventListener execution_interrupted",
+        "host transport removeEventListener execution_start",
+        "host transport removeEventListener execution_success",
+        "host transport removeEventListener reconnected",
+        "host transport removeEventListener status"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/comfy_queue_job_source.test.ts::a queue signal reads once for the source it reaches, and a replaced source answers neither host",
+          "tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job",
+          "tests/comfy_contract/integration/execution.live.ts::generation queue observes the browser client execution events and restores the job workflow name"
+        ],
+        "contracts": [
+          "native-queue-events",
+          "queue-native-progress-preview"
         ]
       },
       "aliases": []

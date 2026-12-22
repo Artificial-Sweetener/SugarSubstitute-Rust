@@ -8794,3 +8794,37 @@ safety = "read-only"
 lifecycle = "owned"
 outcomes.required = ["native-gallery-reveal-identity"]
 consumers = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts"]
+
+[[capability]]
+id = "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
+interaction = "Attach and detach SugarCubes listeners on the native API client"
+operation = "subscribe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = ["native-console-log-feed", "installed-workflow-owned-events", "installed-workflow-event-owner-replacement", "native-queue-events"]
+consumers = ["frontend/comfyui/ui/console/ComfyLogFeed.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
+
+[[capability]]
+id = "refresh-the-generation-queue-on-native-queue-signals"
+interaction = "Refresh the generation queue on native queue signals"
+operation = "subscribe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = ["native-queue-events", "queue-native-progress-preview"]
+consumers = ["frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts"]

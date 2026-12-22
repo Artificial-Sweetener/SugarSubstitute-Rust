@@ -20,20 +20,19 @@
  * client that subscribed (`subscribeLogs`). Only one subscription is held at a time, and it is
  * released when the console closes.
  */
+import { ComfyApiEvents } from '../core/ComfyApiEvents.js';
 import { isRecord } from '../types/common.js';
 
-/** The part of ComfyUI's API client the feed uses, validated before use. */
+/** The log calls of ComfyUI's API client, validated before use. */
 interface LogApi {
   getRawLogs(): Promise<unknown>;
   subscribeLogs(enabled: boolean): Promise<unknown>;
-  addEventListener(type: string, listener: (event: Event) => void): void;
-  removeEventListener(type: string, listener: (event: Event) => void): void;
 }
 
 /** Narrow ComfyUI's API client to the log calls, or null when it lacks them. */
 function readLogApi(value: unknown): LogApi | null {
   if (!isRecord(value)) return null;
-  const calls = ['getRawLogs', 'subscribeLogs', 'addEventListener', 'removeEventListener'];
+  const calls = ['getRawLogs', 'subscribeLogs'];
   return calls.every((name) => typeof value[name] === 'function')
     ? (value as unknown as LogApi)
     : null;
@@ -57,6 +56,7 @@ export function readLogLines(value: unknown): readonly string[] {
 /** One open subscription to ComfyUI's output. */
 export class ComfyLogFeed {
   readonly #api: LogApi;
+  readonly #eventApi: ComfyApiEvents;
   #listener: ((event: Event) => void) | null = null;
 
   /** Bind to ComfyUI's API client; throws when it offers no log feed. */
@@ -64,6 +64,7 @@ export class ComfyLogFeed {
     const logs = readLogApi(api);
     if (!logs) throw new Error('ComfyUI offers no log feed.');
     this.#api = logs;
+    this.#eventApi = new ComfyApiEvents(api);
   }
 
   /** Replay the kept output, then deliver every new line to `receive` until `close`. */
@@ -75,7 +76,7 @@ export class ComfyLogFeed {
       if (lines.length) receive(lines);
     };
     this.#listener = listener;
-    this.#api.addEventListener('logs', listener);
+    this.#eventApi.addEventListener('logs', listener);
     await this.#api.subscribeLogs(true);
     return readLogLines(await this.#api.getRawLogs());
   }
@@ -89,7 +90,7 @@ export class ComfyLogFeed {
   /** Remove the listener; whether one was attached. */
   #close(): boolean {
     if (!this.#listener) return false;
-    this.#api.removeEventListener('logs', this.#listener);
+    this.#eventApi.removeEventListener('logs', this.#listener);
     this.#listener = null;
     return true;
   }

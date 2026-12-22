@@ -20,12 +20,13 @@
  * client that subscribed (`subscribeLogs`). Only one subscription is held at a time, and it is
  * released when the console closes.
  */
+import { ComfyApiEvents } from '../core/ComfyApiEvents.js';
 import { isRecord } from '../types/common.js';
 /** Narrow ComfyUI's API client to the log calls, or null when it lacks them. */
 function readLogApi(value) {
     if (!isRecord(value))
         return null;
-    const calls = ['getRawLogs', 'subscribeLogs', 'addEventListener', 'removeEventListener'];
+    const calls = ['getRawLogs', 'subscribeLogs'];
     return calls.every((name) => typeof value[name] === 'function')
         ? value
         : null;
@@ -50,6 +51,7 @@ export function readLogLines(value) {
 /** One open subscription to ComfyUI's output. */
 export class ComfyLogFeed {
     #api;
+    #eventApi;
     #listener = null;
     /** Bind to ComfyUI's API client; throws when it offers no log feed. */
     constructor(api) {
@@ -57,6 +59,7 @@ export class ComfyLogFeed {
         if (!logs)
             throw new Error('ComfyUI offers no log feed.');
         this.#api = logs;
+        this.#eventApi = new ComfyApiEvents(api);
     }
     /** Replay the kept output, then deliver every new line to `receive` until `close`. */
     async open(receive) {
@@ -68,7 +71,7 @@ export class ComfyLogFeed {
                 receive(lines);
         };
         this.#listener = listener;
-        this.#api.addEventListener('logs', listener);
+        this.#eventApi.addEventListener('logs', listener);
         await this.#api.subscribeLogs(true);
         return readLogLines(await this.#api.getRawLogs());
     }
@@ -82,7 +85,7 @@ export class ComfyLogFeed {
     #close() {
         if (!this.#listener)
             return false;
-        this.#api.removeEventListener('logs', this.#listener);
+        this.#eventApi.removeEventListener('logs', this.#listener);
         this.#listener = null;
         return true;
     }

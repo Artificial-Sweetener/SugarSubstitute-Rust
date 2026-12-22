@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's public events once, preserving preview byte ownership and disposing exact listeners. */
 
+import { ComfyApiEvents } from '../../core/ComfyApiEvents.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { PromptId } from '../domain/ExecutionIdentity.js';
 import type { WorkflowProgressStore } from '../application/WorkflowProgressStore.js';
@@ -45,23 +46,10 @@ export interface ComfyWorkflowEventAdapterOptions {
   queue(remaining: number): void;
 }
 
-interface ComfyExecutionEventApi {
-  addEventListener(name: string, listener: (event: unknown) => void): void;
-  removeEventListener(name: string, listener: (event: unknown) => void): void;
-}
-
-function isExecutionEventApi(api: unknown): api is ComfyExecutionEventApi {
-  return (
-    isRecord(api) &&
-    typeof api.addEventListener === 'function' &&
-    typeof api.removeEventListener === 'function'
-  );
-}
-
 /** Register job-qualified execution and previews without assigning anonymous bytes to current UI state. */
 export class ComfyWorkflowEventAdapter {
-  readonly #api: ComfyExecutionEventApi;
-  readonly #listeners = new Map<string, (event: unknown) => void>();
+  readonly #api: ComfyApiEvents;
+
   readonly #stateListener = this.#listener('progress_state', (event) => this.#progressState(event));
   readonly #previewListener = this.#listener('b_preview_with_metadata', (event) =>
     this.#enhancedPreview(event),
@@ -70,9 +58,7 @@ export class ComfyWorkflowEventAdapter {
 
   /** Validate host capabilities without depending on private frontend stores or WebSocket internals. */
   constructor(private readonly options: ComfyWorkflowEventAdapterOptions) {
-    if (!isExecutionEventApi(options.api))
-      throw new TypeError('Comfy execution event API is unavailable.');
-    this.#api = options.api;
+    this.#api = new ComfyApiEvents(options.api);
   }
 
   /** Register all listeners transactionally, containing unexpected adaptation failures at this boundary. */
@@ -119,11 +105,8 @@ export class ComfyWorkflowEventAdapter {
       },
     };
     try {
-      for (const [name, handle] of Object.entries(handlers)) {
-        const listener = this.#listener(name, handle);
-        this.#listeners.set(name, listener);
-        this.#api.addEventListener(name, listener);
-      }
+      for (const [name, handle] of Object.entries(handlers))
+        this.#api.addEventListener(name, this.#listener(name, handle));
       this.#api.addEventListener('progress_state', this.#stateListener);
       this.#api.addEventListener('b_preview_with_metadata', this.#previewListener);
       this.#installed = true;
@@ -136,16 +119,12 @@ export class ComfyWorkflowEventAdapter {
   /** Detach precisely this adapter's listeners while preserving unrelated host subscriptions. */
   dispose(): void {
     this.#installed = false;
-    if (!this.#listeners.size) return;
-    this.#unsubscribe('progress_state', () =>
-      this.#api.removeEventListener('progress_state', this.#stateListener),
-    );
-    this.#unsubscribe('b_preview_with_metadata', () =>
-      this.#api.removeEventListener('b_preview_with_metadata', this.#previewListener),
-    );
-    for (const [name, listener] of this.#listeners)
-      this.#unsubscribe(name, () => this.#api.removeEventListener(name, listener));
-    this.#listeners.clear();
+    this.#api.release((name, error) => {
+      this.options.logger.error('SugarCubes workflow event unsubscription failed.', {
+        event: name,
+        error,
+      });
+    });
   }
 
   #listener(name: string, handle: (event: unknown) => void): (event: unknown) => void {
@@ -160,17 +139,6 @@ export class ComfyWorkflowEventAdapter {
         });
       }
     };
-  }
-
-  #unsubscribe(name: string, remove: () => void): void {
-    try {
-      remove();
-    } catch (error: unknown) {
-      this.options.logger.error('SugarCubes workflow event unsubscription failed.', {
-        event: name,
-        error,
-      });
-    }
   }
 
   /** Translate supported host connection-loss events through the same execution and connectivity owners. */

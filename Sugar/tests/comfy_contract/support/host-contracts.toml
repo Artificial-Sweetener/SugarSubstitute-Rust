@@ -361,7 +361,7 @@ repair = "Inspect the installed source output and destination input on nodes 1 a
 [[contract]]
 id = "native-queue-events"
 test = "generation queue observes the browser client execution events"
-owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "sugarcubes/execution/comfy_execution_port.py"]
+owners = ["frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts", "frontend/comfyui/ui/core/ComfyApiEvents.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "sugarcubes/execution/comfy_execution_port.py"]
 assumption = "The submitting browser receives execution_start followed by execution_success for its own prompt ID. SugarCubes reads the finished job and recovers its saved workflow name through the live Comfy jobs API."
 repair = "Trace client_id through the queue tuple, compare the native websocket event detail with the receipt, and inspect /jobs and the per-job extra_data used by ComfyQueueJobSource."
 
@@ -692,7 +692,7 @@ repair = "Compare the mounted drawing element and center with the placed and emb
 [[contract]]
 id = "native-console-log-feed"
 test = "the Comfy console replays kept lines and streams new lines only to its current listener"
-owners = ["frontend/comfyui/ui/console/ComfyLogFeed.ts", "frontend/comfyui/ui/console/WorkspaceConsole.ts"]
+owners = ["frontend/comfyui/ui/console/ComfyLogFeed.ts", "frontend/comfyui/ui/core/ComfyApiEvents.ts", "frontend/comfyui/ui/console/WorkspaceConsole.ts"]
 assumption = "Opening the console replays retained stdout lines in order. New multiline writes arrive once over the active subscription. Closing the console detaches its listener even if another console subsequently opens its own subscription."
 repair = "Check the installed frontend getRawLogs and subscribeLogs methods, the internal log history and subscription handlers, and the entries[].m field of the logs WebSocket event. Replay the history, live delivery and close/reopen phases separately."
 
@@ -2223,14 +2223,14 @@ repair = "Compare the two real native image filenames, request IDs, cancellation
 [[contract]]
 id = "installed-workflow-owned-events"
 test = "native workflow progress and terminal events retain"
-owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"]
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/core/ComfyApiEvents.ts"]
 assumption = "The running job alone receives native progress 3/10 and 7/10. It and the following job each start and finish once with their own Comfy prompt IDs."
 repair = "Compare the workflow progress store transitions with the held and waiting native prompt receipts and server history."
 
 [[contract]]
 id = "installed-workflow-event-owner-replacement"
 test = "replacing a workflow runtime retires"
-owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"]
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/core/ComfyApiEvents.ts"]
 assumption = "After the first workflow runtime is disposed, its replacement receives the next native start and completion once. The disposed runtime receives neither."
 repair = "Compare the two runtime observers, their lifecycle calls, the native prompt IDs and the two completed jobs."
 

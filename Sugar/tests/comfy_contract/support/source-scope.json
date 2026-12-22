@@ -71,6 +71,7 @@
   "frontend/comfyui/ui/controls/CubeModelSelection.ts",
   "frontend/comfyui/ui/core/BackendFailure.ts",
   "frontend/comfyui/ui/core/ComfyAdapter.ts",
+  "frontend/comfyui/ui/core/ComfyApiEvents.ts",
   "frontend/comfyui/ui/core/ComfyAppMode.ts",
   "frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
   "frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
