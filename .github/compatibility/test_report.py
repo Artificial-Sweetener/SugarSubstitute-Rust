@@ -66,7 +66,7 @@ from execution_paths import (
 )
 from drill import (
     inject_fault,
-    hide_identity_policy_alias,
+    hide_api_alias,
     rename_native_user_file_keyword,
 )
 from releases import CONTROL, CORE, plan_matrix, resolve
@@ -2441,7 +2441,7 @@ class Qualification(unittest.TestCase):
                 '    api_routes.route(route.method, "/api" + route.path)(route.handler, **route.kwargs)\n'
                 "    self.app.add_routes(self.routes)\n"
             )
-            hide_identity_policy_alias(core)
+            hide_api_alias(core, "GET", "/sugarcubes/identity_policy")
             changed = server.read_text()
             self.assertIn(
                 'route.method == "GET" and route.path == "/sugarcubes/identity_policy"',
@@ -2450,7 +2450,7 @@ class Qualification(unittest.TestCase):
             self.assertIn('else "/api" + route.path', changed)
             self.assertIn("self.app.add_routes(self.routes)", changed)
             with self.assertRaises(ValueError):
-                hide_identity_policy_alias(core)
+                hide_api_alias(core, "GET", "/sugarcubes/identity_policy")
 
     def test_native_keyword_drill_changes_only_the_callers_keyword(self) -> None:
         """The upstream method still executes with the replacement keyword."""

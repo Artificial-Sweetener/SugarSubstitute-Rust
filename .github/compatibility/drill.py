@@ -162,15 +162,61 @@ def rename_native_user_file_keyword(checkout: Path) -> None:
     )
 
 
-def hide_identity_policy_alias(checkout: Path) -> None:
-    """Make exactly one GET handler unreachable through the prefixed route on a disposable core."""
+def hide_api_alias(checkout: Path, method: str, path: str) -> None:
+    """Make exactly one handler unreachable through the prefixed route on a disposable core."""
     owner = checkout / "server.py"
     source = owner.read_text(encoding="utf-8")
     prefix = 'api_routes.route(route.method, "/api" + route.path)'
     if source.count(prefix) != 1:
         raise ValueError("Expected the pinned PromptServer API alias registration")
-    changed = 'api_routes.route(route.method, ("/compatibility-drill" if route.method == "GET" and route.path == "/sugarcubes/identity_policy" else "/api" + route.path))'
+    changed = (
+        'api_routes.route(route.method, ("/compatibility-drill" if route.method =='
+        f" {json.dumps(method)} and route.path == {json.dumps(path)}"
+        ' else "/api" + route.path))'
+    )
     owner.write_text(source.replace(prefix, changed), encoding="utf-8")
+
+
+def hide_bare_route(checkout: Path, method: str, path: str) -> None:
+    """Keep exactly one handler off its unprefixed path while its prefixed alias stays mounted."""
+    owner = checkout / "server.py"
+    source = owner.read_text(encoding="utf-8")
+    mount = "self.app.add_routes(self.routes)"
+    if source.count(mount) != 1:
+        raise ValueError(
+            "Expected the pinned PromptServer mount of its own route table"
+        )
+    changed = (
+        "self.app.add_routes([route for route in self.routes if not ("
+        f"isinstance(route, web.RouteDef) and route.method == {json.dumps(method)}"
+        f" and route.path == {json.dumps(path)})])"
+    )
+    owner.write_text(source.replace(mount, changed), encoding="utf-8")
+
+
+# The namespace root is one registration with two public addresses. Each drill removes one of
+# them on a disposable core and names the single request that must then fail.
+ROOT_ROUTE_DRILLS = {
+    "root-route-api": (hide_api_alias, "/api/sugarcubes"),
+    "root-route-bare": (hide_bare_route, "/sugarcubes"),
+}
+
+
+def verify_root_route(candidate: Path, address: str) -> None:
+    """Require the removed address of the root to fail alone, beside an intact neighbor."""
+    records = json.loads((candidate / "scenario-host-states.json").read_bytes())
+    states = [value for record in records for value in record["observed"]]
+    routing = next(value for value in states if "registrations" in value)
+    if (
+        set(routing["differences"]) != {f"DELETE /sugarcubes | DELETE {address}"}
+        or routing["registrationChanges"]
+        or not {"DELETE /sugarcubes", "DELETE /sugarcubes/repos"}
+        <= set(routing["registrations"])
+    ):
+        raise RuntimeError(
+            f"The drill must isolate DELETE {address} with every route still registered"
+            " and the neighboring DELETE /sugarcubes/repos resolving under both prefixes."
+        )
 
 
 def replace_revisions_handler(checkout: Path) -> None:
@@ -256,6 +302,7 @@ def main() -> int:
             "python-keyword",
             "route-prefix",
             "route-handler",
+            *ROOT_ROUTE_DRILLS,
             "queue-history",
             "waiting-order",
             "prompt-paint",
@@ -279,6 +326,7 @@ def main() -> int:
             "python-keyword",
             "route-prefix",
             "route-handler",
+            *ROOT_ROUTE_DRILLS,
             "queue-history",
             "waiting-order",
         }:
@@ -350,8 +398,14 @@ def main() -> int:
                     "get_release_notes_version",
                     "CubeLibraryApi.ts:",
                 )
+            elif args.fault in ROOT_ROUTE_DRILLS:
+                hide, address = ROOT_ROUTE_DRILLS[args.fault]
+                hide(candidate_core, "DELETE", "/sugarcubes")
+                broken = f"deliberate-{args.fault}"
+                scenario = "both public route prefixes resolve"
+                expected = (f"DELETE {address}", "delete_cube")
             elif args.fault == "route-prefix":
-                hide_identity_policy_alias(candidate_core)
+                hide_api_alias(candidate_core, "GET", "/sugarcubes/identity_policy")
                 broken = "deliberate-route-prefix"
                 scenario = "both public route prefixes resolve|the Comfy client previews output naming"
                 expected = (
@@ -430,6 +484,7 @@ def main() -> int:
         "prompt-paint",
         "route-prefix",
         "route-handler",
+        *ROOT_ROUTE_DRILLS,
         "waiting-order",
     }:
         subprocess.run(
@@ -496,6 +551,8 @@ def main() -> int:
             raise RuntimeError(
                 "The drill must isolate the handler swap with every route still mounted."
             )
+    if args.fault in ROOT_ROUTE_DRILLS:
+        verify_root_route(evidence / broken, ROOT_ROUTE_DRILLS[args.fault][1])
     if args.fault == "route-prefix":
         records = json.loads(
             (evidence / broken / "scenario-host-states.json").read_bytes()
