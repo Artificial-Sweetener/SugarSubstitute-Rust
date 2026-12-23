@@ -73,6 +73,14 @@ extracted = extract_registry_archive(Path(sys.argv[1]), pack)
 (pack / ".tracking").write_text(render_tracking(extracted.entries), encoding="utf-8")
 """
 
+# The check the release runs on the archive it built, from the pack's own tooling.
+SHIPPED_FORM = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from tools.compatibility.shipped_form import main
+raise SystemExit(main(sys.argv[2:]))
+"""
+
 
 def _python(*arguments: str, cwd: Path) -> subprocess.CompletedProcess[str]:
     """Run a fresh isolated interpreter, so no module is shared with this process."""
@@ -133,6 +141,15 @@ class RegistryInstallTest(unittest.TestCase):
         }
         self.assertTrue({"__init__.py", "pyproject.toml"} <= runtime)
         self.assertEqual(runtime - members, set(), "the archive misses runtime files")
+
+    def test_archive_is_the_shipped_form_the_pack_declares(self) -> None:
+        checked = _python(
+            "-c", SHIPPED_FORM, str(SUGAR), "--archive", str(self.archive), cwd=SUGAR
+        )
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        self.assertRegex(
+            checked.stdout, r"\d+ archive files, \d+ required, 0 differences"
+        )
 
     def test_installed_archive_is_a_registry_pack_its_updater_manages(self) -> None:
         root = Path(self.scratch.name) / "comfy"

@@ -64,8 +64,9 @@ selected nothing for that change; it is not a proof of the scenarios.
   credentials. The Comfy Registry upload of a SugarCubes release needs the repository variable
   `COMFY_REGISTRY_ENABLED` to be `true` as well. A SugarCubes release first runs
   `.github/workflows/sugar-upstream-compatibility.yml` on its commit and publishes only when every
-  host passes. Test the tooling with `npm test` and
-  `npm run format:check` from that folder, and
+  host passes, and it checks the archive it built against the pack's declared shipped form
+  (`python -m tools.compatibility.shipped_form`) before its release commit. Test the tooling
+  with `npm test` and `npm run format:check` from that folder, and
   `python -m unittest discover -s tests -p "test_*.py"` with SugarCubes and the pinned
   comfy-cli installed. Never publish from a local checkout. A release that stopped after its
   commit reached `main` is completed by dispatching the workflow again: the run tags and

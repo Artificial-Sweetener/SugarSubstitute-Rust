@@ -68,7 +68,11 @@ export const COMPONENTS = Object.freeze({
           prepareCmd:
             'npx tsx scripts/update-release-versions.ts ${nextRelease.version}' +
             ` && python ${JSON.stringify(REGISTRY_ARCHIVE)} pack` +
-            ' --output ../dist/sugarcubes/SugarCubes-${nextRelease.version}.zip',
+            ' --output ../dist/sugarcubes/SugarCubes-${nextRelease.version}.zip' +
+            // Before the release commit: an archive that differs from the pack's declared
+            // shipped form is never committed, tagged or published.
+            ' && python -m tools.compatibility.shipped_form' +
+            ' --archive ../dist/sugarcubes/SugarCubes-${nextRelease.version}.zip',
         },
       ],
       [

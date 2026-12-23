@@ -47,6 +47,21 @@ describe('GitHub publication', () => {
     );
   });
 
+  it('checks the SugarCubes archive it built before the release commit and publication', () => {
+    const { options, publisher } = sugarPublisher();
+    const names = options.plugins.map((plugin) => plugin[0]);
+    const prepare = names.indexOf('@semantic-release/exec');
+    assert.ok(prepare >= 0 && prepare < names.indexOf('@semantic-release/git'));
+    assert.ok(prepare < names.indexOf(GITHUB_RELEASE));
+    const [built, checked] = options.plugins[prepare][1].prepareCmd
+      .split(' && ')
+      .filter((step) => step.includes('SugarCubes-'));
+    assert.match(built, /sugarcubes_registry\.py" pack --output (\S+)$/);
+    const archive = built.split(' ').at(-1);
+    assert.equal(checked, `python -m tools.compatibility.shipped_form --archive ${archive}`);
+    assert.deepEqual(publisher.assets, [archive.replace('${nextRelease.version}', '{version}')]);
+  });
+
   it('names this monorepo as the SugarCubes release repository', () => {
     const { publisher } = sugarPublisher();
     const source = JSON.parse(
