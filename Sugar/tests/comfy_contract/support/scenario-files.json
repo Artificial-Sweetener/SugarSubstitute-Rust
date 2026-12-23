@@ -640,6 +640,7 @@
     "native-remove-finished-job"
   ],
   "queue-order.live.ts": [
+    "native-waiting-queue-concurrent-order",
     "native-waiting-queue-order"
   ],
   "queue-progress.live.ts": [

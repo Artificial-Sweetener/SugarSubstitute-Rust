@@ -17,8 +17,10 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import heapq
 import logging
+import math
 
 from ..authoring.queue_order import reordered_places
 from ..comfy.queue_entries import PRIORITY_SLOT, PROMPT_ID_SLOT
@@ -26,6 +28,14 @@ from .responses import BackendError
 
 # Keep existing queue-order log filters effective when a native job moves.
 _LOGGER = logging.getLogger(f"{__package__}.queue_order_routes")
+
+
+def _unorderable() -> BackendError:
+    """Refuse a heap this code cannot order without guessing."""
+
+    return BackendError(
+        "ComfyUI's queue holds jobs in a form that cannot be reordered", status=409
+    )
 
 
 def reorder_waiting_jobs(queue: object, order: list[str]) -> list[str]:
@@ -36,6 +46,10 @@ def reorder_waiting_jobs(queue: object, order: list[str]) -> list[str]:
     here, under the queue's own lock, by exchanging their places: every job keeps its
     identifier, its prompt and the credentials ComfyUI holds for it, which resubmitting a
     job would lose.
+
+    Nothing moves unless the whole heap and the named jobs can be ordered: every entry has a
+    finite place and an identifier, no named identifier belongs to two waiting jobs, and no
+    two jobs would share both place and identifier, which ComfyUI's heap cannot compare.
     """
 
     mutex: object = getattr(queue, "mutex", None)
@@ -55,24 +69,31 @@ def reorder_waiting_jobs(queue: object, order: list[str]) -> list[str]:
                 or len(item) <= PROMPT_ID_SLOT
                 or isinstance(item[PRIORITY_SLOT], bool)
                 or not isinstance(item[PRIORITY_SLOT], (int, float))
+                or not math.isfinite(item[PRIORITY_SLOT])
                 or not isinstance(item[PROMPT_ID_SLOT], str)
             ):
                 # An entry of a shape this code does not know must not be reordered blind.
-                raise BackendError(
-                    "ComfyUI's queue holds jobs in a form that cannot be reordered",
-                    status=409,
-                )
+                raise _unorderable()
             waiting.append((float(item[PRIORITY_SLOT]), item[PROMPT_ID_SLOT]))
+        holders = Counter(job for _, job in waiting)
+        if any(holders[job] > 1 for job in order):
+            raise BackendError(
+                "ComfyUI's queue holds more than one job under an identifier in this order",
+                status=409,
+            )
         places = reordered_places(waiting, order)
         if places:
-            for index, item in enumerate(items):
-                place = places.get(item[PROMPT_ID_SLOT])
-                if place is not None:
-                    items[index] = (
-                        type(item[PRIORITY_SLOT])(place),
-                        *item[PROMPT_ID_SLOT:],
-                    )
-            heapq.heapify(items)
+            moved = [
+                item
+                if (place := places.get(item[PROMPT_ID_SLOT])) is None
+                else (type(item[PRIORITY_SLOT])(place), *item[PROMPT_ID_SLOT:])
+                for item in items
+            ]
+            ordered = {(item[PRIORITY_SLOT], item[PROMPT_ID_SLOT]) for item in moved}
+            if len(ordered) != len(moved):
+                raise _unorderable()
+            heapq.heapify(moved)
+            items[:] = moved
         result = [
             job
             for _, job in sorted(

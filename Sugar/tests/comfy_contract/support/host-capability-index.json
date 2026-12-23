@@ -5027,6 +5027,9 @@
       "rebase-installed-renderer-module-imports-and-expose",
       "resolve-installed-node-data-extraction-and-socket"
     ],
+    "native-waiting-queue-concurrent-order": [
+      "reorder-comfy-s-waiting-heap-under-its"
+    ],
     "native-waiting-queue-order": [
       "keep-the-pinned-native-queue-and-its",
       "read-the-stored-native-run-progress-bar",
@@ -22148,7 +22151,8 @@
       "operation": "request",
       "outcomes": {
         "required": [
-          "native-waiting-queue-order"
+          "native-waiting-queue-order",
+          "native-waiting-queue-concurrent-order"
         ]
       },
       "safety": "reversible",
@@ -22166,9 +22170,15 @@
           "tests/authoring/unit/test_queue_order.py::test_native_notification_observes_committed_priorities_after_unlock",
           "tests/authoring/unit/test_queue_order.py::test_the_queue_is_reordered_in_place_and_keeps_every_job_whole",
           "tests/authoring/unit/test_queue_order.py::test_an_unchanged_order_tells_nobody_and_an_unknown_shape_is_refused",
+          "tests/authoring/unit/test_queue_order.py::test_a_named_identifier_two_waiting_jobs_share_is_refused_before_anything_moves",
+          "tests/authoring/unit/test_queue_order.py::test_waiting_jobs_that_cannot_be_ordered_are_refused_before_anything_moves",
+          "tests/authoring/unit/test_queue_order.py::test_a_running_job_named_in_the_order_is_left_running_where_it_is",
+          "tests/authoring/unit/test_queue_order.py::test_a_reorder_waits_for_the_queue_lock_and_orders_the_queue_it_then_finds",
+          "tests/comfy_contract/integration/queue-order.live.ts::a reorder sent while one named job is cancelled and another job is queued leaves the survivors in the asked order",
           "tests/comfy_contract/integration/queue-order.live.ts::reordering waiting jobs exchanges only their places and preserves the running job"
         ],
         "contracts": [
+          "native-waiting-queue-concurrent-order",
           "native-waiting-queue-order"
         ]
       },

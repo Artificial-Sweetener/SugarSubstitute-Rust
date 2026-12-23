@@ -137,3 +137,125 @@ def test_native_notification_observes_committed_priorities_after_unlock() -> Non
         reorder_waiting_jobs(unavailable, order)
     assert missing.value.status == 503
     assert not lock.locked()
+
+
+def test_a_named_identifier_two_waiting_jobs_share_is_refused_before_anything_moves() -> (
+    None
+):
+    twins: list[tuple[object, ...]] = [
+        (1, "a", {"prompt": 1}),
+        (2, "twin", {"prompt": 2}),
+        (3, "twin", {"prompt": 3}),
+        (4, "b", {"prompt": 4}),
+    ]
+    queue = _Queue(twins)
+    held = list(queue.queue)
+
+    with pytest.raises(BackendError) as refused:
+        reorder_waiting_jobs(queue, ["twin", "a"])
+    assert refused.value.status == 409
+    assert all(now is before for now, before in zip(queue.queue, held, strict=True))
+    assert queue.server.updates == 0
+    assert queue.mutex.acquire(blocking=False)
+    queue.mutex.release()
+
+    # Jobs that share an identifier nobody named keep their places while the others move.
+    assert reorder_waiting_jobs(queue, ["b", "a"]) == ["b", "twin", "twin", "a"]
+    assert {item[0]: item[2] for item in queue.queue} == {
+        1: {"prompt": 4},
+        2: {"prompt": 2},
+        3: {"prompt": 3},
+        4: {"prompt": 1},
+    }
+    assert queue.server.updates == 1
+
+
+def test_waiting_jobs_that_cannot_be_ordered_are_refused_before_anything_moves() -> (
+    None
+):
+    unplaced = SimpleNamespace(
+        mutex=threading.Lock(),
+        queue=[(1.0, "a"), (float("nan"), "b"), (3.0, "c")],
+        server=_Server(),
+    )
+    held = list(unplaced.queue)
+    with pytest.raises(BackendError) as refused:
+        reorder_waiting_jobs(unplaced, ["c", "a"])
+    assert refused.value.status == 409
+    assert all(now is before for now, before in zip(unplaced.queue, held, strict=True))
+
+    # Two jobs equal in place and identifier cannot be compared once others move around them.
+    tied = SimpleNamespace(
+        mutex=threading.Lock(),
+        queue=[
+            (1, "a", {}),
+            (2, "same", {"prompt": 1}),
+            (2, "same", {"prompt": 2}),
+            (3, "b", {}),
+        ],
+        server=_Server(),
+    )
+    held = list(tied.queue)
+    with pytest.raises(BackendError) as refused:
+        reorder_waiting_jobs(tied, ["b", "a"])
+    assert refused.value.status == 409
+    assert all(now is before for now, before in zip(tied.queue, held, strict=True))
+    assert tied.server.updates == 0
+    assert not tied.mutex.locked()
+
+
+def test_a_running_job_named_in_the_order_is_left_running_where_it_is() -> None:
+    running = {0: (1, "running", {"prompt": 0})}
+    queue = SimpleNamespace(
+        mutex=threading.Lock(),
+        queue=[(2, "a"), (3, "b")],
+        currently_running=running,
+        server=_Server(),
+    )
+
+    assert reorder_waiting_jobs(queue, ["running", "b", "foreign", "a"]) == ["b", "a"]
+    assert queue.currently_running is running
+    assert running == {0: (1, "running", {"prompt": 0})}
+    assert sorted(queue.queue) == [(2, "b"), (3, "a")]
+
+
+def test_a_reorder_waits_for_the_queue_lock_and_orders_the_queue_it_then_finds() -> (
+    None
+):
+    class _Announced:
+        """Say when the reorder reaches the lock, then make it wait as ComfyUI's own does."""
+
+        def __init__(self) -> None:
+            self.lock = threading.Lock()
+            self.reached = threading.Event()
+
+        def __enter__(self) -> None:
+            self.reached.set()
+            self.lock.acquire()
+
+        def __exit__(self, *_: object) -> None:
+            self.lock.release()
+
+    mutex = _Announced()
+    jobs = [(1, "a"), (2, "b"), (3, "c")]
+    queue = SimpleNamespace(queue=jobs, mutex=mutex, server=_Server())
+    answered: list[list[str]] = []
+    mutex.lock.acquire()
+    worker = threading.Thread(
+        target=lambda: answered.append(reorder_waiting_jobs(queue, ["c", "b", "a"]))
+    )
+    worker.start()
+    mutex.reached.wait()
+    # While the reorder waits, ComfyUI cancels one named job and queues a new one.
+    jobs.remove((2, "b"))
+    heapq.heapify(jobs)
+    heapq.heappush(jobs, (4, "d"))
+    assert answered == []
+    mutex.lock.release()
+    worker.join()
+
+    assert answered == [["c", "a", "d"]]
+    assert sorted(jobs) == [(1, "c"), (3, "a"), (4, "d")]
+    assert [heapq.heappop(jobs)[1] for _ in range(3)] == ["c", "a", "d"]
+    assert queue.server.updates == 1
+    assert not mutex.lock.locked()

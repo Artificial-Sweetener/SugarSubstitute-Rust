@@ -3564,3 +3564,10 @@ test = "a direct run whose reply is lost is accepted"
 owners = ["frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts", "frontend/comfyui/ui/core/ComfyApiRequests.ts", "sugarcubes/backend/execution_routes.py", "sugarcubes/execution/comfy_execution_port.py"]
 assumption = "The server queues a direct run under the job id its request names and lists that id in the native queue and history, so a page that never receives the reply finds its run there and sends nothing again."
 repair = "Compare the id in the single posted request with the native queue row and history key, the status of the withheld reply, the number of requests the server received and the images the run saved."
+
+[[contract]]
+id = "native-waiting-queue-concurrent-order"
+test = "a reorder sent while one named job is cancelled"
+owners = ["sugarcubes/backend/native_waiting_queue.py", "sugarcubes/backend/queue_order_routes.py", "sugarcubes/authoring/queue_order.py", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"]
+assumption = "ComfyUI serializes queue insertion, cancellation and the reorder on one mutex, and a new job takes a place after every waiting job. Whichever order the three requests land in, the cancelled job is gone, the surviving named jobs hold places that were already held in the asked order, the new job runs last, the running job is untouched and every surviving tuple keeps its payload."
+repair = "Compare the served queue before and after the three overlapping requests, the errors the page saw and the completion order. Inspect execution.PromptQueue.put, delete_queue_item and the number PromptServer assigns a new prompt, then follow the queue/order POST into native_waiting_queue.py."

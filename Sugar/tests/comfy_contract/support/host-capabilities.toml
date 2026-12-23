@@ -4289,7 +4289,7 @@ applicability = [
 ]
 safety = "reversible"
 lifecycle = "owned"
-outcomes.required = ["native-waiting-queue-order"]
+outcomes.required = ["native-waiting-queue-order", "native-waiting-queue-concurrent-order"]
 
 [[capability]]
 id = "install-and-release-observers-on-a-native"

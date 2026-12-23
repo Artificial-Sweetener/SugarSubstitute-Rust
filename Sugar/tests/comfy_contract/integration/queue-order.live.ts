@@ -128,3 +128,113 @@ test('reordering waiting jobs exchanges only their places and preserves the runn
     'first',
   ]);
 });
+
+test('a reorder sent while one named job is cancelled and another job is queued leaves the survivors in the asked order', async ({
+  loaded: page,
+  request,
+}, info) => {
+  type Job = [number, string, ...unknown[]];
+  const served = async () => {
+    const response = await request.get('/queue');
+    await expect(response).toBeOK();
+    const state = (await response.json()) as { queue_running: Job[]; queue_pending: Job[] };
+    return {
+      running: state.queue_running,
+      waiting: [...state.queue_pending].sort((a, b) => a[0] - b[0]),
+    };
+  };
+  const jobs = await withHeldNativeQueue(request, async (running, submit) => {
+    const first = await submit('First');
+    const middle = await submit('Middle');
+    const last = await submit('Last');
+    const before = await served();
+    const [added, pageErrors] = await Promise.all([
+      submit('Added'),
+      page.evaluate(
+        async (ids) => {
+          const actionPath =
+            '/extensions/SugarCubes/comfyui/ui/surface/frame/queue/ComfyQueueActions.js';
+          const apiPath = '/scripts/api.js';
+          const { ComfyQueueActions: Actions }: { ComfyQueueActions: typeof ComfyQueueActions } =
+            await import(actionPath);
+          const { api }: { api: ComfyQueueApi } = await import(apiPath);
+          const actions = new Actions(api, null, () => undefined);
+          const settled = await Promise.allSettled([
+            actions.reorder([ids.last, ids.middle, ids.running, ids.first]),
+            actions.cancel(ids.middle),
+          ]);
+          return settled.flatMap((result) =>
+            result.status === 'rejected' ? [String(result.reason)] : [],
+          );
+        },
+        { running, first, middle, last },
+      ),
+    ]);
+    const after = await served();
+    const labels = new Map([
+      [running, 'running'],
+      [first, 'first'],
+      [middle, 'middle'],
+      [last, 'last'],
+      [added, 'added'],
+    ]);
+    const name = (row: Job) => labels.get(row[1]) ?? 'unknown';
+    const observed = {
+      errors: pageErrors,
+      before: before.waiting.map(name),
+      after: after.waiting.map(name),
+      running: after.running.map(name),
+      runningUnchanged: JSON.stringify(before.running) === JSON.stringify(after.running),
+      placesHeldBefore: after.waiting
+        .filter((row) => row[1] !== added)
+        .every(([place]) => before.waiting.some((row) => row[0] === place)),
+      changedTupleFields: after.waiting.flatMap((row) => {
+        const prior = before.waiting.find((entry) => entry[1] === row[1]);
+        if (!prior) return [];
+        const differences = [];
+        for (let field = 2; field < Math.max(prior.length, row.length); field++)
+          if (JSON.stringify(prior[field]) !== JSON.stringify(row[field]))
+            differences.push({ job: name(row), field });
+        return differences;
+      }),
+    };
+    await info.attach('measured-host-state', {
+      body: JSON.stringify(observed),
+      contentType: 'application/json',
+    });
+    expect(observed).toEqual({
+      errors: [],
+      before: ['first', 'middle', 'last'],
+      after: ['last', 'first', 'added'],
+      running: ['running'],
+      runningUnchanged: true,
+      placesHeldBefore: true,
+      changedTupleFields: [],
+    });
+    return { first, last, added };
+  });
+  const labels = new Map(Object.entries(jobs).map(([name, id]) => [id, name]));
+  let completed: string[] = [];
+  await expect
+    .configure({ soft: true })
+    .poll(
+      async () => {
+        const response = await request.get('/history');
+        await expect(response).toBeOK();
+        const history = (await response.json()) as Record<string, unknown>;
+        completed = Object.keys(history).flatMap((id) => (labels.has(id) ? [labels.get(id)!] : []));
+        return completed.length;
+      },
+      { message: 'The isolated native worker completes each surviving prompt' },
+    )
+    .toBe(3);
+  await info.attach('measured-host-state', {
+    body: JSON.stringify({ completed }),
+    contentType: 'application/json',
+  });
+  expect(completed, 'Comfy completes the surviving jobs in the asked order').toEqual([
+    'last',
+    'first',
+    'added',
+  ]);
+});
