@@ -162,6 +162,16 @@ test('generation queue observes the browser client execution events and restores
         job: { status: 'completed', workflowName: 'Compatibility queue fixture' },
         errors: [],
       });
+    const settled = await observation.evaluate((observer) => observer.read());
+    await test.info().attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({
+        events: settled.events,
+        status: settled.job?.status,
+        workflowName: settled.job?.workflowName,
+        errors: settled.errors,
+      }),
+    });
   } finally {
     await observation.evaluate((observer) => observer.close());
     await observation.dispose();
@@ -209,12 +219,22 @@ async function executedOutputs(
   return entry.outputs;
 }
 
-/** Decode the actual image file for this specific output and compare every RGBA channel. */
+interface SwatchReading {
+  readonly filename: string;
+  readonly size: readonly [number, number];
+  readonly firstPixel: readonly number[];
+  readonly channels: number;
+}
+
+/**
+ * Decode the actual image file for this specific output, compare every RGBA channel and report
+ * what the host served.
+ */
 async function expectSwatch(
   request: APIRequestContext,
   node: unknown,
   rgba: readonly number[],
-): Promise<void> {
+): Promise<SwatchReading> {
   if (!isRecord(node) || !Array.isArray(node.images))
     throw new Error('Missing native output image list');
   expect(node.images).toHaveLength(1);
@@ -243,6 +263,24 @@ async function expectSwatch(
     ).toEqual(rgba);
   }
   expect(pixels.length).toBe(png.width * png.height * 4);
+  return {
+    filename: image.filename,
+    size: [png.width, png.height],
+    firstPixel: Array.from(pixels.subarray(0, 4)),
+    channels: pixels.length,
+  };
+}
+
+/** Attach the history keys and image files one run produced on the host. */
+async function recordOutputs(
+  measured: Record<string, unknown>,
+  outputs: Record<string, unknown>,
+  swatches: readonly SwatchReading[],
+): Promise<void> {
+  await test.info().attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({ ...measured, outputs: Object.keys(outputs).sort(), swatches }),
+  });
 }
 
 test('direct Cube queue produces the authored 32 by 16 red image in Comfy history', async ({
@@ -253,7 +291,12 @@ test('direct Cube queue produces the authored 32 by 16 red image in Comfy histor
   );
   const outputs = await executedOutputs(request, workflow);
   expect(Object.keys(outputs)).toEqual(['__sugarcubes_cube_output__:1:0']);
-  await expectSwatch(request, outputs['__sugarcubes_cube_output__:1:0'], [255, 0, 0, 255]);
+  const swatch = await expectSwatch(
+    request,
+    outputs['__sugarcubes_cube_output__:1:0'],
+    [255, 0, 0, 255],
+  );
+  await recordOutputs({}, outputs, [swatch]);
 });
 
 test('connected Cube outputs preserve link direction, pixel values and separate history identities', async ({
@@ -275,8 +318,17 @@ test('connected Cube outputs preserve link direction, pixel values and separate 
     '__sugarcubes_cube_output__:1:0',
     '__sugarcubes_cube_output__:2:0',
   ]);
-  await expectSwatch(request, outputs['__sugarcubes_cube_output__:1:0'], [255, 0, 0, 255]);
-  await expectSwatch(request, outputs['__sugarcubes_cube_output__:2:0'], [0, 255, 255, 255]);
+  const left = await expectSwatch(
+    request,
+    outputs['__sugarcubes_cube_output__:1:0'],
+    [255, 0, 0, 255],
+  );
+  const right = await expectSwatch(
+    request,
+    outputs['__sugarcubes_cube_output__:2:0'],
+    [0, 255, 255, 255],
+  );
+  await recordOutputs({ links: plan.workflow.links }, outputs, [left, right]);
 });
 
 interface QueuePlacementHost {
