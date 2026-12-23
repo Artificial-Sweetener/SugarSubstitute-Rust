@@ -74,7 +74,7 @@ name = "Resolve the server queue for observers and execution"
 owner = "sugarcubes/comfy/server_queue.py"
 dependencies = ["host server resource prompt_queue"]
 behavior = "Read optional queues at feature installation or at each reorder request. Direct execution requires the current queue on its captured server at insertion time. Preserve missing-queue errors, optional observers, the native queue object, and startup getter order."
-fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_queue_reorder_requires_the_installed_singleton_and_observes_replacement", "tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors"]
+fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_queue_reorder_requires_the_installed_singleton_and_observes_replacement", "tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors", "tests/comfy_contract/integration/queue-order.live.ts::reordering waiting jobs exchanges only their places and preserves the running job", "tests/comfy_contract/integration/queue-order.live.ts::a reorder sent while one named job is cancelled and another job is queued leaves the survivors in the asked order", "tests/comfy_contract/integration/native-browser-submission.live.ts::a direct run whose reply is lost is accepted from the native queue under the id the page named and is sent once"]
 
 [[interaction]]
 name = "Resolve per-user projects and wildcard folders"
@@ -312,14 +312,14 @@ name = "Resolve the installed Comfy server and its active singleton"
 owner = "sugarcubes/comfy/installed_runtime.py"
 dependencies = ["host import target server", "host server binding PromptServer", "host server binding instance"]
 behavior = "Startup uses the host's already-loaded server. Route installation accepts a direct server or its instance and preserves an explicit missing singleton. Queue reordering requires the currently installed singleton on every request and returns 503 if the queue is unavailable."
-fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_installers_accept_a_server_or_its_instance_and_preserve_explicit_absence", "tests/comfy_contract/contract/test_server_forms.py::test_queue_reorder_requires_the_installed_singleton_and_observes_replacement"]
+fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_installers_accept_a_server_or_its_instance_and_preserve_explicit_absence", "tests/comfy_contract/contract/test_server_forms.py::test_queue_reorder_requires_the_installed_singleton_and_observes_replacement", "tests/comfy_contract/integration/queue-order.live.ts::reordering waiting jobs exchanges only their places and preserves the running job", "tests/comfy_contract/integration/queue-order.live.ts::a reorder sent while one named job is cancelled and another job is queued leaves the survivors in the asked order"]
 
 [[interaction]]
 name = "Discover Comfy's loaded execution module"
 owner = "sugarcubes/comfy/installed_runtime.py"
 dependencies = ["host import target execution"]
 behavior = "Startup and spatial execution read the installed module at the point of composition. An absent runtime leaves startup with its registration error and rejects spatial probe installation."
-fixtures = ["tests/runtime/unit/test_execution_node_resolver_api.py::test_extension_composes_the_public_registry_into_its_active_queue", "tests/comfy_contract/contract/test_server_forms.py::test_runtime_discovery_observes_replacement_without_importing_execution"]
+fixtures = ["tests/runtime/unit/test_execution_node_resolver_api.py::test_extension_composes_the_public_registry_into_its_active_queue", "tests/comfy_contract/contract/test_server_forms.py::test_runtime_discovery_observes_replacement_without_importing_execution", "tests/comfy_contract/integration/execution.live.ts::spatial scale discovery measures native image sizes and removes only its own queue history"]
 
 [[interaction]]
 name = "Read Comfy's live node class and display registries"
@@ -1129,7 +1129,7 @@ name = "Identify and decode persisted Comfy widget values for Python consumers"
 owner = "sugarcubes/cube_model/widget_values.py"
 dependencies = ["backend serialized widget values widgets_values"]
 behavior = "A named SugarCubes snapshot takes precedence. Decode positional values by saved identities. Keep linked-field handling, companion slots and the exact-version fallback. Preserve an empty sequence and its identity, distinguish missing keys from malformed values during export, and reject ambiguous values with the original diagnostics."
-fixtures = ["tests/cube_model/contract/test_widget_snapshot_compatibility.py::test_positional_sequence_identity_and_snapshot_presence_are_independent", "tests/export/contract/test_widget_save_validation.py::test_same_snapshot_names_decode_positional_values_without_live_order", "tests/export/contract/test_widget_save_validation.py::test_ambiguous_positional_values_fail_closed", "tests/execution/contract/test_native_cube_lowering.py::test_loose_node_named_widget_snapshot_ignores_positional_companions"]
+fixtures = ["tests/cube_model/contract/test_widget_snapshot_compatibility.py::test_positional_sequence_identity_and_snapshot_presence_are_independent", "tests/export/contract/test_widget_save_validation.py::test_same_snapshot_names_decode_positional_values_without_live_order", "tests/export/contract/test_widget_save_validation.py::test_ambiguous_positional_values_fail_closed", "tests/execution/contract/test_native_cube_lowering.py::test_loose_node_named_widget_snapshot_ignores_positional_companions", "tests/comfy_contract/integration/native-browser-submission.live.ts::a loose node beside the displayed Cube runs with the widget values the page shows and saves an image of exactly that size and colour"]
 
 [[interaction]]
 name = "Read and mutate Comfy workflow definition envelopes in Python"

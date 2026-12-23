@@ -157,3 +157,72 @@ def test_composed_receipt_resolver_and_closed_origin_boundary(tmp_path: Path) ->
         assert (temp / "temporary.png").is_file()
 
     asyncio.run(exercise())
+
+
+def test_receipt_and_resolver_keep_their_own_requests_under_both_route_prefixes(
+    tmp_path: Path,
+) -> None:
+    """One handler serves both actions and chooses by path: each answers only its own request."""
+
+    async def exercise() -> None:
+        """Serve the routes as ComfyUI does, bare and again under its /api prefix."""
+        output = tmp_path / "output"
+        output.mkdir()
+        temp = tmp_path / "temp"
+        temp.mkdir()
+        with Image.new("RGB", (5, 2), "green") as image:
+            image.save(output / "final.png")
+        runtime = OutputSavingRuntime(
+            state_root=tmp_path / "state", output_root=output, temporary_root=temp
+        )
+        routes = web.RouteTableDef()
+        register_saving_routes(routes, runtime)
+        app = web.Application()
+        app.add_routes(routes)
+        for route in routes:
+            if isinstance(route, web.RouteDef):
+                app.router.add_route(route.method, "/api" + route.path, route.handler)
+
+        async def shutdown(application: web.Application) -> None:
+            """Stop the production workers before the isolated HTTP host is released."""
+            await runtime.artifact_workers.close()
+
+        app.on_shutdown.append(shutdown)
+        async with TestClient(TestServer(app)) as client:
+            headers = {"Origin": str(client.make_url("/")).rstrip("/")}
+            file = {"filename": "final.png", "subfolder": "", "type": "output"}
+            for prefix in ("", "/api"):
+                base = prefix + "/sugarcubes/output-saving/"
+                response = await client.post(
+                    base + "artifact-receipt", json={"file": file}, headers=headers
+                )
+                receipt = (await response.json())["receipt"]
+                assert (receipt["width"], receipt["height"]) == (5, 2)
+                expected = {
+                    key: value for key, value in receipt.items() if key != "animated"
+                }
+                expected["promptId"] = None
+                response = await client.post(
+                    base + "artifact-resolve",
+                    json={"expected": expected},
+                    headers=headers,
+                )
+                resolved = await response.json()
+                assert resolved["available"] is True
+                assert resolved["receipt"]["digest"] == receipt["digest"]
+                crossed: list[tuple[str, dict[str, object]]] = [
+                    ("artifact-resolve", {"file": file}),
+                    ("artifact-receipt", {"expected": expected}),
+                ]
+                for action, body in crossed:
+                    response = await client.post(
+                        base + action, json=body, headers=headers
+                    )
+                    refusal = await response.json()
+                    assert response.status == 200
+                    assert (refusal["available"], refusal["code"]) == (
+                        False,
+                        "invalid_reference",
+                    )
+
+    asyncio.run(exercise())

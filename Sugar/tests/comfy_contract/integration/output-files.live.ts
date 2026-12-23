@@ -18,6 +18,7 @@ import { readFile } from 'node:fs/promises';
 import type { APIRequestContext } from '@playwright/test';
 import UPNG from 'upng-js';
 import { expect, test } from '../support/LiveComfy.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
 async function upload(
@@ -269,4 +270,155 @@ test('annotated native image filenames select their own input, output and temp b
       .soft(pixels, 'P29: the declared ' + root + ' supplies the identically named image')
       .toEqual(expected[i]);
   }
+});
+
+test('the output and input clients of the installed pack reach their own handlers for one run\u2019s saved image', async ({
+  loaded: page,
+  request,
+}, info) => {
+  const output = await collectOutput(
+    request,
+    { class_type: 'EmptyImage', inputs: { width: 40, height: 20, batch_size: 1, color: 65280 } },
+    0,
+    true,
+    'client-handlers-' + info.project.name,
+  );
+  const [saved] = files(output, 'images');
+  const storage =
+    saved?.type === 'output'
+      ? ('output' as const)
+      : saved?.type === 'temp'
+        ? ('temp' as const)
+        : null;
+  if (!saved || !storage) throw new Error('The run saved no image for the clients to ask about.');
+  const file = { ...saved, type: storage };
+  const source = Buffer.from(
+    UPNG.encode([Uint8Array.from([9, 8, 7, 255, 6, 5, 4, 255]).buffer], 2, 1, 0),
+  );
+  const input = await upload(
+    request,
+    'client handler source.png',
+    '',
+    'input',
+    source,
+    'image/png',
+  );
+  const measured = await page.evaluate(
+    async ({ file, input }) => {
+      const root = '/extensions/SugarCubes/comfyui/ui/';
+      const {
+        OutputArtifactClient,
+      }: typeof import('../../../frontend/comfyui/ui/output_saving/OutputArtifactClient.js') =
+        await import(root + 'output_saving/OutputArtifactClient.js');
+      const {
+        OutputMediaClient,
+      }: typeof import('../../../frontend/comfyui/ui/output_saving/OutputMediaClient.js') =
+        await import(root + 'output_saving/OutputMediaClient.js');
+      const {
+        BrowserInputRasters,
+      }: typeof import('../../../frontend/comfyui/ui/input_canvas/infrastructure/BrowserInputRasters.js') =
+        await import(root + 'input_canvas/infrastructure/BrowserInputRasters.js');
+      const {
+        PreparedInputPromptClient,
+      }: typeof import('../../../frontend/comfyui/ui/input_canvas/infrastructure/PreparedInputPromptClient.js') =
+        await import(root + 'input_canvas/infrastructure/PreparedInputPromptClient.js');
+      const sent: string[] = [];
+      const counted: typeof fetch = (address, init) => {
+        sent.push((init?.method ?? 'GET') + ' ' + String(address));
+        return fetch(address, init);
+      };
+      const artifacts = new OutputArtifactClient(counted);
+      const first = await artifacts.receipt(file);
+      if (!first.available) throw new Error('The saved image has no receipt: ' + first.code);
+      const { animated, ...identity } = first.receipt;
+      type Recorded = Parameters<typeof artifacts.resolve>[0];
+      const recorded = { ...identity, promptId: null } as unknown as Recorded;
+      const resolved = await artifacts.resolve(recorded);
+      const digest = identity.digest;
+      const another = (digest.startsWith('0') ? '1' : '0') + digest.slice(1);
+      const changed = await artifacts.resolve({ ...recorded, digest: another });
+      const crossed = async (action: string, body: unknown) => {
+        const reply = await counted('/sugarcubes/output-saving/' + action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const value = (await reply.json()) as { available?: unknown; code?: unknown };
+        return [reply.status, value.available, value.code];
+      };
+      const media = new OutputMediaClient(location.origin, counted);
+      const profile = await media.profile();
+      const copy = await media.image(file, 'png');
+      const picture = await createImageBitmap(copy.blob);
+      const raster = await new BrowserInputRasters(document, (address, init) =>
+        counted(address, init),
+      ).load(input, { kind: 'image', classType: 'LoadImage', field: 'image', inputs: {} }, 0);
+      const prompt = { '1': { class_type: 'LoadImage', inputs: { image: input } } };
+      const prepared = await new PreparedInputPromptClient((address, init) =>
+        counted(address, init),
+      ).prepare(prompt, []);
+      return {
+        receipt: first.receipt,
+        animated,
+        resolved: resolved.available && resolved.receipt.digest === digest,
+        sameFile: resolved.available && resolved.receipt.file.filename === file.filename,
+        changed: changed.available ? 'available' : changed.code,
+        receiptBodyToResolve: await crossed('artifact-resolve', { file }),
+        resolveBodyToReceipt: await crossed('artifact-receipt', { expected: recorded }),
+        copyFormat: profile.preferredCopyFormat,
+        copy: [copy.mimeType, picture.width, picture.height],
+        raster: [raster.width, raster.height],
+        prepared,
+        prompt,
+        sent,
+      };
+    },
+    { file, input },
+  );
+  const outcome = {
+    stored: [measured.receipt.file.storage, measured.receipt.file.filename === file.filename],
+    identity: [
+      measured.receipt.width,
+      measured.receipt.height,
+      measured.receipt.media,
+      measured.receipt.mime,
+      measured.animated,
+    ],
+    resolved: measured.resolved,
+    sameFile: measured.sameFile,
+    changed: measured.changed,
+    receiptBodyToResolve: measured.receiptBodyToResolve,
+    resolveBodyToReceipt: measured.resolveBodyToReceipt,
+    copy: measured.copy,
+    raster: measured.raster,
+    preparedUnchanged: JSON.stringify(measured.prepared) === JSON.stringify(measured.prompt),
+    sent: measured.sent,
+  };
+  await observeInstalledBehavior(info, { file, input, measured }, outcome);
+  expect(
+    outcome,
+    'each client\u2019s request is answered by its own handler: the receipt and the resolver share one handler and each refuses the other\u2019s request',
+  ).toEqual({
+    stored: [file.type, true],
+    identity: [40, 20, 'image', 'image/png', false],
+    resolved: true,
+    sameFile: true,
+    changed: 'changed',
+    receiptBodyToResolve: [200, false, 'invalid_reference'],
+    resolveBodyToReceipt: [200, false, 'invalid_reference'],
+    copy: ['image/png', 40, 20],
+    raster: [2, 1],
+    preparedUnchanged: true,
+    sent: [
+      'POST /sugarcubes/output-saving/artifact-receipt',
+      'POST /sugarcubes/output-saving/artifact-resolve',
+      'POST /sugarcubes/output-saving/artifact-resolve',
+      'GET /sugarcubes/output-saving/media-profile',
+      'POST /sugarcubes/output-saving/image',
+      'POST /sugarcubes/v2/canvas-inputs/preview',
+      'POST /sugarcubes/v2/canvas-inputs/prepare',
+      'POST /sugarcubes/output-saving/artifact-resolve',
+      'POST /sugarcubes/output-saving/artifact-receipt',
+    ],
+  });
 });

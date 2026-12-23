@@ -140,8 +140,7 @@ applicability = [
 ]
 safety = "reversible"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names sugarcubes/comfy/server_queue.py; its fixtures prove it in isolation. A live outcome for it is an open obligation of P8."
+outcomes.required = ["native-waiting-queue-order", "native-waiting-queue-concurrent-order", "browser-direct-lost-reply"]
 
 [[capability]]
 id = "resolve-per-user-projects-and-wildcard-folders"
@@ -1463,8 +1462,7 @@ applicability = [
 ]
 safety = "read-only"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names sugarcubes/comfy/installed_runtime.py; its fixtures prove it in isolation. A live outcome for it is an open obligation of P8."
+outcomes.required = ["native-waiting-queue-order", "native-waiting-queue-concurrent-order"]
 
 [[capability]]
 id = "discover-comfy-s-loaded-execution-module"
@@ -1480,8 +1478,7 @@ applicability = [
 ]
 safety = "read-only"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names sugarcubes/comfy/installed_runtime.py; its fixtures prove it in isolation. A live outcome for it is an open obligation of P8."
+outcomes.required = ["spatial-queue-history"]
 
 [[capability]]
 id = "read-comfy-s-live-node-class-and"
@@ -4227,8 +4224,7 @@ applicability = [
 ]
 safety = "read-only"
 lifecycle = "owned"
-outcomes.required = []
-unproven = "No contract in host-contracts.toml names sugarcubes/cube_model/widget_values.py; its fixtures prove it in isolation. A live outcome for it is an open obligation of P8."
+outcomes.required = ["loose-node-widget-values-direct-run"]
 
 [[capability]]
 id = "read-and-mutate-comfy-workflow-definition-envelopes"

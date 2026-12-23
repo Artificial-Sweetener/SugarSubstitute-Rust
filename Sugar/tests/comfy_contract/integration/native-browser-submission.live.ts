@@ -412,6 +412,122 @@ test('the real Cube output event identifies its queued prompt, executed node, li
   }
 });
 
+interface LooseNode {
+  id: string | number;
+  widgets?: { name: string; value: unknown }[];
+  connect(slot: number, target: LooseNode, targetSlot: number): unknown;
+}
+test('a loose node beside the displayed Cube runs with the widget values the page shows and saves an image of exactly that size and colour', async ({
+  loaded: page,
+}, info) => {
+  await waitForWorkflowRestore(page);
+  await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch');
+  const state = await page.evaluateHandle(async () => {
+    const url = '/scripts/app.js';
+    const { app } = (await import(url)) as {
+      app: {
+        api: PromptClient;
+        graph: { add(node: LooseNode): unknown };
+        graphToPrompt(): Promise<Payload>;
+      };
+    };
+    const factory = Reflect.get(window, 'LiteGraph') as {
+      createNode(type: string): LooseNode | null;
+    };
+    const image = factory.createNode('EmptyImage');
+    const save = factory.createNode('SaveImage');
+    if (!image || !save)
+      throw new Error('ComfyUI did not create the loose EmptyImage and SaveImage');
+    app.graph.add(image);
+    app.graph.add(save);
+    const set = (node: LooseNode, name: string, value: unknown) => {
+      const widget = node.widgets?.find((w) => w.name === name);
+      if (!widget) throw new Error('The loose node has no ' + name + ' widget');
+      widget.value = value;
+    };
+    set(image, 'width', 48);
+    set(image, 'height', 24);
+    set(image, 'batch_size', 1);
+    set(image, 'color', 255);
+    set(save, 'filename_prefix', 'sugarcubes-loose-widget');
+    image.connect(0, save, 0);
+    const payload = await app.graphToPrompt();
+    return {
+      image: String(image.id),
+      save: String(save.id),
+      submit: () => app.api.queuePrompt(0, payload),
+    };
+  });
+  try {
+    const [posted, receipt] = await Promise.all([
+      page.waitForRequest(
+        (r) => r.method() === 'POST' && r.url().endsWith('/sugarcubes/v2/executions/queue'),
+      ),
+      state.evaluate((s) => s.submit()),
+    ]);
+    const ids = await state.evaluate((s) => ({ image: s.image, save: s.save }));
+    const body = posted.postDataJSON() as {
+      workflow: { nodes: { id: string | number; sugarcubes_widget_values?: unknown }[] };
+    };
+    const sent = body.workflow.nodes.find((n) => String(n.id) === ids.image);
+    const saver = Object.entries(receipt.execution_prompt ?? {}).find(
+      ([, v]) => v.class_type === 'SaveImage',
+    )?.[0];
+    const record = async () =>
+      (
+        (await (await page.request.get('/history/' + receipt.prompt_id)).json()) as Record<
+          string,
+          {
+            status?: { status_str?: string };
+            outputs?: Record<
+              string,
+              { images?: { filename: string; type: string; subfolder?: string }[] }
+            >;
+          }
+        >
+      )[receipt.prompt_id];
+    await expect
+      .poll(async () => (await record())?.status?.status_str, {
+        message: 'the run with the loose node finishes in the native history',
+      })
+      .toBe('success');
+    const files = (saver && (await record())?.outputs?.[saver]?.images) || [];
+    const file = files[0];
+    if (!file) throw new Error('The loose SaveImage left no image in the native history');
+    const view = await page.request.get('/view', {
+      params: { filename: file.filename, type: file.type, subfolder: file.subfolder ?? '' },
+    });
+    await expect(view).toBeOK();
+    const png = UPNG.decode(Uint8Array.from(await view.body()).buffer);
+    const pixels = new Uint8Array(UPNG.toRGBA8(png)[0]!);
+    const blue = [0, 0, 255, 255];
+    const outcome = {
+      accepted: receipt.accepted,
+      sent: sent?.sugarcubes_widget_values,
+      images: files.length,
+      named: file.filename.startsWith('sugarcubes-loose-widget'),
+      size: [png.width, png.height],
+      pixels: pixels.length,
+      offColour: pixels.findIndex((value, channel) => value !== blue[channel % 4]),
+    };
+    await observeInstalledBehavior(info, { receipt: receipt.prompt_id, saver, file }, outcome);
+    expect(
+      outcome,
+      'the widget values the page shows on the loose node reach its run by name and the saved file is 48 by 24 opaque blue',
+    ).toEqual({
+      accepted: true,
+      sent: { width: 48, height: 24, batch_size: 1, color: 255 },
+      images: 1,
+      named: true,
+      size: [48, 24],
+      pixels: 48 * 24 * 4,
+      offColour: -1,
+    });
+  } finally {
+    await state.dispose();
+  }
+});
+
 test('a direct run whose reply is lost is accepted from the native queue under the id the page named and is sent once', async ({
   loaded: page,
 }, info) => {

@@ -620,7 +620,7 @@ repair = "Compare the measured own-property presence before the edit, after it a
 [[contract]]
 id = "spatial-queue-history"
 test = "spatial scale discovery measures native image sizes"
-owners = ["sugarcubes/execution/comfy_spatial_probe.py", "sugarcubes/execution/spatial_probe_http.py", "sugarcubes/execution/spatial_probe_graph.py", "sugarcubes/execution/spatial_probe_measurement.py", "sugarcubes/execution/spatial_probe_service.py"]
+owners = ["sugarcubes/execution/comfy_spatial_probe.py", "sugarcubes/execution/spatial_probe_http.py", "sugarcubes/execution/spatial_probe_graph.py", "sugarcubes/execution/spatial_probe_measurement.py", "sugarcubes/execution/spatial_probe_service.py", "sugarcubes/comfy/installed_runtime.py"]
 assumption = "An EmptyImage feeding a SaveImage exposes the selected image input. The bounded native run measures 128 by 64 and 192 by 128 at scale one. An unrelated completed prompt remains in history, and both measurement jobs disappear. Releasing the capture invalidates its token."
 repair = "If prepare is unavailable, compare the installed queue provider methods with SpatialNativeQueue and inspect the startup error before changing route registration. Compare the selected path and captured input and output sizes. A valid measurement with extra or missing history IDs points to queue cleanup. Inspect the installed queue and history tuple shapes and keep removal scoped to the probe's own prompt ID."
 
@@ -791,7 +791,7 @@ repair = "Compare definition identity, order, name and sibling metadata from gra
 [[contract]]
 id = "native-waiting-queue-order"
 test = "reordering waiting jobs exchanges only their places"
-owners = ["sugarcubes/backend/native_waiting_queue.py", "sugarcubes/backend/queue_order_routes.py", "sugarcubes/authoring/queue_order.py", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"]
+owners = ["sugarcubes/backend/native_waiting_queue.py", "sugarcubes/backend/queue_order_routes.py", "sugarcubes/authoring/queue_order.py", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "sugarcubes/comfy/server_queue.py", "sugarcubes/comfy/installed_runtime.py"]
 assumption = "A partial order exchanges the named waiting jobs' existing priorities. Missing, duplicate and running IDs have no effect. The original prompt tuples retain their identities and payloads, the middle job keeps its place, and the native worker completes the three jobs in the requested order."
 repair = "Compare the ordered labels, running entry, retained fields and completion history from the scenario. Inspect execution.PromptQueue.put, get and the mutex-protected queue heap in the installed ComfyUI. Follow the queue/order POST into native_waiting_queue.py and check that it releases the lock before calling queue.server.queue_updated."
 
@@ -3561,13 +3561,27 @@ repair = "Compare the active canvas, node identity and movement queue before and
 [[contract]]
 id = "browser-direct-lost-reply"
 test = "a direct run whose reply is lost is accepted"
-owners = ["frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts", "frontend/comfyui/ui/core/ComfyApiRequests.ts", "sugarcubes/backend/execution_routes.py", "sugarcubes/execution/comfy_execution_port.py"]
+owners = ["frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts", "frontend/comfyui/ui/core/ComfyApiRequests.ts", "sugarcubes/backend/execution_routes.py", "sugarcubes/execution/comfy_execution_port.py", "sugarcubes/comfy/server_queue.py"]
 assumption = "The server queues a direct run under the job id its request names and lists that id in the native queue and history, so a page that never receives the reply finds its run there and sends nothing again."
 repair = "Compare the id in the single posted request with the native queue row and history key, the status of the withheld reply, the number of requests the server received and the images the run saved."
 
 [[contract]]
+id = "loose-node-widget-values-direct-run"
+test = "a loose node beside the displayed Cube runs with the widget values"
+owners = ["sugarcubes/cube_model/widget_values.py", "sugarcubes/execution/loose_node_lowering.py", "frontend/comfyui/ui/graph/WorkflowWidgetSnapshotCapture.ts", "sugarcubes/execution/comfy_execution_port.py"]
+assumption = "ComfyUI keeps a node's widget values on its live widgets by name. A direct run carries them for a node outside any Cube, the server gives them to that node by name, and ComfyUI saves an image whose size and colour are exactly those values."
+repair = "Compare the named widget values in the posted request with the widgets the page shows, the inputs of the loose EmptyImage in the accepted prompt, and the size and pixels of the file its SaveImage wrote. Follow the node through loose_node_lowering.py into widget_values.py."
+
+[[contract]]
+id = "pack-output-input-client-handlers"
+test = "the output and input clients of the installed pack reach their own handlers"
+owners = ["frontend/comfyui/ui/output_saving/OutputArtifactClient.ts", "frontend/comfyui/ui/output_saving/OutputMediaClient.ts", "frontend/comfyui/ui/input_canvas/infrastructure/BrowserInputRasters.ts", "frontend/comfyui/ui/input_canvas/infrastructure/PreparedInputPromptClient.ts", "sugarcubes/output_saving/infrastructure/artifact_routes.py", "sugarcubes/output_saving/infrastructure/media_routes.py", "sugarcubes/input_canvas/infrastructure/http_routes.py", "sugarcubes/input_canvas/infrastructure/prepared_input_http.py"]
+assumption = "ComfyUI serves the pack's routes to the page that loaded it and accepts that page's origin. A saved image is confirmed and found again by its recorded identity, the receipt and the resolver each refuse the other's request though one handler serves both, and the copy, input raster and prepared prompt each come from their own handler."
+repair = "Compare the ordered requests the clients sent with the handler each route is registered to in registered-route-handlers.json, then the receipt, the resolver's answer for the recorded and for an altered digest, the two crossed requests, the copy's type and size, the raster's size and the returned prompt."
+
+[[contract]]
 id = "native-waiting-queue-concurrent-order"
 test = "a reorder sent while one named job is cancelled"
-owners = ["sugarcubes/backend/native_waiting_queue.py", "sugarcubes/backend/queue_order_routes.py", "sugarcubes/authoring/queue_order.py", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"]
+owners = ["sugarcubes/backend/native_waiting_queue.py", "sugarcubes/backend/queue_order_routes.py", "sugarcubes/authoring/queue_order.py", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "sugarcubes/comfy/server_queue.py", "sugarcubes/comfy/installed_runtime.py"]
 assumption = "ComfyUI serializes queue insertion, cancellation and the reorder on one mutex, and a new job takes a place after every waiting job. Whichever order the three requests land in, the cancelled job is gone, the surviving named jobs hold places that were already held in the asked order, the new job runs last, the running job is untouched and every surviving tuple keeps its payload."
 repair = "Compare the served queue before and after the three overlapping requests, the errors the page saw and the completion order. Inspect execution.PromptQueue.put, delete_queue_item and the number PromptServer assigns a new prompt, then follow the queue/order POST into native_waiting_queue.py."

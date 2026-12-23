@@ -207,6 +207,7 @@
     "browser-direct-service-metadata",
     "browser-queue-observer-chain",
     "browser-tagged-direct-handoff",
+    "loose-node-widget-values-direct-run",
     "native-cube-output-event-identity"
   ],
   "native-canvas-replacement.live.ts": [
@@ -578,7 +579,8 @@
   "output-files.live.ts": [
     "native-annotated-image-roots",
     "native-batched-preview-files",
-    "native-encoded-model-output"
+    "native-encoded-model-output",
+    "pack-output-input-client-handlers"
   ],
   "pointer-placement.live.ts": [
     "native-pointer-cube-placement"

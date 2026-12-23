@@ -3962,6 +3962,7 @@
     ],
     "browser-direct-lost-reply": [
       "queue-a-direct-cube-run-once-under-a-job-id-the-page-names",
+      "resolve-the-server-queue-for-observers-and",
       "send-sugarcubes-requests-through-the-native-api-client-fetch"
     ],
     "browser-direct-service-metadata": [
@@ -4273,6 +4274,9 @@
     "live-ui-registry-replacement": [
       "locate-comfy-s-ui-settings-registry",
       "read-register-and-persist-settings-in-comfy"
+    ],
+    "loose-node-widget-values-direct-run": [
+      "identify-and-decode-persisted-comfy-widget-values"
     ],
     "managed-group-roundtrip": [
       "preserve-native-group-workflow-serialization",
@@ -5028,12 +5032,16 @@
       "resolve-installed-node-data-extraction-and-socket"
     ],
     "native-waiting-queue-concurrent-order": [
-      "reorder-comfy-s-waiting-heap-under-its"
+      "reorder-comfy-s-waiting-heap-under-its",
+      "resolve-the-installed-comfy-server-and-its",
+      "resolve-the-server-queue-for-observers-and"
     ],
     "native-waiting-queue-order": [
       "keep-the-pinned-native-queue-and-its",
       "read-the-stored-native-run-progress-bar",
-      "reorder-comfy-s-waiting-heap-under-its"
+      "reorder-comfy-s-waiting-heap-under-its",
+      "resolve-the-installed-comfy-server-and-its",
+      "resolve-the-server-queue-for-observers-and"
     ],
     "native-widget-dimension-edit": [
       "notify-and-observe-comfy-node-widget-changes",
@@ -5339,6 +5347,7 @@
       "access-the-native-graph-extra-metadata-slot"
     ],
     "spatial-queue-history": [
+      "discover-comfy-s-loaded-execution-module",
       "observe-and-clean-up-a-bounded-spatial"
     ],
     "spectrum-embedding-palette": [
@@ -12143,10 +12152,11 @@
       "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
-        "required": []
+        "required": [
+          "spatial-queue-history"
+        ]
       },
       "safety": "read-only",
-      "unproven": "No contract in host-contracts.toml names sugarcubes/comfy/installed_runtime.py; its fixtures prove it in isolation. A live outcome for it is an open obligation of P8.",
       "owner": "sugarcubes/comfy/installed_runtime.py",
       "forms": [
         "host import target execution"
@@ -12154,9 +12164,12 @@
       "proof": {
         "fixtures": [
           "tests/runtime/unit/test_execution_node_resolver_api.py::test_extension_composes_the_public_registry_into_its_active_queue",
-          "tests/comfy_contract/contract/test_server_forms.py::test_runtime_discovery_observes_replacement_without_importing_execution"
+          "tests/comfy_contract/contract/test_server_forms.py::test_runtime_discovery_observes_replacement_without_importing_execution",
+          "tests/comfy_contract/integration/execution.live.ts::spatial scale discovery measures native image sizes and removes only its own queue history"
         ],
-        "contracts": []
+        "contracts": [
+          "spatial-queue-history"
+        ]
       },
       "aliases": []
     },
@@ -13249,10 +13262,11 @@
       "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
-        "required": []
+        "required": [
+          "loose-node-widget-values-direct-run"
+        ]
       },
       "safety": "read-only",
-      "unproven": "No contract in host-contracts.toml names sugarcubes/cube_model/widget_values.py; its fixtures prove it in isolation. A live outcome for it is an open obligation of P8.",
       "owner": "sugarcubes/cube_model/widget_values.py",
       "forms": [
         "backend serialized widget values widgets_values"
@@ -13262,9 +13276,12 @@
           "tests/cube_model/contract/test_widget_snapshot_compatibility.py::test_positional_sequence_identity_and_snapshot_presence_are_independent",
           "tests/export/contract/test_widget_save_validation.py::test_same_snapshot_names_decode_positional_values_without_live_order",
           "tests/export/contract/test_widget_save_validation.py::test_ambiguous_positional_values_fail_closed",
-          "tests/execution/contract/test_native_cube_lowering.py::test_loose_node_named_widget_snapshot_ignores_positional_companions"
+          "tests/execution/contract/test_native_cube_lowering.py::test_loose_node_named_widget_snapshot_ignores_positional_companions",
+          "tests/comfy_contract/integration/native-browser-submission.live.ts::a loose node beside the displayed Cube runs with the widget values the page shows and saves an image of exactly that size and colour"
         ],
-        "contracts": []
+        "contracts": [
+          "loose-node-widget-values-direct-run"
+        ]
       },
       "aliases": []
     },
@@ -23443,10 +23460,12 @@
       "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
-        "required": []
+        "required": [
+          "native-waiting-queue-order",
+          "native-waiting-queue-concurrent-order"
+        ]
       },
       "safety": "read-only",
-      "unproven": "No contract in host-contracts.toml names sugarcubes/comfy/installed_runtime.py; its fixtures prove it in isolation. A live outcome for it is an open obligation of P8.",
       "owner": "sugarcubes/comfy/installed_runtime.py",
       "forms": [
         "host import target server",
@@ -23456,9 +23475,14 @@
       "proof": {
         "fixtures": [
           "tests/comfy_contract/contract/test_server_forms.py::test_installers_accept_a_server_or_its_instance_and_preserve_explicit_absence",
-          "tests/comfy_contract/contract/test_server_forms.py::test_queue_reorder_requires_the_installed_singleton_and_observes_replacement"
+          "tests/comfy_contract/contract/test_server_forms.py::test_queue_reorder_requires_the_installed_singleton_and_observes_replacement",
+          "tests/comfy_contract/integration/queue-order.live.ts::reordering waiting jobs exchanges only their places and preserves the running job",
+          "tests/comfy_contract/integration/queue-order.live.ts::a reorder sent while one named job is cancelled and another job is queued leaves the survivors in the asked order"
         ],
-        "contracts": []
+        "contracts": [
+          "native-waiting-queue-concurrent-order",
+          "native-waiting-queue-order"
+        ]
       },
       "aliases": []
     },
@@ -23564,10 +23588,13 @@
       "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
-        "required": []
+        "required": [
+          "native-waiting-queue-order",
+          "native-waiting-queue-concurrent-order",
+          "browser-direct-lost-reply"
+        ]
       },
       "safety": "reversible",
-      "unproven": "No contract in host-contracts.toml names sugarcubes/comfy/server_queue.py; its fixtures prove it in isolation. A live outcome for it is an open obligation of P8.",
       "owner": "sugarcubes/comfy/server_queue.py",
       "forms": [
         "host server resource prompt_queue"
@@ -23575,9 +23602,16 @@
       "proof": {
         "fixtures": [
           "tests/comfy_contract/contract/test_server_forms.py::test_queue_reorder_requires_the_installed_singleton_and_observes_replacement",
-          "tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors"
+          "tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors",
+          "tests/comfy_contract/integration/queue-order.live.ts::reordering waiting jobs exchanges only their places and preserves the running job",
+          "tests/comfy_contract/integration/queue-order.live.ts::a reorder sent while one named job is cancelled and another job is queued leaves the survivors in the asked order",
+          "tests/comfy_contract/integration/native-browser-submission.live.ts::a direct run whose reply is lost is accepted from the native queue under the id the page named and is sent once"
         ],
-        "contracts": []
+        "contracts": [
+          "browser-direct-lost-reply",
+          "native-waiting-queue-concurrent-order",
+          "native-waiting-queue-order"
+        ]
       },
       "aliases": []
     },
