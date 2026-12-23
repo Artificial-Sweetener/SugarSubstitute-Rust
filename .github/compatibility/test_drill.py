@@ -137,29 +137,61 @@ class RouteDrills(unittest.TestCase):
                     (self.core / "server.py").read_text(encoding="utf-8"), unknown
                 )
 
-    def routing(self, differences: list[str], changes: dict[str, object]) -> None:
+    def routing(
+        self,
+        differences: list[str],
+        changes: dict[str, object],
+        dispatched: dict[str, str | None] | None,
+    ) -> None:
         registrations = {f"{method} {path}": "handler" for method, path in ROUTES}
-        state = {
-            "registrations": registrations,
-            "registrationChanges": changes,
-            "differences": dict.fromkeys(differences, {}),
-        }
+        states: list[dict[str, object]] = [
+            {
+                "registrations": registrations,
+                "registrationChanges": changes,
+                "differences": dict.fromkeys(differences, {}),
+            }
+        ]
+        if dispatched is not None:
+            states.append(
+                {
+                    "routes": len(ROUTES),
+                    "examined": 2 * len(ROUTES),
+                    "differences": {
+                        request: {
+                            "expected": {"handler": "cube_routes.py#delete_cube"},
+                            "observed": {"handler": handler},
+                        }
+                        for request, handler in dispatched.items()
+                    },
+                }
+            )
         (self.core / "scenario-host-states.json").write_text(
-            json.dumps([{"control": [], "observed": [state]}]), encoding="utf-8"
+            json.dumps([{"control": [], "observed": states}]), encoding="utf-8"
         )
 
     def test_the_drill_passes_only_when_its_own_address_alone_failed(self) -> None:
         own = "DELETE /sugarcubes | DELETE /api/sugarcubes"
-        self.routing([own], {})
+        bare = "DELETE /sugarcubes | DELETE /sugarcubes"
+        neighbor = "DELETE /sugarcubes/repos | DELETE /api/sugarcubes/repos"
+        missed = {own: "web_urldispatcher.py#SystemRoute._handle"}
+        self.routing([own], {}, missed)
         verify_root_route(self.core, "/api/sugarcubes")
-        for differences, changes in (
-            ([], {}),
-            (["DELETE /sugarcubes | DELETE /sugarcubes"], {}),
-            ([own, "DELETE /sugarcubes/repos | DELETE /api/sugarcubes/repos"], {}),
-            ([own], {"DELETE /sugarcubes": {"expected": "x", "observed": None}}),
+        changed = {"DELETE /sugarcubes": {"expected": "x", "observed": None}}
+        for differences, changes, dispatched in (
+            ([], {}, missed),
+            ([bare], {}, missed),
+            ([own, neighbor], {}, missed),
+            ([own], changed, missed),
+            ([own], {}, None),
+            ([own], {}, {}),
+            ([own], {}, {bare: None}),
+            ([own], {}, {**missed, neighbor: None}),
+            ([own], {}, {own: "cube_routes.py#delete_cube"}),
         ):
-            with self.subTest(differences=differences, changes=changes):
-                self.routing(differences, changes)
+            with self.subTest(
+                differences=differences, changes=changes, dispatched=dispatched
+            ):
+                self.routing(differences, changes, dispatched)
                 with self.assertRaises(RuntimeError):
                     verify_root_route(self.core, "/api/sugarcubes")
 

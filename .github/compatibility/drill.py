@@ -203,12 +203,26 @@ ROOT_ROUTE_DRILLS = {
 
 
 def verify_root_route(candidate: Path, address: str) -> None:
-    """Require the removed address of the root to fail alone, beside an intact neighbor."""
+    """Require the removed address of the root to fail alone, beside an intact neighbor.
+
+    The router's resolution and a real request are separate observers; each must name the same
+    single address.
+    """
     records = json.loads((candidate / "scenario-host-states.json").read_bytes())
     states = [value for record in records for value in record["observed"]]
-    routing = next(value for value in states if "registrations" in value)
+    routing = next((value for value in states if "registrations" in value), None)
+    dispatch = next(
+        (
+            value
+            for value in states
+            if "registrations" not in value and "examined" in value
+        ),
+        None,
+    )
+    own = f"DELETE /sugarcubes | DELETE {address}"
     if (
-        set(routing["differences"]) != {f"DELETE /sugarcubes | DELETE {address}"}
+        routing is None
+        or set(routing["differences"]) != {own}
         or routing["registrationChanges"]
         or not {"DELETE /sugarcubes", "DELETE /sugarcubes/repos"}
         <= set(routing["registrations"])
@@ -216,6 +230,15 @@ def verify_root_route(candidate: Path, address: str) -> None:
         raise RuntimeError(
             f"The drill must isolate DELETE {address} with every route still registered"
             " and the neighboring DELETE /sugarcubes/repos resolving under both prefixes."
+        )
+    if (
+        dispatch is None
+        or set(dispatch["differences"]) != {own}
+        or dispatch["differences"][own]["observed"]["handler"]
+        == dispatch["differences"][own]["expected"]["handler"]
+    ):
+        raise RuntimeError(
+            f"A real DELETE {address} must be the one request that misses its handler."
         )
 
 
@@ -402,7 +425,9 @@ def main() -> int:
                 hide, address = ROOT_ROUTE_DRILLS[args.fault]
                 hide(candidate_core, "DELETE", "/sugarcubes")
                 broken = f"deliberate-{args.fault}"
-                scenario = "both public route prefixes resolve"
+                scenario = (
+                    "both public route prefixes resolve|is dispatched to its handler"
+                )
                 expected = (f"DELETE {address}", "delete_cube")
             elif args.fault == "route-prefix":
                 hide_api_alias(candidate_core, "GET", "/sugarcubes/identity_policy")
