@@ -295,7 +295,7 @@ class RegisteredConditionTests(unittest.TestCase):
             declared,
             {
                 "substitute-toolbar": (["language"], []),
-                "updater-worker-websocket": (["delivery"], ["restart"]),
+                "updater-worker-websocket": (["delivery", "restart"], []),
                 "wildcard-storage": (["names"], ["encoded-names"]),
                 "prompt-spelling-preferences": (
                     ["missing-dictionary", "persistence"],
