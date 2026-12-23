@@ -41,6 +41,7 @@ import type { QueueJobSeed } from './GenerationQueueRowMenu.js';
 import { GenerationStripHost } from './GenerationStripHost.js';
 import type { DraggedFiles } from '../../core/file_drag/DraggedFiles.js';
 import { WorkflowFileTabDrop } from './WorkflowFileTabDrop.js';
+import type { WorkflowTabDropTarget } from './WorkflowTabGhost.js';
 import { SubstituteToolbarLayout } from './SubstituteToolbarLayout.js';
 import { DesktopFramePresentation, type DesktopFrameReceipt } from './DesktopFramePresentation.js';
 import { DesktopPresentationDefaults } from './DesktopPresentationDefaults.js';
@@ -73,7 +74,8 @@ export interface SubstituteFrameHostOptions {
   openOverrides(trigger: HTMLElement): void;
   setOverridesInline(inline: boolean): void;
   /** Give the shown workflow a job's seeds; returns how many seed fields took one. */
-  adoptJobSeeds(seeds: readonly QueueJobSeed[]): number;
+  /** Remember the workflow on screen; the returned call gives it a job's seeds, or null once it left. */
+  jobSeedAdoption(): (seeds: readonly QueueJobSeed[]) => number | null;
   /** Ask before something that cannot be undone; resolves true when the person agrees. */
   confirm(title: string, message: string, agree: string): Promise<boolean>;
   report(error: unknown): void;
@@ -391,27 +393,8 @@ export class SubstituteFrameHost {
     content.setAttribute('data-sc-frame-native', '');
     mount.append(this.#view.element);
     this.#desktop.attach(mount);
-    this.#generation = new GenerationStripHost(
-      this.options.document,
-      this.#view.element,
-      this.options.app,
-      this.options.report,
-      this.options.adoptJobSeeds,
-      this.options.confirm,
-      this.#view.tabDrop,
-      this.options.progress,
-      () => this.options.progress.read(this.options.sessions.presentation()).visible,
-    );
-    this.#sidebarClose = new SidebarPanelClose(this.options.document, () => {
-      const open = sidebar.active();
-      if (open) sidebar.toggle(open);
-    });
-    this.#sidebarClose.setup();
-    const view = this.#view;
-    this.#fileTabDrop = new WorkflowFileTabDrop({
-      document: this.options.document,
-      dragged: this.options.draggedFiles,
-      tabBar: view.tabDrop,
+    const tabDrop: WorkflowTabDropTarget = {
+      ...this.#view.tabDropPreview,
       placement: (index) => {
         const adapter = this.#adapter;
         const place = adapter?.placement(index);
@@ -424,6 +407,27 @@ export class SubstituteFrameHost {
           }
         };
       },
+    };
+    this.#generation = new GenerationStripHost(
+      this.options.document,
+      this.#view.element,
+      this.options.app,
+      this.options.report,
+      this.options.jobSeedAdoption,
+      this.options.confirm,
+      tabDrop,
+      this.options.progress,
+      () => this.options.progress.read(this.options.sessions.presentation()).visible,
+    );
+    this.#sidebarClose = new SidebarPanelClose(this.options.document, () => {
+      const open = sidebar.active();
+      if (open) sidebar.toggle(open);
+    });
+    this.#sidebarClose.setup();
+    this.#fileTabDrop = new WorkflowFileTabDrop({
+      document: this.options.document,
+      dragged: this.options.draggedFiles,
+      tabBar: tabDrop,
     });
     this.#fileTabDrop.setup();
     this.#toolbarLayout = new SubstituteToolbarLayout(

@@ -23,7 +23,7 @@ import { createButton } from '../appearance/ControlFactory.js';
 import { WorkflowTabsView, type WorkflowTabsActions } from './WorkflowTabsView.js';
 import { AppOrbView } from './AppOrbView.js';
 import { WorkflowTabStripLayout, FRAME_TAB_START } from './WorkflowTabStripLayout.js';
-import { WorkflowTabGhost, type WorkflowTabDropTarget } from './WorkflowTabGhost.js';
+import { WorkflowTabGhost, type WorkflowTabDropPreview } from './WorkflowTabGhost.js';
 import { ContextMenu, type ContextMenuEntry } from '../../menus/ContextMenu.js';
 import { applyOwnedTheme } from '../appearance/ThemeService.js';
 import type { CubeStackFrameControls } from '../stack/CubeStackHost.js';
@@ -277,15 +277,11 @@ export class SubstituteFrameView {
     this.#progress.update(snapshot);
   }
 
-  /** The tab bar as a place to drop something that opens as a workflow tab. */
-  get tabDrop(): WorkflowTabDropTarget {
+  /** Where a drop on the tab bar would open a workflow tab, and the tab drawn there meanwhile. */
+  get tabDropPreview(): WorkflowTabDropPreview {
     return {
       hit: (x, y) => this.#ghost.hit(x, y),
       preview: (title, index) => this.#ghost.show(title, index),
-      place: (index) => {
-        const last = this.#presented.length - 1;
-        if (index < last) this.actions.workflows.reorder(last, index);
-      },
     };
   }
 

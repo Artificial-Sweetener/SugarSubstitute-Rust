@@ -95,6 +95,7 @@ export class GenerationQueueRowMenu {
     }
     /** Read the job's record as text, have its seeds read exactly, and apply them. */
     async useSeeds(jobId) {
+        const adopt = this.options.seedAdoption();
         const api = isRecord(this.options.app) ? this.options.app.api : null;
         const fetchApi = isRecord(api) ? api.fetchApi : null;
         if (typeof fetchApi !== 'function')
@@ -134,8 +135,10 @@ export class GenerationQueueRowMenu {
                 },
             ]
             : []);
-        const adopted = seeds.length ? this.options.adoptSeeds(seeds) : 0;
-        if (adopted)
+        const adopted = seeds.length ? adopt(seeds) : 0;
+        if (adopted === null)
+            this.options.notify('error', 'No seeds taken', 'Another workflow came on screen before the job\u2019s seeds arrived. Choose the action again.');
+        else if (adopted)
             this.options.notify('success', 'Seeds taken from the job', `${String(adopted)} seed ${adopted === 1 ? 'field' : 'fields'} in this workflow now hold the job's seeds.`);
         else
             this.options.notify('error', 'No seeds taken', 'This workflow has no Cube matching the ones that job ran.');

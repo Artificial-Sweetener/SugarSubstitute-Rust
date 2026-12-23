@@ -21,14 +21,21 @@ import { WORKFLOW_TAB_WIDTH } from './WorkflowTabStyles.js';
 /** How far above or below the tab bar the pointer may be and still be over it. */
 const REACH = 6;
 
-/** Where on the tab bar a drop would open a workflow, as other owners see the tab bar. */
-export interface WorkflowTabDropTarget {
+/** Where on the tab bar a drop would open a workflow, and the tab drawn there meanwhile. */
+export interface WorkflowTabDropPreview {
   /** The tab position a drop at this point would take, or null when the point is off the bar. */
   hit(x: number, y: number): number | null;
   /** Show the tab a drop would open, with its title, at `index`; a null title withdraws it. */
   preview(title: string | null, index: number): void;
-  /** Move the workflow that was just opened, which is the last tab, to `index`. */
-  place(index: number): void;
+}
+
+/** The tab bar as other owners drop a workflow onto it. */
+export interface WorkflowTabDropTarget extends WorkflowTabDropPreview {
+  /**
+   * Remember the tab now at `index`. The returned call moves a workflow opened since then in
+   * front of that tab; a workflow that was already open, or a tab that has gone, moves nothing.
+   */
+  placement(index: number): (workflow: object) => void;
 }
 
 /**

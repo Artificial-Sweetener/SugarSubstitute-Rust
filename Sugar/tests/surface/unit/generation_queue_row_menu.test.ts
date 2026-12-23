@@ -102,7 +102,7 @@ test('a finished row takes its job’s seeds with every digit, read from the rep
   const menu = new GenerationQueueRowMenu({
     document,
     app: { api },
-    adoptSeeds: (seeds) => {
+    seedAdoption: () => (seeds) => {
       adopted.push(seeds);
       return seeds.length;
     },
@@ -161,7 +161,7 @@ test('a waiting row Comfy marks with its job takes that job’s seeds from the q
   const menu = new GenerationQueueRowMenu({
     document,
     app: { api },
-    adoptSeeds: (seeds) => {
+    seedAdoption: () => (seeds) => {
       adopted.push(seeds);
       return seeds.length;
     },
@@ -196,10 +196,11 @@ test('a row that names no single job offers nothing to take', () => {
     { jobId: 'job-waiting' },
   ]);
   const adoptSeeds = jest.fn(() => 0);
+  const seedAdoption = jest.fn(() => adoptSeeds);
   const menu = new GenerationQueueRowMenu({
     document,
     app: {},
-    adoptSeeds,
+    seedAdoption,
     notify: () => undefined,
     report: () => undefined,
   });
@@ -208,6 +209,7 @@ test('a row that names no single job offers nothing to take', () => {
     expect(entry?.getAttribute('aria-disabled')).toBe('true');
     entry?.click();
   }
+  expect(seedAdoption).not.toHaveBeenCalled();
   expect(adoptSeeds).not.toHaveBeenCalled();
   menu.dispose();
   // Once put away, a right-click on a row is Comfy's again.
@@ -272,4 +274,65 @@ test('seeds land on the Cubes of the same name, once for a seed every Cube share
   const recorded = graph.extra?.sugarcubes_composition?.value_relations ?? [];
   expect(recorded).toHaveLength(3);
   expect(recorded[0]).toMatchObject({ kind: 'exact_integer', digits: '12345678901234567890' });
+});
+
+test('seeds that arrive after another workflow came on screen are not given to it', async () => {
+  queue([{ jobId: 'job-apple', previewOutput: { filename: 'apple.png' } }]);
+  const field = { id: 'a', nodeId: JSON.stringify(['cube', 'one', 'ksampler']), semantic: 'seed' };
+  const snapshot = {
+    fields: [field],
+    nodes: [{ id: field.nodeId, cubeLabel: 'Text to Image' }],
+    resolved: [{ field, override: null }],
+  };
+  const reuseSeed = jest.fn();
+  const adoption = new NativeJobSeedAdoption(
+    () => ({}),
+    { reconcile: () => snapshot, reuseSeed } as unknown as WorkflowRelations,
+    {
+      owners: new Map([['a', { nodeId: field.nodeId, cubeId: 'one', inputName: 'seed' }]]),
+    } as unknown as NativeRelationInventory,
+  );
+  let shown = 'first:0';
+  let answer: () => void = () => undefined;
+  const api = {
+    fetchApi: jest.fn(async (path: string) => {
+      if (path.startsWith('/history/')) return { ok: true, text: async () => '{"job-apple":{}}' };
+      await new Promise<void>((resolve) => (answer = resolve));
+      return {
+        ok: true,
+        json: async () => ({
+          seeds: [
+            { alias: 'Text to Image', node_symbol: 'ksampler', input_name: 'seed', digits: '7' },
+          ],
+        }),
+      };
+    }),
+  };
+  const notices: string[] = [];
+  const menu = new GenerationQueueRowMenu({
+    document,
+    app: { api },
+    seedAdoption: () => adoption.forShownWorkflow(() => shown),
+    notify: (severity, title) => notices.push(`${severity}: ${title}`),
+    report: () => undefined,
+  });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  entryFor('apple.png')?.click();
+  await settle();
+  // The person opens another workflow, which holds a Cube of the same name, before the reply.
+  shown = 'second:0';
+  answer();
+  await settle();
+  expect(reuseSeed).not.toHaveBeenCalled();
+  expect(notices).toEqual(['error: No seeds taken']);
+
+  // Asked again with that workflow on screen, the seeds are its own to take.
+  entryFor('apple.png')?.click();
+  await settle();
+  answer();
+  await settle();
+  expect(reuseSeed.mock.calls).toEqual([['a', 7]]);
+  expect(notices).toEqual(['error: No seeds taken', 'success: Seeds taken from the job']);
+  menu.dispose();
 });

@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove a finished job dragged onto the tab bar is previewed there and opens where it is dropped. */
 import { expect, jest, test } from '@jest/globals';
+import { ComfyFrameWorkflowAdapter } from '../../../frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.js';
 import type { QueueJob } from '../../../frontend/comfyui/ui/surface/frame/queue/GenerationQueueRows.js';
 import {
   jobOpensAsTab,
@@ -49,16 +50,35 @@ function fixture() {
     job('waiting', 'pending', 'Portrait'),
     job('running', 'running', 'Portrait'),
   ];
+  const first = { name: 'first' };
+  const second = { name: 'second' };
+  const third = { name: 'third' };
+  const reorderWorkflows = jest.fn();
+  const store = {
+    openWorkflows: [first, second, third] as object[],
+    activeWorkflow: first,
+    reorderWorkflows,
+  };
+  const adapter = new ComfyFrameWorkflowAdapter(
+    { extensionManager: { workflow: store } },
+    document.createElement('div'),
+    async () => null,
+    () => null,
+  );
   const tabBar = {
     hit: jest.fn((_x: number, y: number): number | null => (y < 30 ? 2 : null)),
     preview: jest.fn(),
-    place: jest.fn(),
+    placement: jest.fn((index: number) => adapter.placement(index)),
   };
-  const order: string[] = [];
-  const open = jest.fn(async (opened: QueueJob) => {
-    order.push(`open ${opened.id}`);
+  /** ComfyUI opens the job's workflow as its last tab, after whatever `during` opened or closed. */
+  let during: () => void = () => undefined;
+  const open = jest.fn(async (opened: QueueJob): Promise<object> => {
+    await Promise.resolve();
+    const workflow = { name: opened.id };
+    store.openWorkflows.push(workflow);
+    during();
+    return workflow;
   });
-  tabBar.place.mockImplementation((index: unknown) => void order.push(`place ${String(index)}`));
   const failures: string[] = [];
   let settled: Promise<void> = Promise.resolve();
   const target = queueTabDropTarget({
@@ -71,7 +91,18 @@ function fixture() {
         .catch(() => void failures.push(failure));
     },
   });
-  return { target, tabBar, open, order, failures, settled: () => settled };
+  return {
+    target,
+    tabBar,
+    open,
+    store,
+    reorderWorkflows,
+    failures,
+    settled: () => settled,
+    during: (act: () => void) => {
+      during = act;
+    },
+  };
 }
 
 test('only a job that has left the queue can open as a tab', () => {
@@ -96,15 +127,38 @@ test('the bar previews the tab under the title it will have and withdraws it', (
   expect(f.tabBar.preview).toHaveBeenLastCalledWith(null, 0);
 });
 
-test('a drop opens the workflow and then moves its new tab to where it was dropped', async () => {
+test('a drop opens the workflow and moves its new tab in front of the tab it was dropped on', async () => {
   const f = fixture();
   f.target.accept('done', { index: 1 });
   await f.settled();
-  expect(f.order).toEqual(['open done', 'place 1']);
-  // A workflow ComfyUI refuses to open is reported and its tab is not placed.
+  expect(f.reorderWorkflows.mock.calls).toEqual([[3, 1]]);
+  // A drop past the last tab leaves the new tab where ComfyUI opened it.
+  f.target.accept('done', { index: 4 });
+  await f.settled();
+  expect(f.reorderWorkflows).toHaveBeenCalledTimes(1);
+  // A workflow ComfyUI refuses to open is reported and no tab is moved.
   f.open.mockRejectedValueOnce(new Error('gone'));
   f.target.accept('done', { index: 0 });
   await f.settled();
   expect(f.failures).toEqual(['Workflow not opened']);
-  expect(f.order).toEqual(['open done', 'place 1']);
+  expect(f.reorderWorkflows).toHaveBeenCalledTimes(1);
+});
+
+test('a drop moves the workflow it opened, though another workflow opened after it', async () => {
+  const f = fixture();
+  f.during(() => f.store.openWorkflows.push({ name: 'opened by someone else' }));
+  f.target.accept('done', { index: 1 });
+  await f.settled();
+  // The job's workflow is the fourth tab; the fifth is not the drop's to move.
+  expect(f.reorderWorkflows.mock.calls).toEqual([[3, 1]]);
+  expect(f.failures).toEqual([]);
+});
+
+test('a drop whose neighbor closed while the workflow was read moves nothing', async () => {
+  const f = fixture();
+  f.during(() => f.store.openWorkflows.splice(1, 1));
+  f.target.accept('done', { index: 1 });
+  await f.settled();
+  expect(f.reorderWorkflows).not.toHaveBeenCalled();
+  expect(f.failures).toEqual([]);
 });

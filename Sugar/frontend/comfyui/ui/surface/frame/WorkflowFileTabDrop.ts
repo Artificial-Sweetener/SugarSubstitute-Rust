@@ -22,9 +22,7 @@ export interface FileTabDropHost {
   readonly document: Document;
   /** The names of the dragged files, which only a host that can see the drag supplies. */
   readonly dragged: DraggedFiles;
-  readonly tabBar: Pick<WorkflowTabDropTarget, 'hit' | 'preview'>;
-  /** Capture the original insertion neighbor before the file is read. */
-  placement(index: number): (workflow: object) => void;
+  readonly tabBar: WorkflowTabDropTarget;
 }
 
 /** File types ComfyUI opens as a workflow of their own. */
@@ -109,7 +107,8 @@ export class WorkflowFileTabDrop {
     if (!file || !fileTabTitle(file.name)) return;
     const index = this.host.tabBar.hit(event.clientX, event.clientY);
     if (index === null) return;
-    const place = this.host.placement(index);
+    // The insertion neighbor is remembered before the file is read.
+    const place = this.host.tabBar.placement(index);
     this.#cancel = placeDroppedWorkflow(file, (workflow) => {
       this.#forget();
       place(workflow);

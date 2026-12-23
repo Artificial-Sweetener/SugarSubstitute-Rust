@@ -234,7 +234,7 @@ function fixture() {
     report,
     openOverrides: () => undefined,
     setOverridesInline: () => undefined,
-    adoptJobSeeds: () => 0,
+    jobSeedAdoption: () => () => 0,
     confirm: async () => true,
   });
   synchronize();

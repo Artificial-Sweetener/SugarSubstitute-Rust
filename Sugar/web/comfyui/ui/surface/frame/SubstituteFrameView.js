@@ -221,16 +221,11 @@ export class SubstituteFrameView {
     updateProgress(snapshot) {
         this.#progress.update(snapshot);
     }
-    /** The tab bar as a place to drop something that opens as a workflow tab. */
-    get tabDrop() {
+    /** Where a drop on the tab bar would open a workflow tab, and the tab drawn there meanwhile. */
+    get tabDropPreview() {
         return {
             hit: (x, y) => this.#ghost.hit(x, y),
             preview: (title, index) => this.#ghost.show(title, index),
-            place: (index) => {
-                const last = this.#presented.length - 1;
-                if (index < last)
-                    this.actions.workflows.reorder(last, index);
-            },
         };
     }
     /** Expose the progress tracks for reversible placement on the toolbar row's bottom edge. */

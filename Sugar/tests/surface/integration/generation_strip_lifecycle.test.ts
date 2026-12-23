@@ -57,9 +57,9 @@ function fixture() {
     frame,
     { extensionManager: { queueSettings, command: { execute } } },
     report,
-    () => 0,
+    () => () => 0,
     async () => true,
-    { hit: () => null, preview: () => undefined, place: () => undefined },
+    { hit: () => null, preview: () => undefined, placement: () => () => undefined },
     { readActive: () => null, subscribe: () => () => undefined },
     () => false,
   );

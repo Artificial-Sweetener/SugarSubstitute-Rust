@@ -324,18 +324,8 @@ export class SubstituteFrameHost {
         content.setAttribute('data-sc-frame-native', '');
         mount.append(this.#view.element);
         this.#desktop.attach(mount);
-        this.#generation = new GenerationStripHost(this.options.document, this.#view.element, this.options.app, this.options.report, this.options.adoptJobSeeds, this.options.confirm, this.#view.tabDrop, this.options.progress, () => this.options.progress.read(this.options.sessions.presentation()).visible);
-        this.#sidebarClose = new SidebarPanelClose(this.options.document, () => {
-            const open = sidebar.active();
-            if (open)
-                sidebar.toggle(open);
-        });
-        this.#sidebarClose.setup();
-        const view = this.#view;
-        this.#fileTabDrop = new WorkflowFileTabDrop({
-            document: this.options.document,
-            dragged: this.options.draggedFiles,
-            tabBar: view.tabDrop,
+        const tabDrop = {
+            ...this.#view.tabDropPreview,
             placement: (index) => {
                 const adapter = this.#adapter;
                 const place = adapter?.placement(index);
@@ -350,6 +340,18 @@ export class SubstituteFrameHost {
                     }
                 };
             },
+        };
+        this.#generation = new GenerationStripHost(this.options.document, this.#view.element, this.options.app, this.options.report, this.options.jobSeedAdoption, this.options.confirm, tabDrop, this.options.progress, () => this.options.progress.read(this.options.sessions.presentation()).visible);
+        this.#sidebarClose = new SidebarPanelClose(this.options.document, () => {
+            const open = sidebar.active();
+            if (open)
+                sidebar.toggle(open);
+        });
+        this.#sidebarClose.setup();
+        this.#fileTabDrop = new WorkflowFileTabDrop({
+            document: this.options.document,
+            dragged: this.options.draggedFiles,
+            tabBar: tabDrop,
         });
         this.#fileTabDrop.setup();
         this.#toolbarLayout = new SubstituteToolbarLayout(this.options.document, this.#view.element, this.#view.progressElement);

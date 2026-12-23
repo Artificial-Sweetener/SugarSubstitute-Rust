@@ -26,13 +26,14 @@ import {
 
 function fixture() {
   const dragged = new DraggedFiles();
+  const place = jest.fn();
+  const placement = jest.fn((_index: number) => place);
   const tabBar = {
     hit: jest.fn((_x: number, y: number): number | null => (y < 30 ? 1 : null)),
     preview: jest.fn(),
+    placement,
   };
-  const place = jest.fn();
-  const placement = jest.fn(() => place);
-  const drop = new WorkflowFileTabDrop({ document, dragged, tabBar, placement });
+  const drop = new WorkflowFileTabDrop({ document, dragged, tabBar });
   drop.setup();
   return { dragged, tabBar, placement, place, drop };
 }

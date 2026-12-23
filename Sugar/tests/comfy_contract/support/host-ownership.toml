@@ -1618,8 +1618,8 @@ fixtures = ["tests/browser/unit/comfy_cube_picker_result_presenter.test.ts::show
 name = "Resolve a native job row for adopting its exact seeds"
 owner = "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"
 dependencies = ["DOM selector declaration [data-testid=\"job-assets-list\"] .h-12 > div", "host selector or token [data-testid=\"job-assets-list\"]", "host native job list landmark job-assets-list"]
-behavior = "Open the seed menu only on native job rows. Prefer a marked job id, then a single distinct queue job whose preview filename matches the row title. Leave the action disabled for an ambiguous or unknown row. Preserve seed digits from the raw reply."
-fixtures = ["tests/surface/unit/generation_queue_row_menu.test.ts::a finished row takes its job’s seeds with every digit, read from the reply text", "tests/surface/unit/generation_queue_row_menu.test.ts::a waiting row Comfy marks with its job takes that job’s seeds from the queue", "tests/surface/unit/generation_queue_row_menu.test.ts::a row that names no single job offers nothing to take"]
+behavior = "Open the seed menu only on native job rows. Prefer a marked job id, then a single distinct queue job whose preview filename matches the row title. Leave the action disabled for an ambiguous or unknown row. Preserve seed digits from the raw reply. Seeds that arrive after another workflow came on screen are given to no workflow."
+fixtures = ["tests/surface/unit/generation_queue_row_menu.test.ts::a finished row takes its job’s seeds with every digit, read from the reply text", "tests/surface/unit/generation_queue_row_menu.test.ts::a waiting row Comfy marks with its job takes that job’s seeds from the queue", "tests/surface/unit/generation_queue_row_menu.test.ts::a row that names no single job offers nothing to take", "tests/surface/unit/generation_queue_row_menu.test.ts::seeds that arrive after another workflow came on screen are not given to it"]
 
 [[interaction]]
 name = "Locate the adjacent native Extensions button during frame layout"

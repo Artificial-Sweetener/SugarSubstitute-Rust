@@ -839,7 +839,7 @@ test.each(['peer alone', 'rejected', 'replaced', 'success'])(
     const peer = openSerializedComfyWorkflow(host, { edit: 2 }, 'same');
     const other = openSerializedComfyWorkflow(host, { edit: 3 }, 'other');
     expect(pending.map((entry) => entry.tab.filename)).toEqual(['same', 'same (2)', 'other']);
-    const commit = async (index: number, request: Promise<void>) => {
+    const commit = async (index: number, request: Promise<object>) => {
       const entry = pending[index]!;
       workflow.openWorkflows.push(entry.tab);
       workflow.activeWorkflow = entry.tab;

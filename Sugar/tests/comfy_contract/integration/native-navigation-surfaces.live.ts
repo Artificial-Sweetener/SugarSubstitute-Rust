@@ -391,7 +391,7 @@ test(
         return new GenerationQueueRowMenu({
           document,
           app,
-          adoptSeeds: () => 0,
+          seedAdoption: () => () => 0,
           report: console.error,
           notify: () => {},
         });

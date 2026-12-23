@@ -22418,7 +22418,8 @@
         "fixtures": [
           "tests/surface/unit/generation_queue_row_menu.test.ts::a finished row takes its job\u2019s seeds with every digit, read from the reply text",
           "tests/surface/unit/generation_queue_row_menu.test.ts::a waiting row Comfy marks with its job takes that job\u2019s seeds from the queue",
-          "tests/surface/unit/generation_queue_row_menu.test.ts::a row that names no single job offers nothing to take"
+          "tests/surface/unit/generation_queue_row_menu.test.ts::a row that names no single job offers nothing to take",
+          "tests/surface/unit/generation_queue_row_menu.test.ts::seeds that arrive after another workflow came on screen are not given to it"
         ],
         "contracts": [
           "installed-native-exact-job-seed",

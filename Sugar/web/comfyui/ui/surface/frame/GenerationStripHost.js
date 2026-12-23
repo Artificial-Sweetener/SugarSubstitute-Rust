@@ -38,7 +38,7 @@ export class GenerationStripHost {
     #rowMenu;
     #queueView;
     /** Mount source-matched generation controls only for the enabled Substitute frame. */
-    constructor(document, frame, app, report, adoptJobSeeds, confirm, tabBar, progress, activeWorkflowShown) {
+    constructor(document, frame, app, report, jobSeedAdoption, confirm, tabBar, progress, activeWorkflowShown) {
         this.frame = frame;
         const api = isRecord(app) && isComfyQueueApi(app.api) ? app.api : null;
         const actions = new ComfyQueueActions(api, app, () => this.#queueView?.refresh(), (then) => this.#dock.leave(then));
@@ -78,7 +78,7 @@ export class GenerationStripHost {
         this.#rowMenu = new GenerationQueueRowMenu({
             document,
             app,
-            adoptSeeds: adoptJobSeeds,
+            seedAdoption: jobSeedAdoption,
             notify: (severity, title, message) => toasts.push(severity, title, message),
             report,
         });

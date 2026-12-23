@@ -101,7 +101,10 @@ export function createWorkflowFieldHost(options) {
         stackControls: options.stackControls,
         openOverrides: (trigger) => relations.openOverrideMenu(trigger),
         setOverridesInline: (inline) => relations.setOverridesInline(inline),
-        adoptJobSeeds: (seeds) => relations.jobSeeds.adopt(seeds),
+        jobSeedAdoption: () => relations.jobSeeds.forShownWorkflow(() => {
+            const shown = options.sessions.read().active;
+            return shown ? `${shown.sessionId}:${String(shown.generation)}` : null;
+        }),
         confirm,
         backend,
         report: options.reportPresentationError,

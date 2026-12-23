@@ -22,8 +22,8 @@ import type { QueueJob } from './GenerationQueueRows.js';
 export interface QueueTabDropHost {
   readonly tabBar: WorkflowTabDropTarget;
   job(jobId: string): QueueJob | null;
-  /** Open the job's workflow as a new tab, which ComfyUI adds after the open ones. */
-  open(job: QueueJob): Promise<void>;
+  /** Open the job's workflow as a new tab and return the workflow ComfyUI opened for it. */
+  open(job: QueueJob): Promise<object>;
   /** Carry out one request, telling the person plainly when ComfyUI refuses it. */
   run(failure: string, action: () => Promise<void> | void): void;
 }
@@ -61,9 +61,10 @@ export function queueTabDropTarget(host: QueueTabDropHost): ReorderDropTarget {
       const job = host.job(jobId);
       const index = readIndex(hit);
       if (index === null || !jobOpensAsTab(job)) return;
+      // The insertion neighbor is remembered before the job's workflow is read.
+      const place = host.tabBar.placement(index);
       host.run('Workflow not opened', async () => {
-        await host.open(job);
-        host.tabBar.place(index);
+        place(await host.open(job));
       });
     },
   };

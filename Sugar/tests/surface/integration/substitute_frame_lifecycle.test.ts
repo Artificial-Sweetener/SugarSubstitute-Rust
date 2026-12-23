@@ -137,7 +137,7 @@ test('mode restores host presentation and preserves native controls, graph, and 
     report,
     openOverrides: () => undefined,
     setOverridesInline: () => undefined,
-    adoptJobSeeds: () => 0,
+    jobSeedAdoption: () => () => 0,
     confirm: async () => true,
   });
   host.setup();
@@ -863,7 +863,7 @@ test('a tab row that holds the native strip directly keeps the row, hides the st
     report: jest.fn(),
     openOverrides: () => undefined,
     setOverridesInline: () => undefined,
-    adoptJobSeeds: () => 0,
+    jobSeedAdoption: () => () => 0,
     confirm: async () => true,
   });
   host.setup();

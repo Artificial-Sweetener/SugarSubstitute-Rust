@@ -48,7 +48,7 @@ export class GenerationStripHost {
     private readonly frame: HTMLElement,
     app: unknown,
     report: (error: unknown) => void,
-    adoptJobSeeds: (seeds: readonly QueueJobSeed[]) => number,
+    jobSeedAdoption: () => (seeds: readonly QueueJobSeed[]) => number | null,
     confirm: (title: string, message: string, agree: string) => Promise<boolean>,
     tabBar: WorkflowTabDropTarget,
     progress: Pick<WorkflowProgressStore, 'readActive' | 'subscribe'>,
@@ -97,7 +97,7 @@ export class GenerationStripHost {
     this.#rowMenu = new GenerationQueueRowMenu({
       document,
       app,
-      adoptSeeds: adoptJobSeeds,
+      seedAdoption: jobSeedAdoption,
       notify: (severity, title, message) => toasts.push(severity, title, message),
       report,
     });

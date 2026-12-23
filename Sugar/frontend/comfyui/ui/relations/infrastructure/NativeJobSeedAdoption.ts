@@ -44,6 +44,15 @@ export class NativeJobSeedAdoption {
     private readonly inventory: NativeRelationInventory,
   ) {}
 
+  /**
+   * Remember the workflow on screen, as `shown` names it. The returned call applies the job's
+   * seeds, or returns null and changes nothing when another workflow is on screen by then.
+   */
+  forShownWorkflow(shown: () => string | null): (seeds: readonly JobSeed[]) => number | null {
+    const remembered = shown();
+    return (seeds) => (shown() === remembered ? this.adopt(seeds) : null);
+  }
+
   /** Apply the job's seeds; returns how many of the workflow's seed fields took one. */
   adopt(seeds: readonly JobSeed[]): number {
     const snapshot = this.relations.reconcile();

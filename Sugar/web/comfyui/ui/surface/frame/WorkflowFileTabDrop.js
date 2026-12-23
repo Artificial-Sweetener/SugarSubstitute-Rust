@@ -98,7 +98,8 @@ export class WorkflowFileTabDrop {
         const index = this.host.tabBar.hit(event.clientX, event.clientY);
         if (index === null)
             return;
-        const place = this.host.placement(index);
+        // The insertion neighbor is remembered before the file is read.
+        const place = this.host.tabBar.placement(index);
         this.#cancel = placeDroppedWorkflow(file, (workflow) => {
             this.#forget();
             place(workflow);

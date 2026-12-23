@@ -33,8 +33,11 @@ export interface GenerationQueueRowMenuOptions {
   readonly document: Document;
   /** Comfy's application object, read as untrusted host state. */
   readonly app: unknown;
-  /** Give the shown workflow the job's seeds; returns how many seed fields took one. */
-  adoptSeeds(seeds: readonly QueueJobSeed[]): number;
+  /**
+   * Remember the workflow on screen. The returned call gives that workflow the job's seeds and
+   * returns how many seed fields took one, or null when another workflow is on screen by then.
+   */
+  seedAdoption(): (seeds: readonly QueueJobSeed[]) => number | null;
   /** Tell the person what the action did. */
   notify(severity: 'success' | 'error', title: string, message: string): void;
   report(error: unknown): void;
@@ -113,6 +116,7 @@ export class GenerationQueueRowMenu {
 
   /** Read the job's record as text, have its seeds read exactly, and apply them. */
   async useSeeds(jobId: string): Promise<void> {
+    const adopt = this.options.seedAdoption();
     const api = isRecord(this.options.app) ? this.options.app.api : null;
     const fetchApi = isRecord(api) ? api.fetchApi : null;
     if (typeof fetchApi !== 'function') throw new Error('The Comfy API is unavailable.');
@@ -152,8 +156,14 @@ export class GenerationQueueRowMenu {
           ]
         : [],
     );
-    const adopted = seeds.length ? this.options.adoptSeeds(seeds) : 0;
-    if (adopted)
+    const adopted = seeds.length ? adopt(seeds) : 0;
+    if (adopted === null)
+      this.options.notify(
+        'error',
+        'No seeds taken',
+        'Another workflow came on screen before the job\u2019s seeds arrived. Choose the action again.',
+      );
+    else if (adopted)
       this.options.notify(
         'success',
         'Seeds taken from the job',

@@ -43,14 +43,14 @@ function workflowStore(app: unknown): UnknownRecord | null {
   return isRecord(store) ? store : null;
 }
 
-/** Load a saved graph into its own native tab. */
+/** Load a saved graph into its own native tab and return the workflow ComfyUI opened for it. */
 export async function openSerializedComfyWorkflow(
   app: unknown,
   graph: unknown,
   title: string,
-): Promise<void> {
+): Promise<object> {
   if (!isRecord(graph) || Array.isArray(graph)) throw new Error('The workflow has no graph.');
-  await openNewComfyDocument(app, graph, title, () => undefined);
+  return await openNewComfyDocument(app, graph, title, (_name, workflow) => workflow);
 }
 
 /** Preserve native file delegation on hosts without workflow tabs. */
@@ -108,7 +108,7 @@ export async function openNewComfyDocument<T>(
   app: unknown,
   graph: UnknownRecord,
   title: string,
-  build: (name: string) => T,
+  build: (name: string, workflow: object) => T,
   options?: UnknownRecord,
   intent?: WorkflowFileIntent,
 ): Promise<T> {
@@ -144,7 +144,7 @@ export async function openNewComfyDocument<T>(
       throw new Error('Comfy did not open the new workflow.');
     activated = true;
     intent?.requireCurrent();
-    const result = build(name);
+    const result = build(name, owned);
     intent?.opened(owned, () => current() && activeComfyWorkflow(store) === owned);
     return result;
   } catch (error: unknown) {

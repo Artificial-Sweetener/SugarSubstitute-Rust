@@ -130,7 +130,9 @@ export class GenerationQueueMenus {
                 label: 'Open as Workflow Tab',
                 // ComfyUI keeps a job's workflow once the job has left the queue.
                 disabled: !finished && job.status !== 'failed',
-                select: () => this.host.run('Workflow not opened', () => this.openWorkflow(job)),
+                select: () => this.host.run('Workflow not opened', async () => {
+                    await this.openWorkflow(job);
+                }),
             },
             { label: '', separator: true },
         ];
@@ -177,12 +179,12 @@ export class GenerationQueueMenus {
             entries,
         });
     }
-    /** Open a finished job's workflow as a new tab beside the open ones. */
+    /** Open a finished job's workflow as a new tab beside the open ones and return that workflow. */
     async openWorkflow(job) {
         const workflow = await this.host.actions.workflow(job.id);
         if (!workflow)
             throw new Error('ComfyUI kept no workflow for this job.');
-        await openSerializedComfyWorkflow(this.host.app, workflow, jobTabTitle(job));
+        return await openSerializedComfyWorkflow(this.host.app, workflow, jobTabTitle(job));
     }
     async #exportWorkflow(job) {
         const workflow = await this.host.actions.workflow(job.id);

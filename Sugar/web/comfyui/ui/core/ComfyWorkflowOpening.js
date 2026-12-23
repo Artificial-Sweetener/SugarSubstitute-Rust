@@ -11,11 +11,11 @@ function workflowStore(app) {
     const store = isRecord(manager) ? rawComfyWorkflowStore(manager) : null;
     return isRecord(store) ? store : null;
 }
-/** Load a saved graph into its own native tab. */
+/** Load a saved graph into its own native tab and return the workflow ComfyUI opened for it. */
 export async function openSerializedComfyWorkflow(app, graph, title) {
     if (!isRecord(graph) || Array.isArray(graph))
         throw new Error('The workflow has no graph.');
-    await openNewComfyDocument(app, graph, title, () => undefined);
+    return await openNewComfyDocument(app, graph, title, (_name, workflow) => workflow);
 }
 /** Preserve native file delegation on hosts without workflow tabs. */
 export function openEmbeddedComfyWorkflow(app, graph, title, args, delegate, intent) {
@@ -80,7 +80,7 @@ export async function openNewComfyDocument(app, graph, title, build, options, in
             throw new Error('Comfy did not open the new workflow.');
         activated = true;
         intent?.requireCurrent();
-        const result = build(name);
+        const result = build(name, owned);
         intent?.opened(owned, () => current() && activeComfyWorkflow(store) === owned);
         return result;
     }

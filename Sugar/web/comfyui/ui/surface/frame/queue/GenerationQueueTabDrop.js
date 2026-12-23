@@ -28,9 +28,10 @@ export function queueTabDropTarget(host) {
             const index = readIndex(hit);
             if (index === null || !jobOpensAsTab(job))
                 return;
+            // The insertion neighbor is remembered before the job's workflow is read.
+            const place = host.tabBar.placement(index);
             host.run('Workflow not opened', async () => {
-                await host.open(job);
-                host.tabBar.place(index);
+                place(await host.open(job));
             });
         },
     };
