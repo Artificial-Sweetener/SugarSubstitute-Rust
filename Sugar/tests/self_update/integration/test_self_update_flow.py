@@ -117,6 +117,53 @@ def test_registry_update_is_staged_chosen_installed_and_confirmed(
     assert snapshot_folder(pack)["sugarcubes/added.py"] == b"added\n"
 
 
+def test_every_state_of_one_backend_carries_the_moment_its_updater_began(
+    tmp_path: Path,
+) -> None:
+    """A page tells one backend's states apart from another's by this value."""
+
+    pack = install_registry_pack(tmp_path, OLD)
+    clock = FixedClock()
+    began = clock.now
+    service = _service(pack, _registry_web(), clock=clock)
+    published: list[tuple[int | None, int]] = []
+    service.subscribe(
+        lambda snapshot: published.append((snapshot.lifetime, snapshot.revision))
+    )
+    clock.now += 90_000
+    service.request_check(force=False)
+    service.schedule_install("1.1.0")
+    service.cancel_install()
+    assert len(published) >= 4
+    assert {lifetime for lifetime, _revision in published} == {began}
+    revisions = [revision for _lifetime, revision in published]
+    assert revisions == sorted(set(revisions)) and revisions[0] > 1
+    wire = snapshot_to_wire(service.snapshot())
+    assert (wire["lifetime"], wire["revision"]) == (began, revisions[-1])
+
+
+def test_a_restarted_backend_counts_revisions_again_under_a_later_lifetime(
+    tmp_path: Path,
+) -> None:
+    """The replaced backend's higher revision must not outrank the new one."""
+
+    pack = install_registry_pack(tmp_path, OLD)
+    web = _registry_web()
+    clock = FixedClock()
+    replaced = _service(pack, web, clock=clock)
+    replaced.request_check(force=False)
+    replaced.schedule_install("1.1.0")
+    before = snapshot_to_wire(replaced.snapshot())
+    outcome = run_startup_update(pack)
+    assert outcome is not None and outcome.kind is StartupOutcomeKind.INSTALLED
+    clock.now += 45_000
+    after = snapshot_to_wire(_service(pack, web, "1.1.0", clock).snapshot())
+    assert isinstance(before["revision"], int) and before["revision"] > 1
+    assert (after["currentVersion"], after["revision"]) == ("1.1.0", 1)
+    assert isinstance(before["lifetime"], int) and isinstance(after["lifetime"], int)
+    assert after["lifetime"] == before["lifetime"] + 45_000
+
+
 def _old_only_web() -> FakeReleaseWeb:
     """Publish only the installed release on the Registry."""
 

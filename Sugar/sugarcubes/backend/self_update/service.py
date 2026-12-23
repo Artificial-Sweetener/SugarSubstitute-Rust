@@ -346,10 +346,15 @@ class SelfUpdateService:
         return replace(base, phase=UpdatePhase.UP_TO_DATE, last_checked_at_ms=now)
 
     def _initial_snapshot(self) -> UpdateSnapshot:
-        """Rebuild the state from the folder, the staging area and the last start."""
+        """Rebuild the state from the folder, the staging area and the last start.
+
+        Every later state derives from this one, so they all carry its lifetime.
+        """
 
         snapshot = UpdateSnapshot(
-            current_version=self._running_version, phase=UpdatePhase.IDLE
+            current_version=self._running_version,
+            phase=UpdatePhase.IDLE,
+            lifetime=self._clock(),
         )
         ownership = self._stager.ownership()
         if isinstance(ownership, NotOwnedPack):

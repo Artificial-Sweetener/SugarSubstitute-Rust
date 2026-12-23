@@ -81,6 +81,35 @@ function backend(replies: Record<string, unknown>[]) {
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
+const FIRST_BACKEND = 1_800_000_000_000;
+const RESTARTED_BACKEND = FIRST_BACKEND + 45_000;
+
+/** A standalone page whose source has read the first two replies, with what its entry shows. */
+async function standalonePage(replies: Record<string, unknown>[]) {
+  const host = new HostDescriptionState();
+  host.settle(DeclaredHost.standalone);
+  const updates = new UpdateSourceSlot();
+  const fixture = backend(replies);
+  attachSelfUpdateWhenUnhosted({ host, updates, transport: fixture.transport, report: () => {} });
+  await flush();
+  const source = updates.read();
+  if (!source) throw new Error('The standalone page attached no updater source.');
+  const shown = (): [string, string] | null => {
+    const snapshot = source.read();
+    return snapshot ? [snapshot.currentVersion, snapshot.status.state] : null;
+  };
+  return { fixture, source, shown };
+}
+
+/** The state a page holds when the backend it loaded from is about to be replaced. */
+const heldBeforeRestart = state({
+  currentVersion: '1.0.0',
+  state: 'scheduled',
+  availableVersion: '1.1.0',
+  revision: 8,
+  lifetime: FIRST_BACKEND,
+});
+
 test('attaches only after a standalone description settles, then reads and checks', async () => {
   const host = new HostDescriptionState();
   const updates = new UpdateSourceSlot();
@@ -133,6 +162,117 @@ test('follows pushed states in revision order and applies the ready release', as
   });
   expect(source?.read()?.status).toEqual({ state: 'restart-comfyui', version: '0.16.0' });
   await expect(source?.apply('now')).resolves.toEqual({ accepted: false, reason: 'not-ready' });
+});
+
+/** What a backend answers before any page has asked it to check. */
+const restartedAndIdle = state({
+  currentVersion: '1.1.0',
+  state: 'idle',
+  lastCheckedAt: null,
+  revision: 1,
+  lifetime: RESTARTED_BACKEND,
+});
+
+test('a restarted backend replaces the state a page holds at a higher revision', async () => {
+  const { fixture, shown } = await standalonePage([
+    heldBeforeRestart,
+    heldBeforeRestart,
+    restartedAndIdle,
+    { ...restartedAndIdle, state: 'checking', revision: 2 },
+  ]);
+  expect(shown()).toEqual(['1.0.0', 'restart-comfyui']);
+  fixture.reconnect();
+  await flush();
+  expect(shown()).toEqual(['1.1.0', 'checking']);
+  fixture.push({
+    ...restartedAndIdle,
+    state: 'up-to-date',
+    lastCheckedAt: RESTARTED_BACKEND + 900,
+    revision: 3,
+  });
+  expect(shown()).toEqual(['1.1.0', 'up-to-date']);
+});
+
+test('after a reconnect the page asks the backend it reached for a background check', async () => {
+  const { fixture, shown } = await standalonePage([
+    heldBeforeRestart,
+    heldBeforeRestart,
+    restartedAndIdle,
+    { ...restartedAndIdle, state: 'checking', revision: 2 },
+  ]);
+  const before = fixture.requests.length;
+  fixture.reconnect();
+  await flush();
+  expect(fixture.requests.slice(before)).toEqual([
+    { method: 'GET', path: '/sugarcubes/self-update', body: undefined },
+    { method: 'POST', path: '/sugarcubes/self-update/check', body: { force: false } },
+  ]);
+  // An idle backend checks only when a page asks, and the page offers no check while it waits.
+  expect(shown()).toEqual(['1.1.0', 'checking']);
+});
+
+test('a manual check alone shows the restarted backend to a page that saw no reconnect', async () => {
+  const { source, shown } = await standalonePage([
+    heldBeforeRestart,
+    heldBeforeRestart,
+    state({ currentVersion: '1.1.0', state: 'checking', revision: 3, lifetime: RESTARTED_BACKEND }),
+  ]);
+  await expect(source.check()).resolves.toEqual({ accepted: true });
+  expect(shown()).toEqual(['1.1.0', 'checking']);
+});
+
+test('a delayed reply from the backend that was replaced changes nothing', async () => {
+  const { fixture, shown } = await standalonePage([
+    heldBeforeRestart,
+    heldBeforeRestart,
+    state({ currentVersion: '1.1.0', revision: 1, lifetime: RESTARTED_BACKEND }),
+  ]);
+  fixture.reconnect();
+  await flush();
+  fixture.push(state({ currentVersion: '1.0.0', revision: 9, lifetime: FIRST_BACKEND }));
+  expect(shown()).toEqual(['1.1.0', 'up-to-date']);
+  fixture.push(
+    state({ currentVersion: '1.1.0', state: 'checking', revision: 2, lifetime: RESTARTED_BACKEND }),
+  );
+  expect(shown()).toEqual(['1.1.0', 'checking']);
+});
+
+test('within one backend lifetime an equal or older revision is ignored', async () => {
+  const current = { currentVersion: '1.1.0', lifetime: RESTARTED_BACKEND };
+  const { fixture, shown } = await standalonePage([
+    state({ ...current, state: 'checking', revision: 3 }),
+    state({ ...current, state: 'checking', revision: 3 }),
+  ]);
+  fixture.push(state({ ...current, state: 'failed', failure: 'check', revision: 2 }));
+  fixture.push(state({ ...current, state: 'failed', failure: 'check', revision: 3 }));
+  expect(shown()).toEqual(['1.1.0', 'checking']);
+  fixture.push(state({ ...current, revision: 4 }));
+  expect(shown()).toEqual(['1.1.0', 'up-to-date']);
+});
+
+test('a backend that names no lifetime keeps revision order and a change of backend is followed', async () => {
+  const { fixture, shown } = await standalonePage([
+    state({ currentVersion: '1.1.0', revision: 5, lifetime: RESTARTED_BACKEND }),
+    state({ currentVersion: '1.1.0', revision: 5, lifetime: RESTARTED_BACKEND }),
+  ]);
+  fixture.push(state({ currentVersion: '1.0.0', state: 'checking', revision: 1 }));
+  expect(shown()).toEqual(['1.0.0', 'checking']);
+  fixture.push(state({ currentVersion: '1.0.0', state: 'failed', failure: 'check', revision: 1 }));
+  expect(shown()).toEqual(['1.0.0', 'checking']);
+  fixture.push(state({ currentVersion: '1.0.0', revision: 2 }));
+  expect(shown()).toEqual(['1.0.0', 'up-to-date']);
+  fixture.push(
+    state({ currentVersion: '1.1.0', state: 'checking', revision: 1, lifetime: RESTARTED_BACKEND }),
+  );
+  expect(shown()).toEqual(['1.1.0', 'checking']);
+});
+
+test('reads the backend lifetime and rejects one that is not a whole number of milliseconds', () => {
+  expect(decodeSelfUpdateState(state())?.lifetime).toBeNull();
+  expect(decodeSelfUpdateState(state({ lifetime: null }))?.lifetime).toBeNull();
+  expect(decodeSelfUpdateState(state({ lifetime: FIRST_BACKEND }))?.lifetime).toBe(FIRST_BACKEND);
+  for (const lifetime of [-1, 1.5, '1800000000000', Number.MAX_SAFE_INTEGER + 1, {}])
+    expect(decodeSelfUpdateState(state({ lifetime }))).toBeNull();
 });
 
 test('maps every folder the updater leaves alone to a plain reason', () => {

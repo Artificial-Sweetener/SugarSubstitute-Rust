@@ -738,7 +738,10 @@ def install() -> None:
     server.routes.post("/sugar-test-host/queue-observers")(observe_queue_methods)
 
     async def publish_update_sample(request: web.Request) -> web.Response:
-        """Publish one isolated updater snapshot from a worker through the installed emitter."""
+        """Publish one isolated updater snapshot from a worker through the installed emitter.
+
+        A JSON body may name the version, revision and backend lifetime the snapshot carries.
+        """
         registry = getattr(sys.modules["nodes"], "NODE_CLASS_MAPPINGS")
         package = registry["SugarCubes.CubeOutput"].__module__.rsplit(".", 1)[0]
         routes = import_module(".backend.self_update_routes", package)
@@ -748,8 +751,12 @@ def install() -> None:
         routes.publish_self_update_events(server, SimpleNamespace(self_update=source))
         if len(subscribers) != 1:
             return web.json_response({"subscriptions": len(subscribers)}, status=503)
+        named = await request.json() if request.can_read_body else {}
         sample = state.UpdateSnapshot(
-            current_version="0.0.0", phase=state.UpdatePhase.IDLE, revision=2718
+            current_version=str(named.get("currentVersion", "0.0.0")),
+            phase=state.UpdatePhase.IDLE,
+            revision=int(named.get("revision", 2718)),
+            lifetime=int(named.get("lifetime", 1_800_000_000_000)),
         )
         await asyncio.to_thread(subscribers[0], sample)
         return web.json_response({"subscriptions": 1})

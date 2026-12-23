@@ -47,7 +47,13 @@ class FailureStage(str, Enum):
 
 @dataclass(frozen=True, slots=True)
 class UpdateSnapshot:
-    """Describe the updater at one moment, ready to send to the page."""
+    """Describe the updater at one moment, ready to send to the page.
+
+    `revision` orders the states of one backend process and starts again at 1 in
+    the next, so `lifetime` names the process: the moment its updater began, in
+    milliseconds since the Unix epoch. A page that outlives a restart compares the
+    lifetime first; a later one replaces what the page holds whatever its revision.
+    """
 
     current_version: str
     phase: UpdatePhase
@@ -58,6 +64,7 @@ class UpdateSnapshot:
     notice: StartupOutcome | None = None
     revision: int = 1
     unchecked_sources: tuple[str, ...] = ()
+    lifetime: int | None = None
 
 
 __all__ = ["FailureStage", "UpdatePhase", "UpdateSnapshot"]

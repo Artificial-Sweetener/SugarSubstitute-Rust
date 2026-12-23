@@ -373,6 +373,7 @@ test('updater notifications cross the native websocket from a worker and release
             notManaged: null,
             lastCheckedAt: null,
             revision: 2718,
+            lifetime: 1_800_000_000_000,
             uncheckedSources: [],
             notice: null,
           },
@@ -386,6 +387,77 @@ test('updater notifications cross the native websocket from a worker and release
       released: released.length,
     }));
     log.step('delivery', delivered);
+    // A page that stays open while the backend is replaced: the restarted backend counts its
+    // revisions from one, and a reply the replaced backend produced can still arrive afterwards.
+    const follower = await page.evaluateHandle(async () => {
+      const { api } = await import('/scripts/api.js');
+      const url = '/extensions/SugarCubes/comfyui/ui/core/updates/SelfUpdateSource.js';
+      const {
+        SelfUpdateSource,
+        comfySelfUpdateTransport,
+      }: typeof import('../../../frontend/comfyui/ui/core/updates/SelfUpdateSource.js') =
+        await import(url);
+      const transport = comfySelfUpdateTransport(api);
+      if (!transport) throw new Error('Comfy must provide the updater transport');
+      const source = new SelfUpdateSource(transport, () => undefined);
+      source.start();
+      return { shows: () => source.read()?.currentVersion ?? null, stop: () => source.retire() };
+    });
+    try {
+      // Later than any real start, so the running backend's own state never outranks a sample.
+      const replaced = 1_900_000_000_000;
+      const restarted = replaced + 45_000;
+      const received = () =>
+        subscription.evaluate(({ active }) =>
+          active.map((payload) =>
+            typeof payload === 'object' && payload && 'revision' in payload
+              ? payload.revision
+              : null,
+          ),
+        );
+      const samples = [
+        { as: 'held', currentVersion: '9.9.1', revision: 2718, lifetime: replaced, shows: '9.9.1' },
+        {
+          as: 'restarted',
+          currentVersion: '9.9.2',
+          revision: 1,
+          lifetime: restarted,
+          shows: '9.9.2',
+        },
+        {
+          as: 'delayed',
+          currentVersion: '9.9.1',
+          revision: 2719,
+          lifetime: replaced,
+          shows: '9.9.2',
+        },
+        {
+          as: 'repeated',
+          currentVersion: '9.9.3',
+          revision: 1,
+          lifetime: restarted,
+          shows: '9.9.2',
+        },
+      ];
+      for (const [index, { as, shows, ...data }] of samples.entries()) {
+        await expect(await request.post('/sugar-test-host/updater-sample', { data })).toBeOK();
+        await expect
+          .poll(received, { message: `The page receives the ${as} state over the websocket` })
+          .toHaveLength(index + 2);
+        await expect
+          .poll(() => follower.evaluate((x) => x.shows()), {
+            message: `After the ${as} state the installed updater source shows ${shows}`,
+          })
+          .toBe(shows);
+        log.step('restart', {
+          [as]: data.revision,
+          shows: await follower.evaluate((x) => x.shows()),
+        });
+      }
+    } finally {
+      await follower.evaluate((x) => x.stop());
+      await follower.dispose();
+    }
     await observeInstalledBehavior(
       info,
       { delivered, conditions: log.conditions },

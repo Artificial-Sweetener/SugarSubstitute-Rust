@@ -19,7 +19,10 @@ Shape: `schema`, `currentVersion`, `state` (an `UpdatePhase` value),
 `availableVersion`, `failure` (`check` | `download` | `verify` | null),
 `notManaged` (a `NotOwnedReason` value or null), `lastCheckedAt` (milliseconds
 since the Unix epoch or null), `revision` (increases with every change, so the page
-keeps only the newest state), `uncheckedSources` (`{source, message}` for each
+keeps only the newest state), `lifetime` (when this backend's updater began, in
+milliseconds since the Unix epoch, or null; revisions are ordered only inside one
+lifetime, and a later lifetime replaces an earlier one whatever their revisions),
+`uncheckedSources` (`{source, message}` for each
 release source the last check could not reach: `registry` or `github-release`), and `notice` (`{kind, reason, version, fromVersion,
 message}` reporting what the last start did, or null). The page owns the wording of
 every state; `notice.message` is the plain cause sentence of that report.
@@ -46,6 +49,7 @@ def snapshot_to_wire(snapshot: UpdateSnapshot) -> dict[str, object]:
         "notManaged": snapshot.not_managed.value if snapshot.not_managed else None,
         "lastCheckedAt": snapshot.last_checked_at_ms,
         "revision": snapshot.revision,
+        "lifetime": snapshot.lifetime,
         "uncheckedSources": [
             {"source": source, "message": describe_unchecked_source(source)}
             for source in snapshot.unchecked_sources

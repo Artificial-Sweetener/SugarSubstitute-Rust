@@ -42,6 +42,26 @@ function versionOrNull(value) {
         return null;
     return typeof value === 'string' && VERSION.test(value) ? value : undefined;
 }
+function lifetimeOrNull(value) {
+    if (value === undefined || value === null)
+        return null;
+    return Number.isSafeInteger(value) && Number(value) >= 0 ? Number(value) : undefined;
+}
+/**
+ * Decide whether a state replaces the one already held.
+ *
+ * A restarted backend counts its revisions from one again, so revision orders states only
+ * inside one lifetime. Between lifetimes the later start wins, which leaves a delayed reply
+ * from the process that was replaced without effect. A backend that names no lifetime cannot
+ * be ordered against one that does, so a change between the two is followed.
+ */
+function supersedes(next, held) {
+    if (next.lifetime === held.lifetime)
+        return next.revision > held.revision;
+    if (next.lifetime === null || held.lifetime === null)
+        return true;
+    return next.lifetime > held.lifetime;
+}
 function decodeNotice(value) {
     if (value === null)
         return null;
@@ -66,12 +86,14 @@ export function decodeSelfUpdateState(value) {
     const availableVersion = versionOrNull(state.availableVersion);
     const notice = decodeNotice(state.notice);
     const uncheckedSources = decodeUncheckedSources(state.uncheckedSources);
+    const lifetime = lifetimeOrNull(state.lifetime);
     const failure = state.failure;
     const lastCheckedAt = state.lastCheckedAt;
     if (typeof currentVersion !== 'string' ||
         availableVersion === undefined ||
         notice === undefined ||
         uncheckedSources === null ||
+        lifetime === undefined ||
         typeof state.state !== 'string' ||
         !(failure === null || failure === 'check' || failure === 'download' || failure === 'verify') ||
         !(state.notManaged === null || typeof state.notManaged === 'string') ||
@@ -88,6 +110,7 @@ export function decodeSelfUpdateState(value) {
         notManaged: typeof state.notManaged === 'string' ? state.notManaged : null,
         lastCheckedAt: typeof lastCheckedAt === 'number' ? lastCheckedAt : null,
         revision: Number(state.revision),
+        lifetime,
         notice,
         uncheckedSources,
     };
@@ -179,11 +202,11 @@ export class SelfUpdateSource {
         this.transport = transport;
         this.report = report;
     }
-    /** Follow pushed state, read the current one, and ask for a background check. */
+    /** Follow pushed state, and catch up with the backend now and after each reconnect. */
     start() {
         this.#releases.push(this.transport.subscribe((payload) => this.#accept(payload)));
-        this.#releases.push(this.transport.subscribeReconnect(() => void this.#refresh()));
-        void this.#refresh().then(() => this.#send('POST', `${STATE_PATH}/check`, { force: false }));
+        this.#releases.push(this.transport.subscribeReconnect(() => void this.#catchUp()));
+        void this.#catchUp();
     }
     /** Stop following the backend; pending requests settle as unavailable. */
     retire() {
@@ -207,8 +230,16 @@ export class SelfUpdateSource {
             return Promise.resolve({ accepted: false, reason: 'not-ready' });
         return this.#send('POST', `${STATE_PATH}/install`, { version });
     }
-    async #refresh() {
+    /**
+     * Read the backend's state, then ask it for a background check.
+     *
+     * A backend checks only when a page asks. One that restarted under this page has not checked
+     * yet and reports that as a check in progress, so the page asks again after every reconnect;
+     * a backend whose last check is recent answers with the state it has.
+     */
+    async #catchUp() {
         await this.#send('GET', STATE_PATH);
+        await this.#send('POST', `${STATE_PATH}/check`, { force: false });
     }
     async #send(method, path, body) {
         if (this.#retired)
@@ -234,7 +265,7 @@ export class SelfUpdateSource {
         const state = decodeSelfUpdateState(payload);
         if (!state)
             return false;
-        if (this.#state && state.revision <= this.#state.revision)
+        if (this.#state && !supersedes(state, this.#state))
             return true;
         const snapshot = selfUpdateSnapshot(state);
         if (!snapshot)

@@ -563,14 +563,19 @@ repair = "Inspect the reported native parameter list, coroutine status and insta
 id = "updater-worker-websocket"
 test = "updater notifications cross the native websocket"
 owners = ["sugarcubes/backend/self_update_routes.py", "sugarcubes/backend/self_update/wire.py", "frontend/comfyui/ui/core/updates/SelfUpdateSource.ts"]
-assumption = "A worker publishes the updater snapshot over Comfy's documented send_sync API. The SugarCubes frontend receives the decoded event detail once. Removing another listener before publication keeps it silent."
-repair = "Inspect the publisher's captured send_sync method, the sugarcubes.self_update event name, the snapshot wire fields and the frontend listener receiver. Compare the active and released listener arrays with the expected payload."
+assumption = "A worker publishes the updater snapshot over Comfy's documented send_sync API. The SugarCubes frontend receives the decoded event detail once. Removing another listener before publication keeps it silent. Each snapshot names the backend lifetime that produced it. A page that stays open while the backend is replaced shows the later lifetime's state although its revision is lower. A state of the replaced lifetime that arrives afterwards changes nothing, and neither does a repeated revision inside one lifetime."
+repair = "Inspect the publisher's captured send_sync method, the sugarcubes.self_update event name, the snapshot wire fields and the frontend listener receiver. Compare the active and released listener arrays with the expected payload. For the restart steps, compare the lifetime and revision of each published snapshot with the version the installed updater source shows after it, and read the ordering rule in SelfUpdateSource.ts."
 
 [contract.conditions.delivery]
 steps = [{ revisions = [2718], released = 0 }]
 
 [contract.conditions.restart]
-unproven = "No scenario keeps a page open while the backend restarts and reports a revision lower than the one the page holds. Showing the restarted backend's state on that page is an open obligation of P9."
+steps = [
+  { held = 2718, shows = "9.9.1" },
+  { restarted = 1, shows = "9.9.2" },
+  { delayed = 2719, shows = "9.9.2" },
+  { repeated = 1, shows = "9.9.2" },
+]
 
 [[contract]]
 id = "native-graph-topology-observation"
