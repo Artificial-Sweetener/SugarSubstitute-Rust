@@ -18,7 +18,6 @@
 from __future__ import annotations
 
 import json
-import re
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import asdict
@@ -32,6 +31,7 @@ from .contract_manifest import LiveContract, registered_route_handlers
 from .api_reference import documented_call, documented_import, documented_read
 from .observation import Touch
 from .ownership import OwnedInteraction, interaction_for_touch
+from .route_consumers import route_consumers
 
 
 def write_interface_report(
@@ -101,42 +101,6 @@ def write_interface_report(
             }
         )
     destination.write_text(json.dumps(interface_report, indent=2), encoding="utf-8")
-
-
-def route_consumers(
-    entries: Sequence[Touch], handlers: dict[str, str]
-) -> tuple[set[Touch], dict[str, dict[str, list[str]]]]:
-    """Join exact client verbs to recorded handlers; retain unresolved methods as possible callers."""
-    by_path: dict[str, list[str]] = defaultdict(list)
-    for route in handlers:
-        template = route.partition(" ")[2]
-        by_path[re.sub(r"\{[^}]+\}", "{}", template)].append(route)
-    exact: set[Touch] = set()
-    consumers: dict[str, dict[str, list[str]]] = {
-        route: {"exact": [], "possible": []} for route in handlers
-    }
-    for entry in entries:
-        if entry.kind != "extension request path":
-            continue
-        method, _, address = entry.assumption.partition(" ")
-        path = re.split(r"[?#]", address, maxsplit=1)[0]
-        candidates = by_path.get(path, [])
-        registered_method = method
-        if method == "HEAD" and not any(r.startswith("HEAD ") for r in candidates):
-            registered_method = "GET"
-        matches = [
-            route
-            for route in candidates
-            if method == "*" or route.partition(" ")[0] == registered_method
-        ]
-        proven = method != "*" and len(matches) == 1
-        if proven:
-            exact.add(entry)
-        for route in matches:
-            consumers[route]["exact" if proven else "possible"].append(
-                f"{entry.path}:{entry.line}:{entry.column} {entry.assumption}"
-            )
-    return exact, consumers
 
 
 def write_scope_review(

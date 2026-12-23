@@ -135,11 +135,12 @@ def scan_registrations(
     return found, problems
 
 
-def _caller_path(address: str) -> str:
+def address_path(address: str) -> str:
+    """Drop the query and fragment a caller appends to a route address."""
     return re.split(r"[?#]", address, maxsplit=1)[0]
 
 
-def _matches(template: str, path: str, *, prefix: bool = False) -> bool:
+def address_matches(template: str, path: str, *, prefix: bool = False) -> bool:
     """Match an address to a route template; a prefix may stop at any whole segment."""
     wanted = path.rstrip("/").split("/") if prefix else path.split("/")
     offered = template.split("/")
@@ -184,17 +185,18 @@ def route_findings(
                 accepted = set(_METHODS_UPPER)
             if not any(
                 route.partition(" ")[0] in accepted
-                and _matches(route.partition(" ")[2], _caller_path(address))
+                and address_matches(route.partition(" ")[2], address_path(address))
                 for route in routes
             ):
                 findings.append(
-                    f"{entry.path}:{entry.line} requests {method} {_caller_path(address)}, "
+                    f"{entry.path}:{entry.line} requests {method} {address_path(address)}, "
                     "which the backend does not register."
                 )
         elif entry.kind in {"product route reference", "extension wire route"}:
-            path = _caller_path(entry.assumption)
+            path = address_path(entry.assumption)
             if not any(
-                _matches(route.partition(" ")[2], path, prefix=True) for route in routes
+                address_matches(route.partition(" ")[2], path, prefix=True)
+                for route in routes
             ):
                 findings.append(
                     f"{entry.path}:{entry.line} names {path}, which the backend does not "

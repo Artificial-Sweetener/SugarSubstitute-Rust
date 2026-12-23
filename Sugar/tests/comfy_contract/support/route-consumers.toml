@@ -1,0 +1,251 @@
+# What reaches each route the backend serves without a fixed-address request in the page.
+#
+# The inventory joins a route to every request the page makes at a fixed method and address; those
+# routes need no entry. Every other route in registered-route-handlers.json has exactly one here:
+#
+#   named     first-party source names the address and sends it through a transport whose method
+#             the inventory cannot read, or hands it to the browser as a resource address. `by`
+#             cites each file; the check requires the inventory to read the address there.
+#   supplied  the backend supplies the address in a response and the page validates it before
+#             loading it. `by` cites the validating file, which must name the address.
+#   provider  no source in this repository requests the route. It stays served as part of the
+#             pack's HTTP surface, and the installed-host scenarios dispatch it under both
+#             prefixes like every other route.
+#
+# `python -m tools.compatibility.inventory` fails when a route has neither a fixed request nor an
+# entry, when an entry's route gains a fixed request or leaves the record, and when a cited file
+# no longer names the address.
+
+[[route]]
+route = "GET /sugarcubes/assets/icon"
+consumer = "named"
+by = ["frontend/comfyui/ui/core/CubeIconResolver.ts"]
+reason = "The icon resolver builds the address with the cube id and the browser loads it as an image."
+
+[[route]]
+route = "GET /sugarcubes/output-saving/image"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputMediaClient.ts"]
+reason = "The media client builds the download address the browser opens for a saved image."
+
+[[route]]
+route = "POST /sugarcubes/output-saving/image"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputMediaClient.ts"]
+reason = "The media client posts the file and format through its injected fetch to copy an image."
+
+[[route]]
+route = "GET /sugarcubes/output-saving/media-profile"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputMediaClient.ts"]
+reason = "The media client reads the reveal and copy profile through its injected fetch."
+
+[[route]]
+route = "GET /sugarcubes/output-saving/preview"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputMediaClient.ts"]
+reason = "The media client builds the preview address the browser loads as an image."
+
+[[route]]
+route = "POST /sugarcubes/output-saving/preview"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputSavingClient.ts"]
+reason = "The settings client composes the address from the `preview` action and posts a draft."
+
+[[route]]
+route = "GET /sugarcubes/output-saving/settings"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputSavingClient.ts"]
+reason = "The settings client composes the address from the `settings` action to load the policy."
+
+[[route]]
+route = "POST /sugarcubes/output-saving/settings"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputSavingClient.ts"]
+reason = "The settings client composes the address from the `settings` action to save an edit."
+
+[[route]]
+route = "POST /sugarcubes/output-saving/import"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputSavingClient.ts"]
+reason = "The settings client composes the address from the `import` action."
+
+[[route]]
+route = "POST /sugarcubes/output-saving/artifact-receipt"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputArtifactClient.ts"]
+reason = "The artifact client composes the address from the `artifact-receipt` action."
+
+[[route]]
+route = "POST /sugarcubes/output-saving/artifact-resolve"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputArtifactClient.ts"]
+reason = "The artifact client composes the address from the `artifact-resolve` action."
+
+[[route]]
+route = "POST /sugarcubes/output-saving/photoshop"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputMediaClient.ts"]
+reason = "The media client posts the layers through its injected fetch."
+
+[[route]]
+route = "POST /sugarcubes/output-saving/reveal"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputMediaClient.ts"]
+reason = "The media client posts the file through its injected fetch."
+
+[[route]]
+route = "POST /sugarcubes/output-saving/transfer"
+consumer = "named"
+by = ["frontend/comfyui/ui/output_saving/OutputTransferClient.ts"]
+reason = "The transfer client posts the file through its injected fetch."
+
+[[route]]
+route = "GET /sugarcubes/v1/models/assets/{asset_id}"
+consumer = "named"
+by = ["frontend/comfyui/ui/model_library/ModelCatalog.ts"]
+reason = "The catalog codec rebuilds the thumbnail address from the asset id, requires the backend's to equal it, and the browser loads it as an image."
+
+[[route]]
+route = "POST /sugarcubes/v2/canvas-inputs/prepare"
+consumer = "named"
+by = ["frontend/comfyui/ui/input_canvas/infrastructure/PreparedInputPromptClient.ts"]
+reason = "The prompt client posts the prompt and its prepared inputs through its injected fetch."
+
+[[route]]
+route = "POST /sugarcubes/v2/canvas-inputs/preview"
+consumer = "named"
+by = ["frontend/comfyui/ui/input_canvas/infrastructure/BrowserInputRasters.ts"]
+reason = "The raster reader posts the source and settings through its injected request."
+
+[[route]]
+route = "GET /sugarcubes/v1/models/discovery/{plan_id}/preview/{index}/{provider_id}"
+consumer = "supplied"
+by = ["frontend/comfyui/ui/model_library/ModelDiscoveryCodec.ts"]
+reason = "A discovery offer carries the address; the codec accepts it only under its own plan and provider before the dialog loads it as an image."
+
+[[route]]
+route = "GET /sugarcubes/v1/models/{model_id}/versions/{version_id}/preview"
+consumer = "supplied"
+by = ["frontend/comfyui/ui/model_library/ModelReleases.ts"]
+reason = "A release version carries the address; the codec accepts only this route's shape before the dialog loads it as an image."
+
+[[route]]
+route = "DELETE /sugarcubes"
+consumer = "provider"
+reason = "No source in this repository requests it. Deletes one cube by its id."
+
+[[route]]
+route = "POST /sugarcubes/import_file"
+consumer = "provider"
+reason = "No source in this repository requests it. Imports a cube from a file path."
+
+[[route]]
+route = "POST /sugarcubes/promote"
+consumer = "provider"
+reason = "No source in this repository requests it. Moves a personal cube into a claimed writable cube pack."
+
+[[route]]
+route = "POST /sugarcubes/rename"
+consumer = "provider"
+reason = "No source in this repository requests it. Renames a cube."
+
+[[route]]
+route = "POST /sugarcubes/update_metadata"
+consumer = "provider"
+reason = "No source in this repository requests it. Rewrites a cube's metadata."
+
+[[route]]
+route = "GET /sugarcubes/dependencies/readiness"
+consumer = "provider"
+reason = "No source in this repository requests it. Reports dependency readiness."
+
+[[route]]
+route = "POST /sugarcubes/dependencies/repair"
+consumer = "provider"
+reason = "No source in this repository requests it. Repairs dependencies."
+
+[[route]]
+route = "POST /sugarcubes/dependencies/sync-and-check"
+consumer = "provider"
+reason = "No source in this repository requests it. Syncs repositories and checks dependencies."
+
+[[route]]
+route = "DELETE /sugarcubes/self-update/install"
+consumer = "provider"
+reason = "No source in this repository requests it. Cancels an update install."
+
+[[route]]
+route = "DELETE /sugarcubes/self-update/notice"
+consumer = "provider"
+reason = "No source in this repository requests it. Dismisses the update notice."
+
+[[route]]
+route = "DELETE /sugarcubes/v1/models/credentials/civitai"
+consumer = "provider"
+reason = "No source in this repository requests it. Removes the stored CivitAI key."
+
+[[route]]
+route = "POST /sugarcubes/v1/models/credentials/civitai/test"
+consumer = "provider"
+reason = "No source in this repository requests it. Validates an entered or stored CivitAI key."
+
+[[route]]
+route = "GET /sugarcubes/v1/models/by-hash/{sha256}"
+consumer = "provider"
+reason = "No source in this repository requests it. Returns cached verified model matches for a content hash."
+
+[[route]]
+route = "GET /sugarcubes/v1/models/capabilities"
+consumer = "provider"
+reason = "No source in this repository requests it. Publishes the model library's route capabilities."
+
+[[route]]
+route = "GET /sugarcubes/v1/models/relationships"
+consumer = "provider"
+reason = "No source in this repository requests it. Reads cached provider relationships."
+
+[[route]]
+route = "POST /sugarcubes/v1/models/{model_id}/fingerprint/refresh"
+consumer = "provider"
+reason = "No source in this repository requests it. Queues hashing of one model's file."
+
+[[route]]
+route = "POST /sugarcubes/v2/canvas-inputs/mask-preview"
+consumer = "provider"
+reason = "No source in this repository requests it. Serves the same input preview as /sugarcubes/v2/canvas-inputs/preview."
+
+[[route]]
+route = "GET /sugarcubes/v2/executions/capabilities"
+consumer = "provider"
+reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+
+[[route]]
+route = "POST /sugarcubes/v2/workflows/analyze"
+consumer = "provider"
+reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+
+[[route]]
+route = "POST /sugarcubes/v2/workflows/cubes/append"
+consumer = "provider"
+reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+
+[[route]]
+route = "POST /sugarcubes/v2/workflows/cubes/create"
+consumer = "provider"
+reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+
+[[route]]
+route = "POST /sugarcubes/v2/workflows/cubes/remove"
+consumer = "provider"
+reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+
+[[route]]
+route = "POST /sugarcubes/v2/workflows/cubes/replace"
+consumer = "provider"
+reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+
+[[route]]
+route = "POST /sugarcubes/v2/workflows/reorder"
+consumer = "provider"
+reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."

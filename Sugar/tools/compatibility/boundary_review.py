@@ -34,6 +34,11 @@ from tools.compatibility.host_debt import review_host_access
 from tools.compatibility.observation import Touch
 from tools.compatibility.ownership import OwnedInteraction, pending_entries
 from tools.compatibility.product_routes import route_findings, scan_registrations
+from tools.compatibility.route_consumers import (
+    CONSUMER_FILE,
+    consumer_findings,
+    declared_consumers,
+)
 from tools.compatibility.worker_realm import (
     CENSUS_FILE,
     declared_workers,
@@ -69,9 +74,16 @@ def review_boundary(
     findings += worker_findings(entries, declared_workers(census))
     registrations, unresolved = scan_registrations(root)
     findings += unresolved
-    findings += route_findings(
-        registrations, registered_route_handlers(support), entries
-    )
+    recorded = registered_route_handlers(support)
+    findings += route_findings(registrations, recorded, entries)
+    try:
+        consumers = declared_consumers(
+            (support / CONSUMER_FILE).read_text(encoding="utf-8")
+        )
+    except ValueError as error:
+        findings.append(str(error))
+    else:
+        findings += consumer_findings(root, consumers, recorded, entries)
     importers: dict[str, set[str]] = {}
     for entry in entries:
         if entry.kind == "owner import":
