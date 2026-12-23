@@ -247,14 +247,16 @@ script = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/render_previe
 embedder = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/render_preview/downloads.rs"
 review = "P10"
 
-# Deployed modules that import a module whose URL is computed at runtime. Both load Comfy's own
+# Deployed modules that import a module whose URL is computed at runtime. It loads Comfy's own
 # frontend modules that SugarCubes discovers on the running host.
-[[computed_import]]
-deployed = "Sugar/web/comfyui/ui/surface/ComfyNativeWidgetRuntime.js"
-loads = "the Comfy widget chunk named by the discovered module registry"
-review = "P6"
-
 [[computed_import]]
 deployed = "Sugar/web/comfyui/ui/surface/ComfyRuntimeModuleLoader.js"
 loads = "the Comfy frontend module that discovery matched"
 review = "P6"
+
+# The registry archive. ComfyUI's loader and its installers read each `loader` file by name from
+# the pack root. `python -m tools.compatibility.shipped_form` requires them in a built archive,
+# with the web directory `__init__.py` names and every deployed file declared above, and requires
+# the archive to hold exactly the files Git distributes from the pack folder, each in a role.
+[archive]
+loader = ["__init__.py", "prestartup_script.py", "load_model_roots.py", "pyproject.toml", "requirements.txt", "LICENSE"]
