@@ -73,7 +73,13 @@ export class ComfyCubeLivePreview {
           this.#clear();
       }),
       results.subscribe((id) => {
-        if (this.#frame?.preview.sessionId === id && !results.read(id)?.preview) this.#clear();
+        // The store names one preview per workflow. A frame outlives it only within its own run,
+        // where a Cube keeps its newest image while another source of that run previews.
+        if (
+          this.#frame?.preview.sessionId === id &&
+          results.read(id)?.preview?.promptId !== this.#frame.preview.promptId
+        )
+          this.#clear();
       }),
       delivery.subscribe({
         wants: (source) => {

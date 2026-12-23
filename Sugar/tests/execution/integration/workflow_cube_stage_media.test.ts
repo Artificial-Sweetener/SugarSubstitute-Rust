@@ -20,7 +20,10 @@ import { workflowResultsFixture } from '../support/workflow_results.js';
 import { decodeComfyPromptSources } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptSourceDecoder.js';
 import { decodeComfyMedia } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyMediaDecoder.js';
 import { buildCubeOutputExecutionId } from '../../../frontend/comfyui/ui/cube/execution/CubeOutputExecutionIdentity.js';
-import { outputSourceId } from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
+import {
+  outputSourceId,
+  promptId,
+} from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
 import { WorkflowSessionStore } from '../../../frontend/comfyui/ui/execution/application/WorkflowSessionStore.js';
 import { ComfyWorkflowPreviewDelivery } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowPreviewDelivery.js';
 import { ComfyCubeLivePreview } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyCubeLivePreview.js';
@@ -181,5 +184,64 @@ test('a stage final closes its preview, and the owner never hands that preview o
   ).toBe(true);
   expect(f.results.read(f.a.session.sessionId)?.preview).toBeNull();
   expect(delivery.frame(preview)).toBeNull();
+  delivery.dispose();
+});
+
+test('a Cube stops showing a stopped run\u2019s frame, and releases it, once a later run shows another Cube', () => {
+  const f = workflowResultsFixture();
+  const left = buildCubeOutputExecutionId(23, 0);
+  const right = buildCubeOutputExecutionId(24, 0);
+  const cube = (instance: string) => ({
+    class_type: 'SugarCubes.CubeOutput',
+    inputs: { instance_id: instance, value: [instance + ':decode', 0] },
+  });
+  const sources = decodeComfyPromptSources({
+    output: {
+      'a:sampler': { class_type: 'KSampler' },
+      'a:decode': { class_type: 'VAEDecode' },
+      [left]: cube('a'),
+      'b:sampler': { class_type: 'KSampler' },
+      'b:decode': { class_type: 'VAEDecode' },
+      [right]: cube('b'),
+    },
+  });
+  const sessions = new WorkflowSessionStore();
+  sessions.synchronize([f.a.session], f.a.session.sessionId);
+  const delivery = new ComfyWorkflowPreviewDelivery(f.results, { error: jest.fn() });
+  let made = 0;
+  const urls = { create: jest.fn(() => 'blob:frame-' + String(++made)), revoke: jest.fn() };
+  let time = 0;
+  const previews = new ComfyCubeLivePreview(sessions, f.results, delivery, urls, () => time, {
+    read: () => true,
+    subscribe: () => () => undefined,
+  });
+  const unsubscribe = previews.subscribe(jest.fn());
+  // Only the left Cube is on screen, so only its frames are taken.
+  expect(previews.read(left)).toEqual([]);
+  const run = (id: string, sampler: string) => {
+    const prompt = promptId(id);
+    f.ingestor.accepted(f.ingestor.submitting({ ...f.a, sources }), prompt);
+    f.ingestor.started(prompt);
+    f.ingestor.executing(prompt, [sampler]);
+    const attributed = f.ingestor.resolveSource(prompt, [sampler]);
+    if (!attributed) throw new Error('Missing attributable stage preview');
+    return { prompt, attributed };
+  };
+  const first = run('first', 'a:sampler');
+  delivery.deliver(first.attributed, new Blob(['first']));
+  expect(previews.read(left)).toEqual(['blob:frame-1']);
+  // A stopped run keeps its newest image until a later run shows content of its own.
+  f.ingestor.terminal(first.prompt, 'cancelled');
+  expect(previews.read(left)).toEqual(['blob:frame-1']);
+  const second = run('second', 'b:sampler');
+  expect(previews.read(left)).toEqual(['blob:frame-1']);
+  time = 1000;
+  delivery.deliver(second.attributed, new Blob(['second']));
+  expect(f.results.read(f.a.session.sessionId)?.preview?.promptId).toBe(second.prompt);
+  expect(previews.read(left)).toEqual([]);
+  expect(urls.revoke).toHaveBeenCalledWith('blob:frame-1');
+  expect(urls.create).toHaveBeenCalledTimes(1);
+  unsubscribe();
+  previews.dispose();
   delivery.dispose();
 });
