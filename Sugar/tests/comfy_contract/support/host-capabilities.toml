@@ -123,6 +123,7 @@ lifecycle = "owned"
 outcomes.required = [
   "native-projects-folder",
   "native-python-call-forms",
+  "public-route-dispatch",
   "public-route-resolution",
 ]
 

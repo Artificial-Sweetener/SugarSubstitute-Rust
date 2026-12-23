@@ -34,7 +34,11 @@ from uuid import uuid4
 from aiohttp import web
 
 from .host_protocol_binding import installed_module_identity
-from .host_route_resolution import observe_route_resolution
+from .host_route_resolution import (
+    observe_route_resolution,
+    report_dispatch,
+    sample_parameters,
+)
 from .host_queue_fixture import NativeQueueHold, wake_until_flags_read
 
 from .host_monitoring import reserve_monitor
@@ -541,6 +545,12 @@ def install() -> None:
         return await observe_route_resolution(request, server.routes)
 
     server.routes.get("/sugar-test-host/route-resolution")(route_resolution)
+
+    async def route_samples(request: web.Request) -> web.Response:
+        return web.json_response(sample_parameters(server.routes))
+
+    server.routes.get("/sugar-test-host/route-samples")(route_samples)
+    server.app.middlewares.append(report_dispatch)
     server.routes.get("/sugar-test-host/facts")(read)
 
     async def private_store_sample(request: web.Request) -> web.Response:

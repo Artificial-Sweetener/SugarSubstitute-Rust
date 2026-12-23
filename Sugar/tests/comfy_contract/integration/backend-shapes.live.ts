@@ -219,6 +219,62 @@ test('both public route prefixes resolve to each registered SugarCubes handler w
   ).toEqual({});
 });
 
+test('a request to each recorded route under both public prefixes is dispatched to its handler', async ({
+  request,
+}, info) => {
+  const sampled = await request.get('/sugar-test-host/route-samples');
+  await expect(sampled).toBeOK();
+  const samples: unknown = await sampled.json();
+  if (!isRecord(samples)) throw new Error('The installed host did not return its route samples');
+  const differences: Record<string, unknown> = {};
+  let examined = 0;
+  for (const [route, expected] of [...expectedHandlers].sort()) {
+    const [method = '', template = ''] = route.split(' ');
+    const declared = samples[route];
+    const parameters: Record<string, string> = {};
+    const path = template.replace(/\{(\w+)\}/g, (_, name: string) => {
+      const value = isRecord(declared) ? declared[name] : undefined;
+      parameters[name] = typeof value === 'string' ? value : 'sample ' + name;
+      return encodeURIComponent(parameters[name]);
+    });
+    // Every recorded GET handler also answers HEAD at both public prefixes.
+    for (const verb of method === 'GET' ? ['GET', 'HEAD'] : [method])
+      for (const prefix of ['', '/api']) {
+        const response = await request.fetch(prefix + path, {
+          method: verb,
+          headers: { 'X-Sugar-Test-Dispatch': '1' },
+          failOnStatusCode: false,
+          maxRedirects: 0,
+        });
+        examined += 1;
+        const header = response.headers()['x-sugar-test-dispatched'];
+        const report: unknown = header === undefined ? null : JSON.parse(header);
+        const reached =
+          isRecord(report) && typeof report.handler === 'string'
+            ? report.handler.replace(/:(\d+) \((.+)\)$/, '#$2')
+            : null;
+        const observed = {
+          status: response.status(),
+          handler: reached,
+          resource: isRecord(report) ? report.resource : null,
+          parameters: isRecord(report) ? report.parameters : null,
+        };
+        const wanted = { status: 200, handler: expected, resource: prefix + template, parameters };
+        if (JSON.stringify(observed) !== JSON.stringify(wanted))
+          differences[`${route} | ${verb} ${prefix}${path}`] = { expected: wanted, observed };
+      }
+  }
+  for (const attachment of ['measured-host-state', 'measured-host-outcome'])
+    await info.attach(attachment, {
+      body: JSON.stringify({ routes: expectedHandlers.size, examined, differences }),
+      contentType: 'application/json',
+    });
+  expect(
+    differences,
+    'Each request must reach the handler recorded for its route with its decoded parameters',
+  ).toEqual({});
+});
+
 test('export and spatial analysis agree on legacy and current native image node schemas', async ({
   loaded: page,
 }) => {

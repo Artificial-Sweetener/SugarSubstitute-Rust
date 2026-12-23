@@ -5236,6 +5236,9 @@
     "proximity-native-mutations": [
       "own-the-native-proximity-graph-subscription"
     ],
+    "public-route-dispatch": [
+      "read-native-server-applications-and-route-registries"
+    ],
     "public-route-resolution": [
       "read-native-server-applications-and-route-registries"
     ],
@@ -20134,6 +20137,7 @@
         "required": [
           "native-projects-folder",
           "native-python-call-forms",
+          "public-route-dispatch",
           "public-route-resolution"
         ]
       },
@@ -20154,6 +20158,7 @@
         "contracts": [
           "native-projects-folder",
           "native-python-call-forms",
+          "public-route-dispatch",
           "public-route-resolution"
         ]
       },

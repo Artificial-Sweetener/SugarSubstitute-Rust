@@ -18,6 +18,7 @@
     "native-python-call-forms",
     "native-queue-observers",
     "native-server-listening-hook",
+    "public-route-dispatch",
     "public-route-resolution",
     "updater-worker-websocket"
   ],

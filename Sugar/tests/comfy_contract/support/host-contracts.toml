@@ -322,6 +322,14 @@ assumption = "Every method and URL keeps its recorded SugarCubes handler. Both t
 repair = "Compare expected and observed registrationChanges, then find the method and concrete URL in differences. Read registeredHandler and resolvedHandler and compare expectedParameters to observedParameters. Inspect PromptServer.add_routes in the installed server.py for prefix mounting and route order, then the reported SugarCubes handler and its registration."
 
 [[contract]]
+id = "public-route-dispatch"
+test = "a request to each recorded route under both public prefixes is dispatched to its handler"
+includes_registered_handlers = true
+owners = ["sugarcubes/backend/routes.py", "sugarcubes/comfy/route_registration.py", "sugarcubes/host_registration.py"]
+assumption = "The listening server dispatches a request for each recorded method and address to the handler recorded for that route, directly and under /api, and by HEAD for each GET. The request crosses Comfy's middlewares and the handler receives its decoded path parameters."
+repair = "Find the method and URL in differences. A status other than 200 with a SystemRoute handler means the running server has no such registration: read /sugar-test-host/pack-registration for the feature that failed and its cause, then comfy.log. Another SugarCubes handler means an earlier registration takes the request: compare observed.handler with registered-route-handlers.json and the order PromptServer.add_routes mounts in the installed server.py. No report header means a middleware answered first: read the status and the installed middleware list."
+
+[[contract]]
 id = "finder-native-fields"
 test = "masonry finder reads native prompt values"
 appearance_states = ["masonry-finder-match"]
