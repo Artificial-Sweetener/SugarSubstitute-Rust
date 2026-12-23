@@ -1617,18 +1617,6 @@
     "host protocol FolderPaths.models_dir: str": [
       "enumerate-and-resolve-model-files-through-comfy"
     ],
-    "host protocol NativeRouteDecorators.delete(self, path: str, /)": [
-      "read-native-server-applications-and-route-registries"
-    ],
-    "host protocol NativeRouteDecorators.get(self, path: str, /)": [
-      "read-native-server-applications-and-route-registries"
-    ],
-    "host protocol NativeRouteDecorators.patch(self, path: str, /)": [
-      "read-native-server-applications-and-route-registries"
-    ],
-    "host protocol NativeRouteDecorators.post(self, path: str, /)": [
-      "read-native-server-applications-and-route-registries"
-    ],
     "host protocol NativeUserFiles.get_request_user_filepath(self, request: object, file: str, /, *, create_dir: bool)": [
       "resolve-per-user-projects-and-wildcard-folders"
     ],
@@ -20152,17 +20140,15 @@
       "safety": "reversible",
       "owner": "sugarcubes/comfy/server_http.py",
       "forms": [
-        "host protocol NativeRouteDecorators.delete(self, path: str, /)",
-        "host protocol NativeRouteDecorators.get(self, path: str, /)",
-        "host protocol NativeRouteDecorators.patch(self, path: str, /)",
-        "host protocol NativeRouteDecorators.post(self, path: str, /)",
         "host server resource app",
         "host server resource routes"
       ],
       "proof": {
         "fixtures": [
           "tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors",
-          "tests/comfy_contract/contract/test_server_forms.py::test_per_user_routes_observe_each_native_registry_in_registration_order",
+          "tests/comfy_contract/contract/test_route_registration.py::test_an_unready_host_is_refused_with_the_surface_that_is_missing",
+          "tests/comfy_contract/contract/test_route_registration.py::test_a_table_comfy_already_mounted_is_refused",
+          "tests/comfy_contract/contract/test_pack_registration.py::test_a_cold_start_commits_each_feature_whole_and_activates_after_its_routes",
           "tests/comfy_contract/integration/backend-shapes.live.ts::both public route prefixes resolve to each registered SugarCubes handler with intact path parameters"
         ],
         "contracts": [

@@ -23,8 +23,6 @@ import logging
 
 from aiohttp import web
 
-from ...comfy.server_http import server_application, server_route_table
-from ...comfy.installed_runtime import prompt_server_instance
 from ...backend.responses import json_error
 from ...execution.limits import MAX_NATIVE_SCOPE_NODES
 from ...execution.models import ApiPrompt
@@ -36,20 +34,12 @@ from .comfy_media_path import validate_input_file
 
 PreparedInputPrompt = Callable[[ApiPrompt, tuple[PreparedInputAsset, ...]], ApiPrompt]
 _logger = logging.getLogger(__name__)
-_INSTALLED = web.AppKey("sugarcubes.prepared_inputs", bool)
 
 
 def install_prepared_input_route(
-    prompt_server: object, prepare: PreparedInputPrompt
+    routes: web.RouteTableDef, prepare: PreparedInputPrompt
 ) -> None:
     """Install one normal-prompt adapter to the same owner used by direct Cube execution."""
-    instance: object = prompt_server_instance(prompt_server)
-    application = server_application(instance)
-    routes = server_route_table(instance)
-    if application is None or routes is None:
-        raise RuntimeError("Comfy's prepared-input HTTP surface is unavailable.")
-    if application.get(_INSTALLED):
-        return
 
     async def prepared_inputs(request: web.Request) -> web.Response:
         """Validate transport and owned uploads before requesting a derived execution graph."""
@@ -75,7 +65,6 @@ def install_prepared_input_route(
             return json_error("Input preparation is unavailable.", status=500)
 
     routes.post("/sugarcubes/v2/canvas-inputs/prepare")(prepared_inputs)
-    application[_INSTALLED] = True
 
 
 def _prompt(value: object) -> ApiPrompt:

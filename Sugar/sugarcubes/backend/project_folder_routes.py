@@ -28,7 +28,7 @@ import asyncio
 from pathlib import Path
 from typing import Any
 
-from ..comfy.server_http import required_route_decorators
+from .route_declarations import RouteDeclarations
 from ..comfy.user_files import NativeUserFiles, request_user_folder, server_user_files
 from .responses import BackendError, json_error_from_exception, json_success
 from .route_types import RouteHandler
@@ -130,21 +130,17 @@ async def write_external_script(request: Any) -> Any:
         )
 
 
-def register_project_folder_route(server: Any) -> None:
-    """Register the route on a server that has ComfyUI's per-user file manager."""
+def register_project_folder_route(routes: RouteDeclarations, server: Any) -> None:
+    """Declare the routes for a server that has ComfyUI's per-user file manager."""
 
     user_manager = server_user_files(server)
     if user_manager is None:
         return
-    required_route_decorators(server).get("/sugarcubes/projects/folder")(
+    routes.get("/sugarcubes/projects/folder")(
         build_project_folder_handler(user_manager)
     )
-    required_route_decorators(server).post("/sugarcubes/projects/script/read")(
-        read_external_script
-    )
-    required_route_decorators(server).post("/sugarcubes/projects/script/write")(
-        write_external_script
-    )
+    routes.post("/sugarcubes/projects/script/read")(read_external_script)
+    routes.post("/sugarcubes/projects/script/write")(write_external_script)
 
 
 __all__ = [

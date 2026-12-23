@@ -86,7 +86,7 @@ _INSTANCE_FACTORIES = {"prompt_server_instance", "installed_prompt_server_instan
 _SERVER_ACCESSORS = {
     "server_application",
     "server_route_table",
-    "required_route_decorators",
+    "checked_route_host",
     "optional_prompt_queue",
     "required_prompt_queue",
     "server_user_files",

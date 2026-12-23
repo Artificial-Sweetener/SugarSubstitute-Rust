@@ -229,46 +229,6 @@
     ]
   },
   {
-    "case": "routes.delete(_)",
-    "receiver": "routes",
-    "member": "delete",
-    "positional": 1,
-    "keywords": [],
-    "declarations": [
-      "sugarcubes/comfy/server_http.py::NativeRouteDecorators.delete"
-    ]
-  },
-  {
-    "case": "routes.get(_)",
-    "receiver": "routes",
-    "member": "get",
-    "positional": 1,
-    "keywords": [],
-    "declarations": [
-      "sugarcubes/comfy/server_http.py::NativeRouteDecorators.get"
-    ]
-  },
-  {
-    "case": "routes.patch(_)",
-    "receiver": "routes",
-    "member": "patch",
-    "positional": 1,
-    "keywords": [],
-    "declarations": [
-      "sugarcubes/comfy/server_http.py::NativeRouteDecorators.patch"
-    ]
-  },
-  {
-    "case": "routes.post(_)",
-    "receiver": "routes",
-    "member": "post",
-    "positional": 1,
-    "keywords": [],
-    "declarations": [
-      "sugarcubes/comfy/server_http.py::NativeRouteDecorators.post"
-    ]
-  },
-  {
     "case": "userFiles.get_request_user_filepath(_, _, create_dir=_)",
     "receiver": "userFiles",
     "member": "get_request_user_filepath",

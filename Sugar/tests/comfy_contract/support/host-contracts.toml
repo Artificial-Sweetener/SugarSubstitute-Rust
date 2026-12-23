@@ -174,9 +174,9 @@ repair = "Trace the ready, host description, configure and applied messages for 
 [[contract]]
 id = "pack-registration"
 test = "backend registers SugarCubes with its running pack identity"
-owners = ["__init__.py", "sugarcubes/backend/routes.py", "sugarcubes/backend/composition.py"]
-assumption = "Comfy loads the pack after PromptServer.instance and the execution module exist. The registered handlers must remain reachable on the running server."
-repair = "Inspect the first route registration error in comfy.log and compare PromptServer's application and route registration lifecycle."
+owners = ["__init__.py", "sugarcubes/host_registration.py", "sugarcubes/comfy/route_registration.py", "sugarcubes/backend/routes.py", "sugarcubes/backend/composition.py"]
+assumption = "Comfy loads the pack after PromptServer.instance, its aiohttp application and route table and the execution module exist, and mounts the table once every custom node has loaded. Each feature reaches that table whole, the features together add every recorded route, a second registration adds nothing, and a registration after the mount is refused."
+repair = "Read the registration the scenario attached: a feature with a failure names its cause, which comfy.log repeats with its traceback. For a host failure compare PromptServer's instance, app and routes with sugarcubes/comfy/route_registration.py, and where PromptServer.add_routes mounts the table."
 
 [[contract]]
 id = "library"

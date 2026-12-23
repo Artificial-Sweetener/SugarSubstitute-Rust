@@ -18,6 +18,13 @@ import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.j
 import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { appliedSetting, setting } from '../support/NativeWorkflow.js';
 import { test, expect } from '../support/LiveComfy.js';
+import { readFileSync } from 'node:fs';
+
+const recordedRoutes = Object.values(
+  JSON.parse(
+    readFileSync(new URL('../support/registered-route-handlers.json', import.meta.url), 'utf8'),
+  ) as Record<string, Record<string, string>>,
+).reduce((total, routes) => total + Object.keys(routes).length, 0);
 
 test('backend registers SugarCubes with its running pack identity', async ({ request }) => {
   const response = await request.get('/sugarcubes/status');
@@ -28,11 +35,47 @@ test('backend registers SugarCubes with its running pack identity', async ({ req
     sugarCubesVersion?: unknown;
   };
   const identity = { pack: workflowNodePack?.cnrId, version: sugarCubesVersion };
-  await observeInstalledBehavior(test.info(), { http: response.status(), ...identity }, identity);
+  const registered = await request.get('/sugar-test-host/pack-registration');
+  await expect(registered).toBeOK();
+  const registration: unknown = await registered.json();
+  await observeInstalledBehavior(
+    test.info(),
+    { http: response.status(), ...identity, registration },
+    { ...identity, registration },
+  );
   expect(status).toMatchObject({
     workflowNodePack: { cnrId: 'SugarCubes' },
     sugarCubesVersion: expect.any(String),
   });
+  // Every feature is whole on the server, a second import adds nothing, and a load after
+  // Comfy mounted its table is told so instead of leaving routes that answer nothing.
+  expect(registration).toEqual({
+    registered: true,
+    complete: true,
+    hostFailure: null,
+    features: [
+      { feature: 'canvas modules', required: true, routes: 0, failure: null },
+      {
+        feature: 'the cube library and execution',
+        required: true,
+        routes: expect.any(Number),
+        failure: null,
+      },
+      { feature: 'spatial measurement', required: false, routes: 3, failure: null },
+      { feature: 'the model library', required: true, routes: expect.any(Number), failure: null },
+      { feature: 'Danbooru prompts', required: false, routes: expect.any(Number), failure: null },
+    ],
+    repeat: { sameResult: true, routesAdded: 0 },
+    late: {
+      fault: 'mounted',
+      cause: 'Comfy has already mounted its route table; a route added now would never be served.',
+    },
+  });
+  const features = (registration as { features: { routes: number }[] }).features;
+  expect(
+    features.reduce((total, feature) => total + feature.routes, 0),
+    'the features together add every recorded route',
+  ).toBe(recordedRoutes);
 });
 
 test('installed frontend finishes setup and reads the Cube library', async ({ loaded: page }) => {

@@ -849,8 +849,71 @@ def install() -> None:
         export_registered_labels
     )
 
+    def pack_modules() -> tuple[Any, Any] | None:
+        """Find the loaded pack and its registration module from the prompt hook it bound."""
+        for handler in server.on_prompt_handlers:
+            module = type(handler).__module__
+            if module.endswith(".output_saving.infrastructure.native_prompt_hook"):
+                package = module.rsplit(".output_saving.infrastructure.", 1)[0]
+                return (
+                    sys.modules[package.rsplit(".", 1)[0]],
+                    import_module(".host_registration", package),
+                )
+        return None
+
+    def repeat_pack_registration() -> tuple[Any, Any] | None:
+        """Ask the loaded pack to register again on the running server, as a second import would."""
+        modules = pack_modules()
+        if modules is None:
+            return None
+        entry, registration = modules
+        folder = Path(entry.__file__).parent
+        first = registration.pack_registration(type(server))
+        return first, registration.register_pack(type(server), folder, folder.name)
+
+    async def pack_registration(request: web.Request) -> web.Response:
+        """Report what the pack registered, what a repeat adds and what a late registration is told."""
+        modules = pack_modules()
+        if modules is None:
+            return web.json_response({"registered": False})
+        owner = import_module(
+            ".comfy.route_registration", modules[1].__name__.rsplit(".", 1)[0]
+        )
+        table = len(server.routes)
+        repeated = repeat_pack_registration()
+        assert repeated is not None
+        first, second = repeated
+        try:
+            owner.checked_route_host(type(server))
+            late = None
+        except owner.RouteRegistrationRefused as refusal:
+            late = {"fault": refusal.fault.value, "cause": str(refusal)}
+        return web.json_response(
+            {
+                "registered": True,
+                "complete": first.complete,
+                "hostFailure": first.host_failure,
+                "features": [
+                    {
+                        "feature": outcome.feature,
+                        "required": outcome.required,
+                        "routes": outcome.routes,
+                        "failure": outcome.failure,
+                    }
+                    for outcome in first.features
+                ],
+                "repeat": {
+                    "sameResult": second is first,
+                    "routesAdded": len(server.routes) - table,
+                },
+                "late": late,
+            }
+        )
+
+    server.routes.get("/sugar-test-host/pack-registration")(pack_registration)
+
     async def repeat_output_saving_install(request: web.Request) -> web.Response:
-        """Repeat the pack's real installation on the same PromptServer and count its handlers."""
+        """Repeat the pack's real registration on the same PromptServer and count its handlers."""
 
         def saving_hooks() -> list[object]:
             return [
@@ -864,9 +927,7 @@ def install() -> None:
         before = saving_hooks()
         if not before:
             return web.json_response({"before": 0, "after": 0, "sameHandler": False})
-        package = type(before[0]).__module__.rsplit(".infrastructure.", 1)[0]
-        integration = import_module(".integration", package)
-        integration.install_output_saving(type(server))
+        repeat_pack_registration()
         after = saving_hooks()
         return web.json_response(
             {"before": len(before), "after": len(after), "sameHandler": before == after}

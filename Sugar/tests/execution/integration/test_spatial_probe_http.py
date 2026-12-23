@@ -65,8 +65,7 @@ def test_probe_http_captures_measures_and_releases_without_saving() -> None:
         routes = web.RouteTableDef()
         measurement = Measurement()
         service = SpatialProbeService(SpatialProbeGraph(contract), measurement)
-        install_spatial_probe_handlers(app, routes, service)
-        install_spatial_probe_handlers(app, routes, service)
+        install_spatial_probe_handlers(routes, service)
         app.add_routes(routes)
         prompt: ApiPrompt = {
             "1": {"class_type": "EmptyImage", "inputs": {"width": 1024, "height": 768}},

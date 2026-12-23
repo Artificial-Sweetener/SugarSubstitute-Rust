@@ -72,6 +72,8 @@ import sys
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from aiohttp import web
+
 root = Path.cwd()
 package = 'sugarcubes_resolver_entrypoint'
 spec = importlib.util.spec_from_file_location(
@@ -97,6 +99,8 @@ def resolve(_node: Mapping[str, object]) -> str | None:
     return 'Runtime'
 server = SimpleNamespace(
     number=0,
+    app=web.Application(),
+    routes=web.RouteTableDef(),
     prompt_queue=SimpleNamespace(put=queued.append),
     node_replace_manager=SimpleNamespace(apply_replacements=installed),
 )
@@ -105,19 +109,20 @@ sys.modules['execution'] = SimpleNamespace(
     validate_prompt=validate, SENSITIVE_EXTRA_DATA_KEYS=()
 )
 boundaries = {
-    'backend.composition': {'build_backend_services': build_services},
-    'backend.routes': {'register_routes': installed},
-    'frontend_assets': {'install_canvas_module_mime': installed},
-    'host_api': {'set_active_backend_services': installed},
-    'model_library.integration': {'install_model_library': installed},
-    'danbooru.integration': {'install_danbooru': installed},
-    'output_saving.integration': {
-        'install_output_saving': lambda _server: SimpleNamespace(policy=None)
-    },
-    'input_canvas.infrastructure.http_routes': {'install_input_previews': installed},
-    'execution.spatial_probe_http': {'install_spatial_probe_routes': installed},
-    'input_canvas.infrastructure.prepared_input_http': {
-        'install_prepared_input_route': installed
+    'host_registration': {
+        'build_backend_services': build_services,
+        'register_routes': installed,
+        'follow_host_start': installed,
+        'install_canvas_module_mime': installed,
+        'set_active_backend_services': installed,
+        'install_model_library': installed,
+        'install_danbooru': installed,
+        'install_output_saving': lambda _server, _routes: SimpleNamespace(
+            runtime=SimpleNamespace(policy=None), withdraw=installed
+        ),
+        'install_input_previews': installed,
+        'install_spatial_probe_routes': installed,
+        'install_prepared_input_route': installed,
     },
 }
 with ExitStack() as patches:
@@ -132,8 +137,11 @@ with ExitStack() as patches:
     try:
         spec.loader.exec_module(entrypoint)
         assert len(ports) == 1
-        assert isinstance(ports[0], entrypoint.DirectComfyExecutionPort)
         execution = importlib.import_module(f'{package}.sugarcubes.execution')
+        port = importlib.import_module(f'{package}.sugarcubes.execution.comfy_execution_port')
+        assert isinstance(ports[0], port.DirectComfyExecutionPort)
+        assert entrypoint._REGISTRATION.complete
+        assert [outcome.failure for outcome in entrypoint._REGISTRATION.features] == [None] * 5
         fixtures = importlib.import_module('tests.execution.support.execution_fixtures')
         prepared = execution.CubeExecutionCoordinator().prepare(
             execution.CubeExecutionRequest(

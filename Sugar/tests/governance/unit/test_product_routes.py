@@ -34,18 +34,18 @@ from tools.compatibility.product_routes import (
 )
 
 BACKEND = """\
-from server import required_route_decorators
+from aiohttp import web
 
 _BASE = "/sugarcubes/v1/items"
 
 
-def register(server, handlers):
-    routes = required_route_decorators(server)
+def register(handlers):
+    routes = web.RouteTableDef()
     routes.get("/sugarcubes/status")(handlers.status)
     routes.delete("/sugarcubes")(handlers.delete)
     session = _BASE + "/{item_id:[a-f0-9]{32}}"
     routes.get(session + "/preview")(handlers.preview)
-    required_route_decorators(server).post("/sugarcubes/projects/folder")(handlers.folder)
+    routes.post("/sugarcubes/projects/folder")(handlers.folder)
 
 
 def computed(server, name):

@@ -29,7 +29,7 @@ from pathlib import Path
 import subprocess
 from typing import Any, Protocol
 
-from ..comfy.server_http import required_route_decorators
+from .route_declarations import RouteDeclarations
 from ..comfy.user_files import NativeUserFiles, request_user_folder, server_user_files
 from .responses import BackendError, json_error_from_exception, json_success
 from .route_types import RouteHandler
@@ -114,13 +114,13 @@ def build_open_wildcard_folder_handler(
     return open_wildcard_folder
 
 
-def register_wildcard_folder_route(server: Any) -> None:
-    """Register the route on a server that has ComfyUI's per-user file manager."""
+def register_wildcard_folder_route(routes: RouteDeclarations, server: Any) -> None:
+    """Declare the route for a server that has ComfyUI's per-user file manager."""
 
     user_manager = server_user_files(server)
     if user_manager is None:
         return
-    required_route_decorators(server).post("/sugarcubes/wildcards/open_folder")(
+    routes.post("/sugarcubes/wildcards/open_folder")(
         build_open_wildcard_folder_handler(user_manager, WindowsFolderOpener())
     )
 

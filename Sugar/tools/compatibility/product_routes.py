@@ -38,7 +38,6 @@ ROUTE_FILE = "registered-route-handlers.json"
 _METHODS = {"get", "post", "put", "patch", "delete", "head"}
 _METHODS_UPPER = {method.upper() for method in _METHODS}
 # The backend's accessor for ComfyUI's route table.
-_ACCESSOR = "required_route_decorators"
 _PARAMETER = re.compile(r"\{(\w+)(?::(?:[^{}]|\{[^{}]*\})*)?\}")
 
 
@@ -86,18 +85,14 @@ def _text(
 
 
 def _registered(call: ast.Call) -> str | None:
-    """Name the method a call registers on the pack's route table, reached directly or by accessor."""
+    """Name the method a call declares on a route table the pack stages or the server holds."""
     function = call.func
     if not isinstance(function, ast.Attribute) or function.attr not in _METHODS:
         return None
     receiver = function.value
-    if isinstance(receiver, ast.Call):
-        receiver = receiver.func
-        table = isinstance(receiver, ast.Name) and receiver.id == _ACCESSOR
-    else:
-        table = (isinstance(receiver, ast.Name) and receiver.id == "routes") or (
-            isinstance(receiver, ast.Attribute) and receiver.attr == "routes"
-        )
+    table = (isinstance(receiver, ast.Name) and receiver.id == "routes") or (
+        isinstance(receiver, ast.Attribute) and receiver.attr == "routes"
+    )
     return function.attr.upper() if table and len(call.args) == 1 else None
 
 

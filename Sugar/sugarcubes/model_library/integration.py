@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from aiohttp import web
 
-from ..comfy.server_http import server_application, server_route_table
+from ..comfy.server_http import server_application
 from ..comfy.server_queue import optional_prompt_queue
 from ..comfy.installed_runtime import prompt_server_instance
 from .api import register_model_library_routes
@@ -48,12 +48,11 @@ from .host_api import (
 )
 
 
-def install_model_library(prompt_server: object) -> ModelLibraryRuntime:
-    """Validate the host route table and compose one authoritative library runtime."""
+def install_model_library(
+    prompt_server: object, routes: web.RouteTableDef
+) -> ModelLibraryRuntime:
+    """Compose one authoritative library runtime for the host and declare its routes."""
     instance: object = prompt_server_instance(prompt_server)
-    routes = server_route_table(instance)
-    if routes is None:
-        raise RuntimeError("Comfy's HTTP route registry is unavailable.")
     host_app = server_application(instance)
     if host_app is None:
         raise RuntimeError("Comfy's HTTP application lifecycle is unavailable.")
@@ -66,9 +65,6 @@ def install_model_library(prompt_server: object) -> ModelLibraryRuntime:
         )
     runtime = ModelLibraryRuntime(
         ComfyModelRoots.from_host(), credential_store=host_civitai_credential_store()
-    )
-    usage_observer = ComfyModelUsageObserver(
-        optional_prompt_queue(instance), runtime.queued_model_usage
     )
     register_model_library_routes(routes, runtime)
     register_model_download_routes(routes, runtime.download_preferences)
@@ -86,6 +82,9 @@ def install_model_library(prompt_server: object) -> ModelLibraryRuntime:
         routes, runtime.discovery, runtime.assets, runtime.relationships
     )
     register_model_root_routes(routes, ModelRootConfiguration.from_host())
+    usage_observer = ComfyModelUsageObserver(
+        optional_prompt_queue(instance), runtime.queued_model_usage
+    )
 
     async def start_library(application: web.Application) -> None:
         """Queue stat and local-preview preparation without waiting on model contents."""

@@ -42,6 +42,11 @@ DOCSTRING_TARGETS = (
 RUNTIME_ROOTS = ("sugarcubes", "sugarcubes_model_roots")
 ROOT_RUNTIME_FILES = ("__init__.py", "prestartup_script.py", "load_model_roots.py")
 OPTIONAL_FALLBACK_CONTEXTS = {
+    # A feature that cannot register must leave the pack's nodes and its other features loaded.
+    (
+        "sugarcubes/host_registration.py",
+        ("_attempt",),
+    ),
     # Prestartup must never stop ComfyUI from starting; the journal keeps the pack recoverable.
     (
         "sugarcubes/backend/pack_install/__init__.py",

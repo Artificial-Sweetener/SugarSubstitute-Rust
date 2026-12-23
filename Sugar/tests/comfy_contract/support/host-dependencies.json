@@ -8074,14 +8074,13 @@
     "computed Python attribute setattr(self._queue, self._name, wrapper)",
     "host queue method replacement native method slot"
   ],
+  "sugarcubes/comfy/route_registration.py": [
+    "dynamic attribute getattr(handler, '__module__', 'an unnamed module')",
+    "dynamic attribute getattr(handler, '__qualname__', type(handler).__qualname__)"
+  ],
   "sugarcubes/comfy/server_http.py": [
     "dynamic attribute getattr(prompt_server, 'app', None)",
-    "dynamic attribute getattr(prompt_server, 'routes')",
     "dynamic attribute getattr(prompt_server, 'routes', None)",
-    "host protocol NativeRouteDecorators.delete(self, path: str, /)",
-    "host protocol NativeRouteDecorators.get(self, path: str, /)",
-    "host protocol NativeRouteDecorators.patch(self, path: str, /)",
-    "host protocol NativeRouteDecorators.post(self, path: str, /)",
     "host server resource app",
     "host server resource routes"
   ],

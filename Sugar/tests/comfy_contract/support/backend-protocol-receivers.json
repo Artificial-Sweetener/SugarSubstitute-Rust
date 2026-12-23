@@ -52,13 +52,6 @@
       "core_module": "app.node_replace_manager",
       "core_class": "NodeReplaceManager"
     },
-    "routes": {
-      "protocols": [
-        "NativeRouteDecorators"
-      ],
-      "core_module": null,
-      "core_class": null
-    },
     "server": {
       "protocols": [
         "PromptServerLike"

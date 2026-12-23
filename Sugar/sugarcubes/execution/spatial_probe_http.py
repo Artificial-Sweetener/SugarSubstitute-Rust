@@ -26,7 +26,6 @@ from uuid import UUID
 
 from aiohttp import web
 
-from ..comfy.server_http import server_application, server_route_table
 from ..comfy.server_queue import optional_prompt_queue
 from ..comfy.installed_runtime import installed_execution_module, prompt_server_instance
 from ..backend.responses import json_error
@@ -44,7 +43,6 @@ from .spatial_probe_service import SpatialProbeService
 from .spatial_probe_values import SpatialFieldTarget
 
 _logger = logging.getLogger(__name__)
-_INSTALLED = web.AppKey("sugarcubes.spatial_probe", bool)
 _MAX_BYTES = 8 * 1024 * 1024
 
 
@@ -137,17 +135,15 @@ async def _body(request: web.Request) -> Mapping[str, object]:
     return {str(key): item for key, item in value.items()}
 
 
-def install_spatial_probe_routes(prompt_server: object) -> None:
+def install_spatial_probe_routes(
+    prompt_server: object, routes: web.RouteTableDef
+) -> None:
     """Compose the normal native queue adapter with measurement-only execution and thin routes."""
     instance: object = prompt_server_instance(prompt_server)
-    app = server_application(instance)
-    routes = server_route_table(instance)
     queue: object = optional_prompt_queue(instance)
     execution: object = installed_execution_module()
-    if app is None or routes is None or execution is None:
+    if execution is None:
         raise RuntimeError("The Comfy spatial probe runtime is unavailable.")
-    if app.get(_INSTALLED):
-        return
     if not supports_spatial_measurement(queue):
         raise RuntimeError("The Comfy spatial probe queue is unavailable.")
     registry = SpatialProbeRegistry(_registry)
@@ -160,16 +156,14 @@ def install_spatial_probe_routes(prompt_server: object) -> None:
         registry,
     )
     install_spatial_probe_handlers(
-        app, routes, SpatialProbeService(SpatialProbeGraph(registry.contract), native)
+        routes, SpatialProbeService(SpatialProbeGraph(registry.contract), native)
     )
 
 
 def install_spatial_probe_handlers(
-    app: web.Application, routes: web.RouteTableDef, service: SpatialProbeService
+    routes: web.RouteTableDef, service: SpatialProbeService
 ) -> None:
     """Expose one captured-graph use case through bounded, authenticated-by-token local handles."""
-    if app.get(_INSTALLED):
-        return
 
     async def prepare(request: web.Request) -> web.Response:
         """Capture a detached graph and list its relevant image paths without execution."""
@@ -237,4 +231,3 @@ def install_spatial_probe_handlers(
     routes.post(prefix + "/prepare")(guarded(prepare))
     routes.post(prefix + "/{token}/measure")(guarded(measure))
     routes.delete(prefix + "/{token}")(guarded(release))
-    app[_INSTALLED] = True

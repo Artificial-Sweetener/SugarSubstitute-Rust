@@ -64,11 +64,11 @@ def test_the_route_is_registered_only_on_a_server_with_user_files(
     tmp_path: Path,
 ) -> None:
     server = RouteRecorder()
-    register_project_folder_route(server)
+    register_project_folder_route(server, server)
     assert server.registered == []
 
     server.user_manager = UserFiles(tmp_path)  # type: ignore[attr-defined]
-    register_project_folder_route(server)
+    register_project_folder_route(server, server)
     assert server.registered == [
         ("GET", "/sugarcubes/projects/folder"),
         ("POST", "/sugarcubes/projects/script/read"),

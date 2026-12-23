@@ -154,6 +154,6 @@ def test_the_routes_are_registered_on_comfy(
     """ComfyUI serves both release notes routes."""
 
     server = RouteRecorder()
-    register_routes(server, backend_services_factory(tmp_path))
+    register_routes(server, backend_services_factory(tmp_path), server)
     assert ("GET", "/sugarcubes/release-notes") in server.registered
     assert ("GET", "/sugarcubes/release-notes/notes") in server.registered

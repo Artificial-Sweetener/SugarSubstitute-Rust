@@ -31,7 +31,6 @@ from sugarcubes.comfy.installed_runtime import installed_execution_module
 from sugarcubes.danbooru.integration import install_danbooru
 from sugarcubes.execution.spatial_probe_http import install_spatial_probe_routes
 from sugarcubes.frontend_assets import install_canvas_module_mime
-from sugarcubes.input_canvas.infrastructure.http_routes import install_input_previews
 from sugarcubes.model_library.integration import install_model_library
 from sugarcubes.output_saving.integration import install_output_saving
 
@@ -91,31 +90,27 @@ def test_runtime_discovery_observes_replacement_without_importing_execution(
     [
         (
             install_model_library,
-            ["routes"],
-            "Comfy's HTTP route registry is unavailable.",
+            ["app"],
+            "Comfy's HTTP application lifecycle is unavailable.",
         ),
-        (install_danbooru, ["routes", "app"], "Comfy's HTTP routes are unavailable."),
         (
-            install_input_previews,
-            ["app", "routes"],
-            "Comfy's canvas-input HTTP surface is unavailable.",
+            install_danbooru,
+            ["app"],
+            "Comfy's HTTP application lifecycle is unavailable.",
         ),
         (
             install_output_saving,
-            ["app", "routes", "prompt_queue"],
+            ["app", "prompt_queue"],
             "Comfy's output saving application and queue surfaces are unavailable.",
-        ),
-        (
-            install_spatial_probe_routes,
-            ["app", "routes", "prompt_queue"],
-            "The Comfy spatial probe runtime is unavailable.",
         ),
     ],
 )
 def test_installers_preserve_native_resource_read_order_and_feature_errors(
-    install: Callable[[object], object], order: list[str], message: str
+    install: Callable[[object, web.RouteTableDef], object],
+    order: list[str],
+    message: str,
 ) -> None:
-    """Observe which native resources each startup path touches before reporting an unavailable host."""
+    """Observe which native resources each feature touches before reporting an unavailable host."""
     calls: list[str] = []
 
     class MissingResources:
@@ -127,41 +122,51 @@ def test_installers_preserve_native_resource_read_order_and_feature_errors(
                 return None
             raise AttributeError(key)
 
+    routes = web.RouteTableDef()
     with pytest.raises(RuntimeError) as result:
-        install(SimpleNamespace(instance=MissingResources()))
+        install(SimpleNamespace(instance=MissingResources()), routes)
     assert str(result.value) == message
     assert calls == order
+    assert len(routes) == 0
 
 
-def test_per_user_routes_observe_each_native_registry_in_registration_order() -> None:
-    """Every decorator comes from the table exposed at that access and missing user files skip all reads."""
-    tables = [web.RouteTableDef() for _ in range(3)]
-    sources = iter(tables)
+def test_output_saving_names_a_host_without_its_prompt_hook() -> None:
+    """A server that cannot run prompt handlers is refused before a runtime is built or bound."""
+    host = SimpleNamespace(app=web.Application(), prompt_queue=object())
+    routes = web.RouteTableDef()
+    with pytest.raises(RuntimeError) as result:
+        install_output_saving(host, routes)
+    assert str(result.value) == (
+        "Comfy's native prompt preparation hook is unavailable."
+    )
+    assert len(routes) == 0
+    assert len(host.app.middlewares) == 0
 
-    class ChangingRegistry:
-        """Expose a replacement table on each native lookup."""
 
-        user_manager: object | None = None
-
-        @property
-        def routes(self) -> web.RouteTableDef:
-            return next(sources)
-
-    host = ChangingRegistry()
-    register_project_folder_route(host)
+def test_per_user_routes_are_declared_only_for_a_server_with_user_files() -> None:
+    """A server without Comfy's per-user file manager gets no project route and none is half declared."""
+    routes = web.RouteTableDef()
+    host = SimpleNamespace(user_manager=None)
+    register_project_folder_route(routes, host)
+    assert len(routes) == 0
     host.user_manager = object()
-    register_project_folder_route(host)
+    register_project_folder_route(routes, host)
     assert [
-        [entry.method for entry in table if isinstance(entry, web.RouteDef)]
-        for table in tables
-    ] == [["GET"], ["POST"], ["POST"]]
+        (entry.method, entry.path)
+        for entry in routes
+        if isinstance(entry, web.RouteDef)
+    ] == [
+        ("GET", "/sugarcubes/projects/folder"),
+        ("POST", "/sugarcubes/projects/script/read"),
+        ("POST", "/sugarcubes/projects/script/write"),
+    ]
 
 
 @pytest.mark.parametrize("failure", ["missing", "noncallable", "getter error", "none"])
 def test_spatial_registration_reads_native_queue_methods_in_order(
     monkeypatch: pytest.MonkeyPatch, failure: str
 ) -> None:
-    """Reject incomplete queues before registering routes and leave a completed install alone."""
+    """Reject incomplete queues before declaring a route."""
     methods = (
         "get_current_queue",
         "get_history",
@@ -186,24 +191,22 @@ def test_spatial_registration_reads_native_queue_methods_in_order(
 
     for index, method in enumerate(methods):
         broken = method if failure != "none" else None
-        host = SimpleNamespace(
-            app=web.Application(), routes=web.RouteTableDef(), prompt_queue=Queue()
-        )
+        host = SimpleNamespace(prompt_queue=Queue())
+        routes = web.RouteTableDef()
         reads.clear()
         if broken is None:
-            install_spatial_probe_routes(host)
-            install_spatial_probe_routes(host)
+            install_spatial_probe_routes(host, routes)
             assert reads == list(methods)
-            assert len(host.routes) == 3
+            assert len(routes) == 3
             break
         if failure == "getter error":
             with pytest.raises(LookupError) as raised:
-                install_spatial_probe_routes(host)
+                install_spatial_probe_routes(host, routes)
             assert raised.value is getter_error
         else:
             with pytest.raises(
                 RuntimeError, match=r"^The Comfy spatial probe queue is unavailable\.$"
             ):
-                install_spatial_probe_routes(host)
+                install_spatial_probe_routes(host, routes)
         assert reads == list(methods[: index + 1])
-        assert len(host.routes) == 0
+        assert len(routes) == 0

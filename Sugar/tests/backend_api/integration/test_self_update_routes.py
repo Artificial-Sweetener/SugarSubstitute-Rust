@@ -29,7 +29,11 @@ import pytest
 
 from sugarcubes.backend.pack_install.startup import run_startup_update
 from sugarcubes.nodes import NODE_CLASS_MAPPINGS
-from sugarcubes.backend.routes import build_route_handlers, register_routes
+from sugarcubes.backend.routes import (
+    build_route_handlers,
+    follow_host_start,
+    register_routes,
+)
 from sugarcubes.backend.self_update import build_self_update_service
 from sugarcubes.backend.self_update.comfy_start import watch_comfy_start
 from sugarcubes.backend.self_update.update_state import UpdatePhase, UpdateSnapshot
@@ -169,7 +173,8 @@ def _installed_and_restarted(
     run_startup_update(pack)
     restarted, _pack = _services_with_pack(tmp_path, factory, running="1.1.0")
     server = server or RecordingServer()
-    register_routes(server, restarted)
+    register_routes(server, restarted, server)
+    follow_host_start(server, restarted)
     return restarted, pack, server
 
 

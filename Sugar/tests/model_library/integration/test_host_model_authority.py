@@ -66,15 +66,15 @@ def test_host_registration_reuses_one_authority_and_releases_it(
     monkeypatch.setattr(host_api, "_ACTIVE_LIBRARY", None)
     monkeypatch.setattr(host_api, "_ACTIVE_HOST", None)
     host = FixtureModelHost()
-    runtime = install_model_library(host)
+    runtime = install_model_library(host, host.routes)
     route_count = len(host.routes)
     cleanup_count = len(host.app.on_cleanup)
-    assert install_model_library(host) is runtime
+    assert install_model_library(host, host.routes) is runtime
     assert len(host.routes) == route_count and len(host.app.on_cleanup) == cleanup_count
     assert host_api.active_model_library() is runtime
     assert sys.modules[host_api.MODEL_LIBRARY_HOST_API_MODULE] is host_api
     with pytest.raises(RuntimeError, match="another Comfy host"):
-        install_model_library(FixtureModelHost())
+        install_model_library(other := FixtureModelHost(), other.routes)
 
     async def close() -> None:
         """Drive the real host shutdown signal instead of manually resetting runtime state."""

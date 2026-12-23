@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from types import SimpleNamespace
 
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
@@ -61,12 +60,10 @@ def test_prepared_input_http_validates_upload_and_delegates_once(
     )
 
     async def run() -> None:
-        """Use the registered aiohttp surface, including idempotent installation."""
+        """Use the registered aiohttp surface."""
         app = web.Application()
         routes = web.RouteTableDef()
-        server = SimpleNamespace(app=app, routes=routes)
-        install_prepared_input_route(server, prepare)
-        install_prepared_input_route(server, prepare)
+        install_prepared_input_route(routes, prepare)
         app.add_routes(routes)
         payload: dict[str, object] = {
             "prompt": {

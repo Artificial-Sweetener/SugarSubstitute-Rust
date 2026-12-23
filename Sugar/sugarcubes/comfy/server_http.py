@@ -13,34 +13,11 @@
 #
 #    You should have received a copy of the GNU Affero General Public License
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-"""Read the installed server's live aiohttp surfaces and its structural decorator registry."""
+"""Read the installed server's live aiohttp application and route table."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Protocol, cast
-
 from aiohttp import web
-
-
-class NativeRouteDecorators(Protocol):
-    """Describe the native route decorators used to register handlers on a structural server."""
-
-    def get(self, path: str, /) -> Callable[[object], object]:
-        """Return the native GET decorator for this path."""
-        ...
-
-    def post(self, path: str, /) -> Callable[[object], object]:
-        """Return the native POST decorator for this path."""
-        ...
-
-    def patch(self, path: str, /) -> Callable[[object], object]:
-        """Return the native PATCH decorator for this path."""
-        ...
-
-    def delete(self, path: str, /) -> Callable[[object], object]:
-        """Return the native DELETE decorator for this path."""
-        ...
 
 
 def server_application(prompt_server: object) -> web.Application | None:
@@ -50,11 +27,6 @@ def server_application(prompt_server: object) -> web.Application | None:
 
 
 def server_route_table(prompt_server: object) -> web.RouteTableDef | None:
-    """Return the concrete live route table required by aiohttp feature installers."""
+    """Read the aiohttp route table Comfy mounts when its custom nodes have loaded."""
     value: object = getattr(prompt_server, "routes", None)
     return value if isinstance(value, web.RouteTableDef) else None
-
-
-def required_route_decorators(prompt_server: object) -> NativeRouteDecorators:
-    """Retain structural decorators and the host's AttributeError for an absent registry."""
-    return cast(NativeRouteDecorators, getattr(prompt_server, "routes"))

@@ -23,8 +23,6 @@ from collections.abc import Callable
 
 from aiohttp import web
 
-from ...comfy.server_http import server_application, server_route_table
-from ...comfy.installed_runtime import prompt_server_instance
 from ...backend.responses import json_error
 
 from .comfy_mask_preview import native_mask_preview
@@ -32,11 +30,10 @@ from .input_preview_settings import InputPreviewSettings, parse_preview_settings
 from .comfy_image_preview import native_image_preview
 
 _logger = logging.getLogger(__name__)
-_INSTALLED = web.AppKey("sugarcubes.input_canvas", bool)
 
 
 def install_input_previews(
-    prompt_server: object,
+    routes: web.RouteTableDef,
     *,
     preview: Callable[[str, InputPreviewSettings, int], bytes] = native_mask_preview,
     image_preview: Callable[
@@ -44,13 +41,6 @@ def install_input_previews(
     ] = native_image_preview,
 ) -> None:
     """Install native source interpretation independently of document editing or execution projection."""
-    instance: object = prompt_server_instance(prompt_server)
-    application = server_application(instance)
-    routes = server_route_table(instance)
-    if application is None or routes is None:
-        raise RuntimeError("Comfy's canvas-input HTTP surface is unavailable.")
-    if application.get(_INSTALLED):
-        return
     gate = asyncio.Semaphore(2)
 
     async def input_preview(request: web.Request) -> web.Response:
@@ -85,4 +75,3 @@ def install_input_previews(
 
     routes.post("/sugarcubes/v2/canvas-inputs/preview")(input_preview)
     routes.post("/sugarcubes/v2/canvas-inputs/mask-preview")(input_preview)
-    application[_INSTALLED] = True

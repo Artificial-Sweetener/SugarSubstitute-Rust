@@ -132,7 +132,7 @@ proofs = ["contract"]
 
 [[area]]
 name = "comfy_contract"
-sources = ["sugarcubes/comfy/**"]
+sources = ["sugarcubes/comfy/**", "sugarcubes/host_registration.py"]
 proofs = ["contract", "integration"]
 
 [[area]]

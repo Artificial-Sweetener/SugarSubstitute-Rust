@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import asyncio
 from io import BytesIO
-from types import SimpleNamespace
 
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
@@ -55,9 +54,7 @@ def test_mask_preview_http_preserves_effective_output_and_source_error_statuses(
         """Inspect successful PNG output, validation and native-boundary failure responses."""
         app = web.Application()
         routes = web.RouteTableDef()
-        server = SimpleNamespace(app=app, routes=routes)
-        install_input_previews(server, preview=preview)
-        install_input_previews(server, preview=preview)
+        install_input_previews(routes, preview=preview)
         app.add_routes(routes)
         async with TestClient(TestServer(app)) as client:
             response = await client.post(
@@ -121,9 +118,7 @@ def test_image_source_route_selects_its_codec_without_running_mask_interpretatio
         """Use the installed route and its actual JSON/PNG transport."""
         app = web.Application()
         routes = web.RouteTableDef()
-        install_input_previews(
-            SimpleNamespace(app=app, routes=routes), image_preview=image_preview
-        )
+        install_input_previews(routes, image_preview=image_preview)
         app.add_routes(routes)
         async with TestClient(TestServer(app)) as client:
             response = await client.post(

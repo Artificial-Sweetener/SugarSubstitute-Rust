@@ -19,20 +19,21 @@ from __future__ import annotations
 
 from aiohttp import web
 
-from ..comfy.server_http import server_application, server_route_table
+from ..comfy.server_http import server_application
 from ..comfy.installed_runtime import prompt_server_instance
 from .api import register_danbooru_routes
 from .application.danbooru_service import DanbooruService
 from .infrastructure.danbooru_client import DanbooruClient
 
 
-def install_danbooru(prompt_server: object) -> DanbooruService:
-    """Compose the service, add its route, and release the session when the server shuts down."""
+def install_danbooru(
+    prompt_server: object, routes: web.RouteTableDef
+) -> DanbooruService:
+    """Compose the service, declare its route, and release the session when the server shuts down."""
     instance: object = prompt_server_instance(prompt_server)
-    routes = server_route_table(instance)
     host_app = server_application(instance)
-    if routes is None or host_app is None:
-        raise RuntimeError("Comfy's HTTP routes are unavailable.")
+    if host_app is None:
+        raise RuntimeError("Comfy's HTTP application lifecycle is unavailable.")
     client = DanbooruClient(user_agent="SugarCubes")
     service = DanbooruService(client)
     register_danbooru_routes(routes, service)

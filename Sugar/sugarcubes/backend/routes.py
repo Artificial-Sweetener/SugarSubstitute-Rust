@@ -20,8 +20,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from ..comfy.server_http import required_route_decorators
-from ..comfy.installed_runtime import prompt_server_instance
+from .route_declarations import RouteDeclarations
 from .catalog_routes import build_catalog_route_handlers
 from .composition import BackendServices
 from .cube_routes import build_cube_route_handlers
@@ -213,12 +212,12 @@ def build_route_handlers(services: BackendServices) -> RouteHandlers:
     )
 
 
-def register_routes(prompt_server: Any, services: BackendServices) -> RouteHandlers:
-    """Register SugarCubes routes on a PromptServer instance."""
+def register_routes(
+    routes: RouteDeclarations, services: BackendServices, server: Any
+) -> RouteHandlers:
+    """Declare the cube library, execution and updater routes for one running server."""
 
     handlers = build_route_handlers(services)
-    server = prompt_server_instance(prompt_server)
-    routes = required_route_decorators(server)
     routes.get("/sugarcubes/status")(handlers.get_status)
     routes.get("/sugarcubes/list")(handlers.list_cubes)
     routes.get("/sugarcubes/picker_catalog")(handlers.list_picker_catalog)
@@ -296,8 +295,13 @@ def register_routes(prompt_server: Any, services: BackendServices) -> RouteHandl
     )
     routes.get("/sugarcubes/release-notes")(handlers.get_release_notes_version)
     routes.get("/sugarcubes/release-notes/notes")(handlers.get_release_notes)
-    register_wildcard_folder_route(server)
-    register_project_folder_route(server)
+    register_wildcard_folder_route(routes, server)
+    register_project_folder_route(routes, server)
+    return handlers
+
+
+def follow_host_start(server: Any, services: BackendServices) -> None:
+    """Publish updater state to open pages and accept a new version once Comfy has started."""
+
     publish_self_update_events(server, services)
     accept_updates_on_full_start(server, services)
-    return handlers
