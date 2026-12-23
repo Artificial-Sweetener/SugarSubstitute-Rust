@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Ask SugarCubes for the saved images of the run a dropped generated image came from. */
 import { isRecord } from '../../types/common.js';
+import type { ApiResponse } from '../../types/graph.js';
 import type { WorkflowOutputSource } from '../domain/WorkflowOutput.js';
 
 /** One saved image of a run: its Comfy image reference and the output that made it. */
@@ -25,7 +26,7 @@ export interface RunImage {
 }
 
 interface RunImagesApi {
-  fetchApi(path: string, init?: RequestInit): Promise<Response>;
+  fetchApi(path: string, init?: RequestInit): Promise<ApiResponse>;
 }
 
 /**
@@ -47,17 +48,20 @@ export function runImagesBySource(
 
 /**
  * Find the run's images beside the saved copy of `file`. The file is recognised by its name, size
- * and content, so a renamed copy or an image saved elsewhere brings back nothing.
+ * and content, so a renamed copy or an image saved elsewhere brings back nothing. `requireCurrent`
+ * runs once the file is read and before anything is sent; a search it refuses sends nothing.
  */
 export async function findRunImages(
   api: RunImagesApi,
   file: File,
   runId: string,
+  requireCurrent: () => void = () => undefined,
 ): Promise<readonly RunImage[]> {
   const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
   const sha256 = [...new Uint8Array(digest)]
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('');
+  requireCurrent();
   const response = await api.fetchApi('/sugarcubes/output-saving/run-images', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

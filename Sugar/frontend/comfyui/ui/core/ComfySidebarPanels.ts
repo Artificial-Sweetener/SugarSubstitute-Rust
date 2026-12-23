@@ -23,6 +23,18 @@ export function showsComfyJobHistory(panel: ParentNode): boolean {
   return panel.querySelector(COMFY_JOB_HISTORY_PANEL) !== null;
 }
 
+/** Comfy's docked job history panel, and the side panel it is mounted in when there is one. */
+export interface ComfyJobHistoryDock {
+  readonly panel: HTMLElement;
+  readonly side: HTMLElement | null;
+}
+
+/** Find Comfy's docked job history panel: the first one in the document, with its own wrapper. */
+export function findComfyJobHistoryDock(document: Document): ComfyJobHistoryDock | null {
+  const panel = document.querySelector<HTMLElement>(COMFY_JOB_HISTORY_PANEL);
+  return panel ? { panel, side: panel.closest<HTMLElement>(COMFY_SIDEBAR_PANEL) } : null;
+}
+
 /** The header Comfy gives every sidebar tab. */
 const COMFY_SIDEBAR_TAB_HEADER = '.comfy-vue-side-bar-header';
 

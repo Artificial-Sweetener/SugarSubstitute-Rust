@@ -1650,6 +1650,9 @@
     "host protocol PromptServerLike.number(self, value: float)": [
       "submit-the-validated-six-field-entry-to"
     ],
+    "host protocol RunRetirement.discard(self, prompt_id: str)": [
+      "choose-the-available-native-queue-snapshot-for"
+    ],
     "host protocol SpatialNativeQueue.delete_history_item(self, prompt_id: str)": [
       "observe-and-clean-up-a-bounded-spatial"
     ],
@@ -2397,6 +2400,9 @@
     "host transport addEventListener status": [
       "refresh-the-generation-queue-on-native-queue-signals"
     ],
+    "host transport fetchApi /sugarcubes/output-saving/run-images": [
+      "search-for-a-dropped-images-run-through-the-run-images-route"
+    ],
     "host transport fetchApi /sugarcubes/v2/executions/queue": [
       "queue-a-direct-cube-run-once-under-a-job-id-the-page-names"
     ],
@@ -2916,6 +2922,9 @@
     "scoped native DOM probe .p-contextmenu querySelectorAll(\"i[class*=\\\"lucide--shrink\\\"]\")": [
       "suppress-incompatible-native-menu-rows-for-selections"
     ],
+    "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")": [
+      "place-frame-controls-and-pinned-queue-styles"
+    ],
     "scoped native DOM probe [data-testid=\"selection-toolbox\"] querySelector(\"i[class*=\\\"lucide--book-open\\\"]\")": [
       "adapt-the-native-quick-actions-for-a"
     ],
@@ -3407,6 +3416,9 @@
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
       "follow-native-job-execution-progress-and-preview"
+    ],
+    "frontend/comfyui/ui/execution/infrastructure/RunImages.ts": [
+      "search-for-a-dropped-images-run-through-the-run-images-route"
     ],
     "frontend/comfyui/ui/graph/AliasAllocator.ts": [
       "consume-the-managed-group-import-marker"
@@ -4496,6 +4508,9 @@
     ],
     "native-draft-footer-routing": [
       "bind-current-cube-footer"
+    ],
+    "native-dropped-run-output-sources": [
+      "search-for-a-dropped-images-run-through-the-run-images-route"
     ],
     "native-editor-roundtrip": [
       "enter-a-cube-s-native-subgraph",
@@ -6360,7 +6375,9 @@
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts": [
       "address-native-user-files-and-preserve-each",
-      "follow-native-job-execution-progress-and-preview"
+      "follow-native-job-execution-progress-and-preview",
+      "search-for-a-dropped-images-run-through-the-run-images-route",
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": [
       "address-the-native-prompt-queue-and-its",
@@ -11458,10 +11475,14 @@
       "owner": "sugarcubes/output_saving/infrastructure/queue_lifecycle.py",
       "forms": [
         "host optional queue snapshot get_current_queue",
-        "host optional queue snapshot get_current_queue_volatile"
+        "host optional queue snapshot get_current_queue_volatile",
+        "host protocol RunRetirement.discard(self, prompt_id: str)"
       ],
       "proof": {
         "fixtures": [
+          "tests/output_saving/unit/test_queue_saving_lifecycle.py::test_completion_preserves_native_results_and_keeps_pending_policy",
+          "tests/output_saving/unit/test_queue_saving_lifecycle.py::test_pending_clear_does_not_retire_the_running_generation",
+          "tests/output_saving/unit/test_queue_saving_lifecycle.py::test_single_cancel_preserves_native_result_and_releases_exact_policy",
           "tests/output_saving/unit/test_queue_saving_lifecycle.py::test_snapshot_reads_preserve_volatile_precedence_and_changing_identity",
           "tests/output_saving/unit/test_queue_saving_lifecycle.py::test_failed_external_snapshot_keeps_native_queue_operation_and_logs_failure",
           "tests/comfy_contract/integration/backend-shapes.live.ts::installed queue observers retain running saves, retire exact prompt IDs and release native methods"
@@ -17149,10 +17170,13 @@
         "DOM selector declaration [data-testid=\"job-history-sidebar\"]",
         "host selector or token [data-testid=\"job-history-sidebar\"]",
         "host sidebar panel landmark job-history-sidebar",
-        "host sidebar panel landmark side-bar-panel"
+        "host sidebar panel landmark side-bar-panel",
+        "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"
       ],
       "proof": {
         "fixtures": [
+          "tests/surface/unit/generation_queue_dock.test.ts::the docked job panel is found with the side panel around it, alone when nothing wraps it, and first of two",
+          "tests/surface/unit/generation_queue_dock.test.ts::a job panel mounted again in another side panel slides in again, one with no side panel slides itself, and each leaves once",
           "tests/surface/unit/generation_queue_dock.test.ts::the docked queue carries a button that closes Comfy\u2019s own panel, and loses it with the panel",
           "tests/comfy_contract/integration/host.live.ts::the application menu opens the native node library by its shown name and closes its panel"
         ],
@@ -23898,6 +23922,46 @@
       },
       "aliases": []
     },
+    "search-for-a-dropped-images-run-through-the-run-images-route": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts"
+      ],
+      "interaction": "Search for a dropped image's run through the SugarCubes run-images route",
+      "lifecycle": "owned",
+      "operation": "request",
+      "outcomes": {
+        "required": [
+          "native-dropped-run-output-sources"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/execution/infrastructure/RunImages.ts",
+      "forms": [
+        "host transport fetchApi /sugarcubes/output-saving/run-images"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/execution/unit/run_images.test.ts::the dropped file is described by its name, size and content hash",
+          "tests/execution/unit/run_images.test.ts::%s brings back no run images and is asked for once",
+          "tests/execution/unit/run_images.test.ts::a search refused once the file is read sends nothing",
+          "tests/execution/unit/run_images.test.ts::each run image goes under the Cube output that made it, in the order the run made them",
+          "tests/execution/integration/workflow_execution_runtime.test.ts::a late dropped image search cannot restore into the next active workflow",
+          "tests/comfy_contract/integration/native-saving-policy.live.ts::dropping one native result restores the files of both saving nodes to their own output sources"
+        ],
+        "contracts": [
+          "native-dropped-run-output-sources"
+        ]
+      },
+      "aliases": []
+    },
     "select-the-active-native-workflow": {
       "applicability": [
         "1.57.6",
@@ -24030,6 +24094,7 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts",
         "frontend/comfyui/ui/core/CubeLibraryApi.ts",
         "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
         "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts",

@@ -30,13 +30,15 @@ export function runImagesBySource(sources, images) {
 }
 /**
  * Find the run's images beside the saved copy of `file`. The file is recognised by its name, size
- * and content, so a renamed copy or an image saved elsewhere brings back nothing.
+ * and content, so a renamed copy or an image saved elsewhere brings back nothing. `requireCurrent`
+ * runs once the file is read and before anything is sent; a search it refuses sends nothing.
  */
-export async function findRunImages(api, file, runId) {
+export async function findRunImages(api, file, runId, requireCurrent = () => undefined) {
     const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
     const sha256 = [...new Uint8Array(digest)]
         .map((byte) => byte.toString(16).padStart(2, '0'))
         .join('');
+    requireCurrent();
     const response = await api.fetchApi('/sugarcubes/output-saving/run-images', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

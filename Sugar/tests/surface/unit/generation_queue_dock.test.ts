@@ -19,6 +19,7 @@ import {
   GENERATION_QUEUE_DOCKED_ATTRIBUTE,
   GenerationQueueDock,
 } from '../../../frontend/comfyui/ui/surface/frame/GenerationQueueDock.js';
+import { findComfyJobHistoryDock } from '../../../frontend/comfyui/ui/core/ComfySidebarPanels.js';
 import { generationQueueSkinCss } from '../../../frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.js';
 import {
   GENERATION_QUEUE_FLYOUT_MAX_HEIGHT,
@@ -77,6 +78,98 @@ test('the docked queue carries a button that closes Comfy’s own panel, and los
   expect(document.querySelector('.sc-generation-queue-dock-hide')).toBeNull();
   expect(report).not.toHaveBeenCalled();
   document.body.replaceChildren();
+});
+
+/** Wrap a docked job panel in the side panel Comfy mounts it in. */
+function sidePanel(panel: HTMLElement): HTMLElement {
+  const side = document.createElement('div');
+  side.className = 'side-bar-panel';
+  side.append(panel);
+  return side;
+}
+
+test('the docked job panel is found with the side panel around it, alone when nothing wraps it, and first of two', () => {
+  expect(findComfyJobHistoryDock(document)).toBeNull();
+  const side = sidePanel(document.createElement('div'));
+  document.body.append(side);
+  // Another open side panel is not the job panel's.
+  expect(findComfyJobHistoryDock(document)).toBeNull();
+
+  const bare = dockedPanel();
+  document.body.append(bare);
+  expect(findComfyJobHistoryDock(document)).toEqual({ panel: bare, side: null });
+
+  const wrapped = dockedPanel();
+  const wrapper = sidePanel(wrapped);
+  document.body.prepend(wrapper);
+  const found = findComfyJobHistoryDock(document);
+  expect(found?.panel).toBe(wrapped);
+  expect(found?.side).toBe(wrapper);
+  document.body.replaceChildren();
+});
+
+test('a job panel mounted again in another side panel slides in again, one with no side panel slides itself, and each leaves once', async () => {
+  const slid: { element: Element; finish: () => void }[] = [];
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate');
+  Object.defineProperty(HTMLElement.prototype, 'animate', {
+    configurable: true,
+    value(this: Element) {
+      const entry = { element: this, finish: (): void => undefined };
+      slid.push(entry);
+      return {
+        playbackRate: 1,
+        cancel: () => undefined,
+        reverse: () => undefined,
+        addEventListener: (_type: string, finished: () => void) => {
+          entry.finish = finished;
+        },
+      };
+    },
+  });
+  try {
+    const dock = new GenerationQueueDock(document, {}, jest.fn());
+    const first = sidePanel(dockedPanel());
+    document.body.append(first);
+    await Promise.resolve();
+    expect(slid.map((entry) => entry.element)).toEqual([first]);
+
+    first.remove();
+    await Promise.resolve();
+    const second = sidePanel(dockedPanel());
+    document.body.append(second);
+    await Promise.resolve();
+    expect(slid.map((entry) => entry.element)).toEqual([first, second]);
+    // The hide button follows the panel now shown.
+    expect(second.querySelectorAll('.sc-generation-queue-dock-hide')).toHaveLength(1);
+    expect(first.querySelector('.sc-generation-queue-dock-hide')).toBeNull();
+
+    second.remove();
+    await Promise.resolve();
+    const bare = dockedPanel();
+    document.body.append(bare);
+    await Promise.resolve();
+    expect(slid.map((entry) => entry.element)).toEqual([first, second, bare]);
+
+    const left = jest.fn();
+    dock.leave(left);
+    dock.leave(left);
+    expect(slid.map((entry) => entry.element)).toEqual([first, second, bare, bare]);
+    expect(left).not.toHaveBeenCalled();
+    slid[3]?.finish();
+    expect(left).toHaveBeenCalledTimes(2);
+
+    bare.remove();
+    await Promise.resolve();
+    const gone = jest.fn();
+    dock.leave(gone);
+    expect(gone).toHaveBeenCalledTimes(1);
+    expect(slid).toHaveLength(4);
+    dock.dispose();
+  } finally {
+    if (original) Object.defineProperty(HTMLElement.prototype, 'animate', original);
+    else Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+    document.body.replaceChildren();
+  }
 });
 
 test('a docked panel headed by a title row keeps the hide button in that row\u2019s action cell', async () => {

@@ -8846,7 +8846,7 @@ applicability = [
 safety = "persistent"
 lifecycle = "owned"
 outcomes.required = ["browser-direct-service-metadata", "browser-direct-lost-reply", "installed-workflow-exact-history"]
-consumers = ["frontend/comfyui/ui/core/CubeLibraryApi.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"]
+consumers = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts", "frontend/comfyui/ui/core/CubeLibraryApi.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"]
 
 [[capability]]
 id = "queue-a-direct-cube-run-once-under-a-job-id-the-page-names"
@@ -8898,3 +8898,20 @@ safety = "reversible"
 lifecycle = "owned"
 outcomes.required = ["browser-queue-observer-chain", "scene-press-shares-seed", "scene-press-shares-unseeded-draw"]
 consumers = ["frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"]
+
+[[capability]]
+id = "search-for-a-dropped-images-run-through-the-run-images-route"
+interaction = "Search for a dropped image's run through the SugarCubes run-images route"
+operation = "request"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+lifecycle = "owned"
+outcomes.required = ["native-dropped-run-output-sources"]
+consumers = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts"]

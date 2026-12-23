@@ -671,12 +671,14 @@
   ],
   "frontend/comfyui/ui/core/ComfySidebarPanels.ts": [
     "DOM lookup \".comfy-vue-side-bar-header\"",
+    "DOM lookup \".side-bar-panel\"",
     "DOM lookup \"[data-testid=\\\"job-history-sidebar\\\"]\"",
     "DOM lookup '.p-toolbar-start > .ml-auto'",
     "DOM lookup '.p-toolbar-start'",
     "DOM probe .comfy-vue-side-bar-header",
     "DOM probe .p-toolbar-start",
     "DOM probe .p-toolbar-start > .ml-auto",
+    "DOM probe .side-bar-panel",
     "DOM probe [data-testid=\"job-history-sidebar\"]",
     "DOM selector declaration .comfy-vue-side-bar-header",
     "DOM selector declaration .side-bar-panel",
@@ -685,7 +687,8 @@
     "host selector or token .p-toolbar-start",
     "host selector or token [data-testid=\"job-history-sidebar\"]",
     "host sidebar panel landmark job-history-sidebar",
-    "host sidebar panel landmark side-bar-panel"
+    "host sidebar panel landmark side-bar-panel",
+    "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"
   ],
   "frontend/comfyui/ui/core/ComfySidebarStore.ts": [
     "host sidebar registry sidebarTab",
@@ -1922,8 +1925,10 @@
     "owner import frontend/comfyui/ui/core/ComfyApiEvents.ts"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts",
     "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts",
-    "owner import frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts"
+    "owner import frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts",
+    "owner import frontend/comfyui/ui/execution/infrastructure/RunImages.ts"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts",
@@ -6853,13 +6858,8 @@
     "owner import frontend/comfyui/ui/core/ComfyUiSettings.ts"
   ],
   "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts": [
-    "DOM lookup \".side-bar-panel\"",
-    "DOM lookup \"[data-testid=\\\"job-history-sidebar\\\"]\"",
-    "DOM probe .side-bar-panel",
-    "DOM probe [data-testid=\"job-history-sidebar\"]",
     "owner import frontend/comfyui/ui/core/ComfySidebarPanels.ts",
-    "owner import frontend/comfyui/ui/core/ComfySidebarStore.ts",
-    "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"
+    "owner import frontend/comfyui/ui/core/ComfySidebarStore.ts"
   ],
   "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts": [
     "DOM lookup \"[data-testid=\\\"job-assets-list\\\"] .h-12 > div\"",

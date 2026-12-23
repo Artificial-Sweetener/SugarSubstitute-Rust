@@ -82,6 +82,9 @@ test('the dropped file is described by its name, size and content hash', async (
   const file = { name: 'a.png', size: 3, arrayBuffer: async () => bytes.buffer } as unknown as File;
   const images = await findRunImages({ fetchApi }, file, 'run-7');
   expect(images).toEqual([{ image: { filename: 'a.png' }, sourceNodeId: 'cube:0', imageIndex: 1 }]);
+  expect(fetchApi.mock.calls.map(([path, init]) => [path, init?.method])).toEqual([
+    ['/sugarcubes/output-saving/run-images', 'POST'],
+  ]);
   const sent = JSON.parse(String(fetchApi.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
   expect(sent).toEqual({
     filename: 'a.png',
@@ -90,4 +93,37 @@ test('the dropped file is described by its name, size and content hash', async (
     sha256: '039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81',
     run_id: 'run-7',
   });
+});
+
+test.each([
+  ['a refusal', { ok: false, json: async () => ({ images: [{ image: {} }] }) }],
+  ['a reply that is not JSON', { ok: true, json: async () => Promise.reject(new Error('html')) }],
+  ['a reply with no image list', { ok: true, json: async () => ({ images: 'none' }) }],
+  ['a reply that is not an object', { ok: true, json: async () => null }],
+])('%s brings back no run images and is asked for once', async (_name, reply) => {
+  const fetchApi = jest.fn(async (_path: string, _init?: RequestInit) => reply);
+  const file = {
+    name: 'a.png',
+    size: 3,
+    arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+  } as unknown as File;
+  await expect(findRunImages({ fetchApi }, file, 'run-7')).resolves.toEqual([]);
+  expect(fetchApi).toHaveBeenCalledTimes(1);
+});
+
+test('a search refused once the file is read sends nothing', async () => {
+  const fetchApi = jest.fn(async (_path: string, _init?: RequestInit) => ({
+    ok: true,
+    json: async () => ({ images: [] }),
+  }));
+  const read = jest.fn(async () => new Uint8Array([1, 2, 3]).buffer);
+  const file = { name: 'a.png', size: 3, arrayBuffer: read } as unknown as File;
+  const stale = new Error('another file was dropped');
+  await expect(
+    findRunImages({ fetchApi }, file, 'run-7', () => {
+      throw stale;
+    }),
+  ).rejects.toBe(stale);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(fetchApi).not.toHaveBeenCalled();
 });

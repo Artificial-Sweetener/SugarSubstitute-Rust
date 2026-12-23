@@ -21,6 +21,11 @@ export const COMFY_JOB_HISTORY_PANEL = '[data-testid="job-history-sidebar"]';
 export function showsComfyJobHistory(panel) {
     return panel.querySelector(COMFY_JOB_HISTORY_PANEL) !== null;
 }
+/** Find Comfy's docked job history panel: the first one in the document, with its own wrapper. */
+export function findComfyJobHistoryDock(document) {
+    const panel = document.querySelector(COMFY_JOB_HISTORY_PANEL);
+    return panel ? { panel, side: panel.closest(COMFY_SIDEBAR_PANEL) } : null;
+}
 /** The header Comfy gives every sidebar tab. */
 const COMFY_SIDEBAR_TAB_HEADER = '.comfy-vue-side-bar-header';
 /**

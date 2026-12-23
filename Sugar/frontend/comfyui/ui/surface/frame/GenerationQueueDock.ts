@@ -16,8 +16,8 @@
 /** Keep Comfy's docked job panel on the right of the frame, with a way to put it away. */
 import { closeComfyJobHistory } from '../../core/ComfySidebarStore.js';
 import {
-  COMFY_SIDEBAR_PANEL,
   COMFY_JOB_HISTORY_PANEL,
+  findComfyJobHistoryDock,
   findComfySidebarHeaderActions,
 } from '../../core/ComfySidebarPanels.js';
 import { PanelReveal } from '../motion/PanelReveal.js';
@@ -33,11 +33,7 @@ export const GENERATION_QUEUE_DOCKED_ATTRIBUTE = 'data-sc-queue-docked';
 
 /** Find Comfy's docked job panel's side panel, when the queue is docked. */
 export function findGenerationQueueDock(document: Document): HTMLElement | null {
-  return (
-    document
-      .querySelector<HTMLElement>(COMFY_JOB_HISTORY_PANEL)
-      ?.closest<HTMLElement>(COMFY_SIDEBAR_PANEL) ?? null
-  );
+  return findComfyJobHistoryDock(document)?.side ?? null;
 }
 
 /** Watch Comfy mount and unmount its docked job panel. */
@@ -102,19 +98,19 @@ export class GenerationQueueDock {
   /** Keep the hide button in the docked panel through Comfy's re-renders. */
   #reconcile(): void {
     if (this.#disposed) return;
-    const panel = this.document.querySelector<HTMLElement>(COMFY_JOB_HISTORY_PANEL);
-    this.#markDocked(panel !== null);
-    if (!panel) {
+    const dock = findComfyJobHistoryDock(this.document);
+    this.#markDocked(dock !== null);
+    if (!dock) {
       this.#shown = null;
       this.#hide.remove();
       return;
     }
-    const side = panel.closest<HTMLElement>(COMFY_SIDEBAR_PANEL) ?? panel;
+    const side = dock.side ?? dock.panel;
     if (this.#shown !== side) {
       this.#shown = side;
       this.#reveal.enter(side, 'right');
     }
-    const actions = findComfySidebarHeaderActions(panel);
+    const actions = findComfySidebarHeaderActions(dock.panel);
     if (actions && this.#hide.parentElement !== actions) actions.append(this.#hide);
   }
 
@@ -124,8 +120,8 @@ export class GenerationQueueDock {
    * once; while the panel already slides out, `then` runs when that slide ends.
    */
   leave(then: () => void): void {
-    const panel = this.document.querySelector<HTMLElement>(COMFY_JOB_HISTORY_PANEL);
-    const side = panel?.closest<HTMLElement>(COMFY_SIDEBAR_PANEL) ?? panel;
+    const dock = findComfyJobHistoryDock(this.document);
+    const side = dock?.side ?? dock?.panel;
     if (side) this.#reveal.exit(side, 'right', then);
     else then();
   }

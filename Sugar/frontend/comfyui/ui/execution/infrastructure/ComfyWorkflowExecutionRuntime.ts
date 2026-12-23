@@ -51,6 +51,7 @@ import { restoreComfyWorkflowSnapshot } from './ComfyWorkflowSnapshotRestore.js'
 import { decodeComfyWorkflowSources } from './ComfyWorkflowSourceDecoder.js';
 import { decodeComfyMedia } from './ComfyMediaDecoder.js';
 import { findRunImages, runImagesBySource, type RunImage } from './RunImages.js';
+import { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
 import type { ExecutionClock } from '../domain/WorkflowExecutionEvent.js';
 import {
   ComfyCubeLivePreview,
@@ -304,23 +305,16 @@ export class ComfyWorkflowExecutionRuntime {
    * received images; none when the image is not one saved here.
    */
   async restoreDroppedImage(intent: WorkflowFileIntent, runId: string): Promise<number> {
-    const api = this.options.api as { fetchApi?: unknown };
-    if (typeof api?.fetchApi !== 'function') return 0;
+    const requests = new ComfyApiRequests(this.options.api);
+    if (!requests.available) return 0;
     const before = this.sessions.read();
     const target = before.active;
     if (!target || before.loading) return 0;
     const workflow = this.workflowDocuments.readHostWorkflow(target.sessionId);
     if (!workflow) return 0;
-    const images = await findRunImages(
-      {
-        fetchApi: (path, init) => {
-          intent.requireCurrent();
-          return (api.fetchApi as typeof fetch).call(api, path, init);
-        },
-      },
-      intent.file,
-      runId,
-    );
+    const images = await findRunImages(requests, intent.file, runId, () => {
+      intent.requireCurrent();
+    });
     intent.requireCurrent();
     const after = this.sessions.read();
     if (
