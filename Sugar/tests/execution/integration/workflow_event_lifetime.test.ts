@@ -317,6 +317,28 @@ test('a reconnect, a repeated install and a reinstall each leave one subscriptio
   f.adapter.dispose();
   expect(f.errors).toEqual([]);
 });
+
+test('fifty install and dispose cycles leave no subscription of an earlier cycle', () => {
+  const f = fixture();
+  const subscriptions = (): number[] => [...f.api.listeners.values()].map((held) => held.size);
+  for (let cycle = 0; cycle < 50; cycle++) {
+    f.adapter.install();
+    f.api.emit('reconnecting', {});
+    f.api.emit('reconnected', {});
+    expect(subscriptions().every((count) => count === 1)).toBe(true);
+    f.adapter.dispose();
+    expect(subscriptions().every((count) => count === 0)).toBe(true);
+  }
+  expect(f.reconnects()).toBe(50);
+
+  f.adapter.install();
+  f.api.emit('execution_start', { prompt_id: 'one' });
+  expect(f.runs.read(f.id)?.status).toBe('running');
+  f.adapter.dispose();
+  expect(subscriptions().every((count) => count === 0)).toBe(true);
+  expect(f.errors).toEqual([]);
+});
+
 test('a waiting job deleted from the queue ends, while one still held or already run is left alone', async () => {
   const f = fixture();
   f.adapter.install();

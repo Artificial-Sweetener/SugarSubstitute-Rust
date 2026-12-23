@@ -136,3 +136,41 @@ test('a reopened log feed delivers each line once and a closed feed delivers non
   expect(attached('logs')).toBe(0);
   expect(host.subscribed).toEqual([true, true, false]);
 });
+
+test('fifty owners that replace one another leave the host only the last owner’s listeners', () => {
+  const { host, raise, attached } = comfyApi();
+  const names = ['status', 'progress', 'executed', 'execution_error'];
+  const seen: number[] = [];
+  let previous: ComfyApiEvents | null = null;
+  for (let cycle = 0; cycle < 50; cycle++) {
+    const events = new ComfyApiEvents(host);
+    for (const name of names) events.addEventListener(name, () => void seen.push(cycle));
+    previous?.release(() => {});
+    previous = events;
+    expect(names.map(attached)).toEqual([1, 1, 1, 1]);
+  }
+
+  for (const name of names) raise(name);
+  expect(seen).toEqual([49, 49, 49, 49]);
+  previous?.release(() => {});
+  for (const name of names) raise(name);
+  expect(seen).toHaveLength(4);
+  expect(names.map(attached)).toEqual([0, 0, 0, 0]);
+});
+
+test('a feed reopened fifty times holds one listener and a closed feed holds none', async () => {
+  const { host, raise, attached } = comfyApi();
+  const feed = new ComfyLogFeed(host);
+  const seen: number[] = [];
+  for (let cycle = 0; cycle < 50; cycle++) {
+    await feed.open(() => void seen.push(cycle));
+    expect(attached('logs')).toBe(1);
+  }
+
+  raise('logs', { entries: [{ m: 'line' }] });
+  expect(seen).toEqual([49]);
+  await feed.close();
+  raise('logs', { entries: [{ m: 'late' }] });
+  expect(seen).toEqual([49]);
+  expect(attached('logs')).toBe(0);
+});
