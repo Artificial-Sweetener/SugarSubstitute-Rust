@@ -160,6 +160,63 @@ test('retains native menu entries and restores borrowed callbacks with their ori
   expect(node.getExtraMenuOptions).toBe(native);
 });
 
+test('a gallery image whose run was replaced before its menu opened is not offered for reveal', () => {
+  let catalog = canvasCatalogFixture(1);
+  const path = catalog.entries[0]!.source.executionPath;
+  const node: UnknownRecord = { id: '1' };
+  const card = document.createElement('section');
+  card.dataset.nodeId = '1';
+  const root = document.createElement('div');
+  root.className = 'image-preview';
+  const image = document.createElement('img');
+  image.src = '/api/view?filename=1.png&type=output';
+  root.append(image);
+  card.append(root);
+  document.body.append(card);
+  const changed = new Set<() => void>();
+  const reveal = jest.fn(async () => true);
+  const host = new ComfyImageRevealHost({
+    document,
+    app: { ui: { settings: { getSettingValue: () => true } } },
+    logger: console,
+    catalog: () => catalog,
+    sources: () => [{ path, node }],
+    subscribe: (listener) => {
+      changed.add(listener);
+      return () => changed.delete(listener);
+    },
+    reveal,
+  });
+  host.setup();
+  const menu = (): { content: string; callback?: () => void }[] => {
+    const options: { content: string; callback?: () => void }[] = [];
+    if (typeof node.getExtraMenuOptions !== 'function')
+      throw new Error('Native menu callback is missing');
+    Reflect.apply(node.getExtraMenuOptions, node, [{}, options]);
+    return options;
+  };
+  const press = (): boolean =>
+    image.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  try {
+    press();
+    // A second run replaces the node's image before ComfyUI builds any menu for the first.
+    catalog = canvasCatalogFixture(2);
+    for (const listener of changed) listener();
+    expect(menu()).toEqual([]);
+
+    // The image of the run now shown is offered, once, for the menu its press opens.
+    image.src = '/api/view?filename=2.png&type=output';
+    press();
+    const offered = menu();
+    expect(offered.map((entry) => entry.content)).toEqual(['Show in output canvas']);
+    offered[0]!.callback!();
+    expect(reveal.mock.calls).toEqual([[canvasRevealTarget(catalog.entries[0]!.items[0]!)]]);
+    expect(menu()).toEqual([]);
+  } finally {
+    host.dispose();
+  }
+});
+
 test('normalizes thumbnail URL encodings without accepting another source or a transient preview', () => {
   const catalog = canvasCatalogFixture();
   const origin = document.location.origin;

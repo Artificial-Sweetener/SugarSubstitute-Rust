@@ -2304,8 +2304,8 @@ fixtures = ["tests/comfy_contract/integration/host-members.live.ts::disconnectin
 name = "Resolve a native thumbnail within its current gallery"
 owner = "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"
 dependencies = ['host selector or token [data-testid="image-grid"]']
-behavior = "Resolve the local image index for repeated file names in a mounted native grid. Accept the original session, source, run, item and batch position only while the same thumbnail remains current."
-fixtures = ["tests/output_canvas/integration/canvas_native_thumbnail_actions.test.ts::reveals only the current thumbnail at its own native grid position", "tests/comfy_contract/integration/native-output-gallery.live.ts::the second installed gallery image retains its reveal identity from the native button and context menu"]
+behavior = "Resolve the local image index for repeated file names in a mounted native grid. Accept the original session, source, run, item and batch position only while the same thumbnail remains current. A gallery image remembered for a menu is forgotten when its source's results change."
+fixtures = ["tests/output_canvas/integration/canvas_native_thumbnail_actions.test.ts::reveals only the current thumbnail at its own native grid position", "tests/output_canvas/integration/canvas_native_thumbnail_actions.test.ts::a gallery image whose run was replaced before its menu opened is not offered for reveal", "tests/comfy_contract/integration/native-output-gallery.live.ts::the second installed gallery image retains its reveal identity from the native button and context menu"]
 
 [[interaction]]
 name = "Send SugarCubes requests through the native API client fetch"

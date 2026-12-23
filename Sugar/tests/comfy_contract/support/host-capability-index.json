@@ -22984,6 +22984,7 @@
       "proof": {
         "fixtures": [
           "tests/output_canvas/integration/canvas_native_thumbnail_actions.test.ts::reveals only the current thumbnail at its own native grid position",
+          "tests/output_canvas/integration/canvas_native_thumbnail_actions.test.ts::a gallery image whose run was replaced before its menu opened is not offered for reveal",
           "tests/comfy_contract/integration/native-output-gallery.live.ts::the second installed gallery image retains its reveal identity from the native button and context menu"
         ],
         "contracts": [

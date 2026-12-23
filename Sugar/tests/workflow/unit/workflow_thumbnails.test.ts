@@ -219,6 +219,39 @@ test('a newer preview another page wrote for the same workflow is kept', async (
   ).toEqual(newer);
 });
 
+test('a page that recorded its preview shows the newer one another page records later', async () => {
+  const shared = sharedIndex();
+  const newer = { ...file, filename: 'newer.png' };
+  const page = new ComfyWorkflowPreviewIndex(shared.folder, jest.fn());
+  await page.remember(session.path, file);
+  expect((await page.read()).get(session.path)).toEqual(file);
+  await new ComfyWorkflowPreviewIndex(shared.folder, jest.fn()).remember(session.path, newer);
+  expect((await page.read()).get(session.path)).toEqual(newer);
+  // A workflow whose entry another page removed has no preview on this page either.
+  shared.set({});
+  expect((await page.read()).has(session.path)).toBe(false);
+});
+
+test('a page shows its own preview while it is being written and when the index keeps losing it', async () => {
+  const shared = sharedIndex();
+  const page = new ComfyWorkflowPreviewIndex(shared.folder, jest.fn());
+  let written: () => void = () => undefined;
+  shared.folder.write.mockImplementationOnce(
+    async () => new Promise<void>((resolve) => (written = resolve)),
+  );
+  const recorded = page.remember(session.path, file);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(shared.entries()).toEqual([]);
+  expect((await page.read()).get(session.path)).toEqual(file);
+  shared.folder.write.mockImplementation(async () => {
+    shared.set({ 'workflows/Other.json': file });
+  });
+  written();
+  await recorded;
+  expect(shared.entries()).toEqual(['workflows/Other.json']);
+  expect((await page.read()).get(session.path)).toEqual(file);
+});
+
 test('a preview the index keeps losing is written a bounded number of times and nothing else changes', async () => {
   const shared = sharedIndex();
   shared.set({ 'workflows/Other.json': file });

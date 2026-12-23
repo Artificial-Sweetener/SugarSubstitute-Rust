@@ -59,6 +59,11 @@ export class ComfyWorkflowPreviewIndex {
     return result;
   }
 
+  /**
+   * Read the shared index, with this page's own previews for the workflows it does not hold yet.
+   * Once the index holds a workflow's entry it answers for that workflow, so a newer preview
+   * another page records is shown here too.
+   */
   async read(): Promise<ReadonlyMap<string, OutputFileReference>> {
     try {
       return new Map([...(await this.#read()), ...this.#recent]);
@@ -82,7 +87,10 @@ export class ComfyWorkflowPreviewIndex {
       .then(async () => {
         for (let attempt = 0; attempt < MERGE_ATTEMPTS; attempt++) {
           await this.#merge(path, file);
-          if ((await this.#read()).has(path)) return;
+          if ((await this.#read()).has(path)) {
+            if (this.#recent.get(path) === file) this.#recent.delete(path);
+            return;
+          }
         }
       })
       .catch(this.warn);

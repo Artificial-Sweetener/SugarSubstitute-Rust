@@ -44,6 +44,11 @@ export class ComfyImageRevealMenus {
     this.#contexts.set(path, target);
   }
 
+  /** Drop the gallery selection of a source whose results changed before a menu was built. */
+  forget(path: string): void {
+    this.#contexts.delete(path);
+  }
+
   /** Reconcile cached source membership without scanning graph topology or replacing existing menu entries. */
   reconcile(sources: readonly { path: string; node: UnknownRecord }[]): void {
     const active = new Set(sources.map((s) => s.node));

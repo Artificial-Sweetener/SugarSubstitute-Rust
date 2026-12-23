@@ -125,6 +125,7 @@ export class ComfyImageRevealHost {
             if (this.#media.get(path) === signature)
                 continue;
             changed.add(path);
+            this.#menus.forget(path);
             if (paths.has(path))
                 this.#media.set(path, signature);
             else
