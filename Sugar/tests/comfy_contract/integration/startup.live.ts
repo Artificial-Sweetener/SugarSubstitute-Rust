@@ -24,12 +24,25 @@ test('saved model root redirects the native loader catalog before nodes register
   await expect(status).toBeOK();
   const root: unknown = await status.json();
   if (!isRecord(root)) throw new Error('Invalid model-root response');
-  expect(root).toMatchObject({ schemaVersion: 1, usesDefault: false, restartRequired: false });
-  expect(root.activeModelRoot).toEqual(root.configuredModelRoot);
-  expect(root.activeModelRoot).toEqual(expect.stringMatching(/compatibility-models$/));
   const schema = await request.get('/object_info/CheckpointLoaderSimple');
   await expect(schema).toBeOK();
   const info: unknown = await schema.json();
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify({
+      schemaVersion: root.schemaVersion,
+      usesDefault: root.usesDefault,
+      restartRequired: root.restartRequired,
+      activeIsConfigured: root.activeModelRoot === root.configuredModelRoot,
+      activeFolder: String(root.activeModelRoot).split(/[\\/]/).pop(),
+      loaderListsRedirectedFile: JSON.stringify(info).includes(
+        '"compatibility-catalog-only.safetensors"',
+      ),
+    }),
+    contentType: 'application/json',
+  });
+  expect(root).toMatchObject({ schemaVersion: 1, usesDefault: false, restartRequired: false });
+  expect(root.activeModelRoot).toEqual(root.configuredModelRoot);
+  expect(root.activeModelRoot).toEqual(expect.stringMatching(/compatibility-models$/));
   expect(info).toMatchObject({
     CheckpointLoaderSimple: { input: { required: { ckpt_name: expect.any(Array) } } },
   });
@@ -41,7 +54,38 @@ test('output management recognizes native save and preview nodes and their image
 }) => {
   const response = await request.get('/sugarcubes/output-saving/capabilities');
   await expect(response).toBeOK();
-  expect(await response.json()).toMatchObject({
+  const capabilities: unknown = await response.json();
+  const listed: unknown[] =
+    isRecord(capabilities) && isRecord(capabilities.data) && Array.isArray(capabilities.data.nodes)
+      ? capabilities.data.nodes
+      : [];
+  const schemas: Record<string, unknown> = {};
+  for (const name of ['SaveImage', 'PreviewImage']) {
+    const info = await request.get('/object_info/' + name);
+    await expect(info).toBeOK();
+    schemas[name] = await info.json();
+  }
+  const native = (name: string): unknown => {
+    const schema = schemas[name];
+    const definition = isRecord(schema) ? schema[name] : undefined;
+    const input = isRecord(definition) && isRecord(definition.input) ? definition.input : {};
+    const images = isRecord(input.required) ? input.required.images : undefined;
+    return {
+      outputNode: isRecord(definition) ? definition.output_node : undefined,
+      images: Array.isArray(images) ? images[0] : undefined,
+    };
+  };
+  await test.info().attach('measured-host-state', {
+    body: JSON.stringify({
+      managed: listed.filter(
+        (node) =>
+          isRecord(node) && (node.class_type === 'SaveImage' || node.class_type === 'PreviewImage'),
+      ),
+      native: { SaveImage: native('SaveImage'), PreviewImage: native('PreviewImage') },
+    }),
+    contentType: 'application/json',
+  });
+  expect(capabilities).toMatchObject({
     success: true,
     data: {
       nodes: expect.arrayContaining([
@@ -51,11 +95,8 @@ test('output management recognizes native save and preview nodes and their image
     },
   });
   for (const name of ['SaveImage', 'PreviewImage']) {
-    const info = await request.get('/object_info/' + name);
-    await expect(info).toBeOK();
-    const schema: unknown = await info.json();
-    expect(schema).toHaveProperty([name, 'output_node'], true);
-    expect(schema).toHaveProperty([name, 'input', 'required', 'images', '0'], 'IMAGE');
+    expect(schemas[name]).toHaveProperty([name, 'output_node'], true);
+    expect(schemas[name]).toHaveProperty([name, 'input', 'required', 'images', '0'], 'IMAGE');
   }
 });
 
