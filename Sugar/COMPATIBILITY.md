@@ -42,6 +42,21 @@ The control’s behavior-review.md groups source observations awaiting classific
 
 The [host outcome manifest](tests/comfy_contract/support/host-contracts.toml) supplies the per-run table. The ownership review artifact retains expressions whose runtime provider still needs to be traced. A source file reached during a passing scenario establishes execution only. Proving a particular behavior requires an assertion on its outcome.
 
+## Where ComfyUI is served
+
+SugarCubes supports ComfyUI served at the root of its origin, such as `http://127.0.0.1:8188/`. The page imports ComfyUI's modules from `/scripts/`, addresses files at `/view` and `/api/view`, and reaches the pack's routes under `/sugarcubes/` and `/extensions/`, all from that root.
+
+A ComfyUI published under a path prefix, such as `https://host/studio/` behind a reverse proxy, is outside this support. Each part refuses the prefix at its own boundary:
+
+| Part | Rule | Proof |
+| --- | --- | --- |
+| Page | A file is Comfy's only at exactly `/view` or `/api/view` on the page's own origin. | [File view](tests/frontend_core/unit/comfy_file_view.test.ts), [reveal target](tests/output_canvas/integration/canvas_native_thumbnail_actions.test.ts) |
+| SugarSubstitute | The configured ComfyUI address is a loopback HTTP origin whose path is empty or `/`. | [Attachment origin](../Substitute/crates/sugarsubstitute-contracts/src/configuration/tests.rs) |
+| GIMP companion | The ComfyUI endpoint has the path `/`. | [Connection](tests/gimp/contract/companion_connection_test.rs) |
+| Photoshop panel | The panel opens `http://127.0.0.1:8188/`. | [Packaged panel](tests/photoshop/contract/panel_package_runtime.test.ts) |
+
+An editor or desktop host names itself to the page in the route it opens: `sc-panel-host`, `sc-panel-session` and, for a host that injects its own bridge, `sc-panel-transport=native`. [The route vectors](integrations/contracts/panel_route_vectors.json) spell each host's route once; the page, the GIMP companion, the Photoshop panel and SugarSubstitute each test their own side against that file.
+
 ## Reproduce an incident
 
 From `Sugar`, use a Git checkout at the reported ComfyUI revision, Python 3.12 and Node. The GIMP readiness scenario also runs the native companion probe with Rust 1.93.1. These Windows commands use a separate CPU environment and keep evidence on the data drive.

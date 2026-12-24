@@ -236,6 +236,20 @@ test('normalizes thumbnail URL encodings without accepting another source or a t
     '/api/view?filename=other.png',
   ])
     expect(resolveComfyImageReveal(catalog, '1', url, origin, null)).toBeNull();
+  // Comfy is supported at the origin root only; a file under a path prefix is not its file view.
+  expect(
+    resolveComfyImageReveal(catalog, '1', '/view?filename=1.png&type=output', origin, null),
+  ).not.toBeNull();
+  for (const url of [
+    '/studio/api/view?filename=1.png&type=output',
+    '/studio/view?filename=1.png&type=output',
+    '/api/view/?filename=1.png&type=output',
+    '/api/view/1.png?filename=1.png&type=output',
+    '/API/view?filename=1.png&type=output',
+    `${origin}.other.invalid/api/view?filename=1.png&type=output`,
+    `${origin.replace('http:', 'https:')}/api/view?filename=1.png&type=output`,
+  ])
+    expect(resolveComfyImageReveal(catalog, '1', url, origin, null)).toBeNull();
   expect(
     resolveComfyImageReveal(
       catalog,
