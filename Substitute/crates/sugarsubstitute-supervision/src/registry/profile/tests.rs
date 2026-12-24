@@ -294,11 +294,17 @@ fn older_retained_member_and_incomplete_query_cannot_authorize() -> TestResult {
     let ticket = h.launch()?;
     h.fake.current.store(124, Ordering::Release);
     let proof = h.registry.profile_family(ticket, run()?)?;
-    assert!(matches!(h.qualify(proof, 123)?, JobOutcome::Failure(_)));
+    let JobOutcome::Failure(outside) = h.qualify(proof, 123)? else {
+        return Err("a process outside the current family was qualified".into());
+    };
+    assert_eq!(outside.stage(), "family_not_current_member");
     h.fake.current.store(123, Ordering::Release);
     h.fake.incomplete.store(true, Ordering::Release);
     let proof = h.registry.profile_family(ticket, run()?)?;
-    assert!(matches!(h.qualify(proof, 123)?, JobOutcome::Failure(_)));
+    let JobOutcome::Failure(incomplete) = h.qualify(proof, 123)? else {
+        return Err("an incomplete family query qualified a process".into());
+    };
+    assert_eq!(incomplete.stage(), "family_not_current_member");
     Ok(())
 }
 #[test]

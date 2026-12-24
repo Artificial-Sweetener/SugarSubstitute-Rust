@@ -74,6 +74,38 @@ fn positive_dom_waits_for_barrier_and_transfers_exactly_one_receipt() -> Result 
     Ok(())
 }
 
+/// A page that reports another frontend or SugarCubes build, or answers for another launch or
+/// navigation, is never ready, and the refusal stands for this document.
+#[test]
+fn a_receipt_for_other_versions_or_another_document_is_refused_for_good() -> Result {
+    let receipt = |launch: u64, navigation: u64, frontend: &str, cubes: &str| {
+        ReadinessReceipt::parse(format!(r#"{{"schema_version":1,"launch_id":{launch},"navigation_generation":{navigation},"outcome":{{"status":"ready","evidence":{{"frontend_version":"{frontend}","sugarcubes_version":"{cubes}","app_graph_ready":true,"canvas_connected":true,"loading_finished":true,"sugarcubes_registered":true,"sugarcubes_ready":true}}}}}}"#).as_bytes())
+    };
+    for (launch, navigation, frontend, cubes, fault) in [
+        (0, 0, "1.47.12", "0.15.0", ReadinessFault::VersionMismatch),
+        (0, 0, "1.47.11", "0.15.1", ReadinessFault::VersionMismatch),
+        (0, 0, "1.47.1", "0.15.0", ReadinessFault::VersionMismatch),
+        (0, 0, "0.15.0", "1.47.11", ReadinessFault::VersionMismatch),
+        (1, 0, "1.47.11", "0.15.0", ReadinessFault::ForeignReceipt),
+        (0, 1, "1.47.11", "0.15.0", ReadinessFault::ForeignReceipt),
+    ] {
+        let mut owner = owner()?;
+        let target = loaded(&mut owner)?;
+        let other = receipt(
+            target.identity.launch.get() + launch,
+            target.identity.navigation.get() + navigation,
+            frontend,
+            cubes,
+        )?;
+        assert_eq!(owner.dom_result(target, Some(other), anchor()), Err(fault));
+        assert!(!owner.ready());
+        assert_eq!(owner.dom_result(target, Some(positive(target)?), anchor()), Err(fault));
+        assert_eq!(owner.barrier_complete(target), Err(fault));
+        assert!(!owner.ready() && !owner.completed);
+    }
+    Ok(())
+}
+
 #[test]
 fn renderer_snapshot_requires_actual_positive_barrier_and_retains_native_document() -> Result {
     let mut owner = owner()?;

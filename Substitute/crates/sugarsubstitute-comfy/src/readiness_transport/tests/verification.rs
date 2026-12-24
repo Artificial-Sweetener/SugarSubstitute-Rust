@@ -204,3 +204,118 @@ fn a_refused_connection_reads_as_an_unreachable_backend_and_other_failures_keep_
     assert_eq!(refused.lifecycle_code(), Some(LifecycleFailureCode::BackendUnreachable));
     assert_eq!(ReadinessTransportError::invalid("http_header_shape").lifecycle_code(), None);
 }
+/// What a managed launch starts for one request, with the argv its ComfyUI then reports.
+fn managed_launch() -> Result<
+    (sugarsubstitute_contracts::configuration::LaunchConfiguration, Vec<String>),
+    Box<dyn std::error::Error>,
+> {
+    use sugarsubstitute_contracts::configuration::{BackendDataDisposition, LaunchConfiguration};
+    #[cfg(windows)]
+    let (root, python) = (r"E:\Comfy", r"E:\Python\python.exe");
+    #[cfg(not(windows))]
+    let (root, python) = ("/comfy", "/python/bin/python");
+    let request = LaunchConfiguration::new(root.into(), python.into(), vec!["--cpu".into()], 8188)?;
+    let effective = crate::launch::effective_managed_launch(
+        &request,
+        BackendDataDisposition::External,
+        request.root(),
+    )?;
+    let served = crate::launch::server_arguments(&effective)
+        .ok_or("the managed launch names no server arguments")?
+        .to_vec();
+    Ok((effective, served))
+}
+#[test]
+fn a_managed_backend_is_ready_only_with_the_arguments_the_host_started_it_with() -> TestResult {
+    let (effective, served) = managed_launch()?;
+    let served: Vec<&str> = served.iter().map(String::as_str).collect();
+    let paths = ["/extensions/SugarCubes/main.js".to_owned()];
+    let mut exact = boundary()?;
+    exact.responses.insert("/system_stats".into(), stats(&served)?);
+    metadata(&mut exact, "1.47.11", "0.15.0", &paths, Some(&effective))?;
+    let port = served.iter().position(|argument| *argument == "--port").ok_or("no port flag")?;
+    let mut another_port = served.clone();
+    another_port[port + 1] = "8189";
+    let mut added = served.clone();
+    added.push("--lowvram");
+    let mut reordered = served.clone();
+    reordered.swap(port, port + 1);
+    for changed in [
+        another_port.as_slice(),
+        added.as_slice(),
+        reordered.as_slice(),
+        &served[..served.len() - 1],
+        &["main.py"],
+    ] {
+        let mut boundary = boundary()?;
+        boundary.responses.insert("/system_stats".into(), stats(changed)?);
+        let error = metadata(&mut boundary, "1.47.11", "0.15.0", &paths, Some(&effective))
+            .err()
+            .ok_or_else(|| format!("a backend started as {changed:?} was admitted"))?;
+        assert_eq!(error.stage(), "served_managed_arguments", "{changed:?}");
+    }
+    // A reply that names no arguments at all is not a ComfyUI's statistics.
+    let mut boundary = boundary()?;
+    boundary.responses.insert("/system_stats".into(), stats(&[])?);
+    assert!(metadata(&mut boundary, "1.47.11", "0.15.0", &paths, Some(&effective)).is_err());
+    Ok(())
+}
+#[test]
+fn a_managed_backend_missing_an_installed_cube_script_or_serving_another_frontend_is_refused()
+-> TestResult {
+    let (effective, served) = managed_launch()?;
+    let served: Vec<&str> = served.iter().map(String::as_str).collect();
+    let paths =
+        ["/extensions/SugarCubes/main.js".to_owned(), "/extensions/SugarCubes/panel.js".to_owned()];
+    let managed = |extensions: &[u8], frontend: &str| -> Result<_, Box<dyn std::error::Error>> {
+        let mut boundary = boundary()?;
+        boundary.responses.insert("/system_stats".into(), stats(&served)?);
+        boundary.responses.insert("/extensions".into(), extensions.to_vec());
+        Ok(metadata(&mut boundary, frontend, "0.15.0", &paths, Some(&effective)))
+    };
+    let complete = br#"["/extensions/SugarCubes/main.js","/extensions/SugarCubes/panel.js"]"#;
+    managed(complete, "1.47.11")??;
+    for missing in [
+        br#"["/extensions/SugarCubes/main.js"]"#.as_slice(),
+        br#"["/extensions/SugarCubes/panel.js","/extensions/other/main.js"]"#,
+        b"[]",
+    ] {
+        let error =
+            managed(missing, "1.47.11")?.err().ok_or("a missing cube script was admitted")?;
+        assert_eq!(error.stage(), "served_metadata");
+    }
+    let error = managed(complete, "1.48.0")?.err().ok_or("another frontend was admitted")?;
+    assert_eq!(error.stage(), "served_metadata");
+    assert_eq!(error.lifecycle_code(), Some(LifecycleFailureCode::FrontendMismatch));
+    Ok(())
+}
+#[test]
+fn a_server_that_answers_json_without_being_comfyui_is_refused_at_its_first_reply() -> TestResult {
+    let (effective, _) = managed_launch()?;
+    let paths = ["/extensions/SugarCubes/main.js".to_owned()];
+    for reply in [
+        br#"{"status":"ok"}"#.as_slice(),
+        br#"{"system":{"os":"win32"},"devices":[]}"#,
+        br#"{"system":{},"devices":[]}"#,
+        b"[]",
+        b"null",
+        b"\"ComfyUI\"",
+    ] {
+        for managed in [None, Some(&effective)] {
+            let mut boundary = boundary()?;
+            boundary.responses.insert("/system_stats".into(), reply.to_vec());
+            let error = metadata(&mut boundary, "1.47.11", "0.15.0", &paths, managed)
+                .err()
+                .ok_or("a server that is not ComfyUI was admitted")?;
+            assert_eq!(error.stage(), "stats_response");
+            assert_eq!(boundary.calls, ["/system_stats"]);
+        }
+    }
+    let mut boundary = boundary()?;
+    boundary.responses.insert("/extensions".into(), br#"{"detail":"Not Found"}"#.to_vec());
+    let error = metadata(&mut boundary, "1.47.11", "0.15.0", &paths, None)
+        .err()
+        .ok_or("a server without an extension list was admitted")?;
+    assert_eq!(error.stage(), "extensions_response");
+    Ok(())
+}
