@@ -7,6 +7,7 @@ use crate::output_media::ComfyOutputFormat;
 use crate::output_media::encoded_copy::copy_media;
 use sugarsubstitute_contracts::canvas_surface::CanvasFileReference;
 
+mod core_replies;
 mod native_http;
 mod retained;
 

@@ -165,6 +165,8 @@ struct Fixture {
     mislabeled_port: u16,
     digest_port: u16,
     artifact_port: u16,
+    core_port: u16,
+    absent_port: u16,
     cache: RuntimeCache,
 }
 
@@ -199,6 +201,10 @@ fn setup(
         exchange("/view?filename=image.gif&subfolder=&type=temp", "image/gif", GIF),
         11,
     )?;
+    let (core_server, core_port) =
+        start_server(&client, &scope, &context, super::core_replies::served(), 13)?;
+    let (absent_server, absent_port) =
+        start_server(&client, &scope, &context, super::core_replies::absent(), 14)?;
     let peer = qualified_peer(identity_port, &context)?;
     assert_eq!(peer.process_id.get(), std::process::id());
     let cache = RuntimeCache::open(&anchor, CachePolicy::default(), &context)?;
@@ -211,6 +217,8 @@ fn setup(
             mislabeled_server,
             digest_server,
             artifact_server,
+            core_server,
+            absent_server,
         ],
         peer,
         valid_port,
@@ -219,6 +227,8 @@ fn setup(
         mislabeled_port,
         digest_port,
         artifact_port,
+        core_port,
+        absent_port,
         cache,
     })
 }
@@ -276,6 +286,8 @@ fn exercise(context: JobContext, fixture: Fixture) -> Exercise {
         mislabeled_port,
         digest_port,
         artifact_port,
+        core_port,
+        absent_port,
         cache,
     } = fixture;
     let result = (|| -> io::Result<()> {
@@ -320,6 +332,12 @@ fn exercise(context: JobContext, fixture: Fixture) -> Exercise {
         let generic = ComfyOutputTransfer::verified(origin, target, peer, 1024, identity)
             .map_err(io::Error::other)?;
         assert_eq!(fetched(&generic, &cache, &context)?, GIF);
+        // What ComfyUI itself answered: every header line it sends for a saved image, and its
+        // status for a file the output folder does not hold.
+        let saved = bound(core_port, super::core_replies::SAVED, peer)?;
+        assert_eq!(fetched(&saved, &cache, &context)?, super::core_replies::IMAGE);
+        let absent = bound(absent_port, super::core_replies::ABSENT, peer)?;
+        rejected_at(&absent, &cache, &context, "output_status")?;
         super::retained::qualify(&cache, &context, PNG)?;
         let changed = BackendPeer {
             creation_time_100ns: NonZeroU64::new(
@@ -382,7 +400,7 @@ fn actual_http_transfer_requires_the_granted_process_birth_and_retires_its_handl
             operation: Operation::Infrastructure,
             class: JobClass::InfrastructureOrdinary,
             deadline: Some(client.now()?.checked_add(Duration::from_secs(20))?),
-            // Seven fixture servers claim 5 MiB each beside the TCP owner workspace.
+            // Nine fixture servers claim 5 MiB each beside the TCP owner workspace.
             reservation_bytes: 96 * 1024 * 1024,
             replacement: None,
         },
@@ -397,7 +415,7 @@ fn actual_http_transfer_requires_the_granted_process_birth_and_retires_its_handl
     let mut task = client.submit_blocking_owned_input(
         &scope,
         JobSpec {
-            id: JobId::new(12)?,
+            id: JobId::new(15)?,
             operation: Operation::Infrastructure,
             class: JobClass::ImageAcquisition,
             deadline: Some(client.now()?.checked_add(Duration::from_secs(15))?),

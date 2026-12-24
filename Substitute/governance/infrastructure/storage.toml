@@ -4451,7 +4451,7 @@ rationale = "An owned temporary cache fixture verifies nonblocking contention, s
 [[records]]
 path = "crates/sugarsubstitute-comfy/src/output_media/transfer/tests/native_http.rs"
 owner = "sugarsubstitute-comfy"
-source_sha256 = "sha256:4e48bf785b7c4e61463a0c8f3d7490c6a31d574fbeb04f2982ad0b72a3fd1c97"
+source_sha256 = "sha256:efbaa5f4eac6231cc5ec19af108c6a434401c94707f094e65cf259226e0a9d4f"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary cache scope qualifies actual PNG/JPEG and authored GIF original transfers, current-peer custody, recorded SHA-256 rejection and observed worker retirement without accessing user data."
