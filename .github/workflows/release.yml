@@ -238,8 +238,10 @@ jobs:
       - name: Require the verified SugarSubstitute sources
         env:
           VERIFIED: ${{ github.sha }}
+        # The workspace and every folder it compiles or tests against, as
+        # Substitute/governance/monorepo/components.toml lists them.
         run: |
-          if ! git diff --quiet "$VERIFIED" HEAD -- Substitute Sugar/integrations/contracts; then
+          if ! git diff --quiet "$VERIFIED" HEAD -- Substitute Sugar/integrations/contracts Sugar/tests/pack_install/support Sugar/integrations/shared/conformance .github/update-repository; then
             echo "::error::SugarSubstitute changed after verification; the next run releases it."
             exit 1
           fi

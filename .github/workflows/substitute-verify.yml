@@ -7,9 +7,14 @@ on:
       - main
       - integration
       - 'lane/**'
+    # The workspace and every folder it compiles or tests against, as
+    # Substitute/governance/monorepo/components.toml lists them.
     paths:
       - 'Substitute/**'
       - 'Sugar/integrations/contracts/**'
+      - 'Sugar/tests/pack_install/support/**'
+      - 'Sugar/integrations/shared/conformance/**'
+      - '.github/update-repository/**'
       - '.github/workflows/substitute-verify.yml'
       - '.github/scripts/lane_tests.py'
       - 'LANE-TESTS.txt'
@@ -20,6 +25,9 @@ on:
     paths:
       - 'Substitute/**'
       - 'Sugar/integrations/contracts/**'
+      - 'Sugar/tests/pack_install/support/**'
+      - 'Sugar/integrations/shared/conformance/**'
+      - '.github/update-repository/**'
       - '.github/workflows/substitute-verify.yml'
       - '!**/*.md'
   workflow_dispatch:

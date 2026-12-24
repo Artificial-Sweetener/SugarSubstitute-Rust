@@ -587,6 +587,92 @@ describe('compatibility workflow', () => {
   });
 });
 
+describe('SugarSubstitute verification workflow', () => {
+  const verification = workflow('substitute-verify.yml');
+  const release = workflow('release.yml');
+  const { verify, focused } = verification.jobs;
+  /** The folders outside `Substitute/` whose files the workspace compiles or tests against. */
+  const consumed = [
+    ...readFileSync(
+      new URL('../../../Substitute/governance/monorepo/components.toml', import.meta.url),
+      'utf8',
+    ).matchAll(/^root = "(.+)"$/gm),
+  ].map(([, root]) => root);
+
+  it('runs the whole native gate for a change to the workspace or to anything it consumes', () => {
+    assert.ok(consumed.includes('Sugar/integrations/contracts'));
+    for (const trigger of ['push', 'pull_request']) {
+      const { paths } = verification.on[trigger];
+      for (const root of ['Substitute', ...consumed]) {
+        assert.ok(paths.includes(`${root}/**`), `${trigger} leaves out ${root}`);
+      }
+      assert.deepEqual(
+        paths.filter((path) => path.startsWith('!')),
+        ['!**/*.md'],
+        trigger,
+      );
+    }
+    assert.deepEqual(verify.strategy.matrix.os, ['windows-2022', 'ubuntu-24.04', 'macos-15']);
+    assert.ok(verify.steps.some((step) => /^\s*cargo xtask verify$/m.test(step.run ?? '')));
+    const runs = (job, github) => Boolean(evaluate(job.if, { github, inputs: {} }));
+    const main = { event_name: 'push', ref: 'refs/heads/main' };
+    assert.ok(runs(verify, main));
+    assert.ok(runs(verify, { event_name: 'pull_request', ref: 'refs/pull/7/merge' }));
+    assert.ok(!runs(focused, main), 'a focused selection never stands in for main');
+    assert.ok(!runs(verify, { event_name: 'push', ref: 'refs/heads/lane/canvas' }));
+  });
+
+  it('releases SugarSubstitute only from the sources its verification passed on', () => {
+    const gate = release.jobs['substitute-verify'];
+    assert.equal(gate.uses, './.github/workflows/substitute-verify.yml');
+    assert.ok('workflow_call' in verification.on);
+    assert.ok(String(gate.if).includes("needs.tooling.outputs.substitute_release == 'true'"));
+    // Called by the dispatched release, the full verification runs and the focused one does not.
+    const called = { github: { event_name: 'workflow_dispatch', ref: 'refs/heads/main' } };
+    assert.ok(evaluate(verify.if, { ...called, inputs: {} }));
+    assert.ok(!evaluate(focused.if, { ...called, inputs: {} }));
+
+    const publishing = release.jobs.substitute;
+    assert.ok(publishing.needs.includes('substitute-verify'));
+    const [stop] = publishing.steps;
+    assert.ok(stop.run.trim().endsWith('exit 1'));
+    const contexts = (publish, result, blocked) => ({
+      needs: {
+        authorize: { outputs: { publish } },
+        tooling: {
+          result: 'success',
+          outputs: {
+            substitute_release: blocked === '' ? 'true' : 'false',
+            substitute_blocked: blocked,
+            sugarcubes_release: 'false',
+            sugarcubes_blocked: '',
+          },
+        },
+        sugarcubes: { result: 'skipped' },
+        'substitute-verify': { result },
+      },
+    });
+    for (const result of ['success', 'failure', 'cancelled', 'skipped']) {
+      for (const blocked of ['', 'SugarSubstitute has no baseline']) {
+        const given = contexts('true', result, blocked);
+        const publishes = Boolean(evaluate(publishing.if, given)) && !evaluate(stop.if, given);
+        assert.equal(publishes, result === 'success' && blocked === '', `${result} ${blocked}`);
+      }
+    }
+    assert.ok(!evaluate(publishing.if, contexts('false', 'success', '')));
+
+    const guard = publishing.steps.find(
+      (step) => step.name === 'Require the verified SugarSubstitute sources',
+    );
+    const guardAt = publishing.steps.indexOf(guard);
+    assert.ok(guardAt > 0 && guardAt < publishing.steps.findIndex((step) => step.id === 'release'));
+    assert.equal(guard.env.VERIFIED, '${{ github.sha }}');
+    const [, guarded] = guard.run.match(/if ! git diff --quiet "\$VERIFIED" HEAD -- (.+); then/);
+    assert.deepEqual(guarded.split(' ').sort(), ['Substitute', ...consumed].sort());
+    assert.match(guard.run, /exit 1/);
+  });
+});
+
 describe('installer workflow', () => {
   const installer = workflow('substitute-installer.yml');
   const release = workflow('release.yml');
