@@ -9,7 +9,7 @@ use local::LocalAttemptRetirement;
 #[path = "attempt/reply.rs"]
 mod reply;
 use super::*;
-use std::{fmt, time::Duration};
+use std::fmt;
 use sugarsubstitute_contracts::startup::{StartupFailure, StartupFailureCode};
 use sugarsubstitute_supervision::lifecycle_protocol::{FrameCodec, WireMessage, WirePayload};
 
@@ -121,6 +121,9 @@ impl ProductionChild {
     /// Close only this attempt's finite main/output work; capture and channel stay live.
     /// `page_failure` tells the parent how the attempt's page failed to load, if it did, so
     /// the parent can judge a SugarCubes update by it.
+    ///
+    /// The cutoff is the end of the shutdown budget begun now. The parent receives only the
+    /// cutoff and recovers that budget from it, so its cleanup starts where this one does.
     pub(super) fn begin_attempt_cleanup(
         &mut self,
         page_failure: Option<sugarsubstitute_contracts::startup::PageFailure>,
@@ -128,7 +131,7 @@ impl ProductionChild {
         if self.attempt.is_some() {
             return Ok(());
         }
-        let original = self.client()?.now()?.checked_add(Duration::from_secs(15))?;
+        let original = ShutdownBudget::new(self.client()?.now()?)?.settle_until;
         self.main.close();
         self.output.close();
         self.fence_acquisition_retirement()?;

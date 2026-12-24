@@ -69,6 +69,64 @@ fn expired_original_attempt_quarantines_reply_without_closing_or_acknowledging_t
     assert!(actor.requests.admit(header(3)?, b"user cancel")?.1);
     Ok(())
 }
+/// A failed acquisition settles however young the clock is: the child's cutoff is the end of the
+/// shutdown budget it began, and the parent recovers exactly that budget from the cutoff.
+#[test]
+fn failed_acquisition_settles_in_the_first_seconds_with_the_budget_its_cleanup_began() -> Result<()>
+{
+    use sugarsubstitute_contracts::lifecycle::{
+        ClientBinding, LifecycleFailureCode, ShutdownBudget,
+    };
+    let id = identity()?;
+    let storage = crate::production::coordinator_backend::tests::storage_tests::claim(
+        ParentLifecycle::storage_bytes(),
+    )
+    .map_err(|cause| cause as Box<dyn Error>)?;
+    let connection = ConnectionId::new(1)?;
+    let mut actor = ParentLifecycle::new(
+        id.run,
+        id.launch,
+        sugarsubstitute_contracts::configuration::ProfileId::new("Attempt_1".into())?,
+        connection,
+        sugarsubstitute_execution::windows_lifecycle_pipe::LifecyclePipeDeadline::new(
+            100,
+            1_000_000_000,
+        )?,
+        &mut Some(crate::production::parent_lifecycle::causes::BackendCauses::new(storage)?),
+    )?;
+    let acquire = header(1)?;
+    let failed = Reply::Failed(LifecycleFailureCode::Preparation);
+    let mut acquisition = super::super::acquisition::Acquisition::new(
+        ClientBinding { run: id.run, connection },
+        acquire,
+        id,
+        Moment::from_nanos(150_000_000_000),
+    )?;
+    acquisition.reply(acquire, failed)?;
+    complete_acquisition_write(&mut acquisition, acquire)?;
+    let (acquired, _) = actor.requests.admit(acquire, b"original acquisition")?;
+    actor.requests.get_mut(acquired)?.reply = Some(failed);
+    actor.requests.get_mut(acquired)?.sent = true;
+    actor.acquisition = Some(acquisition);
+    let began = ShutdownBudget::new(Moment::from_nanos(1_300_000_000))?;
+    let (index, _) = actor.requests.admit(header(2)?, b"original settlement")?;
+    let budget = actor
+        .prepare_attempt_cleanup(
+            index,
+            id,
+            RequestId::new(1)?,
+            began.settle_until,
+            Moment::from_nanos(1_304_000_000),
+            false,
+        )
+        .map_err(|cause| cause as Box<dyn Error>)?;
+    assert_eq!(budget, began);
+    let cleanup = actor.attempt_cleanup.as_ref().ok_or("Cleanup missing")?;
+    assert_eq!(cleanup.until, began.settle_until);
+    assert_eq!(cleanup.origin, acquire);
+    assert!(cleanup.lease.is_none() && cleanup.resource.is_none());
+    Ok(())
+}
 #[test]
 fn abandoned_request_keeps_digest_highwater_and_cannot_be_replied_or_evicted_as_sent() -> Result<()>
 {

@@ -171,16 +171,18 @@ fn late_frontend_readiness_cannot_override_cancellation_or_process_exit() -> Res
     Ok(())
 }
 
-/// Cancellation keeps one finite fifteen-second cleanup transaction after arbitrary loading time.
+/// Cancellation keeps one finite cleanup transaction after arbitrary loading time. Its cutoff is
+/// the end of the shutdown budget begun then, which is the budget the parent recovers from it.
 #[test]
-fn late_frontend_cleanup_keeps_original_fifteen_seconds_and_native_absence_requirement()
+fn late_frontend_cleanup_keeps_the_shutdown_budget_begun_then_and_native_absence_requirement()
 -> Result<()> {
     let (mut c, _owner, clock) = child()?;
     c.prepared = true;
     clock.0.store(86_400_000_000_000, Ordering::SeqCst);
     c.begin_attempt_cleanup(None)?;
     let original = c.attempt.as_ref().ok_or("Original cleanup absent")?.original_deadline();
-    assert_eq!(original, Moment::from_nanos(86_415_000_000_000));
+    let began = ShutdownBudget::new(Moment::from_nanos(86_400_000_000_000))?;
+    assert_eq!(original, began.settle_until);
     assert_eq!(c.next_deadline(), Some(original));
     assert!(
         matches!(c.take_command()?, Some(DesktopStartupCommand::ConfirmMainAbsent(id)) if id == c.identity)
