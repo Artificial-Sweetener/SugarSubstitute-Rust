@@ -13,6 +13,7 @@ mod catalog;
 mod comfy_wire;
 mod command;
 mod configuration;
+mod desktop_scripts;
 mod diagnostics_gate;
 mod error;
 mod execution;
@@ -42,6 +43,7 @@ mod localization;
 mod long_paths;
 mod metrics;
 mod networking;
+mod node;
 mod policy;
 mod script_dependencies;
 mod shared_components;
@@ -82,7 +84,7 @@ fn run() -> Result<()> {
     let task = select_task(&arguments)?;
     if task == "help" {
         eprintln!(
-            "cargo xtask governance | ui | check | verify | storage-inventory | fingerprints | help\ngovernance: repository policies\nui: native UI ownership policy only\nfingerprints: record reviewed source fingerprints the gates report stale\ncheck: policies, formatting, strict Clippy and, on Windows, the installer typecheck\nverify: check plus tests and warning-free Rustdoc"
+            "cargo xtask governance | ui | check | verify | storage-inventory | fingerprints | help\ngovernance: repository policies\nui: native UI ownership policy only\nfingerprints: record reviewed source fingerprints the gates report stale\ncheck: policies, formatting, strict Clippy and, on Windows, the installer typecheck\nverify: check plus tests, warning-free Rustdoc and, on Windows, the installer's tests and the desktop page-script harnesses"
         );
         return Ok(());
     }
@@ -139,6 +141,8 @@ fn run() -> Result<()> {
                 leg.iter().copied().chain(skips.iter().map(String::as_str)).collect();
             command::cargo(root, &arguments, false)?;
         }
+        installer::test(root)?;
+        desktop_scripts::test(root)?;
         command::cargo(root, gates::DOCUMENTATION, true)?;
     }
     Ok(())

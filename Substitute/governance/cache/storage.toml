@@ -168,6 +168,13 @@ rationale = "Exercise the actual bounded panel transport in an isolated JavaScri
 role = "fixture"
 
 [[script_boundaries]]
+path = "crates/sugarsubstitute-desktop/tests/session_bridge.mjs"
+owner = "sugarsubstitute-desktop"
+source_sha256 = "sha256:407e6ee0ff882d64b9936ae23a43e61f67063fcce4f248a4c024e00073894cf2"
+rationale = "Exercise the actual session bridge in an isolated JavaScript VM with native and browser boundary fixtures."
+role = "fixture"
+
+[[script_boundaries]]
 path = "crates/sugarsubstitute-desktop/tests/typescript_resolution.mjs"
 owner = "sugarsubstitute-desktop"
 source_sha256 = "sha256:88068164da55775929e4a54d4295a796cb8a91c78b767eea32218fab76666dd6"

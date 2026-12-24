@@ -315,16 +315,16 @@ disposition = "developer"
 rationale = "Release-CI signing tool output: the files it wrote and what the application's verifier accepted, read by the update repository workflow; never part of the runtime route."
 
 [[records]]
-path = "tools/xtask/src/installer.rs"
+path = "tools/xtask/src/node.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:892c046ff66e2537b00d3d3c20bf48dd3d173d67e6fb7af7fc41eb56b024b38d"
+source_sha256 = "sha256:49e5b00e32bc9d36cd6e559dc3e60dca2a552c0e471ce36d4d515f2769b74f07"
 disposition = "developer"
 rationale = "Repository build or verification diagnostics remain developer output and never participate in the runtime route."
 
 [[records]]
 path = "tools/xtask/src/main.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:bea51b0c1fc2f79d68d4711a70fb3311654b6e733cebcf258c7a4793e8ca472a"
+source_sha256 = "sha256:fa23c9803558d6dc9f802acd8d3154ecc2dd96bd5e679b3ebf78e955ea277502"
 disposition = "developer"
 rationale = "Repository build or verification diagnostics remain developer output and never participate in the runtime route."
 

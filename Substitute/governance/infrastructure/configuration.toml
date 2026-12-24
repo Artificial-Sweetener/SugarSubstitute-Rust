@@ -512,7 +512,7 @@ rationale = "Tooling build, source inspection or isolated qualification input; n
 [[records]]
 path = "tools/xtask/src/main.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:bea51b0c1fc2f79d68d4711a70fb3311654b6e733cebcf258c7a4793e8ca472a"
+source_sha256 = "sha256:fa23c9803558d6dc9f802acd8d3154ecc2dd96bd5e679b3ebf78e955ea277502"
 capabilities = ["arguments"]
 rationale = "Tooling build, source inspection or isolated qualification input; not product settings."
 

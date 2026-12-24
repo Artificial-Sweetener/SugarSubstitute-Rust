@@ -4069,7 +4069,7 @@ rationale = "Repository tooling tests.rs: Adversarial capability, copy-provenanc
 [[records]]
 path = "tools/xtask/src/main.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:bea51b0c1fc2f79d68d4711a70fb3311654b6e733cebcf258c7a4793e8ca472a"
+source_sha256 = "sha256:fa23c9803558d6dc9f802acd8d3154ecc2dd96bd5e679b3ebf78e955ea277502"
 capabilities = ["method canonicalize"]
 disposition = "tooling"
 rationale = "Repository tooling main.rs: Provide the same portable verification entry point for local work, hooks and CI. Reads declared build/check inputs and writes tooling artifacts or isolated rejection fixtures; runtime crates do not depend on this source."
@@ -4471,6 +4471,14 @@ source_sha256 = "sha256:d141e8b6464393fb112d8b26d3a2bc10b290e350b2d1dfdb85b58fd2
 capabilities = ["node:fs", "readFileSync"]
 disposition = "fixture"
 rationale = "Read the injected transport and protocol-policy bootstrap sources for executable envelope and custody regression tests."
+
+[[records]]
+path = "crates/sugarsubstitute-desktop/tests/session_bridge.mjs"
+owner = "sugarsubstitute-desktop"
+source_sha256 = "sha256:407e6ee0ff882d64b9936ae23a43e61f67063fcce4f248a4c024e00073894cf2"
+capabilities = ["node:fs", "readFileSync"]
+disposition = "fixture"
+rationale = "Read the injected session bridge source for executable scope, capacity and teardown regression tests."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/typescript_resolution.mjs"
@@ -5220,10 +5228,18 @@ rationale = "Repository tooling published-release.test.mjs: published-release.te
 [[records]]
 path = "tools/xtask/src/installer.rs"
 owner = "sugarsubstitute-xtask"
-source_sha256 = "sha256:892c046ff66e2537b00d3d3c20bf48dd3d173d67e6fb7af7fc41eb56b024b38d"
-capabilities = ["std::fs::remove_dir_all"]
+source_sha256 = "sha256:2a5f2edce19c319ea18efacd2ad2ab8bca74f351987f4a1938e88fe1b817dd72"
+capabilities = ["std::fs::read_to_string", "std::fs::remove_dir_all"]
 disposition = "tooling"
-rationale = "Repository tooling installer.rs: Clear the disposable output folder of the installer typecheck in the temporary directory before the installer's own scripts fill it again; runtime crates do not depend on this."
+rationale = "Repository tooling installer.rs: Clear the disposable output folder of the installer typecheck in the temporary directory before the installer's own scripts fill it again, and read the installer manifest for the test files it names; runtime crates do not depend on this."
+
+[[records]]
+path = "tools/xtask/src/desktop_scripts.rs"
+owner = "sugarsubstitute-xtask"
+source_sha256 = "sha256:6667ce42a71fc976c6dc32f1b95ff6b1211a4b8f7e488acaf075e5d77eadd5c9"
+capabilities = ["std::fs::read_dir", "std::fs::read_to_string"]
+disposition = "tooling"
+rationale = "Repository tooling desktop_scripts.rs: Its test lists the desktop crate's Node harness files and reads each to require that verification runs every one; runtime crates do not depend on this."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/durable_storage/files/links.rs"

@@ -249,7 +249,10 @@ implementation plans, or workstation configuration.
   under the owning crate's `tests/` directory. Tooling tests live with the tool.
 - `cargo xtask check`: governance, formatting, strict Clippy/type checks and, on Windows, the
   installer typecheck (`npm ci` in `installer/` provides its pinned packages).
-- `cargo xtask verify`: the same checks plus workspace tests and warning-free Rustdoc.
+- `cargo xtask verify`: the same checks plus workspace tests, warning-free Rustdoc and, on
+  Windows, the installer's tests (`npm test` in `installer/`, over the worker the typecheck
+  built and the pinned runtime it downloads) and the Node harnesses under
+  `crates/sugarsubstitute-desktop/tests/`, which execute the scripts the host puts into the page.
 - Focused tests: `cargo test --locked -p <package> <test_filter>`. Verify that the
   intended tests actually ran. Use focused checks during normal implementation.
 - Before ending an implementation turn or making a non-documentation commit, run
