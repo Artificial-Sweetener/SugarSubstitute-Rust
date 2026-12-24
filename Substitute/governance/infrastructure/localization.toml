@@ -162,7 +162,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_window_tests.rs"
-source_sha256 = "sha256:c7629b4da2019527e2c088bb678d6bc2eae3269725270a248691aa57443bb608"
+source_sha256 = "sha256:cb0d2d35b05b7afbf25b6e829f8c37984d1e86c2bcfbe900aaa0ceebc6d34f6b"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises native presentation, input validation, or original dynamic text; it grants no production text route. Check bounded native-host input and exact origin admission without creating windows."
 

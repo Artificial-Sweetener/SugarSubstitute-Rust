@@ -290,6 +290,34 @@ fn normal_main_navigation_identifies_the_current_panel_without_changing_the_owne
     }
     Ok(())
 }
+/// The page reads every host's route from the SugarCubes vectors, so this producer must write
+/// exactly its own, with a session the page's rule admits.
+#[test]
+fn main_navigation_writes_the_route_the_shared_vectors_spell() -> Result {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../Sugar/integrations/contracts/panel_route_vectors.json"
+    )))?;
+    let own = vectors["hosts"]
+        .as_array()
+        .and_then(|hosts| hosts.iter().find(|host| host["name"] == "substitute"))
+        .ok_or("no Substitute route")?;
+    let request =
+        request(settings(), absolute(), MainWindowRequest::RESERVATION_BYTES, Arc::default())??;
+    let identity = request.identity();
+    let session = sugarsubstitute_contracts::panel::PanelSession::for_main(identity)?;
+    let origin = LoopbackOrigin::parse("http://127.0.0.1:8188/", 8188)?;
+    let query = own["query"].as_str().ok_or("no query")?.replace("{session}", session.as_str());
+    assert_eq!(panel_root_url(origin, identity)?, format!("http://127.0.0.1:8188/?{query}"));
+    assert_eq!(own["transport"], "native");
+    let example = own["session"].as_str().ok_or("no session")?;
+    assert_eq!(example.len(), session.as_str().len());
+    for text in [example, session.as_str()] {
+        assert!(text.starts_with("panel-") && (16..=80).contains(&text.len()));
+        assert!(text.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'));
+    }
+    Ok(())
+}
 #[test]
 fn url_normalization_cannot_authorize_alternate_hosts_schemes_ports_or_credentials() -> Result {
     let origin = LoopbackOrigin::parse("http://127.0.0.1:8188/", 8188)?;

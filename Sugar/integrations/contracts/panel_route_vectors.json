@@ -1,0 +1,152 @@
+{
+  "keys": {
+    "host": "sc-panel-host",
+    "session": "sc-panel-session",
+    "transport": "sc-panel-transport"
+  },
+  "hosts": [
+    {
+      "name": "substitute",
+      "host": "ai.artificialsweetener.sugarsubstitute",
+      "session": "panel-3a6eb0790f39ac87c94f3856b2dd2c5d110e6811602261a9a923d3bb23adc8b7",
+      "query": "sc-panel-host=ai.artificialsweetener.sugarsubstitute&sc-panel-session={session}&sc-panel-transport=native",
+      "transport": "native"
+    },
+    {
+      "name": "gimp",
+      "host": "ai.artificialsweetener.sugarcubes.gimp",
+      "session": "0f8fad5b-d9cb-469f-a165-70867728950e",
+      "query": "sc-panel-host=ai.artificialsweetener.sugarcubes.gimp&sc-panel-session={session}&sc-panel-transport=native",
+      "transport": "native"
+    },
+    {
+      "name": "photoshop",
+      "host": "ai.artificialsweetener.sugarcubes.photoshop",
+      "session": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+      "query": "sc-panel-host=ai.artificialsweetener.sugarcubes.photoshop&sc-panel-session={session}",
+      "transport": "automatic"
+    }
+  ],
+  "refused": [
+    {
+      "name": "no host",
+      "query": "sc-panel-session={session}&sc-panel-transport=native",
+      "identity": false,
+      "transport": "native"
+    },
+    {
+      "name": "no session",
+      "query": "sc-panel-host={host}&sc-panel-transport=native",
+      "identity": false,
+      "transport": "native"
+    },
+    {
+      "name": "two hosts",
+      "query": "sc-panel-host={host}&sc-panel-host={host}&sc-panel-session={session}&sc-panel-transport=native",
+      "identity": false,
+      "transport": "native"
+    },
+    {
+      "name": "two sessions",
+      "query": "sc-panel-host={host}&sc-panel-session={session}&sc-panel-session={session}&sc-panel-transport=native",
+      "identity": false,
+      "transport": "native"
+    },
+    {
+      "name": "two transports",
+      "query": "sc-panel-host={host}&sc-panel-session={session}&sc-panel-transport=native&sc-panel-transport=native",
+      "identity": true,
+      "transport": "invalid"
+    },
+    {
+      "name": "an unknown transport",
+      "query": "sc-panel-host={host}&sc-panel-session={session}&sc-panel-transport=uxp",
+      "identity": true,
+      "transport": "invalid"
+    },
+    {
+      "name": "an empty transport",
+      "query": "sc-panel-host={host}&sc-panel-session={session}&sc-panel-transport=",
+      "identity": true,
+      "transport": "invalid"
+    },
+    {
+      "name": "a session of fifteen characters",
+      "query": "sc-panel-host={host}&sc-panel-session=session-0000001&sc-panel-transport=native",
+      "identity": false,
+      "transport": "native"
+    },
+    {
+      "name": "a session of eighty-one characters",
+      "query": "sc-panel-host={host}&sc-panel-session=s0000000001000000000200000000030000000004000000000500000000060000000007000000000-&sc-panel-transport=native",
+      "identity": false,
+      "transport": "native"
+    },
+    {
+      "name": "a session ending in a line break",
+      "query": "sc-panel-host={host}&sc-panel-session={session}%0A&sc-panel-transport=native",
+      "identity": false,
+      "transport": "native"
+    },
+    {
+      "name": "a session with a path separator",
+      "query": "sc-panel-host={host}&sc-panel-session={session}%2F&sc-panel-transport=native",
+      "identity": false,
+      "transport": "native"
+    },
+    {
+      "name": "a host with a space",
+      "query": "sc-panel-host={host}%20&sc-panel-session={session}&sc-panel-transport=native",
+      "identity": false,
+      "transport": "native"
+    }
+  ],
+  "bindings": [
+    {
+      "name": "the current native bridge",
+      "route": "native",
+      "bridge": "current",
+      "bound": "native"
+    },
+    {
+      "name": "a native bridge of an earlier session",
+      "route": "native",
+      "bridge": "earlier-session",
+      "bound": null
+    },
+    {
+      "name": "a native bridge of another host",
+      "route": "native",
+      "bridge": "another-host",
+      "bound": null
+    },
+    { "name": "no native bridge", "route": "native", "bridge": null, "bound": null },
+    { "name": "no native bridge", "route": "automatic", "bridge": null, "bound": "uxp" },
+    {
+      "name": "the current native bridge",
+      "route": "automatic",
+      "bridge": "current",
+      "bound": "native"
+    },
+    {
+      "name": "a native bridge of an earlier session",
+      "route": "automatic",
+      "bridge": "earlier-session",
+      "bound": "uxp"
+    },
+    {
+      "name": "a native bridge of another host",
+      "route": "automatic",
+      "bridge": "another-host",
+      "bound": "uxp"
+    },
+    {
+      "name": "the current native bridge",
+      "route": "erased",
+      "bridge": "current",
+      "bound": "native"
+    },
+    { "name": "no native bridge", "route": "erased", "bridge": null, "bound": null },
+    { "name": "the current native bridge", "route": "invalid", "bridge": "current", "bound": null }
+  ]
+}

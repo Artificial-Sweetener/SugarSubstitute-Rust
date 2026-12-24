@@ -14,9 +14,60 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //! Prove native transport admission independently of Tauri and the shared operation schemas.
-use serde_json::json;
-use sugarcubes_gimp_companion::{connection::ComfyEndpoint, panel::PanelRoute};
+use serde_json::{Value, json};
+use sugarcubes_gimp_companion::{
+    connection::ComfyEndpoint,
+    panel::{HOST, PanelRoute},
+};
 use url::Url;
+
+/// The page reads every host's route from these vectors, so this producer must write exactly
+/// its own and admit no other spelling.
+#[test]
+fn the_route_is_written_and_admitted_as_the_shared_vectors_spell_it() -> Result<(), String> {
+    let vectors: Value = serde_json::from_str(include_str!(
+        "../../../integrations/contracts/panel_route_vectors.json"
+    ))
+    .map_err(|error| error.to_string())?;
+    let hosts = vectors["hosts"].as_array().ok_or("no hosts")?;
+    let own = hosts
+        .iter()
+        .find(|host| host["name"] == "gimp")
+        .ok_or("no GIMP route")?;
+    let session = own["session"].as_str().ok_or("no session")?;
+    let spelled = |query: &Value| -> Result<Url, String> {
+        let query = query
+            .as_str()
+            .ok_or("no query")?
+            .replace("{host}", HOST)
+            .replace("{session}", session);
+        Url::parse(&format!("http://127.0.0.1:32981/?{query}")).map_err(|error| error.to_string())
+    };
+    let endpoint =
+        ComfyEndpoint::parse("http://127.0.0.1:32981/").map_err(|error| error.to_string())?;
+    let route = PanelRoute::new(&endpoint, session.into())?;
+    assert_eq!(own["host"], HOST);
+    assert_eq!(own["transport"], "native");
+    assert_eq!(route.url(), &spelled(&own["query"])?);
+    assert!(route.accepts_navigation(&spelled(&own["query"])?));
+    for other in hosts.iter().filter(|host| host["name"] != "gimp") {
+        assert!(
+            !route.accepts_navigation(&spelled(&other["query"])?),
+            "{}",
+            other["name"]
+        );
+    }
+    let refused = vectors["refused"].as_array().ok_or("no refused routes")?;
+    assert!(!refused.is_empty());
+    for refusal in refused {
+        assert!(
+            !route.accepts_navigation(&spelled(&refusal["query"])?),
+            "{}",
+            refusal["name"]
+        );
+    }
+    Ok(())
+}
 
 #[test]
 fn navigation_requires_exact_origin_and_current_identity() -> Result<(), String> {

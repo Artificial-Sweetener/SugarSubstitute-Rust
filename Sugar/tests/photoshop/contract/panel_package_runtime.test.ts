@@ -185,6 +185,12 @@ test('packaged entrypoint filters messages, acknowledges presentation, preserves
   const session = url.searchParams.get('sc-panel-session') ?? '';
   expect(url.origin).toBe('http://127.0.0.1:8188');
   expect(url.searchParams.get('sc-panel-host')).toBe('ai.artificialsweetener.sugarcubes.photoshop');
+  // The page reads this route from the shared vectors, so the package must write exactly it.
+  const routes = JSON.parse(
+    readFileSync('integrations/contracts/panel_route_vectors.json', 'utf8'),
+  ) as { hosts: { name: string; query: string }[] };
+  const route = routes.hosts.find((host) => host.name === 'photoshop');
+  expect(url.search).toBe(`?${route?.query.replace('{session}', session) ?? ''}`);
   expect(timers.size).toBe(1);
   expect(grippers).toEqual([{ type: 'panel', target: 'sugarcubes', value: true }]);
   expect(themeListeners.size).toBe(1);
