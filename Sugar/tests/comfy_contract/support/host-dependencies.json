@@ -613,6 +613,10 @@
     "host selector or token [data-testid^=\"node-header-\"]",
     "native selector consumer [data-testid=\"node-inner-wrapper\"]"
   ],
+  "frontend/comfyui/ui/core/ComfyNodeDefinitionRegistry.ts": [
+    "host member app.registerNodeDef",
+    "host member app.updateVueAppNodeDefs"
+  ],
   "frontend/comfyui/ui/core/ComfyPaletteLandmarks.ts": [
     "DOM selector declaration .light-theme",
     "host palette class dark-theme",
@@ -3625,6 +3629,7 @@
     "product CSS custom property --sc-text"
   ],
   "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyNodeDefinitionRegistry.ts",
     "owner import frontend/comfyui/ui/core/ComfyRendererMode.ts",
     "owner import frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts",
@@ -3634,10 +3639,6 @@
     "dynamic member create",
     "owner import frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
-  ],
-  "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts": [
-    "host adapter member app.publishNodeDefs",
-    "host adapter member app.registerNodeDef"
   ],
   "frontend/comfyui/ui/picker/ComfyCubePickerModelTitlePresenter.ts": [
     "DOM lookup 'span, div'",

@@ -1242,11 +1242,17 @@
     "host member app.refreshComboInNodes.call": [
       "native-model-choice-refresh"
     ],
+    "host member app.registerNodeDef": [
+      "register-and-publish-node-definitions-after-startup"
+    ],
     "host member app.reloadNodeDefs": [
       "native-model-choice-refresh"
     ],
     "host member app.reloadNodeDefs.call": [
       "native-model-choice-refresh"
+    ],
+    "host member app.updateVueAppNodeDefs": [
+      "register-and-publish-node-definitions-after-startup"
     ],
     "host member canvas.onDrawBackground": [
       "paint-overlays-during-the-native-canvas-foreground"
@@ -3279,6 +3285,9 @@
       "locate-the-native-node-state-outline",
       "style-the-native-vue-widget-wrapper"
     ],
+    "frontend/comfyui/ui/core/ComfyNodeDefinitionRegistry.ts": [
+      "register-and-publish-node-definitions-after-startup"
+    ],
     "frontend/comfyui/ui/core/ComfyPaletteLandmarks.ts": [
       "recognize-comfy-s-native-light-and-dark"
     ],
@@ -4749,6 +4758,7 @@
       "recognize-comfy-s-native-light-and-dark"
     ],
     "native-picker-registry-refresh": [
+      "register-and-publish-node-definitions-after-startup",
       "unregister-a-stale-native-picker-type-or"
     ],
     "native-picker-result-provenance": [
@@ -7371,6 +7381,7 @@
       "acquire-and-replace-the-native-litegraph-node",
       "identify-native-picker-rows-for-cube-labels",
       "register-an-isolated-cube-definition",
+      "register-and-publish-node-definitions-after-startup",
       "resolve-and-observe-the-native-node-renderer",
       "unregister-a-stale-native-picker-type-or"
     ],
@@ -21994,6 +22005,45 @@
           "copied-native-definition-edit",
           "copied-native-promoted-edit",
           "copied-native-type-rollback"
+        ]
+      },
+      "aliases": []
+    },
+    "register-and-publish-node-definitions-after-startup": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts"
+      ],
+      "interaction": "Register and publish node definitions after startup",
+      "lifecycle": "owned",
+      "operation": "invoke",
+      "outcomes": {
+        "required": [
+          "native-picker-registry-refresh"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/core/ComfyNodeDefinitionRegistry.ts",
+      "forms": [
+        "host member app.registerNodeDef",
+        "host member app.updateVueAppNodeDefs"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/frontend_core/unit/comfy_node_definition_registry.test.ts::each method runs on the application that owns it with the arguments given",
+          "tests/frontend_core/unit/comfy_node_definition_registry.test.ts::a failure inside Comfy reaches the caller unchanged",
+          "tests/browser/integration/comfy_cube_picker_definition_adapter.test.ts::registers updates, unregisters removals, and refreshes Vue consumers",
+          "tests/comfy_contract/integration/native-host.live.ts::refreshing the picker unregisters a removed Cube type and restores it without disturbing ordinary nodes"
+        ],
+        "contracts": [
+          "native-picker-registry-refresh"
         ]
       },
       "aliases": []

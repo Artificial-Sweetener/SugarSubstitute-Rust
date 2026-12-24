@@ -43,7 +43,7 @@ describe('ComfyCubePickerDefinitionAdapter', () => {
         refresh,
         definitions: () => current,
       } as unknown as CubePickerCatalogRegistry,
-      app: {},
+      host: {},
       removePickerType: jest.fn(),
     });
     const startupDefinitions: Record<string, UnknownRecord> = {
@@ -68,7 +68,7 @@ describe('ComfyCubePickerDefinitionAdapter', () => {
       registry: {
         definitions: () => projected,
       } as unknown as CubePickerCatalogRegistry,
-      app: {},
+      host: {},
       removePickerType: jest.fn(),
     });
     const definitions: UnknownRecord[] = [
@@ -105,7 +105,7 @@ describe('ComfyCubePickerDefinitionAdapter', () => {
         refresh,
         definitions: () => current,
       } as unknown as CubePickerCatalogRegistry,
-      app: { registerNodeDef, publishNodeDefs },
+      host: { register: registerNodeDef, publish: publishNodeDefs },
       removePickerType: unregisterNodeType,
     });
     await adapter.contribute({ Ordinary: { name: 'Ordinary', input: { required: {} } } });
@@ -141,7 +141,7 @@ describe('ComfyCubePickerDefinitionAdapter', () => {
         }),
         definitions: () => projected,
       } as unknown as CubePickerCatalogRegistry,
-      app: {},
+      host: {},
       removePickerType: jest.fn(),
     });
 
@@ -164,7 +164,7 @@ describe('ComfyCubePickerDefinitionAdapter', () => {
         refresh,
         definitions: () => current,
       } as unknown as CubePickerCatalogRegistry,
-      app: { registerNodeDef, publishNodeDefs },
+      host: { register: registerNodeDef, publish: publishNodeDefs },
       removePickerType: jest.fn(),
     });
     await adapter.contribute({});

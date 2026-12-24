@@ -19,7 +19,7 @@ import { isComfyCubePickerType } from './ComfyCubeNodeDefProjector.js';
 /** Own definition contribution, ordering, registration, and stale-type removal. */
 export class ComfyCubePickerDefinitionAdapter {
     #registry;
-    #app;
+    #host;
     #removePickerType;
     #registeredDefinitions = new Map();
     #hostDefinitions = {};
@@ -28,7 +28,7 @@ export class ComfyCubePickerDefinitionAdapter {
     /** Bind catalog state to the narrow current Comfy definition capabilities. */
     constructor(options) {
         this.#registry = options.registry;
-        this.#app = options.app;
+        this.#host = options.host;
         this.#removePickerType = options.removePickerType;
     }
     /** Contribute placement-ready definitions through Comfy's official startup hook. */
@@ -82,21 +82,17 @@ export class ComfyCubePickerDefinitionAdapter {
         const removed = [...this.#registeredDefinitions.keys()].filter((type) => !nextTypes.has(type));
         if (!updated.length && !removed.length)
             return;
-        const registerNodeDef = this.#app.registerNodeDef;
-        if (typeof registerNodeDef !== 'function') {
+        const { register, publish } = this.#host;
+        if (!register)
             throw new Error('Comfy node-definition registration is unavailable.');
-        }
-        for (const definition of updated) {
-            await registerNodeDef.call(this.#app, definition.name, toHostDefinition(definition));
-        }
+        for (const definition of updated)
+            await register(definition.name, toHostDefinition(definition));
         for (const staleType of removed)
             this.#removePickerType(staleType);
-        if (typeof this.#app.publishNodeDefs === 'function') {
-            await this.#app.publishNodeDefs({
-                ...this.#hostDefinitions,
-                ...Object.fromEntries(refresh.definitions.map((definition) => [definition.name, toHostDefinition(definition)])),
-            });
-        }
+        await publish?.({
+            ...this.#hostDefinitions,
+            ...Object.fromEntries(refresh.definitions.map((definition) => [definition.name, toHostDefinition(definition)])),
+        });
         this.#registeredDefinitions = new Map(refresh.definitions.map((definition) => [definition.name, JSON.stringify(definition)]));
     }
     /** Retain ordinary host definitions because Comfy's public Vue API replaces its whole store. */

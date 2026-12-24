@@ -15,27 +15,23 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt incremental picker definitions to Comfy's registration and Vue lifecycle. */
 
+import type { ComfyNodeDefinitionRegistry } from '../core/ComfyNodeDefinitionRegistry.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { CubePickerCatalogRegistry } from './CubePickerCatalogRegistry.js';
 import type { ComfyCubeNodeDefinition } from './ComfyCubeNodeDefProjector.js';
 import { isComfyCubePickerType } from './ComfyCubeNodeDefProjector.js';
 
-export interface CubePickerDefinitionHost {
-  registerNodeDef?(type: string, definition: UnknownRecord): unknown | Promise<unknown>;
-  publishNodeDefs?(definitions: Record<string, UnknownRecord>): unknown | Promise<unknown>;
-}
-
 export interface ComfyCubePickerDefinitionAdapterOptions {
   registry: CubePickerCatalogRegistry;
-  app: CubePickerDefinitionHost;
+  host: ComfyNodeDefinitionRegistry;
   removePickerType(type: string): void;
 }
 
 /** Own definition contribution, ordering, registration, and stale-type removal. */
 export class ComfyCubePickerDefinitionAdapter {
   readonly #registry: CubePickerCatalogRegistry;
-  readonly #app: CubePickerDefinitionHost;
+  readonly #host: ComfyNodeDefinitionRegistry;
   readonly #removePickerType: (type: string) => void;
   #registeredDefinitions = new Map<string, string>();
   #hostDefinitions: Record<string, UnknownRecord> = {};
@@ -45,7 +41,7 @@ export class ComfyCubePickerDefinitionAdapter {
   /** Bind catalog state to the narrow current Comfy definition capabilities. */
   constructor(options: ComfyCubePickerDefinitionAdapterOptions) {
     this.#registry = options.registry;
-    this.#app = options.app;
+    this.#host = options.host;
     this.#removePickerType = options.removePickerType;
   }
 
@@ -103,22 +99,16 @@ export class ComfyCubePickerDefinitionAdapter {
     const nextTypes = new Set(refresh.definitions.map(({ name }) => name));
     const removed = [...this.#registeredDefinitions.keys()].filter((type) => !nextTypes.has(type));
     if (!updated.length && !removed.length) return;
-    const registerNodeDef = this.#app.registerNodeDef;
-    if (typeof registerNodeDef !== 'function') {
-      throw new Error('Comfy node-definition registration is unavailable.');
-    }
-    for (const definition of updated) {
-      await registerNodeDef.call(this.#app, definition.name, toHostDefinition(definition));
-    }
+    const { register, publish } = this.#host;
+    if (!register) throw new Error('Comfy node-definition registration is unavailable.');
+    for (const definition of updated) await register(definition.name, toHostDefinition(definition));
     for (const staleType of removed) this.#removePickerType(staleType);
-    if (typeof this.#app.publishNodeDefs === 'function') {
-      await this.#app.publishNodeDefs({
-        ...this.#hostDefinitions,
-        ...Object.fromEntries(
-          refresh.definitions.map((definition) => [definition.name, toHostDefinition(definition)]),
-        ),
-      });
-    }
+    await publish?.({
+      ...this.#hostDefinitions,
+      ...Object.fromEntries(
+        refresh.definitions.map((definition) => [definition.name, toHostDefinition(definition)]),
+      ),
+    });
     this.#registeredDefinitions = new Map(
       refresh.definitions.map((definition) => [definition.name, JSON.stringify(definition)]),
     );

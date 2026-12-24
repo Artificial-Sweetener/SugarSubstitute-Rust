@@ -2,33 +2,3 @@
 # The gate keeps this list equal to the source and never longer than at the merge base. Move a
 # site behind its owning adapter, then let `inventory --write-index` delete its record.
 schema = 1
-
-[[debt]]
-fingerprint = "40ccb1f16febd9c8"
-path = "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts"
-dependency = "host adapter member app.publishNodeDefs"
-scope = "ComfyCubePickerDefinitionAdapter.#reconcile"
-expression = "this.#app.publishNodeDefs"
-phase = "P9"
-reason = "picker registration: The host registry can replace node definitions"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "deeee86851c9e3c1"
-path = "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts"
-dependency = "host adapter member app.publishNodeDefs"
-scope = "ComfyCubePickerDefinitionAdapter.#reconcile"
-expression = "this.#app.publishNodeDefs"
-phase = "P9"
-reason = "picker registration: The host registry can replace node definitions"
-expires = 2027-06-30
-
-[[debt]]
-fingerprint = "4f6193b94c16dc80"
-path = "frontend/comfyui/ui/picker/ComfyCubePickerDefinitionAdapter.ts"
-dependency = "host adapter member app.registerNodeDef"
-scope = "ComfyCubePickerDefinitionAdapter.#reconcile.registerNodeDef"
-expression = "this.#app.registerNodeDef"
-phase = "P9"
-reason = "picker registration: The host registry can replace node definitions"
-expires = 2027-06-30

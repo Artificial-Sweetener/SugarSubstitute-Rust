@@ -3927,6 +3927,25 @@ consumers = [
 ]
 
 [[capability]]
+id = "register-and-publish-node-definitions-after-startup"
+interaction = "Register and publish node definitions after startup"
+operation = "invoke"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+lifecycle = "owned"
+outcomes.required = ["native-picker-registry-refresh"]
+consumers = [
+  "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts",
+]
+
+[[capability]]
 id = "unregister-a-stale-native-picker-type-or"
 interaction = "Unregister a stale native picker type or discard a temporary subgraph"
 operation = "invoke"

@@ -18,12 +18,10 @@
 import type { CubeLibraryApi } from '../core/CubeLibraryApi.js';
 import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import type { NodeRenderer } from '../geometry/RendererGeometryPolicy.js';
-import { isRecord } from '../types/common.js';
 import { ComfyCubePickerCreationAdapter } from './ComfyCubePickerCreationAdapter.js';
 import { unregisterNativePickerType } from '../cube/graph/NativeCubeDefinitionRegistry.js';
 import { comfyNodeFactoryHost } from '../graph/ComfyNodeFactoryHost.js';
 import { ComfyCubePickerDefinitionAdapter } from './ComfyCubePickerDefinitionAdapter.js';
-import type { CubePickerDefinitionHost } from './ComfyCubePickerDefinitionAdapter.js';
 import { ComfyCubePickerResultPresenter } from './ComfyCubePickerResultPresenter.js';
 import { CubePickerCatalogRegistry } from './CubePickerCatalogRegistry.js';
 import { CubePickerHostIntegration } from './CubePickerHostIntegration.js';
@@ -36,6 +34,7 @@ import { CubeAddCandidateCatalog } from './CubeAddCandidateCatalog.js';
 import { CubePickerInsertAfterService } from './CubePickerInsertAfterService.js';
 import { ComfyCubeAddMenuPresenter } from './ComfyCubeAddMenuPresenter.js';
 import { CubeAddMenuController } from './CubeAddMenuController.js';
+import { comfyNodeDefinitionRegistry } from '../core/ComfyNodeDefinitionRegistry.js';
 import { createComfyRendererModeChangeSource } from '../core/ComfyRendererMode.js';
 import type { AppearanceSource } from '../surface/appearance/AppearanceState.js';
 import { CubeStackCartFactory } from './infrastructure/CubeStackCartFactory.js';
@@ -59,7 +58,6 @@ export interface ComfyCubePickerCompositionOptions {
 export function createComfyCubePickerIntegration(
   options: ComfyCubePickerCompositionOptions,
 ): CubePickerHostIntegration {
-  const app = readDefinitionHost(options.app);
   const getLiteGraph = () => comfyNodeFactoryHost(options.getLiteGraph());
   const registry = new CubePickerCatalogRegistry({ api: options.api, logger: options.logger });
   const placement = new CubePickerPlacementAdapter({
@@ -76,7 +74,7 @@ export function createComfyCubePickerIntegration(
   });
   const definitions = new ComfyCubePickerDefinitionAdapter({
     registry,
-    app,
+    host: comfyNodeDefinitionRegistry(options.app),
     removePickerType: (type) => unregisterNativePickerType(getLiteGraph(), type),
   });
   const results = new ComfyCubePickerResultPresenter({
@@ -135,19 +133,4 @@ export function createComfyCubePickerIntegration(
     logger: options.logger,
     reportError: options.reportError,
   });
-}
-
-/** Validate only the Comfy application methods used for dynamic reconciliation. */
-function readDefinitionHost(value: unknown): CubePickerDefinitionHost {
-  if (!isRecord(value)) return {};
-  const host: CubePickerDefinitionHost = {};
-  const registerNodeDef = value.registerNodeDef;
-  if (typeof registerNodeDef === 'function') {
-    host.registerNodeDef = (type, definition) => registerNodeDef.call(value, type, definition);
-  }
-  const updateVueAppNodeDefs = value.updateVueAppNodeDefs;
-  if (typeof updateVueAppNodeDefs === 'function') {
-    host.publishNodeDefs = (definitions) => updateVueAppNodeDefs.call(value, definitions);
-  }
-  return host;
 }

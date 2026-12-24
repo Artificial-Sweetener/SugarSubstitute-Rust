@@ -1041,6 +1041,13 @@ behavior = "Read the installed factory at the caller's original acquisition poin
 fixtures = ["tests/browser/integration/comfy_cube_picker_creation_adapter.test.ts::delegates ordinary types exactly and returns the final detached Cube for Sugar types", "tests/browser/integration/comfy_cube_picker_creation_adapter.test.ts::hands an existing Sugar wrapper to the newest extension module instance", "tests/browser/integration/comfy_cube_picker_creation_adapter.test.ts::restores only its own wrapper and preserves a later extension wrapper", "tests/comfy_contract/integration/native-host.live.ts::the native picker creates a detached Invert Cube and still delegates ordinary node creation"]
 
 [[interaction]]
+name = "Register and publish node definitions after startup"
+owner = "frontend/comfyui/ui/core/ComfyNodeDefinitionRegistry.ts"
+dependencies = ["host member app.registerNodeDef", "host member app.updateVueAppNodeDefs"]
+behavior = "Each method the running application has is read once, when the registry is made, and called with the application as receiver. A method the application lacks, or a member that is not callable, stays absent: a picker refresh that has a definition to register then fails with that reason, and a host without the Vue publisher still registers. A failure inside Comfy reaches the caller unchanged."
+fixtures = ["tests/frontend_core/unit/comfy_node_definition_registry.test.ts::each method runs on the application that owns it with the arguments given", "tests/frontend_core/unit/comfy_node_definition_registry.test.ts::a failure inside Comfy reaches the caller unchanged", "tests/browser/integration/comfy_cube_picker_definition_adapter.test.ts::registers updates, unregisters removals, and refreshes Vue consumers", "tests/comfy_contract/integration/native-host.live.ts::refreshing the picker unregisters a removed Cube type and restores it without disturbing ordinary nodes"]
+
+[[interaction]]
 name = "Unregister a stale native picker type or discard a temporary subgraph"
 owner = "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts"
 dependencies = ["host type removal unregisterNodeType"]

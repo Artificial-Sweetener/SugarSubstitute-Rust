@@ -14,7 +14,6 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the current Comfy picker adapters behind one focused integration. */
-import { isRecord } from '../types/common.js';
 import { ComfyCubePickerCreationAdapter } from './ComfyCubePickerCreationAdapter.js';
 import { unregisterNativePickerType } from '../cube/graph/NativeCubeDefinitionRegistry.js';
 import { comfyNodeFactoryHost } from '../graph/ComfyNodeFactoryHost.js';
@@ -28,12 +27,12 @@ import { CubeAddCandidateCatalog } from './CubeAddCandidateCatalog.js';
 import { CubePickerInsertAfterService } from './CubePickerInsertAfterService.js';
 import { ComfyCubeAddMenuPresenter } from './ComfyCubeAddMenuPresenter.js';
 import { CubeAddMenuController } from './CubeAddMenuController.js';
+import { comfyNodeDefinitionRegistry } from '../core/ComfyNodeDefinitionRegistry.js';
 import { createComfyRendererModeChangeSource } from '../core/ComfyRendererMode.js';
 import { CubeStackCartFactory } from './infrastructure/CubeStackCartFactory.js';
 import { CubeStackCartHost } from './CubeStackCartHost.js';
 /** Build one picker integration while isolating all dynamic Comfy capability checks. */
 export function createComfyCubePickerIntegration(options) {
-    const app = readDefinitionHost(options.app);
     const getLiteGraph = () => comfyNodeFactoryHost(options.getLiteGraph());
     const registry = new CubePickerCatalogRegistry({ api: options.api, logger: options.logger });
     const placement = new CubePickerPlacementAdapter({
@@ -50,7 +49,7 @@ export function createComfyCubePickerIntegration(options) {
     });
     const definitions = new ComfyCubePickerDefinitionAdapter({
         registry,
-        app,
+        host: comfyNodeDefinitionRegistry(options.app),
         removePickerType: (type) => unregisterNativePickerType(getLiteGraph(), type),
     });
     const results = new ComfyCubePickerResultPresenter({
@@ -105,19 +104,4 @@ export function createComfyCubePickerIntegration(options) {
         logger: options.logger,
         reportError: options.reportError,
     });
-}
-/** Validate only the Comfy application methods used for dynamic reconciliation. */
-function readDefinitionHost(value) {
-    if (!isRecord(value))
-        return {};
-    const host = {};
-    const registerNodeDef = value.registerNodeDef;
-    if (typeof registerNodeDef === 'function') {
-        host.registerNodeDef = (type, definition) => registerNodeDef.call(value, type, definition);
-    }
-    const updateVueAppNodeDefs = value.updateVueAppNodeDefs;
-    if (typeof updateVueAppNodeDefs === 'function') {
-        host.publishNodeDefs = (definitions) => updateVueAppNodeDefs.call(value, definitions);
-    }
-    return host;
 }
