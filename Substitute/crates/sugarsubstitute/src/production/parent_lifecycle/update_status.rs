@@ -11,7 +11,7 @@
 //! request is kept until the entry runner takes it; repeated requests before then are one.
 use super::{ParentLifecycle, ParentResources, Result, types::WritePurpose, workflow_watch};
 use std::{num::NonZeroU64, time::Duration};
-use sugarsubstitute_contracts::lifecycle::WorkflowQueue;
+use sugarsubstitute_contracts::lifecycle::{QueueLoss, WorkflowQueue};
 use sugarsubstitute_contracts::{
     execution::Moment,
     update::status::{MAX_STATUS_BYTES, UpdateStatus},
@@ -90,7 +90,8 @@ impl OutgoingUpdates {
         let revision = NonZeroU64::new(self.revision.checked_add(1)?)?;
         self.revision = revision.get();
         self.due = false;
-        Some((revision, self.sent_queue.unwrap_or(WorkflowQueue::Unobserved), status))
+        let queue = self.sent_queue.unwrap_or(WorkflowQueue::Unobserved(QueueLoss::NotFollowed));
+        Some((revision, queue, status))
     }
 }
 
@@ -182,7 +183,7 @@ mod tests {
         assert!(updates.take_due().is_none(), "nothing goes out before a status exists");
         updates.status = Some(UpdateStatus::default().encode()?);
         let first = updates.take_due().map(|(revision, queue, _)| (revision.get(), queue));
-        assert_eq!(first, Some((1, WorkflowQueue::Unobserved)));
+        assert_eq!(first, Some((1, WorkflowQueue::Unobserved(QueueLoss::NotFollowed))));
         assert!(updates.take_due().is_none(), "an unchanged state is not resent");
         updates.due = true;
         updates.writing = true;

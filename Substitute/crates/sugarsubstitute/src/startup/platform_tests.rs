@@ -48,6 +48,8 @@ pub(super) struct Platform {
         Option<sugarsubstitute_contracts::update::status::UpdateStatus>,
     /// Whether the coordinator asked this fake child's window to close.
     pub(in crate::startup) close_requested_by_coordinator: bool,
+    /// The workflow queue the coordinator last reported to this fake child, when it reported one.
+    pub(in crate::startup) workflow_queue: Option<WorkflowQueue>,
     /// Start-up messages this fake child still has for the window.
     pub(in crate::startup) notices:
         std::collections::VecDeque<sugarsubstitute_contracts::update::status::StartupNotice>,
@@ -181,8 +183,8 @@ impl StartupBackend for Platform {
     fn coordinator_close_requested(&self) -> bool {
         self.close_requested_by_coordinator
     }
-    fn workflow_queue(&self) -> sugarsubstitute_contracts::lifecycle::WorkflowQueue {
-        sugarsubstitute_contracts::lifecycle::WorkflowQueue::Unobserved
+    fn workflow_queue(&self) -> WorkflowQueue {
+        self.workflow_queue.unwrap_or(WorkflowQueue::Unobserved(QueueLoss::NotFollowed))
     }
     fn take_update_notice(
         &mut self,
@@ -323,6 +325,8 @@ pub(super) fn host_with_clock(
 pub(super) mod consume;
 #[path = "platform_tests/update_notices.rs"]
 mod update_notices;
+#[path = "platform_tests/workflow_restart.rs"]
+mod workflow_restart;
 
 #[cfg(windows)]
 #[test]

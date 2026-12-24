@@ -3,10 +3,13 @@
 //! Hold a restart to apply an update until the backend's running workflow finishes.
 //!
 //! The coordinator reports the backend's workflow queue with every update status. A restart
-//! requested while the queue is busy waits; it starts the normal close once the queue reads
-//! idle. When the coordinator loses track of the queue while a restart waits, the restart is
-//! dropped rather than risk ending a workflow, and the window says so. Nothing restarts blindly.
-use sugarsubstitute_contracts::lifecycle::WorkflowQueue;
+//! asked for after the workflow waits while the queue is busy and starts the normal close once
+//! the queue reads idle. The page offers that choice only while it sees a workflow running, so
+//! such a request that meets an unobserved queue was decided on a reading the host no longer
+//! has. It is dropped, exactly as a waiting restart is when the coordinator loses track of the
+//! queue, rather than risk ending a workflow, and the window says so. The decision keeps why
+//! the queue was unobserved. Only a restart asked for now closes whatever the queue holds.
+use sugarsubstitute_contracts::lifecycle::{QueueLoss, WorkflowQueue};
 use sugarsubstitute_contracts::update::{
     attempt::{AttemptOutcome, AttemptPhase, UpdateReport},
     status::UpdateStatus,
@@ -31,20 +34,43 @@ impl<B: StartupBackend> StartupHost<B> {
     }
 }
 
-/// Whether a restart waits for the workflow, or was dropped while waiting.
+/// Whether a restart waits for the workflow, or was dropped because the queue was unobserved.
 #[derive(Debug, Default)]
 pub(super) struct WorkflowRestart {
     waiting: bool,
-    dropped: bool,
+    dropped: Option<QueueLoss>,
 }
 impl WorkflowRestart {
-    /// The user asked to restart with the queue reading `queue`. True when the close starts
-    /// now; false when it waits for the workflow.
+    /// The user asked to restart now, whatever the queue holds: the close starts.
     #[cfg(any(test, all(windows, feature = "windows-native-host")))]
-    pub(super) fn request(&mut self, queue: WorkflowQueue) -> bool {
-        self.dropped = false;
-        self.waiting = queue == WorkflowQueue::Busy;
-        !self.waiting
+    pub(super) fn request_now(&mut self) {
+        self.waiting = false;
+        self.dropped = None;
+    }
+
+    /// The user asked to restart once the running workflow finishes, with the queue reading
+    /// `queue`. True when nothing runs and the close starts now. False when the restart waits
+    /// for the workflow, or was dropped because the queue is unobserved.
+    #[cfg(any(test, all(windows, feature = "windows-native-host")))]
+    pub(super) fn request_after_workflow(&mut self, queue: WorkflowQueue) -> bool {
+        self.request_now();
+        match queue {
+            WorkflowQueue::Idle => true,
+            WorkflowQueue::Busy => {
+                self.waiting = true;
+                false
+            }
+            WorkflowQueue::Unobserved(loss) => {
+                self.drop_for(loss);
+                false
+            }
+        }
+    }
+
+    /// Why the last restart was dropped, until the user asks again.
+    #[cfg(test)]
+    pub(super) fn dropped(&self) -> Option<QueueLoss> {
+        self.dropped
     }
 
     /// Whether a restart waits for the running workflow to finish, as the page's Updates entry
@@ -65,22 +91,28 @@ impl WorkflowRestart {
                 self.waiting = false;
                 true
             }
-            WorkflowQueue::Unobserved => {
-                tracing::warn!(
-                    operation = "restart_after_workflow_dropped",
-                    "The workflow queue was lost while a restart waited; nothing was restarted"
-                );
-                self.waiting = false;
-                self.dropped = true;
+            WorkflowQueue::Unobserved(loss) => {
+                self.drop_for(loss);
                 false
             }
         }
     }
 
+    /// Give up the restart because the queue is unobserved for `loss`.
+    fn drop_for(&mut self, loss: QueueLoss) {
+        tracing::warn!(
+            operation = "restart_after_workflow_dropped",
+            queue = ?loss,
+            "The workflow queue is unobserved for a restart after the workflow; nothing was restarted"
+        );
+        self.waiting = false;
+        self.dropped = Some(loss);
+    }
+
     /// `status` as the window shows it: a dropped restart reads as a failed attempt to start
     /// the prepared version, with `reason` as its cause, until the user asks again.
     pub(super) fn presented(&self, mut status: UpdateStatus, reason: &str) -> UpdateStatus {
-        if self.dropped {
+        if self.dropped.is_some() {
             let version = status.ready().map(str::to_owned);
             status.finish(
                 Some(AttemptOutcome::Failed(UpdateReport {
@@ -99,12 +131,27 @@ impl WorkflowRestart {
 mod tests {
     use super::*;
 
+    const LOSSES: [QueueLoss; 4] = [
+        QueueLoss::NotFollowed,
+        QueueLoss::ConnectionLost,
+        QueueLoss::BackendChanged,
+        QueueLoss::UnreadableStatus,
+    ];
+
+    fn failure(restart: &WorkflowRestart) -> Option<(AttemptPhase, Vec<String>)> {
+        let shown = restart.presented(UpdateStatus::default(), "Nothing was restarted.");
+        shown.failure().map(|report| (report.phase, report.causes.clone()))
+    }
+
     #[test]
     fn a_restart_waits_for_a_busy_queue_and_closes_once_it_is_idle() {
         let mut restart = WorkflowRestart::default();
-        assert!(restart.request(WorkflowQueue::Idle), "an idle queue closes at once");
+        assert!(
+            restart.request_after_workflow(WorkflowQueue::Idle),
+            "an idle queue closes at once"
+        );
         assert!(!restart.advance(WorkflowQueue::Idle), "nothing waits after an immediate close");
-        assert!(!restart.request(WorkflowQueue::Busy));
+        assert!(!restart.request_after_workflow(WorkflowQueue::Busy));
         assert!(!restart.advance(WorkflowQueue::Busy));
         assert!(restart.advance(WorkflowQueue::Idle));
         assert!(!restart.advance(WorkflowQueue::Idle), "the close starts once");
@@ -112,14 +159,41 @@ mod tests {
 
     #[test]
     fn losing_the_queue_while_waiting_drops_the_restart_visibly_until_asked_again() {
-        let mut restart = WorkflowRestart::default();
-        assert!(!restart.request(WorkflowQueue::Busy));
-        assert!(!restart.advance(WorkflowQueue::Unobserved));
-        assert!(!restart.advance(WorkflowQueue::Idle), "a dropped restart never closes later");
-        let shown = restart.presented(UpdateStatus::default(), "Nothing was restarted.");
-        let failure = shown.failure().map(|report| (report.phase, report.causes.clone()));
-        assert_eq!(failure, Some((AttemptPhase::Applying, vec!["Nothing was restarted.".into()])));
-        assert!(restart.request(WorkflowQueue::Unobserved), "asking again closes at once");
-        assert!(restart.presented(UpdateStatus::default(), "x").failure().is_none());
+        for loss in LOSSES {
+            let mut restart = WorkflowRestart::default();
+            assert!(!restart.request_after_workflow(WorkflowQueue::Busy));
+            assert!(!restart.advance(WorkflowQueue::Unobserved(loss)));
+            assert_eq!(restart.dropped(), Some(loss), "the decision keeps why it gave up");
+            assert!(!restart.advance(WorkflowQueue::Idle), "a dropped restart never closes later");
+            assert_eq!(
+                failure(&restart),
+                Some((AttemptPhase::Applying, vec!["Nothing was restarted.".into()]))
+            );
+            restart.request_now();
+            assert_eq!(restart.dropped(), None, "asking again now closes and clears the failure");
+            assert_eq!(failure(&restart), None);
+        }
+    }
+
+    #[test]
+    fn a_restart_after_the_workflow_never_starts_on_an_unobserved_queue() {
+        for loss in LOSSES {
+            let mut restart = WorkflowRestart::default();
+            assert!(
+                !restart.request_after_workflow(WorkflowQueue::Unobserved(loss)),
+                "{loss:?}: the host cannot tell whether a workflow runs"
+            );
+            assert_eq!(restart.dropped(), Some(loss));
+            assert!(failure(&restart).is_some(), "the window says nothing was restarted");
+            assert!(
+                !restart.advance(WorkflowQueue::Idle),
+                "nothing waits on a queue nobody observed, so a later idle reading starts nothing"
+            );
+            assert!(
+                restart.request_after_workflow(WorkflowQueue::Idle),
+                "asking again once the queue is known idle closes"
+            );
+            assert_eq!(restart.dropped(), None);
+        }
     }
 }

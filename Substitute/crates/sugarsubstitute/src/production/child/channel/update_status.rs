@@ -9,7 +9,7 @@
 //! This is the child's one update-status source. The window reads it through `StartupHost`; the
 //! host side of SugarCubes' `sugarcubes.updates` protocol is meant to read the same snapshot, so
 //! both surfaces always agree.
-use sugarsubstitute_contracts::lifecycle::WorkflowQueue;
+use sugarsubstitute_contracts::lifecycle::{QueueLoss, WorkflowQueue};
 use sugarsubstitute_contracts::update::status::{StartupNotice, UpdateStatus};
 use sugarsubstitute_supervision::lifecycle_protocol::DecodedPayload;
 
@@ -24,7 +24,12 @@ pub(in crate::production) struct CoordinatorUpdates {
 }
 impl Default for CoordinatorUpdates {
     fn default() -> Self {
-        Self { revision: 0, status: None, workflow: WorkflowQueue::Unobserved, taken: Vec::new() }
+        Self {
+            revision: 0,
+            status: None,
+            workflow: WorkflowQueue::Unobserved(QueueLoss::NotFollowed),
+            taken: Vec::new(),
+        }
     }
 }
 impl CoordinatorUpdates {
@@ -98,7 +103,7 @@ mod tests {
         let idle_bytes = UpdateStatus::default().encode()?;
         let mut updates = CoordinatorUpdates::default();
         assert!(updates.status().is_none());
-        assert_eq!(updates.workflow(), WorkflowQueue::Unobserved);
+        assert_eq!(updates.workflow(), WorkflowQueue::Unobserved(QueueLoss::NotFollowed));
         updates.receive(&snapshot(2, WorkflowQueue::Busy, &checking_bytes)?)?;
         updates.receive(&snapshot(1, WorkflowQueue::Idle, &idle_bytes)?)?;
         assert_eq!(updates.status(), Some(&checking));

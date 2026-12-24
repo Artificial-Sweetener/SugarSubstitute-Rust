@@ -4,9 +4,10 @@
 //!
 //! The page sees the coordinator's update status exactly as the window shows it, and a restart
 //! the page asks for goes through the window's own close: at once, or once the backend's running
-//! workflow finishes, just as the caption's restart does. A check the page asks for goes to the
-//! coordinator, which runs its usual update check or joins the one running; the page follows it
-//! through the statuses that come back, with the channel the coordinator reports.
+//! workflow finishes, just as the caption's restart does. A restart asked for after the workflow
+//! while the host cannot observe the queue is dropped and shown as such. A check the page asks
+//! for goes to the coordinator, which runs its usual update check or joins the one running; the
+//! page follows it through the statuses that come back, with the channel the coordinator reports.
 use super::workflow_restart::WorkflowRestart;
 use std::error::Error;
 use sugarsubstitute_application::updates_panel::{
@@ -90,8 +91,11 @@ impl UpdateStatusPort for HostUpdates<'_> {
             return Err(UpdatesRejection::NotReady);
         }
         self.close_now = match when {
-            UpdatesRestartTiming::Now => self.restart.request(WorkflowQueue::Idle),
-            UpdatesRestartTiming::AfterWorkflow => self.restart.request(self.queue),
+            UpdatesRestartTiming::Now => {
+                self.restart.request_now();
+                true
+            }
+            UpdatesRestartTiming::AfterWorkflow => self.restart.request_after_workflow(self.queue),
         };
         Ok(())
     }
@@ -111,6 +115,13 @@ mod tests {
     use super::*;
 
     const PRODUCT: &str = "SugarSubstitute";
+    use sugarsubstitute_contracts::lifecycle::QueueLoss;
+    const LOSSES: [QueueLoss; 4] = [
+        QueueLoss::NotFollowed,
+        QueueLoss::ConnectionLost,
+        QueueLoss::BackendChanged,
+        QueueLoss::UnreadableStatus,
+    ];
     use sugarsubstitute_contracts::update::{
         Channel,
         attempt::{AttemptOutcome, AttemptPhase, UpdateReport},
@@ -157,7 +168,7 @@ mod tests {
         let snapshot = port.snapshot();
         assert_eq!(snapshot.as_ref().and_then(|shown| shown.status.ready()), Some("2.0.0"));
         assert_eq!(snapshot.map(|shown| shown.restart_after_workflow), Some(false));
-        assert!(!restart.request(WorkflowQueue::Busy));
+        assert!(!restart.request_after_workflow(WorkflowQueue::Busy));
         let port = HostUpdates::new(
             PRODUCT,
             Some(ready()),
@@ -169,7 +180,9 @@ mod tests {
         assert_eq!(port.snapshot().map(|shown| shown.restart_after_workflow), Some(true));
         assert!(QueueActivity(WorkflowQueue::Busy).workflow_running());
         assert!(!QueueActivity(WorkflowQueue::Idle).workflow_running());
-        assert!(!QueueActivity(WorkflowQueue::Unobserved).workflow_running());
+        for loss in LOSSES {
+            assert!(!QueueActivity(WorkflowQueue::Unobserved(loss)).workflow_running());
+        }
     }
 
     #[test]
@@ -294,7 +307,7 @@ mod tests {
     fn a_restart_now_closes_at_once_even_while_a_workflow_runs() {
         let mut restart = WorkflowRestart::default();
         let mut check = || Ok::<(), Box<dyn Error>>(());
-        assert!(!restart.request(WorkflowQueue::Busy));
+        assert!(!restart.request_after_workflow(WorkflowQueue::Busy));
         let mut port = HostUpdates::new(
             PRODUCT,
             Some(ready()),
@@ -307,6 +320,85 @@ mod tests {
         assert!(port.close_now());
         drop(port);
         assert!(!restart.waiting(), "nothing waits once the close starts");
+    }
+
+    /// The page offers a restart after the workflow only while it sees one running. Such a
+    /// request that reaches the host when it no longer observes the queue is stale: the close
+    /// port is never asked, and the window shows that nothing was restarted.
+    #[test]
+    fn a_stale_restart_after_the_workflow_never_reaches_the_close_on_an_unobserved_queue() {
+        for loss in LOSSES {
+            let mut restart = WorkflowRestart::default();
+            let mut check = || Ok::<(), Box<dyn Error>>(());
+            let mut port = HostUpdates::new(
+                PRODUCT,
+                Some(ready()),
+                WorkflowQueue::Unobserved(loss),
+                false,
+                &mut restart,
+                &mut check,
+            );
+            assert_eq!(port.restart(UpdatesRestartTiming::AfterWorkflow), Ok(()));
+            assert!(!port.close_now(), "{loss:?}: the close port was asked on an unobserved queue");
+            assert_eq!(port.snapshot().map(|shown| shown.restart_after_workflow), Some(false));
+            drop(port);
+            assert_eq!(restart.dropped(), Some(loss));
+            assert!(restart.presented(ready(), "Nothing was restarted.").failure().is_some());
+        }
+    }
+
+    /// Asking again now is the retry the window offers after a dropped restart, and it closes
+    /// whatever the host knows of the queue.
+    #[test]
+    fn a_restart_now_after_a_dropped_restart_closes_on_every_queue_reading() {
+        let readings = [WorkflowQueue::Idle, WorkflowQueue::Busy]
+            .into_iter()
+            .chain(LOSSES.map(WorkflowQueue::Unobserved));
+        for queue in readings {
+            let mut restart = WorkflowRestart::default();
+            assert!(
+                !restart
+                    .request_after_workflow(WorkflowQueue::Unobserved(QueueLoss::ConnectionLost))
+            );
+            let mut check = || Ok::<(), Box<dyn Error>>(());
+            let mut port =
+                HostUpdates::new(PRODUCT, Some(ready()), queue, false, &mut restart, &mut check);
+            assert_eq!(port.restart(UpdatesRestartTiming::Now), Ok(()));
+            assert!(port.close_now(), "{queue:?}");
+            drop(port);
+            assert_eq!(restart.dropped(), None, "the retry clears the dropped restart");
+        }
+    }
+
+    /// Each thing the host can know of the queue leads the decision somewhere different: an
+    /// idle queue closes, a busy one waits, and each way of not knowing is kept as itself.
+    #[test]
+    fn every_queue_reading_is_a_different_outcome_at_the_restart_decision() {
+        let decide = |queue| {
+            let mut restart = WorkflowRestart::default();
+            let mut check = || Ok::<(), Box<dyn Error>>(());
+            let mut port =
+                HostUpdates::new(PRODUCT, Some(ready()), queue, false, &mut restart, &mut check);
+            let answer = port.restart(UpdatesRestartTiming::AfterWorkflow);
+            let closes = port.close_now();
+            drop(port);
+            (answer, closes, restart.waiting(), restart.dropped())
+        };
+        let outcomes = [
+            decide(WorkflowQueue::Idle),
+            decide(WorkflowQueue::Busy),
+            decide(WorkflowQueue::Unobserved(QueueLoss::UnreadableStatus)),
+            decide(WorkflowQueue::Unobserved(QueueLoss::ConnectionLost)),
+            decide(WorkflowQueue::Unobserved(QueueLoss::BackendChanged)),
+            decide(WorkflowQueue::Unobserved(QueueLoss::NotFollowed)),
+        ];
+        assert_eq!(outcomes[0], (Ok(()), true, false, None), "confirmed idle closes");
+        assert_eq!(outcomes[1], (Ok(()), false, true, None), "an active queue waits");
+        for (index, outcome) in outcomes.iter().enumerate() {
+            for other in &outcomes[index + 1..] {
+                assert_ne!(outcome, other, "two readings ended in the same outcome");
+            }
+        }
     }
 
     #[test]

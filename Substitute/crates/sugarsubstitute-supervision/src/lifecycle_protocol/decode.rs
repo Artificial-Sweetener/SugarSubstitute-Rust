@@ -135,10 +135,14 @@ pub(super) fn frame(source: &[u8]) -> Result<DecodedFrame<'_>, ProtocolError> {
         },
         22 => {
             let revision = main_fields::read_positive(&mut input)?;
+            use sugarsubstitute_contracts::lifecycle::{QueueLoss, WorkflowQueue};
             let workflow = match input.u8()? {
-                1 => sugarsubstitute_contracts::lifecycle::WorkflowQueue::Idle,
-                2 => sugarsubstitute_contracts::lifecycle::WorkflowQueue::Busy,
-                3 => sugarsubstitute_contracts::lifecycle::WorkflowQueue::Unobserved,
+                1 => WorkflowQueue::Idle,
+                2 => WorkflowQueue::Busy,
+                3 => WorkflowQueue::Unobserved(QueueLoss::NotFollowed),
+                4 => WorkflowQueue::Unobserved(QueueLoss::ConnectionLost),
+                5 => WorkflowQueue::Unobserved(QueueLoss::BackendChanged),
+                6 => WorkflowQueue::Unobserved(QueueLoss::UnreadableStatus),
                 _ => return Err(ProtocolError::UnsupportedTag),
             };
             let length = usize::try_from(input.u32()?).map_err(|_| ProtocolError::Length)?;

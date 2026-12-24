@@ -33,6 +33,21 @@ pub enum WorkflowQueue {
     Idle,
     /// A workflow is queued or running.
     Busy,
-    /// The coordinator has no current connection to the backend's queue.
-    Unobserved,
+    /// The coordinator cannot say what the queue holds, for the reason given.
+    Unobserved(QueueLoss),
+}
+
+/// Why the coordinator cannot say what the backend's workflow queue holds.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum QueueLoss {
+    /// No backend is being followed, or the followed backend has not stated its queue yet.
+    #[default]
+    NotFollowed,
+    /// The connection to the backend's queue failed or closed too often to trust the last reading.
+    ConnectionLost,
+    /// The backend answers at another origin than the one last followed, and has not stated its
+    /// queue there yet.
+    BackendChanged,
+    /// The backend stated its queue in a form this host cannot read.
+    UnreadableStatus,
 }

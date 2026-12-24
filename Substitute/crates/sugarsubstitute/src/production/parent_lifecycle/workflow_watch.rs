@@ -9,12 +9,13 @@
 //! at once and a short outage loses no state change: the last observed queue stands while
 //! reconnecting, and only [`LOST_AFTER`] consecutive failed connections make the queue
 //! unobserved, the backend counting as lost. A new origin, or none (the backend stopped or its
-//! lease ended), drops the old job and reads as unobserved at once. Nothing here can fail the
-//! parent: a watch that cannot run reads as unobserved, and the desktop decides what that means
-//! for a waiting restart.
+//! lease ended), drops the old job and reads as unobserved at once. A status ComfyUI states in a
+//! form this host cannot read ends the last reading too. The desktop is told which of these
+//! happened ([`QueueLoss`]). Nothing here can fail the parent: a watch that cannot run reads as
+//! unobserved, and the desktop decides what that means for a restart.
 use std::time::Duration;
 use sugarsubstitute_comfy::queue_watch::{self, QueueActivity, QueueObservation};
-use sugarsubstitute_contracts::lifecycle::WorkflowQueue;
+use sugarsubstitute_contracts::lifecycle::{QueueLoss, WorkflowQueue};
 use sugarsubstitute_contracts::{
     configuration::LoopbackOrigin,
     execution::{
@@ -40,6 +41,8 @@ const LOST_AFTER: u32 = 4;
 #[derive(Default)]
 pub(super) struct WorkflowWatch {
     queue: Option<QueueActivity>,
+    /// Why the queue is unobserved while no reading is held.
+    loss: QueueLoss,
     origin: Option<LoopbackOrigin>,
     job: Option<OwnedJob<QueueObservation, std::io::Error>>,
     /// The ordinary scope the watch's task runs in, a child of the backend's native scope: a
@@ -54,9 +57,12 @@ impl WorkflowWatch {
     /// What the desktop is told.
     pub(super) fn queue(&self) -> WorkflowQueue {
         match self.queue {
-            None => WorkflowQueue::Unobserved,
+            None => WorkflowQueue::Unobserved(self.loss),
             Some(QueueActivity::Idle) => WorkflowQueue::Idle,
             Some(QueueActivity::Busy) => WorkflowQueue::Busy,
+            Some(QueueActivity::Unreadable) => {
+                WorkflowQueue::Unobserved(QueueLoss::UnreadableStatus)
+            }
         }
     }
 
@@ -71,6 +77,16 @@ impl WorkflowWatch {
         *self = Self::default();
     }
 
+    /// A watch that has learned nothing yet about `next`, taking over from one following
+    /// `previous`. A backend that replaces another reads as changed until it states its queue.
+    fn following(previous: Option<LoopbackOrigin>, next: Option<LoopbackOrigin>) -> Self {
+        let loss = match (previous, next) {
+            (Some(_), Some(_)) => QueueLoss::BackendChanged,
+            _ => QueueLoss::NotFollowed,
+        };
+        Self { origin: next, loss, ..Self::default() }
+    }
+
     /// Follow `origin`, the granted backend's ready origin, or stop following when `None`.
     /// Consumes the job's completion and starts the next job when one is due.
     pub(super) fn advance(
@@ -79,7 +95,7 @@ impl WorkflowWatch {
         resources: &BackendResources<'_>,
     ) {
         if origin != self.origin {
-            *self = Self { origin, ..Self::default() };
+            *self = Self::following(self.origin, origin);
         }
         let Some(origin) = self.origin else { return };
         let now = resources.client.now().ok();
@@ -169,6 +185,7 @@ impl WorkflowWatch {
         );
         if lost {
             self.queue = None;
+            self.loss = QueueLoss::ConnectionLost;
         }
         self.backoff = Some(backoff);
         self.retry_at = now.and_then(|now| now.checked_add(backoff).ok());

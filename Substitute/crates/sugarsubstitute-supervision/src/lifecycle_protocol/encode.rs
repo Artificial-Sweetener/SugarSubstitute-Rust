@@ -119,10 +119,14 @@ fn payload(
                 return Err(ProtocolError::Length);
             }
             writer.u64(revision.get())?;
+            use sugarsubstitute_contracts::lifecycle::{QueueLoss, WorkflowQueue};
             writer.u8(match workflow {
-                sugarsubstitute_contracts::lifecycle::WorkflowQueue::Idle => 1,
-                sugarsubstitute_contracts::lifecycle::WorkflowQueue::Busy => 2,
-                sugarsubstitute_contracts::lifecycle::WorkflowQueue::Unobserved => 3,
+                WorkflowQueue::Idle => 1,
+                WorkflowQueue::Busy => 2,
+                WorkflowQueue::Unobserved(QueueLoss::NotFollowed) => 3,
+                WorkflowQueue::Unobserved(QueueLoss::ConnectionLost) => 4,
+                WorkflowQueue::Unobserved(QueueLoss::BackendChanged) => 5,
+                WorkflowQueue::Unobserved(QueueLoss::UnreadableStatus) => 6,
             })?;
             writer.u32(u32::try_from(status.len()).map_err(|_| ProtocolError::Length)?)?;
             writer.put(status)

@@ -6,7 +6,9 @@
 //! ComfyUI sends `{"type":"status","data":{"status":{"exec_info":{"queue_remaining":N}}}}` to
 //! every socket when it connects and after each queue change; `N` counts the running prompt and
 //! every pending one. Every other message is ignored. A reconnect therefore learns the current
-//! queue at once, so a lost connection only loses knowledge, never a state change.
+//! queue at once, so a lost connection only loses knowledge, never a state change. A status whose
+//! count this host cannot read is itself a reading: the queue is then unknown, never what it
+//! last was.
 #[cfg(test)]
 mod tests;
 
@@ -19,9 +21,12 @@ pub enum QueueActivity {
     Idle,
     /// A prompt is running or pending.
     Busy,
+    /// ComfyUI stated its queue without a count this host can read.
+    Unreadable,
 }
 
-/// The queue activity a ComfyUI WebSocket text message states, or `None` for any other message.
+/// The queue activity a ComfyUI WebSocket text message states, or `None` for any message that
+/// is not a status.
 #[must_use]
 pub fn queue_activity(message: &str) -> Option<QueueActivity> {
     let message: Value = serde_json::from_str(message).ok()?;
@@ -29,8 +34,12 @@ pub fn queue_activity(message: &str) -> Option<QueueActivity> {
         return None;
     }
     let remaining =
-        message.get("data")?.get("status")?.get("exec_info")?.get("queue_remaining")?.as_u64()?;
-    Some(if remaining == 0 { QueueActivity::Idle } else { QueueActivity::Busy })
+        message.pointer("/data/status/exec_info/queue_remaining").and_then(Value::as_u64);
+    Some(match remaining {
+        Some(0) => QueueActivity::Idle,
+        Some(_) => QueueActivity::Busy,
+        None => QueueActivity::Unreadable,
+    })
 }
 
 #[cfg(windows)]

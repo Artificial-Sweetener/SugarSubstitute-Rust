@@ -4427,7 +4427,7 @@ rationale = "Owned temporary PNG outputs are read into the fixture cache as enco
 [[records]]
 path = "crates/sugarsubstitute/src/startup/platform_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:4e5e020ad158f25e3b4a8716cc703257fd24cdec9f88157f84808edd86c53d48"
+source_sha256 = "sha256:4863efeb9e8180b2ca43b805c160ec362d508108802ca3186d1bf61cbd41958f"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary cache anchor verifies platform startup rejects invalid canvas scope and path configurations."

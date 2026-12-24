@@ -3,7 +3,7 @@
 //! The coordinator's update status and the child's restart-to-apply and check requests on the wire.
 use super::*;
 use std::num::NonZeroU64;
-use sugarsubstitute_contracts::lifecycle::WorkflowQueue;
+use sugarsubstitute_contracts::lifecycle::{QueueLoss, WorkflowQueue};
 
 #[test]
 fn update_status_and_restart_intent_round_trip_with_their_identity_rules() -> TestResult {
@@ -18,11 +18,31 @@ fn update_status_and_restart_intent_round_trip_with_their_identity_rules() -> Te
         return Err("update status changed kind".into());
     };
     assert_eq!((read, workflow, bytes), (revision, WorkflowQueue::Busy, status.as_slice()));
-    for queue in [WorkflowQueue::Idle, WorkflowQueue::Unobserved] {
+    // Every queue reading keeps its own tag, so the child learns why a queue is unobserved.
+    let readings = [
+        (WorkflowQueue::Idle, 1),
+        (WorkflowQueue::Busy, 2),
+        (WorkflowQueue::Unobserved(QueueLoss::NotFollowed), 3),
+        (WorkflowQueue::Unobserved(QueueLoss::ConnectionLost), 4),
+        (WorkflowQueue::Unobserved(QueueLoss::BackendChanged), 5),
+        (WorkflowQueue::Unobserved(QueueLoss::UnreadableStatus), 6),
+    ];
+    let tag_at = crate::lifecycle_protocol::HEADER_BYTES + 8;
+    for (queue, tag) in readings {
         let source = encoded(WirePayload::UpdateStatus { revision, workflow: queue, status })?;
+        assert_eq!(source[tag_at], tag, "{queue:?}");
         let decoded = FrameCodec::decode(&source)?;
         assert!(
             matches!(decoded.payload, DecodedPayload::UpdateStatus { workflow, .. } if workflow == queue)
+        );
+    }
+    for unknown in [0, 7, u8::MAX] {
+        let mut source =
+            encoded(WirePayload::UpdateStatus { revision, workflow: WorkflowQueue::Idle, status })?;
+        source[tag_at] = unknown;
+        assert!(
+            matches!(FrameCodec::decode(&source), Err(ProtocolError::UnsupportedTag)),
+            "queue tag {unknown} is no reading"
         );
     }
 
@@ -81,7 +101,7 @@ fn malformed_update_status_frames_reject() -> TestResult {
     zero_revision[payload..payload + 8].copy_from_slice(&0u64.to_le_bytes());
     assert!(FrameCodec::decode(&zero_revision).is_err());
     let mut unknown_activity = source.clone();
-    unknown_activity[payload + 8] = 4;
+    unknown_activity[payload + 8] = 7;
     assert!(matches!(FrameCodec::decode(&unknown_activity), Err(ProtocolError::UnsupportedTag)));
     let mut overlong = source.clone();
     overlong[payload + 9..payload + 13]
