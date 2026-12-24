@@ -231,6 +231,21 @@ describe('release workflow', () => {
     assert.match(download.run, /bundled_sugarcubes\.py Sugar\/pyproject\.toml "\$PACK_VERSION"/);
   });
 
+  it('checks the carried pack against the released commit before tagging the desktop release', () => {
+    const desktop = release.jobs.substitute;
+    const carried = desktop.steps.find((step) => String(step.run).includes('carried_contract.py'));
+    assert.ok(carried, 'the desktop release checks the archive its package carries');
+    const at = desktop.steps.indexOf(carried);
+    assert.ok(desktop.steps.findIndex((step) => step.id === 'pack') < at);
+    assert.ok(at < desktop.steps.findIndex((step) => step.id === 'release'));
+    assert.equal(carried.env.VERSION, '${{ steps.pack.outputs.version }}');
+    assert.match(carried.run, /gh release download "sugarcubes-v\$VERSION"/);
+    assert.match(
+      carried.run,
+      /carried_contract\.py "\$RUNNER_TEMP\/carried\/SugarCubes-\$VERSION\.zip" Sugar\/integrations\/contracts$/m,
+    );
+  });
+
   it('passes the publication switch to every real release, which checks it again', () => {
     for (const name of ['sugarcubes', 'substitute']) {
       const step = release.jobs[name].steps.find((entry) => entry.name === 'Release');

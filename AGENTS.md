@@ -77,6 +77,9 @@ selected nothing for that change; it is not a proof of the scenarios.
 - A SugarSubstitute release publishes its update package to the signed update repository (the
   assets of the `substitute-updates` release) and its installer,
   `SugarSubstitute-Setup-<version>.exe`, to its own GitHub release. The package carries the
-  SugarCubes archive released as the version the released commit declares.
+  SugarCubes archive released as the version the released commit declares. Before its tag, the
+  release requires the released commit to keep every protocol schema and capability that archive
+  was released with (`python .github/release/carried_contract.py <archive>
+  Sugar/integrations/contracts`).
   `.github/workflows/substitute-installer.yml` builds the installer from the signed state the
   update repository publishes; dispatch it with the version to build that installer again.

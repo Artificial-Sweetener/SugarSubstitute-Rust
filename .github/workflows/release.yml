@@ -254,6 +254,22 @@ jobs:
           version="$(python3 Substitute/installer/release/bundled_sugarcubes.py Sugar/pyproject.toml "$PLANNED")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      # The package carries the archive released as that version, which can be older than this
+      # commit. The host built from this commit must still serve every protocol and capability
+      # that archive was released with.
+      - name: Require this commit to keep the carried SugarCubes archive's released contract
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pack.outputs.version }}
+        run: |
+          mkdir "$RUNNER_TEMP/carried"
+          if ! gh release download "sugarcubes-v$VERSION" --repo "$GITHUB_REPOSITORY" \
+            --dir "$RUNNER_TEMP/carried" --pattern "SugarCubes-$VERSION.zip"; then
+            echo "::error::SugarCubes $VERSION has no released archive in this repository, so the package cannot carry it."
+            exit 1
+          fi
+          python3 .github/release/carried_contract.py "$RUNNER_TEMP/carried/SugarCubes-$VERSION.zip" Sugar/integrations/contracts
+
       - name: Setup Node
         uses: actions/setup-node@v6
         with:
