@@ -18,7 +18,7 @@
 from __future__ import annotations
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import asdict
 from pathlib import Path
@@ -27,6 +27,7 @@ from tools.testing.model import TestPolicy
 from tools.testing.selection import select_paths
 
 from .consumers import reachable_modules
+from .contact_review import ContactClass, explaining_class
 from .contract_manifest import LiveContract, registered_route_handlers
 from .api_reference import documented_call, documented_import, documented_read
 from .observation import Touch
@@ -108,22 +109,26 @@ def write_scope_review(
     scope: Sequence[str],
     entries: Sequence[Touch],
     interactions: dict[str, OwnedInteraction],
+    classes: Sequence[ContactClass],
     *,
     bundled_theme_properties: dict[str, list[dict[str, object]]] | None = None,
 ) -> None:
-    """Account for every scanned source and group unassigned expressions by their actual source sites."""
+    """Account for every scanned source and group the sites reviewed one by one.
+
+    `classes` is the reviewed-contact register: an observation without an owner is counted
+    under the class that accounts for it. The observations a class lists site by site, and
+    any that nothing accounts for, are grouped by expression with their source sites.
+    """
     indexed: set[str] = set()
     assigned = 0
     delegated = 0
     documented = 0
-    editor = 0
-    erased = 0
     direct_calls = 0
     direct_reads = 0
-    product_properties = 0
-    prompt_widgets = 0
-    browser_canvas = 0
     product_requests = 0
+    unexplained = 0
+    by_kind = {kind: item for item in classes for kind in item.kinds}
+    by_class: Counter[str] = Counter()
     handlers = registered_route_handlers()
     exact_routes, clients = route_consumers(entries, handlers)
     public_imports: dict[str, dict[str, set[int]]] = defaultdict(
@@ -148,37 +153,29 @@ def write_scope_review(
             delegated += int(interaction.owner != entry.path)
         else:
             unassigned[entry.kind, entry.assumption].add(entry.path)
-            if entry.kind in {
-                "product CSS custom property",
-                "product CSS property pattern",
-                "product theme role",
-            }:
-                product_properties += 1
-            elif entry in exact_routes:
-                product_requests += 1
-            elif documented_call(entry):
+            if documented_call(entry):
                 direct_calls += 1
             elif documented_read(entry):
                 direct_reads += 1
-            elif entry.kind in {
-                "prompt editor widget lookup",
-                "prompt editor widget element",
-            }:
-                prompt_widgets += 1
+            elif public := documented_import(entry):
+                documented += 1
+                public_imports[public[0]][entry.path].add(entry.line)
             elif entry.kind == "host member" and entry.editor_schema_field:
                 editor_fields[entry.editor_schema_field][
                     entry.member_declaration
                 ].append(f"{entry.path}:{entry.line}:{entry.column}")
-            elif entry.kind == "browser canvas operation":
-                browser_canvas += 1
-            elif entry.kind == "editor application member":
-                editor += 1
-            elif entry.kind == "frontend type import":
-                erased += 1
-            elif public := documented_import(entry):
-                documented += 1
-                public_imports[public[0]][entry.path].add(entry.line)
             else:
+                item = explaining_class(by_kind, entry)
+                product_requests += entry in exact_routes
+                if item is None:
+                    unexplained += 1
+                else:
+                    by_class[item.id] += 1
+                    # A request that matches no single registered route stays visible.
+                    if item.sites is None and (
+                        entry.kind != "extension request path" or entry in exact_routes
+                    ):
+                        continue
                 pending.append(entry)
                 if entry.member_declaration:
                     member_declarations[entry.member_declaration][
@@ -200,14 +197,11 @@ def write_scope_review(
         "observations_without_owner": len(entries) - assigned,
         "delegated_observations": delegated,
         "direct_documented_import_observations": documented,
-        "external_editor_application_observations": editor,
-        "erased_type_import_observations": erased,
         "direct_documented_call_observations": direct_calls,
         "direct_documented_read_observations": direct_reads,
-        "product_css_observations": product_properties,
+        "observations_by_class": dict(sorted(by_class.items())),
+        "unexplained_observations": unexplained,
         "bundled_theme_properties": bundled_theme_properties or {},
-        "browser_canvas_observations": browser_canvas,
-        "prompt_widget_observations": prompt_widgets,
         "installed_product_route_observations": product_requests,
         "installed_product_routes": {
             route: {"handler": handlers[route], **clients[route]}
@@ -219,10 +213,10 @@ def write_scope_review(
             for sites in declarations.values()
         ),
         "released_editor_field_sites": dict(sorted(editor_fields.items())),
-        "remaining_observations_for_review": len(pending),
-        "declared_members_for_review": dict(sorted(member_declarations.items())),
+        "listed_observations": len(pending),
+        "listed_declared_members": dict(sorted(member_declarations.items())),
         **overlapping_source_sites(entries, pending, interactions),
-        "remaining_expressions_for_review": len(groups),
+        "listed_expressions": len(groups),
         "documented_import_sites": {
             binding: {path: sorted(lines) for path, lines in sorted(sites.items())}
             for binding, sites in sorted(public_imports.items())
@@ -250,7 +244,10 @@ def overlapping_source_sites(
     pending: Sequence[Touch],
     interactions: dict[str, OwnedInteraction],
 ) -> dict[str, object]:
-    """Keep every distinct assumption visible when multiple scans identify the very same syntax."""
+    """Keep every distinct assumption visible when multiple scans identify the very same syntax.
+
+    `pending` holds the observations reported site by site.
+    """
     groups: dict[tuple[str, int, int, int, int], list[Touch]] = defaultdict(list)
     for entry in entries:
         if entry.column and entry.end_line and entry.end_column:
@@ -280,7 +277,7 @@ def overlapping_source_sites(
                     {
                         "kind": item.kind,
                         "assumption": item.assumption,
-                        "requires_review": item in for_review,
+                        "listed": item in for_review,
                         "reviewed_interaction": (
                             owner.name
                             if (owner := interaction_for_touch(item, interactions))
@@ -292,8 +289,8 @@ def overlapping_source_sites(
             }
         )
     return {
-        "pending_compiler_spans": located,
-        "pending_observations_with_compiler_span": pending_with_span,
-        "pending_observations_without_compiler_span": len(pending) - pending_with_span,
+        "listed_compiler_spans": located,
+        "listed_observations_with_compiler_span": pending_with_span,
+        "listed_observations_without_compiler_span": len(pending) - pending_with_span,
         "overlapping_source_sites": overlaps,
     }

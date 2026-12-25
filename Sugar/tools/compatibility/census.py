@@ -38,6 +38,7 @@ from tools.compatibility.census_contexts import (
 )
 from tools.compatibility.census_operations import command_records, interaction_records
 from tools.compatibility.census_scope import (
+    REVIEWS,
     Diagnostic,
     Membership,
     assign_roles,
@@ -203,7 +204,8 @@ def main() -> int:
     assert isinstance(diagnostics, list)
     for diagnostic in diagnostics:
         print(
-            f"{diagnostic['path']}: {diagnostic['kind']} (review {diagnostic['review']}): "
+            f"{diagnostic['path']}: {diagnostic['kind']} "
+            f"(reviewed by {REVIEWS[diagnostic['review']]}): "
             f"{diagnostic['detail']}"
         )
     inputs = report["inputs"]

@@ -164,7 +164,7 @@ class FailureEvidence(unittest.TestCase):
     def test_area_review_counts_a_source_once_and_keeps_incidental_coverage_visible(
         self,
     ) -> None:
-        """Keep a source with two unresolved assumptions separate from a proven outcome."""
+        """Keep a source with two listed assumptions separate from a proven outcome."""
         from behavior_coverage import write_behavior_review
 
         observations = [
@@ -199,10 +199,13 @@ class FailureEvidence(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             write_behavior_review(
-                root, observations, sites, {"product_css_observations": 12}
+                root,
+                observations,
+                sites,
+                {"observations_by_class": {"product-presentation": 12}},
             )
             rows = (root / "behavior-review.md").read_text("utf-8").splitlines()
-        self.assertIn("- SugarCubes CSS — 12 source observations", rows)
+        self.assertIn("- product-presentation — 12 source observations", rows)
         self.assertIn("| surface | 2 | 1 | 1 |", rows)
         self.assertIn(
             "| frame.ts | CSS custom property, DOM lookup | frame-menu |", rows

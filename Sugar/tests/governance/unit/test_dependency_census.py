@@ -23,19 +23,25 @@ from pathlib import Path
 import pytest
 
 from tools.compatibility.census import build_report, compare_reports
-from tools.compatibility.census_scope import Membership, gitlink_records
+from tools.compatibility.census_scope import (
+    REVIEWS,
+    Membership,
+    declared_roles,
+    gitlink_records,
+    load_declarations,
+)
 from tools.compatibility.census_web import is_type_only_source
 
 DECLARATIONS = """
 [[role]]
 name = "everything"
 kind = "fixture"
-review = "P1"
+review = "census"
 paths = ["**"]
 extensions = [".dic", ".gitattributes", ".js", ".json", ".png", ".rs", ".svg", ".toml", ".ts"]
 
 [commands]
-review = "P4"
+review = "census"
 sources = ["Sugar/frontend/Commands.ts"]
 
 [[worker]]
@@ -43,7 +49,7 @@ loader = "Sugar/frontend/Spell.ts"
 script = "./SpellWorker.js"
 source = "Sugar/frontend/SpellWorker.ts"
 deployed = "Sugar/web/SpellWorker.js"
-review = "P6"
+review = "shipped-form"
 
 [[resource]]
 deployed = "Sugar/web/dict/en.dic"
@@ -52,7 +58,7 @@ consumer = "Sugar/frontend/Spell.ts"
 literal = "./dict/en.dic"
 first_use = "Sugar/frontend/SpellWorker.ts"
 first_use_expression = "bytes(files.dic)"
-review = "P6"
+review = "shipped-form"
 """
 
 SUPPORT = "Sugar/tests/comfy_contract/support/"
@@ -343,7 +349,7 @@ def test_computed_imports_are_matched_in_both_directions(
     )
     declarations.write_text(
         DECLARATIONS
-        + '\n[[computed_import]]\ndeployed = "Sugar/web/Owner.js"\nreview = "P6"\n',
+        + '\n[[computed_import]]\ndeployed = "Sugar/web/Owner.js"\nreview = "shipped-form"\n',
         encoding="utf-8",
     )
 
@@ -362,7 +368,8 @@ def test_undeclared_and_missing_gitlinks_are_reported() -> None:
     membership = Membership({}, {}, {}, {"vendor/new": "a" * 40}, frozenset())
 
     _, problems = gitlink_records(
-        membership, {"gitlink": [{"path": "vendor/old", "review": "P10"}]}
+        membership,
+        {"gitlink": [{"path": "vendor/old", "review": "substitute-governance"}]},
     )
 
     assert [(p.kind, p.path) for p in problems] == [
@@ -411,3 +418,33 @@ def test_type_only_sources_are_told_from_executable_ones(
 ) -> None:
     """Accept only declarations TypeScript erases, so an empty module is never mistaken."""
     assert is_type_only_source(source) is type_only
+
+
+def test_a_declaration_names_a_check_that_exists() -> None:
+    """A role, submodule or table reviewed by nothing that runs is refused by name."""
+    role = {"name": "docs", "kind": "fixture", "paths": ["**"], "extensions": [".md"]}
+    with pytest.raises(ValueError, match="role docs names unknown review 'P6'"):
+        declared_roles({"role": [{**role, "review": "P6"}]})
+    assert declared_roles({"role": [{**role, "review": "census"}]})[0].review in REVIEWS
+    with pytest.raises(ValueError, match="gitlink vendor/old names unknown review"):
+        gitlink_records(
+            Membership({}, {}, {}, {}, frozenset()),
+            {"gitlink": [{"path": "vendor/old", "review": "later"}]},
+        )
+
+
+def test_every_committed_declaration_names_a_known_check() -> None:
+    """The register itself holds no review label outside the known checks."""
+    register = (
+        Path(__file__).parents[2] / "comfy_contract/support/dependency-census.toml"
+    )
+    declarations = load_declarations(register)
+    labels = {role.review for role in declared_roles(declarations)}
+    for table in ("gitlink", "worker", "resource", "computed_import"):
+        entries = declarations.get(table, [])
+        assert isinstance(entries, list)
+        labels.update(str(entry["review"]) for entry in entries)
+    commands = declarations["commands"]
+    assert isinstance(commands, dict)
+    labels.add(str(commands["review"]))
+    assert labels <= set(REVIEWS)

@@ -195,7 +195,7 @@ loader = "Sugar/frontend/a/Loader.ts"
 script = "../b/EntryWorker.js"
 source = "Sugar/frontend/b/EntryWorker.ts"
 deployed = "Sugar/web/b/EntryWorker.js"
-review = "P6"
+review = "shipped-form"
 """
     assert declared_workers(census) == (
         WorkerDeclaration("frontend/a/Loader.ts", "frontend/b/EntryWorker.ts"),

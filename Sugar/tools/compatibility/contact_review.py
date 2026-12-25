@@ -179,6 +179,19 @@ class ContactReview:
     stale: tuple[tuple[str, str, str], ...]
 
 
+def explaining_class(
+    by_kind: Mapping[str, ContactClass], entry: Touch
+) -> ContactClass | None:
+    """Name the class that accounts for an observation without an owner, or none."""
+    item = by_kind.get(entry.kind)
+    if item is None or (
+        item.sites is not None
+        and f"{entry.kind} {entry.assumption}" not in item.sites.get(entry.path, ())
+    ):
+        return None
+    return item
+
+
 def classify(
     classes: Sequence[ContactClass],
     entries: Iterable[Touch],
@@ -194,15 +207,12 @@ def classify(
     for entry in entries:
         if entry in raw or not requires_owner(entry, owners):
             continue
-        item = by_kind.get(entry.kind)
-        dependency = f"{entry.kind} {entry.assumption}"
-        if item is None or (
-            item.sites is not None and dependency not in item.sites.get(entry.path, ())
-        ):
+        item = explaining_class(by_kind, entry)
+        if item is None:
             unexplained.append(entry)
             continue
         counts[item.id] += 1
-        seen.add((item.id, entry.path, dependency))
+        seen.add((item.id, entry.path, f"{entry.kind} {entry.assumption}"))
     listed = {
         (item.id, path, dependency)
         for item in classes

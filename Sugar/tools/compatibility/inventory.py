@@ -29,6 +29,7 @@ from datetime import date
 from pathlib import Path
 
 from tools.architecture.scanner import visible_repository_paths
+from tools.compatibility.contact_review import REVIEW_FILE, load_classes
 from tools.compatibility.ownership_report import (
     write_interface_report,
     write_scope_review,
@@ -481,6 +482,7 @@ def main() -> None:
             scope,
             entries,
             interactions,
+            load_classes((SUPPORT / REVIEW_FILE).read_text(encoding="utf-8")),
             bundled_theme_properties=json.loads(bundled),
         )
         write_interface_report(

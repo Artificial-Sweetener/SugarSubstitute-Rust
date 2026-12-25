@@ -45,7 +45,7 @@ def write_behavior_review(
     sites: list[dict[str, Any]],
     scope: dict[str, Any],
 ) -> None:
-    """Group unresolved ownership by product area without crediting an incidental source match."""
+    """Group the sites reviewed one by one by product area without crediting an incidental source match."""
     source_sites = {site["path"]: site for site in sites}
     by_area: dict[str, dict[str, set[str]]] = defaultdict(dict)
     for observation in review:
@@ -54,29 +54,20 @@ def write_behavior_review(
             area = ", ".join(sorted(site["area"])) or "Unassigned area"
             by_area[area].setdefault(path, set()).add(observation["kind"])
     rows = [
-        "# Source observations awaiting classification",
+        "# Source observations reviewed site by site",
         "",
-        "The scanner includes SugarCubes, browser, editor and ComfyUI code paths. Only a traced dependency on a Comfy-provided interface or behavior establishes an upstream compatibility obligation. The remaining rows identify expressions to inspect. A neighboring scenario can help locate evidence.",
+        "The scanner includes SugarCubes, browser, editor and ComfyUI code paths. An observation without an owner belongs to a class in `reviewed-contact.toml`, counted below. A class covers its kinds outright or lists each reviewed site; the tables hold the listed sites. A neighboring scenario can help locate evidence.",
         "",
     ]
-    for label, key in (
-        ("SugarCubes CSS", "product_css_observations"),
-        ("Browser canvas operations", "browser_canvas_observations"),
-        (
-            "SugarCubes routes served inside Comfy",
-            "installed_product_route_observations",
-        ),
-        (
-            "External editor application members",
-            "external_editor_application_observations",
-        ),
-        ("Awaiting classification", "remaining_observations_for_review"),
-    ):
-        if key in scope:
-            rows.append(f"- {label} — {scope[key]:,} source observations")
+    for name, count in sorted(scope.get("observations_by_class", {}).items()):
+        rows.append(f"- {name} — {count:,} source observations")
+    if scope.get("unexplained_observations"):
+        rows.append(
+            f"- No class — {scope['unexplained_observations']:,} source observations"
+        )
     rows += [
         "",
-        "| Product area | Sources to review | Sources with a named scenario | Sources without a named scenario |",
+        "| Product area | Sources | Sources with a named scenario | Sources without a named scenario |",
         "| --- | ---: | ---: | ---: |",
     ]
     details = []
@@ -134,7 +125,7 @@ def write_behavior_review(
     missing = pending - matched
     if missing:
         raise ValueError(
-            f"Review source locations missing from touch-points.json: {sorted(missing)[:3]}"
+            f"Listed source locations missing from touch-points.json: {sorted(missing)[:3]}"
         )
     details.extend(
         [

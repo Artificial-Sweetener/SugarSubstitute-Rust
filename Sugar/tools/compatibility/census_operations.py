@@ -29,7 +29,7 @@ import tomllib
 from collections.abc import Mapping
 from pathlib import Path
 
-from tools.compatibility.census_scope import Diagnostic, Membership
+from tools.compatibility.census_scope import Diagnostic, Membership, known_review
 from tools.compatibility.consumers import direct_consumers
 from tools.compatibility.contract_manifest import load_contracts
 
@@ -88,7 +88,7 @@ def interaction_records(
                     f"Interaction {interaction['name']!r} names this owner, which is not in "
                     "the repository. Move the interaction to the module that now implements "
                     "its dependencies.",
-                    "P1",
+                    "host-access",
                 )
             )
         records.append(
@@ -124,7 +124,7 @@ def command_records(
     table = declarations.get("commands", {})
     if not isinstance(table, dict):
         raise ValueError("[commands] must be a table")
-    review = str(table["review"])
+    review = known_review(table["review"], "[commands]")
     registered: dict[str, str] = {}
     problems: list[Diagnostic] = []
     for source in table["sources"]:

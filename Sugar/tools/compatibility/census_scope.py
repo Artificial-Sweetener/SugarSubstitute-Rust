@@ -30,7 +30,25 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path, PurePosixPath
 
-PHASES = frozenset(f"P{number}" for number in range(1, 12))
+# The checks a census declaration may name as its reviewer, with the command that runs each.
+REVIEWS: Mapping[str, str] = {
+    "census": "npm run census",
+    "host-access": "npm run check:host-access",
+    "quality": "npm run check",
+    "release-tooling": "npm test in .github/release",
+    "shipped-form": "python -m tools.compatibility.shipped_form --archive <zip>",
+    "substitute-governance": "cargo xtask governance",
+}
+
+
+def known_review(review: object, subject: str) -> str:
+    """Return a declared review, refusing one that names no check."""
+    if review not in REVIEWS:
+        raise ValueError(
+            f"Census {subject} names unknown review {review!r}; "
+            f"name one of {', '.join(sorted(REVIEWS))}"
+        )
+    return str(review)
 
 
 @dataclass(frozen=True)
@@ -105,7 +123,7 @@ def load_declarations(path: Path) -> dict[str, object]:
 
 
 def declared_roles(declarations: Mapping[str, object]) -> tuple[Role, ...]:
-    """Validate and order the declared roles; a role without a review phase is rejected."""
+    """Validate and order the declared roles; a role names the check that reviews it."""
     raw = declarations.get("role")
     if not isinstance(raw, list) or not raw:
         raise ValueError("The census declarations name no [[role]]")
@@ -113,11 +131,8 @@ def declared_roles(declarations: Mapping[str, object]) -> tuple[Role, ...]:
     for entry in raw:
         if not isinstance(entry, dict):
             raise ValueError("A census [[role]] must be a table")
-        name, review = str(entry["name"]), str(entry["review"])
-        if review not in PHASES:
-            raise ValueError(
-                f"Census role {name} names unknown review phase {review!r}"
-            )
+        name = str(entry["name"])
+        review = known_review(entry["review"], f"role {name}")
         roles.append(
             Role(
                 name,
@@ -145,8 +160,8 @@ def assign_roles(
                 Diagnostic(
                     "unassigned path",
                     path,
-                    "No census role covers this file. Declare its role and review phase.",
-                    "P1",
+                    "No census role covers this file. Declare its role and the check that reviews it.",
+                    "census",
                 )
             )
             continue
@@ -205,11 +220,13 @@ def repository_membership(root: Path) -> Membership:
 def gitlink_records(
     membership: Membership, declarations: Mapping[str, object]
 ) -> tuple[dict[str, str], list[Diagnostic]]:
-    """Give each pinned submodule a declared review phase and report undeclared or missing ones."""
+    """Give each pinned submodule its declared review and report undeclared or missing ones."""
     raw = declarations.get("gitlink", [])
     declared = (
         {
-            str(entry["path"]): str(entry["review"])
+            str(entry["path"]): known_review(
+                entry["review"], f"gitlink {entry['path']}"
+            )
             for entry in raw
             if isinstance(entry, dict)
         }
@@ -221,7 +238,7 @@ def gitlink_records(
             "undeclared gitlink",
             path,
             "A pinned submodule entry has no census declaration.",
-            "P10",
+            "census",
         )
         for path in sorted(set(membership.gitlinks) - set(declared))
     ] + [

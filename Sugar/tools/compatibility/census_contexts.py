@@ -30,7 +30,7 @@ import tomllib
 from collections.abc import Mapping
 from pathlib import Path
 
-from tools.compatibility.census_scope import Diagnostic, Membership
+from tools.compatibility.census_scope import Diagnostic, Membership, known_review
 
 WORKER_SITE = re.compile(r"\bnew\s+Worker\s*\(")
 EMBEDDED_TEXT = re.compile(
@@ -75,7 +75,7 @@ def worker_contexts(
                         f"{path}:{line}",
                         "This module starts a dedicated worker that no census [[worker]] "
                         "declares. Declare its script, source and deployed file.",
-                        "P6",
+                        "host-access",
                     )
                 )
     records: list[dict[str, object]] = []
@@ -99,7 +99,7 @@ def worker_contexts(
                     "missing worker input",
                     entry["loader"],
                     f"Declared worker {entry['script']} lost its {name}.",
-                    entry["review"],
+                    known_review(entry["review"], f"worker {entry['script']}"),
                 )
             )
         records.append({**entry, "line": script_line, "complete": not missing})
@@ -164,7 +164,7 @@ def injected_scripts(
             f"{embedder}:{line}",
             f"Native code embeds {target} into a page or guest. Record it under "
             f"[[page_scripts]] in {PAGE_SCRIPT_REGISTER}.",
-            "P10",
+            "substitute-governance",
         )
         for target, (embedder, line) in sorted(observed.items())
         if target not in reviewed
@@ -183,7 +183,7 @@ def injected_scripts(
                     script,
                     f"The recorded script is not embedded by {entry['embedder']} "
                     "or is no longer in the repository.",
-                    "P10",
+                    "substitute-governance",
                 )
             )
         records.append(
@@ -235,7 +235,12 @@ def resource_inputs(
         if first is None:
             gaps.append("the first read no longer uses this input")
         problems.extend(
-            Diagnostic("broken resource chain", entry["deployed"], gap, entry["review"])
+            Diagnostic(
+                "broken resource chain",
+                entry["deployed"],
+                gap,
+                known_review(entry["review"], f"resource {entry['deployed']}"),
+            )
             for gap in gaps
         )
         records.append(

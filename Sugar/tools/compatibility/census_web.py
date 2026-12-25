@@ -28,7 +28,7 @@ from collections import Counter
 from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 
-from tools.compatibility.census_scope import Diagnostic, Membership
+from tools.compatibility.census_scope import Diagnostic, Membership, known_review
 
 WEB = "Sugar/web/"
 FRONTEND = "Sugar/frontend/"
@@ -166,7 +166,9 @@ def computed_imports(
     and a new or vanished site is reported.
     """
     declared = {
-        str(entry["deployed"]): str(entry["review"])
+        str(entry["deployed"]): known_review(
+            entry["review"], f"computed import {entry['deployed']}"
+        )
         for entry in _tables(declarations, "computed_import")
     }
     sites: dict[str, list[int]] = {}
@@ -178,8 +180,8 @@ def computed_imports(
             "undeclared computed import",
             f"{path}:{lines[0]}",
             "This module imports a module whose URL is computed at runtime. Declare it as "
-            "[[computed_import]] with the phase that reviews what it loads.",
-            "P6",
+            "[[computed_import]] with the check that reviews what it loads.",
+            "host-access",
         )
         for path, lines in sites.items()
         if path not in declared
@@ -255,7 +257,7 @@ def deployed_census(
                     "unexpected deployed file",
                     path,
                     "No authored source, bundle or declared derivation produces this file.",
-                    "P6",
+                    "shipped-form",
                 )
             )
         if path.endswith(SCRIPT_KINDS):
@@ -272,7 +274,7 @@ def deployed_census(
                             "empty deployed module",
                             path,
                             "The module emits nothing, but its source is not type-only.",
-                            "P6",
+                            "shipped-form",
                         )
                     )
             for pattern, kind in ((MODULE_SPECIFIER, "import"), (URL_LITERAL, "url")):
@@ -298,7 +300,7 @@ def deployed_census(
                                 f"{path}:{line}",
                                 f"{specifier} resolves to {target}, which Git does not "
                                 "contain. A package built from Git would omit it.",
-                                "P6",
+                                "shipped-form",
                             )
                         )
                         continue
@@ -309,7 +311,7 @@ def deployed_census(
                                 "untracked deployed target",
                                 f"{path}:{line}",
                                 f"{target} exists only in this worktree.",
-                                "P6",
+                                "shipped-form",
                             )
                         )
                     if kind == "import":
@@ -326,7 +328,7 @@ def deployed_census(
                     "orphan bundle chunk",
                     path,
                     "No deployed module imports this shared chunk.",
-                    "P6",
+                    "shipped-form",
                 )
             )
         if not path.endswith(SCRIPT_KINDS):
@@ -347,7 +349,7 @@ def deployed_census(
                             path,
                             "No deployed script requests, computes or names this asset. "
                             "Remove it or record the consumer that loads it.",
-                            "P6",
+                            "shipped-form",
                         )
                     )
     computed, computed_problems = computed_imports(texts, declarations)

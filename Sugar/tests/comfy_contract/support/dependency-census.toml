@@ -1,7 +1,7 @@
 # Reviewed declarations for the read-only dependency census (python -m tools.compatibility.census).
 #
 # Every Git-visible file of the repository takes the first role whose paths match it. A role names
-# the review phase that receives any new or uncovered file in it, and the file kinds it may hold
+# the check that reviews any new or uncovered file in it, and the file kinds it may hold
 # (the suffix, or the whole name when there is none). A file no role matches, or a kind its role
 # does not list, is a census discrepancy. Per-file ownership stays with the existing authorities:
 # host-ownership.toml and source-scope.json for Sugar runtime sources, Substitute governance for
@@ -10,140 +10,140 @@
 [[role]]
 name = "bundled-prompt-data"
 kind = "runtime input"
-review = "P6"
+review = "shipped-form"
 paths = ["Sugar/frontend/comfyui/ui/prompt_editor/assets/danbooru-tags.txt"]
 extensions = [".txt"]
 
 [[role]]
 name = "comfy-frontend-source"
 kind = "runtime source"
-review = "P1"
+review = "host-access"
 paths = ["Sugar/frontend/comfyui/**", "Sugar/frontend/sugarprompt/**", "Sugar/types/**"]
 extensions = [".ts"]
 
 [[role]]
 name = "static-web-input"
 kind = "runtime input"
-review = "P6"
+review = "shipped-form"
 paths = ["Sugar/frontend/static/**"]
 extensions = [".aff", ".dic", ".ico", ".png", ".svg", ".ttf", ".txt", ".wasm"]
 
 [[role]]
 name = "deployed-web"
 kind = "deployed output"
-review = "P6"
+review = "shipped-form"
 paths = ["Sugar/web/**"]
 extensions = [".aff", ".dic", ".html", ".ico", ".js", ".json", ".md", ".mjs", ".png", ".svg", ".toml", ".ttf", ".txt", ".wasm"]
 
 [[role]]
 name = "python-pack"
 kind = "runtime source"
-review = "P9"
+review = "host-access"
 paths = ["Sugar/sugarcubes/**", "Sugar/sugarcubes_model_roots/**", "Sugar/__init__.py", "Sugar/prestartup_script.py", "Sugar/load_model_roots.py"]
 extensions = [".json", ".png", ".py", ".typed"]
 
 [[role]]
 name = "shared-contracts"
 kind = "shared wire contract"
-review = "P10"
+review = "quality"
 paths = ["Sugar/integrations/contracts/**"]
 extensions = [".ico", ".json", ".md", ".rs", ".svg", ".ts"]
 
 [[role]]
 name = "editor-integrations"
 kind = "runtime source"
-review = "P10"
+review = "quality"
 paths = ["Sugar/integrations/**"]
 extensions = [".css", ".html", ".json", ".lock", ".md", ".png", ".py", ".rs", ".toml", ".ts"]
 
 [[role]]
 name = "spellcheck-crate"
 kind = "generated input"
-review = "P6"
+review = "shipped-form"
 paths = ["Sugar/spellcheck/**"]
 extensions = [".gitignore", ".lock", ".rs", ".toml"]
 
 [[role]]
 name = "python-type-stubs"
 kind = "type declaration"
-review = "P1"
+review = "quality"
 paths = ["Sugar/stubs/**"]
 extensions = [".pyi"]
 
 [[role]]
 name = "sugar-tests"
 kind = "evidence"
-review = "P3"
+review = "quality"
 paths = ["Sugar/tests/**"]
 extensions = [".cube", ".js", ".json", ".patch", ".png", ".py", ".rs", ".toml", ".ts", ".txt"]
 
 [[role]]
 name = "sugar-build-tooling"
 kind = "build input"
-review = "P6"
+review = "quality"
 paths = ["Sugar/scripts/**"]
 extensions = [".py", ".ts"]
 
 [[role]]
 name = "sugar-compatibility-tooling"
 kind = "enforcement"
-review = "P1"
+review = "quality"
 paths = ["Sugar/tools/**"]
 extensions = [".py"]
 
 [[role]]
 name = "sugar-third-party"
 kind = "distributable notice"
-review = "P10"
+review = "quality"
 paths = ["Sugar/third_party/**"]
 extensions = [".html", ".json", ".md", ".toml", ".txt"]
 
 [[role]]
 name = "sugar-package-and-policy"
 kind = "configuration"
-review = "P1"
+review = "quality"
 paths = ["Sugar/*"]
 extensions = [".eslintrc.json", ".gitattributes", ".gitignore", ".json", ".md", ".prettierignore", ".toml", ".txt", "LICENSE"]
 
 [[role]]
 name = "substitute-native"
 kind = "native consumer"
-review = "P10"
+review = "substitute-governance"
 paths = ["Substitute/crates/**", "Substitute/native/**", "Substitute/installer/**", "Substitute/assets/**"]
 extensions = [".bin", ".cc", ".coverage", ".cur", ".gn", ".h", ".jpg", ".js", ".json", ".manifest", ".mjs", ".patch", ".png", ".ps1", ".py", ".rgb", ".rs", ".svg", ".toml", ".ts", ".txt"]
 
 [[role]]
 name = "substitute-vendored"
 kind = "vendored control"
-review = "P10"
+review = "substitute-governance"
 paths = ["Substitute/third_party/**"]
 extensions = [".TXT", ".gitignore", ".html", ".json", ".kt", ".license_template", ".lock", ".md", ".orig", ".pro", ".rs", ".spdx", ".toml", ".txt", ".js", ".wasm", "LICENSE-APACHE", "LICENSE-MIT"]
 
 [[role]]
 name = "substitute-tooling-and-governance"
 kind = "enforcement"
-review = "P10"
+review = "substitute-governance"
 paths = ["Substitute/tools/**", "Substitute/governance/**", "Substitute/.cargo/**", "Substitute/*"]
 extensions = [".bin", ".cpp", ".cs", ".editorconfig", ".gitattributes", ".gitignore", ".h", ".lib", ".lock", ".md", ".yaml", ".ps1", ".py", ".rs", ".sha256", ".toml", "LICENSE"]
 
 [[role]]
 name = "ci-and-release"
 kind = "enforcement"
-review = "P3"
+review = "release-tooling"
 paths = [".github/**"]
 extensions = [".gitignore", ".json", ".md", ".mjs", ".prettierignore", ".py", ".yml"]
 
 [[role]]
 name = "repository-root"
 kind = "configuration"
-review = "P1"
+review = "census"
 paths = ["*"]
 extensions = [".gitattributes", ".gitignore", ".gitmodules", ".md", ".yaml"]
 
 # Modules that register SugarCubes commands with Comfy. Every command id literal in them needs a
 # contract that lists it under registered_commands, and every listed command must be registered.
 [commands]
-review = "P4"
+review = "census"
 sources = [
   "Sugar/frontend/comfyui/ui/SugarCubesCommands.ts",
   "Sugar/frontend/comfyui/ui/projects/presentation/ProjectCommands.ts",
@@ -153,7 +153,7 @@ sources = [
 # A pinned upstream checkout recorded as a Git submodule entry.
 [[gitlink]]
 path = "Substitute/third_party/comfy-desktop"
-review = "P10"
+review = "substitute-governance"
 
 # Dedicated worker contexts. The census requires every `new Worker(` site in Sugar's frontend to be
 # one of these loaders, the worker source to exist, and the deployed script to be in Git.
@@ -162,28 +162,28 @@ loader = "Sugar/frontend/comfyui/ui/input_canvas/infrastructure/BrowserMaskEditi
 script = "./MaskEditingWorker.js"
 source = "Sugar/frontend/comfyui/ui/input_canvas/infrastructure/MaskEditingWorker.ts"
 deployed = "Sugar/web/comfyui/ui/input_canvas/infrastructure/MaskEditingWorker.js"
-review = "P6"
+review = "host-access"
 
 [[worker]]
 loader = "Sugar/frontend/comfyui/ui/model_library/ModelSearch.ts"
 script = "./ModelSearchWorker.js"
 source = "Sugar/frontend/comfyui/ui/model_library/ModelSearchWorker.ts"
 deployed = "Sugar/web/comfyui/ui/model_library/ModelSearchWorker.js"
-review = "P6"
+review = "host-access"
 
 [[worker]]
 loader = "Sugar/frontend/comfyui/ui/prompt_editor/runtime/BundledPromptTags.ts"
 script = "./PromptTagCatalogWorker.js"
 source = "Sugar/frontend/comfyui/ui/prompt_editor/runtime/PromptTagCatalogWorker.ts"
 deployed = "Sugar/web/comfyui/ui/prompt_editor/runtime/PromptTagCatalogWorker.js"
-review = "P6"
+review = "host-access"
 
 [[worker]]
 loader = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts"
 script = "./SpellcheckWorker.js"
 source = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts"
 deployed = "Sugar/web/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.js"
-review = "P6"
+review = "host-access"
 
 # Byte inputs requested at runtime through a computed URL the build resolver does not check.
 # The census follows each from its authored copy to the deployed file, the requesting literal and
@@ -195,7 +195,7 @@ consumer = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts
 literal = "../../../../spellcheck/sugarcubes-spellcheck.wasm"
 first_use = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts"
 first_use_expression = "bytes(files.module)"
-review = "P6"
+review = "shipped-form"
 
 [[resource]]
 deployed = "Sugar/web/spellcheck/en_US.aff"
@@ -204,7 +204,7 @@ consumer = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts
 literal = "../../../../spellcheck/en_US.aff"
 first_use = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts"
 first_use_expression = "bytes(files.aff)"
-review = "P6"
+review = "shipped-form"
 
 [[resource]]
 deployed = "Sugar/web/spellcheck/en_US.dic"
@@ -213,7 +213,7 @@ consumer = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts
 literal = "../../../../spellcheck/en_US.dic"
 first_use = "Sugar/frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts"
 first_use_expression = "bytes(files.dic)"
-review = "P6"
+review = "shipped-form"
 
 # Deployed files whose producer is a build transformation rather than a copy or compilation.
 [[derived]]
@@ -229,7 +229,7 @@ producer = "scripts/build-web.ts largestIconImage"
 [[computed_import]]
 deployed = "Sugar/web/comfyui/ui/surface/ComfyRuntimeModuleLoader.js"
 loads = "the Comfy frontend module that discovery matched"
-review = "P6"
+review = "host-access"
 
 # The registry archive. ComfyUI's loader and its installers read each `loader` file by name from
 # the pack root. `python -m tools.compatibility.shipped_form` requires them in a built archive,

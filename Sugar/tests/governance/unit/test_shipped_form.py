@@ -41,28 +41,28 @@ CENSUS = """\
 [[role]]
 name = "deployed-web"
 kind = "deployed output"
-review = "P6"
+review = "shipped-form"
 paths = ["Sugar/web/**"]
 extensions = [".js", ".wasm"]
 
 [[role]]
 name = "python-pack"
 kind = "runtime source"
-review = "P9"
+review = "host-access"
 paths = ["Sugar/sugarcubes/**", "Sugar/__init__.py"]
 extensions = [".py"]
 
 [[role]]
 name = "tests"
 kind = "evidence"
-review = "P3"
+review = "quality"
 paths = ["Sugar/tests/**"]
 extensions = [".toml"]
 
 [[role]]
 name = "package"
 kind = "configuration"
-review = "P1"
+review = "census"
 paths = ["Sugar/*"]
 extensions = [".toml"]
 
@@ -71,12 +71,12 @@ loader = "Sugar/frontend/Search.ts"
 script = "./SearchWorker.js"
 source = "Sugar/frontend/SearchWorker.ts"
 deployed = "Sugar/web/SearchWorker.js"
-review = "P6"
+review = "shipped-form"
 
 [[resource]]
 deployed = "Sugar/web/spell.wasm"
 source = "Sugar/frontend/static/spell.wasm"
-review = "P6"
+review = "shipped-form"
 
 [archive]
 loader = ["__init__.py", "pyproject.toml"]
@@ -182,7 +182,7 @@ def test_file_outside_every_role_is_reported() -> None:
     built = {**SHIPPED, "integrations/newhost/plugin.py": "PLUGIN = 1\n"}
     assert archive_findings(digests(built), digests(built), form(), "web") == [
         "integrations/newhost/plugin.py: unassigned path. No census role covers this "
-        "file. Declare its role and review phase."
+        "file. Declare its role and the check that reviews it."
     ]
 
 

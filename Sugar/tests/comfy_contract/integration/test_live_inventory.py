@@ -41,6 +41,7 @@ from tools.compatibility.inventory import ROOT, SUPPORT
 from tools.compatibility.scenario_index import browser_scenarios
 from tools.compatibility.observation import Touch
 from tools.compatibility.python_inventory import python_observations
+from tools.compatibility.contact_review import REVIEW_FILE, load_classes
 from tools.compatibility.ownership_report import write_scope_review
 from tools.compatibility.ownership import (
     OwnedInteraction,
@@ -64,6 +65,8 @@ def unowned(
         lines[key] = min(lines.get(key, entry.line), entry.line)
     return lines
 
+
+REVIEWED_CLASSES = load_classes((SUPPORT / REVIEW_FILE).read_text(encoding="utf-8"))
 
 _FIXTURE = 'behavior="Resolve using the registered owner."\nfixtures=["tests/runtime/unit/test_nodes.py::test_cube_output_uses_comfy_execution_context"]\n'
 
@@ -914,15 +917,15 @@ def test_named_public_imports_are_direct_and_private_operations_still_require_ow
         entry.kind == "host private member" and entry.assumption == "__vue_app__"
         for entry in contacts
     )
-    write_scope_review(tmp_path / "review.json", paths, contacts, {})
+    write_scope_review(tmp_path / "review.json", paths, contacts, {}, REVIEWED_CLASSES)
     review = json.loads((tmp_path / "review.json").read_text())
     assert review["documented_import_sites"]["/scripts/api.js#api"]["public.ts"] == [
         2,
         4,
     ]
     assert review["direct_documented_import_observations"] == 5
-    assert review["erased_type_import_observations"] == 2
-    assert review["remaining_observations_for_review"] == len(contacts) - 7
+    assert review["observations_by_class"]["erased-type-import"] == 2
+    assert review["listed_observations"] == len(contacts) - 7
 
 
 def test_public_transport_provenance_keeps_host_routes_and_events_reviewable(
@@ -1481,13 +1484,15 @@ def test_plain_documented_reads_keep_private_uses_of_the_same_field_reviewable(
             plain_read="ComfyWidget.value",
         )
     )
-    write_scope_review(tmp_path / "review.json", ["fixture.ts"], contacts, {})
+    write_scope_review(
+        tmp_path / "review.json", ["fixture.ts"], contacts, {}, REVIEWED_CLASSES
+    )
     review = json.loads((tmp_path / "review.json").read_text())
     assert review["direct_documented_read_observations"] == sum(
         map(documented_read, contacts)
     )
     assert (
-        review["remaining_observations_for_review"]
+        review["listed_observations"]
         == len(contacts) - review["direct_documented_read_observations"]
     )
 
@@ -1734,7 +1739,11 @@ def test_dom_lookup_ownership_requires_the_claimed_selector_declaration(
     )
     out = tmp_path / "ownership.json"
     write_scope_review(
-        out, ["caller.ts"], lookups, {"DOM selector declaration .lg-node": rule}
+        out,
+        ["caller.ts"],
+        lookups,
+        {"DOM selector declaration .lg-node": rule},
+        REVIEWED_CLASSES,
     )
     report = json.loads(out.read_bytes())
     assert (
@@ -3434,17 +3443,22 @@ def test_scope_review_counts_all_sources_and_locates_unassigned_shared_expressio
     incident = OwnedInteraction("Probe", "native.rs", "Read server readiness", ())
     output = tmp_path / "review.json"
     write_scope_review(
-        output, scope, entries, {"native wire route /system_stats": incident}
+        output,
+        scope,
+        entries,
+        {"native wire route /system_stats": incident},
+        REVIEWED_CLASSES,
     )
     report = json.loads(output.read_bytes())
     assert report["authored_sources"] == 4
     assert report["sources_with_observations"] == 3
     assert report["sources_without_observations"] == ["theme.css"]
     assert report["observations"] == 6
-    assert report["external_editor_application_observations"] == 1
-    assert report["remaining_observations_for_review"] == 4
+    assert report["observations_by_class"] == {"editor-application": 1}
+    assert report["listed_observations"] == 4
+    assert report["unexplained_observations"] == 4
     assert report["assigned_interactions"] == 1
-    assert report["remaining_expressions_for_review"] == 2
+    assert report["listed_expressions"] == 2
     assert len(report["review"]) == 2
     assert all(item["kind"] != "editor application member" for item in report["review"])
     assert report["unassigned_expressions"] == 3
@@ -3456,7 +3470,7 @@ def test_scope_review_counts_all_sources_and_locates_unassigned_shared_expressio
         "sites": {"backend.py": [3], "browser.ts": [7, 12]},
     }
     with pytest.raises(ValueError, match="outside the reviewed source scope"):
-        write_scope_review(output, scope[1:], entries, {})
+        write_scope_review(output, scope[1:], entries, {}, REVIEWED_CLASSES)
 
 
 def test_review_groups_exact_syntax_and_keeps_every_unresolved_assumption(
@@ -3489,17 +3503,21 @@ def test_review_groups_exact_syntax_and_keeps_every_unresolved_assumption(
     ]
     output = tmp_path / "review.json"
     write_scope_review(
-        output, [path], entries, {"typed host member ComfyApplication.graph": owner}
+        output,
+        [path],
+        entries,
+        {"typed host member ComfyApplication.graph": owner},
+        REVIEWED_CLASSES,
     )
     report = json.loads(output.read_bytes())
-    assert report["remaining_observations_for_review"] == 3
-    assert report["pending_compiler_spans"] == 2
-    assert report["pending_observations_with_compiler_span"] == 2
-    assert report["pending_observations_without_compiler_span"] == 1
+    assert report["listed_observations"] == 3
+    assert report["listed_compiler_spans"] == 2
+    assert report["listed_observations_with_compiler_span"] == 2
+    assert report["listed_observations_without_compiler_span"] == 1
     [site] = report["overlapping_source_sites"]
     assert (site["column"], site["end_column"]) == (5, 14)
     assert [
-        (row["assumption"], row["requires_review"], row["reviewed_interaction"])
+        (row["assumption"], row["listed"], row["reviewed_interaction"])
         for row in site["observations"]
     ] == [("app.graph", True, None), ("ComfyApplication.graph", False, "Known graph")]
 
@@ -4130,7 +4148,7 @@ def test_only_proven_product_endpoints_are_accounted_as_extension_routes(
         Touch("client.ts", n, "extension request path", value, "read")
         for n, value in enumerate(paths, 1)
     ]
-    write_scope_review(destination, ["client.ts"], entries, {})
+    write_scope_review(destination, ["client.ts"], entries, {}, REVIEWED_CLASSES)
     report = json.loads(destination.read_bytes())
     assert report["installed_product_route_observations"] == 2
     assert {v["expression"] for v in report["review"]} == set(paths[1:4])
