@@ -17,7 +17,7 @@ rule = "STRUCT003"
 path = "integrations/contracts/CanvasNativeProtocol.generated.rs"
 owner = "SugarCubes portable canvas contract compiler"
 justification = "This compiler-owned closed version 3 wire-value module contains only schema-derived serde types and shape/bound validation for the document-canvas messages a native host decodes: context, sources, geometry, editing, workflow surfaces and error replies. They share the capability, document, file-reference and failure vocabulary, so one generated module keeps a single Rust type per wire value. Document lifecycle, editing, provisioning and transport policy remain in authored host owners; regeneration and shared vectors verify parity."
-review_by = 2026-12-31
+review_by = 2027-03-31
 max_lines = 947
 
 [[waiver]]
@@ -27,7 +27,7 @@ rule = "STRUCT003"
 path = "integrations/contracts/CanvasSurfaceProtocol.generated.rs"
 owner = "SugarCubes portable canvas contract compiler"
 justification = "This compiler-owned closed version 3 wire-value module contains only schema-derived serde types and shape/bound validation sharing address, geometry, viewport, inspection, settled-camera, comparison, overview, occlusion and schema-three backdrop vocabulary. The added backdrop support and bounded geometry are closed schema-derived values and validators; native material evaluation, frame acknowledgement, session state, transfer custody and scheduling remain in authored owners. Keeping this mechanically expanded schema output together preserves one generated consumer module; regeneration, shared vectors and exact Rust synchronization verify parity. Reviewed LF SHA-256: ac9bd95c713f5f7d30e082ad7f7f39e32d5e5590d358c0c00ac3718a9a494dcb."
-review_by = 2026-12-31
+review_by = 2027-03-31
 max_lines = 898
 
 [[waiver]]
@@ -37,7 +37,7 @@ rule = "STRUCT003"
 path = "integrations/contracts/SessionProtocol.generated.rs"
 owner = "SugarCubes portable desktop session contract compiler"
 justification = "This exact compiler-owned closed version-one wire module contains only schema-derived serde types and shape/bound validators. Snapshot sections and protocol operations share occurrence, artifact, scene, inspection and runtime-fence vocabulary, so one module preserves one generated Rust type per value. Transport, filesystem publication, native privileges, target selection, scheduling and lifecycle remain in authored owners. Generator freshness, shared roundtrip/rejection vectors and Rust decoder synchronization review the boundary. Reviewed LF SHA-256: 4d2b1fe943374e8e2263c8be874f05f18f9dd181a623bcc3d6af53f8ce8f9e31."
-review_by = 2026-12-31
+review_by = 2027-03-31
 max_lines = 600
 
 [[waiver]]
@@ -46,8 +46,8 @@ kind = "structural"
 rule = "STRUCT003"
 path = "scripts/compatibility/frontend-inventory.ts"
 owner = "SugarCubes Comfy compatibility inventory"
-justification = "Reviewed 2026-12-08. The script is one ordered, type-checked walk of the authored frontend: a single visitor classifies each native Comfy contact, and the order of its checks decides which kind a contact is recorded as. Every classifier it calls already lives in a focused sibling module under scripts/compatibility; what remains is the visitor; the record it fills is declared in collector-touch.ts. Dividing the visitor would spread that precedence over several files, and the host-coverage inventory it writes is the snapshot every compatibility run is judged against."
-review_by = 2026-12-31
+justification = "Reviewed 2026-12-25. The script is one ordered, type-checked walk of the authored frontend: a single visitor classifies each native Comfy contact, and the order of its checks decides which kind a contact is recorded as. Every classifier it calls already lives in a focused sibling module under scripts/compatibility; what remains is the visitor; the record it fills is declared in collector-touch.ts. Dividing the visitor would spread that precedence over several files, and the host-coverage inventory it writes is the snapshot every compatibility run is judged against."
+review_by = 2027-03-31
 max_lines = 689
 
 [[waiver]]
@@ -56,6 +56,6 @@ kind = "structural"
 rule = "STRUCT003"
 path = "scripts/compatibility/native-members.ts"
 owner = "SugarCubes Comfy compatibility inventory"
-justification = "Reviewed 2026-12-08. The module is the single classifier of host property reads. Its member tables and its one decision function name every protected kind together, and the function's branch order is the precedence between kinds. Receiver, prototype, canvas and storage recognition already live in sibling modules; the tables and the decision that reads them stay in one file so a new protected member is added, and reviewed, in one place."
-review_by = 2026-12-31
+justification = "Reviewed 2026-12-25. The module is the single classifier of host property reads. Its member tables and its one decision function name every protected kind together, and the function's branch order is the precedence between kinds. Receiver, prototype, canvas and storage recognition already live in sibling modules; the tables and the decision that reads them stay in one file so a new protected member is added, and reviewed, in one place."
+review_by = 2027-03-31
 max_lines = 674
