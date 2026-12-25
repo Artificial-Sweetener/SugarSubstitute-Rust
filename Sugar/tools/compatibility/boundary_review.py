@@ -20,17 +20,24 @@ documented status must be of a reviewed class; every worker the pack starts must
 and inert in the page that imports it; every route the backend registers
 must be recorded, and every product address the source names must be one it registers; every
 owned interaction must be a declared capability, and every module that binds an owner must be
-that capability's declared consumer.
+that capability's declared consumer; everything a register excludes from proof must name its
+owner and be within its review date.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from datetime import date
 from pathlib import Path
 
 from tools.compatibility.capabilities import review_capabilities
 from tools.compatibility.contact_review import review_contact
-from tools.compatibility.contract_manifest import registered_route_handlers
+from tools.compatibility.contract_manifest import (
+    condition_exclusions,
+    load_contracts,
+    registered_route_handlers,
+)
+from tools.compatibility.exclusion import exclusion_findings
 from tools.compatibility.observation import Touch
 from tools.compatibility.ownership import OwnedInteraction
 from tools.compatibility.product_routes import route_findings, scan_registrations
@@ -39,6 +46,7 @@ from tools.compatibility.route_consumers import (
     CONSUMER_FILE,
     consumer_findings,
     declared_consumers,
+    provider_exclusions,
 )
 from tools.compatibility.worker_realm import (
     CENSUS_FILE,
@@ -54,6 +62,7 @@ def review_boundary(
     interactions: Mapping[str, OwnedInteraction],
     *,
     write_index: bool,
+    today: date,
 ) -> list[str]:
     """Return every boundary finding.
 
@@ -82,9 +91,16 @@ def review_boundary(
         findings.append(str(error))
     else:
         findings += consumer_findings(root, consumers, recorded, entries)
+        findings += exclusion_findings(provider_exclusions(consumers), today)
+    try:
+        findings += exclusion_findings(
+            condition_exclusions(load_contracts(support)), today
+        )
+    except ValueError as error:
+        findings.append(str(error))
     importers: dict[str, set[str]] = {}
     for entry in entries:
         if entry.kind == "owner import":
             importers.setdefault(entry.assumption, set()).add(entry.path)
-    findings += review_capabilities(support, importers, write=write_index)
+    findings += review_capabilities(support, importers, write=write_index, today=today)
     return findings

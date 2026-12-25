@@ -19,8 +19,11 @@ from __future__ import annotations
 
 import json
 import tomllib
+from collections.abc import Iterable
 from pathlib import Path
 from typing import NotRequired, TypedDict
+
+from tools.compatibility.exclusion import Exclusion, read_exclusion
 
 SUPPORT = Path(__file__).resolve().parents[2] / "tests/comfy_contract/support"
 
@@ -51,13 +54,13 @@ class Condition(TypedDict):
     """Name what a scenario goes through, or what no scenario exercises yet.
 
     `steps` are the values the scenario must record, read back from the host, in order; the
-    compatibility report withholds a pass whose record lacks one. `unproven` states a condition
-    the contract's proof does not cover and the phase that owes it, so a pass is never read as
-    covering it.
+    compatibility report withholds a pass whose record lacks one. `unproven` excludes a
+    condition the contract's proof does not cover, with its reason, owner and review date, so a
+    pass is never read as covering it.
     """
 
     steps: NotRequired[list[dict[str, object]]]
-    unproven: NotRequired[str]
+    unproven: NotRequired[dict[str, object]]
 
 
 class Absence(TypedDict):
@@ -96,21 +99,37 @@ class LiveContract(TypedDict):
     recorded_profile_directory: NotRequired[str]
 
 
+def _condition_subject(contract: str, name: str) -> str:
+    return f"host-contracts.toml: {contract} condition {name}"
+
+
 def _reviewed_conditions(rule: LiveContract) -> None:
-    """Refuse a condition that names neither its steps nor what is still owed, or both."""
+    """Refuse a condition that names neither its steps nor its exclusion, or both."""
     for name, condition in rule.get("conditions", {}).items():
-        steps, unproven = condition.get("steps"), condition.get("unproven")
+        steps = condition.get("steps")
         stated = (
             isinstance(steps, list)
             and bool(steps)
             and all(isinstance(step, dict) and step for step in steps)
         )
-        owed = isinstance(unproven, str) and bool(unproven.strip())
-        if set(condition) - {"steps", "unproven"} or stated == owed:
+        excluded = "unproven" in condition
+        if set(condition) - {"steps", "unproven"} or stated == excluded:
             raise ValueError(
                 f"{rule['id']}: condition {name} names either the steps its scenario records"
-                " or, in unproven, what no scenario exercises yet"
+                " or, in unproven, why no scenario exercises it, who reviews that and by when"
             )
+        if excluded:
+            read_exclusion(_condition_subject(rule["id"], name), condition["unproven"])
+
+
+def condition_exclusions(contracts: Iterable[LiveContract]) -> list[Exclusion]:
+    """Return each condition no scenario exercises, with who reviews that and by when."""
+    return [
+        read_exclusion(_condition_subject(rule["id"], name), condition["unproven"])
+        for rule in contracts
+        for name, condition in rule.get("conditions", {}).items()
+        if "unproven" in condition
+    ]
 
 
 def _reviewed_absences(rule: LiveContract) -> None:

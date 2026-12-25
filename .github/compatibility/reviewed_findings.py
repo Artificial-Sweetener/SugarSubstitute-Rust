@@ -15,7 +15,8 @@ changed without its values, the selector or check and its browser, and says so w
 ``"values": "vary"``.
 
 A backend exception is never recorded in bulk: name it with ``--exception`` and say why it is
-ComfyUI's own.
+ComfyUI's own. It excuses a server error, so its group also names who reviews it and by when
+(``--owner``, ``--review-by``), and the record refuses to load once that review is due.
 """
 
 from __future__ import annotations
@@ -24,9 +25,18 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "Sugar"))
+from tools.compatibility.exclusion import (  # noqa: E402
+    Exclusion,
+    exclusion_findings,
+    read_exclusion,
+)
 
 RECORD = Path(__file__).with_name("reviewed-findings.json")
 FINDINGS_FILE = "review-findings.json"
@@ -75,12 +85,31 @@ def steady_fingerprint(kind: str, steady: Any) -> str:
     return digest([kind, VALUES_VARY, steady])
 
 
-def load_record(path: Path = RECORD) -> dict[str, str]:
-    """Return each reviewed fingerprint with the reason it was reviewed."""
+def _exception_review(group: dict[str, Any]) -> Exclusion:
+    """Read who reviews an excused backend exception and by when."""
+    subject = f"{RECORD.name}: backend exception {group['exception']}"
+    try:
+        review_by: object = date.fromisoformat(str(group.get("review_by")))
+    except ValueError:
+        review_by = None
+    return read_exclusion(
+        subject,
+        {"reason": group["reason"], "owner": group.get("owner"), "review_by": review_by},
+    )
+
+
+def load_record(path: Path = RECORD, today: date | None = None) -> dict[str, str]:
+    """Return each reviewed fingerprint with the reason it was reviewed.
+
+    Raises:
+        ValueError: A group cannot be reviewed as written, or the review of an excused backend
+            exception is due.
+    """
     if not path.is_file():
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))
     reviewed: dict[str, str] = {}
+    excused: list[Exclusion] = []
     for group in data.get("groups", []):
         kind, reason = group.get("kind"), group.get("reason")
         if kind not in KINDS:
@@ -90,8 +119,12 @@ def load_record(path: Path = RECORD) -> dict[str, str]:
         fingerprints = group.get("fingerprints")
         if not isinstance(fingerprints, list) or not fingerprints:
             raise ValueError(f"A reviewed {kind} group lists no findings")
-        if kind == BACKEND_EXCEPTION and not group.get("exception"):
-            raise ValueError("A reviewed backend exception must be named")
+        if kind == BACKEND_EXCEPTION:
+            if not group.get("exception"):
+                raise ValueError("A reviewed backend exception must be named")
+            excused.append(_exception_review(group))
+        elif {"owner", "review_by"} & set(group):
+            raise ValueError(f"A reviewed {kind} group is bound to its findings, not a date")
         if group.get("values", VALUES_VARY) != VALUES_VARY or (
             kind == BACKEND_EXCEPTION and "values" in group
         ):
@@ -100,6 +133,8 @@ def load_record(path: Path = RECORD) -> dict[str, str]:
             if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{24}", value):
                 raise ValueError(f"Invalid reviewed fingerprint {value!r}")
             reviewed[value] = reason
+    if overdue := exclusion_findings(excused, today or date.today()):
+        raise ValueError("\n".join(overdue))
     return reviewed
 
 
@@ -209,6 +244,8 @@ def record(
     exception: str | None = None,
     path: Path = RECORD,
     values_vary: bool = False,
+    owner: str | None = None,
+    review_by: str | None = None,
 ) -> int:
     """Add one reviewed group of the report's matching unreviewed findings to the record."""
     if kind not in KINDS:
@@ -232,6 +269,10 @@ def record(
     group: dict[str, Any] = {"kind": kind, "reason": reason.strip()}
     if exception:
         group["exception"] = exception
+    if kind == BACKEND_EXCEPTION:
+        group["owner"] = owner
+        group["review_by"] = review_by
+        _exception_review(group)
     if values_vary:
         group["values"] = VALUES_VARY
     group["fingerprints"] = sorted(found)
@@ -250,6 +291,8 @@ def main() -> None:
     add.add_argument("--reason", required=True)
     add.add_argument("--match", help="regular expression the finding summary must contain")
     add.add_argument("--exception", help="the backend exception ComfyUI owns")
+    add.add_argument("--owner", help="who reviews the excused backend exception")
+    add.add_argument("--review-by", help="the date that review is due, YYYY-MM-DD")
     add.add_argument(
         "--values-vary",
         action="store_true",
@@ -267,6 +310,8 @@ def main() -> None:
             arguments.match,
             arguments.exception,
             values_vary=arguments.values_vary,
+            owner=arguments.owner,
+            review_by=arguments.review_by,
         )
         print(f"Recorded {count} reviewed {arguments.kind} findings.")
     else:

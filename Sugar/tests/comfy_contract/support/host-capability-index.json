@@ -14631,7 +14631,11 @@
         "required": []
       },
       "safety": "read-only",
-      "unproven": "The outer Photoshop panel owns these colors in a separate UXP document. P10 covers the packaged panel and its live host colors. The Comfy page cannot measure its embedding shell.",
+      "unproven": {
+        "reason": "The outer Photoshop panel is a separate UXP document that the Comfy page cannot measure, and no check runs the packaged panel inside Photoshop. The fixture holds the stylesheet to its own fallbacks.",
+        "owner": "SugarCubes Photoshop integration",
+        "review_by": "2027-03-31"
+      },
       "owner": "integrations/photoshop/static/panel.css",
       "forms": [
         "Photoshop panel CSS property --uxp-host-background-color",

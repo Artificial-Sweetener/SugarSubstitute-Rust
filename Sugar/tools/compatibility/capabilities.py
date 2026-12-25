@@ -31,8 +31,15 @@ import tomllib
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
+
+from tools.compatibility.exclusion import (
+    Exclusion,
+    exclusion_findings,
+    read_exclusion,
+)
 
 CAPABILITY_FILE = "host-capabilities.toml"
 INDEX_FILE = "host-capability-index.json"
@@ -134,11 +141,46 @@ def _shape(capability: Mapping[str, Any], registers: Registers) -> list[str]:
     for contract in [*outcomes.get("required", []), *outcomes.get("optional", [])]:
         if contract not in registers.contracts:
             problems.append(f"{name}: outcome {contract} is not in {CONTRACT_FILE}")
-    if not outcomes.get("required") and not str(capability.get("unproven", "")).strip():
+    if outcomes.get("required"):
+        if "unproven" in capability:
+            problems.append(f"{name}: a capability with a required outcome is proven")
+    elif "unproven" not in capability:
         problems.append(
-            f"{name}: name a required outcome, or say in unproven which phase proves it"
+            f"{name}: name a required outcome, or exclude it in unproven with its "
+            "reason, owner and review_by"
         )
+    else:
+        try:
+            _exclusion(capability)
+        except ValueError as error:
+            problems.append(str(error))
     return problems
+
+
+def _exclusion(capability: Mapping[str, Any]) -> Exclusion:
+    return read_exclusion(
+        f"{CAPABILITY_FILE}: {capability.get('id', '<no id>')}", capability["unproven"]
+    )
+
+
+def capability_exclusions(declaration: Mapping[str, Any]) -> list[Exclusion]:
+    """Return each capability no contract proves, with who reviews that and by when."""
+    return [
+        _exclusion(capability)
+        for capability in declaration.get("capability", [])
+        if "unproven" in capability
+    ]
+
+
+def _indexed(capability: Mapping[str, Any]) -> dict[str, Any]:
+    """Return what a capability declares, with its review date as the index writes it."""
+    record = {key: capability[key] for key in sorted(capability) if key != "id"}
+    if "unproven" in record:
+        record["unproven"] = {
+            **record["unproven"],
+            "review_by": record["unproven"]["review_by"].isoformat(),
+        }
+    return record
 
 
 def check_capabilities(
@@ -247,7 +289,7 @@ def capability_index(
     # One resolved record per capability: what it declares, joined to what its registers say.
     index["by_id"] = {
         capability["id"]: {
-            **{key: capability[key] for key in sorted(capability) if key != "id"},
+            **_indexed(capability),
             "owner": registers.interactions[capability["interaction"]]["owner"],
             "forms": sorted(
                 registers.interactions[capability["interaction"]]["dependencies"]
@@ -268,18 +310,22 @@ def capability_index(
 
 
 def review_capabilities(
-    support: Path, importers: Mapping[str, set[str]], *, write: bool
+    support: Path, importers: Mapping[str, set[str]], *, write: bool, today: date
 ) -> list[str]:
-    """Check the declaration and its generated views; a refresh rewrites only the views."""
+    """Check the declaration, its exclusions' review dates and its generated views.
+
+    A refresh rewrites only the views.
+    """
     declaration = tomllib.loads((support / CAPABILITY_FILE).read_text(encoding="utf-8"))
     registers = read_registers(support)
     problems = check_capabilities(declaration, registers, importers)
     if problems:
         return problems
+    findings = exclusion_findings(capability_exclusions(declaration), today)
     rendered = json.dumps(capability_index(declaration, registers), indent=2) + "\n"
     index = support / INDEX_FILE
     if write:
         index.write_text(rendered, encoding="utf-8", newline="\n")
     elif not index.exists() or index.read_text(encoding="utf-8") != rendered:
-        return [f"{INDEX_FILE} is stale; regenerate it with --write-index"]
-    return []
+        findings.append(f"{INDEX_FILE} is stale; regenerate it with --write-index")
+    return findings

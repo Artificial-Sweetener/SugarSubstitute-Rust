@@ -125,12 +125,15 @@ def exercised_conditions(
 
 
 def unproven_conditions(rule: dict[str, Any] | None) -> dict[str, str]:
-    """Return each condition no scenario exercises yet, with what is owed and by which phase."""
+    """Return each condition no scenario exercises, with why, who reviews that and by when."""
     declared = rule.get("conditions", {}) if rule else {}
     return {
-        name: condition["unproven"]
+        name: (
+            f"{excluded['reason']} Reviewed by {excluded['owner']} "
+            f"by {excluded['review_by'].isoformat()}."
+        )
         for name, condition in declared.items()
-        if "unproven" in condition
+        if (excluded := condition.get("unproven"))
     }
 
 

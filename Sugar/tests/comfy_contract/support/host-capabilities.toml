@@ -1,8 +1,9 @@
 # One capability per owned interaction in host-ownership.toml, by the interaction's name. The
 # interaction keeps its owner, dependencies and fixtures; a capability adds what it does to the
 # host, where it applies, the contracts in host-contracts.toml that prove it and the modules
-# that may bind its owner. host-capability-index.json is generated from all three;
-# `python -m tools.compatibility.inventory --write-index` rewrites it.
+# that may bind its owner. A capability no contract proves is excluded in `unproven` with its
+# reason, its owner and the date by which it is reviewed. host-capability-index.json is
+# generated from all three; `python -m tools.compatibility.inventory --write-index` rewrites it.
 schema_version = 1
 
 [[capability]]
@@ -5503,7 +5504,9 @@ applicability = [
 ]
 safety = "read-only"
 outcomes.required = []
-unproven = "The outer Photoshop panel owns these colors in a separate UXP document. P10 covers the packaged panel and its live host colors. The Comfy page cannot measure its embedding shell."
+unproven.reason = "The outer Photoshop panel is a separate UXP document that the Comfy page cannot measure, and no check runs the packaged panel inside Photoshop. The fixture holds the stylesheet to its own fallbacks."
+unproven.owner = "SugarCubes Photoshop integration"
+unproven.review_by = 2027-03-31
 
 [[capability]]
 id = "intercept-native-command-objects-while-preserving-keybinding"

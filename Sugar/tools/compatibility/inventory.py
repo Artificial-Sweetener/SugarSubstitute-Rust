@@ -25,6 +25,7 @@ import re
 import subprocess
 from collections import defaultdict
 from dataclasses import asdict
+from datetime import date
 from pathlib import Path
 
 from tools.architecture.scanner import visible_repository_paths
@@ -385,7 +386,12 @@ def main() -> None:
     policy_file = SUPPORT / "host-ownership.toml"
     interactions = verify_ownership(policy_file, entries)
     findings = review_boundary(
-        ROOT, SUPPORT, entries, interactions, write_index=args.write_index
+        ROOT,
+        SUPPORT,
+        entries,
+        interactions,
+        write_index=args.write_index,
+        today=date.today(),
     )
     if findings:
         raise SystemExit(

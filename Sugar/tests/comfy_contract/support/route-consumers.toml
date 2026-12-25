@@ -11,10 +11,12 @@
 #   provider  no source in this repository requests the route. It stays served as part of the
 #             pack's HTTP surface, and the installed-host scenarios dispatch it under both
 #             prefixes like every other route.
+#             `owner` names who reviews that it is still served for a caller outside the
+#             repository, and `review_by` the date by which they do.
 #
 # `python -m tools.compatibility.inventory` fails when a route has neither a fixed request nor an
-# entry, when an entry's route gains a fixed request or leaves the record, and when a cited file
-# no longer names the address.
+# entry, when an entry's route gains a fixed request or leaves the record, when a cited file no
+# longer names the address, and when a provider entry's review date has passed.
 
 [[route]]
 route = "GET /sugarcubes/assets/icon"
@@ -134,118 +136,166 @@ reason = "A release version carries the address; the codec accepts only this rou
 route = "DELETE /sugarcubes"
 consumer = "provider"
 reason = "No source in this repository requests it. Deletes one cube by its id."
+owner = "SugarCubes cube library"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/import_file"
 consumer = "provider"
 reason = "No source in this repository requests it. Imports a cube from a file path."
+owner = "SugarCubes cube library"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/promote"
 consumer = "provider"
 reason = "No source in this repository requests it. Moves a personal cube into a claimed writable cube pack."
+owner = "SugarCubes cube library"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/rename"
 consumer = "provider"
 reason = "No source in this repository requests it. Renames a cube."
+owner = "SugarCubes cube library"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/update_metadata"
 consumer = "provider"
 reason = "No source in this repository requests it. Rewrites a cube's metadata."
+owner = "SugarCubes cube library"
+review_by = 2027-06-30
 
 [[route]]
 route = "GET /sugarcubes/dependencies/readiness"
 consumer = "provider"
 reason = "No source in this repository requests it. Reports dependency readiness."
+owner = "SugarCubes dependency management"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/dependencies/repair"
 consumer = "provider"
 reason = "No source in this repository requests it. Repairs dependencies."
+owner = "SugarCubes dependency management"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/dependencies/sync-and-check"
 consumer = "provider"
 reason = "No source in this repository requests it. Syncs repositories and checks dependencies."
+owner = "SugarCubes dependency management"
+review_by = 2027-06-30
 
 [[route]]
 route = "DELETE /sugarcubes/self-update/install"
 consumer = "provider"
 reason = "No source in this repository requests it. Cancels an update install."
+owner = "SugarCubes self-update"
+review_by = 2027-06-30
 
 [[route]]
 route = "DELETE /sugarcubes/self-update/notice"
 consumer = "provider"
 reason = "No source in this repository requests it. Dismisses the update notice."
+owner = "SugarCubes self-update"
+review_by = 2027-06-30
 
 [[route]]
 route = "DELETE /sugarcubes/v1/models/credentials/civitai"
 consumer = "provider"
 reason = "No source in this repository requests it. Removes the stored CivitAI key."
+owner = "SugarCubes model library"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/v1/models/credentials/civitai/test"
 consumer = "provider"
 reason = "No source in this repository requests it. Validates an entered or stored CivitAI key."
+owner = "SugarCubes model library"
+review_by = 2027-06-30
 
 [[route]]
 route = "GET /sugarcubes/v1/models/by-hash/{sha256}"
 consumer = "provider"
 reason = "No source in this repository requests it. Returns cached verified model matches for a content hash."
+owner = "SugarCubes model library"
+review_by = 2027-06-30
 
 [[route]]
 route = "GET /sugarcubes/v1/models/capabilities"
 consumer = "provider"
 reason = "No source in this repository requests it. Publishes the model library's route capabilities."
+owner = "SugarCubes model library"
+review_by = 2027-06-30
 
 [[route]]
 route = "GET /sugarcubes/v1/models/relationships"
 consumer = "provider"
 reason = "No source in this repository requests it. Reads cached provider relationships."
+owner = "SugarCubes model library"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/v1/models/{model_id}/fingerprint/refresh"
 consumer = "provider"
 reason = "No source in this repository requests it. Queues hashing of one model's file."
+owner = "SugarCubes model library"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/v2/canvas-inputs/mask-preview"
 consumer = "provider"
 reason = "No source in this repository requests it. Serves the same input preview as /sugarcubes/v2/canvas-inputs/preview."
+owner = "SugarCubes canvas inputs"
+review_by = 2027-06-30
 
 [[route]]
 route = "GET /sugarcubes/v2/executions/capabilities"
 consumer = "provider"
 reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+owner = "SugarCubes workflow service"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/v2/workflows/analyze"
 consumer = "provider"
 reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+owner = "SugarCubes workflow service"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/v2/workflows/cubes/append"
 consumer = "provider"
 reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+owner = "SugarCubes workflow service"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/v2/workflows/cubes/create"
 consumer = "provider"
 reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+owner = "SugarCubes workflow service"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/v2/workflows/cubes/remove"
 consumer = "provider"
 reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+owner = "SugarCubes workflow service"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/v2/workflows/cubes/replace"
 consumer = "provider"
 reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+owner = "SugarCubes workflow service"
+review_by = 2027-06-30
 
 [[route]]
 route = "POST /sugarcubes/v2/workflows/reorder"
 consumer = "provider"
 reason = "No source in this repository requests it. The SugarSubstitute Python desktop app names it among the backend routes it requires."
+owner = "SugarCubes workflow service"
+review_by = 2027-06-30

@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 import json
 import sys
 import subprocess
@@ -126,17 +127,19 @@ def test_a_required_outcome_without_a_reviewed_witness_rule_stops_the_register(
     assert load_contracts(tmp_path)[0]["witnesses"]["edited"]["subjects"] == ["seed"]
 
 
-def test_a_condition_states_its_steps_or_what_is_still_owed(tmp_path: Path) -> None:
-    """Refuse a condition the report could neither check nor name as unproven."""
+def test_a_condition_states_its_steps_or_its_exclusion(tmp_path: Path) -> None:
+    """Refuse a condition the report could neither check nor name as excluded."""
     contract = '[[contract]]\nid = "example"\ntest = "example scenario"\nowners = []\nassumption = "a"\nrepair = "b"\n'
     steps = 'steps = [{ locale = "es", label = "Acciones" }]\n'
-    owed = 'unproven = "No scenario restarts the backend. P4 owes it."\n'
+    owed = (
+        'unproven = { reason = "No scenario restarts the backend.", '
+        'owner = "SugarCubes updater", review_by = 2027-03-31 }\n'
+    )
     register = tmp_path / "host-contracts.toml"
     for refused in (
         "",
         "steps = []\n",
         "steps = [{}]\n",
-        'unproven = " "\n',
         steps + owed,
         steps + 'note = "extra"\n',
     ):
@@ -144,6 +147,20 @@ def test_a_condition_states_its_steps_or_what_is_still_owed(tmp_path: Path) -> N
             contract + "\n[contract.conditions.language]\n" + refused, encoding="utf-8"
         )
         with pytest.raises(ValueError, match="condition language names either"):
+            load_contracts(tmp_path)
+    for unreviewable in (
+        'unproven = "No scenario restarts the backend."\n',
+        'unproven = { reason = "r", owner = "o" }\n',
+        'unproven = { reason = "r", owner = " ", review_by = 2027-03-31 }\n',
+        'unproven = { reason = "r", owner = "o", review_by = "2027-03-31" }\n',
+    ):
+        register.write_text(
+            contract + "\n[contract.conditions.language]\n" + unreviewable,
+            encoding="utf-8",
+        )
+        with pytest.raises(
+            ValueError, match="host-contracts.toml: example condition language: "
+        ):
             load_contracts(tmp_path)
     register.write_text(
         contract
@@ -155,7 +172,11 @@ def test_a_condition_states_its_steps_or_what_is_still_owed(tmp_path: Path) -> N
     )
     declared = load_contracts(tmp_path)[0]["conditions"]
     assert declared["language"]["steps"] == [{"locale": "es", "label": "Acciones"}]
-    assert declared["restart"]["unproven"].endswith("P4 owes it.")
+    assert declared["restart"]["unproven"] == {
+        "reason": "No scenario restarts the backend.",
+        "owner": "SugarCubes updater",
+        "review_by": date(2027, 3, 31),
+    }
 
 
 def test_an_optional_form_states_the_readings_that_mean_it_is_absent(

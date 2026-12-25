@@ -105,8 +105,9 @@ repair = "Check native userdata URL decoding, conflict statuses and the user-fol
 
 # A selected scenario says which case ran, never which conditions it went through. Each step of
 # a condition holds values read back from the host at that point, and the compatibility report
-# withholds a pass whose record lacks one. A condition marked unproven is one no scenario
-# exercises yet: a pass never covers it.
+# withholds a pass whose record lacks one. A condition excluded in `unproven` is one no scenario
+# exercises: a pass never covers it, and the exclusion gives its reason, its owner and the date
+# by which it is reviewed.
 #
 # Here the scenario lists its own folder after each operation, so a file stored under another
 # name is never read as the one asked for.
@@ -122,8 +123,10 @@ steps = [
     { operation = "delete", asked = "flowers.txt", listed = [] },
 ]
 
-[contract.conditions.encoded-names]
-unproven = "No scenario stores a name holding a percent triplet beside its decoded sibling, such as Sky%20Blue.txt beside Sky Blue.txt. Keeping the two files distinct, or refusing the name, is an open obligation of P7."
+[contract.conditions.encoded-names.unproven]
+reason = "No scenario stores a name holding a percent triplet beside its decoded sibling, such as Sky%20Blue.txt beside Sky Blue.txt. No host has shown whether the two files stay distinct or the name is refused."
+owner = "SugarCubes wildcard storage"
+review_by = 2027-03-31
 
 [[contract]]
 id = "output-capabilities"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 import json
 import tempfile
 import unittest
@@ -35,6 +36,16 @@ MATRIX = {
     "include": [
         {"name": name, "core": name, "frontend": "test"} for name in ("control", "next")
     ]
+}
+
+
+EXCUSED = {
+    "kind": "backend-exception",
+    "reason": "ComfyUI's own",
+    "exception": "KeyError: 'x'",
+    "owner": "SugarCubes compatibility reporter",
+    "review_by": "2027-03-31",
+    "fingerprints": ["0" * 24],
 }
 
 
@@ -77,11 +88,43 @@ class ReviewedFindings(unittest.TestCase):
                 {"kind": "presentation", "reason": "r", "fingerprints": ["xyz"]},
                 {"kind": "unknown", "reason": "r", "fingerprints": ["0" * 24]},
                 {"kind": "backend-exception", "reason": "r", "fingerprints": ["0" * 24]},
+                {**EXCUSED, "owner": " "},
+                {**EXCUSED, "review_by": "soon"},
+                {key: value for key, value in EXCUSED.items() if key != "review_by"},
+                {
+                    "kind": "presentation",
+                    "reason": "r",
+                    "fingerprints": ["0" * 24],
+                    "review_by": "2027-03-31",
+                },
             ):
                 path.write_text(json.dumps({"groups": [group]}))
                 with self.assertRaises(ValueError):
-                    load_record(path)
+                    load_record(path, date(2027, 1, 15))
             self.assertEqual(load_record(Path(temp) / "absent.json"), {})
+
+    def test_an_excused_backend_exception_is_reviewed_by_its_date(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "reviewed.json"
+            path.write_text(json.dumps({"groups": [EXCUSED]}))
+            self.assertEqual(
+                load_record(path, date(2027, 3, 31)), {"0" * 24: "ComfyUI's own"}
+            )
+            with self.assertRaisesRegex(
+                ValueError,
+                "reviewed-findings.json: backend exception KeyError: 'x': the review of "
+                r"this exclusion was due on 2027-03-31 \(SugarCubes compatibility reporter\)",
+            ):
+                load_record(path, date(2027, 4, 1))
+
+    def test_the_committed_record_names_who_reviews_each_excused_exception(self) -> None:
+        groups = json.loads(reviewable.RECORD.read_text(encoding="utf-8"))["groups"]
+        excused = [g for g in groups if g["kind"] == reviewable.BACKEND_EXCEPTION]
+        self.assertTrue(excused)
+        for group in excused:
+            due = date.fromisoformat(group["review_by"])
+            self.assertTrue(group["owner"].strip())
+            self.assertTrue(load_record(today=due))
 
     def test_source_changes_are_diagnostic_and_a_real_failure_always_fails(
         self,
@@ -190,6 +233,44 @@ class ReviewedFindings(unittest.TestCase):
                     "ComfyUI's own",
                     path=Path(temp) / "r.json",
                 )
+
+    def test_a_recorded_backend_exception_names_its_owner_and_review_date(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            evidence = Path(temp) / "evidence" / "next"
+            evidence.mkdir(parents=True)
+            exception = "KeyError: 'x'"
+            finding = {
+                "kind": reviewable.BACKEND_EXCEPTION,
+                "fingerprint": "0" * 24,
+                "summary": exception,
+                "steady": None,
+                "reviewed": None,
+            }
+            (evidence / reviewable.FINDINGS_FILE).write_text(json.dumps([finding]))
+            path = Path(temp) / "r.json"
+            due = date.today() + timedelta(days=30)
+            with self.assertRaisesRegex(ValueError, "an exclusion states its owner"):
+                record(
+                    evidence.parent,
+                    reviewable.BACKEND_EXCEPTION,
+                    "ComfyUI's own",
+                    exception=exception,
+                    path=path,
+                )
+            self.assertFalse(path.exists())
+            self.assertEqual(
+                record(
+                    evidence.parent,
+                    reviewable.BACKEND_EXCEPTION,
+                    "ComfyUI's own",
+                    exception=exception,
+                    path=path,
+                    owner="SugarCubes compatibility reporter",
+                    review_by=due.isoformat(),
+                ),
+                1,
+            )
+            self.assertEqual(load_record(path, due), {"0" * 24: "ComfyUI's own"})
 
 
 if __name__ == "__main__":

@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 import unittest
 from typing import Any
 
@@ -257,11 +258,20 @@ class ConditionVerdictTests(unittest.TestCase):
                 )
 
     def test_an_unproven_condition_is_named_and_never_claimed(self) -> None:
-        owed = "No scenario restarts the backend under an open page. P4 owes it."
+        owed = (
+            "No scenario restarts the backend under an open page. "
+            "Reviewed by SugarCubes updater by 2027-03-31."
+        )
         rule = contract(
             "surviving-page",
             delivery={"steps": [{"revision": 8}]},
-            restart={"unproven": owed},
+            restart={
+                "unproven": {
+                    "reason": "No scenario restarts the backend under an open page.",
+                    "owner": "SugarCubes updater",
+                    "review_by": date(2027, 3, 31),
+                }
+            },
         )
         result = judged((ran(rule), ran(rule)), contracts=[rule])
         self.assertEqual(result.verdict(True), "Compatible")

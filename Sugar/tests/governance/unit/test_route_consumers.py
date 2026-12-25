@@ -21,15 +21,18 @@ stops naming the address each fail on their own.
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import pytest
 
+from tools.compatibility.exclusion import Exclusion, exclusion_findings
 from tools.compatibility.observation import Touch
 from tools.compatibility.route_consumers import (
     RouteConsumer,
     consumer_findings,
     declared_consumers,
+    provider_exclusions,
     route_consumers,
 )
 
@@ -201,6 +204,8 @@ def test_the_register_is_read_with_its_cited_files() -> None:
 route = "DELETE /sugarcubes"
 consumer = "provider"
 reason = "No source requests it."
+owner = "SugarCubes cube library"
+review_by = 2027-06-30
 
 [[route]]
 route = "GET /sugarcubes/assets/icon"
@@ -208,9 +213,25 @@ consumer = "named"
 by = ["icon.ts"]
 reason = "Image."
 """
-    assert declared_consumers(text) == [
-        RouteConsumer("DELETE /sugarcubes", "provider", (), "No source requests it."),
+    review = Exclusion(
+        "route-consumers.toml: DELETE /sugarcubes",
+        "No source requests it.",
+        "SugarCubes cube library",
+        date(2027, 6, 30),
+    )
+    declared = declared_consumers(text)
+    assert declared == [
+        RouteConsumer(
+            "DELETE /sugarcubes", "provider", (), "No source requests it.", review
+        ),
         RouteConsumer("GET /sugarcubes/assets/icon", "named", ("icon.ts",), "Image."),
+    ]
+    assert provider_exclusions(declared) == [review]
+    assert exclusion_findings(provider_exclusions(declared), date(2027, 6, 30)) == []
+    assert exclusion_findings(provider_exclusions(declared), date(2027, 7, 1)) == [
+        "route-consumers.toml: DELETE /sugarcubes: the review of this exclusion was due "
+        "on 2027-06-30 (SugarCubes cube library). Prove it and remove the exclusion, or "
+        "review it again and set the next date."
     ]
 
 
@@ -231,8 +252,16 @@ reason = "Image."
             "`by` of GET /a must list strings.",
         ),
         (
-            'route = "GET /a"\nconsumer = "provider"\nreason = "x"\nowner = "y"',
+            'route = "GET /a"\nconsumer = "named"\nby = []\nreason = "x"\nowner = "y"',
             "GET /a has unknown fields owner.",
+        ),
+        (
+            'route = "GET /a"\nconsumer = "provider"\nreason = "x"\nreview_by = 2027-06-30',
+            "GET /a: an exclusion states its owner",
+        ),
+        (
+            'route = "GET /a"\nconsumer = "provider"\nreason = "x"\nowner = "y"',
+            "GET /a: review_by is a date, written YYYY-MM-DD",
         ),
     ],
 )

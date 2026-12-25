@@ -90,7 +90,7 @@ required = ["menu-rows"]
 id = "store.state"
 interaction = "node state store"
 operation = "observe"
-unproven = "P4 proves the store through its own scenario."
+unproven = { reason = "No contract reads the store.", owner = "SugarCubes graph", review_by = 2027-03-31 }
 [capability.outcomes]
 required = []
 
@@ -98,7 +98,7 @@ required = []
 id = "clipboard.write"
 interaction = "clipboard write"
 operation = "invoke"
-unproven = "P6 adds the scenario."
+unproven = { reason = "No scenario writes the clipboard.", owner = "SugarCubes graph", review_by = 2027-03-31 }
 [capability.outcomes]
 required = []
 """
@@ -188,7 +188,7 @@ def test_a_new_consumer_selects_the_contracts_that_prove_its_capability() -> Non
 
 def test_a_capability_whose_proof_is_owed_selects_its_owners_contracts() -> None:
     changed = CAPABILITIES.replace(
-        "P4 proves the store through its own scenario.", "P5 proves the store."
+        "No contract reads the store.", "No contract reads the store's state."
     )
     change = changed_capabilities(CAPABILITIES, changed, OWNERSHIP, CONTRACTS)
     assert change.contracts == frozenset({"store-state"})

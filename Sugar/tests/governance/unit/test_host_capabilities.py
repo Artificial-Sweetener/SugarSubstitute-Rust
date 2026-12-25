@@ -27,6 +27,7 @@ import os
 import subprocess
 from collections.abc import Callable
 from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -34,10 +35,12 @@ import pytest
 
 from tools.compatibility.capabilities import (
     Registers,
+    capability_exclusions,
     capability_index,
     check_capabilities,
     resolve_alias,
 )
+from tools.compatibility.exclusion import exclusion_findings
 from tools.compatibility.inventory import ROOT
 
 REGISTERS = Registers(
@@ -81,7 +84,11 @@ def valid() -> dict[str, Any]:
                 "applicability": ["1.61.13"],
                 "safety": "reversible",
                 "outcomes": {"required": []},
-                "unproven": "No live menu contract yet; P4 adds it.",
+                "unproven": {
+                    "reason": "No live contract measures the menu.",
+                    "owner": "SugarCubes menus",
+                    "review_by": date(2027, 3, 31),
+                },
             },
         ],
         "alias": [{"id": "queue-reader", "canonical": "read-queue"}],
@@ -169,7 +176,23 @@ def test_effectful_operations_require_write_safety(operation: str) -> None:
         ),
         (
             lambda d: d["capability"][1].pop("unproven"),
-            "style-menu: name a required outcome, or say in unproven which phase proves it",
+            "style-menu: name a required outcome, or exclude it in unproven with its "
+            "reason, owner and review_by",
+        ),
+        (
+            lambda d: d["capability"][1].update(unproven="No live menu contract."),
+            "host-capabilities.toml: style-menu: an exclusion gives exactly its reason, "
+            "owner and review_by",
+        ),
+        (
+            lambda d: d["capability"][1]["unproven"].update(owner=" "),
+            "host-capabilities.toml: style-menu: an exclusion states its owner",
+        ),
+        (
+            lambda d: d["capability"][0].update(
+                unproven=d["capability"][1]["unproven"]
+            ),
+            "read-queue: a capability with a required outcome is proven",
         ),
         (
             lambda d: d["capability"][0].update(lifecycle="owned"),
@@ -262,8 +285,24 @@ def test_the_lookup_views_are_generated_from_the_registers() -> None:
         },
         "aliases": ["queue-reader"],
     }
-    assert index["by_id"]["style-menu"]["unproven"].startswith("No live menu")
+    assert index["by_id"]["style-menu"]["unproven"] == {
+        "reason": "No live contract measures the menu.",
+        "owner": "SugarCubes menus",
+        "review_by": "2027-03-31",
+    }
     assert index["by_id"]["style-menu"]["aliases"] == []
+    json.dumps(index)
+
+
+def test_an_unproven_capability_is_reviewed_by_its_date() -> None:
+    excluded = capability_exclusions(valid())
+    assert [item.subject for item in excluded] == ["host-capabilities.toml: style-menu"]
+    assert exclusion_findings(excluded, date(2027, 3, 31)) == []
+    assert exclusion_findings(excluded, date(2027, 4, 1)) == [
+        "host-capabilities.toml: style-menu: the review of this exclusion was due on "
+        "2027-03-31 (SugarCubes menus). Prove it and remove the exclusion, or review it "
+        "again and set the next date."
+    ]
 
 
 def test_the_collector_observes_runtime_bindings_of_an_owner_only(

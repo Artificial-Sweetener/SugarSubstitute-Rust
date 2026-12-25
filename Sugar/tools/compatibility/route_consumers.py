@@ -23,7 +23,7 @@ The inventory joins a route to each request the page makes at a fixed method and
 - `supplied`: the backend supplies the address in a response and the page validates it before
   loading it.
 - `provider`: no source in this repository requests the route; it stays served as part of the
-  pack's HTTP surface.
+  pack's HTTP surface. The entry names who reviews that and by when.
 
 The review keeps that register equal to the source: a route gains a classification the moment
 it loses its last fixed request, loses it when one appears, and a `named` or `supplied` entry
@@ -39,6 +39,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from tools.compatibility.exclusion import Exclusion, read_exclusion
 from tools.compatibility.observation import Touch
 from tools.compatibility.product_routes import (
     ROUTE_FILE,
@@ -65,6 +66,8 @@ class RouteConsumer:
     consumer: str
     by: tuple[str, ...]
     reason: str
+    # A `provider` route is served without a consumer; its entry is reviewed by a date.
+    exclusion: Exclusion | None = None
 
 
 def route_consumers(
@@ -125,17 +128,36 @@ def declared_consumers(text: str) -> list[RouteConsumer]:
             )
         if not isinstance(reason, str) or not reason.strip():
             raise ValueError(f"{CONSUMER_FILE}: {route} must give its `reason`.")
-        unknown = sorted(entry.keys() - {"route", "consumer", "by", "reason"})
+        review = {"owner", "review_by"} if consumer == _PROVIDER else set()
+        unknown = sorted(entry.keys() - {"route", "consumer", "by", "reason"} - review)
         if unknown:
             raise ValueError(
                 f"{CONSUMER_FILE}: {route} has unknown fields {', '.join(unknown)}."
             )
         declared.append(
             RouteConsumer(
-                route, consumer, _strings(entry.get("by", []), "by", route), reason
+                route,
+                consumer,
+                _strings(entry.get("by", []), "by", route),
+                reason,
+                (
+                    read_exclusion(
+                        f"{CONSUMER_FILE}: {route}",
+                        {"reason": reason, **{key: entry.get(key) for key in review}},
+                    )
+                    if consumer == _PROVIDER
+                    else None
+                ),
             )
         )
     return declared
+
+
+def provider_exclusions(declared: Iterable[RouteConsumer]) -> list[Exclusion]:
+    """Return each route served without a consumer, with who reviews that and by when."""
+    return [
+        consumer.exclusion for consumer in declared if consumer.exclusion is not None
+    ]
 
 
 def _static_segments(route: str) -> list[str]:
