@@ -467,3 +467,102 @@ held_by = "The owning interaction in host-ownership.toml. A literal matching a r
 
 [class.sites]
 "frontend/comfyui/ui/settings/ComfyAboutInformation.ts" = ["module, endpoint or setting /system_stats"]
+
+[[class]]
+id = "style-atom"
+kinds = ["style selector atom"]
+meaning = "A class or id in stylesheet text that is not Comfy's: a part inside a bundled component (Spectrum, Fluent, CodeMirror), a state class or shadow part of a SugarCubes element, or an id of an editor integration's own shell page."
+held_by = "Listed after review. A Comfy class in stylesheet text has an owner in host-ownership.toml."
+
+[class.sites]
+"frontend/comfyui/ui/model_library/ModelDiscoveryStyles.ts" = ["style selector atom .is-selected"]
+"frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts" = ["style selector atom .cm-content", "style selector atom .cm-editor", "style selector atom .cm-focused", "style selector atom .cm-scroller", "style selector atom .sp-reorder-chip", "style selector atom .sp-reorder-chip-active", "style selector atom .sp-reorder-empty", "style selector atom .sp-reorder-preview"]
+"frontend/comfyui/ui/surface/CubeEditorMetadataStyles.ts" = ["style selector atom .is-collapsed"]
+"frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts" = ["style selector atom #SugarCubes."]
+"frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.ts" = ["style selector atom .cm-editor"]
+"frontend/comfyui/ui/surface/appearance/GimpControlStyles.ts" = ["style selector atom .frame", "style selector atom .scale-slider", "style selector atom .spin-scale", "style selector atom .spin-scale-label", "style selector atom .spin-scale-progress"]
+"frontend/comfyui/ui/surface/appearance/SpectrumThemeRuntime.ts" = ["style selector atom #controls", "style selector atom #item-label", "style selector atom #label", "style selector atom #list", "style selector atom #selection-indicator", "style selector atom #switch", "style selector atom #textfield", "style selector atom .handle", "style selector atom .input"]
+"frontend/comfyui/ui/surface/frame/WorkflowTabStyles.ts" = ["style selector atom .tab-content"]
+"frontend/comfyui/ui/text_assets/presentation/TextAssetStyles.ts" = ["style selector atom .is-alternate", "style selector atom .is-disabled"]
+"frontend/sugarprompt/editor/src/reorder-motion-styles.ts" = ["style selector atom .cm-content", "style selector atom .cm-editor", "style selector atom .cm-scroller", "style selector atom .sp-reorder-motion-layer", "style selector atom .sp-reorder-motion-mount", "style selector atom .sp-reorder-motion-paint", "style selector atom .sp-reorder-motion-stage", "style selector atom .sp-reorder-pointer-underlay"]
+"frontend/sugarprompt/editor/src/reorder-native-targets.ts" = ["style selector atom .sp-reorder-native-line-${}"]
+"frontend/sugarprompt/editor/src/tooltip-parent.ts" = ["style selector atom .cm-tooltip", "style selector atom .sp-native-tooltip-parent"]
+"integrations/gimp/static/shell.css" = ["style selector atom #connection-address"]
+"integrations/photoshop/static/panel.css" = ["style selector atom #connection", "style selector atom #panel", "style selector atom #retry"]
+
+[[class]]
+id = "style-attribute"
+kinds = ["style selector attribute"]
+meaning = "A data attribute in stylesheet text on an element no pack class names in the same compound: a state attribute of a SugarCubes element, or a host attribute spelled in the module that owns that host surface, whose selectors are owned as declarations."
+held_by = "Listed after review. A host attribute is spelled only in the adapter that owns its surface; other modules interpolate that adapter's selector."
+
+[class.sites]
+"frontend/comfyui/ui/core/ComfyControlClasses.ts" = ["style selector attribute data-slot", "style selector attribute data-state"]
+"frontend/comfyui/ui/core/ComfyGraphContainer.ts" = ["style selector attribute data-panel", "style selector attribute data-panel-group", "style selector attribute data-panel-resize-handle-id"]
+"frontend/comfyui/ui/core/ComfyMenuParts.ts" = ["style selector attribute data-disabled", "style selector attribute data-highlighted", "style selector attribute data-reka-menu-content", "style selector attribute data-state"]
+"frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts" = ["style selector attribute data-expands", "style selector attribute data-part"]
+"frontend/comfyui/ui/core/ComfyTooltipParts.ts" = ["style selector attribute data-reka-popper-content-wrapper", "style selector attribute data-slot"]
+"frontend/comfyui/ui/core/SegmentedSlider.ts" = ["style selector attribute data-placed"]
+"frontend/comfyui/ui/input_canvas/presentation/InputEditorStyles.ts" = ["style selector attribute data-input-empty", "style selector attribute data-linked-hover", "style selector attribute data-selected"]
+"frontend/comfyui/ui/model_library/ModelPickerStyles.ts" = ["style selector attribute data-marquee-left-fade", "style selector attribute data-marquee-right-fade"]
+"frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts" = ["style selector attribute data-cube-face-native", "style selector attribute data-reorder-preview"]
+"frontend/comfyui/ui/relations/presentation/RelationStyles.ts" = ["style selector attribute data-collapsed"]
+"frontend/comfyui/ui/settings/workspace/SettingsLooks.ts" = ["style selector attribute data-mode", "style selector attribute data-scheme"]
+"frontend/comfyui/ui/settings/workspace/SettingsWorkspaceStyles.ts" = ["style selector attribute data-panel", "style selector attribute data-setting-id"]
+"frontend/comfyui/ui/surface/CubeFaceActivationStyles.ts" = ["style selector attribute data-cube-card-activation"]
+"frontend/comfyui/ui/surface/CubeFacePreviewStyles.ts" = ["style selector attribute data-cube-preview-output-label"]
+"frontend/comfyui/ui/surface/CubeSurfaceStyles.ts" = ["style selector attribute data-cube-face-body", "style selector attribute data-cube-face-presentation"]
+"frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts" = ["style selector attribute data-fluent-theme", "style selector attribute data-variant"]
+"frontend/comfyui/ui/surface/appearance/CubeIconAppearanceHost.ts" = ["style selector attribute data-icon-tone"]
+"frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.ts" = ["style selector attribute data-cube-card-activation"]
+"frontend/comfyui/ui/surface/appearance/GimpIconStyles.ts" = ["style selector attribute data-masonry-title-icon"]
+"frontend/comfyui/ui/surface/appearance/GimpWorkspaceStyles.ts" = ["style selector attribute data-orb-adjacent"]
+"frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts" = ["style selector attribute data-cube-face-body"]
+"frontend/comfyui/ui/surface/appearance/NativeInteractionStyles.ts" = ["style selector attribute data-cube-card-activation"]
+"frontend/comfyui/ui/surface/appearance/NodeCardAppearanceStyles.ts" = ["style selector attribute data-masonry-bypass-badge", "style selector attribute data-masonry-title-icon"]
+"frontend/comfyui/ui/surface/appearance/PhotoProAppearanceStyles.ts" = ["style selector attribute data-orb-adjacent"]
+"frontend/comfyui/ui/surface/appearance/PhotoProCardStyles.ts" = ["style selector attribute data-cube-card-activation", "style selector attribute data-masonry-title-icon"]
+"frontend/comfyui/ui/surface/appearance/PhotoProWorkspaceStyles.ts" = ["style selector attribute data-selected", "style selector attribute data-severity"]
+"frontend/comfyui/ui/surface/appearance/ScrollbarStyles.ts" = ["style selector attribute data-dragging"]
+"frontend/comfyui/ui/surface/appearance/ThemeService.ts" = ["style selector attribute data-orb-adjacent"]
+"frontend/comfyui/ui/surface/frame/DesktopFrameStyles.ts" = ["style selector attribute data-appearance", "style selector attribute data-kind"]
+"frontend/comfyui/ui/surface/frame/GenerationStripStyles.ts" = ["style selector attribute data-mode"]
+"frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts" = ["style selector attribute data-generation-strip"]
+"frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts" = ["style selector attribute data-compact", "style selector attribute data-modified", "style selector attribute data-shimmer"]
+"frontend/comfyui/ui/surface/frame/WorkflowTabStyles.ts" = ["style selector attribute data-orb-adjacent", "style selector attribute data-unread"]
+"frontend/comfyui/ui/surface/frame/queue/GenerationQueueViewStyles.ts" = ["style selector attribute data-role", "style selector attribute data-surface"]
+"frontend/comfyui/ui/surface/stack/CubeStackStyles.ts" = ["style selector attribute data-appearance", "style selector attribute data-compact", "style selector attribute data-kind"]
+"frontend/sugarprompt/editor/src/reorder-motion-stage.ts" = ["style selector attribute data-reorder-motion-stage"]
+"frontend/sugarprompt/editor/src/reorder-motion-styles.ts" = ["style selector attribute data-reorder-chip", "style selector attribute data-reorder-motion-active", "style selector attribute data-reorder-motion-chip", "style selector attribute data-reorder-motion-gate", "style selector attribute data-reorder-motion-local", "style selector attribute data-reorder-motion-scope", "style selector attribute data-reorder-native-value"]
+
+[[class]]
+id = "computed-style-selector"
+kinds = ["computed style selector"]
+meaning = "A selector that stylesheet text builds at run time by mapping a list. Each list is a constant of the pack or of the adapter that owns the host selectors in it."
+held_by = "Listed after review of the list each site maps."
+
+[class.sites]
+"frontend/comfyui/ui/core/ComfyHostElementReset.ts" = ["computed style selector selectorText.split().map().join()"]
+"frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts" = ["computed style selector COMFY_CARD_FRAME_PATHS.map().join()"]
+"frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts" = ["computed style selector COMFY_GRAPH_DRAWING_LAYERS.map().join()"]
+"frontend/comfyui/ui/relations/presentation/RelationStyles.ts" = ["computed style selector fieldLayoutForms().map().join()"]
+"frontend/comfyui/ui/settings/workspace/SettingsLooks.ts" = ["computed style selector styles.flatMap().join()"]
+"frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts" = ["computed style selector source.replace().replace().replaceAll()"]
+"frontend/comfyui/ui/surface/appearance/FieldSurfaceStyles.ts" = ["computed style selector FIELD_SURFACE_PAINTERS.join()", "computed style selector conditions.map().join()"]
+"frontend/comfyui/ui/surface/appearance/GimpIconStyles.ts" = ["computed style selector Object.entries().map().join()", "computed style selector actionIcons.map().join()", "computed style selector aliases.map().join()"]
+"frontend/comfyui/ui/surface/appearance/NativeFieldLayoutStyles.ts" = ["computed style selector fieldLayoutForms().map().join()"]
+"frontend/comfyui/ui/surface/appearance/NativeInlineFieldStyles.ts" = ["computed style selector fieldLayoutForms().map().join()"]
+"frontend/comfyui/ui/surface/appearance/NodeChinStyles.ts" = ["computed style selector CHIN_BUTTONS.map().join()", "computed style selector COMFY_CARD_FRAME_PATHS.flatMap().join()"]
+"frontend/comfyui/ui/surface/appearance/PhotoProThemeTokens.ts" = ["computed style selector Object.keys().filter().map().join()"]
+"frontend/comfyui/ui/surface/appearance/ThemeService.ts" = ["computed style selector [].flatMap().join()"]
+"frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts" = ["computed style selector SELECTABLE_CONTENT.join()"]
+"frontend/sugarprompt/editor/src/reorder-motion-styles.ts" = ["computed style selector nativeSelectors.join()"]
+
+[[class]]
+id = "computed-python-import"
+kinds = ["computed Python import"]
+meaning = "A module the Python source looks up by a computed name. Each is one of the pack's own modules, loaded from its own file."
+held_by = "Listed after review. A Comfy module is imported by its literal name, which the host import checks own."
+
+[class.sites]
+"load_model_roots.py" = ["computed Python import name"]

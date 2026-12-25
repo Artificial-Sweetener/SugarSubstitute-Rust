@@ -17,6 +17,7 @@
 import { comfyPaletteLandmark } from '../core/ComfyPaletteLandmarks.js';
 import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
+import { COMFY_PRIME_ICON } from './ComfyPrimeIcons.js';
 
 /** The metadata panel's rules, part of the one Cube surface stylesheet. */
 export function cubeEditorMetadataCss(): string {
@@ -90,8 +91,8 @@ export function cubeEditorMetadataCss(): string {
     .sugarcubes-cube-editor-metadata__collapse:focus-visible {
       background: var(${comfyStyleProperty.primeContentHoverBackground}, rgb(255 255 255 / 10%));
     }
-    .sugarcubes-cube-editor-metadata__save .pi,
-    .sugarcubes-cube-editor-metadata__collapse .pi {
+    .sugarcubes-cube-editor-metadata__save ${COMFY_PRIME_ICON},
+    .sugarcubes-cube-editor-metadata__collapse ${COMFY_PRIME_ICON} {
       font-size: 0.875rem;
       line-height: 1;
     }

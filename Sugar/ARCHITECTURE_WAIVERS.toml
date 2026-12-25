@@ -48,7 +48,7 @@ path = "scripts/compatibility/frontend-inventory.ts"
 owner = "SugarCubes Comfy compatibility inventory"
 justification = "Reviewed 2026-12-25. The script is one ordered, type-checked walk of the authored frontend: a single visitor classifies each native Comfy contact, and the order of its checks decides which kind a contact is recorded as. Every classifier it calls already lives in a focused sibling module under scripts/compatibility; what remains is the visitor; the record it fills is declared in collector-touch.ts. Dividing the visitor would spread that precedence over several files, and the host-coverage inventory it writes is the snapshot every compatibility run is judged against."
 review_by = 2027-03-31
-max_lines = 689
+max_lines = 693
 
 [[waiver]]
 id = "SC-COMPAT-NATIVE-MEMBERS"

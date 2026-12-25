@@ -43,6 +43,7 @@ export const comfyRekaMenuParts = Object.freeze({
     item: '[role^="menuitem"]',
     highlighted: '[data-highlighted]',
     disabled: '[data-disabled]',
+    checked: '[data-state="checked"]',
     separator: '[role="separator"]',
 });
 /** An icon by its PrimeIcons class or, from Comfy 1.61, its Lucide class matched as a whole token. */

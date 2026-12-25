@@ -4694,8 +4694,10 @@ consumers = [
   "frontend/comfyui/ui/affordance/ComfyToolboxTooltipPresenter.ts",
   "frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts",
   "frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts",
   "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
 ]
 
 [[capability]]
@@ -4717,8 +4719,10 @@ consumers = [
   "frontend/comfyui/ui/affordance/ComfyToolboxTooltipPresenter.ts",
   "frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts",
   "frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts",
   "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
 ]
 
 [[capability]]
@@ -4938,6 +4942,10 @@ consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts",
   "frontend/comfyui/ui/affordance/ComfyCubeSelectionSurfaceAdapter.ts",
   "frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts",
+  "frontend/comfyui/ui/menus/MenuTokens.ts",
+  "frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts",
   "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts",
 ]
 
@@ -6258,8 +6266,10 @@ consumers = [
   "frontend/comfyui/ui/affordance/ComfyToolboxTooltipPresenter.ts",
   "frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts",
   "frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
   "frontend/comfyui/ui/surface/appearance/OrphanedTooltipRetirement.ts",
   "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
 ]
 
 [[capability]]
@@ -6769,6 +6779,10 @@ consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts",
   "frontend/comfyui/ui/affordance/ComfyCubeSelectionSurfaceAdapter.ts",
   "frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts",
+  "frontend/comfyui/ui/menus/MenuTokens.ts",
+  "frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts",
   "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts",
 ]
 
@@ -9077,4 +9091,116 @@ consumers = [
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
   "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
   "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts",
+]
+
+[[capability]]
+id = "hold-comfy-action-bar-in-substitute-toolbar-row"
+interaction = "Hold Comfy's action bar in the Substitute toolbar row"
+operation = "style"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = [
+  "substitute-toolbar",
+]
+consumers = [
+  "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts",
+]
+
+[[capability]]
+id = "hide-comfy-side-toolbar-inside-substitute-frame"
+interaction = "Hide Comfy's side toolbar inside the Substitute frame"
+operation = "style"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = [
+  "native-sidebar-menu",
+]
+consumers = [
+  "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts",
+]
+
+[[capability]]
+id = "fit-comfy-settings-dialog-around-workspace"
+interaction = "Fit Comfy's settings dialog around the SugarCubes workspace"
+operation = "style"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = [
+  "native-settings-dialog",
+]
+consumers = [
+  "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",
+]
+
+[[capability]]
+id = "select-primeicons-glyph-on-sugarcubes-controls"
+interaction = "Select the PrimeIcons glyph on SugarCubes controls"
+operation = "style"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = []
+unproven.reason = "No installed-host scenario measures the PrimeIcons glyph on a SugarCubes control. The unit tests hold the class and glyph names."
+unproven.owner = "SugarCubes Cube surface"
+unproven.review_by = 2027-03-31
+consumers = [
+  "frontend/comfyui/ui/surface/ComfyLiteGraphCubeRenderer.ts",
+  "frontend/comfyui/ui/surface/CubeAddIcon.ts",
+  "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts",
+  "frontend/comfyui/ui/surface/CubeEditorMetadataHeaderView.ts",
+  "frontend/comfyui/ui/surface/CubeEditorMetadataStyles.ts",
+  "frontend/comfyui/ui/surface/CubeFaceActionsView.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
+  "frontend/comfyui/ui/surface/CubeUnsavedIndicator.ts",
+]
+
+[[capability]]
+id = "evaluate-rebased-comfy-module-from-temporary-url"
+interaction = "Evaluate a rebased Comfy module from a temporary URL"
+operation = "load"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = [
+  "native-components",
+  "native-vue-render",
+  "projected-cube-port-layout",
+  "projected-layout-lifetime",
+]
+consumers = [
+  "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+  "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
 ]

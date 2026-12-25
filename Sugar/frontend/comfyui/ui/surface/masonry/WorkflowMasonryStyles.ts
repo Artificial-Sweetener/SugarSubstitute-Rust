@@ -20,6 +20,7 @@ import {
   closestComfyGraphContainer,
 } from '../../core/ComfyGraphContainer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
+import { COMFY_REKA_POPPER } from '../../core/ComfyTooltipParts.js';
 import {
   COMFY_CANVAS_NAVIGATION,
   COMFY_SELECTION_TOOLBOX,
@@ -316,7 +317,7 @@ export function ensureWorkflowMasonryStyles(documentRef: Document): void {
     .sugarcubes-workflow-masonry [data-sc-surface-moving],
     .sugarcubes-workflow-masonry [data-sc-surface-moving] * { pointer-events:none !important; }
     .sugarcubes-workflow-masonry__card ${COMFY_NODE_CONTENT} { content-visibility:visible; }
-    .sugarcubes-workflow-masonry__card:has([data-reka-popper-content-wrapper]) { z-index:10; }
+    .sugarcubes-workflow-masonry__card:has(${COMFY_REKA_POPPER}) { z-index:10; }
     [${MASONRY_HIDES_ATTRIBUTE}],
     [${MASONRY_HIDES_ATTRIBUTE}] * {
       visibility:hidden !important; pointer-events:none !important;

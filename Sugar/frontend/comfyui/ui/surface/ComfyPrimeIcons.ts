@@ -35,6 +35,9 @@ interface ComfyPrimeIconSpec {
   glyph: string;
 }
 
+/** Select a PrimeIcons glyph element, for the icons SugarCubes places on its own controls. */
+export const COMFY_PRIME_ICON = '.pi';
+
 const PRIME_ICON_FONT = "'PrimeIcons'";
 const ICONS: Readonly<Record<ComfyPrimeIconName, ComfyPrimeIconSpec>> = Object.freeze({
   'arrow-left': { className: 'pi-arrow-left', glyph: '\uE91A' },

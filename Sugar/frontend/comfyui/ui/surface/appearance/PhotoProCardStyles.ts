@@ -19,6 +19,7 @@ import {
   COMFY_CARD_ACTIONS,
   COMFY_NODE_HEADER,
   COMFY_NODE_TITLE,
+  COMFY_NODE_TITLE_LABEL,
 } from '../../core/ComfyNodeCardLandmarks.js';
 
 /** Place the host chevron at the icon edge and retain only card boundary rules. */
@@ -49,7 +50,7 @@ export function photoProCardCss(): string {
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE} {
       padding-left:0; font-size:10px; line-height:14px; font-weight:600;
     }
-    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE} .editable-text { font-weight:600; }
+    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE_LABEL} { font-weight:600; }
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card ${COMFY_CARD_ACTIONS.collapse} {
       left:0; right:auto; width:14px; height:18px; padding:0; color:var(--sc-text-subtle); background:transparent; border:0;
     }

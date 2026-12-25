@@ -49,6 +49,7 @@ export const comfyRekaMenuParts = Object.freeze({
   item: '[role^="menuitem"]',
   highlighted: '[data-highlighted]',
   disabled: '[data-disabled]',
+  checked: '[data-state="checked"]',
   separator: '[role="separator"]',
 });
 

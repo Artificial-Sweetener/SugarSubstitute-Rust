@@ -14,9 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share native card layout and control presentation across supported design systems. */
+import { comfyRekaMenuParts } from '../../core/ComfyMenuParts.js';
 import { COMFY_SELECT_TRIGGER } from '../../core/ComfyWidgetSelect.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
-import { COMFY_CARD_FIELDS, COMFY_NODE_HEADER, COMFY_NODE_TITLE, COMFY_NODE_OUTLINE, comfyCardFramePart, } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_FIELDS, COMFY_NODE_HEADER, COMFY_NODE_TITLE, COMFY_NODE_TITLE_LABEL, COMFY_NODE_OUTLINE, comfyCardFramePart, } from '../../core/ComfyNodeCardLandmarks.js';
 import { nativeInteractionCss } from './NativeInteractionStyles.js';
 import { nodeChinCss } from './NodeChinStyles.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
@@ -115,7 +116,7 @@ export function nativeAppearanceCss(palette, dark) {
     [data-sc-style-node] ${COMFY_NODE_TITLE} { font-size:14px; }
     .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE} { padding-left:30px; }
     [data-sc-style-node] { filter:none; font-family:var(--sc-font-family); }
-    [data-sc-style-node] ${COMFY_NODE_TITLE} .editable-text { font-weight:400; padding-left:0; padding-right:0; }
+    [data-sc-style-node] ${COMFY_NODE_TITLE_LABEL} { font-weight:400; padding-left:0; padding-right:0; }
     .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-fields]) {
       padding:0; gap:0;
     }
@@ -183,7 +184,7 @@ export function nativeAppearanceCss(palette, dark) {
       box-shadow:var(--sc-shadow-medium); font-family:var(--sc-font-family); font-size:12px;
     }
     [data-sc-style-popup] [role="option"] { border-radius:4px; }
-    [data-sc-style-popup] [role="option"][data-highlighted] {
+    [data-sc-style-popup] [role="option"]${comfyRekaMenuParts.highlighted} {
       background:var(--sc-surface-hover);
     }
     [data-sc-style-popup]:has([data-sc-inline-search]) { overflow:visible; position:relative; }

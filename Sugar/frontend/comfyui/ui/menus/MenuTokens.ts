@@ -19,6 +19,7 @@
  * in that look, and in the SugarSubstitute frame ComfyUI's menus read the same tokens, so both
  * follow whichever style is active.
  */
+import { comfyRekaMenuParts } from '../core/ComfyMenuParts.js';
 
 /** The token names, as CSS custom properties. */
 export const MENU_TOKENS = [
@@ -130,7 +131,7 @@ export function ownedMenuCss(style: MenuLookStyle, surface: string, row: string)
       box-sizing:border-box; min-height:var(--sc-menu-row-height); padding:var(--sc-menu-row-padding);
       border-radius:var(--sc-menu-row-radius); color:var(--sc-menu-text); background:transparent; font:inherit;
     }
-    ${row}:is(:hover,:focus-visible,[data-highlighted]):not([aria-disabled="true"],:disabled,[disabled]) { background:var(--sc-menu-row-hover); }
+    ${row}:is(:hover,:focus-visible,${comfyRekaMenuParts.highlighted}):not([aria-disabled="true"],:disabled,[disabled]) { background:var(--sc-menu-row-hover); }
     ${row}:active:not([aria-disabled="true"],:disabled,[disabled]) { background:var(--sc-menu-row-pressed); }
     ${row}:is([aria-disabled="true"],:disabled,[disabled]) { color:var(--sc-menu-text-disabled); background-color:transparent; }
   `;

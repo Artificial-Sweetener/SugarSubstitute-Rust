@@ -27,6 +27,9 @@ export const comfyTooltipClass = Object.freeze({
   bottom: 'p-tooltip-bottom',
 });
 
+/** The wrapper Reka positions each of its popups in: a tooltip, a select list or a menu. */
+export const COMFY_REKA_POPPER = '[data-reka-popper-content-wrapper]';
+
 /**
  * A Reka tooltip: a positioned wrapper holding the drawn tooltip, whose words are repeated as the
  * plain text of a hidden copy that the owner names with `aria-describedby`.
@@ -35,7 +38,7 @@ export const comfyRekaTooltip = Object.freeze({
   root: '[data-slot="tooltip-content"]',
   // The drawn words are the tooltip's first child on every Reka host; only 1.59 gives it a test id.
   text: '[data-slot="tooltip-content"] > div:first-child',
-  wrapper: '[data-reka-popper-content-wrapper]',
+  wrapper: COMFY_REKA_POPPER,
   /** Carried by every element a Reka tooltip opens for. */
   owner: '[data-grace-area-trigger]',
   /** The classes ComfyUI's own tooltip component draws with. */

@@ -41,6 +41,8 @@ export const COMFY_IDENTIFIED_NODE_CARD = `${COMFY_NODE_CARD}${COMFY_NODE_ID_SEL
 export const COMFY_NODE_HEADER = '[data-testid^="node-header-"]';
 /** Address the title inside the current native header. */
 export const COMFY_NODE_TITLE = '[data-testid="node-title"]';
+/** The editable text wrapper inside the current native title, which carries its weight. */
+export const COMFY_NODE_TITLE_LABEL = `${COMFY_NODE_TITLE} .editable-text`;
 /**
  * The resting title text: a span inside the editable text wrapper, or the editable text span
  * itself on a host that renders no wrapper. The input shown while editing is neither.
@@ -52,6 +54,8 @@ export const COMFY_CARD_FIELDS = Object.freeze({
     label: '[data-testid="widget-layout-field-label"]',
     /** A label Comfy renders inside the field's own frame, beside its value. */
     inlineLabel: '[data-part="widget-label"]',
+    /** The value Comfy renders beside an inline label, inside the same frame. */
+    inlineValue: '[data-part="widget-value"]',
     list: '[data-testid="node-widgets"]',
     /** A field list holding a field that grows to fill the card. */
     expandingList: '[data-expands="true"]',

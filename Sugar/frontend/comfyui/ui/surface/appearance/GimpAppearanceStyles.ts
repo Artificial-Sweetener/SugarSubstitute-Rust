@@ -14,8 +14,13 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose GIMP panel and graph paint around the existing native layout and interaction owners. */
+import { comfyRekaMenuParts } from '../../core/ComfyMenuParts.js';
 import { ownedMenuCss } from '../../menus/MenuTokens.js';
-import { COMFY_NODE_HEADER, COMFY_NODE_TITLE } from '../../core/ComfyNodeCardLandmarks.js';
+import {
+  COMFY_NODE_HEADER,
+  COMFY_NODE_TITLE,
+  COMFY_NODE_TITLE_LABEL,
+} from '../../core/ComfyNodeCardLandmarks.js';
 import { nativeAppearanceCss } from './NativeAppearanceStyles.js';
 import { nativeFieldLayoutCss } from './NativeFieldLayoutStyles.js';
 import { CARD_FIELD_SCOPE } from './NativeFieldRowStyles.js';
@@ -59,7 +64,7 @@ export function gimpSurfaceCss(): string {
     ${scope} [data-sc-style-node] { --sc-node-card-radius:3px; }
     ${scope} [data-sc-style-node] ${COMFY_NODE_HEADER} { box-sizing:border-box; min-height:32px; height:32px; border-bottom:1px solid var(--sc-gimp-strongBorder); background:var(--sc-gimp-widget); }
     ${scope} [data-sc-style-node] ${COMFY_NODE_TITLE} { font-size:12px; font-weight:600; }
-    ${scope} [data-sc-style-node] ${COMFY_NODE_TITLE} .editable-text { font-weight:600; }
+    ${scope} [data-sc-style-node] ${COMFY_NODE_TITLE_LABEL} { font-weight:600; }
     ${scope} [data-sc-style-node] [data-sc-style-row], ${scope}[data-sc-compact-masonry] [data-sc-style-node] [data-sc-style-row] { min-height:28px; padding-top:1px; padding-bottom:1px; border-color:transparent; }
     ${scope} ${CARD_FIELD_SCOPE} [data-sc-style-row] > [data-sc-style-control], ${scope} ${CARD_FIELD_SCOPE} [data-sc-style-layout] { min-height:var(--sc-control-height); }
     ${scope} ${CARD_FIELD_SCOPE} [data-sc-style-row][data-sc-style-layout] > :first-child:not([data-sc-style-caption], [data-sc-field-caption], [data-sc-style-value]) { min-height:var(--sc-control-height); }
@@ -76,7 +81,7 @@ export function gimpSurfaceCss(): string {
     ${ownedMenuCss('gimp', `${scope} :is([data-sc-menu-surface="actions"],[data-sc-menu-surface="choices"][data-sc-style-popup])`, `${scope} [data-sc-menu-surface] :is([role^="menuitem"],[role="option"])`)}
     ${scope} [data-sc-menu-surface] :is([role^="menuitem"],[role="option"]) { display:flex; align-items:center; column-gap:6px; position:relative; }
     ${scope} [data-sc-menu-surface="actions"] [role^="menuitem"] > [aria-hidden="true"]:first-child { flex:none; align-self:center; line-height:1; }
-    ${scope} [data-sc-menu-surface] :is([role^="menuitem"],[role="option"]):is(:hover,:focus-visible,[data-highlighted]) { outline:1px dotted var(--sc-menu-text); outline-offset:-3px; }
+    ${scope} [data-sc-menu-surface] :is([role^="menuitem"],[role="option"]):is(:hover,:focus-visible,${comfyRekaMenuParts.highlighted}) { outline:1px dotted var(--sc-menu-text); outline-offset:-3px; }
     ${scope} [data-sc-menu-surface] [aria-checked="true"]::before { content:'✓'; position:absolute; left:6px; top:50%; transform:translateY(-50%); font-size:14px; line-height:1; }
   ` +
     gimpWorkspaceCss() +

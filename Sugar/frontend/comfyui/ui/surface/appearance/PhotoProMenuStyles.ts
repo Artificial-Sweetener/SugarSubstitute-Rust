@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Paint identified action and choice menus from one PhotoPro surface contract. */
 
+import { comfyRekaMenuParts } from '../../core/ComfyMenuParts.js';
 import { ownedMenuCss } from '../../menus/MenuTokens.js';
 
 /** Give every ordinary menu Photoshop's light, square presentation. */
@@ -29,7 +30,7 @@ export function photoProMenuCss(): string {
     ${row} {
       position:relative; display:flex; align-items:center; gap:7px; border:0; outline-offset:-1px;
     }
-    ${row}:is([aria-checked="true"],[aria-selected="true"],[data-state="checked"])::before {
+    ${row}:is([aria-checked="true"],[aria-selected="true"],${comfyRekaMenuParts.checked})::before {
       content:'✓'; position:absolute; left:5px; color:var(--sc-menu-text);
     }
     ${surface} [role="option"] > [aria-hidden="true"] { display:none; }

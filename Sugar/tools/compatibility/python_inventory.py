@@ -27,8 +27,10 @@ from .python_host_access import (
     HOST_MODULES,
     HOST_NAMES,
     LOCATED_NODES,
+    computed_module,
     dynamic_host_module,
     module_access_names,
+    module_constants,
     named_host_setting,
     native_execution_mode_slot,
 )
@@ -59,6 +61,7 @@ def python_observations(path: str, source: str) -> list[Touch]:
     names = set(HOST_NAMES)
     imported_modules: dict[str, str] = {}
     loaders, caches = module_access_names(tree)
+    constants = module_constants(tree)
     result.extend(workflow_definition_contacts(path, tree, lines))
     result.extend(preview_tensor_contacts(path, tree, loaders, lines))
     server_names = prompt_server_names(tree)
@@ -295,6 +298,18 @@ def python_observations(path: str, source: str) -> list[Touch]:
                         column=column,
                     )
                 )
+        if isinstance(node, (ast.Call, ast.Subscript)) and (
+            computed := computed_module(node, loaders, caches, constants)
+        ):
+            result.append(
+                Touch(
+                    path,
+                    node.lineno,
+                    "computed Python import",
+                    computed,
+                    column=source_column(lines, node),
+                )
+            )
     attribute_roles = {
         (
             entry.line,

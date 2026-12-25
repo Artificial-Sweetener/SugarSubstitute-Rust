@@ -17,6 +17,7 @@
 
 import { jest } from '@jest/globals';
 import {
+  COMFY_PRIME_ICON,
   comfyPrimeIconGlyph,
   createComfyPrimeIconElement,
   drawComfyPrimeIcon,
@@ -29,6 +30,8 @@ describe('ComfyPrimeIcons', () => {
 
     expect(icon.tagName).toBe('I');
     expect(icon.classList.contains('pi')).toBe(true);
+    // The styles of SugarCubes controls select the glyph by the same class.
+    expect(icon.matches(COMFY_PRIME_ICON)).toBe(true);
     expect(icon.classList.contains('pi-window-maximize')).toBe(true);
     expect(icon.getAttribute('aria-hidden')).toBe('true');
     expect(icon.querySelector('svg')).toBeNull();

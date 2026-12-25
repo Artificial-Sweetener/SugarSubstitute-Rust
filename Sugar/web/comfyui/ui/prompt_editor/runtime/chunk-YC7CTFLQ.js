@@ -10,12 +10,15 @@ var COMFY_WIDGET_GRID_ID_ATTRIBUTE = "data-widgets-grid-node-id";
 var COMFY_WIDGET_GRID_ID_SELECTOR = `[${COMFY_WIDGET_GRID_ID_ATTRIBUTE}]`;
 var COMFY_IDENTIFIED_NODE_CARD = `${COMFY_NODE_CARD}${COMFY_NODE_ID_SELECTOR}`;
 var COMFY_NODE_TITLE = '[data-testid="node-title"]';
+var COMFY_NODE_TITLE_LABEL = `${COMFY_NODE_TITLE} .editable-text`;
 var COMFY_NODE_TITLE_TEXT = `${COMFY_NODE_TITLE} :is(.editable-text > span, span.editable-text)`;
 var innerWrapper = "node-inner-wrapper";
 var COMFY_CARD_FIELDS = Object.freeze({
   label: '[data-testid="widget-layout-field-label"]',
   /** A label Comfy renders inside the field's own frame, beside its value. */
   inlineLabel: '[data-part="widget-label"]',
+  /** The value Comfy renders beside an inline label, inside the same frame. */
+  inlineValue: '[data-part="widget-value"]',
   list: '[data-testid="node-widgets"]',
   /** A field list holding a field that grows to fill the card. */
   expandingList: '[data-expands="true"]',

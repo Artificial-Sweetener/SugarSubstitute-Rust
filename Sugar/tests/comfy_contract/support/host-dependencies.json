@@ -426,7 +426,9 @@
     "host control class p-component",
     "host control class p-disabled",
     "host control class p-inputtext",
-    "host control class p-inputtextarea"
+    "host control class p-inputtextarea",
+    "style selector attribute data-slot",
+    "style selector attribute data-state"
   ],
   "frontend/comfyui/ui/core/ComfyExtensionManager.ts": [
     "host extension registry extensionManager",
@@ -482,7 +484,10 @@
     "host splitter landmark splitter-overlay",
     "host splitter landmark splitter-overlay-bottom",
     "native selector consumer #graph-canvas-container",
-    "native selector consumer graph-canvas-container"
+    "native selector consumer graph-canvas-container",
+    "style selector attribute data-panel",
+    "style selector attribute data-panel-group",
+    "style selector attribute data-panel-resize-handle-id"
   ],
   "frontend/comfyui/ui/core/ComfyGraphPrompt.ts": [
     "host member app.graphToPrompt",
@@ -496,6 +501,9 @@
     "host canvas history callback onBeforeChange",
     "host history callback captureCanvasState",
     "host history callback undoRedo"
+  ],
+  "frontend/comfyui/ui/core/ComfyHostElementReset.ts": [
+    "computed style selector selectorText.split().map().join()"
   ],
   "frontend/comfyui/ui/core/ComfyInputImageUpload.ts": [
     "host input image upload route /upload/image",
@@ -543,7 +551,13 @@
     "host selector or token .p-menu-submenu-label",
     "host selector or token .p-tieredmenu",
     "host selector or token .p-tieredmenu-item",
-    "host selector or token .p-tieredmenu-item-content"
+    "host selector or token .p-tieredmenu-item-content",
+    "style selector atom .disabled",
+    "style selector atom .separator",
+    "style selector attribute data-disabled",
+    "style selector attribute data-highlighted",
+    "style selector attribute data-reka-menu-content",
+    "style selector attribute data-state"
   ],
   "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts": [
     "DOM lookup \".lg-node\"",
@@ -567,6 +581,7 @@
     "DOM selector declaration [data-expands=\"true\"]",
     "DOM selector declaration [data-node-id]",
     "DOM selector declaration [data-part=\"widget-label\"]",
+    "DOM selector declaration [data-part=\"widget-value\"]",
     "DOM selector declaration [data-testid=\"advanced-inputs-button\"]",
     "DOM selector declaration [data-testid=\"node-collapse-button\"]",
     "DOM selector declaration [data-testid=\"node-inner-wrapper\"]",
@@ -582,6 +597,7 @@
     "DOM selector declaration [data-testid^=\"node-inner-wrapper\"]",
     "DOM selector declaration [data-widgets-grid-node-id]",
     "DOM selector declaration [role=\"button\"][data-corner]",
+    "computed style selector COMFY_CARD_FRAME_PATHS.map().join()",
     "host card dataset nodeId",
     "host control landmark value-control",
     "host node landmark advanced-inputs-button",
@@ -612,7 +628,14 @@
     "host selector or token [data-testid=\"widget-layout-field-label\"]",
     "host selector or token [data-testid^=\"node-body-\"]",
     "host selector or token [data-testid^=\"node-header-\"]",
-    "native selector consumer [data-testid=\"node-inner-wrapper\"]"
+    "native selector consumer [data-testid=\"node-inner-wrapper\"]",
+    "style selector atom .border-foreground",
+    "style selector atom .border-node-component-outline",
+    "style selector atom .editable-text",
+    "style selector atom .outline-foreground",
+    "style selector atom .outline-node-component-outline",
+    "style selector attribute data-expands",
+    "style selector attribute data-part"
   ],
   "frontend/comfyui/ui/core/ComfyNodeDefinitionRegistry.ts": [
     "host member app.registerNodeDef",
@@ -661,7 +684,8 @@
     "host properties control landmark properties-panel",
     "host selector or token [data-testid=\"properties-panel\"]",
     "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
-    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts"
+    "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
+    "style selector atom .icon-"
   ],
   "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts": [
     "host queue response collection queue_pending",
@@ -936,7 +960,9 @@
     "host tooltip class p-tooltip-arrow",
     "host tooltip class p-tooltip-bottom",
     "host tooltip class p-tooltip-text",
-    "host tooltip class p-tooltip-top"
+    "host tooltip class p-tooltip-top",
+    "style selector attribute data-reka-popper-content-wrapper",
+    "style selector attribute data-slot"
   ],
   "frontend/comfyui/ui/core/ComfyTrackedDocument.ts": [
     "host tracked document activeState",
@@ -1175,7 +1201,8 @@
     "native CSS consumer --p-primary-color",
     "native CSS consumer --ring",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
-    "product CSS custom property --sc-motion-ease"
+    "product CSS custom property --sc-motion-ease",
+    "style selector attribute data-placed"
   ],
   "frontend/comfyui/ui/core/SettledStyle.ts": [
     "dynamic member transitionProperty"
@@ -2807,7 +2834,10 @@
     "native CSS consumer --fg-color",
     "native CSS consumer --p-primary-color",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
-    "product CSS custom property --sc-mask-color"
+    "product CSS custom property --sc-mask-color",
+    "style selector attribute data-input-empty",
+    "style selector attribute data-linked-hover",
+    "style selector attribute data-selected"
   ],
   "frontend/comfyui/ui/input_canvas/presentation/InputPreviewRows.ts": [
     "DOM lookup '[data-input-entry]'",
@@ -2873,6 +2903,7 @@
     "CSS custom property --colorNeutralForegroundDisabled",
     "CSS custom property --colorNeutralStroke2",
     "CSS custom property --colorTransparentStroke",
+    "owner import frontend/comfyui/ui/core/ComfyMenuParts.ts",
     "product CSS custom property --sc-border-subtle",
     "product CSS custom property --sc-font-family",
     "product CSS custom property --sc-gimp-background",
@@ -3057,7 +3088,8 @@
     "product CSS custom property --sc-brand-border",
     "product CSS custom property --sc-brand-fill",
     "product CSS custom property --sc-danger-text",
-    "product CSS custom property --sc-text-on-accent"
+    "product CSS custom property --sc-text-on-accent",
+    "style selector atom .is-selected"
   ],
   "frontend/comfyui/ui/model_library/ModelJobClient.ts": [
     "extension request path DELETE /sugarcubes/v1/models/jobs/{}",
@@ -3131,7 +3163,9 @@
     "product CSS custom property --sc-text",
     "product CSS custom property --sc-text-muted",
     "product CSS custom property --sc-text-on-accent",
-    "product CSS custom property --sc-text-secondary"
+    "product CSS custom property --sc-text-secondary",
+    "style selector attribute data-marquee-left-fade",
+    "style selector attribute data-marquee-right-fade"
   ],
   "frontend/comfyui/ui/model_library/ModelProviderCacheClient.ts": [
     "extension request path GET /sugarcubes/v1/models/cache/civitai",
@@ -3230,6 +3264,7 @@
     "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts": [
+    "computed style selector COMFY_GRAPH_DRAWING_LAYERS.map().join()",
     "native CSS consumer --comfy-menu-bg",
     "native CSS consumer --fg-color",
     "native CSS consumer --interface-stroke",
@@ -3308,7 +3343,8 @@
     "native CSS consumer --bg-color",
     "native CSS consumer --fg-color",
     "native CSS consumer --p-primary-color",
-    "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts"
+    "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
+    "style selector atom .image-preview"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts": [
     "DOM lookup '.image-preview'",
@@ -3811,7 +3847,17 @@
     "product CSS custom property --sc-editor-content-padding",
     "product CSS custom property --sc-editor-content-padding-left",
     "product CSS custom property --sugarprompt-content-inset",
-    "product CSS custom property --sugarprompt-selection-background"
+    "product CSS custom property --sugarprompt-selection-background",
+    "style selector atom .cm-content",
+    "style selector atom .cm-editor",
+    "style selector atom .cm-focused",
+    "style selector atom .cm-scroller",
+    "style selector atom .sp-reorder-chip",
+    "style selector atom .sp-reorder-chip-active",
+    "style selector atom .sp-reorder-empty",
+    "style selector atom .sp-reorder-preview",
+    "style selector attribute data-cube-face-native",
+    "style selector attribute data-reorder-preview"
   ],
   "frontend/comfyui/ui/prompt_editor/spellcheck/PageSpellcheck.ts": [
     "worker entry frontend/comfyui/ui/prompt_editor/spellcheck/SpellcheckWorker.ts"
@@ -4067,6 +4113,7 @@
     "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts"
   ],
   "frontend/comfyui/ui/relations/presentation/RelationStyles.ts": [
+    "computed style selector fieldLayoutForms().map().join()",
     "native CSS consumer --comfy-input-bg",
     "native CSS consumer --comfy-menu-bg",
     "native CSS consumer --component-node-widget-background-highlighted",
@@ -4079,6 +4126,7 @@
     "native CSS consumer --radius-md",
     "native CSS consumer --text-xs",
     "native selector consumer [data-part=\"widget-label\"]",
+    "native selector consumer [data-part=\"widget-value\"]",
     "native selector consumer [data-testid=\"widget-layout-field-label\"]",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
@@ -4087,7 +4135,8 @@
     "product CSS custom property --sc-link-preferred-width",
     "product CSS custom property --sc-native-grip-font-family",
     "product CSS custom property --sc-override-label-width",
-    "product CSS custom property --sc-override-width"
+    "product CSS custom property --sc-override-width",
+    "style selector attribute data-collapsed"
   ],
   "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
@@ -4191,7 +4240,8 @@
     "owner import frontend/comfyui/ui/core/ComfyCommandService.ts",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
     "owner import frontend/comfyui/ui/settings/ComfyAboutInformation.ts",
-    "owner import frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts"
+    "owner import frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts",
+    "owner import frontend/comfyui/ui/settings/workspace/SettingsWorkspaceStyles.ts"
   ],
   "frontend/comfyui/ui/settings/UpdatesSettingsPage.ts": [
     "owner import frontend/comfyui/ui/core/ComfyControlClasses.ts"
@@ -4223,6 +4273,7 @@
     "DOM probe button,input,select"
   ],
   "frontend/comfyui/ui/settings/workspace/SettingsLooks.ts": [
+    "computed style selector styles.flatMap().join()",
     "native CSS consumer --border-color",
     "native CSS consumer --comfy-input-bg",
     "native CSS consumer --comfy-menu-bg",
@@ -4268,7 +4319,9 @@
     "product CSS custom property --sc-text",
     "product CSS custom property --sc-text-disabled",
     "product CSS custom property --sc-text-on-accent",
-    "product CSS custom property --sc-text-secondary"
+    "product CSS custom property --sc-text-secondary",
+    "style selector attribute data-mode",
+    "style selector attribute data-scheme"
   ],
   "frontend/comfyui/ui/settings/workspace/SettingsWorkspaceStyles.ts": [
     "native CSS consumer --comfy-menu-bg",
@@ -4297,7 +4350,13 @@
     "product CSS custom property --sc-sw-switch-knob-on",
     "product CSS custom property --sc-sw-switch-off",
     "product CSS custom property --sc-sw-text",
-    "product CSS custom property --sugarcubes-card-surface"
+    "product CSS custom property --sugarcubes-card-surface",
+    "style selector atom .form-input",
+    "style selector atom .form-label",
+    "style selector atom .grid",
+    "style selector atom .setting-group",
+    "style selector attribute data-panel",
+    "style selector attribute data-setting-id"
   ],
   "frontend/comfyui/ui/settings/workspace/SettingsWorkspaceView.ts": [
     "product CSS custom property --sc-sw-enter-from"
@@ -4386,6 +4445,7 @@
   ],
   "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts": [
     "DOM lookup module",
+    "computed style selector source.replace().replace().replaceAll()",
     "host bundle source convention active frontend entry URL",
     "host bundle source convention copied chunk URL",
     "host bundle source convention copied dynamic import",
@@ -4459,6 +4519,9 @@
     "owner import frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts"
+  ],
+  "frontend/comfyui/ui/surface/ComfyLiteGraphCubeRenderer.ts": [
+    "owner import frontend/comfyui/ui/surface/ComfyPrimeIcons.ts"
   ],
   "frontend/comfyui/ui/surface/ComfyLiteGraphNodeCardRenderer.ts": [
     "browser canvas operation canvas.className",
@@ -4542,6 +4605,9 @@
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
+  "frontend/comfyui/ui/surface/ComfyPrimeIcons.ts": [
+    "style selector atom .pi"
+  ],
   "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts": [
     "host Vue field widget prop widget",
     "owner import frontend/comfyui/ui/core/ComfyPiniaStores.ts",
@@ -4576,6 +4642,7 @@
     "bundle discovery 'sugarcubesExtractVueNodeData'",
     "bundle discovery 'sugarcubesNativeNodeComponent'",
     "bundle discovery /(?<![\\w$])([A-Za-z_$][\\w$]{0,95})\\(\\(\\)\\s*=>\\s*\\{\\s*([A-Za-z_$][\\w$]{0,95})\\.cleanupNodeRef\\(([A-Za-z_$][\\w$]{0,95})\\)\\s*;?\\s*\\}\\)\\s*;/g",
+    "computed module import url",
     "host bundle source convention projected component export name",
     "host bundle source convention retained node data export name",
     "host layout source symbol cleanupNodeRef",
@@ -4591,7 +4658,11 @@
     "owner import frontend/comfyui/ui/core/ComfyVueComponents.ts",
     "owner import frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts",
     "owner import frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyRuntimeProjection.ts",
     "owner import frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
+  ],
+  "frontend/comfyui/ui/surface/ComfyRuntimeProjection.ts": [
+    "opaque script JavaScript Blob"
   ],
   "frontend/comfyui/ui/surface/ComfySettingsComponents.ts": [
     "host bundle source convention PrimeVue Settings declaration",
@@ -4631,6 +4702,7 @@
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyVueSlotElements.ts",
     "owner import frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyRuntimeProjection.ts",
     "typed host member LiteGraphHost.NODE_TITLE_HEIGHT"
   ],
   "frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts": [
@@ -4785,11 +4857,13 @@
   ],
   "frontend/comfyui/ui/surface/CubeAddIcon.ts": [
     "native CSS consumer --comfy-menu-bg",
-    "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts"
+    "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyPrimeIcons.ts"
   ],
   "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeTitle.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyPrimeIcons.ts"
   ],
   "frontend/comfyui/ui/surface/CubeCanvasLayout.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
@@ -4837,7 +4911,8 @@
     "product CSS custom property --sugarcubes-cube-editor-metadata-top"
   ],
   "frontend/comfyui/ui/surface/CubeEditorMetadataHeaderView.ts": [
-    "owner import frontend/comfyui/ui/core/ComfyControlClasses.ts"
+    "owner import frontend/comfyui/ui/core/ComfyControlClasses.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyPrimeIcons.ts"
   ],
   "frontend/comfyui/ui/surface/CubeEditorMetadataHud.ts": [
     "DOM lookup `[${FOCUS_KEY_ATTRIBUTE}=\"${focused.key}\"]`",
@@ -4870,13 +4945,18 @@
     "owner import frontend/comfyui/ui/core/ComfyControlClasses.ts",
     "owner import frontend/comfyui/ui/core/ComfyPaletteLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyPrimeIcons.ts",
     "product CSS custom property --sugarcubes-cube-editor-metadata-left",
-    "product CSS custom property --sugarcubes-cube-editor-metadata-top"
+    "product CSS custom property --sugarcubes-cube-editor-metadata-top",
+    "style selector atom .is-collapsed"
   ],
   "frontend/comfyui/ui/surface/CubeEditorNavigationPresenter.ts": [
     "host member graph.id",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
+  ],
+  "frontend/comfyui/ui/surface/CubeFaceActionsView.ts": [
+    "owner import frontend/comfyui/ui/surface/ComfyPrimeIcons.ts"
   ],
   "frontend/comfyui/ui/surface/CubeFaceActivationStyles.ts": [
     "native CSS consumer --p-primary-active-color",
@@ -4895,7 +4975,8 @@
     "product CSS custom property --sc-motion-duration",
     "product CSS custom property --sc-text-muted",
     "product CSS custom property --sc-text-on-accent",
-    "product CSS custom property --sc-text-secondary"
+    "product CSS custom property --sc-text-secondary",
+    "style selector attribute data-cube-card-activation"
   ],
   "frontend/comfyui/ui/surface/CubeFaceCardPolicy.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
@@ -4949,7 +5030,8 @@
     "native CSS consumer --fg-color",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
     "product CSS custom property --sugarcubes-cube-preview-edge-inset",
-    "product CSS custom property --sugarcubes-cube-preview-row-gap"
+    "product CSS custom property --sugarcubes-cube-preview-row-gap",
+    "style selector attribute data-cube-preview-output-label"
   ],
   "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts",
@@ -5077,13 +5159,17 @@
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
     "owner import frontend/comfyui/ui/core/ComfyToggleSwitch.ts",
+    "owner import frontend/comfyui/ui/core/ComfyTooltipParts.ts",
     "owner import frontend/comfyui/ui/core/ComfyVueSlotElements.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyPrimeIcons.ts",
     "product CSS custom property --sugarcube-boundary-position",
     "product CSS custom property --sugarcubes-cube-backdrop",
     "product CSS custom property --sugarcubes-cube-input-gutter-width",
     "product CSS custom property --sugarcubes-cube-masonry-footer-inset",
     "product CSS custom property --sugarcubes-cube-masonry-header-inset",
-    "product CSS custom property --sugarcubes-cube-output-gutter-width"
+    "product CSS custom property --sugarcubes-cube-output-gutter-width",
+    "style selector attribute data-cube-face-body",
+    "style selector attribute data-cube-face-presentation"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceView.ts": [
     "product CSS custom property --sugarcubes-cube-input-gutter-width",
@@ -5091,6 +5177,9 @@
   ],
   "frontend/comfyui/ui/surface/CubeTitleOpticalDomAlignment.ts": [
     "product CSS custom property --sc-cap-line-offset"
+  ],
+  "frontend/comfyui/ui/surface/CubeUnsavedIndicator.ts": [
+    "owner import frontend/comfyui/ui/surface/ComfyPrimeIcons.ts"
   ],
   "frontend/comfyui/ui/surface/CubeVueContentWidth.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
@@ -5405,7 +5494,10 @@
     "product CSS custom property --sc-focus-ring",
     "product CSS custom property --sc-search-match-fill",
     "product CSS custom property --sc-selection-ink",
-    "product CSS custom property --sc-text-on-accent"
+    "product CSS custom property --sc-text-on-accent",
+    "style selector atom #SugarCubes.",
+    "style selector attribute data-fluent-theme",
+    "style selector attribute data-variant"
   ],
   "frontend/comfyui/ui/surface/appearance/ActivationSwitchControl.ts": [
     "owner import frontend/comfyui/ui/core/ComfyControlClasses.ts",
@@ -5490,11 +5582,16 @@
     "product CSS custom property --sc-control-height",
     "product CSS custom property --sc-spinner-stepper-width"
   ],
+  "frontend/comfyui/ui/surface/appearance/CubeIconAppearanceHost.ts": [
+    "style selector attribute data-icon-tone"
+  ],
   "frontend/comfyui/ui/surface/appearance/EditorFieldControl.ts": [
     "product CSS custom property --sc-editor-content-padding",
     "product CSS custom property --sc-editor-content-padding-left"
   ],
   "frontend/comfyui/ui/surface/appearance/FieldSurfaceStyles.ts": [
+    "computed style selector FIELD_SURFACE_PAINTERS.join()",
+    "computed style selector conditions.map().join()",
     "product CSS custom property --sc-border",
     "product CSS custom property --sc-brand-border",
     "product CSS custom property --sc-control-bottom-stroke",
@@ -5617,6 +5714,7 @@
     "product theme role --sc-text-subtle"
   ],
   "frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyMenuParts.ts",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "product CSS custom property --sc-control-height",
     "product CSS custom property --sc-editor-content-padding",
@@ -5630,7 +5728,9 @@
     "product CSS custom property --sc-gimp-widget",
     "product CSS custom property --sc-menu-text",
     "product CSS custom property --sc-node-card-radius",
-    "product CSS custom property --sc-text"
+    "product CSS custom property --sc-text",
+    "style selector atom .cm-editor",
+    "style selector attribute data-cube-card-activation"
   ],
   "frontend/comfyui/ui/surface/appearance/GimpComboStyles.ts": [
     "native CSS consumer --node-stroke-error",
@@ -5670,7 +5770,18 @@
     "product CSS custom property --sc-gimp-widget",
     "product CSS custom property --sc-line-height",
     "product CSS custom property --sc-text",
-    "product CSS custom property --sc-text-disabled"
+    "product CSS custom property --sc-text-disabled",
+    "style selector atom .frame",
+    "style selector atom .scale-slider",
+    "style selector atom .spin-scale",
+    "style selector atom .spin-scale-label",
+    "style selector atom .spin-scale-progress"
+  ],
+  "frontend/comfyui/ui/surface/appearance/GimpIconStyles.ts": [
+    "computed style selector Object.entries().map().join()",
+    "computed style selector actionIcons.map().join()",
+    "computed style selector aliases.map().join()",
+    "style selector attribute data-masonry-title-icon"
   ],
   "frontend/comfyui/ui/surface/appearance/GimpNumericStyles.ts": [
     "native component consumer WidgetInputNumber",
@@ -5791,7 +5902,8 @@
     "product CSS custom property --sc-workflow-tab-width",
     "product CSS custom property --sc-workflow-tabs-width",
     "product CSS custom property --sugarcubes-masonry-card-surface",
-    "product CSS custom property --sugarcubes-masonry-gap"
+    "product CSS custom property --sugarcubes-masonry-gap",
+    "style selector attribute data-orb-adjacent"
   ],
   "frontend/comfyui/ui/surface/appearance/HostColorPalette.ts": [
     "module, endpoint or setting Comfy.ColorPalette",
@@ -5845,6 +5957,7 @@
     "native CSS consumer --p-toggleswitch-checked-hover-background",
     "native selector consumer [data-testid=\"node-inner-wrapper\"]",
     "native selector consumer [data-testid^=\"node-body-\"]",
+    "owner import frontend/comfyui/ui/core/ComfyMenuParts.ts",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
     "owner import frontend/comfyui/ui/core/ComfyWidgetSelect.ts",
@@ -5885,7 +5998,8 @@
     "product CSS custom property --sugarcubes-masonry-card-surface",
     "product CSS custom property --sugarcubes-masonry-column-width",
     "product CSS custom property --sugarcubes-masonry-gap",
-    "product CSS custom property --sugarcubes-masonry-surface"
+    "product CSS custom property --sugarcubes-masonry-surface",
+    "style selector attribute data-cube-face-body"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeBooleanSegments.ts": [
     "DOM lookup \"[data-testid=\\\"widget-layout-field-label\\\"]\"",
@@ -5986,6 +6100,7 @@
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeFieldLayoutStyles.ts": [
+    "computed style selector fieldLayoutForms().map().join()",
     "native component consumer WidgetColorPicker",
     "native component consumer WidgetInputNumber",
     "native component consumer WidgetToggleSwitch",
@@ -6029,6 +6144,7 @@
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInlineFieldStyles.ts": [
     "CSS custom property --node-widget-height",
+    "computed style selector fieldLayoutForms().map().join()",
     "native CSS consumer --color-secondary",
     "native CSS consumer --muted-foreground",
     "native CSS consumer --radius-lg",
@@ -6061,7 +6177,8 @@
     "product CSS custom property --sc-surface-pressed",
     "product CSS custom property --sc-surface-tertiary",
     "product CSS custom property --sc-text",
-    "product CSS custom property --sc-text-disabled"
+    "product CSS custom property --sc-text-disabled",
+    "style selector attribute data-cube-card-activation"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeNumericStyles.ts": [
     "native CSS consumer --border-radius",
@@ -6155,9 +6272,13 @@
     "product CSS custom property --sc-text",
     "product CSS custom property --sugarcubes-cube-card-body",
     "product CSS custom property --sugarcubes-cube-card-header",
-    "product CSS custom property --sugarcubes-masonry-card-surface"
+    "product CSS custom property --sugarcubes-masonry-card-surface",
+    "style selector attribute data-masonry-bypass-badge",
+    "style selector attribute data-masonry-title-icon"
   ],
   "frontend/comfyui/ui/surface/appearance/NodeChinStyles.ts": [
+    "computed style selector CHIN_BUTTONS.map().join()",
+    "computed style selector COMFY_CARD_FRAME_PATHS.flatMap().join()",
     "native selector consumer [data-testid=\"node-inner-wrapper\"]",
     "native selector consumer [data-testid^=\"node-body-\"]",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
@@ -6261,7 +6382,8 @@
     "product CSS custom property --sc-text-secondary",
     "product CSS custom property --sc-text-subtle",
     "product CSS custom property --sc-workflow-tab-max-width",
-    "product CSS custom property --sc-workflow-tabs-width"
+    "product CSS custom property --sc-workflow-tabs-width",
+    "style selector attribute data-orb-adjacent"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProCardStyles.ts": [
     "native CSS consumer --color-bypass",
@@ -6279,7 +6401,9 @@
     "product CSS custom property --sc-photopro-tool-selected-fill",
     "product CSS custom property --sc-surface",
     "product CSS custom property --sc-text-secondary",
-    "product CSS custom property --sc-text-subtle"
+    "product CSS custom property --sc-text-subtle",
+    "style selector attribute data-cube-card-activation",
+    "style selector attribute data-masonry-title-icon"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProComboStyles.ts": [
     "product CSS custom property --sc-field-surface",
@@ -6289,6 +6413,7 @@
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts": [
     "host selector or token [data-testid=\"widget-select-default-viewport\"]",
+    "owner import frontend/comfyui/ui/core/ComfyMenuParts.ts",
     "product CSS custom property --sc-menu-separator",
     "product CSS custom property --sc-menu-text",
     "product CSS custom property --sc-menu-text-disabled"
@@ -6297,6 +6422,7 @@
     "owner import frontend/comfyui/ui/core/ComfyUiSettings.ts"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoProThemeTokens.ts": [
+    "computed style selector Object.keys().filter().map().join()",
     "product CSS custom property --sc-accent-color",
     "product CSS custom property --sc-accent-hover",
     "product CSS custom property --sc-accent-indicator",
@@ -6405,7 +6531,9 @@
     "product CSS custom property --sc-photopro-tool-hover-fill",
     "product CSS custom property --sc-photopro-tool-selected-border",
     "product CSS custom property --sc-photopro-tool-selected-fill",
-    "product CSS custom property --sc-photopro-workspace-fill"
+    "product CSS custom property --sc-photopro-workspace-fill",
+    "style selector attribute data-selected",
+    "style selector attribute data-severity"
   ],
   "frontend/comfyui/ui/surface/appearance/PhotoshopThemeColors.ts": [
     "CSS custom property --spectrum-gray-100",
@@ -6474,7 +6602,8 @@
     "product CSS custom property --sc-scrollbar-gutter-width",
     "product CSS custom property --sc-scrollbar-scale-x",
     "product CSS custom property --sc-scrollbar-scale-y",
-    "product CSS custom property --sc-style-scrollbar-thumb"
+    "product CSS custom property --sc-style-scrollbar-thumb",
+    "style selector attribute data-dragging"
   ],
   "frontend/comfyui/ui/surface/appearance/ScrollbarView.ts": [
     "product CSS custom property --sc-scrollbar-scale-x",
@@ -6516,7 +6645,16 @@
     "DOM probe [hidden]",
     "owner import frontend/comfyui/ui/surface/appearance/PhotoshopThemeColors.ts",
     "product CSS custom property --sc-accent-indicator",
-    "product CSS custom property --sc-editor-content-padding"
+    "product CSS custom property --sc-editor-content-padding",
+    "style selector atom #controls",
+    "style selector atom #item-label",
+    "style selector atom #label",
+    "style selector atom #list",
+    "style selector atom #selection-indicator",
+    "style selector atom #switch",
+    "style selector atom #textfield",
+    "style selector atom .handle",
+    "style selector atom .input"
   ],
   "frontend/comfyui/ui/surface/appearance/SpectrumThemeTokens.ts": [
     "CSS custom property --spectrum-blue-1000",
@@ -6631,6 +6769,7 @@
     "CSS custom property --mod-tabs-height",
     "CSS custom property --mod-tabs-item-height",
     "CSS custom property --mod-tabs-item-horizontal-spacing",
+    "computed style selector [].flatMap().join()",
     "owner import frontend/comfyui/ui/surface/appearance/PhotoProMenuStyles.ts",
     "product CSS custom property --sc-border",
     "product CSS custom property --sc-control-radius",
@@ -6646,7 +6785,8 @@
     "product CSS custom property --sc-text",
     "product CSS custom property --sc-text-secondary",
     "product CSS custom property --sc-workflow-tab-width",
-    "product CSS custom property --sc-workflow-tabs-width"
+    "product CSS custom property --sc-workflow-tabs-width",
+    "style selector attribute data-orb-adjacent"
   ],
   "frontend/comfyui/ui/surface/appearance/ThemeTokens.ts": [
     "product CSS custom property --sc-"
@@ -6666,6 +6806,7 @@
   ],
   "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts": [
     "DOM selector declaration .lg-node .comfy-markdown-content",
+    "computed style selector SELECTABLE_CONTENT.join()",
     "host selector or token .comfy-markdown",
     "host selector or token .comfy-markdown-content",
     "host selector or token .p-toast-message-content",
@@ -6833,7 +6974,9 @@
     "product CSS custom property --sc-stack-wash-opacity",
     "product CSS custom property --sc-substitute-toolbar-fill",
     "product CSS custom property --sc-workflow-tab-selected-fill",
-    "product CSS custom property --sugarcubes-canvas-background"
+    "product CSS custom property --sugarcubes-canvas-background",
+    "style selector attribute data-appearance",
+    "style selector attribute data-kind"
   ],
   "frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts": [
     "browser canvas operation canvas.getContext",
@@ -6923,7 +7066,8 @@
     "product CSS custom property --sc-native-caption-width",
     "product CSS custom property --sc-queue-glyph",
     "product CSS custom property --sc-queue-left",
-    "product CSS custom property --sc-queue-top"
+    "product CSS custom property --sc-queue-top",
+    "style selector attribute data-mode"
   ],
   "frontend/comfyui/ui/surface/frame/GenerationStripView.ts": [
     "product CSS custom property --sc-generation-glyph"
@@ -6936,7 +7080,8 @@
     "owner import frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
     "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
-    "product CSS custom property --sugarcubes-card-surface"
+    "product CSS custom property --sugarcubes-card-surface",
+    "style selector atom .pointer-events-auto"
   ],
   "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts": [
     "native selector consumer :is(.splitter-overlay-bottom,[data-testid=\"graph-canvas-gutter\"])",
@@ -6946,7 +7091,8 @@
     "product CSS custom property --sc-application-glyph",
     "product CSS custom property --sc-console-caption-width",
     "product CSS custom property --sc-generation-top-radius",
-    "product CSS custom property --sc-native-caption-width"
+    "product CSS custom property --sc-native-caption-width",
+    "style selector attribute data-generation-strip"
   ],
   "frontend/comfyui/ui/surface/frame/PluginModePreference.ts": [
     "owner import frontend/comfyui/ui/core/ComfyUiSettings.ts"
@@ -7016,7 +7162,12 @@
     "product CSS custom property --sc-native-frame-foreground",
     "product CSS custom property --sc-orb-center-x",
     "product CSS custom property --sc-orb-glyph",
-    "product CSS custom property --sc-text"
+    "product CSS custom property --sc-text",
+    "style selector atom .side-tool-bar-container",
+    "style selector atom .side-toolbar-container",
+    "style selector attribute data-compact",
+    "style selector attribute data-modified",
+    "style selector attribute data-shimmer"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts": [
     "owner import frontend/comfyui/ui/core/ComfyCommandIds.ts",
@@ -7042,7 +7193,9 @@
     "owner import frontend/comfyui/ui/core/ComfyBreadcrumbLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
-    "product CSS custom property --sc-substitute-toolbar-fill"
+    "product CSS custom property --sc-substitute-toolbar-fill",
+    "style selector atom .actionbar",
+    "style selector atom .drag-handle"
   ],
   "frontend/comfyui/ui/surface/frame/WorkflowTabDragPreview.ts": [
     "product CSS custom property --sc-tab-cutout-radius",
@@ -7070,7 +7223,10 @@
     "product CSS custom property --sc-text",
     "product CSS custom property --sc-workflow-tab-selected-fill",
     "product CSS custom property --sc-workflow-tab-width",
-    "product CSS custom property --sc-workflow-tabs-width"
+    "product CSS custom property --sc-workflow-tabs-width",
+    "style selector atom .tab-content",
+    "style selector attribute data-orb-adjacent",
+    "style selector attribute data-unread"
   ],
   "frontend/comfyui/ui/surface/frame/WorkflowTabsView.ts": [
     "DOM lookup this.element.activeid",
@@ -7161,7 +7317,9 @@
     "product CSS custom property --sc-gq-thumb",
     "product CSS custom property --sc-gq-thumb-border",
     "product CSS custom property --sc-surface-secondary",
-    "product CSS custom property --sc-text"
+    "product CSS custom property --sc-text",
+    "style selector attribute data-role",
+    "style selector attribute data-surface"
   ],
   "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts": [
     "dynamic member stroke",
@@ -7290,6 +7448,7 @@
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
     "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
+    "owner import frontend/comfyui/ui/core/ComfyTooltipParts.ts",
     "product CSS custom property --sc-console-inset",
     "product CSS custom property --sc-masonry-inline-padding",
     "product CSS custom property --sc-masonry-stack-gap",
@@ -7388,7 +7547,10 @@
     "product CSS custom property --sc-surface-hover",
     "product CSS custom property --sc-surface-secondary",
     "product CSS custom property --sc-text",
-    "product CSS custom property --sc-text-muted"
+    "product CSS custom property --sc-text-muted",
+    "style selector attribute data-appearance",
+    "style selector attribute data-compact",
+    "style selector attribute data-kind"
   ],
   "frontend/comfyui/ui/surface/stack/vue/CubeStackRail.ts": [
     "owner import frontend/comfyui/ui/core/ComfyWheelCapture.ts"
@@ -7400,7 +7562,9 @@
     "product CSS custom property --sc-accent-indicator",
     "product CSS custom property --sc-brand-border",
     "product CSS custom property --sc-subtle-hover",
-    "product CSS custom property --sc-subtle-selected"
+    "product CSS custom property --sc-subtle-selected",
+    "style selector atom .is-alternate",
+    "style selector atom .is-disabled"
   ],
   "frontend/comfyui/ui/types/extension.ts": [
     "frontend type import /scripts/app.js"
@@ -7696,7 +7860,26 @@
     "DOM probe .cm-content, .cm-scroller"
   ],
   "frontend/sugarprompt/editor/src/reorder-motion-stage.ts": [
-    "DOM lookup prepared"
+    "DOM lookup prepared",
+    "style selector attribute data-reorder-motion-stage"
+  ],
+  "frontend/sugarprompt/editor/src/reorder-motion-styles.ts": [
+    "computed style selector nativeSelectors.join()",
+    "style selector atom .cm-content",
+    "style selector atom .cm-editor",
+    "style selector atom .cm-scroller",
+    "style selector atom .sp-reorder-motion-layer",
+    "style selector atom .sp-reorder-motion-mount",
+    "style selector atom .sp-reorder-motion-paint",
+    "style selector atom .sp-reorder-motion-stage",
+    "style selector atom .sp-reorder-pointer-underlay",
+    "style selector attribute data-reorder-chip",
+    "style selector attribute data-reorder-motion-active",
+    "style selector attribute data-reorder-motion-chip",
+    "style selector attribute data-reorder-motion-gate",
+    "style selector attribute data-reorder-motion-local",
+    "style selector attribute data-reorder-motion-scope",
+    "style selector attribute data-reorder-native-value"
   ],
   "frontend/sugarprompt/editor/src/reorder-mounted-layout.ts": [
     "DOM lookup \".cm-line\"",
@@ -7736,7 +7919,8 @@
     "product CSS property pattern --sp-reorder-native-{number}-{number|null}-visibility"
   ],
   "frontend/sugarprompt/editor/src/reorder-native-targets.ts": [
-    "product CSS custom property --sp-reorder-native-"
+    "product CSS custom property --sp-reorder-native-",
+    "style selector atom .sp-reorder-native-line-${}"
   ],
   "frontend/sugarprompt/editor/src/reorder-paint-preparation.ts": [
     "owner import frontend/sugarprompt/editor/src/code-mirror-row-dom.ts"
@@ -7805,7 +7989,9 @@
   ],
   "frontend/sugarprompt/editor/src/tooltip-parent.ts": [
     "DOM lookup ':popover-open'",
-    "DOM probe :popover-open"
+    "DOM probe :popover-open",
+    "style selector atom .cm-tooltip",
+    "style selector atom .sp-native-tooltip-parent"
   ],
   "frontend/sugarprompt/editor/src/weight-control-geometry.ts": [
     "prompt editor widget lookup .sp-lora-weight",
@@ -7884,7 +8070,8 @@
     "product CSS custom property --sc-gimp-disabled",
     "product CSS custom property --sc-gimp-foreground",
     "product CSS custom property --sc-gimp-hover",
-    "product CSS custom property --sc-gimp-widget"
+    "product CSS custom property --sc-gimp-widget",
+    "style selector atom #connection-address"
   ],
   "integrations/photoshop/src/infrastructure/PhotoshopCanvasDocuments.ts": [
     "editor application member photoshop.app.activeDocument"
@@ -7917,7 +8104,10 @@
   "integrations/photoshop/static/panel.css": [
     "Photoshop panel CSS property --uxp-host-background-color",
     "Photoshop panel CSS property --uxp-host-text-color",
-    "host selector or token #comfyui"
+    "host selector or token #comfyui",
+    "style selector atom #connection",
+    "style selector atom #panel",
+    "style selector atom #retry"
   ],
   "integrations/shared/CanvasClient.ts": [
     "host member context.canvas.capabilities",
@@ -7946,6 +8136,7 @@
     "host member HOST_PROTOCOLS.canvas.name"
   ],
   "load_model_roots.py": [
+    "computed Python import name",
     "dynamic attribute getattr(existing, 'MODEL_ROOT_API_VERSION', None)"
   ],
   "prestartup_script.py": [

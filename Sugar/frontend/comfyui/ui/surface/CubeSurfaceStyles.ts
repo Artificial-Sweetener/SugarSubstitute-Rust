@@ -17,6 +17,8 @@
 import { comfyToggleSwitch } from '../core/ComfyToggleSwitch.js';
 import { COMFY_SLOT, COMFY_SLOT_DOT } from '../core/ComfyVueSlotElements.js';
 import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
+import { COMFY_REKA_POPPER } from '../core/ComfyTooltipParts.js';
+import { COMFY_PRIME_ICON } from './ComfyPrimeIcons.js';
 import {
   COMFY_CARD_ACTIONS,
   COMFY_CARD_FIELDS,
@@ -102,10 +104,10 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
     /* Comfy's select uses an in-tree fixed Reka popper. Let that active popup
        leave the Cube's normal paint-containment boundary without making every
        Cube face an uncontained paint surface. */
-    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]:has([data-reka-popper-content-wrapper]) {
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]:has(${COMFY_REKA_POPPER}) {
       z-index: 10000 !important;
     }
-    .sugarcubes-cube-node-face-host:has([data-reka-popper-content-wrapper]) {
+    .sugarcubes-cube-node-face-host:has(${COMFY_REKA_POPPER}) {
       overflow: visible;
       contain: layout style;
     }
@@ -200,7 +202,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       overflow: clip;
       color: inherit;
     }
-    .sugarcubes-cube-face:has([data-reka-popper-content-wrapper]) {
+    .sugarcubes-cube-face:has(${COMFY_REKA_POPPER}) {
       overflow: visible;
     }
     .sugarcubes-cube-face__header {
@@ -310,7 +312,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
     .sugarcubes-cube-face__actions button[hidden] {
       display: none;
     }
-    .sugarcubes-cube-face__actions .pi {
+    .sugarcubes-cube-face__actions ${COMFY_PRIME_ICON} {
       font-size: 1rem;
       line-height: 1;
     }
@@ -323,16 +325,16 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
       height: 1.25rem;
       color: inherit;
     }
-    .sugarcubes-cube-unsaved-indicator .pi {
+    .sugarcubes-cube-unsaved-indicator ${COMFY_PRIME_ICON} {
       position: absolute;
       inset: auto;
       line-height: 1;
     }
-    .sugarcubes-cube-unsaved-indicator__save.pi {
+    .sugarcubes-cube-unsaved-indicator__save${COMFY_PRIME_ICON} {
       font-size: 0.875rem;
       opacity: 0.9;
     }
-    .sugarcubes-cube-unsaved-indicator__ban.pi {
+    .sugarcubes-cube-unsaved-indicator__ban${COMFY_PRIME_ICON} {
       color: var(${comfyStyleProperty.primeOrange400}, #fb923c);
       font-size: 1.1875rem;
       filter: drop-shadow(0 0 1px var(${comfyStyleProperty.menuBackground}, #171b20));
@@ -366,7 +368,7 @@ export function ensureCubeSurfaceStyles(documentRef: Document): void {
         0.5rem
         var(--sugarcubes-cube-masonry-footer-inset, 0px);
     }
-    .sugarcubes-cube-face__content:has([data-reka-popper-content-wrapper]) {
+    .sugarcubes-cube-face__content:has(${COMFY_REKA_POPPER}) {
       overflow: visible;
       isolation: auto;
     }

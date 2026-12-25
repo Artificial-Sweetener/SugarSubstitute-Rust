@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import ast
+from collections import Counter
 import re
 
 from .observation import Touch
@@ -185,3 +186,61 @@ def dynamic_host_module(
     ):
         return value
     return None
+
+
+def module_constants(tree: ast.Module) -> dict[str, str]:
+    """Collect the names the module binds exactly once, at its top level, to a string."""
+    bindings: Counter[str] = Counter()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            bindings[node.id] += 1
+        elif isinstance(node, ast.arg):
+            bindings[node.arg] += 1
+        elif isinstance(node, ast.alias):
+            bindings[(node.asname or node.name).partition(".")[0]] += 1
+        elif isinstance(
+            node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+        ) or (isinstance(node, ast.ExceptHandler) and node.name):
+            bindings[node.name or ""] += 1
+    constants: dict[str, str] = {}
+    for statement in tree.body:
+        if isinstance(statement, ast.Assign) and len(statement.targets) == 1:
+            target = statement.targets[0]
+        elif isinstance(statement, ast.AnnAssign):
+            target = statement.target
+        else:
+            continue
+        value = statement.value
+        if (
+            isinstance(target, ast.Name)
+            and bindings[target.id] == 1
+            and isinstance(value, ast.Constant)
+            and isinstance(value.value, str)
+        ):
+            constants[target.id] = value.value
+    return constants
+
+
+def computed_module(
+    node: ast.AST, loaders: set[str], caches: set[str], constants: dict[str, str]
+) -> str | None:
+    """Return the expression a loader or the module table is asked for when no literal names it.
+
+    A module the source computes can be a Comfy module the literal checks never see. The module's
+    own name and a module-level string that names no host module are static and stay unreported.
+    """
+    if isinstance(node, ast.Call) and node.args:
+        requested, operation, accepted = node.args[0], node.func, loaders
+    elif isinstance(node, ast.Subscript) and isinstance(node.ctx, ast.Load):
+        requested, operation, accepted = node.slice, node.value, caches
+    else:
+        return None
+    if ast.unparse(operation) not in accepted or isinstance(requested, ast.Constant):
+        return None
+    if isinstance(requested, ast.Name):
+        if requested.id == "__name__":
+            return None
+        named = constants.get(requested.id)
+        if named is not None and named.split(".")[0] not in HOST_MODULES:
+            return None
+    return ast.unparse(requested)

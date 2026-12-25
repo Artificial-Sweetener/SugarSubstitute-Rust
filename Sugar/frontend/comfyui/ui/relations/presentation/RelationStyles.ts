@@ -36,7 +36,7 @@ const outsideCaption = `${COMFY_CARD_FIELDS.label}:not(${COMFY_CARD_FIELDS.inlin
  * within the value.
  */
 function fieldValue(scope: string, inner = ''): string {
-  return `${scope} :has(> ${outsideCaption}) > :last-child${inner}, ${scope} :has(> ${COMFY_CARD_FIELDS.inlineLabel}) > :is([data-part="widget-value"], div:last-child)${inner}`;
+  return `${scope} :has(> ${outsideCaption}) > :last-child${inner}, ${scope} :has(> ${COMFY_CARD_FIELDS.inlineLabel}) > :is(${COMFY_CARD_FIELDS.inlineValue}, div:last-child)${inner}`;
 }
 /**
  * A toolbar field where a theme draws its own caption beside a value whose host frames its label.

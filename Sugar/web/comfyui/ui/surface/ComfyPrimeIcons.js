@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's host-provided PrimeIcons to DOM and legacy canvas surfaces. */
+/** Select a PrimeIcons glyph element, for the icons SugarCubes places on its own controls. */
+export const COMFY_PRIME_ICON = '.pi';
 const PRIME_ICON_FONT = "'PrimeIcons'";
 const ICONS = Object.freeze({
     'arrow-left': { className: 'pi-arrow-left', glyph: '\uE91A' },

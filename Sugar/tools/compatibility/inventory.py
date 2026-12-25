@@ -61,6 +61,7 @@ from tools.compatibility.scenario_index import (
     write_browser_scenarios,
     write_scenario_files,
 )
+from tools.compatibility.stylesheet_selectors import stylesheet_selectors
 from tools.testing.policy import load_test_policy
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -225,6 +226,8 @@ def native_edges(path: str) -> list[Touch]:
                     landmark[0],
                 )
             )
+    if path.endswith(".css"):
+        entries.extend(stylesheet_selectors(path, contents))
     if path.endswith(".rs"):
         entries.extend(readiness_members(path, contents))
     for line, source in enumerate(contents.splitlines(), 1):

@@ -75,6 +75,8 @@ import { reachedHostType } from './erased-host-access.js';
 import { boundaryObservations } from './boundary-observations.js';
 import { bundleDiscovery } from './bundle-discovery.js';
 import { withoutRequestedReferences } from './product-routes.js';
+import { executableText } from './executable-text.js';
+import { styleSelectors } from './style-selectors.js';
 import { relative } from 'node:path';
 import { readFileSync } from 'node:fs';
 
@@ -269,6 +271,10 @@ for (const source of program.getSourceFiles()) {
     if (editorGraphComparison(program, checker, node, editorGraphReads))
       record(node, 'host editor graph identity', 'displayed graph against root');
     for (const binding of hostModuleBindings(node)) record(node, 'host module export', binding);
+    const executed = executableText(node, checker);
+    if (executed) record(node, executed[0], executed[1]);
+    for (const found of styleSelectors(node, checker))
+      record(found.node, found.kind, found.assumption, undefined, found.position);
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.InKeyword)
       recordPrivateKey(node.left, node.right);
     if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
