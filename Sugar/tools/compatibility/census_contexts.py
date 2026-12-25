@@ -17,13 +17,16 @@
 
 Dedicated workers, scripts native code injects into a WebView and resources requested through
 computed URLs never appear as static imports, so the import graph alone cannot show them.
-Each is a reviewed declaration that the census checks against the source in both directions.
+Workers and resources are reviewed declarations the census checks against the source in
+both directions. Injected scripts are reviewed by Substitute's Comfy wire governance, whose
+records the census reads.
 """
 
 from __future__ import annotations
 
 import posixpath
 import re
+import tomllib
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -35,6 +38,7 @@ EMBEDDED_TEXT = re.compile(
     re.DOTALL,
 )
 PAGE_SCRIPT_KINDS = (".js", ".mjs", ".css", ".html")
+PAGE_SCRIPT_REGISTER = "Substitute/governance/infrastructure/comfy_wire.toml"
 
 
 def _entries(declarations: Mapping[str, object], table: str) -> list[dict[str, str]]:
@@ -124,14 +128,33 @@ def _embedded(path: str, text: str) -> list[tuple[str, int]]:
     return found
 
 
+def _test_source(path: str) -> bool:
+    """Test sources hold fixture text the product never embeds, as Substitute's governance reads them."""
+    return any(
+        part in {"tests", "tests.rs"} or part.endswith("_tests.rs")
+        for part in path.split("/")
+    )
+
+
 def injected_scripts(
-    root: Path, membership: Membership, declarations: Mapping[str, object]
+    root: Path, membership: Membership
 ) -> tuple[list[dict[str, object]], list[Diagnostic]]:
-    """Compare page scripts embedded by native code with the reviewed injected-script list."""
-    declared = {entry["script"]: entry for entry in _entries(declarations, "injected")}
+    """Compare page scripts embedded by native code with the records Substitute reviews."""
+    reviewed: dict[str, dict[str, object]] = {}
+    if PAGE_SCRIPT_REGISTER in membership.files:
+        policy = tomllib.loads(
+            (root / PAGE_SCRIPT_REGISTER).read_text(encoding="utf-8")
+        )
+        for record in policy.get("page_scripts", []):
+            script = f"Substitute/{record['path']}"
+            reviewed[script] = {
+                "script": script,
+                "embedder": f"Substitute/{record['embedder']}",
+                "reaches": sorted(record["reaches"]),
+            }
     observed: dict[str, tuple[str, int]] = {}
     for path in sorted(membership.files):
-        if path.endswith(".rs"):
+        if path.endswith(".rs") and not _test_source(path):
             text = (root / path).read_text(encoding="utf-8-sig", errors="replace")
             for target, line in _embedded(path, text):
                 observed.setdefault(target, (path, line))
@@ -139,15 +162,15 @@ def injected_scripts(
         Diagnostic(
             "undeclared injected script",
             f"{embedder}:{line}",
-            f"Native code embeds {target} into a page or guest. Declare it as [[injected]] "
-            "with its embedder and review phase.",
+            f"Native code embeds {target} into a page or guest. Record it under "
+            f"[[page_scripts]] in {PAGE_SCRIPT_REGISTER}.",
             "P10",
         )
         for target, (embedder, line) in sorted(observed.items())
-        if target not in declared
+        if target not in reviewed
     ]
     records: list[dict[str, object]] = []
-    for script, entry in sorted(declared.items()):
+    for script, entry in sorted(reviewed.items()):
         seen = observed.get(script)
         if (
             script not in membership.files
@@ -158,9 +181,9 @@ def injected_scripts(
                 Diagnostic(
                     "missing injected script",
                     script,
-                    f"The declared script is not embedded by {entry['embedder']} "
+                    f"The recorded script is not embedded by {entry['embedder']} "
                     "or is no longer in the repository.",
-                    entry["review"],
+                    "P10",
                 )
             )
         records.append(

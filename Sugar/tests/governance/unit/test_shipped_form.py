@@ -78,11 +78,6 @@ deployed = "Sugar/web/spell.wasm"
 source = "Sugar/frontend/static/spell.wasm"
 review = "P6"
 
-[[injected]]
-script = "Substitute/bridge.js"
-embedder = "Substitute/bridge.rs"
-review = "P10"
-
 [archive]
 loader = ["__init__.py", "pyproject.toml"]
 """

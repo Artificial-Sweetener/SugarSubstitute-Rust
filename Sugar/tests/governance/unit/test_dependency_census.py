@@ -53,11 +53,6 @@ literal = "./dict/en.dic"
 first_use = "Sugar/frontend/SpellWorker.ts"
 first_use_expression = "bytes(files.dic)"
 review = "P6"
-
-[[injected]]
-script = "Substitute/crates/app/src/bridge.js"
-embedder = "Substitute/crates/app/src/bridge.rs"
-review = "P10"
 """
 
 SUPPORT = "Sugar/tests/comfy_contract/support/"
@@ -102,6 +97,10 @@ REPOSITORY = {
     "Sugar/web/dict/en.dic": "word\n",
     "Substitute/crates/app/src/bridge.rs": 'const BRIDGE: &str = include_str!("bridge.js");\n',
     "Substitute/crates/app/src/bridge.js": "window.bridge = {};\n",
+    "Substitute/governance/infrastructure/comfy_wire.toml": (
+        '[[page_scripts]]\npath = "crates/app/src/bridge.js"\n'
+        'embedder = "crates/app/src/bridge.rs"\nreaches = []\n'
+    ),
 }
 
 
@@ -231,6 +230,11 @@ def test_injected_scripts_are_matched_in_both_directions(
         'const EXTRA: &str = include_str!("extra.js");\n',
     )
     _write(repository, "Substitute/crates/app/src/extra.js", "window.extra = 1;\n")
+    _write(
+        repository,
+        "Substitute/crates/app/src/bridge/tests.rs",
+        'const FIXTURE: &str = r#"include_str!("fixture.js")"#;\n',
+    )
 
     kinds = _kinds(repository, declarations)
 
@@ -239,6 +243,7 @@ def test_injected_scripts_are_matched_in_both_directions(
         "Substitute/crates/app/src/bridge.rs:1",
     ) in kinds
     assert ("missing injected script", "Substitute/crates/app/src/bridge.js") in kinds
+    assert not any("tests.rs" in path for _, path in kinds)
 
 
 def test_undeclared_worker_is_reported_at_its_construction(

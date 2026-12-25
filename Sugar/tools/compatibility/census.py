@@ -97,7 +97,7 @@ def build_report(
     gitlinks, gitlink_problems = gitlink_records(membership, declarations)
     deployed, web_problems = deployed_census(root, membership, declarations)
     workers, worker_problems = worker_contexts(root, membership, declarations)
-    injected, injected_problems = injected_scripts(root, membership, declarations)
+    injected, injected_problems = injected_scripts(root, membership)
     resources, resource_problems = resource_inputs(root, membership, declarations)
     commands, command_problems = command_records(root, membership, declarations)
     interactions, sources, owner_problems = interaction_records(

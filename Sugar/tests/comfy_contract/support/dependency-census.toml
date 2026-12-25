@@ -221,31 +221,8 @@ deployed = "Sugar/web/icons/shared/app-icon-256.png"
 source = "Sugar/integrations/contracts/ui/icons/app-icon.ico"
 producer = "scripts/build-web.ts largestIconImage"
 
-# Scripts embedded by native code and evaluated inside a Comfy page or a guest WebView.
-[[injected]]
-script = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/panel/bridge_protocol.js"
-embedder = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/panel/bridge.rs"
-review = "P10"
-
-[[injected]]
-script = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/panel/bridge_bulk.js"
-embedder = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/panel/bridge.rs"
-review = "P10"
-
-[[injected]]
-script = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/panel/bridge.js"
-embedder = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/panel/bridge.rs"
-review = "P10"
-
-[[injected]]
-script = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/session/bridge.js"
-embedder = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/session.rs"
-review = "P10"
-
-[[injected]]
-script = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/render_preview/downloads.js"
-embedder = "Substitute/crates/sugarsubstitute-desktop/src/main_actor/render_preview/downloads.rs"
-review = "P10"
+# Scripts native code embeds and evaluates inside a Comfy page or a guest WebView are recorded
+# under [[page_scripts]] in Substitute/governance/infrastructure/comfy_wire.toml.
 
 # Deployed modules that import a module whose URL is computed at runtime. It loads Comfy's own
 # frontend modules that SugarCubes discovers on the running host.
