@@ -15,6 +15,8 @@ fn policy(records: Vec<Record>) -> Policy {
             .into(),
         product_route: "/sugarcubes".into(),
         records,
+        page_markers: BTreeSet::new(),
+        page_scripts: Vec::new(),
     }
 }
 

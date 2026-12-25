@@ -8,7 +8,8 @@
 //! here before any host runs. The pack's own `/sugarcubes` routes are product HTTP and are
 //! recorded apart from private Comfy routes. This gate reads string literals in Rust tokens,
 //! so comments and documentation never count; it does not see an address assembled at run
-//! time from parts that name no route.
+//! time from parts that name no route. The scripts the host embeds for a page reach the
+//! server and Comfy's page without a Rust literal; [`page_scripts`] holds each to its record.
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
@@ -23,7 +24,10 @@ use crate::{
     source::{rust_files, test_source},
 };
 
-/// The routes the Comfy server serves, and each reviewed source that names one.
+mod page_scripts;
+
+/// The routes the Comfy server serves, each reviewed source that names one, and each
+/// reviewed script the product embeds for a page.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Policy {
@@ -34,6 +38,10 @@ pub(crate) struct Policy {
     /// The first segment of the pack's own routes.
     product_route: String,
     records: Vec<Record>,
+    /// Names that mean a page script reaches Comfy's page: its globals, settings, module
+    /// paths and loaders.
+    page_markers: BTreeSet<String>,
+    page_scripts: Vec<page_scripts::PageScript>,
 }
 
 #[derive(Deserialize)]
@@ -87,7 +95,27 @@ pub(crate) fn check(root: &Path, architecture: &Architecture, policy: &Policy) -
             sources.insert(relative, (owner.clone(), read(&path)?));
         }
     }
-    verify(policy, &sources)
+    verify(policy, &sources)?;
+    let mut embedders: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (path, (_, source)) in &sources {
+        for script in page_scripts::embedded(path, source)? {
+            embedders.entry(script).or_default().insert(path.clone());
+        }
+    }
+    let mut contents = BTreeMap::new();
+    for script in embedders.keys() {
+        let file = root.join(script);
+        if file.is_file() {
+            contents.insert(script.clone(), read(&file)?);
+        }
+    }
+    page_scripts::verify(
+        &policy.page_scripts,
+        &policy.page_markers,
+        &policy.server_routes,
+        &embedders,
+        &contents,
+    )
 }
 
 /// Compare the routes each source names with its record, both ways.

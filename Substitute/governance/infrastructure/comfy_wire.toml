@@ -31,6 +31,10 @@ server_routes = [
   "/ws",
 ]
 product_route = "/sugarcubes"
+# Names that mean a script the host embeds for a page reaches Comfy's page: its globals,
+# settings and commands, module paths and loaders. With the server routes above they are what
+# a page script record reviews.
+page_markers = ["/assets/", "/extensions/", "/scripts/", "Comfy.", "LiteGraph", "comfyAPI", "import("]
 
 [[records]]
 path = "crates/sugarsubstitute-comfy/src/output_media.rs"
@@ -101,3 +105,38 @@ owner = "sugarsubstitute"
 routes = ["/system_stats"]
 boundary = "comfy_client"
 rationale = "Backend conflict detection asks a server already on the port for its system stats to tell ComfyUI from another program."
+
+[[page_scripts]]
+path = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge_protocol.js"
+embedder = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge.rs"
+source_sha256 = "sha256:fd60c158793e87868764f4b9c61064d81b50b0e4aaf37cb884775eada6a95859"
+reaches = []
+rationale = "The panel protocol policy validates lane descriptions and envelopes for the bridge and installs itself under the host's own global; it names nothing of Comfy's."
+
+[[page_scripts]]
+path = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge_bulk.js"
+embedder = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge.rs"
+source_sha256 = "sha256:60a047315535be0184cbd9c3074bcc373b3dcbb0bd1a4c14acbbbfc9234662f2"
+reaches = []
+rationale = "The panel bulk channel fetches only the host-intercepted reserved path on the document's own origin; it names nothing of Comfy's."
+
+[[page_scripts]]
+path = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge.js"
+embedder = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge.rs"
+source_sha256 = "sha256:ad092234cea5f001950442e7bbbf0d25e3cdd0ea1803833a4bcede3fe9d62a97"
+reaches = []
+rationale = "The panel transport posts and receives native messages through the webview in the top document on the host-issued origin; it names nothing of Comfy's."
+
+[[page_scripts]]
+path = "crates/sugarsubstitute-desktop/src/main_actor/session/bridge.js"
+embedder = "crates/sugarsubstitute-desktop/src/main_actor/session.rs"
+source_sha256 = "sha256:8f5d7f9b293670558fad9a98e71e9600f49756254a428cc0f2eba5a50741a4cf"
+reaches = []
+rationale = "The session bridge exchanges scoped native messages through the webview in the top document on the host-issued origin; it names nothing of Comfy's."
+
+[[page_scripts]]
+path = "crates/sugarsubstitute-desktop/src/main_actor/render_preview/downloads.js"
+embedder = "crates/sugarsubstitute-desktop/src/main_actor/render_preview/downloads.rs"
+source_sha256 = "sha256:b20fe9f6d1728195cc0d461b220bdc83a1cdeaaf5b22e21109cde4fbd9bdaeea"
+reaches = ["/view", "Comfy.", "comfyAPI", "import("]
+rationale = "Installed-ComfyUI download qualification reads Comfy's application and extension manager for the prompt-filename setting and the registered export command, imports the one download module the page already loaded, and reads the finished PNG from the view route on the page's own origin."

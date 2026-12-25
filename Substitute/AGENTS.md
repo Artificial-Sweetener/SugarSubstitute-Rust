@@ -165,7 +165,10 @@ implementation plans, or workstation configuration.
   that names a Comfy server route in a string literal, with its owning crate, the
   exact routes and its boundary. A new wire read, an old source reaching another
   route or a stale record fails. The pack's own `/sugarcubes` routes are product
-  HTTP and are never recorded together with private Comfy routes.
+  HTTP and are never recorded together with private Comfy routes. The same file records
+  each script a production source embeds for a page, with the source that embeds it, a
+  fingerprint of the reviewed contents and the page markers and server routes it names.
+  A new embedded script, a reviewed script that changes or a stale record fails.
 - Governance tools are production-quality code. Add deliberately invalid fixtures
   proving rejection whenever a rule is added or changed. A policy file without
   enforcement must not be described as an enforced gate.
