@@ -304,13 +304,22 @@ class RegisteredConditionTests(unittest.TestCase):
         self.assertEqual(
             declared,
             {
-                "substitute-toolbar": (["language"], []),
-                "updater-worker-websocket": (["delivery", "restart"], []),
-                "wildcard-storage": (["names"], ["encoded-names"]),
+                "substitute-toolbar": (
+                    ["language"],
+                    ["hidden-first-toolbar", "other-locales"],
+                ),
+                "updater-worker-websocket": (
+                    ["delivery", "restart"],
+                    ["process-replacement"],
+                ),
+                "wildcard-storage": (["names"], ["encoded-names", "stalled-response"]),
                 "prompt-spelling-preferences": (
                     ["missing-dictionary", "persistence"],
-                    [],
+                    ["dictionary-parts"],
                 ),
+                "public-route-resolution": ([], ["similar-namespace"]),
+                "native-file-view": ([], ["path-prefix"]),
+                "live-ui-registry-replacement": ([], ["store-replaced-during-change"]),
                 "settings-native-rebind": (["rebinding"], []),
                 "graph-widget-clip-edge": (["frame"], []),
                 "scene-press-shares-seed": (["presses"], []),

@@ -128,6 +128,11 @@ reason = "No scenario stores a name holding a percent triplet beside its decoded
 owner = "SugarCubes wildcard storage"
 review_by = 2027-03-31
 
+[contract.conditions.stalled-response.unproven]
+reason = "No scenario holds a user-file reply open after its headers. A unit test holds the single deadline over headers and body; no host has shown a stalled body expire."
+owner = "SugarCubes wildcard storage"
+review_by = 2027-03-31
+
 [[contract]]
 id = "output-capabilities"
 test = "output management recognizes native save and preview nodes"
@@ -207,6 +212,16 @@ steps = [
     { locale = "en", frame = "kept", label = "Workflow actions", row = "44px" },
     { locale = "en", frame = "remounted", label = "Workflow actions", row = "44px" },
 ]
+
+[contract.conditions.other-locales.unproven]
+reason = "The scenario switches between English and Spanish. No scenario applies another locale, such as a right-to-left one or one whose labels are longer than the Spanish ones."
+owner = "SugarCubes Substitute frame"
+review_by = 2027-03-31
+
+[contract.conditions.hidden-first-toolbar.unproven]
+reason = "No host has kept a hidden toolbar in the page before the visible one. A component test holds the choice of the visible bar; no scenario shows it on an installed host."
+owner = "SugarCubes Substitute frame"
+review_by = 2027-03-31
 
 [[contract]]
 id = "substitute-extension-strip"
@@ -323,6 +338,11 @@ includes_registered_handlers = true
 owners = ["frontend/comfyui/ui/core/CubeLibraryApi.ts", "sugarcubes/backend/routes.py", "sugarcubes/comfy/server_http.py"]
 assumption = "Every method and URL keeps its recorded SugarCubes handler. Both the direct and /api paths must route to that callable. Captured path parameters survive decoding. Restricted parameter paths retain their accepted and rejected forms, including the static update-check neighbor."
 repair = "Compare expected and observed registrationChanges, then find the method and concrete URL in differences. Read registeredHandler and resolvedHandler and compare expectedParameters to observedParameters. Inspect PromptServer.add_routes in the installed server.py for prefix mounting and route order, then the reported SugarCubes handler and its registration."
+
+[contract.conditions.similar-namespace.unproven]
+reason = "No scenario registers an unrelated route namespace whose name starts like the pack's, such as /sugarcubes2, to show the pack's observers and requests leave it alone."
+owner = "SugarCubes backend routes"
+review_by = 2027-03-31
 
 [[contract]]
 id = "public-route-dispatch"
@@ -588,6 +608,11 @@ steps = [
   { repeated = 1, shows = "9.9.2" },
 ]
 
+[contract.conditions.process-replacement.unproven]
+reason = "The restart steps publish snapshots that carry a new lifetime. No scenario stops the ComfyUI process and starts another under a page that stays open."
+owner = "SugarCubes self-update"
+review_by = 2027-03-31
+
 [[contract]]
 id = "native-graph-topology-observation"
 test = "native graph observers deliver insertion and removal once and release the listener"
@@ -732,6 +757,11 @@ test = "an output with reserved URL characters opens at full resolution and keep
 owners = ["frontend/comfyui/ui/core/ComfyFileView.ts", "frontend/comfyui/ui/input_canvas/infrastructure/BrowserWorkflowFileDimensions.ts", "frontend/comfyui/ui/output_saving/OutputTransferClient.ts", "frontend/comfyui/ui/model_library/ComfyOutputImageDownload.ts"]
 assumption = "An uploaded PNG with spaces, plus, percent, ampersand and hash characters keeps its literal name and nested subfolder. The input canvas decodes it at 2 by 1 pixels. The output transfer and both Comfy route forms return the original PNG bytes."
 repair = "Compare the query's filename, subfolder and type with the upload receipt, the decoded dimensions, downloaded name, MIME type and original bytes. Inspect the GET /view handler and the registration of its /api prefix in PromptServer.add_routes. Keep the model thumbnail download's same-origin root-only admission and the queue's API-prefixed request."
+
+[contract.conditions.path-prefix.unproven]
+reason = "ComfyUI published under a path prefix, such as /studio/ behind a reverse proxy, is outside support. Unit tests hold each part's refusal of the prefix; no host is served under one to show it."
+owner = "SugarCubes file view"
+review_by = 2027-03-31
 
 [[contract]]
 id = "native-workflow-view-history"
@@ -1202,6 +1232,11 @@ steps = [
     { phase = "restored", samePage = true, workers = 1, served = true, marked = ["beautful", "zorblax"] },
     { phase = "persistent outage", withinBudget = true, quietAfterEditing = true, workers = 1, edited = true, marked = [] },
 ]
+
+[contract.conditions.dictionary-parts.unproven]
+reason = "The scenario refuses the word list (.dic) with a 503. No scenario refuses the affix file or the WebAssembly module, or answers a dictionary request with a 404, so no host has shown spelling resume after those."
+owner = "SugarCubes prompt editor"
+review_by = 2027-03-31
 
 [[contract]]
 id = "page-load-observer"
@@ -1904,6 +1939,11 @@ test = "settings consumer registers with the replacement"
 owners = ["frontend/comfyui/ui/core/ComfyUiSettings.ts"]
 assumption = "A previously constructed settings consumer registers on the current Comfy UI registry and subscribes and detaches on the correct event target."
 repair = "Inspect app.ui.settings before and after replacement, the registered hidden definition, its native default and event deliveries."
+
+[contract.conditions.store-replaced-during-change.unproven]
+reason = "No scenario or test replaces the settings store between a change's announcement and the read of its committed value."
+owner = "SugarCubes settings"
+review_by = 2027-03-31
 
 [[contract]]
 id = "native-clear-cube-selection"

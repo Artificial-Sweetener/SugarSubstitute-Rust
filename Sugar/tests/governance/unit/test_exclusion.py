@@ -113,6 +113,14 @@ def test_every_committed_exclusion_is_read_from_its_register() -> None:
         f"{CAPABILITY_FILE}: select-primeicons-glyph-on-sugarcubes-controls",
     ]
     assert [item.subject for item in conditions] == [
-        "host-contracts.toml: wildcard-storage condition encoded-names"
+        "host-contracts.toml: wildcard-storage condition encoded-names",
+        "host-contracts.toml: wildcard-storage condition stalled-response",
+        "host-contracts.toml: substitute-toolbar condition other-locales",
+        "host-contracts.toml: substitute-toolbar condition hidden-first-toolbar",
+        "host-contracts.toml: public-route-resolution condition similar-namespace",
+        "host-contracts.toml: updater-worker-websocket condition process-replacement",
+        "host-contracts.toml: native-file-view condition path-prefix",
+        "host-contracts.toml: prompt-spelling-preferences condition dictionary-parts",
+        "host-contracts.toml: live-ui-registry-replacement condition store-replaced-during-change",
     ]
     assert providers and all(providers)

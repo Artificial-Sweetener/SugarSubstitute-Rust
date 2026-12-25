@@ -453,8 +453,13 @@ class PipelineTests(unittest.TestCase):
                 (host, browser, mode)
                 for host in ("control", "candidate")
                 for browser in ("chromium", "firefox")
-                for mode in ("exercised", "preserved")
+                for mode in ("exercised", "preserved", "unproven")
             },
+        )
+        # A pass never covers a condition the register excludes: each is claimed as unproven.
+        self.assertEqual(
+            {c["claim"] for c in result["claims"] if c["mode"] == "unproven"},
+            {"hidden-first-toolbar", "other-locales"},
         )
 
     def test_a_failed_control_blocks_without_blaming_the_candidate(self) -> None:
