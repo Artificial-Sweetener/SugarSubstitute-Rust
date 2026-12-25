@@ -9775,7 +9775,6 @@
         "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts"
       ],
       "interaction": "Access the live node property record for Cube metadata and graph restoration",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -9843,7 +9842,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowViewDocument.ts"
       ],
       "interaction": "Access the native graph extra metadata slot",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -9887,7 +9885,6 @@
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
       ],
       "interaction": "Acquire and replace the native LiteGraph node factory",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -9958,7 +9955,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
       ],
       "interaction": "Acquire the application root workflow graph",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -10004,7 +10000,6 @@
       ],
       "authority": "private",
       "interaction": "Acquire the native folder registry for the running node pack",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -10043,7 +10038,6 @@
         "frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"
       ],
       "interaction": "Adapt the native quick actions for a single Cube",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -10088,7 +10082,6 @@
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
       "interaction": "Address active, finished and cancelable native jobs",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -10147,7 +10140,6 @@
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
       "interaction": "Address native media files",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -10260,7 +10252,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
       ],
       "interaction": "Address native node headers and titles",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -10326,7 +10317,6 @@
         "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardFiles.ts"
       ],
       "interaction": "Address native user files and preserve each storage consumer\u2019s wire behavior",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -10381,7 +10371,6 @@
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
       "interaction": "Address the native prompt queue and its completed history",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -10501,7 +10490,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
       ],
       "interaction": "Address the native seed mode control within the current widget",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -10550,7 +10538,6 @@
       ],
       "authority": "private",
       "interaction": "Allocate preview image filenames and batch counters",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -10590,7 +10577,6 @@
         "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts"
       ],
       "interaction": "Apply a native widget edit within its captured graph history",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -10635,7 +10621,6 @@
         "frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts"
       ],
       "interaction": "Apply Comfy node opacity to the grid and overlapping desktop cards",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -10699,7 +10684,6 @@
         "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
       ],
       "interaction": "Apply Comfy's PrimeVue button and text-input classes consistently",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -10740,7 +10724,6 @@
       ],
       "authority": "private",
       "interaction": "Apply native node replacements and validate the prepared Cube prompt",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -10800,7 +10783,6 @@
         "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts"
       ],
       "interaction": "Apply the native node and DOM widget visibility predicates",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -10843,7 +10825,6 @@
         "frontend/comfyui/ui/import/ImportNodeWriter.ts"
       ],
       "interaction": "Apply values through native node properties",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -10886,7 +10867,6 @@
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
       "interaction": "Attach and detach SugarCubes listeners on the native API client",
-      "lifecycle": "owned",
       "operation": "subscribe",
       "outcomes": {
         "required": [
@@ -10950,7 +10930,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts"
       ],
       "interaction": "Place controls in the active action region",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -11005,7 +10984,6 @@
         "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts"
       ],
       "interaction": "Bind a unique subgraph action on the owning card",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -11041,7 +11019,6 @@
         "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"
       ],
       "interaction": "Bind the installed Vue renderer by its retained function names",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -11083,7 +11060,6 @@
       ],
       "authority": "private",
       "interaction": "Bind the model-root installation and redirect native defaults at startup",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -11129,7 +11105,6 @@
         "frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts"
       ],
       "interaction": "Bind the page to its injected native editor",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -11178,7 +11153,6 @@
         "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts"
       ],
       "interaction": "Build and locate the PrimeVue dialog shell and its four parts",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -11226,7 +11200,6 @@
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts"
       ],
       "interaction": "Capture and restore native graph workflow callbacks",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -11268,7 +11241,6 @@
         "frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"
       ],
       "interaction": "Capture and restore the native tooltip directive value on a relabeled action",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -11305,7 +11277,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts"
       ],
       "interaction": "Capture native wire travel",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -11345,7 +11316,6 @@
         "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
       ],
       "interaction": "Capture a native workflow from its selected graph",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -11396,7 +11366,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
       ],
       "interaction": "Capture the native workflow tab reorder action",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -11445,7 +11414,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts"
       ],
       "interaction": "Check the native graph revision before reusing a masonry view",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -11478,7 +11446,6 @@
       ],
       "authority": "private",
       "interaction": "Choose the available native queue snapshot for saving-state retirement",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -11521,7 +11488,6 @@
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"
       ],
       "interaction": "Bind the native collapse method for projected and virtual cards",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -11561,7 +11527,6 @@
         "frontend/comfyui/ui/surface/appearance/ThemeService.ts"
       ],
       "interaction": "Compact the native choice viewport in PhotoPro menus",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -11600,7 +11565,6 @@
         "frontend/comfyui/ui/workflow/CubeWorkflowLibraryActions.ts"
       ],
       "interaction": "Compile the current workflow prompt",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -11655,7 +11619,6 @@
         "frontend/comfyui/ui/dialogs/VersionDialog.ts"
       ],
       "interaction": "Construct dialog elements with the installed Comfy frontend",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -11735,7 +11698,6 @@
         "frontend/comfyui/ui/surface/CubeVueContentWidth.ts"
       ],
       "interaction": "Consume ordered native node input and output socket collections",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -11777,7 +11739,6 @@
         "frontend/comfyui/ui/graph/InstanceManager.ts"
       ],
       "interaction": "Consume the managed group import marker",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -11812,7 +11773,6 @@
         "frontend/comfyui/ui.ts"
       ],
       "interaction": "Contribute command definitions and menu placement",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -11871,7 +11831,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts"
       ],
       "interaction": "Convert native canvas points to graph offsets",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -11918,7 +11877,6 @@
         "frontend/comfyui/ui/graph/SubgraphConnectionSerialization.ts"
       ],
       "interaction": "Decode and update positional Comfy workflow links",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -11955,7 +11913,6 @@
       ],
       "authority": "private",
       "interaction": "Decode uploaded source images with the installed LoadImage node",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -11998,7 +11955,6 @@
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"
       ],
       "interaction": "Delegate native Cube drop callbacks to the hit internal card",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -12033,7 +11989,6 @@
       ],
       "authority": "private",
       "interaction": "Deliver the live registry to the versioned prestartup API",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -12066,7 +12021,6 @@
       ],
       "authority": "private",
       "interaction": "Detect checkpoint architectures using Comfy model detection",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -12116,7 +12070,6 @@
       ],
       "authority": "private",
       "interaction": "Discover Comfy's internal node definition type during export",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -12151,7 +12104,6 @@
       ],
       "authority": "private",
       "interaction": "Discover Comfy's loaded execution module",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -12189,7 +12141,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts"
       ],
       "interaction": "Display the installed ComfyUI version in About",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -12224,7 +12175,6 @@
       ],
       "authority": "private",
       "interaction": "Encode batched mesh previews with Comfy's mesh writer",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -12274,7 +12224,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts"
       ],
       "interaction": "Enter a Cube's native subgraph",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -12327,7 +12276,6 @@
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
       "interaction": "Enter and finish changes on the native graph history",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -12375,7 +12323,6 @@
       ],
       "authority": "private",
       "interaction": "Enumerate and resolve model files through Comfy's catalog",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -12425,7 +12372,6 @@
         "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts"
       ],
       "interaction": "Expose advanced disclosure for the projected node",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -12470,7 +12416,6 @@
         "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts"
       ],
       "interaction": "Find and style PrimeVue tooltip parts",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -12514,7 +12459,6 @@
         "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
       ],
       "interaction": "Find native linked companions",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -12554,7 +12498,6 @@
         "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts"
       ],
       "interaction": "Find, place and relabel Reka tooltips",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -12598,7 +12541,6 @@
         "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts"
       ],
       "interaction": "Find PrimeVue menu roots, rows and labels",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -12699,7 +12641,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Find the native queue toggle in the active toolbar",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -12769,7 +12710,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Find the native Run button among the queue group's buttons",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -12830,7 +12770,6 @@
         "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts"
       ],
       "interaction": "Find the native Vue select trigger and its field frame",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -12872,7 +12811,6 @@
         "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts"
       ],
       "interaction": "Follow Comfy\u2019s active palette and its document-local changes",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -12912,7 +12850,6 @@
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts"
       ],
       "interaction": "Follow native job execution, progress and preview events",
-      "lifecycle": "owned",
       "operation": "subscribe",
       "outcomes": {
         "required": [
@@ -12949,7 +12886,6 @@
       ],
       "authority": "private",
       "interaction": "Forward worker-thread updater state to Comfy websocket subscribers",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -12990,7 +12926,6 @@
         "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
       ],
       "interaction": "Style the graph toolbar and minimap in the frame",
-      "lifecycle": "owned",
       "operation": "style",
       "outcomes": {
         "required": [
@@ -13026,7 +12961,6 @@
         "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts"
       ],
       "interaction": "Clear native toolbar panel padding in the frame",
-      "lifecycle": "owned",
       "operation": "style",
       "outcomes": {
         "required": [
@@ -13061,7 +12995,6 @@
         "frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts"
       ],
       "interaction": "Tell ComfyUI's own settings from extension settings in the settings workspace",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13098,7 +13031,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesPanel.ts"
       ],
       "interaction": "Guard and restore the native Properties panel while masonry owns the view",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -13135,7 +13067,6 @@
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"
       ],
       "interaction": "Have Comfy measure a Cube card's sockets with its own per-card function",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -13189,7 +13120,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts"
       ],
       "interaction": "Hide the legacy slot container on projected Cube cards",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -13227,7 +13157,6 @@
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"
       ],
       "interaction": "Hit test projected native fields",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13261,7 +13190,6 @@
       ],
       "authority": "private",
       "interaction": "Identify and decode persisted Comfy widget values for Python consumers",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13305,7 +13233,6 @@
         "frontend/comfyui/ui/surface/frame/SubstituteFrameView.ts"
       ],
       "interaction": "Identify native commands invoked or intercepted by SugarCubes",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -13363,7 +13290,6 @@
         "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts"
       ],
       "interaction": "Identify native picker rows for Cube labels and model titles",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13429,7 +13355,6 @@
         "frontend/comfyui/ui/surface/frame/ComfyWorkflowTabMenuAdapter.ts"
       ],
       "interaction": "Identify native Vue components in mounted trees and shipped modules",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13518,7 +13443,6 @@
         "frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts"
       ],
       "interaction": "Identify the current Photoshop UXP port on each delivery",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13562,7 +13486,6 @@
         "frontend/comfyui/ui/core/embedded/UxpPanelTransport.ts"
       ],
       "interaction": "Identify the embedded editor after Comfy navigation",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13604,7 +13527,6 @@
         "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"
       ],
       "interaction": "Identify the mounted Comfy subgraph breadcrumb and editor controls",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13660,7 +13582,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Identify the native queue progress flyout",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13716,7 +13637,6 @@
         "frontend/comfyui/ui/surface/appearance/NativeToggleRows.ts"
       ],
       "interaction": "Identify the native switch component and its presentation parts",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13829,7 +13749,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
       ],
       "interaction": "Identify the native Vue node card",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13892,7 +13811,6 @@
         "frontend/comfyui/ui/surface/NativeNodeFields.ts"
       ],
       "interaction": "Identify transient native widget fields",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -13931,7 +13849,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryProjection.ts"
       ],
       "interaction": "Identify virtual presentation nodes",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -13963,7 +13880,6 @@
       ],
       "authority": "private",
       "interaction": "Inherit Photoshop colors on the outer UXP panel and connection screen",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": []
@@ -13996,7 +13912,6 @@
         "frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"
       ],
       "interaction": "Install and release LiteGraph final-menu filters on the current canvas instance",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -14037,7 +13952,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
       ],
       "interaction": "Install and release native history callbacks",
-      "lifecycle": "owned",
       "operation": "subscribe",
       "outcomes": {
         "required": [
@@ -14075,7 +13989,6 @@
       ],
       "authority": "private",
       "interaction": "Install and release observers on a native Comfy prompt queue",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -14114,7 +14027,6 @@
         "frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"
       ],
       "interaction": "Intercept native command objects while preserving keybinding identity",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -14158,7 +14070,6 @@
         "frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts"
       ],
       "interaction": "Intercept native paste and clone before nested Cube placement changes the graph",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -14197,7 +14108,6 @@
       ],
       "authority": "private",
       "interaction": "Interpret and persist native node execution modes in Python",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -14261,7 +14171,6 @@
         "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"
       ],
       "interaction": "Invalidate foreground and background on the live graph",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -14322,7 +14231,6 @@
         "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"
       ],
       "interaction": "Invalidate foreground and background on the live canvas",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -14356,7 +14264,6 @@
       ],
       "authority": "private",
       "interaction": "Invoke the installed mask node according to its declared execution method",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -14395,7 +14302,6 @@
         "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
       ],
       "interaction": "Keep native notifications and markdown notes selectable in the frame",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -14438,7 +14344,6 @@
         "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts"
       ],
       "interaction": "Keep the pinned native queue and its tab in sync",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -14490,7 +14395,6 @@
         "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
       ],
       "interaction": "Keep the rgthree progress strip clear of the Substitute title bar",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -14539,7 +14443,6 @@
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts"
       ],
       "interaction": "Collapse an empty legacy toolbar slot",
-      "lifecycle": "owned",
       "operation": "style",
       "outcomes": {
         "required": [
@@ -14646,7 +14549,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
       ],
       "interaction": "Locate a native card's field list and its rows",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -14700,7 +14602,6 @@
         "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts"
       ],
       "interaction": "Locate a sidebar tab's header actions",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -14752,7 +14653,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Locate Comfy's action bar and workflow actions",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -14828,7 +14728,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts"
       ],
       "interaction": "Locate Comfy's UI settings registry",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -14886,7 +14785,6 @@
         "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"
       ],
       "interaction": "Locate Comfy's Vue mount within the caller's document",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -14939,7 +14837,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Locate native canvas navigation surfaces",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15064,7 +14961,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
       ],
       "interaction": "Locate native card controls for collapse, advanced fields and subgraph entry",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15125,7 +15021,6 @@
         "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts"
       ],
       "interaction": "Locate native connection sockets for proximity links",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15162,7 +15057,6 @@
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationViews.ts"
       ],
       "interaction": "Locate native relation fields",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15207,7 +15101,6 @@
         "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts"
       ],
       "interaction": "Locate native select and autocomplete popups over modal forms",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15261,7 +15154,6 @@
         "frontend/sugarprompt/editor/src/reorder-sparse-grab-paint.ts"
       ],
       "interaction": "Locate rendered prompt rows and identify CodeMirror caret spacers",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15304,7 +15196,6 @@
         "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
       ],
       "interaction": "Locate the adjacent native Extensions button during frame layout",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15424,7 +15315,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
       ],
       "interaction": "Locate the mounted native card body, field label and inner wrapper",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15512,7 +15402,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Locate the mounted native graph canvas in its original DOM scope",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15561,7 +15450,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Locate the native graph canvas panel",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15620,7 +15508,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Locate the native graph container and its pointer layer",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15745,7 +15632,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
       ],
       "interaction": "Locate the native node state outline",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15809,7 +15695,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Locate the native running-job control",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15875,7 +15760,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Locate the native selection toolbox",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -15950,7 +15834,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Locate the native splitter panel for docking and toolbar layout",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -16012,7 +15895,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Locate the Reka splitter that replaced PrimeVue's layout splitter",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -16052,7 +15934,6 @@
         "frontend/comfyui/ui/surface/appearance/SpectrumThemeRuntime.ts"
       ],
       "interaction": "Map embedding color variables onto native Spectrum surfaces",
-      "lifecycle": "owned",
       "operation": "style",
       "outcomes": {
         "required": [
@@ -16097,7 +15978,6 @@
         "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
       ],
       "interaction": "Map PrimeVue menu properties to the active frame menu appearance",
-      "lifecycle": "owned",
       "operation": "style",
       "outcomes": {
         "required": [
@@ -16205,7 +16085,6 @@
         "frontend/comfyui/ui/overlays/OverlayManager.ts"
       ],
       "interaction": "Mark the active graph dirty subscription",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -16240,7 +16119,6 @@
         "frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"
       ],
       "interaction": "Match the native colour button's chevron in the Cube version toolbox",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -16286,7 +16164,6 @@
         "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts"
       ],
       "interaction": "Measure a node whose geometry Comfy lends as guarded views from a fresh bounding box",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -16358,7 +16235,6 @@
         "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
       ],
       "interaction": "Measure and resize native nodes",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -16402,7 +16278,6 @@
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"
       ],
       "interaction": "Measure native boundary slot height",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -16437,7 +16312,6 @@
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts"
       ],
       "interaction": "Measure native prompt margins",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -16472,7 +16346,6 @@
         "frontend/comfyui/ui/model_library/ModelCatalogComposition.ts"
       ],
       "interaction": "Republish native model choices after the library changes",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -16531,7 +16404,6 @@
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
       "interaction": "Notify and observe Comfy node widget changes",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -16576,7 +16448,6 @@
         "frontend/comfyui/ui.ts"
       ],
       "interaction": "Notify Comfy after clearing a Cube root",
-      "lifecycle": "owned",
       "operation": "subscribe",
       "outcomes": {
         "required": [
@@ -16614,7 +16485,6 @@
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
       ],
       "interaction": "Notify the native canvas of selection changes",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -16648,7 +16518,6 @@
       ],
       "authority": "private",
       "interaction": "Observe and clean up a bounded spatial measurement on the native queue",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -16693,7 +16562,6 @@
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
       ],
       "interaction": "Observe and restore native canvas graph switches",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -16732,7 +16600,6 @@
         "frontend/comfyui/ui/surface/CubeSurfaceChangeObserver.ts"
       ],
       "interaction": "Observe and restore the native prompt value descriptor",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -16778,7 +16645,6 @@
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts"
       ],
       "interaction": "Observe changes to native connections for input asset associations",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -16812,7 +16678,6 @@
       ],
       "authority": "private",
       "interaction": "Observe completion of Comfy's multi-address server start",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -16851,7 +16716,6 @@
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"
       ],
       "interaction": "Observe native reconfiguration and retire removed input bindings",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -16890,7 +16754,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionRuntime.ts"
       ],
       "interaction": "Observe the desktop workflow persistence preference at committed startup",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -16931,7 +16794,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesPanel.ts"
       ],
       "interaction": "Open current graph errors while the native sidebar is unavailable",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -16971,7 +16833,6 @@
         "frontend/comfyui/ui/overlays/OverlayManager.ts"
       ],
       "interaction": "Own the native proximity graph subscription",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -17012,7 +16873,6 @@
         "frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts"
       ],
       "interaction": "Paint native checkboxes with the chosen accent inside SugarCubes surfaces",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -17049,7 +16909,6 @@
         "frontend/comfyui/ui/overlays/OverlayManager.ts"
       ],
       "interaction": "Paint overlays during the native canvas foreground pass",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -17100,7 +16959,6 @@
         "frontend/comfyui/ui/surface/stack/vue/CubeStackRail.ts"
       ],
       "interaction": "Participate in the native canvas wheel capture contract",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -17134,7 +16992,6 @@
       ],
       "authority": "private",
       "interaction": "Persist a host-encoded model file",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -17178,7 +17035,6 @@
         "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts"
       ],
       "interaction": "Place frame controls and pinned queue styles on the native sidebar panels",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -17221,7 +17077,6 @@
         "frontend/comfyui/ui/surface/appearance/NativeComboPopupAppearance.ts"
       ],
       "interaction": "Place the native combo search over its field",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -17258,7 +17113,6 @@
         "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
       ],
       "interaction": "Present a registered tab using its translated native strip label",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -17295,7 +17149,6 @@
         "frontend/comfyui/ui/input_canvas/infrastructure/MasonryInputHost.ts"
       ],
       "interaction": "Present and release native field visibility",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -17342,7 +17195,6 @@
         "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts"
       ],
       "interaction": "Present the SugarCubes settings workspace inside Comfy's settings dialog",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -17381,7 +17233,6 @@
         "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"
       ],
       "interaction": "Preserve direct execution client and service metadata",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -17432,7 +17283,6 @@
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"
       ],
       "interaction": "Preserve native collapse, expanded widget eligibility and authored node flags",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -17476,7 +17326,6 @@
         "frontend/comfyui/ui/SugarCubesUI.ts"
       ],
       "interaction": "Preserve native group workflow serialization",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -17528,7 +17377,6 @@
         "frontend/comfyui/ui/surface/appearance/NativeToggleRows.ts"
       ],
       "interaction": "Preserve Nodes 2.0 socket elements, ancestry and order",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -17581,7 +17429,6 @@
         "frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.ts"
       ],
       "interaction": "Preserve the live node layout when the projected GraphView component unmounts",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -17626,7 +17473,6 @@
       ],
       "authority": "private",
       "interaction": "Probe ComfyUI readiness from the native editor companion",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -17663,7 +17509,6 @@
         "frontend/comfyui/ui/surface/NativeNodeFields.ts"
       ],
       "interaction": "Project native widget captions",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -17712,7 +17557,6 @@
         "frontend/comfyui/ui/surface/NativeNodeFields.ts"
       ],
       "interaction": "Publish and read restricted native choice options",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -17753,7 +17597,6 @@
         "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"
       ],
       "interaction": "Queue a direct Cube run once under a job id the page names",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -17821,7 +17664,6 @@
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
       "interaction": "Read a native link identity",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -17857,7 +17699,6 @@
       ],
       "authority": "private",
       "interaction": "Read a registered node's V1-compatible definition factory",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -17919,7 +17760,6 @@
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
       ],
       "interaction": "Read a widget value from current and historical Comfy storage",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18051,7 +17891,6 @@
         "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
       ],
       "interaction": "Read and assign native graph-local node IDs",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18110,7 +17949,6 @@
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
       "interaction": "Read and assign the native socket indices of a graph link",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -18165,7 +18003,6 @@
         "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
       ],
       "interaction": "Read and change the native node execution mode",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18201,7 +18038,6 @@
       ],
       "authority": "private",
       "interaction": "Read and mutate Comfy workflow definition envelopes in Python",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18258,7 +18094,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts"
       ],
       "interaction": "Read and mutate the active LiteGraph canvas transform",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18312,7 +18147,6 @@
         "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts"
       ],
       "interaction": "Read and override native advanced widget disclosure",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18368,7 +18202,6 @@
         "frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.ts"
       ],
       "interaction": "Read and preserve the link IDs stored on native input and output sockets",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18474,7 +18307,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts"
       ],
       "interaction": "Read and rebind the subgraph attached to a native node",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18521,7 +18353,6 @@
         "frontend/comfyui/ui/workflow/EmbeddedCubeDefinitionResolver.ts"
       ],
       "interaction": "Read and replace embedded definitions in a serialized workflow",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18562,7 +18393,6 @@
         "frontend/comfyui/ui/workflow/ImportedScriptState.ts"
       ],
       "interaction": "Read and replace the workflow composition on browser graphs and import documents",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18630,7 +18460,6 @@
         "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
       ],
       "interaction": "Read and reposition native nodes",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18697,7 +18526,6 @@
         "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
       ],
       "interaction": "Read and restore native node titles",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18747,7 +18575,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
       ],
       "interaction": "Read and restore native tracked graph, baseline and inactive viewport",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18787,7 +18614,6 @@
         "frontend/comfyui/ui/console/WorkspaceConsole.ts"
       ],
       "interaction": "Read and subscribe to the native terminal feed",
-      "lifecycle": "owned",
       "operation": "subscribe",
       "outcomes": {
         "required": [
@@ -18832,7 +18658,6 @@
         "frontend/comfyui/ui/surface/ComfyLiteGraphWidgetInteraction.ts"
       ],
       "interaction": "Read and supply LiteGraph graph coordinates on native browser events",
-      "lifecycle": "owned",
       "operation": "subscribe",
       "outcomes": {
         "required": [
@@ -18892,7 +18717,6 @@
         "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
       ],
       "interaction": "Read and synchronize subgraph boundary definitions",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18935,7 +18759,6 @@
         "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts"
       ],
       "interaction": "Read and temporarily suppress live Comfy node preview images",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -18987,7 +18810,6 @@
         "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts"
       ],
       "interaction": "Read and update native group bounds in place",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -19058,7 +18880,6 @@
         "frontend/comfyui/ui/save/CubeSaveSourceCatalog.ts"
       ],
       "interaction": "Read and update the native group property record",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -19123,7 +18944,6 @@
         "frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.ts"
       ],
       "interaction": "Read and update the native widget options object",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -19168,7 +18988,6 @@
         "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts"
       ],
       "interaction": "Read and write Comfy's positional widget array in saved nodes",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -19206,7 +19025,6 @@
       ],
       "authority": "private",
       "interaction": "Read and write the backend workflow composition entry",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19322,7 +19140,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts"
       ],
       "interaction": "Read Comfy graph groups",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19360,7 +19177,6 @@
       ],
       "authority": "private",
       "interaction": "Read Comfy's live node class and display registries",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -19413,7 +19229,6 @@
         "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"
       ],
       "interaction": "Read Comfy's native command, keybinding and queue stores",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19453,7 +19268,6 @@
       ],
       "authority": "private",
       "interaction": "Read legacy node input, output and sink declarations",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19575,7 +19389,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts"
       ],
       "interaction": "Read live Comfy graph nodes with the caller's historical collection policy",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19622,7 +19435,6 @@
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
       "interaction": "Read live native subgraph registries",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19661,7 +19473,6 @@
         "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts"
       ],
       "interaction": "Read model and field metadata from a mounted native node card",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19702,7 +19513,6 @@
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts"
       ],
       "interaction": "Read native canvas edit permission",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19734,7 +19544,6 @@
       ],
       "authority": "private",
       "interaction": "Read native codec tensors for input image and mask previews",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19786,7 +19595,6 @@
         "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts"
       ],
       "interaction": "Read native field control kinds",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19821,7 +19629,6 @@
         "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"
       ],
       "interaction": "Read a native field specification when its schema omits constraints",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19862,7 +19669,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts"
       ],
       "interaction": "Read native graph identities",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19906,7 +19712,6 @@
         "frontend/comfyui/ui/overlays/CubeChromeRenderer.ts"
       ],
       "interaction": "Read native group appearance",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -19947,7 +19752,6 @@
       ],
       "authority": "private",
       "interaction": "Read native image metadata privacy policy",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -19984,7 +19788,6 @@
         "frontend/comfyui/ui/overlays/ProximityOverlay.ts"
       ],
       "interaction": "Read native link endpoint directions",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -20016,7 +19819,6 @@
       ],
       "authority": "private",
       "interaction": "Read native media directories",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -20066,7 +19868,6 @@
         "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts"
       ],
       "interaction": "Read the step buttons of a native numeric field",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -20103,7 +19904,6 @@
       ],
       "authority": "private",
       "interaction": "Read native prompt positions across saving, measurement, model usage, seeds and waiting order",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -20142,7 +19942,6 @@
       ],
       "authority": "private",
       "interaction": "Read native server applications and route registries",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -20241,7 +20040,6 @@
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
       ],
       "interaction": "Read, project and restore live native node widget lists",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -20301,7 +20099,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts"
       ],
       "interaction": "Read, register and persist settings in Comfy's native dialog",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -20346,7 +20143,6 @@
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts"
       ],
       "interaction": "Read scalar and ordered filenames from a live loader widget",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -20383,7 +20179,6 @@
         "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts"
       ],
       "interaction": "Read the current native binding for a SugarCubes shortcut",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -20446,7 +20241,6 @@
         "frontend/comfyui/ui/surface/CubePortGutterLayout.ts"
       ],
       "interaction": "Read the data type of a live LiteGraph input or output slot",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -20538,7 +20332,6 @@
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
       ],
       "interaction": "Read the exact identity of a native widget",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -20583,7 +20376,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts"
       ],
       "interaction": "Read the graph displayed by the native editor canvas",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -20682,7 +20474,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts"
       ],
       "interaction": "Read the installed node's subgraph predicate",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -20720,7 +20511,6 @@
       ],
       "authority": "private",
       "interaction": "Read the legacy node metadata persisted in exported Cubes",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -20767,7 +20557,6 @@
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts"
       ],
       "interaction": "Read the live Comfy command service and its dispatcher",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -20805,7 +20594,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts"
       ],
       "interaction": "Read the most recent recoverable Comfy draft across workspaces",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -20857,7 +20645,6 @@
         "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"
       ],
       "interaction": "Read the mounted Comfy Vue application",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -20900,7 +20687,6 @@
         "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts"
       ],
       "interaction": "Read the mounted native field",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -20947,7 +20733,6 @@
         "frontend/comfyui/ui/surface/frame/ComfyWorkflowTabMenuAdapter.ts"
       ],
       "interaction": "Read the mounted Vue component and its current props",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -20998,7 +20783,6 @@
         "frontend/comfyui/ui/surface/CubeEditorContextResolver.ts"
       ],
       "interaction": "Read the native canvas selection at its consumer's lifecycle boundary",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -21061,7 +20845,6 @@
         "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"
       ],
       "interaction": "Read the native subgraph boundary definitions independently of its wrapper sockets",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -21110,7 +20893,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
       ],
       "interaction": "Read the native workflow tabs in host order",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -21156,7 +20938,6 @@
       ],
       "authority": "private",
       "interaction": "Read the optional execution context for Cube output events",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -21201,7 +20982,6 @@
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
       "interaction": "Read the running and pending native prompt entries in the browser",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -21244,7 +21024,6 @@
         "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts"
       ],
       "interaction": "Read the stored native run progress bar choice",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -21313,7 +21092,6 @@
         "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"
       ],
       "interaction": "Read Vue component ancestry when Comfy exposes it",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -21365,7 +21143,6 @@
         "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"
       ],
       "interaction": "Read Vue's native render tree from the selected Comfy mount",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -21408,7 +21185,6 @@
         "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts"
       ],
       "interaction": "Read, watch and mask the native group title",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -21452,7 +21228,6 @@
         "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
       ],
       "interaction": "Rebase a copied Comfy module's imports and asset addresses onto the installed chunk",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -21500,7 +21275,6 @@
         "frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.ts"
       ],
       "interaction": "Rebase installed renderer module imports and expose its retained private exports",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -21542,7 +21316,6 @@
       ],
       "authority": "private",
       "interaction": "Recognize a Comfy system statistics response before attaching the editor",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -21581,7 +21354,6 @@
         "frontend/comfyui/ui/surface/appearance/OwnedColorScheme.ts"
       ],
       "interaction": "Recognize Comfy\u2019s native light and dark palette markers",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -21634,7 +21406,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts"
       ],
       "interaction": "Recognize graph insertion and removal capabilities",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -21689,7 +21460,6 @@
         "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
       ],
       "interaction": "Recognize the installed Vue and PrimeVue vendor chunks",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -21735,7 +21505,6 @@
         "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts"
       ],
       "interaction": "Recognize the native frontend entry script and traverse its quoted JavaScript references",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -21778,7 +21547,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesButton.ts"
       ],
       "interaction": "Recognize the native Properties controls before and after panel relocation",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -21886,7 +21654,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts"
       ],
       "interaction": "Refresh copied subgraph slots",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -21928,7 +21695,6 @@
         "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts"
       ],
       "interaction": "Refresh the generation queue on native queue signals",
-      "lifecycle": "owned",
       "operation": "subscribe",
       "outcomes": {
         "required": [
@@ -21980,7 +21746,6 @@
         "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts"
       ],
       "interaction": "Register an isolated Cube definition",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -22022,7 +21787,6 @@
         "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts"
       ],
       "interaction": "Register and publish node definitions after startup",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -22058,7 +21822,6 @@
       ],
       "authority": "private",
       "interaction": "Register the independent page-load reporter",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -22097,7 +21860,6 @@
       ],
       "authority": "private",
       "interaction": "Register the SugarCubes UI lifecycle",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -22168,7 +21930,6 @@
         "frontend/comfyui/ui/overlays/CubeChromeOverlay.ts"
       ],
       "interaction": "Render managed group title icons",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -22205,7 +21966,6 @@
       ],
       "authority": "private",
       "interaction": "Reorder Comfy's waiting heap under its own lock",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -22256,7 +22016,6 @@
         "frontend/comfyui/ui/surface/appearance/OverlayScrollbarHost.ts"
       ],
       "interaction": "Replace native scroll panel bars with themed scrollbars",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -22292,7 +22051,6 @@
         "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"
       ],
       "interaction": "Replace the native API fetch while a direct Cube run is being sent",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -22414,7 +22172,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts"
       ],
       "interaction": "Resolve a native graph node without changing its ID or method lifetime",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -22457,7 +22214,6 @@
         "frontend/comfyui/ui/surface/frame/GenerationStripHost.ts"
       ],
       "interaction": "Resolve a native job row for adopting its exact seeds",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -22496,7 +22252,6 @@
       ],
       "authority": "private",
       "interaction": "Resolve an annotated input filename through the native folder registry",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -22564,7 +22319,6 @@
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
       "interaction": "Resolve and assign native link endpoint IDs",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -22689,7 +22443,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts"
       ],
       "interaction": "Resolve and enumerate native graph links",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -22750,7 +22503,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts"
       ],
       "interaction": "Resolve and observe the native node renderer preference",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -22801,7 +22553,6 @@
         "frontend/comfyui/ui/overlays/OverlayGroupBoundsController.ts"
       ],
       "interaction": "Resolve expanded and collapsed native layout for framing and containment",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -22843,7 +22594,6 @@
         "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"
       ],
       "interaction": "Resolve installed node data extraction and socket remeasurement functions",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -22887,7 +22637,6 @@
         "frontend/comfyui/ui/controls/ComfySettingsSession.ts"
       ],
       "interaction": "Resolve installed Settings controls for the active application",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -22929,7 +22678,6 @@
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts"
       ],
       "interaction": "Resolve the native widgets declared by the installed registry",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -22982,7 +22730,6 @@
         "frontend/comfyui/ui/surface/frame/ComfyWorkflowTabMenuAdapter.ts"
       ],
       "interaction": "Resolve mounted Comfy Vue components and their rendered elements",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23027,7 +22774,6 @@
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts"
       ],
       "interaction": "Resolve a native thumbnail within its current gallery",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23083,7 +22829,6 @@
         "frontend/comfyui/ui/surface/CubePortGutterLayout.ts"
       ],
       "interaction": "Resolve native socket names and display labels",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23148,7 +22893,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts"
       ],
       "interaction": "Resolve native workflow types and registered node classes",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23189,7 +22933,6 @@
       ],
       "authority": "private",
       "interaction": "Resolve per-user projects and wildcard folders",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -23252,7 +22995,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts"
       ],
       "interaction": "Resolve the current Comfy canvas and its root graph fallback",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23315,7 +23057,6 @@
         "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"
       ],
       "interaction": "Resolve the current DOM drawing element on a graph canvas",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23356,7 +23097,6 @@
         "frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.ts"
       ],
       "interaction": "Resolve the field widget projected by a native Vue component",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23417,7 +23157,6 @@
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
       "interaction": "Resolve the graph to which a native node is currently attached",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23463,7 +23202,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
       ],
       "interaction": "Resolve the host workflow change tracker and preserve its raw identity",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23498,7 +23236,6 @@
       ],
       "authority": "private",
       "interaction": "Resolve the installed Comfy server and its active singleton",
-      "lifecycle": "owned",
       "operation": "load",
       "outcomes": {
         "required": [
@@ -23560,7 +23297,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
       ],
       "interaction": "Resolve the native extension manager",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23594,7 +23330,6 @@
       ],
       "authority": "private",
       "interaction": "Resolve the private system-user directory for model credentials",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -23626,7 +23361,6 @@
       ],
       "authority": "private",
       "interaction": "Resolve the server queue for observers and execution",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -23674,7 +23408,6 @@
         "frontend/comfyui/ui/surface/appearance/PointerTooltipPlacement.ts"
       ],
       "interaction": "Resolve the shown PrimeVue tooltip through its current owner",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23726,7 +23459,6 @@
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
       "interaction": "Resolve the widget binding stored on a native input socket",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23769,7 +23501,6 @@
         "frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts"
       ],
       "interaction": "Restore native Cube controls after temporary suppression",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -23819,7 +23550,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
       ],
       "interaction": "Retain workflow occurrences through native rename and save",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -23868,7 +23598,6 @@
         "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts"
       ],
       "interaction": "Retire native tooltip overlays when the originating row disappears",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -23911,7 +23640,6 @@
         "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts"
       ],
       "interaction": "Round-trip the preview-method preference from the generation settings",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -23979,7 +23707,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
       ],
       "interaction": "Scope mounted frame styles to the native splitter and its gutters",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -24022,7 +23749,6 @@
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts"
       ],
       "interaction": "Search for a dropped image's run through the SugarCubes run-images route",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -24073,7 +23799,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
       ],
       "interaction": "Select the active native workflow",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -24142,7 +23867,6 @@
         "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts"
       ],
       "interaction": "Select the displayed canvas graph before a workflow root",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -24189,7 +23913,6 @@
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"
       ],
       "interaction": "Send SugarCubes requests through the native API client fetch",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -24231,7 +23954,6 @@
       ],
       "authority": "private",
       "interaction": "Serve managed images through native media routes",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -24269,7 +23991,6 @@
       ],
       "authority": "private",
       "interaction": "Stage the managed mask original for the native Comfy upload",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -24315,7 +24036,6 @@
         "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts"
       ],
       "interaction": "Style the classic LiteGraph context menu inside the frame",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -24454,7 +24174,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts"
       ],
       "interaction": "Style the native Vue widget wrapper",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -24502,7 +24221,6 @@
       ],
       "authority": "private",
       "interaction": "Submit the validated six-field entry to the native prompt queue",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -24562,7 +24280,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts"
       ],
       "interaction": "Subscribe to Comfy store changes with the caller's flush phase",
-      "lifecycle": "owned",
       "operation": "subscribe",
       "outcomes": {
         "required": [
@@ -24608,7 +24325,6 @@
         "frontend/comfyui/ui/surface/frame/ComfyWorkflowTabMenuAdapter.ts"
       ],
       "interaction": "Subscribe to mounted field changes through the Vue public proxy",
-      "lifecycle": "owned",
       "operation": "subscribe",
       "outcomes": {
         "required": [
@@ -24671,7 +24387,6 @@
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
       "interaction": "Supply the missing type on a reconstructed link",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -24710,7 +24425,6 @@
         "frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"
       ],
       "interaction": "Suppress incompatible native menu rows for selections containing a Cube",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -24757,7 +24471,6 @@
         "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts"
       ],
       "interaction": "Suspend root-only controls in a nested Comfy editor",
-      "lifecycle": "owned",
       "operation": "observe",
       "outcomes": {
         "required": [
@@ -24794,7 +24507,6 @@
         "frontend/comfyui/ui/overlays/OverlayManager.ts"
       ],
       "interaction": "Track native node collapse transitions",
-      "lifecycle": "owned",
       "operation": "register",
       "outcomes": {
         "required": [
@@ -24843,7 +24555,6 @@
         "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts"
       ],
       "interaction": "Unregister a stale native picker type or discard a temporary subgraph",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -24883,7 +24594,6 @@
         "frontend/comfyui/ui/projects/infrastructure/ComfyProjects.ts"
       ],
       "interaction": "Upload immutable source images and replace named project masks",
-      "lifecycle": "owned",
       "operation": "request",
       "outcomes": {
         "required": [
@@ -24967,7 +24677,6 @@
         "frontend/comfyui/ui/surface/stack/CubeStackStyles.ts"
       ],
       "interaction": "Use native graph, theme and control CSS properties",
-      "lifecycle": "owned",
       "operation": "style",
       "outcomes": {
         "required": [
@@ -25176,7 +24885,6 @@
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
       ],
       "interaction": "Use the live sidebar registry from the application menu and pinned queue",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [
@@ -25226,7 +24934,6 @@
         "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopMutations.ts"
       ],
       "interaction": "Wrap and restore the native graph change methods",
-      "lifecycle": "owned",
       "operation": "subscribe",
       "outcomes": {
         "required": [
@@ -25272,7 +24979,6 @@
         "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"
       ],
       "interaction": "Wrap the native prompt queue for SugarCubes submission",
-      "lifecycle": "owned",
       "operation": "mutate",
       "outcomes": {
         "required": [
@@ -25327,7 +25033,6 @@
         "frontend/comfyui/ui/surface/frame/ComfyWorkflowTabMenuAdapter.ts"
       ],
       "interaction": "Write the mounted field model through its native Vue instance",
-      "lifecycle": "owned",
       "operation": "invoke",
       "outcomes": {
         "required": [

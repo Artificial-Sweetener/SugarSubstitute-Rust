@@ -15,8 +15,8 @@
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """Review every way the source reaches past its reviewed boundary with ComfyUI.
 
-Raw host contact must be owned or recorded as debt the merge base had; every worker the pack
-starts must be declared and inert in the page that imports it; every route the backend registers
+Raw host contact must have its registered owner; every worker the pack starts must be declared
+and inert in the page that imports it; every route the backend registers
 must be recorded, and every product address the source names must be one it registers; every
 owned interaction must be a declared capability, and every module that binds an owner must be
 that capability's declared consumer.
@@ -25,15 +25,14 @@ that capability's declared consumer.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from datetime import date
 from pathlib import Path
 
 from tools.compatibility.capabilities import review_capabilities
 from tools.compatibility.contract_manifest import registered_route_handlers
-from tools.compatibility.host_debt import review_host_access
 from tools.compatibility.observation import Touch
-from tools.compatibility.ownership import OwnedInteraction, pending_entries
+from tools.compatibility.ownership import OwnedInteraction
 from tools.compatibility.product_routes import route_findings, scan_registrations
+from tools.compatibility.raw_contact import review_raw_contact
 from tools.compatibility.route_consumers import (
     CONSUMER_FILE,
     consumer_findings,
@@ -45,8 +44,6 @@ from tools.compatibility.worker_realm import (
     worker_findings,
 )
 
-POLICY_FILE = "host-ownership.toml"
-
 
 def review_boundary(
     root: Path,
@@ -54,20 +51,11 @@ def review_boundary(
     entries: Sequence[Touch],
     interactions: Mapping[str, OwnedInteraction],
     *,
-    prune: bool,
-    today: date,
+    write_index: bool,
 ) -> list[str]:
-    """Return every boundary finding; a refresh may only delete debt records that are gone."""
-    policy = (support / POLICY_FILE).read_text(encoding="utf-8")
+    """Return every boundary finding; a refresh rewrites only the generated capability index."""
     try:
-        findings = review_host_access(
-            root,
-            support,
-            pending_entries(policy, entries, dict(interactions)),
-            frozenset(f"{entry.kind} {entry.assumption}" for entry in entries),
-            prune=prune,
-            today=today,
-        )
+        findings = review_raw_contact(root, support, entries, interactions)
     except ValueError as error:
         findings = [str(error)]
     census = (support / CENSUS_FILE).read_text(encoding="utf-8")
@@ -88,5 +76,5 @@ def review_boundary(
     for entry in entries:
         if entry.kind == "owner import":
             importers.setdefault(entry.assumption, set()).add(entry.path)
-    findings += review_capabilities(support, importers, write=prune)
+    findings += review_capabilities(support, importers, write=write_index)
     return findings

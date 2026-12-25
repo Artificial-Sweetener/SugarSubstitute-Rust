@@ -17,8 +17,8 @@
 
 `host-capabilities.toml` gives every owned interaction in `host-ownership.toml` a canonical
 capability ID and says what it does to the host (operation, authority, safety), where it
-applies, how far its migration has come (lifecycle), which contracts in `host-contracts.toml`
-prove it, and which modules may bind its owner (its audience). The interaction keeps its
+applies, which contracts in `host-contracts.toml` prove it, and which modules may bind its
+owner (its audience). The interaction keeps its
 owner, dependencies and fixtures; the contract keeps its scenario. Nothing is restated:
 capabilities reference both registers by their own identifiers, and the lookup views in
 `host-capability-index.json` are generated from all three and checked for equality.
@@ -38,7 +38,6 @@ CAPABILITY_FILE = "host-capabilities.toml"
 INDEX_FILE = "host-capability-index.json"
 OWNERSHIP_FILE = "host-ownership.toml"
 CONTRACT_FILE = "host-contracts.toml"
-DEBT_FILE = "host-access-debt.toml"
 HOSTS_FILE = "reviewed-hosts.json"
 
 OPERATIONS = frozenset(
@@ -46,7 +45,6 @@ OPERATIONS = frozenset(
 )
 AUTHORITIES = frozenset({"private", "documented"})
 SAFETY = frozenset({"read-only", "reversible", "persistent"})
-LIFECYCLES = frozenset({"owned", "migrating"})
 _FIELDS = frozenset(
     {
         "id",
@@ -55,7 +53,6 @@ _FIELDS = frozenset(
         "authority",
         "applicability",
         "safety",
-        "lifecycle",
         "outcomes",
         "consumers",
         "unproven",
@@ -70,20 +67,17 @@ class Registers:
     interactions: Mapping[str, Mapping[str, Any]]
     contracts: frozenset[str]
     frontends: frozenset[str]
-    debt_dependencies: frozenset[str]
 
 
 def read_registers(support: Path) -> Registers:
-    """Read the ownership, contract, host and debt registers the declaration links to."""
+    """Read the ownership, contract and host registers the declaration links to."""
     ownership = tomllib.loads((support / OWNERSHIP_FILE).read_text(encoding="utf-8"))
     contracts = tomllib.loads((support / CONTRACT_FILE).read_text(encoding="utf-8"))
     hosts = json.loads((support / HOSTS_FILE).read_text(encoding="utf-8"))
-    debt = tomllib.loads((support / DEBT_FILE).read_text(encoding="utf-8"))
     return Registers(
         {item["name"]: item for item in ownership["interaction"]},
         frozenset(item["id"] for item in contracts["contract"]),
         frozenset(host["frontend"] for host in hosts["hosts"]),
-        frozenset(record["dependency"] for record in debt.get("debt", [])),
     )
 
 
@@ -122,7 +116,6 @@ def _shape(capability: Mapping[str, Any], registers: Registers) -> list[str]:
         ("operation", OPERATIONS),
         ("authority", AUTHORITIES),
         ("safety", SAFETY),
-        ("lifecycle", LIFECYCLES),
     ):
         if capability.get(field) not in allowed:
             problems.append(f"{name}: {field} must be one of {sorted(allowed)}")
@@ -179,12 +172,6 @@ def check_capabilities(
                 f"{interaction!r} is declared by both {linked[interaction]} and {name}"
             )
         linked[interaction] = name
-        migrating = bool(set(detail["dependencies"]) & registers.debt_dependencies)
-        if (capability.get("lifecycle") == "migrating") != migrating:
-            problems.append(
-                f"{name}: lifecycle is {'migrating' if migrating else 'owned'}: "
-                f"{DEBT_FILE} {'still holds' if migrating else 'holds no'} raw sites of its forms"
-            )
         owner = detail["owner"]
         owners.add(owner)
         # Imports establish the module boundary. Each operation exposed by the

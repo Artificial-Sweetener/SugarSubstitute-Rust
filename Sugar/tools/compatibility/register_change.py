@@ -35,7 +35,6 @@ from tools.compatibility.browser_surfaces import LOOK_INDEX_NAME
 from tools.compatibility.capabilities import (
     CAPABILITY_FILE,
     CONTRACT_FILE,
-    DEBT_FILE,
     INDEX_FILE,
     OWNERSHIP_FILE,
 )
@@ -50,7 +49,6 @@ OBLIGATION_REGISTERS = frozenset({CONTRACT_FILE, CAPABILITY_FILE, OWNERSHIP_FILE
 REGISTERS = OBLIGATION_REGISTERS | {
     "host-dependencies.json",
     "source-scope.json",
-    DEBT_FILE,
     INDEX_FILE,
     "backend-call-forms.json",
     INDEX_NAME,

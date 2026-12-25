@@ -1,4 +1,0 @@
-# Raw Comfy contacts that predate the host-access boundary, one record per site identity.
-# The gate keeps this list equal to the source and never longer than at the merge base. Move a
-# site behind its owning adapter, then let `inventory --write-index` delete its record.
-schema = 1

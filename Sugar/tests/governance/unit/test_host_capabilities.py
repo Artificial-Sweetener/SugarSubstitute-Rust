@@ -55,7 +55,6 @@ REGISTERS = Registers(
     },
     contracts=frozenset({"queue-read", "menu-look"}),
     frontends=frozenset({"1.57.6", "1.61.13"}),
-    debt_dependencies=frozenset(),
 )
 IMPORTERS = {"ui/queue/Queue.ts": {"ui/queue/QueueButton.ts"}}
 
@@ -71,7 +70,6 @@ def valid() -> dict[str, Any]:
                 "authority": "private",
                 "applicability": ["1.57.6", "1.61.13"],
                 "safety": "read-only",
-                "lifecycle": "owned",
                 "outcomes": {"required": ["queue-read"]},
                 "consumers": ["ui/queue/QueueButton.ts"],
             },
@@ -82,7 +80,6 @@ def valid() -> dict[str, Any]:
                 "authority": "private",
                 "applicability": ["1.61.13"],
                 "safety": "reversible",
-                "lifecycle": "owned",
                 "outcomes": {"required": []},
                 "unproven": "No live menu contract yet; P4 adds it.",
             },
@@ -175,8 +172,8 @@ def test_effectful_operations_require_write_safety(operation: str) -> None:
             "style-menu: name a required outcome, or say in unproven which phase proves it",
         ),
         (
-            lambda d: d["capability"][0].update(lifecycle="migrating"),
-            "read-queue: lifecycle is owned",
+            lambda d: d["capability"][0].update(lifecycle="owned"),
+            "read-queue: unknown field lifecycle",
         ),
         (
             lambda d: d["capability"][0].update(owner="ui/Other.ts"),
@@ -254,7 +251,6 @@ def test_the_lookup_views_are_generated_from_the_registers() -> None:
         "authority": "private",
         "consumers": ["ui/queue/QueueButton.ts"],
         "interaction": "Read the queue",
-        "lifecycle": "owned",
         "operation": "observe",
         "outcomes": {"required": ["queue-read"]},
         "safety": "read-only",

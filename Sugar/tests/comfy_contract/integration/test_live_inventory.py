@@ -43,7 +43,7 @@ from tools.compatibility.python_inventory import python_observations
 from tools.compatibility.ownership_report import write_scope_review
 from tools.compatibility.ownership import (
     OwnedInteraction,
-    check_legacy_growth,
+    check_policy_weakening,
     interaction_for_touch,
     pending_entries,
     requires_owner,
@@ -416,36 +416,33 @@ def test_ownership_rejects_a_second_implementation_and_a_missing_owner(
         verify_ownership(policy, uses)
 
 
-def test_private_host_members_cannot_gain_a_new_or_grandfathered_caller(
+def test_private_host_members_have_no_caller_but_their_owner(
     tmp_path: Path,
 ) -> None:
-    """Allow historical callers to shrink while enforcing ownership on every new direct contact."""
+    """Refuse every direct contact of a protected kind, and any table that would exempt one."""
     policy = tmp_path / "policy.toml"
     base = (
         'protected_kinds=["host private member"]\n'
         '[[interaction]]\nname="links"\nowner="links.ts"\n'
-        'dependencies=["host private member _links"]\n'
-        + _FIXTURE
-        + '[legacy]\n"host private member _nodes"=["cards.ts"]\n'
+        'dependencies=["host private member _links"]\n' + _FIXTURE
     )
     policy.write_text(base, encoding="utf-8")
     owner = Touch("links.ts", 2, "host private member", "_links")
     old = Touch("cards.ts", 3, "host private member", "_nodes")
-    verify_ownership(policy, [owner, old])
-    with pytest.raises(ValueError, match="new.ts:5"):
-        verify_ownership(
-            policy, [owner, old, Touch("new.ts", 5, old.kind, old.assumption)]
-        )
-    with pytest.raises(ValueError, match="retired legacy"):
-        verify_ownership(policy, [owner])
+    verify_ownership(policy, [owner])
+    with pytest.raises(ValueError, match="cards.ts:3"):
+        verify_ownership(policy, [owner, old])
+    policy.write_text(
+        base + '[legacy]\n"host private member _nodes"=["cards.ts"]\n', encoding="utf-8"
+    )
+    with pytest.raises(
+        ValueError, match=r"Unknown host ownership tables: \['legacy'\]"
+    ):
+        verify_ownership(policy, [owner, old])
     observed = frozenset({"host private member _links", "host private member _nodes"})
-    with pytest.raises(ValueError, match="New legacy"):
-        check_legacy_growth(
-            base.replace('["cards.ts"]', '["cards.ts","new.ts"]'), base, observed
-        )
-    check_legacy_growth(base.partition("[legacy]")[0], base, observed)
+    check_policy_weakening(base, base, observed)
     with pytest.raises(ValueError, match="Removed Comfy ownership"):
-        check_legacy_growth(
+        check_policy_weakening(
             base.replace('protected_kinds=["host private member"]', ""), base, observed
         )
 
@@ -3161,9 +3158,9 @@ def test_active_selector_cannot_lose_its_owner_but_retired_selectors_can() -> No
     changed = base.replace('"ARIA landmark Workflow actions",', "")
     landmark = "ARIA landmark Workflow actions"
     with pytest.raises(ValueError, match="Removed owner of active"):
-        check_legacy_growth(changed, base, frozenset({landmark}))
-    check_legacy_growth(changed, base, frozenset())
-    check_legacy_growth(
+        check_policy_weakening(changed, base, frozenset({landmark}))
+    check_policy_weakening(changed, base, frozenset())
+    check_policy_weakening(
         base.replace("Toolbar.ts", "ComfyToolbar.ts"), base, frozenset({landmark})
     )
 
@@ -3254,7 +3251,7 @@ def test_new_canonical_host_contacts_require_a_reviewed_owner_even_after_refresh
     # The claimed dependency is refused outside adapter.ts by verify_ownership, not left pending.
     assert set(unowned(policy, contacts, owners)) == {("feature.ts", existing)}
     with pytest.raises(ValueError, match="Removed Comfy ownership checks"):
-        check_legacy_growth(
+        check_policy_weakening(
             policy.replace('["typed host member "]', "[]"), policy, frozenset()
         )
 

@@ -507,7 +507,6 @@ def test_generated_snapshots_local_tests_and_other_components_need_no_host_proof
     for path in (
         "Sugar/tests/comfy_contract/support/host-dependencies.json",
         "Sugar/tests/comfy_contract/support/host-capability-index.json",
-        "Sugar/tests/comfy_contract/support/host-access-debt.toml",
         "Sugar/tests/surface/unit/frame_feedback_2026_11_24.test.ts",
         "Substitute/README.md",
     ):

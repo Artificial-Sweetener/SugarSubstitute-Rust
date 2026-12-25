@@ -22,8 +22,8 @@ from dataclasses import dataclass, field
 class Touch:
     """Keep the source location independently of its line-number-insensitive review identity.
 
-    `enclosing` names the declarations around the site. It feeds the site's identity, not
-    its equality, so two scanners that agree on a site still deduplicate to one observation.
+    `enclosing` names the declarations around the site for a finding's reader. It stays out
+    of equality, so two scanners that agree on a site still deduplicate to one observation.
     """
 
     path: str

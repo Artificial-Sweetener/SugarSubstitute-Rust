@@ -83,26 +83,14 @@ def interaction_for_touch(
     return interactions.get(f"{kind} {entry.assumption}")
 
 
-def legacy_sites(document: dict[str, object]) -> set[tuple[str, str]]:
-    """Read explicitly retained pre-policy access sites as exact dependency and file pairs."""
-    legacy = document.get("legacy", {})
-    if not isinstance(legacy, dict):
-        raise ValueError("Expected a table of legacy Comfy access sites")
-    sites: set[tuple[str, str]] = set()
-    for dependency, paths in legacy.items():
-        if (
-            not isinstance(paths, list)
-            or not paths
-            or not all(isinstance(p, str) for p in paths)
-        ):
-            raise ValueError(
-                f"Expected production paths for legacy dependency {dependency!r}"
-            )
-        sites.update((dependency, path) for path in paths)
-    return sites
+POLICY_TABLES = frozenset(
+    {"protected_kinds", "review_new_prefixes", "prestartup_file_loads", "interaction"}
+)
 
 
-def check_legacy_growth(current: str, previous: str, observed: frozenset[str]) -> None:
+def check_policy_weakening(
+    current: str, previous: str, observed: frozenset[str]
+) -> None:
     """Prevent a change from legitimizing a bypass by weakening the policy it is reviewed under."""
     before, after = tomllib.loads(previous), tomllib.loads(current)
     removed = set(before.get("protected_kinds", [])) - set(
@@ -122,15 +110,6 @@ def check_legacy_growth(current: str, previous: str, observed: frozenset[str]) -
     if abandoned:
         raise ValueError(
             f"Removed owner of active Comfy dependencies: {sorted(abandoned)}"
-        )
-    added = legacy_sites(after) - legacy_sites(before)
-    if added:
-        raise ValueError(
-            "New legacy Comfy access is prohibited:\n"
-            + "\n".join(
-                f"{path}: {dependency} requires a declared owner"
-                for dependency, path in sorted(added)
-            )
         )
 
 
@@ -162,6 +141,9 @@ def verify_ownership(
 ) -> dict[str, OwnedInteraction]:
     """Return reviewed dependency owners or reject bypasses, overlapping claims and stale rules."""
     document = tomllib.loads(policy.read_text(encoding="utf-8"))
+    # An unread table would be a place to park contact the checks never see.
+    if unknown := sorted(set(document) - POLICY_TABLES):
+        raise ValueError(f"Unknown host ownership tables: {unknown}")
     rules = document["interaction"]
     if not rules:
         raise ValueError("Missing Comfy host ownership rules")
@@ -226,22 +208,16 @@ def verify_ownership(
                         f"{use.path}:{use.line}: {name} accesses {dependency!r} directly; use {owner}"
                     )
     guarded = set(document.get("protected_kinds", []))
-    remaining = legacy_sites(document)
-    observed_legacy: set[tuple[str, str]] = set()
     for entry in entries:
         dependency = f"{entry.kind} {entry.assumption}"
-        if entry.kind not in guarded or dependency in claims:
-            continue
-        site = (dependency, entry.path)
-        if site in prerequisites:
-            continue
-        observed_legacy.add(site)
-        if site not in remaining:
+        if (
+            entry.kind in guarded
+            and dependency not in claims
+            and (dependency, entry.path) not in prerequisites
+        ):
             problems.append(
                 f"{entry.path}:{entry.line}: {dependency!r} requires a declared Comfy interface owner"
             )
-    for dependency, path in sorted(remaining - observed_legacy):
-        problems.append(f"Remove retired legacy access {dependency!r} from {path}")
     if problems:
         raise ValueError("Comfy host ownership violations:\n" + "\n".join(problems))
     root = Path(__file__).resolve().parents[2]

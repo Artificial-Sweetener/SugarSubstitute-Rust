@@ -1,8 +1,8 @@
 # One capability per owned interaction in host-ownership.toml, by the interaction's name. The
 # interaction keeps its owner, dependencies and fixtures; a capability adds what it does to the
-# host, where it applies, how far its migration has come, the contracts in host-contracts.toml
-# that prove it and the modules that may bind its owner. host-capability-index.json is generated
-# from all three; `python -m tools.compatibility.inventory --write-index` rewrites it.
+# host, where it applies, the contracts in host-contracts.toml that prove it and the modules
+# that may bind its owner. host-capability-index.json is generated from all three;
+# `python -m tools.compatibility.inventory --write-index` rewrites it.
 schema_version = 1
 
 [[capability]]
@@ -18,7 +18,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-editor-route"]
 consumers = [
   "frontend/comfyui/ui/core/embedded/EmbeddedPanelHost.ts",
@@ -39,7 +38,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "editor-presentation",
   "native-editor-route",
@@ -60,7 +58,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "editor-presentation",
   "recorded-editor-presentation",
@@ -81,7 +78,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-loader-file-selection"]
 consumers = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts"]
 
@@ -98,7 +94,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["model-picker-native-checkpoint", "native-restricted-choice-options"]
 consumers = [
   "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts",
@@ -119,7 +114,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-projects-folder",
   "native-python-call-forms",
@@ -140,7 +134,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-waiting-queue-order", "native-waiting-queue-concurrent-order", "browser-direct-lost-reply"]
 
 [[capability]]
@@ -156,7 +149,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-projects-folder", "native-python-call-forms"]
 
 [[capability]]
@@ -172,7 +164,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["controlled-model-local-address", "desktop-multi-workspace-drafts", "reassigned-model-local-address"]
 consumers = [
   "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
@@ -196,7 +187,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-detached-graph-fields",
 ]
@@ -224,7 +214,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["queue-output-loader"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
@@ -276,7 +265,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-detached-graph-fields",
 ]
@@ -329,7 +317,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-graph-history-edits", "native-widget-presentation-lifecycle"]
 consumers = [
   "frontend/comfyui/ui/surface/CubeFaceNodePresentationPolicy.ts",
@@ -349,7 +336,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-input-browse-presentation-field",
   "native-loader-two-projections",
@@ -371,7 +357,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["copied-native-type-rollback", "registered-native-title-icon"]
 consumers = [
   "frontend/comfyui/ui/cube/CubeSerializedWidgetRehydrator.ts",
@@ -414,7 +399,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "projected-native-widget-list-restore",
   "projected-replacement-widget-list",
@@ -490,7 +474,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "projected-native-widget-list-restore",
   "projected-replacement-widget-list",
@@ -566,7 +549,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "live-ui-registry-replacement",
   "plain-settings-accent",
@@ -607,7 +589,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = [
   "live-ui-registry-replacement",
   "plain-settings-accent",
@@ -648,7 +629,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "frame-native-graph-navigation",
   "native-late-navigation-release",
@@ -691,7 +671,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-dirty-state",
   "native-graph-node-lookup",
@@ -794,7 +773,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["model-library-native-architecture", "native-diffusers-unet-fallback"]
 
 [[capability]]
@@ -810,7 +788,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["editor-readiness"]
 
 [[capability]]
@@ -826,7 +803,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["editor-readiness"]
 
 [[capability]]
@@ -842,7 +818,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-dirty-state",
   "native-graph-node-lookup",
@@ -945,7 +920,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-dirty-state",
   "native-graph-node-lookup",
@@ -1048,7 +1022,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-collapsed-layout",
   "native-group-bounds-metadata",
@@ -1081,7 +1054,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["authoring-replay", "native-nested-registry-hydration"]
 consumers = [
   "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts",
@@ -1105,7 +1077,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-python-call-forms"]
 
 [[capability]]
@@ -1121,7 +1092,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "host-backend-members",
   "model-output-mesh",
@@ -1144,7 +1114,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "host-backend-members",
   "model-output-mesh",
@@ -1167,7 +1136,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-private-credential-directory"]
 
 [[capability]]
@@ -1183,7 +1151,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "host-backend-members",
   "model-output-mesh",
@@ -1204,7 +1171,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-node-definition-readers", "native-python-call-forms"]
 
 [[capability]]
@@ -1220,7 +1186,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "model-output-mesh",
   "native-encoded-model-output",
@@ -1240,7 +1205,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "connected-output-identities",
   "native-batched-preview-files",
@@ -1260,7 +1224,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["managed-native-png-privacy"]
 
 [[capability]]
@@ -1276,7 +1239,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "host-card-replaced-header",
   "native-cube-socket-pointer-link",
@@ -1376,7 +1338,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "frame-native-graph-navigation",
   "native-late-navigation-release",
@@ -1419,7 +1380,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "frame-native-graph-navigation",
   "native-late-navigation-release",
@@ -1462,7 +1422,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-waiting-queue-order", "native-waiting-queue-concurrent-order"]
 
 [[capability]]
@@ -1478,7 +1437,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["spatial-queue-history"]
 
 [[capability]]
@@ -1494,7 +1452,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-image-inputs",
   "native-registered-display-names",
@@ -1514,7 +1471,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
   "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
@@ -1548,7 +1504,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
   "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
@@ -1582,7 +1537,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
   "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
@@ -1616,7 +1570,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
 consumers = [
   "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
@@ -1650,7 +1603,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "live-command-store-replacement",
   "live-queue-store-replacement",
@@ -1680,7 +1632,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["host-vue-mount-identities", "native-cube-forwarded-dimensions", "native-provider-backed-fields"]
 consumers = [
   "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
@@ -1714,7 +1665,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-painted-media-allocation", "native-suppression-image-replacement"]
 consumers = [
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealMenus.ts",
@@ -1737,7 +1687,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-cube-recognition"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
@@ -1818,7 +1767,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-editor-roundtrip"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
@@ -1841,7 +1789,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-detached-graph-fields",
 ]
@@ -1950,7 +1897,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "host-card-replaced-header",
   "native-cube-socket-pointer-link",
@@ -2050,7 +1996,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "host-browser-members",
   "native-dirty-state",
@@ -2094,7 +2039,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["model-root-startup"]
 
 [[capability]]
@@ -2110,7 +2054,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["model-root-startup"]
 
 [[capability]]
@@ -2126,7 +2069,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "model-root-startup",
   "native-checkpoint-multiple-roots",
@@ -2146,7 +2088,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "canvas-selection-actions",
   "contributions",
@@ -2175,7 +2116,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "contributions",
   "native-frontend-exports",
@@ -2195,7 +2135,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "console",
   "contributions",
@@ -2218,7 +2157,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-classic-gimp-menu",
   "native-classic-photopro-menu",
@@ -2296,7 +2234,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["selected-project-workflow"]
 consumers = [
   "frontend/comfyui/ui/console/WorkspaceConsole.ts",
@@ -2335,7 +2272,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "desktop-recorded-tab-order",
   "host-browser-members",
@@ -2373,7 +2309,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "installed-widget-components",
   "native-components",
@@ -2421,7 +2356,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "model-picker-native-checkpoint",
   "native-widget-dimension-edit",
@@ -2466,7 +2400,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-widget-dimension-edit", "nested-workflow-reconstruction"]
 consumers = [
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -2498,7 +2431,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-dialog-elements", "native-frontend-exports"]
 consumers = [
   "frontend/comfyui/ui/dialogs/ConfirmDialog.ts",
@@ -2525,7 +2457,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-proximity-socket-coordinates"]
 consumers = [
   "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts",
@@ -2545,7 +2476,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-components", "projected-cube-port-layout"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
@@ -2569,7 +2499,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-graph-cleared-event"]
 consumers = ["frontend/comfyui/ui.ts"]
 
@@ -2586,7 +2515,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-flavor-graph-redraw"]
 consumers = [
   "frontend/comfyui/ui.ts",
@@ -2628,7 +2556,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "output-canvas-allocation",
   "substitute-extension-strip",
@@ -2674,7 +2601,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "managed-group-roundtrip",
   "native-group-bounds-metadata",
@@ -2723,7 +2649,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = [
   "managed-group-roundtrip",
   "native-group-bounds-metadata",
@@ -2747,7 +2672,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = [
   "native-group-title",
   "native-managed-title-paint",
@@ -2768,7 +2692,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["installed-native-overlay-lifetime", "native-prototypes"]
 consumers = ["frontend/comfyui/ui/overlays/OverlayManager.ts"]
 
@@ -2785,7 +2708,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "installed-clean-overlay-order",
   "installed-native-collapse-refresh",
@@ -2809,7 +2731,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-workflow-hook-release", "plugin-override-persistence"]
 consumers = [
   "frontend/comfyui/ui/cube/migration/LegacyCubeContainerMigrationAdapter.ts",
@@ -2830,7 +2751,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-editor-roundtrip"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
@@ -2853,7 +2773,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-editor-roundtrip"]
 consumers = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
 
@@ -2870,7 +2789,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-components",
   "native-moved-socket-layout-sync",
@@ -2894,7 +2812,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-components",
   "native-moved-socket-layout-sync",
@@ -2918,7 +2835,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-editor-roundtrip"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
@@ -2938,7 +2854,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["projected-cube-edit", "projected-prompt", "nested-workflow-reconstruction"]
 consumers = [
   "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
@@ -2958,7 +2873,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-node-definition-readers", "native-python-call-forms"]
 
 [[capability]]
@@ -2974,7 +2888,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-node-definition-readers", "native-python-call-forms"]
 
 [[capability]]
@@ -2990,7 +2903,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-cube-recognition"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
@@ -3071,7 +2983,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "host-browser-members",
   "native-dirty-state",
@@ -3116,7 +3027,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-saved-widget-name-order",
   "persisted-cube-boundary-links",
@@ -3141,7 +3051,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-masonry-scrolled-content",
   "native-media-surface-isolation",
@@ -3243,7 +3152,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-dimension-actions",
   "native-graph-history-edits",
@@ -3282,7 +3190,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "host-card-replaced-header",
   "native-cube-socket-pointer-link",
@@ -3382,7 +3289,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = ["native-server-listening-hook"]
 
 [[capability]]
@@ -3398,7 +3304,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["converted-socket-widget-identity", "native-socket-links"]
 consumers = [
   "frontend/comfyui/ui/cube/chain/ComfyCubeChainCommitHost.ts",
@@ -3436,7 +3341,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "interrupted-native-cube-transaction",
   "native-bulk-clear-receipts",
@@ -3476,7 +3380,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-image-inputs", "native-opaque-preview"]
 
 [[capability]]
@@ -3492,7 +3395,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "desktop-edit-isolation",
   "native-bulk-clear-receipts",
@@ -3522,7 +3424,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = [
   "model-output-mesh",
   "native-encoded-model-output",
@@ -3542,7 +3443,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-node-property-fallback"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts",
@@ -3566,7 +3466,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "connected-output-identities",
   "host-backend-members",
@@ -3591,7 +3490,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = [
   "connected-output-identities",
   "host-backend-members",
@@ -3616,7 +3514,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = ["native-python-call-forms", "spatial-queue-history"]
 
 [[capability]]
@@ -3632,7 +3529,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-annotated-image-roots",
   "native-image-inputs",
@@ -3653,7 +3549,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "desktop-prompt-capture",
   "native-editor-value-release",
@@ -3680,7 +3575,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "legacy-graph-only-wheel",
   "modal-backdrop-wheel",
@@ -3725,7 +3619,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = [
   "native-server-listening-hook",
   "page-load-observer",
@@ -3745,7 +3638,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-components",
   "native-vue-render",
@@ -3773,7 +3665,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["canvas-selection-actions", "installed-readonly-library-menu", "native-final-menu-release", "native-mixed-menu-policy"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeNativeMenuAdapter.ts",
@@ -3799,7 +3690,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-final-menu-release"]
 consumers = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]
 
@@ -3816,7 +3706,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-clipboard-placement", "native-cube-clone-admission"]
 consumers = ["frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts"]
 
@@ -3833,7 +3722,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-collapsed-layout",
   "native-group-bounds-metadata",
@@ -3866,7 +3754,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-viewport-drop-origin"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
@@ -3896,7 +3783,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-console-log-feed", "native-workspace-console-delivery"]
 consumers = ["frontend/comfyui/ui/console/WorkspaceConsole.ts"]
 
@@ -3913,7 +3799,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-detached-graph-fields",
 ]
@@ -3939,7 +3824,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-picker-registry-refresh"]
 consumers = [
   "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts",
@@ -3958,7 +3842,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["copied-native-definition-discard", "native-picker-registry-refresh"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
@@ -3979,7 +3862,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "installed-workflow-event-owner-replacement",
   "installed-workflow-owned-events",
@@ -4001,7 +3883,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-file-view"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
@@ -4032,7 +3913,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "installed-client-output-policy-and-methods",
   "native-mask-staging-finally",
@@ -4052,7 +3932,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-document-graph-scope", "native-workflow-view-history"]
 consumers = [
   "frontend/comfyui/ui.ts",
@@ -4104,7 +3983,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["output-canvas-allocation"]
 consumers = [
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
@@ -4130,7 +4008,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["converted-socket-widget-identity", "native-prompt-socket-alias-routing"]
 consumers = [
   "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts",
@@ -4162,7 +4039,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-credential-header-ownership", "native-dialog-elements"]
 consumers = [
   "frontend/comfyui/ui/dialogs/DialogStyles.ts",
@@ -4188,7 +4064,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-document-graph-scope", "native-editor-roundtrip"]
 consumers = [
   "frontend/comfyui/ui.ts",
@@ -4220,7 +4095,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-saved-widget-name-order", "saved-run-prompt-text"]
 consumers = [
   "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts",
@@ -4243,7 +4117,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["loose-node-widget-values-direct-run"]
 
 [[capability]]
@@ -4259,7 +4132,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["authoring-replay", "saved-workflow-definition-removal"]
 
 [[capability]]
@@ -4275,7 +4147,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["serialized-workflow-subgraph-definitions"]
 consumers = [
   "frontend/comfyui/ui/cube/CubeSerializedBoundaryRepair.ts",
@@ -4304,7 +4175,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-waiting-queue-order", "native-waiting-queue-concurrent-order"]
 
 [[capability]]
@@ -4320,7 +4190,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-queue-observers"]
 
 [[capability]]
@@ -4336,7 +4205,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-image-inputs"]
 
 [[capability]]
@@ -4352,7 +4220,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-dirty-state",
   "native-graph-node-lookup",
@@ -4455,7 +4322,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["form-control-appearance"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyToolboxTooltipPresenter.ts",
@@ -4499,7 +4365,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = [
   "installed-native-reserved-job-id",
   "native-job-actions",
@@ -4523,7 +4388,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["pending-job-cancellation"]
 consumers = [
   "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
@@ -4544,7 +4408,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-queue-observers"]
 
 [[capability]]
@@ -4560,7 +4423,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-queue-observers"]
 
 [[capability]]
@@ -4576,7 +4438,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = [
   "native-clear-completed-history",
   "native-clear-waiting-jobs",
@@ -4604,7 +4465,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "frame-native-dock-selection",
   "installed-framed-progress-setting",
@@ -4634,7 +4494,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-about-core-version", "native-frontend-exports"]
 consumers = [
   "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",
@@ -4654,7 +4513,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-flavor-graph-redraw"]
 consumers = [
   "frontend/comfyui/ui.ts",
@@ -4696,7 +4554,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-docked-queue-gutter",
   "native-proximity-current-container",
@@ -4740,7 +4597,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "frame-native-graph-navigation",
   "native-late-navigation-release",
@@ -4783,7 +4639,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-collapsed-layout",
   "native-group-bounds-metadata",
@@ -4816,7 +4671,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = ["native-moved-socket-layout-sync"]
 consumers = ["frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts"]
 
@@ -4833,7 +4687,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["cube-header-and-native-tooltip", "mounted-tooltip-relabel"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
@@ -4857,7 +4710,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["cube-header-and-native-tooltip", "mounted-tooltip-relabel"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
@@ -4881,7 +4733,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "fluent-native-sampler-search",
   "native-replaced-select-search",
@@ -4913,7 +4764,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["projected-prompt-wheel"]
 consumers = [
   "frontend/comfyui/ui/core/ComfyWidgetSelect.ts",
@@ -4942,7 +4792,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-cube-socket-pointer-link"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
@@ -4967,7 +4816,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "host-card-replaced-header",
   "native-cube-socket-pointer-link",
@@ -5067,7 +4915,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "classic-litegraph-frame-menu",
   "historical-cube-menu-visibility",
@@ -5106,7 +4953,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "frame-native-graph-navigation",
   "native-late-navigation-release",
@@ -5149,7 +4995,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "modal-backdrop-wheel",
   "modal-legacy-active-canvas",
@@ -5189,7 +5034,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "modal-backdrop-wheel",
   "modal-legacy-active-canvas",
@@ -5229,7 +5073,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["separate-native-workflow-trackers"]
 consumers = [
   "frontend/comfyui/ui/core/ComfyTrackedDocument.ts",
@@ -5254,7 +5097,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["separate-native-workflow-trackers"]
 consumers = [
   "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts",
@@ -5279,7 +5121,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "desktop-recorded-tab-order",
   "host-browser-members",
@@ -5317,7 +5158,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-docked-queue-gutter",
   "native-proximity-current-container",
@@ -5361,7 +5201,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-socket-links", "projected-cube-port-layout"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts",
@@ -5419,7 +5258,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["renamed-native-output"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
@@ -5456,7 +5294,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "desktop-recorded-tab-order",
   "host-browser-members",
@@ -5494,7 +5331,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-workflow-tab-reorder"]
 consumers = [
   "frontend/comfyui/ui/core/ComfyAppMode.ts",
@@ -5517,7 +5353,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = ["native-input-image-upload"]
 consumers = [
   "frontend/comfyui/ui/input_canvas/infrastructure/BrowserCanvasSourceAssets.ts",
@@ -5537,7 +5372,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "installed-client-output-policy-and-methods",
   "native-mask-staging-finally",
@@ -5557,7 +5391,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-command-bindings"]
 consumers = [
   "frontend/comfyui/ui/console/WorkspaceConsole.ts",
@@ -5580,7 +5413,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-node-property-fallback"]
 consumers = [
   "frontend/comfyui/ui/SugarCubesUI.ts",
@@ -5626,7 +5458,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "enabled-manager-frame-command",
   "frame-native-save-as",
@@ -5655,7 +5486,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-palette-transitions", "spectrum-embedding-palette"]
 consumers = ["frontend/comfyui/ui/surface/appearance/SpectrumThemeRuntime.ts"]
 
@@ -5672,7 +5502,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = []
 unproven = "The outer Photoshop panel owns these colors in a separate UXP document. P10 covers the packaged panel and its live host colors. The Comfy page cannot measure its embedding shell."
 
@@ -5689,7 +5518,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-bound-command-release",
   "native-command-bindings",
@@ -5710,7 +5538,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-components", "projected-cube-port-layout"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
@@ -5734,7 +5561,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-components",
   "native-vue-render",
@@ -5762,7 +5588,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "desktop-recorded-tab-order",
   "host-browser-members",
@@ -5800,7 +5625,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["host-browser-members"]
 consumers = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts"]
 
@@ -5817,7 +5641,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "frame-native-graph-navigation",
   "native-late-navigation-release",
@@ -5860,7 +5683,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "host-card-replaced-header",
   "native-cube-socket-pointer-link",
@@ -5960,7 +5782,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-docked-queue-gutter",
   "native-proximity-current-container",
@@ -6004,7 +5825,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = [
   "installed-preset-user-isolation",
   "native-project-storage",
@@ -6034,7 +5854,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-collapsed-layout",
   "native-nested-collapse-owner",
@@ -6068,7 +5887,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-palette-transitions"]
 consumers = [
   "frontend/comfyui/ui/surface/CubeEditorMetadataStyles.ts",
@@ -6089,7 +5907,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["installed-embedded-system-accent", "native-palette-transitions"]
 consumers = ["frontend/comfyui/ui/surface/appearance/AppearanceHost.ts"]
 
@@ -6106,7 +5923,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["renderer-styles"]
 consumers = [
   "frontend/comfyui/ui/core/ComfyAdapter.ts",
@@ -6135,7 +5951,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "desktop-committed-persistence",
   "desktop-edit-disabled",
@@ -6158,7 +5973,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["desktop-multi-workspace-drafts"]
 consumers = [
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts",
@@ -6177,7 +5991,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "frame-native-dock-selection",
   "installed-framed-progress-setting",
@@ -6207,7 +6020,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-properties-button"]
 consumers = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryPropertiesPanel.ts"]
 
@@ -6224,7 +6036,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["desktop-native-card-overlap", "desktop-native-grid-occlusion"]
 consumers = ["frontend/comfyui/ui/surface/frame/DesktopGraphBackdrop.ts"]
 
@@ -6241,7 +6052,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "contributions",
   "native-next-prompt-preview-method",
@@ -6266,7 +6076,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "contributions",
   "native-next-prompt-preview-method",
@@ -6291,7 +6100,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["browser-direct-service-metadata", "native-queue-events"]
 consumers = ["frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"]
 
@@ -6308,7 +6116,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["frame-native-dock-selection", "native-sidebar-menu"]
 consumers = [
   "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts",
@@ -6329,7 +6136,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-sidebar-menu"]
 consumers = [
   "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts",
@@ -6350,7 +6156,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-sidebar-menu"]
 consumers = ["frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
 
@@ -6367,7 +6172,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-picker-result-provenance"]
 consumers = ["frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts"]
 
@@ -6384,7 +6188,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["installed-native-exact-job-seed", "native-job-row-identity"]
 consumers = ["frontend/comfyui/ui/surface/frame/GenerationStripHost.ts"]
 
@@ -6402,7 +6205,6 @@ applicability = [
   "1.62.3",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "enabled-manager-native-toolbar",
   "frame-look-control",
@@ -6427,7 +6229,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "cube-header-and-native-tooltip",
   "installed-native-tooltip-retirement",
@@ -6448,7 +6249,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["cube-header-and-native-tooltip", "mounted-tooltip-relabel"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
@@ -6472,7 +6272,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["mounted-tooltip-relabel"]
 consumers = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]
 
@@ -6489,7 +6288,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "classic-litegraph-frame-menu",
   "native-classic-gimp-menu",
@@ -6520,7 +6318,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["workflow-composition-round-trip"]
 consumers = [
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.ts",
@@ -6542,7 +6339,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["backend-workflow-composition"]
 
 [[capability]]
@@ -6558,7 +6354,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-editor-roundtrip"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
@@ -6581,7 +6376,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-docked-queue-gutter",
   "native-proximity-current-container",
@@ -6625,7 +6419,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "frame-native-graph-navigation",
   "native-late-navigation-release",
@@ -6668,7 +6461,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "host-card-replaced-header",
   "native-cube-socket-pointer-link",
@@ -6768,7 +6560,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "fluent-native-sampler-search",
   "native-replaced-select-search",
@@ -6800,7 +6591,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["activation-switch-parts"]
 consumers = [
   "frontend/comfyui/ui/surface/CubeFaceActivationStyles.ts",
@@ -6823,7 +6613,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["shared-graph-extras"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts",
@@ -6872,7 +6661,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-node-execution-mode"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts",
@@ -6902,7 +6690,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["backend-node-execution-mode"]
 
 [[capability]]
@@ -6918,7 +6705,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-node-owning-graph"]
 consumers = [
   "frontend/comfyui/ui/cube/node/CubeNodeCatalog.ts",
@@ -6958,7 +6744,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "classic-litegraph-frame-menu",
   "historical-cube-menu-visibility",
@@ -6997,7 +6782,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-socket-name-and-label", "renamed-native-output"]
 consumers = [
   "frontend/comfyui/ui/cube/CubeOutputSurfaceSynchronizer.ts",
@@ -7035,7 +6819,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-cube-card-drop"]
 consumers = ["frontend/comfyui/ui/surface/ComfyLiteGraphCubeNodeHost.ts"]
 
@@ -7052,7 +6835,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-input-association-connection-observer"]
 consumers = [
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts",
@@ -7072,7 +6854,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-card-widget-pointer-coordinates", "native-cube-card-drop"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDropTargetBridge.ts",
@@ -7092,7 +6873,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-node-definition-readers"]
 
 [[capability]]
@@ -7108,7 +6888,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-properties-button", "native-properties-control-state"]
 consumers = [
   "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts",
@@ -7128,7 +6907,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-group-title"]
 consumers = [
   "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
@@ -7152,7 +6930,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["projected-prompt-exact-weight", "prompt-empty-line-navigation"]
 consumers = [
   "frontend/sugarprompt/editor/src/canonical-row-edges.ts",
@@ -7184,7 +6961,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-socket-type-projection", "renamed-native-output"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeGraphBuilder.ts",
@@ -7218,7 +6994,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["renamed-native-output"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeAuthoringAdapter.ts",
@@ -7255,7 +7030,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "model-picker-native-checkpoint",
   "native-widget-presentation-lifecycle",
@@ -7301,7 +7075,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["model-picker-native-checkpoint"]
 consumers = [
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -7325,7 +7098,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "model-picker-native-checkpoint",
   "native-dimension-actions",
@@ -7357,7 +7129,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "model-picker-native-checkpoint",
   "native-dimension-actions",
@@ -7389,7 +7160,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "model-picker-native-checkpoint",
   "native-dimension-actions",
@@ -7421,7 +7191,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["model-picker-native-checkpoint", "native-dimension-actions"]
 consumers = [
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
@@ -7442,7 +7211,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-disclosure-inspection"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts",
@@ -7465,7 +7233,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-disclosure-inspection"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts",
@@ -7488,7 +7255,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["historical-cube-menu-visibility", "native-cube-toolbox-visibility"]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
@@ -7510,7 +7276,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-cube-toolbox-visibility", "native-selected-cube-info"]
 consumers = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]
 
@@ -7527,7 +7292,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-selected-cube-versions"]
 consumers = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]
 
@@ -7544,7 +7308,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["historical-cube-menu-visibility", "native-mixed-menu-policy"]
 consumers = ["frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]
 
@@ -7561,7 +7324,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-frame-markdown-selection", "native-frame-toast-selection"]
 consumers = ["frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
 
@@ -7578,7 +7340,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-sidebar-menu"]
 consumers = [
   "frontend/comfyui/ui/surface/frame/GenerationQueueDock.ts",
@@ -7599,7 +7360,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "host-card-replaced-header",
   "native-cube-socket-pointer-link",
@@ -7699,7 +7459,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-components", "projected-cube-port-layout"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
@@ -7723,7 +7482,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["masonry"]
 consumers = [
   "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts",
@@ -7743,7 +7501,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "installed-framed-inline-progress",
   "installed-framed-linear-progress",
@@ -7766,7 +7523,6 @@ applicability = [
   "1.62.3",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "frame-look-control",
   "frame-native-graph-navigation",
@@ -7808,7 +7564,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "legacy-native-run-content-width",
 ]
@@ -7829,7 +7584,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "frame-native-graph-navigation",
 ]
@@ -7850,7 +7604,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "frame-native-panel-padding",
 ]
@@ -7871,7 +7624,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "background-model-choice-refresh",
   "mounted-loader-combo-refresh",
@@ -7893,7 +7645,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-settings-dialog",
   "settings-native-rebind",
@@ -7913,7 +7664,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "settings-native-typed-category",
 ]
@@ -7932,7 +7682,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-face-legacy-slot-container",
   "projected-cube-port-layout",
@@ -7952,7 +7701,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "installed-checkbox-held-accent",
 ]
@@ -7971,7 +7719,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-projected-number-steps",
 ]
@@ -7990,7 +7737,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "fluent-native-sampler-search",
 ]
@@ -8009,7 +7755,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "photopro-native-long-select",
 ]
@@ -8028,7 +7773,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "installed-sidebar-scrollbar",
 ]
@@ -8041,7 +7785,6 @@ operation = "observe"
 authority = "private"
 applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-document-graph-scope", "browser-direct-service-metadata", "scene-press-shares-seed"]
 consumers = [
   "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
@@ -8055,7 +7798,6 @@ operation = "subscribe"
 authority = "private"
 applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-mixed-workflow-history"]
 consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts",
@@ -8077,7 +7819,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-cube-instance-title",
   "native-prompt-card-role-and-order",
@@ -8130,7 +7871,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-cube-authoring-selection",
   "native-subgraph-authoring-deselection",
@@ -8153,7 +7893,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-group-badge-placement",
   "native-group-title",
@@ -8180,7 +7919,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-editor-widget-permissions",
   "native-textarea-projection-release",
@@ -8206,7 +7944,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-focused-textarea-lock",
 ]
@@ -8228,7 +7965,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "plugin-override-persistence",
 ]
@@ -8249,7 +7985,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-proximity-wire-renderer",
 ]
@@ -8270,7 +8005,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "installed-overlay-reconfiguration",
 ]
@@ -8291,7 +8025,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-group-title",
 ]
@@ -8313,7 +8046,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-relation-upstream-origin-slot",
   "native-saved-widget-name-order",
@@ -8357,7 +8089,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "installed-native-field-domain",
   "native-input-browse-presentation-field",
@@ -8384,7 +8115,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "host-browser-members",
   "native-socket-links",
@@ -8428,7 +8158,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "copied-native-definition-discard",
   "copied-native-definition-edit",
@@ -8514,7 +8243,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "copied-native-definition-discard",
   "copied-native-definition-edit",
@@ -8540,7 +8268,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "proximity-native-mutations",
   "installed-overlay-reconfiguration",
@@ -8562,7 +8289,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "installed-compiled-dimension-discovery",
   "installed-library-capture-payload",
@@ -8592,7 +8318,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-input-browse-presentation-field",
   "native-locally-owned-widgets",
@@ -8620,7 +8345,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = [
   "native-wire-background-dpi",
   "native-wire-path-and-release",
@@ -8643,7 +8367,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-relation-legacy-field-bounds",
 ]
@@ -8664,7 +8387,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-companion-override-lease",
 ]
@@ -8685,7 +8407,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "legacy-native-wire-attachments",
 ]
@@ -8706,7 +8427,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "legacy-hit-versus-empty",
   "native-card-widget-pointer-coordinates",
@@ -8728,7 +8448,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = [
   "native-prompt-margin-allocation",
 ]
@@ -8743,7 +8462,6 @@ operation = "observe"
 authority = "private"
 applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-settings-select", "native-settings-multi-value"]
 consumers = ["frontend/comfyui/ui/controls/ComfySettingsSession.ts"]
 
@@ -8754,7 +8472,6 @@ operation = "observe"
 authority = "private"
 applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["installed-widget-components"]
 consumers = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts"]
 
@@ -8765,7 +8482,6 @@ operation = "observe"
 authority = "private"
 applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["installed-native-field-domain"]
 consumers = ["frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts"]
 
@@ -8776,7 +8492,6 @@ operation = "mutate"
 authority = "private"
 applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-nested-collapse-owner", "plugin-override-persistence"]
 consumers = ["frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphNode.ts", "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts"]
 
@@ -8787,7 +8502,6 @@ operation = "mutate"
 authority = "private"
 applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-draft-footer-routing"]
 consumers = ["frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts"]
 
@@ -8798,7 +8512,6 @@ operation = "register"
 authority = "private"
 applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["native-input-association-connection-observer"]
 consumers = ["frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputAssociations.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBindings.ts"]
 
@@ -8809,7 +8522,6 @@ operation = "observe"
 authority = "private"
 applicability = ["1.57.6", "1.58.5", "1.59.6", "1.59.15", "1.61.13"]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-gallery-reveal-identity"]
 consumers = ["frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasHost.ts"]
 
@@ -8826,7 +8538,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-console-log-feed", "installed-workflow-owned-events", "installed-workflow-event-owner-replacement", "native-queue-events"]
 consumers = ["frontend/comfyui/ui/console/ComfyLogFeed.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
 
@@ -8843,7 +8554,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-queue-events", "queue-native-progress-preview"]
 consumers = ["frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts"]
 
@@ -8860,7 +8570,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = ["browser-direct-service-metadata", "browser-direct-lost-reply", "installed-workflow-exact-history"]
 consumers = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts", "frontend/comfyui/ui/core/CubeLibraryApi.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"]
 
@@ -8877,7 +8586,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-lifecycle = "owned"
 outcomes.required = ["browser-direct-service-metadata", "browser-direct-lost-reply"]
 consumers = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"]
 
@@ -8894,7 +8602,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["browser-tagged-direct-handoff"]
 consumers = ["frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"]
 
@@ -8911,7 +8618,6 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-lifecycle = "owned"
 outcomes.required = ["browser-queue-observer-chain", "scene-press-shares-seed", "scene-press-shares-unseeded-draw"]
 consumers = ["frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"]
 
@@ -8928,6 +8634,5 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-lifecycle = "owned"
 outcomes.required = ["native-dropped-run-output-sources"]
 consumers = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts"]
