@@ -62,8 +62,10 @@ sources = [
   "scripts/*.ts",
   "scripts/*.py",
   "scripts/dependencies/**",
-  "scripts/compatibility/**",
-  "tools/**",
+  "tools/*.py",
+  "tools/architecture/**",
+  "tools/quality/**",
+  "tools/testing/**",
   "third_party/**",
   "web/third_party/**",
   "stubs/**",
@@ -132,7 +134,8 @@ proofs = ["contract"]
 
 [[area]]
 name = "comfy_contract"
-sources = ["sugarcubes/comfy/**", "sugarcubes/host_registration.py"]
+# The host-access scanners and register tools are proven by this area's tests.
+sources = ["sugarcubes/comfy/**", "sugarcubes/host_registration.py", "scripts/compatibility/**", "tools/compatibility/**"]
 proofs = ["contract", "integration"]
 
 [[area]]
@@ -754,3 +757,11 @@ groups = ["gimp/contract"]
 [[subscription]]
 boundary = "editor_adapter_contract"
 groups = ["photoshop/contract", "gimp/contract", "frontend_core/unit", "frontend_core/integration", "surface/unit", "surface/integration", "relations/unit", "execution/unit", "execution/contract", "execution/integration", "output_canvas/unit", "output_canvas/contract", "output_canvas/integration", "input_canvas/unit", "input_canvas/integration"]
+
+[[boundary]]
+name = "host_access_tooling"
+area = "comfy_contract"
+
+[[subscription]]
+boundary = "host_access_tooling"
+groups = ["governance/unit", "governance/contract"]

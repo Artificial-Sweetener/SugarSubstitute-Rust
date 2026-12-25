@@ -144,6 +144,40 @@ def test_source_change_selects_owner_and_boundary_subscribers(
     } <= groups
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "scripts/compatibility/native-members.ts",
+        "scripts/compatibility/style-selectors.ts",
+        "tools/compatibility/python_host_access.py",
+        "tools/compatibility/ownership.py",
+        "tools/compatibility/retention.py",
+    ],
+)
+def test_a_host_access_scanner_or_register_tool_selects_the_tests_that_prove_it(
+    policy: _TestPolicy, path: str
+) -> None:
+    """Run the scanners' own regression files when a scanner or a register reader changes."""
+
+    assert {
+        "comfy_contract/contract",
+        "comfy_contract/integration",
+        "governance/contract",
+        "governance/unit",
+    } <= _group_names(policy, path)
+
+
+def test_tooling_outside_host_access_selects_governance_proofs_alone(
+    policy: _TestPolicy,
+) -> None:
+    """Keep the dependency audit and the architecture entry point on governance proofs."""
+
+    for path in ("scripts/dependencies/audit.ts", "tools/check_architecture.py"):
+        assert _group_names(policy, path) == frozenset(
+            {"governance/contract", "governance/unit"}
+        ), path
+
+
 def test_windows_and_posix_paths_select_identical_groups(policy: _TestPolicy) -> None:
     """Normalize Windows separators without damaging dot-prefixed paths."""
 
