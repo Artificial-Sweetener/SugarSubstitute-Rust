@@ -1,0 +1,64 @@
+# The Comfy API its documentation publishes for extensions. A direct use of an entry needs no
+# owner; every other host access does. An entry is reviewed against its source and lands in a
+# change of its own: the host-access check refuses an entry that excuses a use in the change
+# that adds it.
+schema = 1
+
+[[binding]]
+export = "/scripts/app.js#app"
+source = "https://docs.comfy.org/custom-nodes/js/javascript_overview"
+
+[[binding]]
+export = "/scripts/api.js#api"
+source = "https://docs.comfy.org/custom-nodes/js/javascript_examples"
+
+[[call]]
+call = "api.fetchApi"
+source = "https://docs.comfy.org/development/comfyui-server/comms_routes"
+
+[[call]]
+call = "api.addEventListener"
+source = "https://docs.comfy.org/development/comfyui-server/comms_messages"
+
+[[members]]
+receiver = "ComfyCanvas"
+source = "https://docs.comfy.org/custom-nodes/js/javascript_objects_and_hijacking"
+data = ["selected_nodes", "node_over"]
+
+[[members]]
+receiver = "ComfyApplication"
+source = "https://docs.comfy.org/custom-nodes/js/javascript_objects_and_hijacking"
+data = ["canvas", "canvasEl", "graph", "runningNodeId", "ui"]
+methods = ["graphToPrompt", "loadGraphData", "queuePrompt", "registerExtension"]
+
+[[members]]
+receiver = "ComfyNode"
+source = "https://docs.comfy.org/custom-nodes/js/javascript_objects_and_hijacking"
+data = [
+  "bgcolor", "comfyClass", "flags", "graph", "id", "input_type", "inputs", "mode", "order",
+  "pos", "properties", "properties_info", "size", "title", "type", "widgets", "widgets_values",
+]
+methods = [
+  "addInput", "addInputs", "findInputSlot", "findInputSlotByType", "removeInput",
+  "getInputNode", "getInputLink", "addWidget", "addCustomWidget", "addDOMWidget",
+  "convertWidgetToInput", "connect", "connectByType", "connectByTypeOutput",
+  "disconnectInput", "disconnectOutput", "onConnectionChange", "onConnectInput",
+  "setDirtyCanvas", "onDrawBackground", "onDrawForeground", "getTitle", "collapse",
+  "changeMode",
+]
+
+[[members]]
+receiver = "ComfyInput"
+source = "https://docs.comfy.org/custom-nodes/js/javascript_objects_and_hijacking"
+data = ["name", "type", "link", "widget"]
+
+[[members]]
+receiver = "ComfyWidget"
+source = "https://docs.comfy.org/custom-nodes/js/javascript_objects_and_hijacking"
+data = ["last_y", "name", "options", "type", "value"]
+methods = ["callback"]
+
+[[members]]
+receiver = "ComfyLink"
+source = "https://docs.comfy.org/custom-nodes/js/javascript_objects_and_hijacking"
+data = ["origin_id", "origin_slot", "target_id", "target_slot", "type", "id"]

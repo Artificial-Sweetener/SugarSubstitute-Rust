@@ -21,7 +21,8 @@ and inert in the page that imports it; every route the backend registers
 must be recorded, and every product address the source names must be one it registers; every
 owned interaction must be a declared capability, and every module that binds an owner must be
 that capability's declared consumer; everything a register excludes from proof must name its
-owner and be within its review date.
+owner and be within its review date; and no register may hold less proof or review than it
+held at the base commit.
 """
 
 from __future__ import annotations
@@ -42,6 +43,7 @@ from tools.compatibility.observation import Touch
 from tools.compatibility.ownership import OwnedInteraction
 from tools.compatibility.product_routes import route_findings, scan_registrations
 from tools.compatibility.raw_contact import review_raw_contact
+from tools.compatibility.retention import review_retention
 from tools.compatibility.route_consumers import (
     CONSUMER_FILE,
     consumer_findings,
@@ -69,10 +71,14 @@ def review_boundary(
     A refresh rewrites the generated capability index and deletes reviewed sites that no longer
     occur; it adds no reviewed site.
     """
-    try:
-        findings = review_raw_contact(root, support, entries, interactions)
-    except ValueError as error:
-        findings = [str(error)]
+    findings: list[str] = []
+    for review in (review_raw_contact, review_retention):
+        try:
+            findings += review(root, support, entries, interactions)
+        except ValueError as error:
+            # Both reviews need the base commit; a clone that cannot name it says so once.
+            if str(error) not in findings:
+                findings.append(str(error))
     try:
         findings += review_contact(support, entries, interactions, write=write_index)
     except ValueError as error:

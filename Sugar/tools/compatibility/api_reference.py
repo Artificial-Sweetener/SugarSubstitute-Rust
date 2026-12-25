@@ -15,92 +15,133 @@
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """Describe the documented Comfy entry point and the operation SugarCubes performs on it."""
 
+import tomllib
+from collections.abc import Mapping
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
 from .observation import Touch
 
-# These bindings are used directly in Comfy's extension examples. Each operation on the
-# imported object is inventoried separately.
-_DOCUMENTED_BINDINGS = {
-    "/scripts/app.js#app": "https://docs.comfy.org/custom-nodes/js/javascript_overview",
-    "/scripts/api.js#api": "https://docs.comfy.org/custom-nodes/js/javascript_examples",
+DOCUMENTED_FILE = "documented-api.toml"
+_REGISTER = (
+    Path(__file__).resolve().parents[2]
+    / "tests/comfy_contract/support"
+    / DOCUMENTED_FILE
+)
+_TABLES = {
+    "binding": {"export", "source"},
+    "call": {"call", "source"},
+    "members": {"receiver", "source", "data", "methods"},
 }
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentedApi:
+    """The bindings, calls and members Comfy's documentation publishes for extensions.
+
+    Each operation on a documented binding is inventoried separately.
+    """
+
+    bindings: Mapping[str, str]
+    calls: Mapping[str, str]
+    data: Mapping[str, frozenset[str]]
+    methods: Mapping[str, frozenset[str]]
+    sources: Mapping[str, str]
+
+    def binding(self, entry: Touch) -> tuple[str, str] | None:
+        """Identify the exact public binding, including the module string of its declaration."""
+        if entry.kind == "host module export":
+            binding = entry.assumption
+        elif entry.kind == "module, endpoint or setting":
+            binding = entry.native_dependency.removeprefix("host module export ")
+            if (
+                entry.native_dependency == binding
+                or binding.partition("#")[0] != entry.assumption
+            ):
+                return None
+        else:
+            return None
+        url = self.bindings.get(binding)
+        return (binding, url) if url else None
+
+    def call(self, entry: Touch) -> str | None:
+        """Verify a direct invocation on the documented imported API receiver."""
+        return None if entry.native_dependency else self.calls.get(entry.public_call)
+
+    def reads(self, entry: Touch) -> bool:
+        """Accept a plain read of documented data, subject to any more specific operation."""
+        receiver, _, member = entry.plain_read.partition(".")
+        return not entry.native_dependency and member in self.data.get(receiver, ())
+
+    def excuses(self, entry: Touch) -> str | None:
+        """Name the entry that lets an observation stand without an owner."""
+        if found := self.binding(entry):
+            return f"binding {found[0]}"
+        if self.call(entry):
+            return f"call {entry.public_call}"
+        return f"data {entry.plain_read}" if self.reads(entry) else None
+
+    def member_source(self, receiver: str, member: str) -> str | None:
+        """Return where a receiver's member is documented, as data or as a method."""
+        if member in self.data.get(receiver, ()) or member in self.methods.get(
+            receiver, ()
+        ):
+            return self.sources[receiver]
+        return None
+
+
+def load_documented(text: str) -> DocumentedApi:
+    """Read the register, refusing a record that names no published source."""
+    document = tomllib.loads(text)
+    if document.get("schema") != 1 or set(document) - {"schema", *_TABLES}:
+        raise ValueError(f"{DOCUMENTED_FILE}: unsupported schema or table")
+    for table, fields in _TABLES.items():
+        for record in document.get(table, []):
+            if set(record) - fields or not str(record.get("source", "")).startswith(
+                "https://"
+            ):
+                raise ValueError(
+                    f"{DOCUMENTED_FILE}: a [[{table}]] record states {sorted(fields)} "
+                    f"and an https source: {record}"
+                )
+    members = document.get("members", [])
+    return DocumentedApi(
+        {record["export"]: record["source"] for record in document.get("binding", [])},
+        {record["call"]: record["source"] for record in document.get("call", [])},
+        {record["receiver"]: frozenset(record.get("data", [])) for record in members},
+        {
+            record["receiver"]: frozenset(record.get("methods", []))
+            for record in members
+        },
+        {record["receiver"]: record["source"] for record in members},
+    )
+
+
+@cache
+def documented_api() -> DocumentedApi:
+    """Read the register beside the contract tests once."""
+    return load_documented(_REGISTER.read_text(encoding="utf-8"))
 
 
 def documented_import(entry: Touch) -> tuple[str, str] | None:
     """Identify the exact public binding, including the module string of its static declaration."""
-    if entry.kind == "host module export":
-        binding = entry.assumption
-    elif entry.kind == "module, endpoint or setting":
-        binding = entry.native_dependency.removeprefix("host module export ")
-        if (
-            entry.native_dependency == binding
-            or binding.partition("#")[0] != entry.assumption
-        ):
-            return None
-    else:
-        return None
-    url = _DOCUMENTED_BINDINGS.get(binding)
-    return (binding, url) if url else None
+    return documented_api().binding(entry)
+
+
+def documented_read(entry: Touch) -> bool:
+    """Accept a plain read of documented data, subject to any more specific native operation."""
+    return documented_api().reads(entry)
+
+
+def documented_call(entry: Touch) -> str | None:
+    """Verify a direct invocation on the documented imported API receiver."""
+    return documented_api().call(entry)
 
 
 _FRONTEND_OBJECTS = (
     "https://docs.comfy.org/custom-nodes/js/javascript_objects_and_hijacking"
 )
-_DIRECT_DATA = {
-    "ComfyCanvas": {"selected_nodes", "node_over"},
-    "ComfyApplication": {"canvas", "canvasEl", "graph", "runningNodeId", "ui"},
-    "ComfyNode": {
-        "bgcolor",
-        "comfyClass",
-        "flags",
-        "graph",
-        "id",
-        "input_type",
-        "inputs",
-        "mode",
-        "order",
-        "pos",
-        "properties",
-        "properties_info",
-        "size",
-        "title",
-        "type",
-        "widgets",
-        "widgets_values",
-    },
-    "ComfyInput": {"name", "type", "link", "widget"},
-    "ComfyWidget": {"last_y", "name", "options", "type", "value"},
-    "ComfyLink": {"origin_id", "origin_slot", "target_id", "target_slot", "type", "id"},
-}
-
-
-def documented_read(entry: Touch) -> bool:
-    """Accept a plain read of documented data, subject to any more specific native operation."""
-    receiver, _, member = entry.plain_read.partition(".")
-    return not entry.native_dependency and member in _DIRECT_DATA.get(receiver, set())
-
-
-_DOCUMENTED_METHODS = {
-    "ComfyApplication": {
-        "graphToPrompt",
-        "loadGraphData",
-        "queuePrompt",
-        "registerExtension",
-    },
-    "ComfyNode": set(
-        "addInput addInputs findInputSlot findInputSlotByType removeInput getInputNode getInputLink addWidget addCustomWidget addDOMWidget convertWidgetToInput connect connectByType connectByTypeOutput disconnectInput disconnectOutput onConnectionChange onConnectInput setDirtyCanvas onDrawBackground onDrawForeground getTitle collapse changeMode".split()
-    ),
-    "ComfyWidget": {"callback"},
-}
-
-
-def documented_call(entry: Touch) -> str | None:
-    """Verify a direct invocation on the documented imported API receiver."""
-    if entry.native_dependency:
-        return None
-    return {
-        "api.fetchApi": "https://docs.comfy.org/development/comfyui-server/comms_routes",
-        "api.addEventListener": "https://docs.comfy.org/development/comfyui-server/comms_messages",
-    }.get(entry.public_call)
 
 
 def api_status(entry: Touch) -> str:
@@ -174,10 +215,8 @@ def api_status(entry: Touch) -> str:
         return "Documented callback: https://docs.comfy.org/custom-nodes/js/javascript_hooks"
     if entry.kind == "typed host member":
         receiver, _, member = entry.assumption.partition(".")
-        if member in _DIRECT_DATA.get(
-            receiver, set()
-        ) or member in _DOCUMENTED_METHODS.get(receiver, set()):
-            return f"Documented frontend member name. Check the local operation and host behavior separately. {_FRONTEND_OBJECTS}"
+        if source := documented_api().member_source(receiver, member):
+            return f"Documented frontend member name. Check the local operation and host behavior separately. {source}"
     if entry.kind == "node schema member":
         return "Documented V1 node schema member. Inspect the surrounding consumer operation. https://docs.comfy.org/custom-nodes/backend/server_overview"
     if entry.kind == "host prototype member":

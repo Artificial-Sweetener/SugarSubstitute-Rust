@@ -139,7 +139,7 @@ Engineering priority is maintainability, clear architecture, behavior safety dur
 
 ## Comfy Host Access Rules
 
-- SugarCubes may call ComfyUI's documented extension and custom-node API directly. Every other contact with ComfyUI (private members, native DOM landmarks and classes, undocumented routes, host modules, serialized host fields) goes through the adapter that owns that interaction.
+- SugarCubes may call ComfyUI's documented extension and custom-node API directly. `tests/comfy_contract/support/documented-api.toml` lists that API with the source of each entry; add an entry in a change of its own, before the code that relies on it. Every other contact with ComfyUI (private members, native DOM landmarks and classes, undocumented routes, host modules, serialized host fields) goes through the adapter that owns that interaction.
 - `tests/comfy_contract/support/host-ownership.toml` is the register of those adapters. Each `[[interaction]]` names its single owning module, the host dependencies it implements, the behavior SugarCubes relies on, and the tests that prove it.
 - Before writing code that touches ComfyUI outside the documented API, find the interaction in the register and call its owner. When no owner exists, add one adapter module and its `[[interaction]]` entry in the same change, with `behavior` and at least one `fixtures` test that exercises it; a behavior that depends on the installed host also gets a `tests/comfy_contract/integration/*.live.ts` scenario.
 - Never read or write a registered host dependency from a second module. The register records no exception: raw contact outside its owner fails in every file.

@@ -31,6 +31,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from tools.compatibility.api_reference import DOCUMENTED_FILE
 from tools.compatibility.browser_surfaces import LOOK_INDEX_NAME
 from tools.compatibility.capabilities import (
     CAPABILITY_FILE,
@@ -58,6 +59,7 @@ REGISTERS = OBLIGATION_REGISTERS | {
     REGISTER_NAME,
     COVERAGE_NAME,
     REVIEW_FILE,
+    DOCUMENTED_FILE,
 }
 # Prose for the reader of a contract; its scenario and required evidence are its other fields.
 CONTRACT_PROSE = frozenset({"assumption", "repair"})
