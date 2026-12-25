@@ -38,6 +38,7 @@ from tools.compatibility.capabilities import (
     INDEX_FILE,
     OWNERSHIP_FILE,
 )
+from tools.compatibility.contact_review import REVIEW_FILE
 from tools.compatibility.contract_manifest import LiveContract
 from tools.compatibility.function_coverage import COVERAGE_NAME, SUGAR, ChangedCode
 from tools.compatibility.host_register import REGISTER_NAME
@@ -56,6 +57,7 @@ REGISTERS = OBLIGATION_REGISTERS | {
     LOOK_INDEX_NAME,
     REGISTER_NAME,
     COVERAGE_NAME,
+    REVIEW_FILE,
 }
 # Prose for the reader of a contract; its scenario and required evidence are its other fields.
 CONTRACT_PROSE = frozenset({"assumption", "repair"})

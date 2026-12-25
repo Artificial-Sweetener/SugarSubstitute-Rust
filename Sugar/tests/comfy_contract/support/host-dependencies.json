@@ -206,6 +206,7 @@
     "owner import frontend/comfyui/ui/affordance/ComfyCubeSelectionMenuVisibilityAdapter.ts",
     "owner import frontend/comfyui/ui/affordance/ComfyCubeSelectionToolboxAdapter.ts",
     "owner import frontend/comfyui/ui/affordance/ComfyCubeVersionToolboxPresenter.ts",
+    "owner import frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts",
     "owner import frontend/comfyui/ui/affordance/PrimeVueTooltipPresentationAdapter.ts",
     "owner import frontend/comfyui/ui/graph/ComfyCanvasSelection.ts"
   ],
@@ -1819,7 +1820,8 @@
     "native selector consumer .p-dialog-title",
     "owner import frontend/comfyui/ui/core/ComfyControlClasses.ts",
     "owner import frontend/comfyui/ui/dialogs/ComfyDialogElement.ts",
-    "owner import frontend/comfyui/ui/dialogs/ComfyDialogParts.ts"
+    "owner import frontend/comfyui/ui/dialogs/ComfyDialogParts.ts",
+    "owner import frontend/comfyui/ui/dialogs/ModalDismissal.ts"
   ],
   "frontend/comfyui/ui/dialogs/SelectionModal.ts": [
     "DOM lookup 'input[type=\"radio\"]'",
@@ -1886,6 +1888,7 @@
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetPersistence.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
     "owner import frontend/comfyui/ui/surface/ComfyMountedComponent.ts",
     "owner import frontend/comfyui/ui/surface/ComfyNodeCardProps.ts",
     "owner import frontend/comfyui/ui/surface/ComfyProjectedWidget.ts",
@@ -3162,6 +3165,7 @@
     "DOM lookup 'a[href],button:not(:disabled),input:not(:disabled)'",
     "DOM probe a[href],button:not(:disabled),input:not(:disabled)",
     "owner import frontend/comfyui/ui/core/ComfyControlClasses.ts",
+    "owner import frontend/comfyui/ui/dialogs/ModalDismissal.ts",
     "product CSS custom property --sc-model-action-icon"
   ],
   "frontend/comfyui/ui/model_library/vue/ModelBlankCard.ts": [
@@ -3318,7 +3322,8 @@
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyRendererMode.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
+    "owner import frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealMenus.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts"
@@ -3337,7 +3342,8 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodePosition.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodePreviewMedia.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"
+    "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
+    "owner import frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasBackdrops.ts": [
     "DOM lookup this.#surfaces",
@@ -3822,6 +3828,7 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts",
     "owner import frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
+    "owner import frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
     "owner import frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts",
     "owner import frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts"
   ],
@@ -3831,7 +3838,8 @@
   ],
   "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts": [
     "owner import frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",
-    "owner import frontend/comfyui/ui/surface/ComfyMasonryErrors.ts"
+    "owner import frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
+    "owner import frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeExactSeeds.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"
@@ -3982,7 +3990,8 @@
     "owner import frontend/comfyui/ui/core/ComfyVueMount.ts",
     "owner import frontend/comfyui/ui/surface/ComfyChoiceOptions.ts",
     "owner import frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
-    "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts"
+    "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts",
+    "owner import frontend/comfyui/ui/surface/NativeChoiceRestrictions.ts"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyGraphExtra.ts",
@@ -4181,7 +4190,8 @@
     "owner import frontend/comfyui/ui/core/ComfyCommandIds.ts",
     "owner import frontend/comfyui/ui/core/ComfyCommandService.ts",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
-    "owner import frontend/comfyui/ui/settings/ComfyAboutInformation.ts"
+    "owner import frontend/comfyui/ui/settings/ComfyAboutInformation.ts",
+    "owner import frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts"
   ],
   "frontend/comfyui/ui/settings/UpdatesSettingsPage.ts": [
     "owner import frontend/comfyui/ui/core/ComfyControlClasses.ts"
@@ -4729,6 +4739,7 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
     "owner import frontend/comfyui/ui/surface/ComfyMountedComponent.ts",
     "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts",
     "owner import frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts"
@@ -5041,6 +5052,7 @@
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceRendererLifecycle.ts": [
     "owner import frontend/comfyui/ui/core/ComfyVueMount.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
     "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts"
   ],
   "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts": [
@@ -5149,6 +5161,7 @@
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyVueComponents.ts",
     "owner import frontend/comfyui/ui/core/ComfyVueMount.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
     "owner import frontend/comfyui/ui/surface/ComfyMountedComponent.ts",
     "owner import frontend/comfyui/ui/surface/ComfyProjectedWidget.ts",
     "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts"
@@ -5166,6 +5179,7 @@
     "owner import frontend/comfyui/ui/graph/ComfyWidgetType.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
     "owner import frontend/comfyui/ui/surface/ComfyChoiceOptions.ts",
+    "owner import frontend/comfyui/ui/surface/NativeChoiceRestrictions.ts",
     "typed host member ComfyNode.addCustomWidget",
     "typed host member ComfyWidget.disabled",
     "typed host member ComfyWidget.hidden"
@@ -6005,6 +6019,7 @@
     "host selector or token [data-testid=\"widget-select-default-search-input\"]",
     "owner import frontend/comfyui/ui/core/ComfyWheelCapture.ts",
     "owner import frontend/comfyui/ui/core/ComfyWidgetSelect.ts",
+    "owner import frontend/comfyui/ui/surface/appearance/NativeInlineComboSuggestion.ts",
     "product CSS custom property --sc-search-"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInlineComboSuggestion.ts": [
@@ -6892,6 +6907,7 @@
   "frontend/comfyui/ui/surface/frame/GenerationStripHost.ts": [
     "host member app.api",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
+    "owner import frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
     "owner import frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts",
     "owner import frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
   ],
@@ -6957,6 +6973,7 @@
     "host selector or token .workflow-tabs-container",
     "owner import frontend/comfyui/ui/core/ComfyCommandIds.ts",
     "owner import frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts",
+    "owner import frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts",
     "owner import frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts",
     "owner import frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts",
     "owner import frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
@@ -7179,7 +7196,8 @@
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
-    "owner import frontend/comfyui/ui/surface/masonry/RetainedMasonryViews.ts"
+    "owner import frontend/comfyui/ui/surface/masonry/RetainedMasonryViews.ts",
+    "owner import frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts": [
     "DOM lookup '[data-cube-node-id]'",
@@ -7206,7 +7224,8 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphVisibility.ts": [
-    "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts"
+    "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts",
+    "owner import frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
@@ -7217,7 +7236,8 @@
     "owner import frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
     "owner import frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts",
     "owner import frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts",
-    "owner import frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts"
+    "owner import frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts",
+    "owner import frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts": [
     "DOM lookup '.ph-no-capture, .isolate'",
@@ -7287,7 +7307,8 @@
     "host member graph.cards",
     "host member graph.layers",
     "host member graph.viewport",
-    "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
+    "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
+    "owner import frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts": [
     "DOM lookup '[data-masonry-card]'",

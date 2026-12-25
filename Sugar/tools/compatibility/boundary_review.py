@@ -15,7 +15,8 @@
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 """Review every way the source reaches past its reviewed boundary with ComfyUI.
 
-Raw host contact must have its registered owner; every worker the pack starts must be declared
+Raw host contact must have its registered owner; every other observation without an owner or
+documented status must be of a reviewed class; every worker the pack starts must be declared
 and inert in the page that imports it; every route the backend registers
 must be recorded, and every product address the source names must be one it registers; every
 owned interaction must be a declared capability, and every module that binds an owner must be
@@ -28,6 +29,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from tools.compatibility.capabilities import review_capabilities
+from tools.compatibility.contact_review import review_contact
 from tools.compatibility.contract_manifest import registered_route_handlers
 from tools.compatibility.observation import Touch
 from tools.compatibility.ownership import OwnedInteraction
@@ -53,11 +55,19 @@ def review_boundary(
     *,
     write_index: bool,
 ) -> list[str]:
-    """Return every boundary finding; a refresh rewrites only the generated capability index."""
+    """Return every boundary finding.
+
+    A refresh rewrites the generated capability index and deletes reviewed sites that no longer
+    occur; it adds no reviewed site.
+    """
     try:
         findings = review_raw_contact(root, support, entries, interactions)
     except ValueError as error:
         findings = [str(error)]
+    try:
+        findings += review_contact(support, entries, interactions, write=write_index)
+    except ValueError as error:
+        findings.append(str(error))
     census = (support / CENSUS_FILE).read_text(encoding="utf-8")
     findings += worker_findings(entries, declared_workers(census))
     registrations, unresolved = scan_registrations(root)

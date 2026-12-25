@@ -14,6 +14,7 @@ review_new_prefixes = [
   "host selector or token --comfy", "host selector or token --p-", "host selector or token --litegraph",
   "host selector or token [data-testid", "host selector or token [data-node-id", "host selector or token [data-pc-name", "host selector or token [data-p-", "host selector or token .p-", "host selector or token .litegraph", "host selector or token .litecontextmenu",
   "host selector or token .lg-", "host selector or token .comfy", "host selector or token #graph-canvas",
+  "host selector or token .workflow-tabs-container",
   "module, endpoint or setting /scripts/", "module, endpoint or setting Comfy.",
   "module, endpoint or setting LiteGraph.",
   "module, endpoint or setting /prompt", "module, endpoint or setting /queue",
@@ -414,7 +415,7 @@ fixtures = ["tests/graph/unit/graph_helpers.test.ts::raw node identity, card key
 [[interaction]]
 name = "Address native node headers and titles"
 owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
-dependencies = ["host node landmark lg-node-header", "DOM selector declaration .lg-node-header", "host selector or token .lg-node-header", "DOM selector declaration [data-testid=\"node-title\"]", "DOM selector declaration [data-testid^=\"node-header-\"]", "host node landmark node-header-", "host node landmark node-title", 'host selector or token [data-testid^="node-header-"]', 'host selector or token [data-testid="node-title"]']
+dependencies = ["host node landmark lg-node-header", "DOM selector declaration .lg-node-header", "host selector or token .lg-node-header", "DOM selector declaration [data-testid=\"node-title\"]", "DOM selector declaration [data-testid^=\"node-header-\"]", "host node landmark node-header-", "host node landmark node-title", "host selector or token [data-testid^=\"node-header-\"]", "host selector or token [data-testid=\"node-title\"]", "DOM selector declaration [data-testid=\"node-title\"] :is(.editable-text > span, span.editable-text)"]
 behavior = "The Cube face and projected accessories find the first exact native header within their own card. Rename uses the nearest header, and tooltips resolve the identified node in the document. Card icons stay inside their projection cell. All appearance rules address the same native title and header through the original selectors."
 fixtures = ["tests/surface/integration/comfy_vue_node_card_renderer.test.ts::adopts a header accessory into the exact native title row and reconciles replacement", "tests/surface/integration/comfy_vue_cube_node_host.test.ts::mounts Cube chrome inside the native header drag surface", "tests/cube/integration/cube_node_tooltip_adapter.test.ts::uses literal Cube metadata and restores the host tooltip on disposal"]
 
@@ -624,6 +625,18 @@ dependencies = [
   "host selector or token --p-toast-blur",
   "host selector or token --p-toggleswitch-checked-background",
   "host selector or token --p-toggleswitch-checked-hover-background",
+  "CSS custom property --accent",
+  "CSS custom property --border",
+  "CSS custom property --card",
+  "CSS custom property --color-secondary",
+  "CSS custom property --foreground",
+  "CSS custom property --input",
+  "CSS custom property --muted",
+  "CSS custom property --node",
+  "CSS custom property --node-border",
+  "CSS custom property --node-foreground",
+  "CSS custom property --node-header",
+  "CSS custom property --primary",
 ]
 behavior = "Preserve every native CSS property name for declarations, CSSOM reads and inherited fallbacks. Resolve values at the original element and time. Keep each visual style's selector scope, cascade priority, fallback order, and literal default."
 fixtures = ["tests/surface/unit/accent_theme_styles.test.ts::uses the qfluentwidgets dark primary and button interaction variants", "tests/surface/unit/cube_model_pill_appearance.test.ts::uses the host accent or explicit defaults when theme tokens are absent", "tests/comfy_contract/integration/presentation-contract.live.ts::owned styles still match the native graph, Substitute frame and application menu"]
@@ -1302,7 +1315,7 @@ fixtures = ["tests/graph/unit/comfy_widget_select.test.ts::preserves the native 
 [[interaction]]
 name = "Preserve Nodes 2.0 socket elements, ancestry and order"
 owner = "frontend/comfyui/ui/core/ComfyVueSlotElements.ts"
-dependencies = ["host Vue socket element lg-slot", "host Vue socket element lg-slot--input", "host Vue socket element lg-slot--output", "host Vue socket element slot-connection-dot", "host Vue socket element data-slot-index", "DOM selector declaration .lg-slot", "DOM selector declaration .lg-slot, [data-testid=\"slot-connection-dot\"], [data-node-id][data-slot-index], [data-slot-index]", "DOM selector declaration [data-testid=\"slot-connection-dot\"]", "host selector or token .lg-slot", "host selector or token .lg-slot--input", "host selector or token .lg-slot--output", "host selector or token [data-testid=\"slot-connection-dot\"]"]
+dependencies = ["host Vue socket element lg-slot", "host Vue socket element lg-slot--input", "host Vue socket element lg-slot--output", "host Vue socket element slot-connection-dot", "host Vue socket element data-slot-index", "DOM selector declaration .lg-slot", "DOM selector declaration .lg-slot, [data-testid=\"slot-connection-dot\"], [data-node-id][data-slot-index], [data-slot-index]", "DOM selector declaration [data-testid=\"slot-connection-dot\"]", "host selector or token .lg-slot", "host selector or token .lg-slot--input", "host selector or token .lg-slot--output", "host selector or token [data-testid=\"slot-connection-dot\"]", "DOM selector declaration .text-node-component-slot-text, .editable-text > :not(input), [data-part=\"slot-label\"]:not(input, :has(input))", "DOM selector declaration [data-slot-key]"]
 behavior = "Use the first direct HTML child containing a descendant socket and enumerate each direction in DOM order. A replaced row is read again for both reconciliation and animation. Native wrappers, connection dots and indexed elements survive Cube shell projection even when the element itself is the hit target. Measure the dot inside the slot and retain existing fallback geometry if the dot is absent."
 fixtures = ["tests/surface/unit/comfy_vue_slot_elements.test.ts::preserves native slot hit targets and reads the first matching row again after replacement", "tests/surface/integration/comfy_vue_cube_boundary_host.test.ts::restores host presentation and reconciles slots replaced by Vue", "tests/surface/integration/comfy_vue_cube_boundary_host.test.ts::does not remeasure when Vue replaces slots with identical semantic geometry", "tests/comfy_contract/integration/editor-navigation.live.ts::the imported Cube positions its input and output sockets on opposite edges after a renderer remount"]
 
@@ -1498,7 +1511,7 @@ fixtures = ["tests/surface/unit/native_seed_menu_host.test.ts::keeps the origina
 [[interaction]]
 name = "Locate the native splitter panel for docking and toolbar layout"
 owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
-dependencies = ["host graph container landmark p-splitterpanel", "host selector or token .p-splitterpanel"]
+dependencies = ["host graph container landmark p-splitterpanel", "host selector or token .p-splitterpanel", "DOM selector declaration :is(.p-splitterpanel,[data-panel])"]
 behavior = "Docking searches from the active action bar. Floating placement searches from its own root and falls back to its parent. The frame reserves a 44px row only in the splitter panel with the Substitute toolbar."
 fixtures = ["tests/relations/unit/override_toolbar_docking.test.ts::replaced native chrome accepts the same docked toolbar and teardown removes only owned chrome", "tests/comfy_contract/integration/host.live.ts::Substitute frame retains a 44px toolbar row on the live graph"]
 
@@ -1624,7 +1637,7 @@ fixtures = ["tests/browser/unit/comfy_cube_picker_result_presenter.test.ts::show
 [[interaction]]
 name = "Resolve a native job row for adopting its exact seeds"
 owner = "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"
-dependencies = ["DOM selector declaration [data-testid=\"job-assets-list\"] .h-12 > div", "host selector or token [data-testid=\"job-assets-list\"]", "host native job list landmark job-assets-list"]
+dependencies = ["DOM selector declaration [data-testid=\"job-assets-list\"] .h-12 > div", "host selector or token [data-testid=\"job-assets-list\"]", "host native job list landmark job-assets-list", "DOM lookup '.flex-col > div'", "DOM probe .flex-col > div"]
 behavior = "Open the seed menu only on native job rows. Prefer a marked job id, then a single distinct queue job whose preview filename matches the row title. Leave the action disabled for an ambiguous or unknown row. Preserve seed digits from the raw reply. Seeds that arrive after another workflow came on screen are given to no workflow."
 fixtures = ["tests/surface/unit/generation_queue_row_menu.test.ts::a finished row takes its job’s seeds with every digit, read from the reply text", "tests/surface/unit/generation_queue_row_menu.test.ts::a waiting row Comfy marks with its job takes that job’s seeds from the queue", "tests/surface/unit/generation_queue_row_menu.test.ts::a row that names no single job offers nothing to take", "tests/surface/unit/generation_queue_row_menu.test.ts::seeds that arrive after another workflow came on screen are not given to it"]
 
@@ -1736,7 +1749,7 @@ fixtures = ["tests/comfy_contract/integration/editor-navigation.live.ts::opening
 [[interaction]]
 name = "Scope mounted frame styles to the native splitter and its gutters"
 owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
-dependencies = ["host splitter landmark p-splitter-gutter", "host splitter landmark p-splitter", "host splitter landmark splitter-overlay-bottom", "host splitter landmark splitter-overlay"]
+dependencies = ["host splitter landmark p-splitter-gutter", "host splitter landmark p-splitter", "host splitter landmark splitter-overlay-bottom", "host splitter landmark splitter-overlay", "DOM selector declaration :is(.p-splitter,[data-panel-group])", "DOM selector declaration :is(.p-splitter-gutter,[data-panel-resize-handle-id])"]
 behavior = "The frame and PhotoPro address the toolbar splitter. A docked queue hides its adjacent gutter. Bottom overlays retain their graph-panel-specific margin rules."
 fixtures = ["tests/comfy_contract/integration/host.live.ts::Substitute frame retains a 44px toolbar row on the live graph", "tests/surface/unit/generation_queue_dock.test.ts::inside the frame ComfyUI’s own queue panels give way to the generation queue’s view"]
 
@@ -1750,8 +1763,8 @@ fixtures = ["tests/comfy_contract/integration/host.live.ts::the Substitute frame
 [[interaction]]
 name = "Locate the native node state outline"
 owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
-dependencies = ["host node outline landmark node-state-outline-overlay"]
-behavior = "Graph and projected card styles target the direct child outline. Masonry suppresses its native selection stroke while preserving execution and editing feedback."
+dependencies = ["host node outline landmark node-state-outline-overlay", "DOM selector declaration :is(.outline-node-component-outline,.outline-foreground)", "DOM selector declaration :is(.border-node-component-outline,.border-foreground)"]
+behavior = "Graph and projected card styles target the direct child outline. Masonry suppresses its native selection stroke while preserving execution and editing feedback. The selection stroke is the outline utility Comfy puts on the card and the border utility on its overlay: the node outline token before Comfy 1.58, the foreground token from then on."
 fixtures = ["tests/surface/unit/masonry_selection_presentation.test.ts::hides the native selection stroke only in masonry and preserves editing and execution feedback", "tests/surface/unit/masonry_selection_presentation.test.ts::retains Comfy selection color for normal graph cards"]
 
 [[interaction]]
@@ -1967,15 +1980,15 @@ fixtures = ["tests/surface/unit/chrome_text_selection.test.ts::chrome text canno
 [[interaction]]
 name = "Locate a sidebar tab's header actions"
 owner = "frontend/comfyui/ui/core/ComfySidebarPanels.ts"
-dependencies = ["host selector or token .comfy-vue-side-bar-header", "host selector or token .p-toolbar-start"]
+dependencies = ["host selector or token .comfy-vue-side-bar-header", "host selector or token .p-toolbar-start", "DOM lookup '.p-toolbar-start > .ml-auto'", "DOM probe .p-toolbar-start > .ml-auto"]
 behavior = "Before Comfy 1.57 a sidebar tab's header is a PrimeVue toolbar and its actions sit in the start section, in the trailing cell when there is one. From 1.57 the header's first row is a title row and its last cell holds the actions. The docked generation queue adds its hide button there and nowhere else in the header."
 fixtures = ["tests/surface/unit/generation_queue_dock.test.ts::the docked queue carries a button that closes Comfy’s own panel, and loses it with the panel", "tests/surface/unit/generation_queue_dock.test.ts::a docked panel headed by a title row keeps the hide button in that row’s action cell", "tests/comfy_contract/integration/frame-native-toolbar.live.ts::remounting the docked native queue moves its hide action to the new toolbar and closes only that panel"]
 
 [[interaction]]
 name = "Locate a native card's field list and its rows"
 owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
-dependencies = ["host selector or token [data-testid=\"node-widgets\"]", "host selector or token [data-testid=\"node-widget\"]"]
-behavior = "A native card lists its fields in one field list whose rows are the fields. On a Comfy that draws fields from stored ids, a field forwarded from another node is its own explicit-id field list placed after the card's list, and its row is found under the name it is shown as."
+dependencies = ["host selector or token [data-testid=\"node-widgets\"]", "host selector or token [data-testid=\"node-widget\"]", "DOM selector declaration [data-part=\"widget-label\"]", "DOM selector declaration [data-expands=\"true\"]"]
+behavior = "A native card lists its fields in one field list whose rows are the fields. On a Comfy that draws fields from stored ids, a field forwarded from another node is its own explicit-id field list placed after the card's list, and its row is found under the name it is shown as. A label Comfy draws inside a field's own frame, and a list holding a field that grows to fill the card, are found by the marks Comfy gives them."
 fixtures = ["tests/surface/unit/comfy_forwarded_field_lists.test.ts::each forwarded field is one explicit-id field list after the card’s own fields", "tests/surface/unit/comfy_forwarded_field_lists.test.ts::a forwarded field’s row is found under the name it is shown as", "tests/comfy_contract/integration/native-forwarded-fields.live.ts::editing the two promoted native dimension fields reaches the right inner widgets across remount"]
 
 [[interaction]]
@@ -2037,7 +2050,7 @@ fixtures = ["tests/model_library/unit/model_release_actions.test.ts::calls the h
 [[interaction]]
 name = "Present the SugarCubes settings workspace inside Comfy's settings dialog"
 owner = "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts"
-dependencies = ["host selector or token [data-testid=\"settings-dialog\"]"]
+dependencies = ["host selector or token [data-testid=\"settings-dialog\"]", "DOM lookup '[data-testid=\"settings-dialog\"] [data-nav-id]'", "DOM probe [data-testid=\"settings-dialog\"] [data-nav-id]"]
 behavior = "While the frame is on, each open Comfy settings dialog receives one SugarCubes workspace, and its Change button opens Comfy's Keybinding page through the dialog's own navigation entry. With no settings dialog in the document nothing mounts and other dialogs stay untouched; a dialog that appears later receives the workspace, and a closed dialog or a frame turned off releases it."
 fixtures = ["tests/settings/integration/settings_workspace.test.ts::in the frame no settings dialog means no workspace, and a dialog that appears later receives it", "tests/settings/integration/settings_workspace.test.ts::in the frame the workspace is the dialog, with ComfyUI’s settings as the same cards", "tests/comfy_contract/integration/workspace.live.ts::Substitute settings mounts inside the native dialog and releases it after search"]
 
@@ -2065,8 +2078,8 @@ fixtures = ["tests/surface/unit/accent_theme_styles.test.ts::paints native check
 [[interaction]]
 name = "Read the step buttons of a native numeric field"
 owner = "frontend/comfyui/ui/surface/appearance/ComfyNativeNumericField.ts"
-dependencies = ["host selector or token .p-inputnumber-decrement-button", "host selector or token .p-inputnumber-increment-button", "host selector or token [data-testid=\"decrement\"]", "host selector or token [data-testid=\"increment\"]"]
-behavior = "A native numeric field's step buttons are taken from its own spinner under either host form, so the themed field styles and keeps the buttons Comfy delegates steps to. A spinner without step buttons still adapts its input and value, and styling skips the missing buttons."
+dependencies = ["host selector or token .p-inputnumber-decrement-button", "host selector or token .p-inputnumber-increment-button", "host selector or token [data-testid=\"decrement\"]", "host selector or token [data-testid=\"increment\"]", "DOM lookup ':scope > .pointer-events-none.absolute:is(.size-full, .inset-0)'", "DOM probe :scope > .pointer-events-none.absolute:is(.size-full, .inset-0)"]
+behavior = "A native numeric field's step buttons are taken from its own spinner under either host form, so the themed field styles and keeps the buttons Comfy delegates steps to. A spinner without step buttons still adapts its input and value, and styling skips the missing buttons. The range fill of a slider-drawn field is the spinner's own non-interactive overlay child."
 fixtures = ["tests/surface/unit/native_numeric_controls.test.ts::adapts a numeric field whose native step buttons are missing and still owns its value", "tests/surface/unit/native_numeric_controls.test.ts::adapts the live numeric component model and watcher while rejecting unknown component markup", "tests/comfy_contract/integration/projected-field-models.live.ts::both denoise step buttons delegate exactly one native step and respect each endpoint"]
 
 [[interaction]]
@@ -2296,7 +2309,7 @@ fixtures = ["tests/relations/integration/plugin_override_graph_surface.test.ts::
 [[interaction]]
 name = "Bind a unique subgraph action on the owning card"
 owner = "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts"
-dependencies = ["scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")"]
+dependencies = ["scoped native DOM probe [data-testid=\"subgraph-enter-button\"] closest(\".lg-node\")", "DOM lookup 'span.truncate, span'", "DOM probe span.truncate, span"]
 behavior = "Reject ambiguous and nested actions. Retain the installed label and restore it on release."
 fixtures = ["tests/surface/unit/comfy_vue_cube_editor_footer.test.ts::duplicate footer actions retain native labels until one owner remains"]
 
@@ -2310,7 +2323,7 @@ fixtures = ["tests/comfy_contract/integration/host-members.live.ts::disconnectin
 [[interaction]]
 name = "Resolve a native thumbnail within its current gallery"
 owner = "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts"
-dependencies = ['host selector or token [data-testid="image-grid"]']
+dependencies = ["host selector or token [data-testid=\"image-grid\"]", "DOM lookup '.image-preview'", "DOM probe .image-preview"]
 behavior = "Resolve the local image index for repeated file names in a mounted native grid. Accept the original session, source, run, item and batch position only while the same thumbnail remains current. A gallery image remembered for a menu is forgotten when its source's results change."
 fixtures = ["tests/output_canvas/integration/canvas_native_thumbnail_actions.test.ts::reveals only the current thumbnail at its own native grid position", "tests/output_canvas/integration/canvas_native_thumbnail_actions.test.ts::a gallery image whose run was replaced before its menu opened is not offered for reveal", "tests/comfy_contract/integration/native-output-gallery.live.ts::the second installed gallery image retains its reveal identity from the native button and context menu"]
 
@@ -2348,3 +2361,115 @@ owner = "frontend/comfyui/ui/execution/infrastructure/RunImages.ts"
 dependencies = ["host transport fetchApi /sugarcubes/output-saving/run-images"]
 behavior = "Describe the dropped file by its name, size and SHA-256 and post that once with the run id. A successful reply lists the run's saved images with the output node and index that made each; a refusal, a reply that is not JSON and a malformed list bring back nothing. A search refused once the file is read sends nothing, and one answered after the workflow changed restores nothing."
 fixtures = ["tests/execution/unit/run_images.test.ts::the dropped file is described by its name, size and content hash", "tests/execution/unit/run_images.test.ts::%s brings back no run images and is asked for once", "tests/execution/unit/run_images.test.ts::a search refused once the file is read sends nothing", "tests/execution/unit/run_images.test.ts::each run image goes under the Cube output that made it, in the order the run made them", "tests/execution/integration/workflow_execution_runtime.test.ts::a late dropped image search cannot restore into the next active workflow", "tests/comfy_contract/integration/native-saving-policy.live.ts::dropping one native result restores the files of both saving nodes to their own output sources"]
+
+[[interaction]]
+name = "Relabel the open workflow menu's save and clear rows at a Cube root"
+owner = "frontend/comfyui/ui/affordance/ComfyCubeWorkflowActionsMenuAdapter.ts"
+dependencies = ["DOM lookup '[role=\"menu\"][data-reka-menu-content][data-state=\"open\"]'", "DOM probe [role=\"menu\"][data-reka-menu-content][data-state=\"open\"]", "DOM lookup 'span.flex-1'", "DOM probe span.flex-1"]
+behavior = "The open workflow dropdown is the one open Reka menu holding the save, download, clear and close actions. At a Cube root its primary save and clear rows take the Cube's wording in the row's own label span. The host's text returns when the editor leaves the root or the adapter is released, and a nested editor keeps the host's wording."
+fixtures = ["tests/cube/integration/comfy_cube_workflow_actions_menu_adapter.test.ts::relabels only primary save and clear at the Cube root and restores nested context"]
+
+[[interaction]]
+name = "Leave Escape to a native popup open above a SugarCubes dialog"
+owner = "frontend/comfyui/ui/dialogs/ModalDismissal.ts"
+dependencies = ["DOM lookup `${comfySelectPopup.select}, ${comfySelectPopup.autocomplete}, [data-sc-floating-surface], [role=\"menu\"][data-state=\"open\"], [role=\"listbox\"][data-state=\"open\"], [data-pointer-dragging]`"]
+behavior = "A SugarCubes dialog leaves Escape to a visible native select or autocomplete popup, an open Reka menu or listbox, a SugarCubes floating surface or a lifted card, and closes on the next Escape. A hidden popup does not hold the dialog open."
+fixtures = ["tests/comfy_contract/integration/native-controls.live.ts::native select and autocomplete popups stay above the modal and own Escape until hidden", "tests/comfy_contract/integration/native-profile-controls.live.ts::the installed choice popup receives the first Escape and the owning SugarCubes form receives the second"]
+
+[[interaction]]
+name = "Place the reveal button beside a native thumbnail's own actions"
+owner = "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealDom.ts"
+dependencies = ["DOM lookup '.actions'", "DOM probe .actions"]
+behavior = "The reveal button sits at the trailing edge of the native image holder, left of the holder's own action group when that group has width, and follows the holder through a resize."
+fixtures = ["tests/comfy_contract/integration/native-output-gallery.live.ts::the native reveal button remains beside the original image toolbar through a real node resize", "tests/output_canvas/integration/canvas_native_thumbnail_actions.test.ts::adds one action per real batch image and preserves native gallery/download identity"]
+
+[[interaction]]
+name = "Find the native Run panel's drag handle"
+owner = "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts"
+dependencies = ["DOM lookup '.actionbar .drag-handle'", "DOM probe .actionbar .drag-handle"]
+behavior = "The overrides toolbar's grip follows the font of the native action bar's own drag handle, never a handle inside the overrides toolbar. With no native handle mounted nothing is measured."
+fixtures = ["tests/relations/unit/override_toolbar_docking.test.ts::floating and docked grips follow the native Run handle font instead of toolbar theme typography", "tests/relations/unit/override_toolbar_docking.test.ts::inline presentation leaves the unused native drag font unmeasured", "tests/comfy_contract/integration/native-run-docking.live.ts::native Run and batch controls survive a floating Run strip and frame takeover"]
+
+[[interaction]]
+name = "Read and activate the native settings dialog's navigation entries"
+owner = "frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts"
+dependencies = ["DOM lookup '[data-nav-id]'", "DOM probe [data-nav-id]"]
+behavior = "Comfy's settings panels are the dialog's navigation entries, each named by its nav id; a group root is not a panel. Opening a panel activates its own entry, and the dialog's navigation artwork is kept."
+fixtures = ["tests/comfy_contract/integration/frame-settings-content.live.ts::projected settings navigation activates each named native panel and releases it on return", "tests/comfy_contract/integration/frame-settings-content.live.ts::the projected settings icon retains the original native navigation artwork", "tests/settings/integration/settings_workspace.test.ts::in the frame the workspace is the dialog, with ComfyUI’s settings as the same cards"]
+
+[[interaction]]
+name = "Mark the rows of a card's own list that a forwarded list stands in for"
+owner = "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts"
+dependencies = ["DOM lookup '[data-widget-name]'", "DOM probe [data-widget-name]"]
+behavior = "In the card's own field list, the rows a forwarded list stands in for, and the rows the card's policy leaves out, are the rows Comfy names with a hidden field's widget name. Only those rows carry the replaced mark, and a row that stops being hidden loses it."
+fixtures = ["tests/comfy_contract/integration/native-forwarded-fields.live.ts::editing the two promoted native dimension fields reaches the right inner widgets across remount"]
+
+[[interaction]]
+name = "Hide the native subgraph footer of a projected card"
+owner = "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"
+dependencies = ["DOM lookup ':scope > .isolate.-z-1.-mt-5'", "DOM probe :scope > .isolate.-z-1.-mt-5"]
+behavior = "A projected card's native subgraph footer is the chin holding its enter-subgraph button, or the card root's isolated trailing child on a host that gives the button no test id. The footer is hidden without replacing the card."
+fixtures = ["tests/surface/integration/comfy_vue_node_card_renderer.test.ts::suppresses the current native subgraph footer without replacing its card", "tests/comfy_contract/integration/native-cube-face-chrome.live.ts::the projected native subgraph footer stays hidden while the outer Cube action opens exactly its owner"]
+
+[[interaction]]
+name = "Refuse a keyboard commit on a locked highlighted option"
+owner = "frontend/comfyui/ui/surface/NativeChoiceRestrictions.ts"
+dependencies = ["DOM lookup '[data-highlighted][data-sc-choice-locked]'", "DOM probe [data-highlighted][data-sc-choice-locked]"]
+behavior = "Enter or Space in a native choice list commits the option Comfy marks highlighted. When that option is locked the key is stopped before Comfy commits it, from the list and from a search input beside it."
+fixtures = ["tests/surface/unit/native_choice_restrictions.test.ts::blocks Enter from a search input that sits beside the option listbox in its overlay", "tests/comfy_contract/integration/native-choice-gestures.live.ts::restricted real sampler options reject pointer and keyboard commits and release their native portal"]
+
+[[interaction]]
+name = "Read the option Comfy highlights in an open choice search"
+owner = "frontend/comfyui/ui/surface/appearance/NativeInlineComboSuggestion.ts"
+dependencies = ["DOM lookup '[role=\"option\"][data-highlighted]'", "DOM probe [role=\"option\"][data-highlighted]"]
+behavior = "The inline suggestion completes the typed text with the option Comfy highlights in the open popup, read from its text value or its label, and follows the highlight as it moves."
+fixtures = ["tests/surface/unit/native_inline_combo_suggestion.test.ts::the ghost follows typing and the highlight, and Tab or Right Arrow at the end pick it", "tests/comfy_contract/integration/widget-select.live.ts::Fluent sampler search follows its native field, accepts the highlighted option and releases the popup"]
+
+[[interaction]]
+name = "Match a frame workflow to its mounted native tab"
+owner = "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts"
+dependencies = ["DOM lookup '.workflow-tab'", "DOM probe .workflow-tab", "DOM lookup '.workflow-label'", "DOM probe .workflow-label"]
+behavior = "A frame workflow action goes to the native tab at the workflow's position. It is refused unless the native strip shows one tab per open workflow and that tab's label is the workflow's title."
+fixtures = ["tests/surface/unit/substitute_frame_controls.test.ts::activation and inactive close invoke the existing native handlers without changing the store", "tests/comfy_contract/integration/named-workflow-tabs.live.ts::each frame workflow caption matches the mounted native tab for its named document"]
+
+[[interaction]]
+name = "Find the native Run group and its batch count"
+owner = "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts"
+dependencies = ["DOM lookup '.queue-button-group'", "DOM probe .queue-button-group", "DOM lookup '.batch-count'", "DOM probe .batch-count"]
+behavior = "Generate follows the native Run button: the registered Run button in the native queue group, or the group's first button outside the batch count's steppers. The frame's batch control stands in for the native batch count while the frame is mounted. Missing controls fail closed, and native visibility returns on disposal."
+fixtures = ["tests/surface/unit/generation_strip_host.test.ts::Generate follows the native Run button, not the batch count steppers mounted before it", "tests/surface/unit/generation_strip_host.test.ts::missing host controls fail closed and native visibility is restored on disposal", "tests/comfy_contract/integration/frame-native-toolbar.live.ts::the native batch selector yields to the frame control and retains the edited batch count after release", "tests/comfy_contract/integration/native-frame-running.live.ts::the Substitute Generate action follows the mounted primary native Run button through disable and restore"]
+
+[[interaction]]
+name = "Mount the frame's tab strip in the native workflow tab row"
+owner = "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
+dependencies = ["host selector or token .workflow-tabs-container", "DOM lookup '.workflow-tabs-container .workflow-tabs-container'", "DOM probe .workflow-tabs-container .workflow-tabs-container", "DOM lookup '.workflow-tabs-container'", "DOM probe .workflow-tabs-container"]
+behavior = "The frame mounts in the row that holds Comfy's workflow tab strip: two levels above the strip before Comfy 1.57, one from then on. It hides the native strip, mounts again when Comfy replaces the row, and leaves a single frame tab strip. Turning the frame off restores the native strip."
+fixtures = ["tests/surface/integration/substitute_frame_lifecycle.test.ts::mode restores host presentation and preserves native controls, graph, and renderer choice", "tests/surface/integration/substitute_frame_lifecycle.test.ts::a tab row that holds the native strip directly keeps the row, hides the strip and mounts the frame in the row", "tests/comfy_contract/integration/named-workflow-tabs.live.ts::remounting the native topbar preserves workflow order selection and a single frame tab strip"]
+
+[[interaction]]
+name = "Identify the native graph layers a masonry suppresses"
+owner = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts"
+dependencies = ["DOM lookup `${COMFY_GRAPH_CANVAS}, .ph-no-capture, .isolate`", "DOM probe #graph-canvas, .ph-no-capture, .isolate"]
+behavior = "The graph layers are the graph container's children that are the native canvas, the capture-excluded card layer or an isolated layer. The isolated application chrome layer that holds Comfy's tabs, sidebar, menu and panels is never one of them."
+fixtures = ["tests/surface/unit/workflow_masonry_graph_geometry.test.ts::matches repeated internal node IDs to their owning Cube face and ignores unrelated DOM", "tests/comfy_contract/integration/native-cube-socket-layout.live.ts::masonry identifies graph and nested cards with matching local identifiers by their actual visual owners"]
+
+[[interaction]]
+name = "Paint travelling wires below the native card layer"
+owner = "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLinkMotion.ts"
+dependencies = ["DOM lookup '.ph-no-capture, .isolate'", "DOM probe .ph-no-capture, .isolate"]
+behavior = "The travelling wire layer is inserted before the graph container's native card layer, so wires paint under the cards for the whole transition. With no card layer it is appended."
+fixtures = ["tests/surface/unit/workflow_masonry_link_motion.test.ts::draws along whole rerouted noodles in graph direction and retracts from the input", "tests/comfy_contract/integration/native-wire-transition.live.ts::travelling wire paint stays below the native card layer throughout masonry travel"]
+
+[[interaction]]
+name = "Find a native card's own corner resize handles"
+owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
+dependencies = ["DOM selector declaration [role=\"button\"][data-corner]"]
+behavior = "A native card's resize handles are the corner buttons whose nearest card is that card. A nested card's handles are its own."
+fixtures = ["tests/surface/unit/comfy_card_resize_handles.test.ts::leaves the handles of a card nested inside the card to that card", "tests/surface/unit/cube_surface_styles.test.ts::keeps Comfy-owned corner handles above the custom Cube face"]
+
+[[interaction]]
+name = "Recognize an edit inside a native card or DOM widget"
+owner = "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
+dependencies = ["DOM lookup `${COMFY_NODE_CARD},.dom-widget,[data-cube-node-id],[data-masonry-card],[data-sc-prompt-editor]`", "DOM probe .lg-node,.dom-widget,[data-cube-node-id],[data-masonry-card],[data-sc-prompt-editor]"]
+behavior = "An input is a workflow edit when its target sits in a native card, a native DOM widget, a Cube face, a masonry card or a prompt editor, and not in a transient choice list, a relation control or a model popup."
+fixtures = ["tests/relations/integration/relation_invalidation.test.ts::forwards Nodes 1 native DOM-widget value edits once through retained bindings", "tests/workflow/unit/authored_edit_observation.test.ts::unrelated inputs and stale reports after a generation change do no work"]

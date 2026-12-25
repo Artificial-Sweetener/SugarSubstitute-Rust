@@ -8636,3 +8636,442 @@ applicability = [
 safety = "read-only"
 outcomes.required = ["native-dropped-run-output-sources"]
 consumers = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts"]
+
+[[capability]]
+id = "relabel-the-open-workflow-menus-save-and"
+interaction = "Relabel the open workflow menu's save and clear rows at a Cube root"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = ["native-workflow-menu-cube-save", "native-workflow-menu-cube-trash"]
+consumers = [
+  "frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts",
+]
+
+[[capability]]
+id = "leave-escape-to-a-native-popup-open"
+interaction = "Leave Escape to a native popup open above a SugarCubes dialog"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["native-select-popup-dismissal", "installed-modal-native-escape"]
+consumers = [
+  "frontend/comfyui/ui/dialogs/ModalShell.ts",
+  "frontend/comfyui/ui/model_library/vue/CivitaiCredentialLayer.ts",
+]
+
+[[capability]]
+id = "place-the-reveal-button-beside-a-native"
+interaction = "Place the reveal button beside a native thumbnail's own actions"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["native-gallery-toolbar-position"]
+consumers = [
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts",
+]
+
+[[capability]]
+id = "find-the-native-run-panels-drag-handle"
+interaction = "Find the native Run panel's drag handle"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["native-floating-run-controls"]
+consumers = [
+  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+]
+
+[[capability]]
+id = "read-and-activate-the-native-settings-dialogs"
+interaction = "Read and activate the native settings dialog's navigation entries"
+operation = "invoke"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = ["native-settings-panel-dispatch", "native-settings-navigation-icons"]
+consumers = [
+  "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",
+]
+
+[[capability]]
+id = "mark-the-rows-of-a-cards-own"
+interaction = "Mark the rows of a card's own list that a forwarded list stands in for"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = ["native-cube-forwarded-dimensions"]
+consumers = [
+  "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
+  "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
+  "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+]
+
+[[capability]]
+id = "hide-the-native-subgraph-footer-of-a"
+interaction = "Hide the native subgraph footer of a projected card"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = ["nested-subgraph-footer-ownership"]
+consumers = [
+  "frontend/comfyui/ui/surface/CubeSurfaceRendererLifecycle.ts",
+]
+
+[[capability]]
+id = "refuse-a-keyboard-commit-on-a-locked"
+interaction = "Refuse a keyboard commit on a locked highlighted option"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["native-select-locked-option"]
+consumers = [
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
+  "frontend/comfyui/ui/surface/NativeNodeFields.ts",
+]
+
+[[capability]]
+id = "read-the-option-comfy-highlights-in-an"
+interaction = "Read the option Comfy highlights in an open choice search"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["fluent-native-sampler-search"]
+consumers = [
+  "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts",
+]
+
+[[capability]]
+id = "match-a-frame-workflow-to-its-mounted"
+interaction = "Match a frame workflow to its mounted native tab"
+operation = "invoke"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = ["frame-native-tab-captions", "frame-close-named-workflow"]
+consumers = [
+  "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts",
+]
+
+[[capability]]
+id = "find-the-native-run-group-and-its"
+interaction = "Find the native Run group and its batch count"
+operation = "invoke"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = ["frame-native-batch-release", "installed-framed-primary-run"]
+consumers = [
+  "frontend/comfyui/ui/surface/frame/GenerationStripHost.ts",
+]
+
+[[capability]]
+id = "mount-the-frames-tab-strip-in-the"
+interaction = "Mount the frame's tab strip in the native workflow tab row"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = ["frame-native-tab-strip-remount"]
+consumers = [
+  "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts",
+]
+
+[[capability]]
+id = "identify-the-native-graph-layers-a-masonry"
+interaction = "Identify the native graph layers a masonry suppresses"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["native-masonry-card-instance-target"]
+consumers = [
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphVisibility.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
+]
+
+[[capability]]
+id = "paint-travelling-wires-below-the-native-card"
+interaction = "Paint travelling wires below the native card layer"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = ["native-wire-stack-order"]
+consumers = [
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
+]
+
+[[capability]]
+id = "find-a-native-cards-own-corner-resize"
+interaction = "Find a native card's own corner resize handles"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["projected-native-resize-handles"]
+consumers = [
+  "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts",
+  "frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts",
+  "frontend/comfyui/ui/core/ComfyRendererMode.ts",
+  "frontend/comfyui/ui/core/ComfyVueSlotElements.ts",
+  "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
+  "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts",
+  "frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
+  "frontend/comfyui/ui/model_library/ModelPickerHost.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts",
+  "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts",
+  "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts",
+  "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts",
+  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationViews.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
+  "frontend/comfyui/ui/relations/presentation/GlobalOverrideCardStyles.ts",
+  "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts",
+  "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
+  "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts",
+  "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts",
+  "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
+  "frontend/comfyui/ui/surface/ComfyRendererPresenceObserver.ts",
+  "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
+  "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts",
+  "frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts",
+  "frontend/comfyui/ui/surface/ComfyVueCubeDropTargetBridge.ts",
+  "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts",
+  "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
+  "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
+  "frontend/comfyui/ui/surface/ComfyVueNodeHeaderAccessoryHost.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
+  "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
+  "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+  "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
+  "frontend/comfyui/ui/surface/NodeCardIconHost.ts",
+  "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts",
+  "frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/GimpComboStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/GimpWorkspaceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeAdvancedDisclosureGeometry.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeBooleanSegments.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeCardTitlebar.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeFieldForm.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeFieldRowStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeInlineFieldStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeInteractionStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeSeedStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NodeCardAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NodeChinStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/PhotoProAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/PhotoProCardStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/SpectrumAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts",
+  "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
+  "frontend/comfyui/ui/surface/masonry/MasonrySupplementBoundary.ts",
+  "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
+  "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
+  "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts",
+]
+
+[[capability]]
+id = "recognize-an-edit-inside-a-native-card"
+interaction = "Recognize an edit inside a native card or DOM widget"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["native-relation-popup-edit-routing"]
+consumers = [
+  "frontend/comfyui/ui/affordance/CubeInstanceRenameGuard.ts",
+  "frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts",
+  "frontend/comfyui/ui/core/ComfyRendererMode.ts",
+  "frontend/comfyui/ui/core/ComfyVueSlotElements.ts",
+  "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
+  "frontend/comfyui/ui/editor_actions/presentation/EditorContextMenuHost.ts",
+  "frontend/comfyui/ui/geometry/ComfyNodeGeometry.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts",
+  "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
+  "frontend/comfyui/ui/model_library/ModelPickerHost.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts",
+  "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts",
+  "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts",
+  "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts",
+  "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeOverridePinPlacement.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationViews.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
+  "frontend/comfyui/ui/relations/presentation/GlobalOverrideCardStyles.ts",
+  "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts",
+  "frontend/comfyui/ui/relations/presentation/RelationStyles.ts",
+  "frontend/comfyui/ui/search/infrastructure/MasonrySearchCorpus.ts",
+  "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts",
+  "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
+  "frontend/comfyui/ui/surface/ComfyRendererPresenceObserver.ts",
+  "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
+  "frontend/comfyui/ui/surface/ComfyVueCubeBoundaryHost.ts",
+  "frontend/comfyui/ui/surface/ComfyVueCubeColorScope.ts",
+  "frontend/comfyui/ui/surface/ComfyVueCubeDropTargetBridge.ts",
+  "frontend/comfyui/ui/surface/ComfyVueCubeEditorFooter.ts",
+  "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts",
+  "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
+  "frontend/comfyui/ui/surface/ComfyVueNodeHeaderAccessoryHost.ts",
+  "frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
+  "frontend/comfyui/ui/surface/NativeNodeBodyAccessories.ts",
+  "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+  "frontend/comfyui/ui/surface/NativeNodeMediaPresentation.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedAdvancedInputs.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedNodeTitleBoundary.ts",
+  "frontend/comfyui/ui/surface/NodeCardIconHost.ts",
+  "frontend/comfyui/ui/surface/appearance/AppearanceHost.ts",
+  "frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/GimpComboStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/GimpWorkspaceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeAdvancedDisclosureGeometry.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeBooleanSegments.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeCardTitlebar.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeFieldForm.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeFieldRowStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeInlineFieldStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeInteractionStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeSeedMenuHost.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeSeedStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NodeCardAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NodeChinStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/PhotoProAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/PhotoProCardStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/SpectrumAppearanceStyles.ts",
+  "frontend/comfyui/ui/surface/frame/ChromeTextSelectionStyles.ts",
+  "frontend/comfyui/ui/surface/frame/DesktopGraphNodeOcclusion.ts",
+  "frontend/comfyui/ui/surface/masonry/MasonrySupplementBoundary.ts",
+  "frontend/comfyui/ui/surface/masonry/NativeGraphCardAssembly.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryTransition.ts",
+  "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts",
+  "frontend/comfyui/ui/workflow/infrastructure/AuthoredEditObservation.ts",
+]
