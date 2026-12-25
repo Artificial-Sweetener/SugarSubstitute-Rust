@@ -49,6 +49,7 @@ var comfyStyleProperty = Object.freeze({
   nodeHeight: "--node-height",
   nodeStroke: "--node-stroke",
   nodeStrokeError: "--node-stroke-error",
+  nodeWidgetHeight: "--node-widget-height",
   nodeWidth: "--node-width",
   primeBorderRadiusMd: "--p-border-radius-md",
   primeBorderRadiusSm: "--p-border-radius-sm",

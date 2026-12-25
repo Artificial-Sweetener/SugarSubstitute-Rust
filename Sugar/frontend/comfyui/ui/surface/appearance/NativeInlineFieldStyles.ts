@@ -72,7 +72,7 @@ export function nativeInlineFieldCss(): string {
       width:100%; height:${COLOR_TRIGGER_HEIGHT}; padding-inline-start:${COLOR_TRIGGER_INSET}; border-radius:var(${comfyStyleProperty.radiusLg}); background:var(${comfyStyleProperty.secondaryFill});
     }
     /* The host sizes this field's frame for its own smaller picker; it grows to hold the swatch. */
-    ${colorFrame} { height:auto; min-height:var(--node-widget-height); }
+    ${colorFrame} { height:auto; min-height:var(${comfyStyleProperty.nodeWidgetHeight}); }
     ${captioned} [data-sc-style-combo-frame] > [role="combobox"] > span { flex:1 1 auto; text-align:start; }
     :where([data-sc-style-fields]:has(> * > [data-sc-field-caption])) { display:flex; flex-direction:column; min-width:0; }
     :where([data-sc-style-fields]${COMFY_CARD_FIELDS.expandingList}:has(> * > [data-sc-field-caption])) { flex:1 1 auto; min-height:0; }

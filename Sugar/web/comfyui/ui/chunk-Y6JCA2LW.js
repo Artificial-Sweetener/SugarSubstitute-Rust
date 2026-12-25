@@ -3,7 +3,7 @@ import {
 } from "./chunk-PKNPSULZ.js";
 import {
   CanvasBrushOptions
-} from "./chunk-3XU3S5BU.js";
+} from "./chunk-7TF5P6WG.js";
 import {
   CANVAS_EDIT_CHROME_INSET
 } from "./chunk-3HDL7XRD.js";

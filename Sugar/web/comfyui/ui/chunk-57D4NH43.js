@@ -1,7 +1,7 @@
 import {
   placeSegmentIndicator,
   segmentKeyTarget
-} from "./chunk-RTZEMJQA.js";
+} from "./chunk-VMGCSMOV.js";
 import {
   COMFY_WHEEL_ATTRIBUTE
 } from "./chunk-MB2FTWEA.js";

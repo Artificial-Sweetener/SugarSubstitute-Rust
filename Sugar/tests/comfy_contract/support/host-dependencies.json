@@ -779,6 +779,7 @@
     "CSS custom property --node-height",
     "CSS custom property --node-stroke",
     "CSS custom property --node-stroke-error",
+    "CSS custom property --node-widget-height",
     "CSS custom property --node-width",
     "CSS custom property --p-border-radius-md",
     "CSS custom property --p-border-radius-sm",
@@ -3469,6 +3470,9 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"
   ],
+  "frontend/comfyui/ui/output_saving/NativeSourceSavingHost.ts": [
+    "owner import frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts"
+  ],
   "frontend/comfyui/ui/output_saving/OutputArtifactClient.ts": [
     "product route reference /sugarcubes/output-saving/"
   ],
@@ -3952,6 +3956,7 @@
     "owner import frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
     "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts",
     "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
+    "owner import frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
     "owner import frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts",
     "product CSS custom property --sc-native-grip-font-family"
   ],
@@ -6143,10 +6148,10 @@
     "product CSS custom property --sc-search-"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInlineFieldStyles.ts": [
-    "CSS custom property --node-widget-height",
     "computed style selector fieldLayoutForms().map().join()",
     "native CSS consumer --color-secondary",
     "native CSS consumer --muted-foreground",
+    "native CSS consumer --node-widget-height",
     "native CSS consumer --radius-lg",
     "native component consumer WidgetColorPicker",
     "native selector consumer [data-expands=\"true\"]",

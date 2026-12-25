@@ -8711,6 +8711,42 @@ consumers = [
 ]
 
 [[capability]]
+id = "follow-the-native-run-panel-between-floating"
+interaction = "Follow the native Run panel between floating and docked"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["native-run-dock-budget"]
+consumers = [
+  "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
+]
+
+[[capability]]
+id = "find-a-save-nodes-native-filename-field"
+interaction = "Find a save node's native filename field by its accessible name"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = ["native-save-prefix-reopen"]
+consumers = [
+  "frontend/comfyui/ui/output_saving/NativeSourceSavingHost.ts",
+]
+
+[[capability]]
 id = "find-the-native-run-panels-drag-handle"
 interaction = "Find the native Run panel's drag handle"
 operation = "observe"

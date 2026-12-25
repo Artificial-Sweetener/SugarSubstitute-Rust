@@ -9,6 +9,9 @@
     "ARIA landmark Workflow actions": [
       "locate-comfy-s-action-bar-and-workflow"
     ],
+    "ARIA landmark filename_prefix": [
+      "find-a-save-nodes-native-filename-field"
+    ],
     "CSS custom property --accent": [
       "use-native-graph-theme-and-control-css"
     ],
@@ -154,6 +157,9 @@
       "use-native-graph-theme-and-control-css"
     ],
     "CSS custom property --node-stroke-error": [
+      "use-native-graph-theme-and-control-css"
+    ],
+    "CSS custom property --node-widget-height": [
       "use-native-graph-theme-and-control-css"
     ],
     "CSS custom property --node-width": [
@@ -522,8 +528,14 @@
     "CSS custom property --workflow-tabs-height": [
       "use-native-graph-theme-and-control-css"
     ],
+    "DOM lookup \"[data-node-id] input[aria-label=\\\"filename_prefix\\\"],[data-node-id] textarea[aria-label=\\\"filename_prefix\\\"]\"": [
+      "find-a-save-nodes-native-filename-field"
+    ],
     "DOM lookup '.actionbar .drag-handle'": [
       "find-the-native-run-panels-drag-handle"
+    ],
+    "DOM lookup '.actionbar'": [
+      "follow-the-native-run-panel-between-floating"
     ],
     "DOM lookup '.actions'": [
       "place-the-reveal-button-beside-a-native"
@@ -603,6 +615,9 @@
     "DOM probe #graph-canvas, .ph-no-capture, .isolate": [
       "identify-the-native-graph-layers-a-masonry"
     ],
+    "DOM probe .actionbar": [
+      "follow-the-native-run-panel-between-floating"
+    ],
     "DOM probe .actionbar .drag-handle": [
       "find-the-native-run-panels-drag-handle"
     ],
@@ -653,6 +668,9 @@
     ],
     "DOM probe [data-nav-id]": [
       "read-and-activate-the-native-settings-dialogs"
+    ],
+    "DOM probe [data-node-id] input[aria-label=\"filename_prefix\"],[data-node-id] textarea[aria-label=\"filename_prefix\"]": [
+      "find-a-save-nodes-native-filename-field"
     ],
     "DOM probe [data-reka-popper-content-wrapper]": [
       "find-place-and-relabel-reka-tooltips"
@@ -752,6 +770,9 @@
     ],
     "DOM selector declaration [data-node-id]": [
       "identify-the-native-vue-node-card"
+    ],
+    "DOM selector declaration [data-node-id] input[aria-label=\"filename_prefix\"],[data-node-id] textarea[aria-label=\"filename_prefix\"]": [
+      "find-a-save-nodes-native-filename-field"
     ],
     "DOM selector declaration [data-part=\"widget-label\"]": [
       "locate-a-native-card-s-field-list"
@@ -3907,6 +3928,9 @@
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyImageRevealHost.ts": [
       "resolve-native-gallery-thumbnail"
     ],
+    "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts": [
+      "find-a-save-nodes-native-filename-field"
+    ],
     "frontend/comfyui/ui/overlays/CubeChromeGroupTitleHook.ts": [
       "render-managed-group-title-icons"
     ],
@@ -3934,6 +3958,9 @@
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": [
       "find-the-native-run-panels-drag-handle"
+    ],
+    "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts": [
+      "follow-the-native-run-panel-between-floating"
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts": [
       "locate-native-relation-fields"
@@ -5280,6 +5307,9 @@
       "present-and-release-native-field-visibility",
       "publish-and-read-restricted-native-choice-options"
     ],
+    "native-run-dock-budget": [
+      "follow-the-native-run-panel-between-floating"
+    ],
     "native-running-control-replacement": [
       "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
@@ -5289,6 +5319,9 @@
       "locate-native-canvas-navigation-surfaces",
       "locate-the-native-running-job-control",
       "locate-the-native-selection-toolbox"
+    ],
+    "native-save-prefix-reopen": [
+      "find-a-save-nodes-native-filename-field"
     ],
     "native-saved-widget-name-order": [
       "decode-and-update-positional-comfy-workflow-links",
@@ -7671,6 +7704,9 @@
       "recognize-an-edit-inside-a-native-card",
       "style-the-native-vue-widget-wrapper"
     ],
+    "frontend/comfyui/ui/output_saving/NativeSourceSavingHost.ts": [
+      "find-a-save-nodes-native-filename-field"
+    ],
     "frontend/comfyui/ui/output_saving/OutputTransferClient.ts": [
       "address-native-media-files"
     ],
@@ -8021,6 +8057,7 @@
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": [
       "bind-active-toolbar",
+      "follow-the-native-run-panel-between-floating",
       "legacy-run-strip",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-canvas-panel",
@@ -13154,6 +13191,45 @@
       },
       "aliases": []
     },
+    "find-a-save-nodes-native-filename-field": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/output_saving/NativeSourceSavingHost.ts"
+      ],
+      "interaction": "Find a save node's native filename field by its accessible name",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "native-save-prefix-reopen"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts",
+      "forms": [
+        "ARIA landmark filename_prefix",
+        "DOM lookup \"[data-node-id] input[aria-label=\\\"filename_prefix\\\"],[data-node-id] textarea[aria-label=\\\"filename_prefix\\\"]\"",
+        "DOM probe [data-node-id] input[aria-label=\"filename_prefix\"],[data-node-id] textarea[aria-label=\"filename_prefix\"]",
+        "DOM selector declaration [data-node-id] input[aria-label=\"filename_prefix\"],[data-node-id] textarea[aria-label=\"filename_prefix\"]"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/output_saving/integration/native_save_prefix_fields.test.ts::leases native prefix editing without changing values or requesting graph discovery on popups",
+          "tests/output_saving/integration/native_save_prefix_fields.test.ts::preserves an existing host read-only state and restores a removed workflow widget",
+          "tests/comfy_contract/integration/native-saving-policy.live.ts::releasing managed prefix editing lets the native saver write and reopen the exact authored path"
+        ],
+        "contracts": [
+          "native-save-prefix-reopen"
+        ]
+      },
+      "aliases": []
+    },
     "find-and-style-primevue-tooltip-parts": {
       "applicability": [
         "1.57.6",
@@ -13752,6 +13828,42 @@
         "contracts": [
           "installed-workflow-event-owner-replacement",
           "installed-workflow-owned-events"
+        ]
+      },
+      "aliases": []
+    },
+    "follow-the-native-run-panel-between-floating": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts"
+      ],
+      "interaction": "Follow the native Run panel between floating and docked",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "native-run-dock-budget"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts",
+      "forms": [
+        "DOM lookup '.actionbar'",
+        "DOM probe .actionbar"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/relations/unit/override_toolbar_layout.test.ts::retains native geometry observation without rereading styles on every unrelated refresh",
+          "tests/comfy_contract/integration/native-run-docking.live.ts::docking the real Run bar restores the width budget of its neighboring Global overrides"
+        ],
+        "contracts": [
+          "native-run-dock-budget"
         ]
       },
       "aliases": []
@@ -26338,6 +26450,7 @@
         "CSS custom property --node-height",
         "CSS custom property --node-stroke",
         "CSS custom property --node-stroke-error",
+        "CSS custom property --node-widget-height",
         "CSS custom property --node-width",
         "CSS custom property --p-border-radius-md",
         "CSS custom property --p-border-radius-sm",

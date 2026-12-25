@@ -13,7 +13,7 @@ import {
 } from "./chunk-MOOZ7AAA.js";
 import {
   comfyStyleProperty
-} from "./chunk-NLVGOIR4.js";
+} from "./chunk-B4JR3FAY.js";
 import {
   defineComponent,
   h,

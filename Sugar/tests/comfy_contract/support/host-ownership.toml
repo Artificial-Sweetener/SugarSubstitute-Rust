@@ -513,6 +513,7 @@ dependencies = [
   "CSS custom property --node-height",
   "CSS custom property --node-stroke",
   "CSS custom property --node-stroke-error",
+  "CSS custom property --node-widget-height",
   "CSS custom property --node-width",
   "CSS custom property --p-border-radius-md",
   "CSS custom property --p-border-radius-sm",
@@ -2390,6 +2391,20 @@ owner = "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.
 dependencies = ["DOM lookup '.actionbar .drag-handle'", "DOM probe .actionbar .drag-handle"]
 behavior = "The overrides toolbar's grip follows the font of the native action bar's own drag handle, never a handle inside the overrides toolbar. With no native handle mounted nothing is measured."
 fixtures = ["tests/relations/unit/override_toolbar_docking.test.ts::floating and docked grips follow the native Run handle font instead of toolbar theme typography", "tests/relations/unit/override_toolbar_docking.test.ts::inline presentation leaves the unused native drag font unmeasured", "tests/comfy_contract/integration/native-run-docking.live.ts::native Run and batch controls survive a floating Run strip and frame takeover"]
+
+[[interaction]]
+name = "Follow the native Run panel between floating and docked"
+owner = "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts"
+dependencies = ["DOM lookup '.actionbar'", "DOM probe .actionbar"]
+behavior = "The overrides toolbar reads from the native Run panel's own position whether it floats or sits docked, and reads it again only when that panel is replaced or its class changes. With no native panel mounted the bar counts as docked."
+fixtures = ["tests/relations/unit/override_toolbar_layout.test.ts::retains native geometry observation without rereading styles on every unrelated refresh", "tests/comfy_contract/integration/native-run-docking.live.ts::docking the real Run bar restores the width budget of its neighboring Global overrides"]
+
+[[interaction]]
+name = "Find a save node's native filename field by its accessible name"
+owner = "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts"
+dependencies = ["ARIA landmark filename_prefix", "DOM lookup \"[data-node-id] input[aria-label=\\\"filename_prefix\\\"],[data-node-id] textarea[aria-label=\\\"filename_prefix\\\"]\"", "DOM probe [data-node-id] input[aria-label=\"filename_prefix\"],[data-node-id] textarea[aria-label=\"filename_prefix\"]", "DOM selector declaration [data-node-id] input[aria-label=\"filename_prefix\"],[data-node-id] textarea[aria-label=\"filename_prefix\"]"]
+behavior = "While SugarCubes manages saving, the filename field Comfy renders on a save node's card is read-only and its widget is disabled; its text, focus and value stay as they were. Releasing management restores the read-only and disabled state each had before, and a field Comfy mounts later is found without graph discovery."
+fixtures = ["tests/output_saving/integration/native_save_prefix_fields.test.ts::leases native prefix editing without changing values or requesting graph discovery on popups", "tests/output_saving/integration/native_save_prefix_fields.test.ts::preserves an existing host read-only state and restores a removed workflow widget", "tests/comfy_contract/integration/native-saving-policy.live.ts::releasing managed prefix editing lets the native saver write and reopen the exact authored path"]
 
 [[interaction]]
 name = "Read and activate the native settings dialog's navigation entries"
