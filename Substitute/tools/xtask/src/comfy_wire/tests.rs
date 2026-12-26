@@ -140,3 +140,11 @@ fn a_raw_string_literal_is_read_and_a_duplicate_record_fails() {
     .unwrap_or_default();
     assert!(twice.contains("duplicate"), "{twice}");
 }
+
+#[test]
+fn api_mount_keeps_distinct_endpoint_ownership() {
+    assert!(super::routes_in("\"/api/system_stats\"", "/system_stats"));
+    assert!(super::routes_in("\"/api/view?filename=test\"", "/view"));
+    assert!(!super::routes_in("\"other/api/view\"", "/view"));
+    assert!(!super::routes_in("\"/api/views\"", "/view"));
+}

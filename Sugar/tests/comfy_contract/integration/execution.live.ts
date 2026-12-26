@@ -33,7 +33,7 @@ test('native job detail and both cancel actions preserve a completed workflow', 
   const workflow: unknown = JSON.parse(
     await readFile(new URL('../support/solid-image-workflow.json', import.meta.url), 'utf8'),
   );
-  const queued = await request.post('/prompt', {
+  const queued = await request.post('/api/prompt', {
     data: {
       prompt: {
         '1': {
@@ -52,7 +52,7 @@ test('native job detail and both cancel actions preserve a completed workflow', 
   const id = receipt.prompt_id;
   await expect
     .poll(async () => {
-      const response = await request.get('/history/' + encodeURIComponent(id));
+      const response = await request.get('/api/history/' + encodeURIComponent(id));
       await expect(response).toBeOK();
       const history: unknown = await response.json();
       return isRecord(history) && Object.hasOwn(history, id);
@@ -183,7 +183,7 @@ async function executedOutputs(
   request: APIRequestContext,
   workflow: unknown,
 ): Promise<Record<string, unknown>> {
-  const enqueued = await request.post('/sugarcubes/v2/executions/queue', {
+  const enqueued = await request.post('/api/sugarcubes/v2/executions/queue', {
     data: { schema_version: 1, workflow, proximity_connections: [], queue: { atomic: true } },
   });
   await expect(enqueued).toBeOK();
@@ -193,7 +193,7 @@ async function executedOutputs(
     throw new Error('Missing queued prompt id');
   const id = receipt.prompt_id;
   const history = async (): Promise<unknown> => {
-    const response = await request.get('/history/' + encodeURIComponent(id));
+    const response = await request.get('/api/history/' + encodeURIComponent(id));
     await expect(response).toBeOK();
     const entries: unknown = await response.json();
     return isRecord(entries) ? entries[id] : undefined;
@@ -202,7 +202,7 @@ async function executedOutputs(
   // neither queue list and without a history entry has failed; nothing else ends the wait.
   for (;;) {
     if ((await history()) !== undefined) break;
-    const queue = await request.get('/queue');
+    const queue = await request.get('/api/queue');
     await expect(queue).toBeOK();
     const state: unknown = await queue.json();
     const items = isRecord(state) ? [state.queue_running, state.queue_pending].flat() : [];
@@ -241,7 +241,7 @@ async function expectSwatch(
   const image: unknown = node.images[0];
   if (!isRecord(image) || typeof image.filename !== 'string' || typeof image.type !== 'string')
     throw new Error('Cube output is missing its Comfy image descriptor');
-  const response = await request.get('/view', {
+  const response = await request.get('/api/view', {
     params: {
       filename: image.filename,
       type: image.type,
@@ -307,7 +307,9 @@ test('connected Cube outputs preserve link direction, pixel values and separate 
     'use "Artificial-Sweetener/Base-Cubes/Invert.cube" as Right',
     'connect Left.output.image to Right.input.image',
   ].join('\n');
-  const response = await request.post('/sugarcubes/v2/sugarscript/compile', { data: { source } });
+  const response = await request.post('/api/sugarcubes/v2/sugarscript/compile', {
+    data: { source },
+  });
   await expect(response).toBeOK();
   const plan: unknown = await response.json();
   if (!isRecord(plan) || !isRecord(plan.workflow))
@@ -350,7 +352,7 @@ test('adding a queue output places a native image loader and saves its output fi
 }) => {
   const file = 'sugar-queue-output.png';
   const subfolder = 'compatibility';
-  const upload = await request.post('/upload/image', {
+  const upload = await request.post('/api/upload/image', {
     multipart: {
       image: {
         name: file,
@@ -421,12 +423,12 @@ test('adding a queue output places a native image loader and saves its output fi
 test('spatial scale discovery measures native image sizes and removes only its own queue history', async ({
   request,
 }) => {
-  const prefix = '/sugarcubes/v2/executions/spatial';
+  const prefix = '/api/sugarcubes/v2/executions/spatial';
   const image = {
     class_type: 'EmptyImage',
     inputs: { width: 256, height: 192, batch_size: 1, color: 0 },
   };
-  const queued = await request.post('/prompt', {
+  const queued = await request.post('/api/prompt', {
     data: {
       prompt: {
         '1': image,
@@ -440,7 +442,7 @@ test('spatial scale discovery measures native image sizes and removes only its o
     throw new Error('Missing unrelated prompt receipt');
   const unrelatedId = receipt.prompt_id;
   const history = async () => {
-    const response = await request.get('/history');
+    const response = await request.get('/api/history');
     await expect(response).toBeOK();
     const result: unknown = await response.json();
     if (!isRecord(result)) throw new Error('Expected native history keyed by prompt ID');
@@ -523,7 +525,7 @@ test('saved composition carries export metadata and applies color overrides only
       nodes: { properties: { sugarcubes_cube: { instance_id: string } } }[];
     }
     const annotation = '# global_override_selection {"key":"width","selected":true}';
-    const compile = await fetch('/sugarcubes/v2/sugarscript/compile', {
+    const compile = await fetch('/api/sugarcubes/v2/sugarscript/compile', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -536,7 +538,7 @@ test('saved composition carries export metadata and applies color overrides only
     });
     if (!compile.ok) throw new Error(await compile.text());
     const { workflow }: { workflow: Saved } = await compile.json();
-    const render = await fetch('/sugarcubes/v2/sugarscript/render', {
+    const render = await fetch('/api/sugarcubes/v2/sugarscript/render', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ workflow }),
@@ -570,7 +572,7 @@ test('saved composition carries export metadata and applies color overrides only
       payload: { sha256: digest },
     },
   ];
-  const rendered = await request.post('/sugarcubes/v2/sugarscript/render', {
+  const rendered = await request.post('/api/sugarcubes/v2/sugarscript/render', {
     data: { workflow: historical },
   });
   await expect(rendered).toBeOK();

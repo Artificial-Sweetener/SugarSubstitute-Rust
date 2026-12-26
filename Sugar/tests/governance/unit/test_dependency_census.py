@@ -74,6 +74,7 @@ REPOSITORY = {
     SUPPORT
     + "host-contracts.toml": (
         '[[contract]]\nid = "toolbar-contract"\nowners = ["frontend/Owner.ts"]\n'
+        'evidence = { kind = "assertion" }\n'
         'registered_commands = ["SugarCubes.Run"]\n'
     ),
     "Sugar/frontend/Owner.ts": "export const owner = 1;\n",

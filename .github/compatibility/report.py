@@ -50,6 +50,7 @@ from witness import (
     address_claim,
     condition_gap,
     evidence_gap,
+    measurement_gap,
     exercised_conditions,
     unproven_conditions,
 )
@@ -600,8 +601,25 @@ class InterruptedChecks(ValueError):
         return lines
 
 
+def observation_digest(
+    lane: dict[str, str], key: tuple[str, str], attachments: list[dict[str, Any]]
+) -> str:
+    """Recompute the Playwright receipt for this host, scenario, browser and ordered payloads."""
+    measurements = [
+        [item["name"], item["body"]]
+        for item in attachments
+        if item.get("name") in {"measured-host-state", "measured-host-outcome"}
+    ]
+    payload = [lane["core"], lane["frontend"], *key, measurements]
+    encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
+
+
 def checks(
-    path: Path, *, require_browser_errors: bool = False
+    path: Path,
+    *,
+    require_browser_errors: bool = False,
+    host: dict[str, str] | None = None,
 ) -> dict[tuple[str, str], Check]:
     """Require a terminal result for each scheduled behavior and browser."""
     report = json.loads(path.read_text(encoding="utf-8"))
@@ -739,6 +757,25 @@ def checks(
             valid_measurements = not measured_outcomes or len(measured_outcomes) == len(
                 host_states
             )
+            if host and not error:
+                expected = observation_digest(host, key, attachments)
+                digests = [
+                    base64.b64decode(a["body"], validate=True)
+                    for a in attachments
+                    if a.get("name") == "observation-digest"
+                ]
+                if digests != [expected.encode()]:
+                    message = f"{key}: missing or mismatched observation digest"
+                    evidence_errors.append({"message": message})
+                    unfinished.append(
+                        {
+                            "scenario": key[0],
+                            "browser": key[1],
+                            "status": "invalid measurement",
+                            "reason": message,
+                        }
+                    )
+                    continue
             if not valid_measurements:
                 message = (
                     f"{key}: observed {len(measured_outcomes)} outcome projections and "
@@ -1215,27 +1252,65 @@ def record_startup_failures(
         )
 
 
-def admitted_addresses(
-    result: Qualification, name: str, check: Check, rule: dict[str, Any] | None
-) -> AddressClaim | None | bool:
-    """Record what a passing scenario showed about shared node IDs; False when it cannot say.
-
-    A host that renumbers a duplicate ID proves separate owners under reassigned IDs. The report
-    keeps that apart from the shared case and never lets recorded or assumed IDs stand in for
-    the IDs an installed host returned.
-    """
-    claim = address_claim(check, rule)
-    if claim is None:
+def observation_gap(check: Check, rule: dict[str, Any] | None) -> str | None:
+    """Admit a passing observation independently of what its counterpart captured."""
+    if check.error:
         return None
-    if isinstance(claim, str) or claim.source != LIVE:
+    if reason := evidence_gap(check, rule):
+        return (
+            f"Missing required evidence for {check.name} ({check.browser}) · {reason}"
+        )
+    if behavior_exceptions(check, "unavailableBehaviors"):
+        # The optional path owes its own observations instead of the normal ones.
+        return None
+    if reason := condition_gap(check, rule):
+        return (
+            f"Missing condition evidence for {check.name} ({check.browser}) · {reason}"
+        )
+    claim = address_claim(check, rule)
+    if isinstance(claim, str) or (claim is not None and claim.source != LIVE):
         reason = (
             claim if isinstance(claim, str) else "the IDs were not read from the host"
         )
-        result.gap(
-            name,
-            f"Missing address evidence for {check.name} ({check.browser}) · {reason}",
-        )
-        return False
+        return f"Missing address evidence for {check.name} ({check.browser}) · {reason}"
+    if rule and (proof := rule.get("evidence")):
+        if reason := measurement_gap(check.name, check, proof):
+            return (
+                f"Missing outcome capture for {check.name} ({check.browser}) · {reason}"
+            )
+    return None
+
+
+def applicable_control(check: Check, rule: dict[str, Any] | None) -> bool:
+    """Require a reached, applicable and independently verified control for attribution."""
+    return (
+        check.installed_assertion == "Passed on real Comfy"
+        and not behavior_exceptions(check, "unavailableBehaviors")
+        and not behavior_exceptions(check, "unreachedBehaviors")
+        and not observation_gap(check, rule)
+    )
+
+
+def record_claims(
+    result: Qualification, name: str, check: Check, rule: dict[str, Any] | None
+) -> AddressClaim | None:
+    """Record admitted conditions and the actual node IDs the installed host returned."""
+    lane = {
+        "host": name,
+        "browser": check.browser,
+        "contract": rule["id"] if rule else "",
+    }
+    result.claims.extend(
+        {**lane, "claim": condition, "mode": EXERCISED}
+        for condition in exercised_conditions(rule)
+    )
+    result.claims.extend(
+        {**lane, "claim": condition, "mode": UNPROVEN, "note": owed}
+        for condition, owed in unproven_conditions(rule).items()
+    )
+    claim = address_claim(check, rule)
+    if not isinstance(claim, AddressClaim):
+        return None
     result.claims.append(
         {
             "host": name,
@@ -1251,36 +1326,6 @@ def admitted_addresses(
     return claim
 
 
-def admitted_conditions(
-    result: Qualification, name: str, check: Check, rule: dict[str, Any] | None
-) -> bool:
-    """Record the conditions a passing scenario went through; False when a declared one is absent.
-
-    The gap belongs to this contract alone. A condition no scenario exercises yet is recorded as
-    unproven, so a pass is never read as covering it.
-    """
-    if reason := condition_gap(check, rule):
-        result.gap(
-            name,
-            f"Missing condition evidence for {check.name} ({check.browser}) · {reason}",
-        )
-        return False
-    lane = {
-        "host": name,
-        "browser": check.browser,
-        "contract": rule["id"] if rule else "",
-    }
-    result.claims.extend(
-        {**lane, "claim": condition, "mode": EXERCISED}
-        for condition in exercised_conditions(rule)
-    )
-    result.claims.extend(
-        {**lane, "claim": condition, "mode": UNPROVEN, "note": owed}
-        for condition, owed in unproven_conditions(rule).items()
-    )
-    return True
-
-
 def record_behavior(
     result: Qualification,
     lane: dict[str, str],
@@ -1292,28 +1337,10 @@ def record_behavior(
     """Require an equivalent passing control before attributing a behavioral regression."""
     name = lane["name"]
     rule = contract_for_case(contracts, check.name)
-    required = rule.get("required_outcomes", []) if rule else []
-    if required:
-        captures = [check] if name == "control" or not control else [check, control]
-        for capture in captures:
-            if capture.error:
-                if capture is control and name != "control":
-                    result.gap(
-                        name, f"Failed control for {check.name} ({check.browser})"
-                    )
-                    return
-                continue
-            if reason := evidence_gap(capture, rule):
-                result.gap(
-                    name,
-                    f"Missing required evidence for {check.name} ({check.browser}) · {required} · {reason}",
-                )
-                return
-    addresses = None if check.error else admitted_addresses(result, name, check, rule)
-    if addresses is False:
+    if reason := observation_gap(check, rule):
+        result.gap(name, reason)
         return
-    if not check.error and not admitted_conditions(result, name, check, rule):
-        return
+    addresses = None if check.error else record_claims(result, name, check, rule)
     if skipped := behavior_exceptions(check, "unreachedBehaviors"):
         result.gap(
             name, f"{check.browser} · {check.name} did not reach {sorted(skipped)}"
@@ -1336,11 +1363,7 @@ def record_behavior(
             result.unavailable.append(
                 f"{name} ({check.browser}) · {check.name} · {sorted(absent)}"
             )
-            if (
-                control
-                and not control.error
-                and not absent <= behavior_exceptions(control, "unavailableBehaviors")
-            ):
+            if control and applicable_control(control, rule):
                 # The product takes another path here than on the control: kept for review.
                 change = f"{', '.join(sorted(absent))} absent here and present on the control"
                 ledger.observe(
@@ -1360,12 +1383,12 @@ def record_behavior(
     if not control:
         result.gap(name, f"Missing control for {check.name} ({check.browser})")
         return
-    if control.installed_assertion != "Passed on real Comfy":
-        return
-    if behavior_exceptions(control, "unavailableBehaviors") or behavior_exceptions(
-        control, "unreachedBehaviors"
-    ):
-        if check.error:
+    if not applicable_control(control, rule):
+        if reason := observation_gap(control, rule):
+            result.gap(name, reason)
+        elif control.error:
+            result.gap(name, f"Failed control for {check.name} ({check.browser})")
+        elif check.error:
             result.gap(
                 name, f"No applicable control for {check.name} ({check.browser})"
             )
@@ -1506,6 +1529,7 @@ def summarize(
             ]
         )
     baseline: dict[tuple[str, str], Check] = {}
+    control_observations: dict[tuple[str, str], Check] = {}
     matched_hosts: list[tuple[dict[str, str], dict[tuple[str, str], Check]]] = []
     planned_control: set[tuple[str, str]] = set()
     overview = ["| Host | Passed | Failed |", "| --- | ---: | ---: |"]
@@ -1711,7 +1735,9 @@ def summarize(
                         "Installed pack or test sources differ from the control. Replay the same SugarCubes checkout."
                     )
             outcomes = checks(
-                location / "checks.json", require_browser_errors=require_ci_stages
+                location / "checks.json",
+                require_browser_errors=require_ci_stages,
+                host=lane if require_ci_stages else None,
             )
             if browser_project and any(
                 project != browser_project for _, project in outcomes
@@ -1883,6 +1909,18 @@ def summarize(
             if control_digest and stamp.is_file() and fingerprint == control_digest:
                 matched_hosts.append((lane, outcomes))
         finally:
+            if name == "control":
+                # Keep the planned roster separate. A missing witness disqualifies that
+                # case for every comparison, including browser and server diagnostics.
+                control_observations = baseline
+                baseline = {
+                    key: check
+                    for key, check in control_observations.items()
+                    if check.error
+                    or applicable_control(
+                        check, contract_for_case(contracts, check.name)
+                    )
+                }
             record_startup_failures(result, lane, observed_behaviors, baseline)
             for key, observed_check in observed_behaviors.items():
                 gap_count = len(result.gaps)
@@ -1890,7 +1928,7 @@ def summarize(
                     result,
                     lane,
                     observed_check,
-                    baseline.get(key),
+                    control_observations.get(key),
                     contracts,
                     review_ledger,
                 )
@@ -2037,6 +2075,7 @@ def summarize(
                 elif (
                     not control
                     or control.error
+                    or (control.source, control.line) != (check.source, check.line)
                     or not control.measured_browser_errors
                     or setup_incomplete(check)
                 ):

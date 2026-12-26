@@ -29,7 +29,7 @@ async function upload(
   buffer: Buffer,
   mimeType: string,
 ) {
-  const response = await request.post('/upload/image', {
+  const response = await request.post('/api/upload/image', {
     multipart: {
       image: { name, mimeType, buffer },
       subfolder,
@@ -51,7 +51,7 @@ async function collectOutput(
   persistent: boolean,
   key: string,
 ) {
-  const response = await request.post('/prompt', {
+  const response = await request.post('/api/prompt', {
     data: {
       prompt: {
         '1': producer,
@@ -75,7 +75,7 @@ async function collectOutput(
     throw new Error('Missing native file-writer prompt ID.');
   const id = receipt.prompt_id;
   const read = async () => {
-    const response = await request.get('/history/' + encodeURIComponent(id));
+    const response = await request.get('/api/history/' + encodeURIComponent(id));
     await expect(response).toBeOK();
     const body: unknown = await response.json();
     return isRecord(body) ? body[id] : undefined;
@@ -157,7 +157,7 @@ test('native encoded 3D files retain the original bytes and extension in both Cu
         filename: expect.stringMatching(/^SugarCubes_model_[a-f0-9]{32}\.obj$/),
       },
     ]);
-    const file = await request.get('/view', { params: models[0] });
+    const file = await request.get('/api/view', { params: models[0] });
     await expect(file).toBeOK();
     const data = await file.body();
     await info.attach('measured-host-state', {
@@ -202,7 +202,7 @@ test('repeated batched Cube previews allocate distinct files and successive coun
           'P3: a later batch entry or run must not overwrite an earlier preview',
         ).toBe(false);
         seen.add(path);
-        const response = await request.get('/view', { params: ref });
+        const response = await request.get('/api/view', { params: ref });
         await expect(
           response,
           'P22: Comfy can read the generated PNG in its declared root',
@@ -252,7 +252,7 @@ test('annotated native image filenames select their own input, output and temp b
   }
   for (const [i, root] of roots.entries()) {
     const file = names[i] + ' [' + root + ']';
-    const response = await request.post('/sugarcubes/v2/canvas-inputs/preview', {
+    const response = await request.post('/api/sugarcubes/v2/canvas-inputs/preview', {
       data: {
         file,
         maximumSize: 0,
@@ -338,7 +338,7 @@ test('the output and input clients of the installed pack reach their own handler
       const another = (digest.startsWith('0') ? '1' : '0') + digest.slice(1);
       const changed = await artifacts.resolve({ ...recorded, digest: another });
       const crossed = async (action: string, body: unknown) => {
-        const reply = await counted('/sugarcubes/output-saving/' + action, {
+        const reply = await counted('/api/sugarcubes/output-saving/' + action, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
@@ -410,15 +410,15 @@ test('the output and input clients of the installed pack reach their own handler
     raster: [2, 1],
     preparedUnchanged: true,
     sent: [
-      'POST /sugarcubes/output-saving/artifact-receipt',
-      'POST /sugarcubes/output-saving/artifact-resolve',
-      'POST /sugarcubes/output-saving/artifact-resolve',
-      'GET /sugarcubes/output-saving/media-profile',
-      'POST /sugarcubes/output-saving/image',
-      'POST /sugarcubes/v2/canvas-inputs/preview',
-      'POST /sugarcubes/v2/canvas-inputs/prepare',
-      'POST /sugarcubes/output-saving/artifact-resolve',
-      'POST /sugarcubes/output-saving/artifact-receipt',
+      'POST /api/sugarcubes/output-saving/artifact-receipt',
+      'POST /api/sugarcubes/output-saving/artifact-resolve',
+      'POST /api/sugarcubes/output-saving/artifact-resolve',
+      'GET /api/sugarcubes/output-saving/media-profile',
+      'POST /api/sugarcubes/output-saving/image',
+      'POST /api/sugarcubes/v2/canvas-inputs/preview',
+      'POST /api/sugarcubes/v2/canvas-inputs/prepare',
+      'POST /api/sugarcubes/output-saving/artifact-resolve',
+      'POST /api/sugarcubes/output-saving/artifact-receipt',
     ],
   });
 });

@@ -27,7 +27,7 @@ async function menu(page: Page) {
 }
 async function managerState(page: Page) {
   await waitForWorkflowRestore(page);
-  const response = await page.request.get('/system_stats');
+  const response = await page.request.get('/api/system_stats');
   await expect(response).toBeOK();
   const body = (await response.json()) as { system: { argv: string[] } };
   return {

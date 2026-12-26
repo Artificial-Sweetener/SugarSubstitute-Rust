@@ -33,18 +33,17 @@ from typing import Any
 
 from contract_cases import contract_for_case, load_contracts
 from issue_alert import gh, publish_first
-from inventory_results import behavior_exceptions
 from report import (
     BROWSERS,
     Check,
     InterruptedChecks,
+    applicable_control,
     checks,
     failure_against,
     outcome_comparison,
     scenario_replay,
 )
 from shards import host_versions, partitions, read, valid_sources
-from witness import evidence_gap
 
 
 @dataclass(frozen=True)
@@ -60,7 +59,7 @@ def load_shard(
     directory: Path, lane: dict[str, str], browser: str, number: int, total: int
 ) -> Shard:
     """Read only the scheduled host and partition, retaining terminal cases after interruption."""
-    versions = host_versions(directory, lane)
+    versions = host_versions(directory, lane, shard=True)
     stamp = read(directory, "pack-source.json")
     if (
         not valid_sources(stamp)
@@ -75,7 +74,9 @@ def load_shard(
     }:
         raise ValueError("Playwright observed a different partition")
     try:
-        results = checks(directory / "checks.json", require_browser_errors=True)
+        results = checks(
+            directory / "checks.json", require_browser_errors=True, host=lane
+        )
     except InterruptedChecks as interrupted:
         results = interrupted.outcomes
     if any(project != browser for _, project in results):
@@ -105,12 +106,8 @@ def first_difference(
         raise ValueError("Product or test sources differ from the control")
     for key, check in candidate.observed.items():
         before = control.observed.get(key)
-        if not before or before.installed_assertion != "Passed on real Comfy":
-            continue
-        if any(
-            behavior_exceptions(before, field)
-            for field in ("unavailableBehaviors", "unreachedBehaviors")
-        ):
+        rule = contract_for_case(contracts, check.name)
+        if not before or not rule or not applicable_control(before, rule):
             continue
         if (before.source, before.line) != (
             check.source,
@@ -119,9 +116,6 @@ def first_difference(
             continue
         comparison = outcome_comparison(new["name"], check, before)
         if comparison != "New divergence":
-            continue
-        rule = contract_for_case(contracts, check.name)
-        if not rule or evidence_gap(before, rule):
             continue
         location, observation = failure_against(check, before)
         identity = [old, new, check.browser, check.name, location, observation]
@@ -165,13 +159,19 @@ def read_actions(*arguments: str) -> str:
 
 def qualified_jobs_done(repo: str, run: str, attempt: str) -> bool:
     """Finish when GitHub has completed the qualification jobs for this run attempt."""
-    statuses = read_actions(
+    jobs = read_actions(
         "api",
         "--paginate",
         f"repos/{repo}/actions/runs/{run}/attempts/{attempt}/jobs?per_page=100",
         "--jq",
-        '.jobs[] | select(.name | startswith("qualify / ")) | .status',
+        ".jobs[] | [.name, .status] | @tsv",
     ).splitlines()
+    statuses = [
+        status
+        for row in jobs
+        for name, sep, status in [row.partition("\t")]
+        if sep and "qualify" in name.split(" / ")[:-1]
+    ]
     return bool(statuses) and all(status == "completed" for status in statuses)
 
 

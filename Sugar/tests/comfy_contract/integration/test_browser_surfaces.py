@@ -146,6 +146,7 @@ def test_scenarios_that_draw_measure_or_style_make_their_contract_a_look_check()
     contracts: list[LiveContract] = [
         {
             "id": "menu",
+            "evidence": {"kind": "assertion"},
             "test": "menu paints",
             "owners": [],
             "assumption": "",
@@ -153,6 +154,7 @@ def test_scenarios_that_draw_measure_or_style_make_their_contract_a_look_check()
         },
         {
             "id": "frame",
+            "evidence": {"kind": "assertion"},
             "test": "frame aligns",
             "owners": [],
             "assumption": "",
@@ -160,6 +162,7 @@ def test_scenarios_that_draw_measure_or_style_make_their_contract_a_look_check()
         },
         {
             "id": "reference",
+            "evidence": {"kind": "assertion"},
             "test": "reference matches",
             "owners": [],
             "assumption": "",
@@ -168,6 +171,7 @@ def test_scenarios_that_draw_measure_or_style_make_their_contract_a_look_check()
         },
         {
             "id": "typing",
+            "evidence": {"kind": "assertion"},
             "test": "typing commits",
             "owners": [],
             "assumption": "",

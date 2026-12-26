@@ -147,7 +147,9 @@ test('GIMP companion accepts the real loopback readiness response within its byt
     );
     socket.on('connect', () =>
       socket.write(
-        'GET /system_stats HTTP/1.0\r\nHost: ' + endpoint.host + '\r\nConnection: close\r\n\r\n',
+        'GET /api/system_stats HTTP/1.0\r\nHost: ' +
+          endpoint.host +
+          '\r\nConnection: close\r\n\r\n',
       ),
     );
     socket.on('data', (chunk: Buffer) => {
@@ -177,7 +179,7 @@ test('GIMP companion accepts the real loopback readiness response within its byt
       system: kind(isRecord(facts) ? facts.system : undefined),
       devices: kind(isRecord(facts) ? facts.devices : undefined),
     },
-    '/system_stats JSON consumed by the GIMP companion',
+    '/api/system_stats JSON consumed by the GIMP companion',
   ).toEqual({ system: 'object', devices: 'array' });
   const stdout = await runCompanionReadinessTests(baseURL);
   expect(stdout, 'The native companion must admit the installed ComfyUI endpoint').toContain(
@@ -188,7 +190,7 @@ test('GIMP companion accepts the real loopback readiness response within its byt
 test('the projects folder returned to the desktop contains the file saved by the active Comfy user', async ({
   request,
 }, info) => {
-  const response = await request.get('/sugarcubes/projects/folder');
+  const response = await request.get('/api/sugarcubes/projects/folder');
   await expect(response).toBeOK();
   const result: unknown = await response.json();
   if (!isRecord(result) || typeof result.folder !== 'string' || !isAbsolute(result.folder))

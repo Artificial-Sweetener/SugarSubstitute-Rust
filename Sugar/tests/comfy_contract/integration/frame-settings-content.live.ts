@@ -34,7 +34,7 @@ test('About displays the running core version supplied by native system stats', 
   loaded: page,
   request,
 }, info) => {
-  const response = await request.get('/system_stats');
+  const response = await request.get('/api/system_stats');
   await expect(response).toBeOK();
   const stats: unknown = await response.json();
   const version =

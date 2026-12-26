@@ -33,7 +33,7 @@ export function resolveComfyImageReveal(
   } catch {
     return null;
   }
-  if (url.origin !== origin || !isComfyFileViewPath(url.pathname, 'both')) return null;
+  if (url.origin !== origin || !isComfyFileViewPath(url.pathname)) return null;
   const source = catalog.sources.find((source) => source.executionPath === path);
   const entry = source
     ? catalog.result.outputs.find((output) => output.source.id === source.id)

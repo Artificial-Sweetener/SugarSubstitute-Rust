@@ -63,7 +63,7 @@ async function queue(
   document: Workflow,
   options: Record<string, unknown> = {},
 ) {
-  const response = await request.post('/sugarcubes/v2/executions/queue', {
+  const response = await request.post('/api/sugarcubes/v2/executions/queue', {
     data: {
       schema_version: 1,
       workflow: document,
@@ -75,7 +75,7 @@ async function queue(
   return { status: response.status(), body: await response.text() };
 }
 async function jobs(request: APIRequestContext) {
-  const response = await request.get('/queue');
+  const response = await request.get('/api/queue');
   await expect(response).toBeOK();
   return (await response.json()) as { queue_running: Row[]; queue_pending: Row[] };
 }
@@ -206,7 +206,7 @@ test('the registered native replacement rewrites the executed Cube prompt and pr
   loaded: page,
 }, info) => {
   const request = page.request;
-  await expect(await request.post('/sugar-test-host/replacements/legacy-image')).toBeOK();
+  await expect(await request.post('/api/sugar-test-host/replacements/legacy-image')).toBeOK();
   const document = await workflow(),
     implementation = document.definitions.subgraphs[0].extra.sugarcubes_document.implementation;
   const retired = 'SugarCompatibilityRetiredImage',
@@ -266,7 +266,7 @@ test('the registered native replacement rewrites the executed Cube prompt and pr
     'native-replacement: the returned execution prompt names EmptyImage with its renamed width',
   ).toMatchObject({ class_type: 'EmptyImage', inputs: { width: 48, height: 16 } });
   const history = async () => {
-    const response = await request.get('/history/' + id);
+    const response = await request.get('/api/history/' + id);
     return (
       (await response.json()) as Record<
         string,
@@ -295,7 +295,7 @@ test('the registered native replacement rewrites the executed Cube prompt and pr
     ?.workflow;
   const dimensions = await Promise.all(
     images.map(async (image) => {
-      const response = await request.get('/view', {
+      const response = await request.get('/api/view', {
         params: {
           filename: image.filename,
           type: image.type,

@@ -19,10 +19,10 @@ import { expect } from '@playwright/test';
 
 /** Rescan the installed checkpoints and wait for the scan to finish. */
 export async function refreshCheckpointCatalog(request: APIRequestContext): Promise<void> {
-  const scan = await request.post('/sugarcubes/v1/models/refresh?kind=checkpoints');
+  const scan = await request.post('/api/sugarcubes/v1/models/refresh?kind=checkpoints');
   await expect(scan).toBeOK();
   const { jobId } = (await scan.json()) as { jobId: string };
   await expect
-    .poll(async () => await (await request.get('/sugarcubes/v1/models/jobs/' + jobId)).json())
+    .poll(async () => await (await request.get('/api/sugarcubes/v1/models/jobs/' + jobId)).json())
     .toMatchObject({ status: 'completed', error: null });
 }

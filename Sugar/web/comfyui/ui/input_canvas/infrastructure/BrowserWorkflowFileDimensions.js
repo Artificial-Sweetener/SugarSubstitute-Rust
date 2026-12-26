@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read Comfy input file sizes through the browser's image decoder. */
 import { comfyFileViewPath } from '../../core/ComfyFileView.js';
-/** Load each file through Comfy's `/view` route on a detached image and keep only its size. */
+/** Load each file through Comfy's `/api/view` route on a detached image and keep only its size. */
 export class BrowserWorkflowFileDimensions {
     document;
     /** Create detached images in the page that owns the Comfy origin. */
@@ -30,7 +30,7 @@ export class BrowserWorkflowFileDimensions {
             filename: file.filename,
             subfolder: file.subfolder,
             type: file.type,
-        });
+        }, 'api');
         const decoded = await image.decode().then(() => true, 
         // A missing or undecodable file has no verifiable size; callers report null as unverified.
         () => false);

@@ -118,7 +118,7 @@ def test_a_required_outcome_without_a_reviewed_witness_rule_stops_the_register(
     tmp_path: Path,
 ) -> None:
     """Refuse an outcome the report cannot check and a rule no outcome asks for."""
-    contract = '[[contract]]\nid = "example"\ntest = "example scenario"\nowners = []\nassumption = "a"\nrepair = "b"\n'
+    contract = '[[contract]]\nid = "example"\nevidence = { kind = "stateful", states = [{ value = "string" }], outcomes = [{ edited = "boolean" }] }\ntest = "example scenario"\nowners = []\nassumption = "a"\nrepair = "b"\n'
     required = 'required_outcomes = ["edited"]\n'
     rule = '\n[contract.witnesses.edited]\ncontexts = [{ placement = "docked" }]\nsubjects = ["seed"]\n'
     register = tmp_path / "host-contracts.toml"
@@ -132,7 +132,7 @@ def test_a_required_outcome_without_a_reviewed_witness_rule_stops_the_register(
 
 def test_a_condition_states_its_steps_or_its_exclusion(tmp_path: Path) -> None:
     """Refuse a condition the report could neither check nor name as excluded."""
-    contract = '[[contract]]\nid = "example"\ntest = "example scenario"\nowners = []\nassumption = "a"\nrepair = "b"\n'
+    contract = '[[contract]]\nid = "example"\nevidence = { kind = "stateful", states = [{ value = "string" }], outcomes = [{ edited = "boolean" }] }\ntest = "example scenario"\nowners = []\nassumption = "a"\nrepair = "b"\n'
     steps = 'steps = [{ locale = "es", label = "Acciones" }]\n'
     owed = (
         'unproven = { reason = "No scenario restarts the backend.", '
@@ -186,7 +186,7 @@ def test_an_optional_form_states_the_readings_that_mean_it_is_absent(
     tmp_path: Path,
 ) -> None:
     """Refuse an absence the report could only take on the scenario's word."""
-    contract = '[[contract]]\nid = "example"\ntest = "example scenario"\nowners = []\nassumption = "a"\nrepair = "b"\n'
+    contract = '[[contract]]\nid = "example"\nevidence = { kind = "measured", states = [{ value = "string" }], outcomes = [{ edited = "boolean" }] }\ntest = "example scenario"\nowners = []\nassumption = "a"\nrepair = "b"\n'
     register = tmp_path / "host-contracts.toml"
     for refused in ("", "shows = {}\n", 'shows = "none"\n', 'note = "optional"\n'):
         register.write_text(
@@ -1037,6 +1037,9 @@ def test_native_request_paths_keep_forwarded_producers_verbs_and_opaque_branches
         "function pair(p:string,m:string){return [p,{method:m}] as const}; pair('/ignored','DELETE'); client.fetchApi(...pair('/paired','PUT'));\n"
         "class OnlyPatch{run(){this.#send({method:'PATCH'})} #send(options?:RequestInit){client.fetchApi('/only-patch',options)}}\n"
         "client.fetchApi('/custom',{method:'pAtCh'}); client.fetchApi('/conditional-method',{method:flag?'POST':'DELETE'});\n"
+        "const nameOfMethod='fetchApi'; client[nameOfMethod].apply(client,['/computed',{method:'POST'}]);\n"
+        "const bound=alias.bind(client); bound('/bound'); fake.fetchApi.bind(fake)('/local-bound');\n"
+        "client.fetchApi.bind(client,'/partial')(); fake.fetchApi.apply(fake,['/local-apply']);\n"
     )
     rows = [
         Touch(**row)
@@ -1086,6 +1089,9 @@ def test_native_request_paths_keep_forwarded_producers_verbs_and_opaque_branches
         (39, "PATCH /only-patch"),
         (40, "pAtCh /custom"),
         (40, "* /conditional-method"),
+        (41, "POST /computed"),
+        (42, "GET /bound"),
+        (43, "GET /partial"),
     }
     assert [
         (r.line, r.assumption)
@@ -1751,6 +1757,53 @@ def test_dom_lookup_ownership_requires_the_claimed_selector_declaration(
         report["delegated_observations"],
         report["observations_without_owner"],
     ) == (1, 1, 2)
+
+
+def test_collection_and_indirect_lookups_keep_the_toolbar_owner(tmp_path: Path) -> None:
+    """Class tokens and bound references remain dependencies of the calling feature."""
+    (tmp_path / "tsconfig.json").write_text(
+        '{"files":[],"compilerOptions":{"target":"ES2022"}}'
+    )
+    (tmp_path / "feature.ts").write_text(
+        """document.getElementsByClassName('actionbar-container').item(0);
+document['getElementsByClassName']('sc-local actionbar-container');
+const get = document.getElementsByClassName.bind(document);
+get('actionbar-' + 'container');
+const { getElementsByClassName: byClass } = document;
+byClass.call(document, 'actionbar-container');
+Reflect.apply(byClass, document, ['actionbar-container']);
+document.getElementsByClassName('sc-dialog');
+document.getElementsByName('native-control');
+document.getElementsByTagNameNS('*', 'comfy-panel');
+"""
+    )
+    rows = json.loads(
+        subprocess.check_output(
+            [
+                "node",
+                str(ROOT / "node_modules/tsx/dist/cli.mjs"),
+                str(ROOT / "scripts/compatibility/frontend-inventory.ts"),
+            ],
+            cwd=tmp_path,
+            input=json.dumps(["feature.ts"]),
+            text=True,
+        )
+    )
+    assert {
+        row["line"]
+        for row in rows
+        if row["kind"] == "host selector or token"
+        and row["assumption"] == ".actionbar-container"
+    } == {1, 2, 4, 6, 7}
+    assert {row["line"] for row in rows if row["kind"] == "DOM probe"} == {
+        1,
+        2,
+        4,
+        6,
+        7,
+        9,
+        10,
+    }
 
 
 def test_scoped_dom_queries_follow_native_roots_and_const_collection_elements(

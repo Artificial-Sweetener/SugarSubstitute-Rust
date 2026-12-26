@@ -23,7 +23,7 @@ export function nativeCanvasImage(item, formats, overview) {
     if (dot <= 0 ||
         !formats.some((format) => extensions[format].includes(leaf.slice(dot + 1).toLowerCase())))
         return false;
-    return comfyFileViewPath({ filename, subfolder, type: item.file.type }).length <= 8192;
+    return comfyFileViewPath({ filename, subfolder, type: item.file.type }, 'api').length <= 8192;
 }
 /**
  * Name one output image to the native host. The surface contract admits only `result:` identities,

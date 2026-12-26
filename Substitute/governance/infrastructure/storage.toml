@@ -4451,7 +4451,7 @@ rationale = "An owned temporary cache fixture verifies nonblocking contention, s
 [[records]]
 path = "crates/sugarsubstitute-comfy/src/output_media/transfer/tests/native_http.rs"
 owner = "sugarsubstitute-comfy"
-source_sha256 = "sha256:efbaa5f4eac6231cc5ec19af108c6a434401c94707f094e65cf259226e0a9d4f"
+source_sha256 = "sha256:36b48d892879711ddbd66cda934c616ff829bf1a299c51bce60eebfaa3bf92db"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary cache scope qualifies actual PNG/JPEG and authored GIF original transfers, current-peer custody, recorded SHA-256 rejection and observed worker retirement without accessing user data."
@@ -4909,7 +4909,7 @@ rationale = "Owned temporary artifacts qualify immutable pinned readers, write/r
 [[records]]
 path = "crates/sugarsubstitute/src/input_documents/tests/storage/bases.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:45939a5ee16d2c3be0cafef65675131d494eb31a49a53cc12da39186d501d2de"
+source_sha256 = "sha256:fcec5c3c4a625d6d355e96879110e430ede796da5c54d3dc98db58876210ce3e"
 capabilities = ["std::fs::read", "std::fs::read_dir", "std::fs::write"]
 disposition = "fixture"
 rationale = "An owned temporary session directory holds retained originals: it is listed to prove content-addressed sharing, seeded with an unknown file that must never be selected, and has an original altered to prove a mismatched file is never used."

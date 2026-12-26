@@ -29,7 +29,7 @@ test('the registered Cube output and ordinary image node keep their native expor
     },
     ImageScale: { name: 'ImageScale', display_name: 'Upscale Image', output: ['IMAGE'] },
   };
-  const response = await request.get('/sugar-test-host/export-registered-labels');
+  const response = await request.get('/api/sugar-test-host/export-registered-labels');
   await expect(response).toBeOK();
   const exported: unknown = await response.json();
   await waitForWorkflowRestore(page);

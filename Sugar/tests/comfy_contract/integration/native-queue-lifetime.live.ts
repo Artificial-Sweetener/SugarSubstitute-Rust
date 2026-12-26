@@ -245,7 +245,7 @@ for (const operation of ['skip', 'interrupt', 'error'] as const) {
               ).toBe(true);
             } else if (operation === 'interrupt') {
               await expect(
-                await page.request.post('/interrupt', { data: { prompt_id: running } }),
+                await page.request.post('/api/interrupt', { data: { prompt_id: running } }),
               ).toBeOK();
             } else await release();
             const expected = operation === 'error' ? 'failed' : 'cancelled',

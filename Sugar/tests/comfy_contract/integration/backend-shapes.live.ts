@@ -33,7 +33,7 @@ for (const [source, routes] of Object.entries(handlerSources))
 test('all contributed routes, node schemas and consumed backend members survive host startup', async ({
   request,
 }) => {
-  const response = await request.get('/sugar-test-host/facts');
+  const response = await request.get('/api/sugar-test-host/facts');
   await expect(response).toBeOK();
   const facts: unknown = await response.json();
   if (
@@ -47,7 +47,7 @@ test('all contributed routes, node schemas and consumed backend members survive 
   expect.soft(facts.nodeDefinitions).toHaveProperty(['SugarCubes.CubeOutput']);
   const wireSchemas: Record<string, unknown> = {};
   for (const name of Object.keys(facts.nodeDefinitions).sort()) {
-    const response = await request.get('/object_info/' + encodeURIComponent(name));
+    const response = await request.get('/api/object_info/' + encodeURIComponent(name));
     await expect(response).toBeOK();
     const body: unknown = await response.json();
     const definition = isRecord(body) ? body[name] : null;
@@ -148,11 +148,11 @@ test('all contributed routes, node schemas and consumed backend members survive 
   expect(JSON.stringify(snapshot, null, 2)).toMatchSnapshot('backend-contract.json');
 });
 
-test('both public route prefixes resolve to each registered SugarCubes handler with intact path parameters', async ({
+test('the public API resolves to each registered SugarCubes handler with intact path parameters', async ({
   request,
   loaded: page,
 }, info) => {
-  const response = await request.get('/sugar-test-host/route-resolution');
+  const response = await request.get('/api/sugar-test-host/route-resolution');
   await expect(response).toBeOK();
   const observed: unknown = await response.json();
   if (!isRecord(observed) || !isRecord(observed.registrations) || !isRecord(observed.differences))
@@ -219,10 +219,10 @@ test('both public route prefixes resolve to each registered SugarCubes handler w
   ).toEqual({});
 });
 
-test('a request to each recorded route under both public prefixes is dispatched to its handler', async ({
+test('a request to each recorded route under the API prefix is dispatched to its handler', async ({
   request,
 }, info) => {
-  const sampled = await request.get('/sugar-test-host/route-samples');
+  const sampled = await request.get('/api/sugar-test-host/route-samples');
   await expect(sampled).toBeOK();
   const samples: unknown = await sampled.json();
   if (!isRecord(samples)) throw new Error('The installed host did not return its route samples');
@@ -237,32 +237,32 @@ test('a request to each recorded route under both public prefixes is dispatched 
       parameters[name] = typeof value === 'string' ? value : 'sample ' + name;
       return encodeURIComponent(parameters[name]);
     });
-    // Every recorded GET handler also answers HEAD at both public prefixes.
-    for (const verb of method === 'GET' ? ['GET', 'HEAD'] : [method])
-      for (const prefix of ['', '/api']) {
-        const response = await request.fetch(prefix + path, {
-          method: verb,
-          headers: { 'X-Sugar-Test-Dispatch': '1' },
-          failOnStatusCode: false,
-          maxRedirects: 0,
-        });
-        examined += 1;
-        const header = response.headers()['x-sugar-test-dispatched'];
-        const report: unknown = header === undefined ? null : JSON.parse(header);
-        const reached =
-          isRecord(report) && typeof report.handler === 'string'
-            ? report.handler.replace(/:(\d+) \((.+)\)$/, '#$2')
-            : null;
-        const observed = {
-          status: response.status(),
-          handler: reached,
-          resource: isRecord(report) ? report.resource : null,
-          parameters: isRecord(report) ? report.parameters : null,
-        };
-        const wanted = { status: 200, handler: expected, resource: prefix + template, parameters };
-        if (JSON.stringify(observed) !== JSON.stringify(wanted))
-          differences[`${route} | ${verb} ${prefix}${path}`] = { expected: wanted, observed };
-      }
+    // Every recorded GET handler also answers HEAD under /api.
+    const prefix = '/api';
+    for (const verb of method === 'GET' ? ['GET', 'HEAD'] : [method]) {
+      const response = await request.fetch(prefix + path, {
+        method: verb,
+        headers: { 'X-Sugar-Test-Dispatch': '1' },
+        failOnStatusCode: false,
+        maxRedirects: 0,
+      });
+      examined += 1;
+      const header = response.headers()['x-sugar-test-dispatched'];
+      const report: unknown = header === undefined ? null : JSON.parse(header);
+      const reached =
+        isRecord(report) && typeof report.handler === 'string'
+          ? report.handler.replace(/:(\d+) \((.+)\)$/, '#$2')
+          : null;
+      const observed = {
+        status: response.status(),
+        handler: reached,
+        resource: isRecord(report) ? report.resource : null,
+        parameters: isRecord(report) ? report.parameters : null,
+      };
+      const wanted = { status: 200, handler: expected, resource: prefix + template, parameters };
+      if (JSON.stringify(observed) !== JSON.stringify(wanted))
+        differences[`${route} | ${verb} ${prefix}${path}`] = { expected: wanted, observed };
+    }
   }
   for (const attachment of ['measured-host-state', 'measured-host-outcome'])
     await info.attach(attachment, {
@@ -286,8 +286,8 @@ test('export and spatial analysis agree on legacy and current native image node 
       return response.json();
     };
     return Promise.all([
-      read('/sugar-test-host/image-schema-consumers'),
-      read('/object_info/ImageScale'),
+      read('/api/sugar-test-host/image-schema-consumers'),
+      read('/api/object_info/ImageScale'),
     ]);
   });
   const native = isRecord(objectInfo) ? objectInfo.ImageScale : undefined;
@@ -365,7 +365,7 @@ test('export and spatial analysis agree on legacy and current native image node 
 test('SugarCubes observes completed native server startup before a page confirms an update', async ({
   request,
 }) => {
-  const response = await request.get('/sugar-test-host/facts');
+  const response = await request.get('/api/sugar-test-host/facts');
   await expect(response).toBeOK();
   const facts = await response.json();
   await test.info().attach('measured-host-state', {
@@ -411,7 +411,7 @@ test('updater notifications cross the native websocket from a worker and release
     return { active, released, stop };
   });
   try {
-    const response = await request.post('/sugar-test-host/updater-sample');
+    const response = await request.post('/api/sugar-test-host/updater-sample');
     await expect(response).toBeOK();
     await expect
       .poll(() => subscription.evaluate(({ active, released }) => ({ active, released })), {
@@ -496,7 +496,7 @@ test('updater notifications cross the native websocket from a worker and release
         },
       ];
       for (const [index, { as, shows, ...data }] of samples.entries()) {
-        await expect(await request.post('/sugar-test-host/updater-sample', { data })).toBeOK();
+        await expect(await request.post('/api/sugar-test-host/updater-sample', { data })).toBeOK();
         await expect
           .poll(received, { message: `The page receives the ${as} state over the websocket` })
           .toHaveLength(index + 2);
@@ -533,7 +533,7 @@ for (const form of callForms) {
   test(`${form.case} installed Python providers accept the argument forms declared by SugarCubes`, async ({
     request,
   }) => {
-    const response = await request.get('/sugar-test-host/protocol-calls', {
+    const response = await request.get('/api/sugar-test-host/protocol-calls', {
       params: { case: form.case },
     });
     await expect(response).toBeOK();
@@ -563,7 +563,7 @@ test('the Comfy console replays kept lines and streams new lines only to its cur
   request,
 }) => {
   async function writeSample(): Promise<string[]> {
-    const response = await request.post('/sugar-test-host/console-sample');
+    const response = await request.post('/api/sugar-test-host/console-sample');
     await expect(response).toBeOK();
     const sample: unknown = await response.json();
     if (
@@ -647,7 +647,7 @@ test('the Comfy console replays kept lines and streams new lines only to its cur
 test('installed queue observers retain running saves, retire exact prompt IDs and release native methods', async ({
   request,
 }) => {
-  const response = await request.post('/sugar-test-host/queue-observers');
+  const response = await request.post('/api/sugar-test-host/queue-observers');
   await expect(response).toBeOK();
   const observed: unknown = await response.json();
   await test.info().attach('measured-host-state', {

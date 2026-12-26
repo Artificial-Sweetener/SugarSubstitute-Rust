@@ -19,7 +19,7 @@ import { test, expect } from '../support/LiveComfy.js';
 test('model credentials use the native private system directory outside the ordinary user file listing', async ({
   request,
 }, info) => {
-  const setup = await request.post('/sugar-test-host/private-store-sample');
+  const setup = await request.post('/api/sugar-test-host/private-store-sample');
   await expect(setup, 'The installed host can resolve its SugarCubes credential store').toBeOK();
   const sample: unknown = await setup.json();
   expect(

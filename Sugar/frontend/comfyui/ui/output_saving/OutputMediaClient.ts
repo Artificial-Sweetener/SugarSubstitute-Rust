@@ -42,7 +42,7 @@ export function outputPreviewUrl(
   revision: string,
   longestSide = OUTPUT_PREVIEW_LONGEST_SIDE,
 ): string {
-  const url = new URL('/sugarcubes/output-saving/preview', origin);
+  const url = new URL('/api/sugarcubes/output-saving/preview', origin);
   if (url.protocol !== 'http:' && url.protocol !== 'https:')
     throw new Error('The image host is unavailable.');
   url.search = new URLSearchParams({
@@ -65,7 +65,7 @@ export class OutputMediaClient {
 
   /** Trust reveal only when both the browser origin and server's guarded capability are local. */
   async profile(): Promise<OutputMediaProfile> {
-    return this.#request('/sugarcubes/output-saving/media-profile', async (response) => {
+    return this.#request('/api/sugarcubes/output-saving/media-profile', async (response) => {
       const value: unknown = await response.json();
       if (
         !response.ok ||
@@ -94,7 +94,7 @@ export class OutputMediaClient {
     signal?: AbortSignal,
   ): Promise<{ readonly format: 'png' | 'jpeg'; readonly quality: number }> {
     return this.#request(
-      '/sugarcubes/output-saving/media-profile',
+      '/api/sugarcubes/output-saving/media-profile',
       async (response) => {
         const value: unknown = await response.json();
         if (
@@ -123,7 +123,7 @@ export class OutputMediaClient {
     signal?: AbortSignal,
   ): Promise<OutputMediaImage> {
     return this.#request(
-      '/sugarcubes/output-saving/image',
+      '/api/sugarcubes/output-saving/image',
       async (response) => {
         if (!response.ok)
           throw await responseError(response, 'The image could not be prepared for copying.');
@@ -150,7 +150,7 @@ export class OutputMediaClient {
   /** Request the local adapter to reveal a validated file rather than accepting arbitrary paths. */
   async reveal(file: OutputFileReference, signal?: AbortSignal): Promise<void> {
     return this.#request(
-      '/sugarcubes/output-saving/reveal',
+      '/api/sugarcubes/output-saving/reveal',
       async (response) => {
         const value: unknown = await response.json();
         if (!response.ok || !isRecord(value) || value.success !== true)
@@ -173,7 +173,7 @@ export class OutputMediaClient {
     signal?: AbortSignal,
   ): Promise<void> {
     return this.#request(
-      '/sugarcubes/output-saving/photoshop',
+      '/api/sugarcubes/output-saving/photoshop',
       async (response) => {
         const value: unknown = await response.json();
         if (!response.ok || !isRecord(value) || value.success !== true)
@@ -188,7 +188,7 @@ export class OutputMediaClient {
 
   /** Build a same-origin download URL whose response supplies the selected rendition's filename. */
   downloadUrl(file: OutputFileReference): string {
-    const url = new URL('/sugarcubes/output-saving/image', this.origin);
+    const url = new URL('/api/sugarcubes/output-saving/image', this.origin);
     if (url.protocol !== 'http:' && url.protocol !== 'https:')
       throw new Error('The image host is unavailable.');
     url.search = new URLSearchParams({ ...file, format: 'preferred' }).toString();

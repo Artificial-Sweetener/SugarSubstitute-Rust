@@ -18,7 +18,7 @@ import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import type { CanvasSurfaceFileReference } from '../../../../../integrations/contracts/CanvasSurfaceProtocol.generated.js';
 import type { WorkflowFileDimensions } from '../application/WorkflowSurfaceProvisioning.js';
 
-/** Load each file through Comfy's `/view` route on a detached image and keep only its size. */
+/** Load each file through Comfy's `/api/view` route on a detached image and keep only its size. */
 export class BrowserWorkflowFileDimensions implements WorkflowFileDimensions {
   /** Create detached images in the page that owns the Comfy origin. */
   constructor(private readonly document: Document) {}
@@ -27,11 +27,14 @@ export class BrowserWorkflowFileDimensions implements WorkflowFileDimensions {
   async read(file: CanvasSurfaceFileReference): Promise<{ width: number; height: number } | null> {
     const image = this.document.createElement('img');
     image.decoding = 'async';
-    image.src = comfyFileViewPath({
-      filename: file.filename,
-      subfolder: file.subfolder,
-      type: file.type,
-    });
+    image.src = comfyFileViewPath(
+      {
+        filename: file.filename,
+        subfolder: file.subfolder,
+        type: file.type,
+      },
+      'api',
+    );
     const decoded = await image.decode().then(
       () => true,
       // A missing or undecodable file has no verifiable size; callers report null as unverified.

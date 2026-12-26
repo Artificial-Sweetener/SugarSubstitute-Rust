@@ -463,6 +463,10 @@ meaning = "A module path, endpoint or setting written as a literal whose use the
 held_by = "The owning interaction in host-ownership.toml. A literal matching a reviewed signature needs an owner itself."
 
 [class.sites]
+"frontend/comfyui/ui/core/CubeIconResolver.ts" = ["module, endpoint or setting /api"]
+"frontend/comfyui/ui/model_library/ModelCatalog.ts" = ["module, endpoint or setting /api"]
+"frontend/comfyui/ui/model_library/ModelDiscoveryCodec.ts" = ["module, endpoint or setting /api"]
+"frontend/comfyui/ui/model_library/ModelReleases.ts" = ["module, endpoint or setting /api"]
 "frontend/comfyui/ui/settings/ComfyAboutInformation.ts" = ["module, endpoint or setting /system_stats"]
 
 [[class]]

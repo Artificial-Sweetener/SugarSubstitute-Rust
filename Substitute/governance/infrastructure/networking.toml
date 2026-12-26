@@ -73,7 +73,7 @@ rationale = "Native storage-lane tests preserve original execution memory and ex
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_actor/render_preview/downloads.js"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:b20fe9f6d1728195cc0d461b220bdc83a1cdeaaf5b22e21109cde4fbd9bdaeea"
+source_sha256 = "sha256:bf5bc490fde0a724876e602ac7d70c1abdacdf34696dc3cd6f2953f25e8392d3"
 boundary = "browser"
 rationale = "Isolated installed-ComfyUI browser qualification uses its supported export/download APIs and same-origin bounded PNG read with original cutoff and AbortController teardown."
 

@@ -163,7 +163,7 @@ export class ComfyProjectMaskInputs {
             filename: maskLeaf(path),
             subfolder: path.slice(0, Math.max(0, path.lastIndexOf('/'))),
             type: 'input',
-        });
+        }, 'client');
         return completeFileRequest(30_000, (signal) => this.fetchApi(route, { cache: 'no-store', signal }), async (response) => {
             if (response.status === 404 || response.status === 400)
                 return null;

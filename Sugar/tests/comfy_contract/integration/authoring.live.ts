@@ -323,7 +323,7 @@ test('two authored Cubes retain distinct aliases and widths through live graph s
   expect(installed.receipt).toMatchObject({
     instanceIds: [expect.any(String), expect.any(String)],
   });
-  const rendered = await request.post('/sugarcubes/v2/sugarscript/render', {
+  const rendered = await request.post('/api/sugarcubes/v2/sugarscript/render', {
     data: { workflow: installed.workflow },
   });
   await expect(rendered).toBeOK();
@@ -334,7 +334,7 @@ test('two authored Cubes retain distinct aliases and widths through live graph s
   expect(document.source).toContain(' as Right');
   expect(document.source).toContain('set Left.color.Width = 48');
   expect(document.source).toContain('set Right.color.Width = 64');
-  const replay = await request.post('/sugarcubes/v2/sugarscript/compile', {
+  const replay = await request.post('/api/sugarcubes/v2/sugarscript/compile', {
     data: { source: document.source },
   });
   await expect(replay).toBeOK();
@@ -355,7 +355,9 @@ test('invalid SugarScript returns a located diagnostic and leaves the live graph
 }) => {
   await loadWorkflow(page);
   const source = 'set Missing.sampler.steps = 24\n';
-  const response = await request.post('/sugarcubes/v2/sugarscript/compile', { data: { source } });
+  const response = await request.post('/api/sugarcubes/v2/sugarscript/compile', {
+    data: { source },
+  });
   expect(response.status()).toBe(422);
   const diagnostic: unknown = await response.json();
   expect(diagnostic).toMatchObject({

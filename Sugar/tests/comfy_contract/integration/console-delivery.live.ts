@@ -22,7 +22,7 @@ test(
   { tag: '@browser' },
   async ({ loaded: page, request }, info) => {
     const sample = async () => {
-      const response = await request.post('/sugar-test-host/console-sample');
+      const response = await request.post('/api/sugar-test-host/console-sample');
       await expect(response).toBeOK();
       const lines: unknown = await response.json();
       if (

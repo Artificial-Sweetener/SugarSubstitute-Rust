@@ -102,7 +102,7 @@ export class WorkflowStartPage {
           image.addEventListener('error', () => {
             preview.textContent = 'Preview unavailable';
           });
-          image.src = comfyFileViewPath({ ...file, preview: 'webp;80', revision });
+          image.src = comfyFileViewPath({ ...file, preview: 'webp;80', revision }, 'api');
           preview.replaceChildren(image);
         }
       });

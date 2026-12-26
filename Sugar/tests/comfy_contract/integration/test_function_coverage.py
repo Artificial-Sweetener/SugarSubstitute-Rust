@@ -245,7 +245,14 @@ def test_recording_merges_hosts_on_the_same_blob_and_restarts_on_a_new_one() -> 
 
 def test_scenarios_without_the_page_still_measure_their_contract() -> None:
     contracts: list[LiveContract] = [
-        {"id": key, "test": title, "owners": [], "assumption": "", "repair": ""}
+        {
+            "id": key,
+            "test": title,
+            "owners": [],
+            "assumption": "",
+            "repair": "",
+            "evidence": {"kind": "assertion"},
+        }
         for key, title in (("server", "server route"), ("ui", "opens the panel"))
     ]
     measured, ran = measured_functions(

@@ -24,7 +24,7 @@ test('the registered spatial sink measures native latent width and height in sam
     class_type: 'EmptyLatentImage',
     inputs: { width, height, batch_size: 1 },
   });
-  const submit = await request.post('/prompt', {
+  const submit = await request.post('/api/prompt', {
     data: {
       prompt: {
         '1': latent(128, 64),
@@ -43,7 +43,7 @@ test('the registered spatial sink measures native latent width and height in sam
   const id = receipt.prompt_id;
   try {
     const history = async () => {
-      const response = await request.get('/history/' + encodeURIComponent(id));
+      const response = await request.get('/api/history/' + encodeURIComponent(id));
       await expect(response).toBeOK();
       const body: unknown = await response.json();
       return isRecord(body) ? body[id] : undefined;
@@ -72,6 +72,6 @@ test('the registered spatial sink measures native latent width and height in sam
       ],
     });
   } finally {
-    await expect(await request.post('/history', { data: { delete: [id] } })).toBeOK();
+    await expect(await request.post('/api/history', { data: { delete: [id] } })).toBeOK();
   }
 });

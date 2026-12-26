@@ -22,7 +22,10 @@ import type { ComfyQueueActions } from '../../../frontend/comfyui/ui/surface/fra
 import type { ComfyQueueApi } from '../../../frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.js';
 
 async function nativeCollections(request: APIRequestContext) {
-  const [queue, history] = await Promise.all([request.get('/queue'), request.get('/history')]);
+  const [queue, history] = await Promise.all([
+    request.get('/api/queue'),
+    request.get('/api/history'),
+  ]);
   await expect(queue).toBeOK();
   await expect(history).toBeOK();
   const jobs: unknown = await queue.json();

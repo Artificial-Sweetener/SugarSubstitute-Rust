@@ -337,14 +337,14 @@ test(
   { tag: '@browser' },
   async ({ loaded: page, request }, info) => {
     await waitForWorkflowRestore(page);
-    const url = '/sugarcubes/output-saving/settings',
+    const url = '/api/sugarcubes/output-saving/settings',
       prior = (await (await request.get(url)).json()).data.preferences;
     await expect(await request.post(url, { data: { ...prior, manage_workflow: false } })).toBeOK();
     try {
       const prefix = 'QueueOwner' + Date.now(),
         jobs = [];
       for (const [i, dir] of ['North', 'South', 'Only'].entries()) {
-        const res = await request.post('/prompt', {
+        const res = await request.post('/api/prompt', {
           data: {
             prompt: {
               A: {
@@ -364,7 +364,7 @@ test(
         await expect(res).toBeOK();
         const id = (await res.json()).prompt_id as string;
         const read = async () => {
-          const r = await request.get('/history/' + id);
+          const r = await request.get('/api/history/' + id);
           return (await r.json())[id]?.outputs?.B?.images?.[0] as
             | { filename: string; subfolder: string }
             | undefined;

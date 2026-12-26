@@ -156,7 +156,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_actor/render_preview/downloads.js"
-source_sha256 = "sha256:b20fe9f6d1728195cc0d461b220bdc83a1cdeaaf5b22e21109cde4fbd9bdaeea"
+source_sha256 = "sha256:bf5bc490fde0a724876e602ac7d70c1abdacdf34696dc3cd6f2953f25e8392d3"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises native presentation, input validation, or original dynamic text; it grants no production text route. "
 

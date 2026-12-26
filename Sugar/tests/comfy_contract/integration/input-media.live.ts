@@ -25,7 +25,7 @@ import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
 async function decodedPreview(request: APIRequestContext, kind: 'image' | 'mask', source: URL) {
   const png = await readFile(source);
-  const uploaded = await request.post('/upload/image', {
+  const uploaded = await request.post('/api/upload/image', {
     multipart: {
       image: { name: basename(source.pathname), mimeType: 'image/png', buffer: Buffer.from(png) },
       type: 'input',
@@ -36,7 +36,7 @@ async function decodedPreview(request: APIRequestContext, kind: 'image' | 'mask'
   const receipt: unknown = await uploaded.json();
   if (!isRecord(receipt) || typeof receipt.name !== 'string')
     throw new Error('Missing uploaded filename');
-  const result = await request.post('/sugarcubes/v2/canvas-inputs/preview', {
+  const result = await request.post('/api/sugarcubes/v2/canvas-inputs/preview', {
     // The first decode loads the host's image nodes, which a busy host does late.
     timeout: OPERATION_HANG_GUARD_MS,
     data: {
@@ -180,7 +180,7 @@ test('an output with reserved URL characters opens at full resolution and keeps 
     type: 'output',
   } as const;
   const original = await readFile(new URL('../support/opaque-source.png', import.meta.url));
-  const uploaded = await request.post('/upload/image', {
+  const uploaded = await request.post('/api/upload/image', {
     multipart: {
       image: { name: file.filename, mimeType: 'image/png', buffer: original },
       subfolder: file.subfolder,
@@ -219,7 +219,7 @@ test('an output with reserved URL characters opens at full resolution and keeps 
       file.filename,
       new AbortController().signal,
     );
-    const alias = await fetch('/api' + address.pathname + address.search);
+    const original = await fetch(address);
     return {
       path: address.pathname + address.search,
       dimensions: await new BrowserWorkflowFileDimensions(document).read(file),
@@ -229,8 +229,8 @@ test('an output with reserved URL characters opens at full resolution and keeps 
         bytes: Array.from(new Uint8Array(await download.arrayBuffer())),
       },
       apiView: {
-        status: alias.status,
-        bytes: Array.from(new Uint8Array(await alias.arrayBuffer())),
+        status: original.status,
+        bytes: Array.from(new Uint8Array(await original.arrayBuffer())),
       },
     };
   }, file);
@@ -239,7 +239,7 @@ test('an output with reserved URL characters opens at full resolution and keeps 
     contentType: 'application/json',
   });
   expect(measured.path).toBe(
-    '/view?filename=compat+%2B+%25+%26+%23.png&subfolder=compat+nested%2Fencoded&type=output',
+    '/api/view?filename=compat+%2B+%25+%26+%23.png&subfolder=compat+nested%2Fencoded&type=output',
   );
   expect(measured.dimensions).toEqual({ width: 2, height: 1 });
   expect(measured.download).toEqual({
@@ -286,7 +286,7 @@ test('staged image bytes remain immutable when a project mask is overwritten', a
       const send = (path: string, init?: RequestInit) => api.fetchApi(path, init);
       const assets = new BrowserCanvasSourceAssets(
         new InputRasterTransforms(new MemoryBudgetRegistry()),
-        send,
+        (path, init) => fetch(path, init),
       );
       const masks = new ComfyProjectMaskInputs(send);
       const filename = 'compat + ' + crypto.randomUUID() + '.png';
@@ -333,12 +333,12 @@ test('staged image bytes remain immutable when a project mask is overwritten', a
   });
 });
 
-test('native mask routes preserve original colors and apply only the supplied alpha', async ({
+test('the native mask route preserves original colors and applies only the supplied alpha', async ({
   request,
 }, info) => {
   const original = await readFile(new URL('../support/opaque-source.png', import.meta.url));
   const alpha = await readFile(new URL('../support/mask-upload-alpha.png', import.meta.url));
-  const upload = await request.post('/upload/image', {
+  const upload = await request.post('/api/upload/image', {
     multipart: {
       image: { name: 'original-' + randomUUID() + '.png', mimeType: 'image/png', buffer: original },
       type: 'input',
@@ -350,57 +350,56 @@ test('native mask routes preserve original colors and apply only the supplied al
   const receipt: unknown = await upload.json();
   if (!isRecord(receipt) || typeof receipt.name !== 'string')
     throw new Error('Native upload omitted its filename.');
-  for (const route of ['/upload/mask', '/api/upload/mask']) {
-    const filename = 'mask-' + randomUUID() + '.png';
-    const fields = {
-      image: { name: filename, mimeType: 'image/png', buffer: alpha },
-      subfolder: 'sugarcubes/compat masks',
-      type: 'input',
-      overwrite: 'true',
-    };
-    const missing = await request.post(route, {
-      multipart: {
-        ...fields,
-        original_ref: JSON.stringify({
-          filename: 'absent.png',
-          subfolder: '__sugarcubes_managed__/' + randomUUID(),
-          type: 'output',
-        }),
-      },
-    });
-    const result = await request.post(route, {
-      multipart: {
-        ...fields,
-        original_ref: JSON.stringify({
-          filename: receipt.name,
-          type: receipt.type,
-          subfolder: receipt.subfolder,
-        }),
-      },
-    });
-    await info.attach('measured-host-state', {
-      body: JSON.stringify({ route, missing: missing.status(), native: result.status() }),
-      contentType: 'application/json',
-    });
-    expect.soft(missing.status(), route + ' rejects an unregistered managed original').toBe(404);
-    await expect(
-      result,
-      route + ' delegates an ordinary reference to the native mask editor',
-    ).toBeOK();
-    expect(await result.json()).toMatchObject({
-      name: filename,
-      type: 'input',
-      subfolder: fields.subfolder,
-    });
-    const pixels = await request.get('/view', {
-      params: { filename, type: 'input', subfolder: fields.subfolder },
-    });
-    await expect(pixels).toBeOK();
-    const observed = await capturePreview(UPNG.decode(Uint8Array.from(await pixels.body()).buffer));
-    expect(observed, route + ' retains original RGB and replaces each alpha sample').toEqual({
-      width: 2,
-      height: 1,
-      rgba: [10, 20, 30, 31, 40, 50, 60, 192],
-    });
-  }
+  const route = '/api/upload/mask';
+  const filename = 'mask-' + randomUUID() + '.png';
+  const fields = {
+    image: { name: filename, mimeType: 'image/png', buffer: alpha },
+    subfolder: 'sugarcubes/compat masks',
+    type: 'input',
+    overwrite: 'true',
+  };
+  const missing = await request.post(route, {
+    multipart: {
+      ...fields,
+      original_ref: JSON.stringify({
+        filename: 'absent.png',
+        subfolder: '__sugarcubes_managed__/' + randomUUID(),
+        type: 'output',
+      }),
+    },
+  });
+  const result = await request.post(route, {
+    multipart: {
+      ...fields,
+      original_ref: JSON.stringify({
+        filename: receipt.name,
+        type: receipt.type,
+        subfolder: receipt.subfolder,
+      }),
+    },
+  });
+  await info.attach('measured-host-state', {
+    body: JSON.stringify({ route, missing: missing.status(), native: result.status() }),
+    contentType: 'application/json',
+  });
+  expect.soft(missing.status(), route + ' rejects an unregistered managed original').toBe(404);
+  await expect(
+    result,
+    route + ' delegates an ordinary reference to the native mask editor',
+  ).toBeOK();
+  expect(await result.json()).toMatchObject({
+    name: filename,
+    type: 'input',
+    subfolder: fields.subfolder,
+  });
+  const pixels = await request.get('/api/view', {
+    params: { filename, type: 'input', subfolder: fields.subfolder },
+  });
+  await expect(pixels).toBeOK();
+  const observed = await capturePreview(UPNG.decode(Uint8Array.from(await pixels.body()).buffer));
+  expect(observed, route + ' retains original RGB and replaces each alpha sample').toEqual({
+    width: 2,
+    height: 1,
+    rgba: [10, 20, 30, 31, 40, 50, 60, 192],
+  });
 });

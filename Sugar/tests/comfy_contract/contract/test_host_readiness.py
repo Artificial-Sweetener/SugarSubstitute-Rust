@@ -32,12 +32,16 @@ def test_echoed_request_during_startup_does_not_abort_a_healthy_host() -> None:
     with patch(
         "tools.compatibility.host.urlopen",
         side_effect=[
-            BadStatusLine("GET /system_stats HTTP/1.1"),
+            BadStatusLine("GET /api/system_stats HTTP/1.1"),
             io.BytesIO(b'{"system": {}}'),
         ],
     ) as read:
         wait_for_host(process, "http://127.0.0.1:5000")
     assert read.call_count == 2
+    assert all(
+        call.args[0] == "http://127.0.0.1:5000/api/system_stats"
+        for call in read.call_args_list
+    )
     process.wait.assert_called_once_with(timeout=0.1)
 
 

@@ -23,7 +23,7 @@ export function comfyInputImageUpload(image, filename, subfolder, policy) {
     for (const [key, value] of Object.entries(fields))
         form.append(key, value);
     return [
-        '/upload/image',
+        policy === 'stage-source' ? '/api/upload/image' : '/upload/image',
         {
             method: 'POST',
             body: form,

@@ -6,7 +6,7 @@
 //! The application runs and controls its own ComfyUI. A ComfyUI started some other way on the
 //! same port answers in its place, and the application's start then fails because the process
 //! that answered is not its own. This owner asks the listener who it is: it reads
-//! `/system_stats` over one established connection, identifies the process serving that exact
+//! `/api/system_stats` over one established connection, identifies the process serving that exact
 //! connection, and retains it by identifier and creation time. Only a listener that answered
 //! as ComfyUI, and that no copy of this application started, is offered for closing.
 use std::{
@@ -249,7 +249,7 @@ fn unverified<E: Error + Send + Sync + 'static>(stage: &'static str) -> impl FnO
     move |cause| Asked::Unverified(BackendConflictError::new(stage, cause))
 }
 
-/// Read `/system_stats` from the port and identify the process that served that connection.
+/// Read `/api/system_stats` from the port and identify the process that served that connection.
 fn ask(
     http: &mut Transport,
     port: u16,
@@ -257,7 +257,7 @@ fn ask(
 ) -> Result<sugarsubstitute_supervision::backend_listener::BackendPeerIdentity, Asked> {
     http.connect_loopback(port, context)
         .map_err(|cause| Asked::NotListening(BackendConflictError::new("connect", cause)))?;
-    http.request_loopback("/system_stats", context)
+    http.request_loopback("/api/system_stats", context)
         .map_err(|cause| Asked::NotListening(BackendConflictError::new("request", cause)))?;
     http.send_loopback(context)
         .map_err(|cause| Asked::NotListening(BackendConflictError::new("send", cause)))?;

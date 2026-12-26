@@ -30,7 +30,7 @@ test('encodes literal paths, retains stable revisions, and requests original med
   };
   const url = new URL(comfyCanvasMediaUrl('http://localhost:8188/', item));
   expect(url.origin).toBe('http://localhost:8188');
-  expect(url.pathname).toBe('/view');
+  expect(url.pathname).toBe('/api/view');
   expect(url.searchParams.get('filename')).toBe('a & <b>.png');
   expect(url.searchParams.get('subfolder')).toBe('nested folder/one');
   expect(url.searchParams.get('revision')).toBe(item.id);

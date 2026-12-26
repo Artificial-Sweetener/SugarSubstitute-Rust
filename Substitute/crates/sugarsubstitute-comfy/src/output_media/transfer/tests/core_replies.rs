@@ -59,7 +59,7 @@ const ABSENT_REPLY: &str = concat!(
 
 fn exchange(filename: &str, response: Vec<u8>) -> Exchange {
     Exchange {
-        path: format!("/view?filename={filename}&subfolder=&type=output"),
+        path: format!("/api/view?filename={filename}&subfolder=&type=output"),
         range: None,
         response,
         await_client_close: true,

@@ -201,6 +201,37 @@ class KeptEvidence(unittest.TestCase):
         self.assertEqual(scheduled, self.jobs[1:])
         self.assertEqual(recalled, [{"name": "chromium-control-shard-1", "run": "7"}])
 
+    def test_success_sample_failure_retry_hourly_and_repair(self) -> None:
+        held = self.held()
+        old = proven.completion("inputs", held)
+        first = self.jobs[0]
+        name = proven.artifact(first)
+
+        def poll(latest, sample=None):
+            with patch.object(proven, "read_ledgers", return_value=(held, latest)):
+                return proven.reuse(
+                    self.jobs,
+                    "repo",
+                    "main",
+                    "inputs",
+                    sample,
+                    read=lambda *args: "\n".join(self.everything("7")),
+                )
+
+        self.assertTrue(poll(old)[-1])
+        self.assertEqual(poll(old, 0)[0], [first])
+        for n in (1, 2):
+            held[first["proof"]] = {"name": name, "run": str(7 + n), "refused": n}
+            jobs, _, _, _, complete = poll(old)
+            self.assertEqual(jobs, [first] if n == 1 else [])
+            self.assertFalse(complete)
+            self.assertFalse(proven.completion("inputs", held))
+        held[first["proof"]] = {"name": name, "run": "10"}
+        self.assertFalse(poll(old)[-1])
+        self.assertFalse(poll("")[-1])
+        self.assertFalse(poll(proven.completion("other", held))[-1])
+        self.assertTrue(poll(proven.completion("inputs", held))[-1])
+
     def test_failed_sample_cannot_fall_back_to_older_drilled_evidence(self) -> None:
         first = self.jobs[0]
         larger = "f" * 64
@@ -426,7 +457,7 @@ class Ledgers(unittest.TestCase):
     ) -> None:
         kept = {"name": "chromium-control-shard-1", "run": "3"}
         calls: list[tuple[str, ...]] = []
-        held = proven.read_ledgers(
+        held, _ = proven.read_ledgers(
             "owner/repo",
             "main",
             self.read(
@@ -438,14 +469,39 @@ class Ledgers(unittest.TestCase):
                 calls,
             ),
         )
-        self.assertEqual(held, {"a" * 64: None, "b" * 64: kept, "c" * 64: kept})
+        self.assertEqual(held, {"a" * 64: None, "c" * 64: kept})
         self.assertIn('head_branch == "main"', calls[0][-1])
         self.assertIn("head_repository_id == .workflow_run.repository_id", calls[0][-1])
+
+    def test_a_newer_refusal_cannot_resurrect_an_older_variant(self) -> None:
+        name = "chromium-control-shard-1"
+        base, drill = "a" * 64, "b" * 64
+        ordinary = {"name": name, "run": "8"}
+        # The newer judgment can be about an older artifact it recalled.
+        rejected = {"name": name, "run": "3", "refused": 2}
+        for fresh, stale, expected in ((drill, base, rejected), (base, drill, None)):
+            with self.subTest(fresh=fresh):
+                held, _ = proven.read_ledgers(
+                    "owner/repo",
+                    "main",
+                    self.read({"10": {fresh: rejected}, "8": {stale: ordinary}}, []),
+                    needed={stale},
+                    superset={base: drill},
+                )
+                self.assertEqual(held[stale], expected)
+        held, _ = proven.read_ledgers(
+            "owner/repo",
+            "main",
+            self.read({"11": {drill: ordinary}, "10": {base: rejected}}, []),
+            needed={base},
+            superset={base: drill},
+        )
+        self.assertEqual(held[base], ordinary)
 
     def test_stop_downloading_once_the_requested_proofs_are_decided(self) -> None:
         calls: list[tuple[str, ...]] = []
         kept = {"name": "chromium-control-shard-1", "run": "3"}
-        held = proven.read_ledgers(
+        held, _ = proven.read_ledgers(
             "owner/repo",
             "main",
             self.read(
@@ -457,7 +513,7 @@ class Ledgers(unittest.TestCase):
         self.assertEqual([call[2] for call in calls if call[0] == "run"], ["10"])
 
     def test_a_malformed_ledger_entry_proves_nothing(self) -> None:
-        held = proven.read_ledgers(
+        held, _ = proven.read_ledgers(
             "owner/repo",
             "main",
             self.read(
@@ -471,7 +527,7 @@ class Ledgers(unittest.TestCase):
                 [],
             ),
         )
-        self.assertEqual(held, {})
+        self.assertEqual(held, {"d" * 64: None, "e" * 64: None})
 
 
 class GitHubReads(unittest.TestCase):

@@ -125,7 +125,7 @@ async function verifyMeshOutput(
   request: APIRequestContext,
   variant: 'textured' | 'vertex-colored',
 ) {
-  const queued = await request.post('/prompt', {
+  const queued = await request.post('/api/prompt', {
     data: {
       prompt: {
         '1': {
@@ -152,7 +152,7 @@ async function verifyMeshOutput(
     throw new Error('Missing mesh execution receipt');
   const id = receipt.prompt_id;
   const history = async () => {
-    const response = await request.get('/history/' + encodeURIComponent(id));
+    const response = await request.get('/api/history/' + encodeURIComponent(id));
     await expect(response).toBeOK();
     const body: unknown = await response.json();
     return isRecord(body) ? body[id] : undefined;
@@ -164,7 +164,7 @@ async function verifyMeshOutput(
       ? entry.outputs['2']['3d']
       : undefined;
   if (!Array.isArray(files) || files.length !== 2) {
-    const response = await request.get('/sugar-test-host/mesh-batch');
+    const response = await request.get('/api/sugar-test-host/mesh-batch');
     await expect(response).toBeOK();
     const measured: unknown = await response.json();
     await test.info().attach('measured-host-state', {
@@ -182,7 +182,7 @@ async function verifyMeshOutput(
       subfolder: '',
       filename: expect.stringMatching(/\.glb$/),
     });
-    const response = await request.get('/view', {
+    const response = await request.get('/api/view', {
       params: { filename: file.filename, subfolder: file.subfolder, type: file.type },
     });
     await expect(response).toBeOK();

@@ -127,7 +127,7 @@ test(
   { tag: '@browser' },
   async ({ loaded: page, request }, info) => {
     await waitForWorkflowRestore(page);
-    const gate = await request.post('/sugar-test-host/queue-gates');
+    const gate = await request.post('/api/sugar-test-host/queue-gates');
     await expect(gate).toBeOK();
     const { token } = (await gate.json()) as { token: string };
     try {
@@ -145,7 +145,7 @@ test(
         return String(n.id);
       }, token);
       const running = async () => {
-        const q = (await (await request.get('/queue')).json()) as {
+        const q = (await (await request.get('/api/queue')).json()) as {
           queue_running: [number, string][];
         };
         return q.queue_running.map((x) => x[1]);
@@ -186,7 +186,7 @@ test(
       expect(got.native).toBeTruthy();
       expect(got.masonry).toBe(got.native);
     } finally {
-      await request.delete('/sugar-test-host/queue-gates/' + token);
+      await request.delete('/api/sugar-test-host/queue-gates/' + token);
     }
   },
 );

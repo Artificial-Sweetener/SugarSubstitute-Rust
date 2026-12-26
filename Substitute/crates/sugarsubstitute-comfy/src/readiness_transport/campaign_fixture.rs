@@ -187,10 +187,10 @@ impl HttpPort for FixtureHttp {
             return Err(cause);
         }
         let body: &[u8] = match endpoint.path() {
-            "/system_stats" if matches!(self.behavior, Behavior::Malformed) => b"{broken",
-            "/system_stats" if self.stale_metadata.load(Ordering::Acquire) => b"{broken",
-            "/system_stats" => br#"{"system":{"os":"win32","ram_total":68719476736,"ram_free":40000000000,"comfyui_version":"0.29.0","required_frontend_version":"1.47.11","installed_templates_version":"1.0.0","required_templates_version":"1.0.0","comfy_package_versions":[{"name":"comfyui-frontend-package","installed":"1.47.11","required":"1.47.11"}],"python_version":"3.12.0","pytorch_version":"2.9.0","embedded_python":false,"deploy_environment":"local","argv":["unowned.py"]},"devices":[]}"#,
-            "/extensions" => br#"["/extensions/SugarCubes/main.js"]"#,
+            "/api/system_stats" if matches!(self.behavior, Behavior::Malformed) => b"{broken",
+            "/api/system_stats" if self.stale_metadata.load(Ordering::Acquire) => b"{broken",
+            "/api/system_stats" => br#"{"system":{"os":"win32","ram_total":68719476736,"ram_free":40000000000,"comfyui_version":"0.29.0","required_frontend_version":"1.47.11","installed_templates_version":"1.0.0","required_templates_version":"1.0.0","comfy_package_versions":[{"name":"comfyui-frontend-package","installed":"1.47.11","required":"1.47.11"}],"python_version":"3.12.0","pytorch_version":"2.9.0","embedded_python":false,"deploy_environment":"local","argv":["unowned.py"]},"devices":[]}"#,
+            "/api/extensions" => br#"["/extensions/SugarCubes/main.js"]"#,
             "/index.html" if matches!(self.behavior, Behavior::WrongAsset) => b"altered index",
             "/index.html" => b"fixture index",
             "/extensions/SugarCubes/main.js" => b"fixture cube",

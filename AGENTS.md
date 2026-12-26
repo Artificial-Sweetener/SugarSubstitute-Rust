@@ -41,7 +41,7 @@ Main is green when these three checks have passed for its tree.
   branches other than main; on main, dispatch it for the commit. A push to main runs only its
   host-access job, which checks Comfy host access against the commit the push replaced.
 - **SugarCubes upstream compatibility** (`.github/workflows/sugar-upstream-compatibility.yml`) runs
-  the scenarios and hosts a pushed change can affect, and polls upstream hourly.
+  the scenarios and hosts a pushed change can affect, and [upstream discovery](.github/workflows/sugar-upstream-discovery.yml) checks for new releases every 15 minutes.
 
 A check proves its inputs, not a commit: a result for identical inputs stands, and a push that
 changes none of a check's inputs does not run it. The compatibility workflow records each host job it

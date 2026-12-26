@@ -53,8 +53,8 @@ fn stats(argv: &[&str]) -> Result<Vec<u8>, serde_json::Error> {
 fn boundary() -> Result<Boundary, serde_json::Error> {
     Ok(Boundary {
         responses: BTreeMap::from([
-            ("/system_stats".into(), stats(&["unowned.py"])?),
-            ("/extensions".into(), br#"["/extensions/SugarCubes/main.js"]"#.to_vec()),
+            ("/api/system_stats".into(), stats(&["unowned.py"])?),
+            ("/api/extensions".into(), br#"["/extensions/SugarCubes/main.js"]"#.to_vec()),
             ("/index.html".into(), b"expected actual file bytes".to_vec()),
         ]),
         calls: Vec::new(),
@@ -82,7 +82,7 @@ fn complete_metadata_and_exact_streamed_file_hash_pass_across_chunk_boundaries()
     let mut asset = expected();
     asset.bytes = boundary.responses["/index.html"].len() as u64;
     inspect(&mut boundary, asset)?;
-    assert_eq!(boundary.calls, ["/system_stats", "/extensions", "/index.html"]);
+    assert_eq!(boundary.calls, ["/api/system_stats", "/api/extensions", "/index.html"]);
     Ok(())
 }
 #[test]
@@ -96,7 +96,7 @@ fn reported_version_cannot_mask_wrong_served_asset_bytes() -> TestResult {
 #[test]
 fn omitted_cube_inventory_fails_before_any_asset_request() -> TestResult {
     let mut boundary = boundary()?;
-    boundary.responses.insert("/extensions".into(), b"[]".to_vec());
+    boundary.responses.insert("/api/extensions".into(), b"[]".to_vec());
     assert!(inspect(&mut boundary, expected()).is_err());
     assert_eq!(boundary.calls.len(), 2);
     Ok(())
@@ -104,12 +104,13 @@ fn omitted_cube_inventory_fails_before_any_asset_request() -> TestResult {
 #[test]
 fn oversized_and_malformed_complete_metadata_fail_at_their_endpoint() -> TestResult {
     let mut boundary = boundary()?;
-    boundary
-        .responses
-        .insert("/system_stats".into(), vec![b' '; crate::readiness::MAX_SYSTEM_STATS_BYTES + 1]);
+    boundary.responses.insert(
+        "/api/system_stats".into(),
+        vec![b' '; crate::readiness::MAX_SYSTEM_STATS_BYTES + 1],
+    );
     assert!(inspect(&mut boundary, expected()).is_err());
     assert_eq!(boundary.calls.len(), 1);
-    boundary.responses.insert("/system_stats".into(), b"{} trailing".to_vec());
+    boundary.responses.insert("/api/system_stats".into(), b"{} trailing".to_vec());
     boundary.calls.clear();
     assert!(inspect(&mut boundary, expected()).is_err());
     assert_eq!(boundary.calls.len(), 1);
@@ -167,7 +168,7 @@ fn managed_response_requires_full_effective_argv_while_attachment_does_not() -> 
 fn an_attached_comfyui_may_serve_its_own_sugarcubes_build() -> TestResult {
     let mut boundary = boundary()?;
     boundary.responses.insert(
-        "/extensions".into(),
+        "/api/extensions".into(),
         br#"["/extensions/SugarCubes/chunk-NEWER.js","/extensions/other/x.js"]"#.to_vec(),
     );
     metadata(&mut boundary, "1.47.11", "0.15.0", &["/extensions/SugarCubes/main.js".into()], None)?;
@@ -176,7 +177,7 @@ fn an_attached_comfyui_may_serve_its_own_sugarcubes_build() -> TestResult {
 #[test]
 fn an_attached_comfyui_without_sugarcubes_or_with_another_frontend_is_refused() -> TestResult {
     let mut without = boundary()?;
-    without.responses.insert("/extensions".into(), br#"["/extensions/other/x.js"]"#.to_vec());
+    without.responses.insert("/api/extensions".into(), br#"["/extensions/other/x.js"]"#.to_vec());
     let error = metadata(
         &mut without,
         "1.47.11",
@@ -231,7 +232,7 @@ fn a_managed_backend_is_ready_only_with_the_arguments_the_host_started_it_with()
     let served: Vec<&str> = served.iter().map(String::as_str).collect();
     let paths = ["/extensions/SugarCubes/main.js".to_owned()];
     let mut exact = boundary()?;
-    exact.responses.insert("/system_stats".into(), stats(&served)?);
+    exact.responses.insert("/api/system_stats".into(), stats(&served)?);
     metadata(&mut exact, "1.47.11", "0.15.0", &paths, Some(&effective))?;
     let port = served.iter().position(|argument| *argument == "--port").ok_or("no port flag")?;
     let mut another_port = served.clone();
@@ -248,7 +249,7 @@ fn a_managed_backend_is_ready_only_with_the_arguments_the_host_started_it_with()
         &["main.py"],
     ] {
         let mut boundary = boundary()?;
-        boundary.responses.insert("/system_stats".into(), stats(changed)?);
+        boundary.responses.insert("/api/system_stats".into(), stats(changed)?);
         let error = metadata(&mut boundary, "1.47.11", "0.15.0", &paths, Some(&effective))
             .err()
             .ok_or_else(|| format!("a backend started as {changed:?} was admitted"))?;
@@ -256,7 +257,7 @@ fn a_managed_backend_is_ready_only_with_the_arguments_the_host_started_it_with()
     }
     // A reply that names no arguments at all is not a ComfyUI's statistics.
     let mut boundary = boundary()?;
-    boundary.responses.insert("/system_stats".into(), stats(&[])?);
+    boundary.responses.insert("/api/system_stats".into(), stats(&[])?);
     assert!(metadata(&mut boundary, "1.47.11", "0.15.0", &paths, Some(&effective)).is_err());
     Ok(())
 }
@@ -269,8 +270,8 @@ fn a_managed_backend_missing_an_installed_cube_script_or_serving_another_fronten
         ["/extensions/SugarCubes/main.js".to_owned(), "/extensions/SugarCubes/panel.js".to_owned()];
     let managed = |extensions: &[u8], frontend: &str| -> Result<_, Box<dyn std::error::Error>> {
         let mut boundary = boundary()?;
-        boundary.responses.insert("/system_stats".into(), stats(&served)?);
-        boundary.responses.insert("/extensions".into(), extensions.to_vec());
+        boundary.responses.insert("/api/system_stats".into(), stats(&served)?);
+        boundary.responses.insert("/api/extensions".into(), extensions.to_vec());
         Ok(metadata(&mut boundary, frontend, "0.15.0", &paths, Some(&effective)))
     };
     let complete = br#"["/extensions/SugarCubes/main.js","/extensions/SugarCubes/panel.js"]"#;
@@ -303,16 +304,16 @@ fn a_server_that_answers_json_without_being_comfyui_is_refused_at_its_first_repl
     ] {
         for managed in [None, Some(&effective)] {
             let mut boundary = boundary()?;
-            boundary.responses.insert("/system_stats".into(), reply.to_vec());
+            boundary.responses.insert("/api/system_stats".into(), reply.to_vec());
             let error = metadata(&mut boundary, "1.47.11", "0.15.0", &paths, managed)
                 .err()
                 .ok_or("a server that is not ComfyUI was admitted")?;
             assert_eq!(error.stage(), "stats_response");
-            assert_eq!(boundary.calls, ["/system_stats"]);
+            assert_eq!(boundary.calls, ["/api/system_stats"]);
         }
     }
     let mut boundary = boundary()?;
-    boundary.responses.insert("/extensions".into(), br#"{"detail":"Not Found"}"#.to_vec());
+    boundary.responses.insert("/api/extensions".into(), br#"{"detail":"Not Found"}"#.to_vec());
     let error = metadata(&mut boundary, "1.47.11", "0.15.0", &paths, None)
         .err()
         .ok_or("a server without an extension list was admitted")?;

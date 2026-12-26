@@ -21,7 +21,6 @@ import {
   cssAtom,
   nativeDomLandmarks,
   exactNativeLandmark,
-  productDomLookup,
 } from './frontend-host-signatures.js';
 import {
   nativeStorageOperation,
@@ -42,7 +41,7 @@ import {
 } from './editor-graph-identity.js';
 import { photoshopAppPath } from './editor-app.js';
 import { isLocalVueAppMember } from './local-vue-app.js';
-import { nativeDomScope } from './native-dom-scope.js';
+import { recordDomLookups } from './dom-lookup.js';
 import { promptEditorRoot, promptWidgetSelectors } from './prompt-widget-dom.js';
 import { isLocalBrowserCanvasMember } from './browser-canvas.js';
 import { releasedEditorField } from './editor-schema-members.js';
@@ -533,129 +532,9 @@ for (const source of program.getSourceFiles()) {
           recordPrivateKey(node.arguments[1], node.arguments[0]);
       }
     }
+    if (ts.isCallExpression(node))
+      recordDomLookups(node, { program, labels, widgetSelectors, authored, path, record });
     if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
-      const method = node.expression.name.text;
-      const argument = node.arguments[0];
-      if (
-        argument &&
-        ['querySelector', 'querySelectorAll', 'getElementById', 'closest', 'matches'].includes(
-          method,
-        )
-      ) {
-        const type = checker.getTypeAtLocation(argument);
-        const possibilities = type.isUnion() ? type.types : [type];
-        const declaration = type.isStringLiteral()
-          ? labels.selectorDeclaration(checker, argument)
-          : undefined;
-        const selector =
-          (ts.isIdentifier(argument) || declaration) && type.isStringLiteral()
-            ? JSON.stringify(type.value)
-            : argument.getText(source);
-        const methodDeclaration = checker.getResolvedSignature(node)?.declaration;
-        const browserSelector =
-          method !== 'getElementById' &&
-          methodDeclaration &&
-          program.isSourceFileDefaultLibrary(methodDeclaration.getSourceFile());
-        const root = browserSelector && nativeDomScope(program, node.expression.expression);
-        const scopedDependencies = new Map<string, string>();
-        if (root) {
-          const origin = root.lookup.getSourceFile();
-          const location = origin.getLineAndCharacterOfPosition(root.lookup.getStart(origin));
-          const scope_source =
-            relative(process.cwd(), origin.fileName).replaceAll('\\', '/') +
-            ':' +
-            String(location.line + 1) +
-            ':' +
-            String(location.character + 1);
-          for (const value of possibilities) {
-            const literal = value.isStringLiteral();
-            const kind = literal ? 'scoped native DOM probe' : 'unresolved scoped native DOM probe';
-            const key =
-              root.selector +
-              ' ' +
-              method +
-              '(' +
-              (literal ? JSON.stringify(value.value) : argument.getText(source)) +
-              ')';
-            record(argument, kind, key, { scope_source });
-            if (literal) scopedDependencies.set(value.value, kind + ' ' + key);
-          }
-        }
-        const widgetSources =
-          path.startsWith(promptEditorRoot) && browserSelector
-            ? possibilities.map((value) =>
-                value.isStringLiteral() ? widgetSelectors(value.value) : [],
-              )
-            : [];
-        if (widgetSources.length && widgetSources.every((origins) => origins.length)) {
-          for (const { selector: widgetSelector, declaration: emission } of widgetSources.flat()) {
-            const producer = relative(process.cwd(), emission.getSourceFile().fileName).replaceAll(
-              '\\',
-              '/',
-            );
-            record(emission, 'prompt editor widget element', widgetSelector);
-            record(argument, 'prompt editor widget lookup', widgetSelector, {
-              declaration_owner: producer,
-            });
-            if (declaration)
-              record(declaration, 'prompt editor widget lookup', widgetSelector, {
-                declaration_owner: producer,
-              });
-          }
-        } else if (
-          !possibilities.every(
-            (value) =>
-              value.isStringLiteral() && productDomLookup(value.value, method === 'getElementById'),
-          )
-        ) {
-          const owner =
-            declaration &&
-            relative(process.cwd(), declaration.getSourceFile().fileName).replaceAll('\\', '/');
-          for (const value of possibilities) {
-            if (
-              value.isStringLiteral() &&
-              !productDomLookup(value.value, method === 'getElementById')
-            ) {
-              record(
-                argument,
-                'DOM probe',
-                method === 'getElementById' ? 'ID=' + value.value : value.value,
-                {
-                  scoped_dependency: scopedDependencies.get(value.value),
-                  ...(owner && authored.has(owner)
-                    ? {
-                        declaration_owner: owner,
-                        native_dependency: exactNativeLandmark(value.value),
-                      }
-                    : browserSelector
-                      ? { native_dependency: exactNativeLandmark(value.value) }
-                      : undefined),
-                },
-              );
-            }
-          }
-          if (declaration && owner && authored.has(owner) && type.isStringLiteral()) {
-            const native_dependency = exactNativeLandmark(type.value);
-            record(declaration, 'DOM selector declaration', type.value, { native_dependency });
-            record(argument, 'DOM lookup', selector, {
-              scoped_dependency: scopedDependencies.get(type.value),
-              declaration_owner: owner,
-              native_dependency,
-            });
-          } else {
-            const native_dependency =
-              browserSelector && type.isStringLiteral()
-                ? exactNativeLandmark(type.value)
-                : undefined;
-            record(argument, 'DOM lookup', selector, {
-              scoped_dependency: type.isStringLiteral()
-                ? scopedDependencies.get(type.value)
-                : undefined,
-              native_dependency,
-            });
-          }
-        }
-      }
       if (
         node.expression.expression.getText(source) === 'Reflect' &&
         node.arguments[1] &&

@@ -24,7 +24,7 @@ from typing import Any
 
 from contract_cases import load_contracts
 from qualification import Qualification
-from report import Check, record_behavior
+from report import Check, observation_gap, record_behavior
 from reviewed_findings import MEASURED_DRIFT, ReviewLedger, steady_fingerprint
 from witness import (
     LIVE,
@@ -80,6 +80,16 @@ def conditions_for(rule: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
 def capture(rule: dict[str, Any], witnesses: object = None, **state: object) -> Check:
     """Build a passing scenario with one raw measurement and its projection."""
     recorded = witnesses_for(rule) if witnesses is None else witnesses
+    if rule["id"] == "toolbar-native-actions":
+        state = {
+            "offered": True,
+            "initial": ["menu"],
+            "settled": ["menu"],
+            "states": ["ready"],
+            **state,
+        }
+    if rule["id"] == "native-denoise-width":
+        state = {"widths": [100, 80], **state}
     return Check(
         rule["test"],
         "firefox",
@@ -109,6 +119,79 @@ def altered(rule: dict[str, Any], **change: object) -> Check:
         if item["subject"] == subject and item["context"] == declared["contexts"][0]:
             item.update(change)
     return capture(rule, recorded)
+
+
+class ContractEvidenceTests(unittest.TestCase):
+    """Exercise evidence declarations without asking a live run what is required."""
+
+    def test_every_measurement_is_owed_without_a_counterpart(self) -> None:
+        for rule in RULES:
+            proof = rule["evidence"]
+            bare = Check(rule["test"], "chromium", "example", 1, "", (), ())
+            with self.subTest(rule["id"]):
+                self.assertEqual(
+                    observation_gap(bare, rule) is None, proof["kind"] == "assertion"
+                )
+
+    def test_saved_file_identity_authority_and_effect_are_independent(self) -> None:
+        rule = next(r for r in RULES if r["id"] == "desktop-saved-file-freshness")
+        for authority in ("file", "checkpoint"):
+            before = {
+                "active": "file",
+                "paths": ["file", "peer"],
+                "modified": 10,
+                "temporary": False,
+                "title": "Native file swatch swatch",
+            }
+            title = (
+                before["title"] if authority == "file" else "Desktop recovery swatch"
+            )
+            same = {"active": True, "peers": True}
+            state = {
+                "before": before,
+                "actual": {**before, "title": title},
+                "same": same,
+                "file": {"path": "file", "modified": 10},
+                "capturedAt": 9 if authority == "file" else 11,
+                "authority": authority,
+            }
+            outcome = {
+                "same": same,
+                "active": True,
+                "title": title,
+                "authority": authority,
+                "orderPreserved": True,
+            }
+            check = Check(
+                authority + " " + rule["test"],
+                "chromium",
+                "example",
+                1,
+                "",
+                (),
+                (),
+                host_states=(state,),
+                measured_outcomes=(outcome,),
+            )
+            self.assertIsNone(observation_gap(check, rule))
+            for changed in (
+                {"actual": {**before, "active": "peer"}},
+                {"actual": {**before, "paths": ["peer", "file"]}},
+                {"same": {"active": True, "peers": False}},
+                {"capturedAt": 10},
+                {"authority": "other"},
+                {"file": {}},
+            ):
+                self.assertIsNotNone(
+                    observation_gap(
+                        replace(check, host_states=({**state, **changed},)), rule
+                    )
+                )
+            for key in outcome:
+                partial = {k: v for k, v in outcome.items() if k != key}
+                self.assertIsNotNone(
+                    observation_gap(replace(check, measured_outcomes=(partial,)), rule)
+                )
 
 
 class RequiredEvidenceTests(unittest.TestCase):
@@ -284,6 +367,33 @@ class RequiredEvidenceTests(unittest.TestCase):
                     self.assertEqual(result.verdict(True), "Inconclusive")
 
 
+def loader_observation() -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return a pair of independently selected models and the reloaded choices."""
+    files = ["first.safetensors", "second.safetensors"]
+    state = {
+        "setup": files,
+        "changes": files,
+        "requestedLocalId": 241,
+        "addressMode": "preserved",
+        "precondition": {"mounted": True},
+        "prompt": files,
+        "reloaded": files,
+        "reloadedPrompt": files,
+    }
+    outcome = {
+        "bothMounted": True,
+        "distinctGraphs": True,
+        "distinctRoot": True,
+        "first": [True, True],
+        "final": files,
+        "prompt": True,
+        "reloaded": files,
+        "reloadedAddresses": True,
+        "reloadedPrompt": True,
+    }
+    return state, outcome
+
+
 def addressed(
     actual: object = (241, 242),
     graphs: object = ("graph-north", "graph-south"),
@@ -292,6 +402,7 @@ def addressed(
     **outcome: object,
 ) -> Check:
     """Build the nested-loader scenario with the IDs a host returned for two requested 241s."""
+    state, shown = loader_observation()
     record = {
         "requested": list(requested) if isinstance(requested, tuple) else requested,
         "actual": list(actual) if isinstance(actual, tuple) else actual,
@@ -307,9 +418,9 @@ def addressed(
         (),
         (),
         host_states=(
-            {"addresses": {k: v for k, v in record.items() if v is not None}},
+            {**state, "addresses": {k: v for k, v in record.items() if v is not None}},
         ),
-        measured_outcomes=({"bothMounted": True, "distinctGraphs": True, **outcome},),
+        measured_outcomes=({**shown, **outcome},),
     )
 
 

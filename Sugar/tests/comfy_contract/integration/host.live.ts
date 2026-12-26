@@ -27,7 +27,7 @@ const recordedRoutes = Object.values(
 ).reduce((total, routes) => total + Object.keys(routes).length, 0);
 
 test('backend registers SugarCubes with its running pack identity', async ({ request }) => {
-  const response = await request.get('/sugarcubes/status');
+  const response = await request.get('/api/sugarcubes/status');
   await expect(response).toBeOK();
   const status: unknown = await response.json();
   const { workflowNodePack, sugarCubesVersion } = status as {
@@ -35,7 +35,7 @@ test('backend registers SugarCubes with its running pack identity', async ({ req
     sugarCubesVersion?: unknown;
   };
   const identity = { pack: workflowNodePack?.cnrId, version: sugarCubesVersion };
-  const registered = await request.get('/sugar-test-host/pack-registration');
+  const registered = await request.get('/api/sugar-test-host/pack-registration');
   await expect(registered).toBeOK();
   const registration: unknown = await registered.json();
   await observeInstalledBehavior(

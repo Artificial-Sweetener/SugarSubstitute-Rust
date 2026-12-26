@@ -24,7 +24,7 @@ async function submitNativePrompt(
   prompt: unknown,
   clientId?: string,
 ): Promise<string> {
-  const response = await request.post('/prompt', {
+  const response = await request.post('/api/prompt', {
     data: {
       prompt,
       client_id: clientId,
@@ -60,12 +60,12 @@ export async function withHeldNativeQueue<T>(
   ) => Promise<T>,
   options: { clientId?: string; behavior?: 'hold' | 'interrupt' | 'error' | 'previews' } = {},
 ): Promise<T> {
-  const opened = await request.post('/sugar-test-host/queue-gates');
+  const opened = await request.post('/api/sugar-test-host/queue-gates');
   await expect(opened).toBeOK();
   const gate: unknown = await opened.json();
   if (!isRecord(gate) || typeof gate.token !== 'string')
     throw new Error('Missing queue test token');
-  const release = '/sugar-test-host/queue-gates/' + gate.token;
+  const release = '/api/sugar-test-host/queue-gates/' + gate.token;
   const releaseWorker = async () => {
     await expect(await request.delete(release)).toBeOK();
   };

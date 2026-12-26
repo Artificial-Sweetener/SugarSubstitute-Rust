@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Capture the real page's extension diagnostics and require its completed startup. */
+import { createHash } from 'node:crypto';
 import { HANG_GUARD_MS, OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { expect, test as base, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { measuredBrowserPaths, measuredBrowserSources } from './BrowserSourceCoverage.js';
@@ -280,7 +281,7 @@ export const test = base.extend<
     async ({ browser }, use, worker) => {
       const context = await browser.newContext({ baseURL: worker.project.use.baseURL });
       try {
-        const state = await context.request.get('/sugar-test-host/user-state');
+        const state = await context.request.get('/api/sugar-test-host/user-state');
         await expect(state).toBeOK();
         if (!((await state.json()) as { baseline: boolean }).baseline) {
           const page = await context.newPage();
@@ -315,7 +316,9 @@ export const test = base.extend<
           });
           if (firstPage.serverError === undefined) await waitForWorkflowRestore(page);
           await page.close();
-          await expect(await context.request.post('/sugar-test-host/user-state/baseline')).toBeOK();
+          await expect(
+            await context.request.post('/api/sugar-test-host/user-state/baseline'),
+          ).toBeOK();
         }
       } finally {
         await context.close();
@@ -332,7 +335,9 @@ export const test = base.extend<
       // The host answers once its queue has drained and its memory is released, which a busy
       // host does late; a connection the host dropped still ends the wait.
       await expect(
-        await request.post('/sugar-test-host/scenario/reset', { timeout: OPERATION_HANG_GUARD_MS }),
+        await request.post('/api/sugar-test-host/scenario/reset', {
+          timeout: OPERATION_HANG_GUARD_MS,
+        }),
       ).toBeOK();
       await use();
     },
@@ -345,16 +350,19 @@ export const test = base.extend<
       // Comfy's worker can hold the interpreter while it collects memory after a job, which
       // delays every answer from the host; the measurement waits it out like the reset does.
       await expect(
-        await request.post('/sugar-test-host/coverage/start', { timeout: OPERATION_HANG_GUARD_MS }),
+        await request.post('/api/sugar-test-host/coverage/start', {
+          timeout: OPERATION_HANG_GUARD_MS,
+        }),
       ).toBeOK();
       try {
         await use();
       } finally {
-        const result = await request.get('/sugar-test-host/coverage', {
+        const result = await request.get('/api/sugar-test-host/coverage', {
           timeout: OPERATION_HANG_GUARD_MS,
         });
         await expect(result).toBeOK();
         await record(info, 'python', await result.json());
+        await bindObservations(info);
       }
     },
     { auto: true, timeout: OPERATION_HANG_GUARD_MS },
@@ -362,7 +370,7 @@ export const test = base.extend<
   loaded: async ({ page, request, baseURL }, use, info) => {
     const measure = Boolean(process.env.SUGAR_COMPAT_MEASURE) && info.project.name === 'chromium';
     if (measure) await page.coverage.startJSCoverage({ resetOnNavigation: false });
-    const settings = await request.post('/settings', {
+    const settings = await request.post('/api/settings', {
       data: {
         'SugarCubes.Appearance.VisualStyle': 'comfy',
         'SugarCubes.Appearance.SubstituteFrame': false,
@@ -411,5 +419,23 @@ export const test = base.extend<
     expect(unexpected, describeUnexpectedFailures(unexpected)).toEqual([]);
   },
 });
+
+// Bind the raw observations to this case before Playwright transports the attachments.
+async function bindObservations(info: TestInfo): Promise<void> {
+  const measurements = info.attachments.filter(
+    ({ name }) => name === 'measured-host-state' || name === 'measured-host-outcome',
+  );
+  const identity = [
+    process.env.SUGAR_COMPAT_CORE,
+    process.env.SUGAR_COMPAT_FRONTEND,
+    info.title,
+    info.project.name,
+    measurements.map(({ name, body }) => [name, body?.toString('base64')]),
+  ];
+  await info.attach('observation-digest', {
+    contentType: 'text/plain',
+    body: createHash('sha256').update(JSON.stringify(identity)).digest('hex'),
+  });
+}
 
 export { expect };

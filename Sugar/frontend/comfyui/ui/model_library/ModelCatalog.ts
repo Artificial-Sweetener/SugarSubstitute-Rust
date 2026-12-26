@@ -350,7 +350,7 @@ function decodeThumbnail(value: unknown): ModelThumbnail {
     throw new Error('Invalid model thumbnail dimensions or identity.');
   const url = `/sugarcubes/v1/models/assets/${assetId}`;
   if (value.url !== url) throw new Error('Invalid model thumbnail URL.');
-  return { assetId, role: value.role, width, height, url };
+  return { assetId, role: value.role, width, height, url: '/api' + url };
 }
 
 /** Narrow untrusted labels without treating their contents as markup. */

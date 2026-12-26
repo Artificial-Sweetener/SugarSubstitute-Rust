@@ -35,7 +35,7 @@ try {
       };
       const downloadFile = exported('downloadFile');
       const downloadBlob = exported('downloadBlob');
-      const source = new URL('/view', location.origin);
+      const source = new URL('/api/view', location.origin);
       source.searchParams.set('filename', input.name);
       source.searchParams.set('type', 'output');
       const response = await fetch(source, { signal: abort.signal, cache: 'no-store' });

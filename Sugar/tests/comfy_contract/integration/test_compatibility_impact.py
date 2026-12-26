@@ -366,7 +366,10 @@ def test_unindexed_or_unconnected_runtime_changes_require_full_host_qualificatio
     (tmp_path / entry).write_text("import './Helper.js';", encoding="utf-8")
     (tmp_path / helper).write_text("export const active = true;", encoding="utf-8")
     (tmp_path / support / "host-contracts.toml").write_text(
-        '[[contract]]\nid = "editor"\nowners = ["' + entry + '"]\n', encoding="utf-8"
+        '[[contract]]\nid = "editor"\nevidence = { kind = "assertion" }\nowners = ["'
+        + entry
+        + '"]\n',
+        encoding="utf-8",
     )
     scope = tmp_path / support / "source-scope.json"
     scope.write_text(json.dumps([entry]), encoding="utf-8")
@@ -582,7 +585,14 @@ def test_firefox_runs_only_when_a_selected_scenario_is_browser_dependent() -> No
 
 def test_the_scenario_index_refuses_unregistered_and_split_scenarios() -> None:
     contracts = [
-        LiveContract(id=key, test=title, owners=[], assumption="", repair="")
+        LiveContract(
+            evidence={"kind": "assertion"},
+            id=key,
+            test=title,
+            owners=[],
+            assumption="",
+            repair="",
+        )
         for key, title in (("a", "alpha"), ("b", "beta"))
     ]
     listed = {

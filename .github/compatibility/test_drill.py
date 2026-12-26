@@ -25,7 +25,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
 
-from drill import ROOT_ROUTE_DRILLS, hide_api_alias, hide_bare_route, verify_root_route
+from drill import ROOT_ROUTE_DRILLS, hide_api_alias, verify_root_route
 
 # The mounting block of PromptServer.add_routes, as every supported core spells it.
 SERVER = """
@@ -122,20 +122,21 @@ class RouteDrills(unittest.TestCase):
         hide_api_alias(self.core, "GET", "/sugarcubes/identity_policy")
         self.assertEqual(self.edited() - self.intact, {("GET", "/compatibility-drill")})
 
-    def test_a_hidden_bare_route_adds_no_address(self) -> None:
-        hide_bare_route(self.core, "DELETE", "/sugarcubes")
-        self.assertEqual(self.edited() - self.intact, set())
+    def test_the_supported_routes_survive_removal_of_legacy_mounts(self) -> None:
+        api_only = SERVER.replace("    self.app.add_routes(self.routes)", "")
+        expected = {(method, "/api" + path) for method, path in ROUTES}
+        self.assertEqual(mounted(api_only), expected)
+        (self.core / "server.py").write_text(api_only, encoding="utf-8")
+        hide_api_alias(self.core, "DELETE", "/sugarcubes")
+        self.assertEqual(expected - self.edited(), {("DELETE", "/api/sugarcubes")})
 
     def test_a_core_that_mounts_differently_is_refused_and_left_alone(self) -> None:
         unknown = "def add_routes(self):\n    self.app.router.add_routes(self.routes)\n"
-        for hide in (hide_api_alias, hide_bare_route):
-            with self.subTest(hide.__name__):
-                (self.core / "server.py").write_text(unknown, encoding="utf-8")
-                with self.assertRaises(ValueError):
-                    hide(self.core, "DELETE", "/sugarcubes")
-                self.assertEqual(
-                    (self.core / "server.py").read_text(encoding="utf-8"), unknown
-                )
+        owner = self.core / "server.py"
+        owner.write_text(unknown, encoding="utf-8")
+        with self.assertRaises(ValueError):
+            hide_api_alias(self.core, "DELETE", "/sugarcubes")
+        self.assertEqual(owner.read_text(encoding="utf-8"), unknown)
 
     def routing(
         self,
@@ -155,7 +156,7 @@ class RouteDrills(unittest.TestCase):
             states.append(
                 {
                     "routes": len(ROUTES),
-                    "examined": 2 * len(ROUTES),
+                    "examined": len(ROUTES),
                     "differences": {
                         request: {
                             "expected": {"handler": "cube_routes.py#delete_cube"},

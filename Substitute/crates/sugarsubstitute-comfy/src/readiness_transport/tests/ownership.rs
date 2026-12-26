@@ -140,12 +140,12 @@ fn delivery_after_original_effective_deadline_rejects_actual_success_without_new
     assert_eq!(
         *lock(&harness.boundary.requests),
         [
-            "/system_stats",
-            "/extensions",
+            "/api/system_stats",
+            "/api/extensions",
             "/index.html",
             // An attached ComfyUI's own SugarCubes file is not compared.
-            "/system_stats",
-            "/extensions",
+            "/api/system_stats",
+            "/api/extensions",
         ]
     );
     harness.clock.0.store(500, std::sync::atomic::Ordering::Release);

@@ -148,29 +148,26 @@ async def observe_route_resolution(
         for parameters, accepted in parameter_cases(template):
             path = template.format_map(parameters)
             methods = [route.method]
-            # Every historical GET handler also serves HEAD at both public prefixes.
+            # Every historical GET handler also serves HEAD under /api.
             # Derive the probe from that behavior even if the new host disables automatic HEAD.
             if route.method == "GET":
                 methods.append("HEAD")
             for method in methods:
-                for prefix in ("", "/api"):
-                    url = URL.build(path=prefix + path)
-                    resolved = await request.app.router.resolve(
-                        request.clone(method=method, rel_url=url)
-                    )
-                    examined += 1
-                    matched = resolved.handler is route.handler
-                    if matched != accepted or (
-                        matched and dict(resolved) != parameters
-                    ):
-                        differences[f"{name} | {method} {url}"] = {
-                            "shouldReachRegistration": accepted,
-                            "reachedRegistration": matched,
-                            "expectedParameters": parameters if accepted else None,
-                            "observedParameters": dict(resolved),
-                            "registeredHandler": registered[name],
-                            "resolvedHandler": handler_location(resolved.handler),
-                        }
+                url = URL.build(path="/api" + path)
+                resolved = await request.app.router.resolve(
+                    request.clone(method=method, rel_url=url)
+                )
+                examined += 1
+                matched = resolved.handler is route.handler
+                if matched != accepted or (matched and dict(resolved) != parameters):
+                    differences[f"{name} | {method} {url}"] = {
+                        "shouldReachRegistration": accepted,
+                        "reachedRegistration": matched,
+                        "expectedParameters": parameters if accepted else None,
+                        "observedParameters": dict(resolved),
+                        "registeredHandler": registered[name],
+                        "resolvedHandler": handler_location(resolved.handler),
+                    }
     return web.json_response(
         {"registrations": registered, "examined": examined, "differences": differences}
     )

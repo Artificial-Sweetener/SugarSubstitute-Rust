@@ -131,7 +131,7 @@ test(
       expect(workflow, 'Comfy exports the graph document with its authored Cube').toMatchObject({
         nodes: [expect.any(Object)],
       });
-      const rendered = await request.post('/sugarcubes/v2/sugarscript/render', {
+      const rendered = await request.post('/api/sugarcubes/v2/sugarscript/render', {
         data: { workflow },
       });
       await expect(

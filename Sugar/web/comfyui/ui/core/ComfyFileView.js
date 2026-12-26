@@ -21,14 +21,14 @@ const rootView = '/view';
 const apiView = '/api/view';
 /** Resolve the native route against the requesting document or output origin. */
 export function comfyFileViewUrl(base) {
-    return new URL(rootView, base);
+    return new URL(apiView, base);
 }
-/** Preserve field order, literal filename encoding and the caller's native route form. */
-export function comfyFileViewPath(fields, form = 'root') {
+/** Use the relative route with Comfy's client, which supplies its own API prefix. */
+export function comfyFileViewPath(fields, form) {
     const query = fields instanceof URLSearchParams ? fields : new URLSearchParams(fields);
     return (form === 'api' ? apiView : rootView) + '?' + query.toString();
 }
 /** Match the exact path forms supported by this consumer. */
-export function isComfyFileViewPath(path, accepted) {
-    return path === rootView || (accepted === 'both' && path === apiView);
+export function isComfyFileViewPath(path) {
+    return path === rootView || path === apiView;
 }

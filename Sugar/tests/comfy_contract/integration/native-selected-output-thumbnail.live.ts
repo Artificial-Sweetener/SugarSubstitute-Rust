@@ -74,7 +74,7 @@ test(
       return { h, cubes, previews, paths, compiled: await h.graphToPrompt() };
     });
     const compiled = await scene.evaluate((s) => ({ paths: s.paths, ...s.compiled }));
-    const queued = await request.post('/prompt', {
+    const queued = await request.post('/api/prompt', {
       data: {
         client_id: 'nested-thumbnail-proof',
         prompt: compiled.output,
@@ -84,7 +84,7 @@ test(
     await expect(queued).toBeOK();
     const { prompt_id: id } = (await queued.json()) as { prompt_id: string };
     const finished = async () => {
-      const res = await request.get('/history/' + id);
+      const res = await request.get('/api/history/' + id);
       const data = (await res.json()) as Record<string, { outputs: Record<string, unknown> }>;
       return data[id]?.outputs;
     };

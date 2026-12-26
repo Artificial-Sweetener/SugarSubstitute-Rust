@@ -50,7 +50,7 @@ export function nativeCanvasImage(
     !formats.some((format) => extensions[format].includes(leaf.slice(dot + 1).toLowerCase()))
   )
     return false;
-  return comfyFileViewPath({ filename, subfolder, type: item.file.type }).length <= 8192;
+  return comfyFileViewPath({ filename, subfolder, type: item.file.type }, 'api').length <= 8192;
 }
 
 /**

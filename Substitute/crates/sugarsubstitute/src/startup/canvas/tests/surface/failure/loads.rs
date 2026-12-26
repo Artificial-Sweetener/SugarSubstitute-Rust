@@ -33,7 +33,7 @@ fn png(color: [u8; 3]) -> Result<Vec<u8>, Box<dyn Error>> {
 /// connection-owner row, until the client retires the transfer; otherwise the server closes
 /// right after writing `response`.
 fn exchange(filename: &str, response: Vec<u8>, complete: bool) -> Exchange {
-    scripted(format!("/view?filename={filename}&subfolder=&type=output"), response, complete)
+    scripted(format!("/api/view?filename={filename}&subfolder=&type=output"), response, complete)
 }
 
 /// One scripted request for `path`.

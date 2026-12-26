@@ -206,6 +206,7 @@ def write_run(
 CONTRACTS: list[LiveContract] = [
     {
         "id": "menu",
+        "evidence": {"kind": "assertion"},
         "test": "menu rows paint",
         "owners": [MENU],
         "assumption": "",
@@ -213,6 +214,7 @@ CONTRACTS: list[LiveContract] = [
     },
     {
         "id": "store",
+        "evidence": {"kind": "assertion"},
         "test": "store keeps state",
         "owners": [STORE],
         "assumption": "",

@@ -45,13 +45,19 @@ function capturedFetch(
       capturedFetch(checker, decl.initializer, seen)
     );
   }
+  if (
+    ts.isCallExpression(node) &&
+    ts.isPropertyAccessExpression(node.expression) &&
+    node.expression.name.text === 'bind' &&
+    node.arguments.length === 1
+  )
+    return capturedFetch(checker, node.expression.expression, seen);
   if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return false;
   const key = ts.isPropertyAccessExpression(node)
     ? node.name.text
-    : ts.isStringLiteralLike(node.argumentExpression)
-      ? node.argumentExpression.text
-      : undefined;
-  if (key !== 'fetchApi') return false;
+    : checker.getTypeAtLocation(node.argumentExpression);
+  if (typeof key !== 'string' && !key.isStringLiteral()) return false;
+  if ((typeof key === 'string' ? key : key.value) !== 'fetchApi') return false;
   const receiver = node.expression;
   if (isInstalledApi(checker, receiver)) return true;
   const type = checker.getTypeAtLocation(receiver).getNonNullableType();
@@ -71,16 +77,25 @@ function capturedFetch(
   );
 }
 
-/** Match the arguments of Function.call and the literal argument list of native Reflect.apply. */
+/** Recover the URL and options supplied to an installed client through a function adapter. */
 export function indirectNativeRequest(
   checker: ts.TypeChecker,
   program: ts.Program,
   call: ts.CallExpression,
 ): readonly ts.Expression[] | undefined {
   const method = call.expression;
+  if (ts.isIdentifier(method) || ts.isCallExpression(method))
+    return capturedFetch(checker, method) ? call.arguments : undefined;
   if (!ts.isPropertyAccessExpression(method)) return;
-  if (method.name.text === 'call' && capturedFetch(checker, method.expression))
-    return call.arguments.slice(1);
+  if (
+    ['call', 'bind', 'apply'].includes(method.name.text) &&
+    capturedFetch(checker, method.expression)
+  ) {
+    if (method.name.text !== 'apply') return call.arguments.slice(1);
+    const list = call.arguments[1];
+    if (list && ts.isArrayLiteralExpression(list)) return list.elements;
+    return;
+  }
   if (
     method.name.text !== 'apply' ||
     !ts.isIdentifier(method.expression) ||

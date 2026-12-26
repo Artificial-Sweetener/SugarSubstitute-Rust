@@ -33,7 +33,8 @@ function readIconDescriptor(source) {
     if (mediaType && !SUPPORTED_MEDIA_TYPES.has(mediaType)) {
         return null;
     }
-    const url = readText(icon.url);
+    const supplied = readText(icon.url);
+    const url = supplied.startsWith('/sugarcubes/assets/icon?') ? '/api' + supplied : supplied;
     const path = readText(icon.path) || readText(icon.repo_relative_path);
     if (url) {
         return { kind: 'asset', url, media_type: mediaType || '' };
@@ -42,7 +43,7 @@ function readIconDescriptor(source) {
 }
 function buildIconAssetUrl(cubeId) {
     const normalized = readText(cubeId);
-    return normalized ? `/sugarcubes/assets/icon?cube_id=${encodeURIComponent(normalized)}` : '';
+    return normalized ? `/api/sugarcubes/assets/icon?cube_id=${encodeURIComponent(normalized)}` : '';
 }
 /**
  * Split a styled cube alias into one optional leading prefix and display body.

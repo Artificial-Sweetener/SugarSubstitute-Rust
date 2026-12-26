@@ -242,7 +242,7 @@ test('saving two unidentified native Cube instances persists independent identit
     catalog: [true, true],
   });
   for (const cube_id of ids) {
-    await expect(await page.request.delete('/sugarcubes', { params: { cube_id } })).toBeOK();
+    await expect(await page.request.delete('/api/sugarcubes', { params: { cube_id } })).toBeOK();
   }
 });
 test(

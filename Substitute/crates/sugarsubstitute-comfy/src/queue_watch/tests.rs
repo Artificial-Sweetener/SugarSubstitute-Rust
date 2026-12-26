@@ -75,7 +75,7 @@ fn the_endpoint_is_loopback_with_this_process_as_client() -> Result<(), Box<dyn 
     let expected = Target::loopback(
         LoopbackFamily::Ipv4,
         8188,
-        &format!("/ws?clientId=sugarsubstitute-queue-{}", std::process::id()),
+        &format!("/api/ws?clientId=sugarsubstitute-queue-{}", std::process::id()),
     )?;
     assert_eq!(target(origin)?, expected);
     Ok(())

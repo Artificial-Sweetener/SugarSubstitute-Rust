@@ -38,7 +38,7 @@ const JPEG: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../sugarsubstitute-image-io/src/tests/jpeg/fixtures/444.jpg"
 ));
-const JPEG_TARGET: &str = "/view?filename=image.jpg&subfolder=&type=output";
+const JPEG_TARGET: &str = "/api/view?filename=image.jpg&subfolder=&type=output";
 
 #[derive(Default)]
 struct Wake(Mutex<u64>, Condvar);
@@ -176,7 +176,7 @@ fn setup(
     scope: Arc<Scope>,
     anchor: PathBuf,
 ) -> io::Result<Fixture> {
-    let target_path = "/view?filename=image.png&subfolder=&type=output";
+    let target_path = "/api/view?filename=image.png&subfolder=&type=output";
     let (identity_server, identity_port) = start_server(
         &client,
         &scope,
@@ -198,7 +198,7 @@ fn setup(
         &client,
         &scope,
         &context,
-        exchange("/view?filename=image.gif&subfolder=&type=temp", "image/gif", GIF),
+        exchange("/api/view?filename=image.gif&subfolder=&type=temp", "image/gif", GIF),
         11,
     )?;
     let (core_server, core_port) =

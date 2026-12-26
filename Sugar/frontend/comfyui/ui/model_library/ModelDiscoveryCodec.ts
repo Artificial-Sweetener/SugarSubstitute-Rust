@@ -94,7 +94,7 @@ function readOffer(value: unknown, planId: string): ModelDiscoveryOffer {
     fileName: text(value.fileName, 1024),
     sizeBytes: value.sizeBytes,
     access: value.access,
-    previewUrl,
+    previewUrl: previewUrl && '/api' + previewUrl,
   };
 }
 

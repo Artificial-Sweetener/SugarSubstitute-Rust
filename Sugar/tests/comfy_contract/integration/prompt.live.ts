@@ -77,7 +77,7 @@ async function reloadWithWorkerEntries(page: Page, entries: string[]): Promise<v
     page.off('request', capture);
   }
   const identities = await page.evaluate(async (expected) => {
-    const listed = (await (await fetch('/extensions')).json()) as string[];
+    const listed = (await (await fetch('/api/extensions')).json()) as string[];
     const results = [];
     for (const entry of expected) {
       const path = '/extensions/SugarCubes' + entry;
@@ -385,13 +385,13 @@ test(
     const prefs = 'SugarCubes.PromptEditor.Preferences';
     const words = 'SugarCubes.PromptEditor.SpellingWords';
     const settings = async () => {
-      const response = await request.get('/settings');
+      const response = await request.get('/api/settings');
       await expect(response).toBeOK();
       return (await response.json()) as Record<string, unknown>;
     };
     const before = await settings();
     const seed = async (data: Record<string, unknown>) =>
-      expect(await request.post('/settings', { data })).toBeOK();
+      expect(await request.post('/api/settings', { data })).toBeOK();
     const edit = async () => {
       const content = await openPrompt(page);
       await content.locator('.cm-line').first().click();
@@ -656,7 +656,7 @@ test(
       (n) => n.class_type === 'PrimitiveStringMultiline',
     );
     const history = async () =>
-      (await (await page.request.get('/history/' + body.prompt_id)).json())[body.prompt_id];
+      (await (await page.request.get('/api/history/' + body.prompt_id)).json())[body.prompt_id];
     await expect
       .poll(history, { message: 'S16: the selected scene is actually executed by Comfy' })
       .toBeTruthy();

@@ -24,7 +24,12 @@ import ts from 'typescript';
 import type { Touch } from './collector-touch.js';
 
 /** The pack's own routes: `/sugarcubes` and everything below it. */
-export const productRoute = /^\/sugarcubes(?:[/?#]|$)/;
+export const productRoute = /^\/(?:api\/)?sugarcubes(?:[/?#]|$)/;
+
+/** A browser URL and the path supplied to Comfy's fetchApi name the same registration. */
+export function registrationPath(path: string): string {
+  return productRoute.test(path) ? path.replace(/^\/api\//, '/') : path;
+}
 
 /** Name the route a literal address reaches: each substitution as `{}`, without its query. */
 export function productRouteReference(node: ts.Node): string | undefined {
@@ -33,7 +38,7 @@ export function productRouteReference(node: ts.Node): string | undefined {
   else if (ts.isTemplateExpression(node))
     text = node.head.text + node.templateSpans.map((span) => '{}' + span.literal.text).join('');
   else return undefined;
-  return productRoute.test(text) ? (text.split(/[?#]/, 1)[0] ?? text) : undefined;
+  return productRoute.test(text) ? registrationPath(text.split(/[?#]/, 1)[0] ?? text) : undefined;
 }
 
 /** Drop a reference the request tracker already reported at the same place. */

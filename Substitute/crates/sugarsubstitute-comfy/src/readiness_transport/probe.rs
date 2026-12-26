@@ -33,8 +33,8 @@ pub(super) enum Endpoint<'a> {
 impl<'a> Endpoint<'a> {
     pub(super) fn path(self) -> &'a str {
         match self {
-            Self::Stats => "/system_stats",
-            Self::Extensions => "/extensions",
+            Self::Stats => "/api/system_stats",
+            Self::Extensions => "/api/extensions",
             Self::Asset(asset) => asset.path,
         }
     }

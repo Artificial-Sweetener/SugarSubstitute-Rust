@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Decode observed ComfyUI HTTP layouts without granting listener or process trust.
-//! `server.py` serves `/system_stats` as a system/devices object and `/extensions`
+//! `server.py` serves `/api/system_stats` as a system/devices object and `/api/extensions`
 //! as an array of extension URLs. Neither endpoint declares a wire schema version.
 //! These checks establish response shape and matching expected metadata only;
 //! managed readiness additionally requires retained root and actual listener proof.
@@ -17,9 +17,9 @@ pub use identity::InstalledFrontendIdentity;
 pub(crate) use identity::SUGARCUBES_EXTENSION_PREFIX;
 pub use schema::{PackageVersion, SystemStats};
 
-/// Maximum complete `/system_stats` body before any JSON allocation.
+/// Maximum complete `/api/system_stats` body before any JSON allocation.
 pub const MAX_SYSTEM_STATS_BYTES: usize = 64 * 1024;
-/// Maximum complete `/extensions` body, independently of control-message limits.
+/// Maximum complete `/api/extensions` body, independently of control-message limits.
 pub const MAX_EXTENSIONS_BYTES: usize = 1024 * 1024;
 /// Maximum extension entries, including extensions outside SugarCubes.
 pub const MAX_EXTENSION_PATHS: usize = 4096;

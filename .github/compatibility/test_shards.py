@@ -103,7 +103,10 @@ class ShardedEvidence(unittest.TestCase):
                     "drill": "skipped",
                 },
             )
-            (shard / "comfy.log").write_text(f"host {number}", encoding="utf-8-sig")
+            (shard / "comfy.log").write_text(
+                f"host {number} comfyui-frontend-package version: 1.0",
+                encoding="utf-8-sig",
+            )
 
     def shard(self, number: int) -> Path:
         return self.raw / f"firefox-control-shard-{number}"
@@ -168,10 +171,15 @@ class ShardedEvidence(unittest.TestCase):
         )
 
     def test_server_exception_withdraws_each_affected_shard_only(self) -> None:
-        (self.shard(2) / "comfy.log").write_text("one\nsecond\n", encoding="utf-8")
+        (self.shard(2) / "comfy.log").write_text(
+            "comfyui-frontend-package version: 1.0\nsecond\n", encoding="utf-8"
+        )
         joined, errors = self.join()
         self.assertFalse(errors)
-        self.assertEqual((joined / "comfy.log").read_text().splitlines()[8], "host 3")
+        self.assertEqual(
+            (joined / "comfy.log").read_text().splitlines()[8].split(" comfyui")[0],
+            "host 3",
+        )
         restrict_proofs(joined, log_lines=[3, 9])
         self.assertEqual(
             read(joined, "shard-index.json")["accepted"], [self.shard(2).name]

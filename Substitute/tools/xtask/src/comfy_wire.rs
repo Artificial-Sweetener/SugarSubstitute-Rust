@@ -209,11 +209,17 @@ fn literals(stream: TokenStream, found: &mut impl FnMut(&str)) {
 /// A route is named where its segment follows a slash that does not continue a file name,
 /// a drive or a host, and ends the text or is followed by a separator.
 fn routes_in(text: &str, route: &str) -> bool {
+    route_named(text, route, "?/#{\"")
+}
+
+/// Match the endpoint under Comfy's API mount as well as its first path segment.
+fn route_named(text: &str, route: &str, separators: &str) -> bool {
     text.match_indices(route).any(|(start, _)| {
-        let before = text[..start].chars().next_back();
+        let prefix = &text[..start];
+        let before = prefix.strip_suffix("/api").unwrap_or(prefix).chars().next_back();
         let after = text[start + route.len()..].chars().next();
         !before.is_some_and(|c| c.is_alphanumeric() || "_.:\\-".contains(c))
-            && after.is_none_or(|c| "?/#{\"".contains(c))
+            && after.is_none_or(|c| separators.contains(c))
     })
 }
 

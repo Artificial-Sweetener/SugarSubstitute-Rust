@@ -21,7 +21,7 @@ import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { ComfyWorkflowExecutionRuntime } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.js';
 
 async function preview(request: APIRequestContext, color: number, clientId?: string) {
-  const received = await request.post('/prompt', {
+  const received = await request.post('/api/prompt', {
     data: {
       client_id: clientId,
       prompt: {
@@ -33,7 +33,7 @@ async function preview(request: APIRequestContext, color: number, clientId?: str
   await expect(received).toBeOK();
   const id = (await received.json()).prompt_id as string;
   const image = async () => {
-    const response = await request.get('/history/' + id);
+    const response = await request.get('/api/history/' + id);
     return (await response.json())[id]?.outputs?.['2']?.images?.[0]?.filename as string | undefined;
   };
   await expect.poll(image).toBeTruthy();
@@ -260,7 +260,7 @@ test('native workflow progress and terminal events retain their own prompt ident
         await release();
         await expect
           .poll(async () => {
-            const r = await request.get('/history/' + neighbor);
+            const r = await request.get('/api/history/' + neighbor);
             return Object.hasOwn(await r.json(), neighbor);
           })
           .toBe(true);

@@ -1425,6 +1425,9 @@
     "host import target server": [
       "resolve-the-installed-comfy-server-and-its"
     ],
+    "host input image upload route /api/upload/image": [
+      "upload-immutable-source-images-and-replace-named"
+    ],
     "host input image upload route /upload/image": [
       "upload-immutable-source-images-and-replace-named"
     ],
@@ -3056,6 +3059,9 @@
     ],
     "native request path GET /view?{}": [
       "address-native-media-files"
+    ],
+    "native request path POST /api/upload/image": [
+      "upload-immutable-source-images-and-replace-named"
     ],
     "native request path POST /history": [
       "address-the-native-prompt-queue-and-its"
@@ -21477,7 +21483,7 @@
           "tests/comfy_contract/contract/test_route_registration.py::test_an_unready_host_is_refused_with_the_surface_that_is_missing",
           "tests/comfy_contract/contract/test_route_registration.py::test_a_table_comfy_already_mounted_is_refused",
           "tests/comfy_contract/contract/test_pack_registration.py::test_a_cold_start_commits_each_feature_whole_and_activates_after_its_routes",
-          "tests/comfy_contract/integration/backend-shapes.live.ts::both public route prefixes resolve to each registered SugarCubes handler with intact path parameters"
+          "tests/comfy_contract/integration/backend-shapes.live.ts::the public API resolves to each registered SugarCubes handler with intact path parameters"
         ],
         "contracts": [
           "native-projects-folder",
@@ -25795,7 +25801,7 @@
         "fixtures": [
           "tests/output_saving/integration/test_native_managed_masks.py::test_managed_mask_original_is_staged_for_native_controls_and_always_removed",
           "tests/output_saving/integration/test_native_managed_masks.py::test_unregistered_mask_original_fails_before_native_upload",
-          "tests/comfy_contract/integration/input-media.live.ts::native mask routes preserve original colors and apply only the supplied alpha"
+          "tests/comfy_contract/integration/input-media.live.ts::the native mask route preserves original colors and applies only the supplied alpha"
         ],
         "contracts": [
           "installed-client-output-policy-and-methods",
@@ -26395,7 +26401,9 @@
       "safety": "persistent",
       "owner": "frontend/comfyui/ui/core/ComfyInputImageUpload.ts",
       "forms": [
+        "host input image upload route /api/upload/image",
         "host input image upload route /upload/image",
+        "native request path POST /api/upload/image",
         "native request path POST /upload/image"
       ],
       "proof": {

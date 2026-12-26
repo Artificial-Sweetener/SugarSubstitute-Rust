@@ -281,7 +281,7 @@ test('the model picker commits a catalog checkpoint on the mounted native card a
     }: typeof import('../../../frontend/comfyui/ui/model_library/ModelCatalog.js') = await import(
       root + 'ModelCatalog.js'
     );
-    const response = await fetch('/sugarcubes/v1/models?kind=checkpoints');
+    const response = await fetch('/api/sugarcubes/v1/models?kind=checkpoints');
     if (!response.ok) throw new Error('The checkpoint catalog returned ' + response.status);
     const catalog = decodeModelCatalog(await response.json());
     const bindings = readComfyModelFields(element, catalog).filter(

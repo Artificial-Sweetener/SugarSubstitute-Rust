@@ -45,11 +45,11 @@ async function phase(page: Page, id: string) {
   }, id);
 }
 async function heldBrowserWorkflow(page: Page, request: APIRequestContext, linear: boolean) {
-  const gate = await request.post('/sugar-test-host/queue-gates');
+  const gate = await request.post('/api/sugar-test-host/queue-gates');
   await expect(gate).toBeOK();
   const { token } = await gate.json();
   const release = async () => {
-    await expect(await request.delete('/sugar-test-host/queue-gates/' + token)).toBeOK();
+    await expect(await request.delete('/api/sugar-test-host/queue-gates/' + token)).toBeOK();
   };
   try {
     await page.evaluate(async (token) => {
@@ -87,7 +87,7 @@ async function heldBrowserWorkflow(page: Page, request: APIRequestContext, linea
 async function observeTakeover(page: Page, info: TestInfo, id: string, testId: string) {
   const running = async () => {
     if (id === 'S8') return [];
-    const response = await page.request.get('/queue');
+    const response = await page.request.get('/api/queue');
     await expect(response).toBeOK();
     const queue = (await response.json()) as { queue_running: [number, string][] };
     return queue.queue_running.map((item) => item[1]);
@@ -168,7 +168,7 @@ for (const [id, testId, title] of [
       await setting(page, 'Comfy.Queue.ShowRunProgressBar', true);
       // The host stores nothing for a value equal to its default; the user's choice is stored here
       // so the frame hides the bar they asked for and gives it back.
-      await request.post('/settings/Comfy.Queue.ShowRunProgressBar', { data: true });
+      await request.post('/api/settings/Comfy.Queue.ShowRunProgressBar', { data: true });
       let release: (() => Promise<void>) | null = null;
       try {
         if (id === 'S8') {
@@ -256,7 +256,7 @@ test(
       );
       return host.graphToPrompt();
     });
-    const sent = await request.post('/prompt', {
+    const sent = await request.post('/api/prompt', {
       data: {
         prompt: payload.output,
         extra_data: {
@@ -268,7 +268,7 @@ test(
     await expect(sent).toBeOK();
     const id = (await sent.json()).prompt_id;
     await expect
-      .poll(async () => Object.hasOwn(await (await request.get('/history/' + id)).json(), id))
+      .poll(async () => Object.hasOwn(await (await request.get('/api/history/' + id)).json(), id))
       .toBe(true);
     const read = () =>
       page.evaluate(async () => {
@@ -341,7 +341,7 @@ test(
   { tag: '@browser' },
   async ({ loaded: page, request }, info) => {
     const key = 'Comfy.Queue.ShowRunProgressBar',
-      path = '/settings/' + key;
+      path = '/api/settings/' + key;
     await frame(page, false);
     await expect(
       await request.post(path, { headers: { 'content-type': 'application/json' }, data: 'null' }),
@@ -399,7 +399,7 @@ test('replacing the native action bar while one job runs releases its retired ca
   const release = await heldBrowserWorkflow(page, request, false);
   try {
     const running = async () => {
-      const r = await request.get('/queue');
+      const r = await request.get('/api/queue');
       await expect(r).toBeOK();
       return (await r.json()).queue_running.map((row: unknown[]) => String(row[1])) as string[];
     };

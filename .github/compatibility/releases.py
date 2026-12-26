@@ -227,20 +227,27 @@ def main() -> None:
         proofs = {proven.artifact(job): job["proof"] for job in jobs}
         recalled: list[dict[str, Any]] = []
         sampled = None
+        key = hashlib.sha256(trees + matrix.encode()).hexdigest()
+        complete = False
         refused: dict[str, int] = {}
         if options.reuse and "selected_contracts" not in plan:
             # A job that also proved the control alerts covers the same job without them.
-            drilled = {job["proof"]: proof(job, True) for job in jobs}
-            jobs, recalled, sampled, refused = proven.reuse(
+            drilled = {
+                proof(job, False): proof(job, True)
+                for job in jobs
+                if proven.drills(job)
+            }
+            jobs, recalled, sampled, refused, complete = proven.reuse(
                 jobs,
                 os.environ["GITHUB_REPOSITORY"],
                 options.reuse,
+                key,
                 options.sample,
                 drilled,
             )
         with open(options.github_output, "a", encoding="utf-8") as output:
             output.write(f"matrix={matrix}\n")
-            output.write(f"key={hashlib.sha256(trees + matrix.encode()).hexdigest()}\n")
+            output.write(f"key={key}\ncomplete={str(complete).lower()}\n")
             output.write(
                 "jobs=" + json.dumps({"include": jobs}, separators=(",", ":")) + "\n"
             )

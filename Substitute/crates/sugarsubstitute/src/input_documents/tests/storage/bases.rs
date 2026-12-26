@@ -59,9 +59,9 @@ fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-const FIRST: &str = "/view?filename=a.png&subfolder=&type=temp";
-const SECOND: &str = "/view?filename=b.png&subfolder=&type=temp";
-const THIRD: &str = "/view?filename=c.png&subfolder=&type=output";
+const FIRST: &str = "/api/view?filename=a.png&subfolder=&type=temp";
+const SECOND: &str = "/api/view?filename=b.png&subfolder=&type=temp";
+const THIRD: &str = "/api/view?filename=c.png&subfolder=&type=output";
 
 #[test]
 fn equal_originals_are_stored_once_and_found_by_every_reference() -> TestResult {

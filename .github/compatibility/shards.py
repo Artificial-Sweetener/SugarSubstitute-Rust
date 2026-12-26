@@ -89,7 +89,9 @@ def read(directory: Path, name: str) -> dict[str, Any]:
     return data
 
 
-def host_versions(directory: Path, lane: dict[str, str]) -> dict[str, Any]:
+def host_versions(
+    directory: Path, lane: dict[str, str], *, shard: bool = False
+) -> dict[str, Any]:
     """Check both discovery and what Comfy actually served after Manager startup."""
     actual = read(directory, "versions.json")
     if any(actual[key] != lane[key] for key in ("core", "frontend")):
@@ -97,16 +99,21 @@ def host_versions(directory: Path, lane: dict[str, str]) -> dict[str, Any]:
             "Installed core or frontend version differs from the scheduled host"
         )
     log = directory / "comfy.log"
+    confirmed = False
     if log.is_file() and not actual.get("frontend_override_index_sha256"):
         # Historical hosts need not log a version. A conflicting version invalidates the run.
         with log.open(encoding="utf-8", errors="replace") as stream:
             for line in stream:
                 match = re.search(r"\bcomfyui-frontend-package version:\s*(\S+)", line)
+                if match:
+                    confirmed = True
                 if match and match[1] != actual["frontend"]:
                     raise ValueError(
                         f"Expected frontend {actual['frontend']}, Comfy started with {match[1]}. "
                         "Check Manager dependency repair in comfy.log and replay in an isolated environment."
                     )
+    if shard and not confirmed:
+        raise ValueError("Missing startup frontend identity in comfy.log")
     return actual
 
 
@@ -258,7 +265,7 @@ def assemble(
                     ):
                         if (shard / file).is_file():
                             retain(shard / file, target / file)
-                actual = host_versions(shard, lane)
+                actual = host_versions(shard, lane, shard=True)
                 stamp = read(shard, "pack-source.json")
                 revisions[shard.name] = {
                     key: actual[key]

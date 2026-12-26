@@ -84,7 +84,7 @@ mod watch {
         Target::loopback(
             family,
             origin.port().get(),
-            &format!("/ws?clientId=sugarsubstitute-queue-{}", std::process::id()),
+            &format!("/api/ws?clientId=sugarsubstitute-queue-{}", std::process::id()),
         )
     }
 

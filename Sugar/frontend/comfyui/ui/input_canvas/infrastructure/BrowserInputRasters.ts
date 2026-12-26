@@ -41,7 +41,7 @@ export class BrowserInputRasters implements InputRasterPort {
       maximumSize > INPUT_PREVIEW_MAXIMUM
     )
       throw new Error('Invalid input raster size.');
-    const response = await this.request('/sugarcubes/v2/canvas-inputs/preview', {
+    const response = await this.request('/api/sugarcubes/v2/canvas-inputs/preview', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ file, settings, maximumSize }),

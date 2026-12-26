@@ -41,7 +41,7 @@ test('reordering waiting jobs exchanges only their places and preserves the runn
         });
         type Job = [number, string, ...unknown[]];
         const snapshot = async () => {
-          const response = await fetch('/queue');
+          const response = await fetch('/api/queue');
           if (!response.ok)
             throw new Error('Native queue read failed with ' + String(response.status));
           const state = (await response.json()) as { queue_running: Job[]; queue_pending: Job[] };
@@ -109,7 +109,7 @@ test('reordering waiting jobs exchanges only their places and preserves the runn
     .configure({ soft: true })
     .poll(
       async () => {
-        const response = await request.get('/history');
+        const response = await request.get('/api/history');
         await expect(response).toBeOK();
         const history = (await response.json()) as Record<string, unknown>;
         completed = Object.keys(history).flatMap((id) => (labels.has(id) ? [labels.get(id)!] : []));
@@ -135,7 +135,7 @@ test('a reorder sent while one named job is cancelled and another job is queued 
 }, info) => {
   type Job = [number, string, ...unknown[]];
   const served = async () => {
-    const response = await request.get('/queue');
+    const response = await request.get('/api/queue');
     await expect(response).toBeOK();
     const state = (await response.json()) as { queue_running: Job[]; queue_pending: Job[] };
     return {
@@ -219,7 +219,7 @@ test('a reorder sent while one named job is cancelled and another job is queued 
     .configure({ soft: true })
     .poll(
       async () => {
-        const response = await request.get('/history');
+        const response = await request.get('/api/history');
         await expect(response).toBeOK();
         const history = (await response.json()) as Record<string, unknown>;
         completed = Object.keys(history).flatMap((id) => (labels.has(id) ? [labels.get(id)!] : []));

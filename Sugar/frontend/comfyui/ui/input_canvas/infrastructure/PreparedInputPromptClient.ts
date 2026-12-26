@@ -25,7 +25,7 @@ export class PreparedInputPromptClient {
 
   /** Return the canonical derived prompt while preserving authored workflow data and loader settings. */
   async prepare(prompt: unknown, assets: readonly WorkflowPreparedInput[]): Promise<unknown> {
-    const response = await this.fetch('/sugarcubes/v2/canvas-inputs/prepare', {
+    const response = await this.fetch('/api/sugarcubes/v2/canvas-inputs/prepare', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt, assets }),

@@ -41,9 +41,9 @@ import proven
 from contract_cases import SUPPORT, load_contracts
 from first_alert import first_difference, load_shard
 from releases import plan_matrix
-from report import main as report_main
+from report import main as report_main, observation_digest
 from shards import lane_contracts, write
-from test_witness import conditions_for, witnesses_for
+from test_witness import conditions_for, loader_observation, witnesses_for
 
 RULES = {rule["id"]: rule for rule in load_contracts()}
 TOOLBAR = "toolbar-native-input"
@@ -85,7 +85,34 @@ def healthy(contract: str) -> Case:
     """The capture a scenario leaves when the host shows everything its contract names."""
     rule = RULES[contract]
     state: dict[str, Any] = {"measured": contract}
-    outcome: dict[str, Any] = {"shown": contract}
+    outcome: dict[str, Any] | None = {"shown": contract}
+    if contract == QUEUE:
+        state = {
+            "phases": [
+                "captured",
+                "prepared",
+                "accepted",
+                "captured",
+                "prepared",
+                "rejected",
+            ],
+            "matched": True,
+            "rejected": True,
+            "retained": True,
+            "calls": 3,
+            "distinct": True,
+            "errors": [],
+        }
+        outcome = copy.deepcopy(state)
+    elif contract == FALLBACK:
+        outcome = {"shown": 1, "remaining": 0}
+        state = {"summary": "notification", "detail": "received", **outcome}
+    elif contract == LANGUAGE:
+        state, outcome = {"landmarks": {"toolbar": True}}, None
+    elif contract == TOOLBAR:
+        state = {"id": "7"}
+    elif contract == NESTED:
+        state, outcome = loader_observation()
     if "witnesses" in rule:
         state["witnesses"] = witnesses_for(rule)
         outcome = dict.fromkeys(rule["required_outcomes"], True)
@@ -273,6 +300,15 @@ class Run:
                         if case.get(name) is not None
                     ],
                 }
+                digest = observation_digest(
+                    lane, (title(contract), browser), result["attachments"]
+                )
+                result["attachments"].append(
+                    {
+                        "name": "observation-digest",
+                        "body": base64.b64encode(digest.encode()).decode(),
+                    }
+                )
                 if case["error"]:
                     result["errors"] = [{"message": case["error"]}]
                 specs.append(
@@ -309,7 +345,10 @@ class Run:
             }
             for name, value in records.items():
                 write(folder, name + ".json", value)
-            (folder / "comfy.log").write_text("", encoding="utf-8")
+            (folder / "comfy.log").write_text(
+                f"comfyui-frontend-package version: {lane['frontend']}",
+                encoding="utf-8",
+            )
             if inventories:
                 for name, value in inventory().items():
                     write(folder, name + ".json", value)
@@ -479,6 +518,54 @@ class PipelineTests(unittest.TestCase):
         self.assertTrue(any("Failed control for" in gap for gap in result["gaps"]))
         self.assertFalse(run.proven(result))
         self.assertIsNone(run.first_alert())
+
+    def test_invalid_control_never_identifies_a_regression(self) -> None:
+        for key, fault in (
+            (LANGUAGE, without_last_step),
+            (NESTED, addressed(actual=None)),
+        ):
+
+            def mutate(lane, browser, contract, case):
+                if contract == key and browser == "chromium":
+                    return fault(case) if lane == "control" else broken(case)
+                return case
+
+            run = self.run_with(mutate)
+            self.assertIsNone(run.first_alert())
+            result = run.report()
+            self.assert_blocked(result, "Inconclusive")
+            self.assertFalse(result["regressions"])
+
+    def test_two_sided_loss_and_corruption_revoke_both_jobs(self) -> None:
+        def swapped(case):
+            case["state"]["phases"].reverse()
+            case["outcome"] = copy.deepcopy(case["state"])
+            return case
+
+        for fault in (unmeasured, swapped):
+            run = self.run_with(at(None, QUEUE, fault))
+            result = run.report()
+            self.assert_blocked(result, "Inconclusive")
+            self.assertFalse(result["regressions"])
+            self.assertFalse(run.proven(result))
+            self.assertIsNone(run.first_alert())
+
+    def test_transplanted_payload_cannot_stand_in_for_the_original(self) -> None:
+        run = self.run_with()
+        for host in ("control", "candidate"):
+            path = run.raw / f"chromium-{host}-shard-1" / "checks.json"
+            report = json.loads(path.read_bytes())
+            for spec in report["suites"][0]["specs"]:
+                if spec["title"] == title(QUEUE):
+                    attachments = spec["tests"][0]["results"][0]["attachments"]
+                    attachments[0]["body"] = attachment("state", {"other": True})[
+                        "body"
+                    ]
+            path.write_text(json.dumps(report))
+        self.assertIsNone(run.first_alert())
+        result = run.report()
+        self.assert_blocked(result, "Inconclusive")
+        self.assertNotIn("chromium-control-shard-1", run.proven(result))
 
     def test_a_regression_on_one_host_names_that_host_and_scenario(self) -> None:
         for contract in (TOOLBAR, QUEUE):

@@ -16,7 +16,7 @@ fn encodes_exact_unicode_query_values_without_accepting_a_destination() -> Resul
     let file =
         reference(r#"{"filename":"résumé &?#%.png","subfolder":"batch/🌈 &","type":"output"}"#)?;
     let target = ComfyViewTarget::new(&file)?;
-    let query = target.as_str().strip_prefix("/view?").ok_or("Unexpected target")?;
+    let query = target.as_str().strip_prefix("/api/view?").ok_or("Unexpected target")?;
     let values: Vec<_> = url::form_urlencoded::parse(query.as_bytes()).into_owned().collect();
     assert_eq!(
         values,
@@ -29,7 +29,7 @@ fn encodes_exact_unicode_query_values_without_accepting_a_destination() -> Resul
     let temporary =
         reference(r#"{"filename":"image.png","subfolder":"project\\nested","type":"temp"}"#)?;
     let target = ComfyViewTarget::new(&temporary)?;
-    let query = target.as_str().strip_prefix("/view?").ok_or("Unexpected target")?;
+    let query = target.as_str().strip_prefix("/api/view?").ok_or("Unexpected target")?;
     let values: Vec<_> = url::form_urlencoded::parse(query.as_bytes()).into_owned().collect();
     assert_eq!(
         values,

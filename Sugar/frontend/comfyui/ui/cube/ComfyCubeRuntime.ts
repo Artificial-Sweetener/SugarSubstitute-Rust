@@ -369,7 +369,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
         if (type) params.set('type', type);
         const preview = callOptionalString(app.getPreviewFormatParam, app);
         const random = callOptionalString(app.getRandParam, app);
-        const path = comfyFileViewPath(params) + preview + random;
+        const path = comfyFileViewPath(params, 'client') + preview + random;
         const value = apiUrlFunction.call(api, path);
         return typeof value === 'string' ? value : null;
       },

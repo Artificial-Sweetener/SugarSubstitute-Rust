@@ -342,12 +342,12 @@ test('the real Cube output event identifies its queued prompt, executed node, li
 }, info) => {
   const state = await displayed(page),
     // The host answers when it has registered the observer, which a busy host does late.
-    response = await page.request.post('/sugar-test-host/output-events', {
+    response = await page.request.post('/api/sugar-test-host/output-events', {
       timeout: OPERATION_HANG_GUARD_MS,
     });
   await expect(response).toBeOK();
   const { token, outside } = (await response.json()) as { token: string; outside: OutputEvent },
-    url = '/sugar-test-host/output-events/' + token;
+    url = '/api/sugar-test-host/output-events/' + token;
   try {
     const receipt = await state.evaluate((s) => s.submit());
     const node = Object.entries(receipt.execution_prompt ?? {}).find(
@@ -373,11 +373,12 @@ test('the real Cube output event identifies its queued prompt, executed node, li
         'P25: the current Cube output event disappeared before its identifiers were read',
       );
     const history = async () =>
-      (await (await page.request.get('/history/' + receipt.prompt_id)).json())[receipt.prompt_id]
-        ?.outputs?.[node!]?.images ?? [];
+      (await (await page.request.get('/api/history/' + receipt.prompt_id)).json())[
+        receipt.prompt_id
+      ]?.outputs?.[node!]?.images ?? [];
     await expect.poll(async () => (await history()).length).toBe(1);
     const [file] = await history();
-    const image = await page.request.get('/view', {
+    const image = await page.request.get('/api/view', {
       params: { filename: file.filename, type: file.type, subfolder: file.subfolder ?? '' },
     });
     await expect(image).toBeOK();
@@ -475,7 +476,7 @@ test('a loose node beside the displayed Cube runs with the widget values the pag
     )?.[0];
     const record = async () =>
       (
-        (await (await page.request.get('/history/' + receipt.prompt_id)).json()) as Record<
+        (await (await page.request.get('/api/history/' + receipt.prompt_id)).json()) as Record<
           string,
           {
             status?: { status_str?: string };
@@ -494,7 +495,7 @@ test('a loose node beside the displayed Cube runs with the widget values the pag
     const files = (saver && (await record())?.outputs?.[saver]?.images) || [];
     const file = files[0];
     if (!file) throw new Error('The loose SaveImage left no image in the native history');
-    const view = await page.request.get('/view', {
+    const view = await page.request.get('/api/view', {
       params: { filename: file.filename, type: file.type, subfolder: file.subfolder ?? '' },
     });
     await expect(view).toBeOK();
@@ -546,7 +547,7 @@ test('a direct run whose reply is lost is accepted from the native queue under t
     const named = sent[0]?.id ?? '';
     const record = async () =>
       (
-        (await (await page.request.get('/history/' + named)).json()) as Record<
+        (await (await page.request.get('/api/history/' + named)).json()) as Record<
           string,
           {
             status?: { status_str?: string };

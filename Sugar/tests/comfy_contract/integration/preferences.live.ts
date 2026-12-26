@@ -113,7 +113,7 @@ test(
       await expect(workspace.getByRole('button', { name: 'Choose accent color' })).toBeVisible();
     };
     const stored = async () => {
-      const response = await request.get('/settings');
+      const response = await request.get('/api/settings');
       expect(response.ok()).toBe(true);
       const settings = (await response.json()) as Record<string, unknown>;
       return settings[key];
@@ -156,7 +156,7 @@ test(
   { tag: '@browser' },
   async ({ loaded: page, request }, info) => {
     const key = 'SugarCubes.WhatsNew.SeenVersions';
-    const identity = await request.get('/sugarcubes/release-notes');
+    const identity = await request.get('/api/sugarcubes/release-notes');
     await expect(identity).toBeOK();
     const { product, currentVersion } = (await identity.json()) as {
       product: string;
@@ -164,12 +164,12 @@ test(
     };
     expect(currentVersion).toMatch(/^\d+\.\d+\.\d+/);
     const read = async () => {
-      const reply = await request.get('/settings');
+      const reply = await request.get('/api/settings');
       await expect(reply).toBeOK();
       return ((await reply.json()) as Record<string, Record<string, string>>)[key];
     };
     const seed = async (value: Record<string, string>) => {
-      await expect(await request.post('/settings', { data: { [key]: value } })).toBeOK();
+      await expect(await request.post('/api/settings', { data: { [key]: value } })).toBeOK();
     };
     const reload = async () => {
       const response = page.waitForResponse(

@@ -51,7 +51,7 @@ export class BrowserCanvasSourceAssets {
             filename,
             subfolder: parts.join('/'),
             type: match?.[2] ?? 'input',
-        }), { method: 'HEAD', signal: AbortSignal.timeout(30000) });
+        }, 'api'), { method: 'HEAD', signal: AbortSignal.timeout(30000) });
         if (response.ok)
             this.#verified.add(file);
         return response.ok;

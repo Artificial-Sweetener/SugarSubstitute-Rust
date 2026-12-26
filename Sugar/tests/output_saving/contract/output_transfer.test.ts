@@ -56,7 +56,7 @@ test('requests shared policy and copies exact selected bytes without reconstruct
     ).copy(file, () => true, 'preferred'),
   ).toBe(true);
   expect(fetch.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ file, format: 'preferred' }));
-  expect(fetch.mock.calls[0]?.[0]).toBe('/sugarcubes/output-saving/image');
+  expect(fetch.mock.calls[0]?.[0]).toBe('/api/sugarcubes/output-saving/image');
   expect(write).toHaveBeenCalledWith(expect.any(Blob), 'image/jpeg');
 });
 
@@ -76,7 +76,7 @@ test('prepares the preferred exact file and full-fidelity URL for synchronous ou
   expect(result?.file.type).toBe('image/jpeg');
   expect(result?.file.size).toBe(new Blob(['image bytes']).size);
   expect(result?.url).toBe(
-    'http://localhost:8189/view?filename=output.jpg&subfolder=__sugarcubes_managed__%2Fidentity&type=output',
+    'http://localhost:8189/api/view?filename=output.jpg&subfolder=__sugarcubes_managed__%2Fidentity&type=output',
   );
   expect(write).not.toHaveBeenCalled();
   const controller = new AbortController();

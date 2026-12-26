@@ -31,7 +31,7 @@ from typing import Any, Protocol
 
 # The capture shape these rules read. Evidence captured in another shape is never admitted, and
 # the reuse identity names it so such evidence is not recalled either.
-EVIDENCE_SCHEMA = 3
+EVIDENCE_SCHEMA = 4
 
 PRESERVED = "preserved"
 REASSIGNED = "reassigned"
@@ -220,6 +220,151 @@ def outcome_gap(witnesses: object, rule: dict[str, Any]) -> str | None:
                 _took_effect(witness, rule.get("readbacks", [])) for witness in received
             ):
                 return f"{subject} shows no effect in {_described(context)}"
+    return None
+
+
+def _matches(value: Any, shape: str | dict[str, str]) -> bool:
+    if shape == "array":
+        return isinstance(value, list) and bool(value)
+    if not isinstance(value, dict) or not isinstance(shape, dict):
+        return False
+    names = {
+        dict: "object",
+        list: "array",
+        str: "string",
+        bool: "boolean",
+        type(None): "null",
+    }
+    for key, allowed in shape.items():
+        if key not in value:
+            return False
+        measured = value[key]
+        kind = "number" if _number(measured) else names.get(type(measured))
+        if kind not in allowed.split("|"):
+            return False
+    return True
+
+
+def _restored(name: str, state: dict[str, Any], outcome: dict[str, Any]) -> bool:
+    authority = name.partition(" ")[0]
+    file, before, actual = state["file"], state["before"], state["actual"]
+    path, modified = file.get("path"), file.get("modified")
+    original = "Native file swatch swatch"
+    title = original if authority == "file" else "Desktop recovery swatch"
+    paths = before.get("paths")
+    return (
+        authority in {"checkpoint", "file"}
+        and state["authority"] == authority
+        and _number(modified)
+        and (
+            (modified > state["capturedAt"])
+            if authority == "file"
+            else (modified < state["capturedAt"])
+        )
+        and isinstance(path, str)
+        and bool(path)
+        and isinstance(paths, list)
+        and path in paths
+        and len(paths) > 1
+        and before.get("active") == actual.get("active") == path
+        and before.get("temporary") is False
+        and before.get("modified") == modified
+        and before.get("title") == original
+        and actual.get("title") == title
+        and actual.get("paths") == paths
+        and _same(state["same"], {"active": True, "peers": True})
+        and _same(
+            outcome,
+            {
+                "authority": authority,
+                "same": state["same"],
+                "active": True,
+                "orderPreserved": True,
+                "title": title,
+            },
+        )
+    )
+
+
+def _related(relation: str, name: str, state: Any, outcome: Any) -> bool:
+    if relation == "identity":
+        return _same(state, outcome)
+    if relation == "saved-file":
+        return _restored(name, state, outcome)
+    if relation == "queue":
+        expected = {
+            "phases": [
+                "captured",
+                "prepared",
+                "accepted",
+                "captured",
+                "prepared",
+                "rejected",
+            ],
+            "matched": True,
+            "rejected": True,
+            "retained": True,
+            "calls": 3,
+            "distinct": True,
+            "errors": [],
+        }
+        return _same(state, expected) and _same(outcome, expected)
+    if relation == "call":
+        return (
+            bool(state["case"])
+            and name.startswith(state["case"] + " ")
+            and state["case"] == outcome["call"]
+            and state["accepted"] is outcome["accepted"] is True
+        )
+    if relation == "toast":
+        return (
+            _same(outcome, {"shown": 1, "remaining": 0})
+            and _same(state["shown"], 1)
+            and _same(state["remaining"], 0)
+        )
+    if relation == "selection":
+        return (
+            state["selected"].get("hidden") is True
+            and state["released"].get("hidden") is False
+        )
+    if relation == "refresh":
+        return (
+            state["before"].get("includes") is False
+            and state["after"].get("includes") is True
+            and state["before"].get("selected")
+            == state["after"].get("selected")
+            is not None
+            and state["chosen"].get("selected") == state["filename"]
+            and state["notifications"] == state["reported"] == 0
+            and all(
+                outcome[key] is True
+                for key in (
+                    "backend",
+                    "absentBefore",
+                    "refreshed",
+                    "oldSelection",
+                    "stable",
+                    "visible",
+                    "applied",
+                )
+            )
+        )
+    return False
+
+
+def measurement_gap(name: str, capture: Capture, proof: dict[str, Any]) -> str | None:
+    """Check each declared attachment and relationship independently of the other host."""
+    states, outcomes = capture.host_states, capture.measured_outcomes
+    for field, values in (("states", states), ("outcomes", outcomes)):
+        expected = proof.get(field, [])
+        if len(values) != len(expected):
+            return f"expected {len(expected)} {field}, observed {len(values)}"
+        for number, (value, shape) in enumerate(zip(values, expected), 1):
+            if not _matches(value, shape):
+                return f"{field} attachment {number} does not match {shape}"
+    if relation := proof.get("relation"):
+        if not _related(relation, name, states[0], outcomes[0] if outcomes else None):
+            return f"measurements do not establish {relation}"
     return None
 
 

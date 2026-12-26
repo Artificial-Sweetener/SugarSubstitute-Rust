@@ -367,7 +367,7 @@ test('removing a Cube from a saved workflow preserves unrelated definitions and 
   const retained = { id: 'dd5e53c3-5d47-4d73-83c6-6a3187784254', name: 'Unrelated', nodes: [] };
   workflow.definitions.subgraphs.push(retained);
   const remove = (value: unknown) =>
-    request.post('/sugarcubes/v2/workflows/cubes/remove', {
+    request.post('/api/sugarcubes/v2/workflows/cubes/remove', {
       data: { schema_version: 1, workflow: value, instance_id: imported.instanceIds[0] },
     });
   const response = await remove(workflow);

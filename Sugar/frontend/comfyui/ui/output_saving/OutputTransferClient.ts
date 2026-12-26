@@ -37,7 +37,7 @@ export class OutputTransferClient {
     if (signal?.aborted) abort();
     const timer = setTimeout(abort, 20000);
     try {
-      const response = await this.fetch('/sugarcubes/output-saving/transfer', {
+      const response = await this.fetch('/api/sugarcubes/output-saving/transfer', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(file),

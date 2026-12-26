@@ -164,7 +164,7 @@ fn probes_the_existing_comfy_readiness_route() -> Result<(), Box<dyn std::error:
     let (ready, request) =
         probe_response(b"HTTP/1.0 200 OK\r\n\r\n{\"system\":{},\"devices\":[]}".to_vec())?;
     assert!(ready);
-    assert!(request.starts_with("GET /system_stats HTTP/1.0\r\nHost: 127.0.0.1:"));
+    assert!(request.starts_with("GET /api/system_stats HTTP/1.0\r\nHost: 127.0.0.1:"));
     assert!(request.ends_with("Connection: close\r\n\r\n"));
     Ok(())
 }

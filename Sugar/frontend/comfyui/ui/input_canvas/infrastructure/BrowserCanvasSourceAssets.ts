@@ -63,11 +63,14 @@ export class BrowserCanvasSourceAssets {
       parts = name.split('/'),
       filename = parts.pop() ?? '';
     const response = await this.fetch(
-      comfyFileViewPath({
-        filename,
-        subfolder: parts.join('/'),
-        type: match?.[2] ?? 'input',
-      }),
+      comfyFileViewPath(
+        {
+          filename,
+          subfolder: parts.join('/'),
+          type: match?.[2] ?? 'input',
+        },
+        'api',
+      ),
       { method: 'HEAD', signal: AbortSignal.timeout(30000) },
     );
     if (response.ok) this.#verified.add(file);

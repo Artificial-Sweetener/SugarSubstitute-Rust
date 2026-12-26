@@ -27,7 +27,7 @@ export function resolveComfyImageReveal(catalog, path, value, origin, batchIndex
     catch {
         return null;
     }
-    if (url.origin !== origin || !isComfyFileViewPath(url.pathname, 'both'))
+    if (url.origin !== origin || !isComfyFileViewPath(url.pathname))
         return null;
     const source = catalog.sources.find((source) => source.executionPath === path);
     const entry = source

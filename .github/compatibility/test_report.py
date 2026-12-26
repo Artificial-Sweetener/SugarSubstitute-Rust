@@ -721,6 +721,31 @@ class FailureEvidence(unittest.TestCase):
             self.assertIn("first failure", excerpt)
             self.assertIn("second failure", excerpt)
 
+    def test_summary_keeps_whole_findings_and_run_link(self) -> None:
+        link = "[Run and failure artifacts](https://example.test)"
+        finding = (
+            "- **first** — measured\n\x60\x60\x60powershell\nreplay\n\x60\x60\x60\n"
+        )
+        partial = (
+            "- **next** — broken\n\x60\x60\x60powershell\n"
+            + "é" * 300
+            + "\n\x60\x60\x60\n"
+        )
+        clipped = report_excerpt(finding + partial + link.replace("[", "\n["), 170)
+        self.assertIn(link, clipped)
+        self.assertIn(finding, clipped)
+        self.assertNotIn("next", clipped)
+        self.assertLessEqual(len(clipped.encode()), 170)
+        hostile = partial.replace(
+            "powershell\n", "powershell\n## Chromium\n## Firefox\n- **nested**\n"
+        )
+        clipped = report_excerpt(MARKER + "\n" + finding + hostile + "\n" + link, 210)
+        self.assertTrue(clipped.startswith(MARKER + "\n"))
+        self.assertIn(link, clipped)
+        self.assertIn(finding, clipped)
+        self.assertNotIn("next", clipped)
+        self.assertEqual(clipped.count("\x60\x60\x60"), 2)
+
     def test_runtime_paths_compare_paired_scenarios_and_preserve_exact_calls_and_lines(
         self,
     ) -> None:
@@ -2080,6 +2105,17 @@ class ReleaseDiscovery(unittest.TestCase):
         )
 
 
+def states(*observations):
+    """Attach raw host readings in their scenario order."""
+    return [
+        {
+            "name": "measured-host-state",
+            "body": base64.b64encode(json.dumps(value).encode()).decode(),
+        }
+        for value in observations
+    ]
+
+
 class Qualification(unittest.TestCase):
     """Exercise green, broken and incomplete comparisons using actual reporter-format files."""
 
@@ -2209,7 +2245,14 @@ class Qualification(unittest.TestCase):
                 result = {
                     "status": status,
                     "errors": [{"message": error}],
-                    "attachments": [attachment],
+                    "attachments": [
+                        attachment,
+                        *states(
+                            {"graph": {"root": 1}, "breadcrumbs": "root"},
+                            {"enteredCube": {"id": "cube"}},
+                            {"returnedToRoot": {"root": 1}},
+                        ),
+                    ],
                     "annotations": annotations,
                 }
                 spec = {
@@ -2712,7 +2755,31 @@ class Qualification(unittest.TestCase):
                     "file": "workspace.live.ts",
                     "line": 1,
                     "tests": [
-                        {"projectName": "chromium", "results": [{"status": "passed"}]}
+                        {
+                            "projectName": "chromium",
+                            "results": [
+                                {
+                                    "status": "passed",
+                                    "attachments": states(
+                                        {
+                                            "layoutElement": "div",
+                                            "canvasInContainer": True,
+                                            "pointerAncestor": "canvas",
+                                        },
+                                        *(
+                                            {
+                                                "viewport": width,
+                                                "state": "output-pane",
+                                                "graph": [1, 2],
+                                                "output": [3, 4],
+                                                "chromeLayers": 1,
+                                            }
+                                            for width in (800, 900, 800)
+                                        ),
+                                    ),
+                                }
+                            ],
+                        }
                     ],
                 }
                 (directory / "checks.json").write_text(
@@ -2923,6 +2990,13 @@ class Qualification(unittest.TestCase):
             ]
         }
         title = "native dialog elements preserve confirmation appearance, text, focus and cancellation"
+        rules = load_contracts()
+        next(rule for rule in rules if rule["test"] in title)["evidence"] = {
+            "kind": "measured",
+            "states": [{"width": "number", "nativeDefinition": "string"}],
+            "outcomes": [{"width": "number"}],
+        }
+        self.enterContext(patch("report.load_contracts", return_value=rules))
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
 
@@ -3043,7 +3117,16 @@ class Qualification(unittest.TestCase):
                 )
                 rule = next(r for r in load_contracts() if r["test"] == title)
                 # A pass carries the scenario's record of the languages it went through.
-                state = json.dumps({"conditions": conditions_for(rule)}).encode()
+                state = json.dumps(
+                    {
+                        "result": {"width": 8},
+                        "unrelatedRetained": True,
+                        "removed": ["probe"],
+                        "added": ["probe"],
+                    }
+                    if title == "spatial scale discovery measures native image sizes"
+                    else {"landmarks": {"top": 44}, "conditions": conditions_for(rule)}
+                ).encode()
                 attached = {
                     "name": "measured-host-state",
                     "contentType": "application/json",
@@ -3193,9 +3276,7 @@ class Qualification(unittest.TestCase):
             self.assertTrue(failed and complete)
             self.assertIn("New backend exception", body)
             self.assertIn(f"Sugar/{probe}:163", body)
-            self.assertIn(
-                f"diverged from the control here: **{spatial}**", body
-            )
+            self.assertIn(f"diverged from the control here: **{spatial}**", body)
             log.write_text(pack_error, encoding="utf-8")
             body, failed, complete = summarize(matrix, root, "test-url")
             self.assertTrue(failed and not complete)

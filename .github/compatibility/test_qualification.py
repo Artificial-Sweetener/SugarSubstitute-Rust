@@ -26,6 +26,7 @@ from inventory_results import claimed_behaviors
 from qualification import Qualification
 from report import (
     Check,
+    applicable_control,
     measured_call_refusal,
     owned_paint_changes,
     record_behavior,
@@ -41,6 +42,7 @@ class CompatibilityVerdict(unittest.TestCase):
         title = "Substitute frame retains a 44px toolbar row on the live graph"
         rule = next(r for r in load_contracts() if r["test"] == title)
         # The scenario's own record of the languages it went through, owed with every pass.
+        self.rules = load_contracts()
         self.conditions = conditions_for(rule)
         self.control = Check(
             title,
@@ -57,7 +59,10 @@ class CompatibilityVerdict(unittest.TestCase):
 
     def measured(self, toolbar: str) -> dict[str, Any]:
         """Build one raw toolbar measurement beside the record of exercised conditions."""
-        return {"toolbar": toolbar, "height": 44, "conditions": self.conditions}
+        return {
+            "landmarks": {"toolbar": toolbar, "height": 44},
+            "conditions": self.conditions,
+        }
 
     def compare(self, candidate: Check) -> str:
         record_behavior(
@@ -65,7 +70,7 @@ class CompatibilityVerdict(unittest.TestCase):
             self.lane,
             candidate,
             self.control,
-            load_contracts(),
+            self.rules,
             self.ledger,
         )
         return self.result.verdict(True)
@@ -210,6 +215,9 @@ class CompatibilityVerdict(unittest.TestCase):
             self.assertEqual(body.count(term), 1)
 
     def test_explicit_product_outcome_triggers_despite_passing_assertions(self) -> None:
+        next(rule for rule in self.rules if rule["id"] == "substitute-toolbar")[
+            "evidence"
+        ]["outcomes"] = [{"height": "number"}]
         self.control = replace(self.control, measured_outcomes=({"height": 44},))
         candidate = replace(self.control, measured_outcomes=({"height": 52},))
         self.assertEqual(self.compare(candidate), "Incompatible")
@@ -227,6 +235,9 @@ class CompatibilityVerdict(unittest.TestCase):
     def test_missing_projection_is_inconclusive_even_when_raw_values_match(
         self,
     ) -> None:
+        next(rule for rule in self.rules if rule["id"] == "substitute-toolbar")[
+            "evidence"
+        ]["outcomes"] = [{"height": "number"}]
         self.control = replace(self.control, measured_outcomes=self.control.host_states)
         self.assertEqual(
             self.compare(replace(self.control, measured_outcomes=())), "Inconclusive"
@@ -236,7 +247,10 @@ class CompatibilityVerdict(unittest.TestCase):
         self.control = replace(
             self.control,
             name="the historical Vue toast fallback mounts exactly one real notification and withdraws it",
-            measured_outcomes=({"shown": 1},),
+            host_states=(
+                {"summary": "notice", "detail": "received", "shown": 1, "remaining": 0},
+            ),
+            measured_outcomes=({"shown": 1, "remaining": 0},),
         )
         absent = replace(
             self.control,
@@ -248,6 +262,8 @@ class CompatibilityVerdict(unittest.TestCase):
             ),
             measured_outcomes=(),
         )
+        rule = next(r for r in self.rules if r["id"] == "legacy-mounted-vue-toast")
+        self.assertFalse(applicable_control(absent, rule))
         self.assertEqual(self.compare(absent), "Compatible")
         self.assertIn("S93", self.result.unavailable[0])
         # The control exercised the form, so the host taking another path is kept for review.
@@ -262,7 +278,10 @@ class CompatibilityVerdict(unittest.TestCase):
         self.control = replace(
             self.control,
             name="the historical Vue toast fallback mounts exactly one real notification and withdraws it",
-            measured_outcomes=({"shown": 1},),
+            host_states=(
+                {"summary": "notice", "detail": "received", "shown": 1, "remaining": 0},
+            ),
+            measured_outcomes=({"shown": 1, "remaining": 0},),
         )
         refused = {
             "the scenario's word alone": {"unavailableBehaviors": ["S93"]},

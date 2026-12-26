@@ -65,7 +65,7 @@ test('single and batch cancellation remove only the selected pending jobs and re
     const batch = await submit('Batch');
     const second = await submit('Second');
     const survivor = await submit('Survivor');
-    const reply = await request.get('/queue');
+    const reply = await request.get('/api/queue');
     await expect(reply).toBeOK();
     const names = new Map([
       [hold, 'Running'],

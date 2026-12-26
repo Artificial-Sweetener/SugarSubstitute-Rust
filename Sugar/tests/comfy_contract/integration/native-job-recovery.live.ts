@@ -41,7 +41,7 @@ test('a historical native job key with reserved characters opens and cancels onl
       links: [],
       extra: { compatibility: 'reserved job exact identity' },
     };
-    const sent = await request.post('/prompt', {
+    const sent = await request.post('/api/prompt', {
       data: {
         prompt: {
           A: {
@@ -58,7 +58,7 @@ test('a historical native job key with reserved characters opens and cancels onl
     });
     await expect(sent).toBeOK();
     const original = (await sent.json()).prompt_id;
-    const changed = await request.post('/sugar-test-host/historical-job-id', {
+    const changed = await request.post('/api/sugar-test-host/historical-job-id', {
       data: { original },
     });
     await expect(
@@ -102,7 +102,7 @@ test('a historical native job key with reserved characters opens and cancels onl
     }, id);
     const neighbor = await jobState(request, nearby),
       state = await jobState(request, id);
-    const raw = await (await request.get('/queue')).json();
+    const raw = await (await request.get('/api/queue')).json();
     const stillQueued = raw.queue_pending.some((item: unknown[]) => item[1] === id);
     const expected = '/api/jobs/' + encodeURIComponent(id);
     const detail = (await Promise.all(details))[0];
@@ -255,7 +255,7 @@ test(
         extra_pnginfo: { workflow },
       },
     };
-    const response = await request.post('/prompt', {
+    const response = await request.post('/api/prompt', {
       headers: { 'Content-Type': 'application/json' },
       data: JSON.stringify(body).replace('"__exact_integer__"', digits),
     });
@@ -309,7 +309,7 @@ test(
       .toBe(digits)
       .catch(() => {});
     const field = await read(),
-      recorded = await (await request.get('/history/' + id)).text();
+      recorded = await (await request.get('/api/history/' + id)).text();
     const actual = {
       historyExact: recorded.includes(digits),
       received: receipt.seeds?.map((s: { digits: string }) => s.digits),

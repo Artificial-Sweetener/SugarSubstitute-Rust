@@ -26,7 +26,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from shards import SHARD_COUNT
-from first_alert import Shard, first_difference, load_shard, watch
+from first_alert import Shard, first_difference, load_shard, qualified_jobs_done, watch
 from issue_alert import MARKER, publish, publish_first
 from report import Check, main as report_main
 
@@ -94,6 +94,13 @@ class FirstAlert(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "version differs"):
                 load_shard(folder, self.new, "chromium", 2, 3)
+            with self.assertRaisesRegex(ValueError, "Missing startup"):
+                load_shard(folder, self.old, "chromium", 2, 3)
+            log = folder / "comfy.log"
+            log.write_text("comfyui-frontend-package version: 2")
+            with self.assertRaisesRegex(ValueError, "Comfy started with 2"):
+                load_shard(folder, self.old, "chromium", 2, 3)
+            log.write_text("comfyui-frontend-package version: 1")
             (folder / "pack-source.json").write_text(
                 json.dumps({"product": "a" * 64, "suite": "b" * 64}), encoding="utf-8"
             )
@@ -103,6 +110,20 @@ class FirstAlert(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "different partition"):
                 load_shard(folder, self.old, "chromium", 2, 3)
+
+    def test_plain_and_nested_jobs_finish_even_with_a_missing_artifact(self) -> None:
+        for prefix in ("", "Qualify SugarCubes on every ComfyUI host / "):
+            rows = (
+                prefix
+                + "qualify / chromium / control / 2\tcompleted\nfirst alert\tin_progress"
+            )
+            with patch("first_alert.read_actions", return_value=rows):
+                self.assertTrue(qualified_jobs_done("repo", "1", "1"))
+            with patch(
+                "first_alert.read_actions",
+                return_value=rows.replace("completed", "queued"),
+            ):
+                self.assertFalse(qualified_jobs_done("repo", "1", "1"))
 
     def test_candidate_arriving_first_waits_only_for_its_control(self) -> None:
         candidate = "first-1-chromium-release-shard-2"

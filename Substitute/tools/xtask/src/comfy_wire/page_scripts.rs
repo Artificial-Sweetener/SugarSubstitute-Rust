@@ -170,12 +170,7 @@ fn reach(script: &str, markers: &BTreeSet<String>, routes: &BTreeSet<String>) ->
 
 /// A route is named where its segment starts a path and ends at a quote or a separator.
 fn route_named(code: &str, route: &str) -> bool {
-    code.match_indices(route).any(|(start, _)| {
-        let before = code[..start].chars().next_back();
-        let after = code[start + route.len()..].chars().next();
-        !before.is_some_and(|c| c.is_alphanumeric() || "_.:\\-".contains(c))
-            && after.is_none_or(|c| "?/#{\"'`".contains(c))
-    })
+    super::route_named(code, route, "?/#{\"'\x60")
 }
 
 /// Blank line and block comments, leaving string and template text in place.

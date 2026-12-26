@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read one approved local Comfy image with bounded transfer and cancellation. */
-import { isComfyFileViewPath } from '../core/ComfyFileView.js';
+import { comfyFileViewUrl, isComfyFileViewPath } from '../core/ComfyFileView.js';
 const IMAGE_LIMIT = 20 * 1024 * 1024;
 export interface ComfyOutputImageResponse {
   readonly ok: boolean;
@@ -43,7 +43,7 @@ export async function readComfyOutputImage(
   const target = new URL(url, document.baseURI);
   if (
     target.origin !== new URL(document.baseURI).origin ||
-    !isComfyFileViewPath(target.pathname, 'root') ||
+    !isComfyFileViewPath(target.pathname) ||
     target.username ||
     target.password ||
     !['output', 'temp'].includes(target.searchParams.get('type') ?? '')
@@ -60,7 +60,9 @@ export async function readComfyOutputImage(
     15_000,
   );
   try {
-    const response = await fetchImage(url, {
+    const source = comfyFileViewUrl(target.origin);
+    source.search = target.search;
+    const response = await fetchImage(source.href, {
       signal: controller.signal,
       credentials: 'same-origin',
       redirect: 'error',

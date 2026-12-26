@@ -94,7 +94,7 @@ test('normalizes the full-resolution output without deriving pixels from a viewe
   expect(f.encode).toHaveBeenCalledWith({ type: 'image/png' });
   expect(f.bitmap.close).toHaveBeenCalledTimes(1);
   expect(f.canvases.map(({ width, height }) => [width, height])).toEqual([[1, 1]]);
-  expect(f.fetch.mock.calls[0]?.[0]).toBe('/sugarcubes/output-saving/image');
+  expect(f.fetch.mock.calls[0]?.[0]).toBe('/api/sugarcubes/output-saving/image');
   expect(f.fetch.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ file, format: 'png' }));
 });
 

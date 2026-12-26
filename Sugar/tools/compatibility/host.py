@@ -106,7 +106,7 @@ def wait_for_host(process: subprocess.Popen[bytes], address: str) -> None:
             raise RuntimeError(f"Host exited with {process.returncode}; see comfy.log")
         try:
             with urlopen(
-                f"{address}/system_stats",
+                f"{address}/api/system_stats",
                 timeout=min(2.0, max(0.1, deadline - time.monotonic())),
             ) as response:
                 stats = json.load(response)
@@ -480,6 +480,8 @@ def main() -> int:
                 env={
                     **os.environ,
                     "SUGAR_COMFY_URL": address,
+                    "SUGAR_COMPAT_CORE": identity["core"],
+                    "SUGAR_COMPAT_FRONTEND": identity["frontend"],
                     "SUGAR_COMPAT_MEASURE": "1",
                     "SUGAR_COMPAT_OUTPUT": str(output),
                     **(

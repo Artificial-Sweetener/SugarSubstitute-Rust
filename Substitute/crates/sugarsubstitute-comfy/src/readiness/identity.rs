@@ -42,7 +42,7 @@ impl InstalledFrontendIdentity {
     pub fn frontend_version(&self) -> &str {
         &self.frontend_version
     }
-    /// Return the installed SugarCubes version claim. `/extensions` supplies paths
+    /// Return the installed SugarCubes version claim. `/api/extensions` supplies paths
     /// only; response comparison cannot prove remote Cube version or asset bytes.
     pub fn cube_version(&self) -> &str {
         &self.cube_version

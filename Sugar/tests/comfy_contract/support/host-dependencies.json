@@ -507,8 +507,11 @@
     "computed style selector selectorText.split().map().join()"
   ],
   "frontend/comfyui/ui/core/ComfyInputImageUpload.ts": [
+    "host input image upload route /api/upload/image",
     "host input image upload route /upload/image",
+    "module, endpoint or setting /api/upload/image",
     "module, endpoint or setting /upload/image",
+    "native request path POST /api/upload/image",
     "native request path POST /upload/image"
   ],
   "frontend/comfyui/ui/core/ComfyMenuParts.ts": [
@@ -1126,6 +1129,7 @@
   "frontend/comfyui/ui/core/CubeIconResolver.ts": [
     "browser canvas operation canvas.className",
     "browser canvas operation canvas.setAttribute",
+    "module, endpoint or setting /api",
     "product route reference /sugarcubes/assets/icon"
   ],
   "frontend/comfyui/ui/core/CubeLibraryApi.ts": [
@@ -3037,6 +3041,7 @@
     "product CSS custom property --sc-brand-border"
   ],
   "frontend/comfyui/ui/model_library/ModelCatalog.ts": [
+    "module, endpoint or setting /api",
     "product route reference /sugarcubes/v1/models/assets/{}"
   ],
   "frontend/comfyui/ui/model_library/ModelCatalogClient.ts": [
@@ -3070,6 +3075,7 @@
     "extension request path POST /sugarcubes/v1/models/discovery/{}/acquire"
   ],
   "frontend/comfyui/ui/model_library/ModelDiscoveryCodec.ts": [
+    "module, endpoint or setting /api",
     "product route reference /sugarcubes/v1/models/discovery/{}/preview/"
   ],
   "frontend/comfyui/ui/model_library/ModelDiscoveryDialog.ts": [
@@ -3176,6 +3182,9 @@
   "frontend/comfyui/ui/model_library/ModelProviderPreferences.ts": [
     "extension request path GET /sugarcubes/v1/models/preferences",
     "extension request path PATCH /sugarcubes/v1/models/preferences"
+  ],
+  "frontend/comfyui/ui/model_library/ModelReleases.ts": [
+    "module, endpoint or setting /api"
   ],
   "frontend/comfyui/ui/model_library/ModelRootClient.ts": [
     "extension request path GET /sugarcubes/v1/models/root",

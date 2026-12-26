@@ -124,7 +124,7 @@ test('SugarScript reopens an active or bypassed native Cube and locates invalid 
   request,
 }, info) => {
   const compile = (source: string) =>
-    request.post('/sugarcubes/v2/sugarscript/compile', { data: { source } });
+    request.post('/api/sugarcubes/v2/sugarscript/compile', { data: { source } });
   const initial = await compile(
     'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch',
   );
@@ -135,7 +135,7 @@ test('SugarScript reopens an active or bypassed native Cube and locates invalid 
   for (const mode of [0, 4, true, 5]) {
     const candidate = structuredClone(workflow);
     candidate.nodes[0]!.mode = mode;
-    const render = await request.post('/sugarcubes/v2/sugarscript/render', {
+    const render = await request.post('/api/sugarcubes/v2/sugarscript/render', {
       data: { workflow: candidate },
     });
     if (!render.ok()) {

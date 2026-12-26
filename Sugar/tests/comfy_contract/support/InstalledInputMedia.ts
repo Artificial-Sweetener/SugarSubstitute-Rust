@@ -54,7 +54,7 @@ export const media = [
 export async function uploadMedia(request: APIRequestContext, animated = false): Promise<string[]> {
   const names: string[] = [];
   for (const [name, mimeType, base64] of animated ? [media[0], media[2]] : media.slice(0, 2)) {
-    const response = await request.post('/upload/image', {
+    const response = await request.post('/api/upload/image', {
       multipart: {
         image: { name, mimeType, buffer: Buffer.from(base64, 'base64') },
         overwrite: 'true',

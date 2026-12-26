@@ -31,7 +31,7 @@ pub(super) fn ready(
     connection.set_read_timeout(Some(timeout))?;
     connection.set_write_timeout(Some(timeout))?;
     let request = format!(
-        "GET /system_stats HTTP/1.0\r\nHost: {}\r\nConnection: close\r\n\r\n",
+        "GET /api/system_stats HTTP/1.0\r\nHost: {}\r\nConnection: close\r\n\r\n",
         endpoint.socket()
     );
     connection.write_all(request.as_bytes())?;

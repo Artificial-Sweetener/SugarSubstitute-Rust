@@ -20,7 +20,9 @@ import { waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
 async function checkpoints(request: APIRequestContext) {
-  const response = await request.get('/sugarcubes/v1/models', { params: { kind: 'checkpoints' } });
+  const response = await request.get('/api/sugarcubes/v1/models', {
+    params: { kind: 'checkpoints' },
+  });
   await expect(response).toBeOK();
   const body: unknown = await response.json();
   if (!isRecord(body) || !Array.isArray(body.models))
@@ -70,7 +72,7 @@ test('checkpoint choices with matching basenames retain their native root and ex
     Number(rows[1]!.sizeBytes) - Number(rows[0]!.sizeBytes),
     'P6: folder_paths resolves the independent checkpoint contents',
   ).toBe(16);
-  const schema = await request.get('/object_info/CheckpointLoaderSimple');
+  const schema = await request.get('/api/object_info/CheckpointLoaderSimple');
   await expect(schema).toBeOK();
   const native = JSON.stringify(await schema.json());
   const values = rows.map((row) => String(row.value));

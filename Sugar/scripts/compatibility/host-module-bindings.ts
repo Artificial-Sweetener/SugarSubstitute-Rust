@@ -17,7 +17,7 @@
 import ts from 'typescript';
 import { hostLiteral } from './frontend-host-signatures.js';
 import type { HostRequestRoutes } from './host-request-routes.js';
-import { productRoute } from './product-routes.js';
+import { productRoute, registrationPath } from './product-routes.js';
 
 /** Use the upstream export name even when a consumer aliases it locally. */
 export function hostModuleBindings(node: ts.Node): string[] {
@@ -185,7 +185,7 @@ export function recordRequestAddress(
     record(
       source.node,
       productRoute.test(source.path) ? 'extension request path' : 'native request path',
-      source.method + ' ' + source.path,
+      source.method + ' ' + registrationPath(source.path),
     );
   }
 }
@@ -248,7 +248,7 @@ export function recordHostReference(
     dependency = kind + ' ' + route;
     break;
   }
-  if (!hostLiteral.test(node.text)) return;
+  if (productRoute.test(node.text) || !hostLiteral.test(node.text)) return;
   const declaration = staticHostModule(node);
   if (declaration?.typeOnly) {
     record(node, 'frontend type import', node.text);

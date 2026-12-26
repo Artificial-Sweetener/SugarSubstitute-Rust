@@ -237,13 +237,13 @@ test('a named native user preset reopens with the same contents only in its owni
   loaded: page,
   request,
 }, info) => {
-  const mode = await request.post('/sugar-test-host/profile-mode');
+  const mode = await request.post('/api/sugar-test-host/profile-mode');
   expect(mode.ok(), 'Disposable Comfy profile mode starts').toBe(true);
   const { token } = await mode.json();
   try {
     const users: string[] = [];
     for (const label of ['Author', 'Neighbor']) {
-      const response = await request.post('/users', {
+      const response = await request.post('/api/users', {
         data: { username: label + '-' + crypto.randomUUID() },
       });
       expect(response.ok()).toBe(true);
@@ -325,6 +325,6 @@ test('a named native user preset reopens with the same contents only in its owni
       statuses: [200, 404],
     });
   } finally {
-    expect((await request.delete('/sugar-test-host/profile-mode/' + token)).ok()).toBe(true);
+    expect((await request.delete('/api/sugar-test-host/profile-mode/' + token)).ok()).toBe(true);
   }
 });

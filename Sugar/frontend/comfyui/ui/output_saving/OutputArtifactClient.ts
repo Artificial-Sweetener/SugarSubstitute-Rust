@@ -123,7 +123,7 @@ export class OutputArtifactClient {
     signal?.addEventListener('abort', abort, { once: true });
     const timer = setTimeout(abort, 20000);
     try {
-      const response = await this.fetch('/sugarcubes/output-saving/' + action, {
+      const response = await this.fetch('/api/sugarcubes/output-saving/' + action, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

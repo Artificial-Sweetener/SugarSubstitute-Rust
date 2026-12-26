@@ -240,7 +240,7 @@ test(
     ]);
     const receipt = await response.json();
     const artifact = receipt.semantic_hash
-      ? await page.request.get('/sugar-test-host/captured-definition/' + receipt.semantic_hash)
+      ? await page.request.get('/api/sugar-test-host/captured-definition/' + receipt.semantic_hash)
       : null;
     const saved = artifact?.ok() ? ((await artifact.json()) as Definition) : null;
     const after = await nativeImage(page);
@@ -356,7 +356,9 @@ test(
       reopenedId: name,
       reopenedHeight: [37],
     });
-    await expect(await page.request.delete('/sugarcubes', { params: { cube_id: name } })).toBeOK();
+    await expect(
+      await page.request.delete('/api/sugarcubes', { params: { cube_id: name } }),
+    ).toBeOK();
   },
 );
 
@@ -371,7 +373,7 @@ for (const stale of [false, true]) {
       const repo =
           (stale ? 'StaleFixture' : 'SourceFixture') +
           (info.project.name === 'firefox' ? 'Firefox' : ''),
-        path = '/sugar-test-host/library-source/' + repo;
+        path = '/api/sugar-test-host/library-source/' + repo;
       const source = await embeddedCopy(page, 'SourceHeight', repo);
       const prepare = await request.post(path, HOST_ANSWERS);
       await expect(

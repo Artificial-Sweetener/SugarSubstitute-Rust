@@ -2,8 +2,6 @@ name: SugarCubes upstream compatibility
 
 on:
   schedule:
-    # The upstream watch runs only the shard jobs whose inputs changed since they last passed.
-    - cron: '13 * * * *'
     # The flakiness sample repeats one job a day whose identical inputs already passed.
     - cron: '43 5 * * *'
     # The key guard runs every job on every host once a week, reusing nothing: a job's identity
@@ -11,6 +9,10 @@ on:
     - cron: '43 6 * * 0'
   workflow_dispatch:
     inputs:
+      watch:
+        description: Incremental watch requested by upstream discovery
+        type: boolean
+        default: false
       fresh:
         description: Run every job again, reusing no kept evidence
         type: boolean
@@ -66,7 +68,7 @@ jobs:
       marks: ${{ steps.releases.outputs.marks }}
       discovered_at: ${{ steps.releases.outputs.discovered_at }}
       key: ${{ steps.releases.outputs.key }}
-      cached: ${{ (steps.releases.outputs.pending == 'false' && steps.seen.outputs.cache-hit == 'true') || steps.mode.outputs.busy == 'true' }}
+      cached: ${{ (inputs.watch && steps.releases.outputs.complete == 'true') }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -93,28 +95,20 @@ jobs:
           FULL: ${{ github.event_name != 'pull_request' && github.event_name != 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
           FRESH: ${{ inputs.fresh }}
           CRON: ${{ github.event.schedule }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           reuse=false
           sample=
-          busy=false
           if [[ "$FULL" == true && "$FRESH" != true && "$CRON" != "$FRESH_CRON" ]]; then reuse=true; fi
           if [[ "$reuse" == true && "$CRON" == "$SAMPLE_CRON" ]]; then sample=$(( $(date -u +%s) / 86400 )); fi
-          # A poll adds nothing while another run is still proving this commit: that run's jobs
-          # would all be repeated. The next poll reads what it proved.
-          if [[ "$reuse" == true && -z "$sample" && "$GITHUB_EVENT_NAME" == schedule ]]; then
-            others=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sugar-upstream-compatibility.yml/runs?head_sha=$GITHUB_SHA&per_page=100" --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID and .status != \"completed\" and .event != \"schedule\")] | length")
-            if [[ "$others" != 0 ]]; then busy=true; echo "Another run is still proving this commit; this poll adds nothing." >> "$GITHUB_STEP_SUMMARY"; fi
-          fi
           {
             echo "full=$FULL"
-            echo "busy=$busy"
             echo "reuse=$reuse"
             echo "sample=$sample"
           } >> "$GITHUB_OUTPUT"
       - id: releases
         env:
           GH_TOKEN: ${{ github.token }}
+          WATCH: ${{ inputs.watch }}
           REUSE: ${{ steps.mode.outputs.reuse }}
           SAMPLE: ${{ steps.mode.outputs.sample }}
           BRANCH: ${{ github.event.repository.default_branch }}
@@ -124,18 +118,10 @@ jobs:
           if [[ -f "$RUNNER_TEMP/selection/selection.json" ]]; then args+=(--selection "$RUNNER_TEMP/selection/selection.json"); fi
           if [[ "$REUSE" == true || ( "$TRUSTED" == true && "$GITHUB_EVENT_NAME" == push ) ]]; then args+=(--reuse "$BRANCH"); fi
           if [[ -n "$SAMPLE" ]]; then args+=(--sample "$SAMPLE"); fi
-          if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then args+=(--drilled); fi
+          if [[ "$GITHUB_EVENT_NAME" != schedule && "$WATCH" != true ]]; then args+=(--drilled); fi
           if [[ "$TRUSTED" == true ]]; then args+=(--marks); fi
           python .github/compatibility/releases.py --github-output "$GITHUB_OUTPUT" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "discovered_at=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
-      # An upstream watch whose every job and whose report already completed has nothing to add.
-      - uses: actions/cache/restore@v4
-        if: github.event_name == 'schedule' && steps.mode.outputs.reuse == 'true' && steps.mode.outputs.sample == ''
-        id: seen
-        with:
-          lookup-only: true
-          path: .compatibility-complete
-          key: sugar-upstream-complete-v2-${{ steps.releases.outputs.key }}
 
   browser-plan:
     needs: discover
@@ -270,13 +256,14 @@ jobs:
           name: first-${{ github.run_attempt }}-${{ matrix.browser }}-${{ matrix.host.name }}-shard-${{ matrix.shard.current }}
           path: |
             ${{ runner.temp }}/evidence/checks.json
+            ${{ runner.temp }}/evidence/comfy.log
             ${{ runner.temp }}/evidence/versions.json
             ${{ runner.temp }}/evidence/pack-source.json
           retention-days: 1
           if-no-files-found: warn
       - name: Verify control alerts for appearance, exports, Python calling conventions and the Substitute Frame look
         id: drill
-        if: always() && steps.install.outcome == 'success' && matrix.host.name == 'control' && matrix.browser == 'chromium' && matrix.shard.current == 1 && github.event_name != 'schedule' && needs.discover.outputs.selected_contracts == ''
+        if: always() && steps.install.outcome == 'success' && matrix.host.name == 'control' && matrix.browser == 'chromium' && matrix.shard.current == 1 && github.event_name != 'schedule' && !inputs.watch && needs.discover.outputs.selected_contracts == ''
         run: |
           python -m unittest discover -s .github/compatibility -p "test_*.py"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -371,10 +358,11 @@ jobs:
       - name: Record the jobs this run proved for their inputs
         if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
         env:
+          COMPATIBLE_KEY: ${{ steps.comparison_artifact.outcome == 'success' && steps.result.outputs.verdict == 'Compatible' && steps.result.outputs.complete == 'true' && steps.result.outputs.failed == 'false' && needs.discover.outputs.key || '' }}
           PROOFS: ${{ needs.discover.outputs.proofs }}
           RECALL: ${{ needs.discover.outputs.recall }}
           REFUSED: ${{ needs.discover.outputs.refused }}
-        run: python .github/compatibility/proven.py ledger --proofs "$PROOFS" --plan "$RECALL" --refused "$REFUSED" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python .github/compatibility/proven.py ledger --compatible-key "$COMPATIBLE_KEY" --proofs "$PROOFS" --plan "$RECALL" --refused "$REFUSED" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
         with:
@@ -473,22 +461,16 @@ jobs:
             evidence/chromium-control/host-interfaces.json
             evidence/chromium-control/ownership-review.json
             evidence/chromium-control/behavior-review.md
-      - if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && steps.result.outputs.verdict == 'Compatible' && needs.discover.result == 'success' && github.event_name == 'schedule'
-        run: touch .compatibility-complete
-      - uses: actions/cache/save@v4
-        if: always() && !cancelled() && steps.comparison_artifact.outcome == 'success' && steps.result.outcome == 'success' && steps.result.outputs.verdict == 'Compatible' && needs.discover.result == 'success' && github.event_name == 'schedule'
-        with:
-          path: .compatibility-complete
-          key: sugar-upstream-complete-v2-${{ needs.discover.outputs.key }}
       # A run of every contract on the default branch records the jobs it proved: those whose
       # steps passed and whose evidence was admitted for the assigned scenarios.
       - name: Record the jobs this run proved for their inputs
         if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
         env:
+          COMPATIBLE_KEY: ${{ steps.comparison_artifact.outcome == 'success' && steps.result.outputs.verdict == 'Compatible' && steps.result.outputs.complete == 'true' && steps.result.outputs.failed == 'false' && needs.discover.outputs.key || '' }}
           PROOFS: ${{ needs.discover.outputs.proofs }}
           RECALL: ${{ needs.discover.outputs.recall }}
           REFUSED: ${{ needs.discover.outputs.refused }}
-        run: python .github/compatibility/proven.py ledger --proofs "$PROOFS" --plan "$RECALL" --refused "$REFUSED" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python .github/compatibility/proven.py ledger --compatible-key "$COMPATIBLE_KEY" --proofs "$PROOFS" --plan "$RECALL" --refused "$REFUSED" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
         with:
@@ -496,5 +478,18 @@ jobs:
           path: proven-jobs.json
           retention-days: 14
           if-no-files-found: error
-      - if: steps.result.outputs.failed == 'true'
+      - name: Report qualification health independently of compatibility
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPLETE: ${{ steps.result.outcome == 'success' && steps.comparison_artifact.outcome == 'success' && steps.result.outputs.complete == 'true' }}
+        run: python .github/compatibility/monitor.py qualification --complete "$COMPLETE"
+      - name: Require a complete compatible verdict
+        if: >-
+          always() && !cancelled() &&
+          (steps.result.outcome != 'success' ||
+           steps.comparison_artifact.outcome != 'success' ||
+           steps.result.outputs.failed != 'false' ||
+           steps.result.outputs.complete != 'true' ||
+           steps.result.outputs.verdict != 'Compatible')
         run: exit 1

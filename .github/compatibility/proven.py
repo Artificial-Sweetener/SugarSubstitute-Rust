@@ -183,9 +183,22 @@ def split(
     return scheduled, [entry for _, entry in proven] + refused, sampled, refusals
 
 
+def completion(key: str, entries: dict[str, Entry | None]) -> str:
+    """Bind a successful comparison to every accepted job and its evidence holder."""
+    if not key or not entries or any(not e or "refused" in e for e in entries.values()):
+        return ""
+    identity = json.dumps([key, entries], sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(identity.encode()).hexdigest()
+
+
 def read_ledgers(
-    repo: str, branch: str, read: Reader = gh, *, needed: set[str] | None = None
-) -> dict[str, Entry | None]:
+    repo: str,
+    branch: str,
+    read: Reader = gh,
+    *,
+    needed: set[str] | None = None,
+    superset: dict[str, str] | None = None,
+) -> tuple[dict[str, Entry | None], str]:
     """Read what recent default-branch runs proved, the newest run deciding each identity."""
     listed = json.loads(
         read(
@@ -199,7 +212,9 @@ def read_ledgers(
         or "[]"
     )
     held: dict[str, Entry | None] = {}
-    for run in sorted({int(run) for run in listed}, reverse=True)[:LEDGERS_READ]:
+    latest = ""
+    runs = sorted({int(run) for run in listed}, reverse=True)[:LEDGERS_READ]
+    for run in runs:
         if needed is not None and needed <= held.keys():
             break
         with tempfile.TemporaryDirectory() as temp:
@@ -218,34 +233,51 @@ def read_ledgers(
                 ledger = json.loads((Path(temp) / f"{LEDGER}.json").read_bytes())
             except (subprocess.SubprocessError, OSError, ValueError) as error:
                 print(f"Ledger of run {run} is unavailable: {error}")
-                continue
+                # This run may have withdrawn any older proof.
+                break
         if not isinstance(ledger, dict):
-            continue
+            break
+        if run == runs[0]:
+            latest = ledger.pop("completion", "")
         for proof, entry in ledger.items():
             if proof in held or not re.fullmatch("[0-9a-f]{64}", proof):
                 continue
-            if entry is None:
-                held[proof] = None
-            elif (
+            held[proof] = None
+            if (
                 isinstance(entry, dict)
-                and re.fullmatch(r"[A-Za-z0-9_.-]+", str(entry.get("name")))
+                and isinstance(entry.get("name"), str)
+                and re.fullmatch(r"[A-Za-z0-9_.-]+", entry["name"])
+                and type(entry.get("refused", 0)) is int
+                and entry.get("refused", 0) >= 0
                 and str(entry.get("run")).isdigit()
             ):
                 held[proof] = {"name": entry["name"], "run": str(entry["run"])}
                 refused = entry.get("refused")
                 if isinstance(refused, int) and refused > 0:
                     held[proof]["refused"] = refused
-    return held
+        # Each ledger is one judgment. Resolve the two variants before reading an
+        # older ledger, even when the old artifact has a different run number.
+        for ordinary, drilled in (superset or {}).items():
+            if drilled in held:
+                held.setdefault(ordinary, held[drilled])
+            elif ordinary in held:
+                entry = held[ordinary]
+                if not entry or "refused" in entry:
+                    # A sample can withdraw the shared host proof. It cannot supply
+                    # the extra drill evidence a manual qualification owes.
+                    held[drilled] = None
+    return held, latest
 
 
 def reuse(
     jobs: list[dict[str, Any]],
     repo: str,
     branch: str,
+    key: str,
     sample: int | None = None,
     superset: dict[str, str] | None = None,
     read: Reader = gh,
-) -> tuple[list[dict[str, Any]], list[Entry], str | None, dict[str, int]]:
+) -> tuple[list[dict[str, Any]], list[Entry], str | None, dict[str, int], bool]:
     """Ask GitHub which of these jobs a run on ``branch`` already proved with identical inputs."""
     artifacts: dict[str, set[str]] = {}
 
@@ -262,8 +294,14 @@ def reuse(
             )
         return artifacts[run]
 
-    held = read_ledgers(repo, branch, read, needed={job["proof"] for job in jobs})
-    return split(jobs, held, kept, sample, superset)
+    held, latest = read_ledgers(
+        repo, branch, read, needed={job["proof"] for job in jobs}, superset=superset
+    )
+    scheduled, recalled, sampled, refused = split(jobs, held, kept, sample, superset)
+    proofs = {artifact(job): job["proof"] for job in jobs}
+    entries = {proofs[item["name"]]: item for item in recalled}
+    complete = bool(latest and not scheduled and latest == completion(key, entries))
+    return scheduled, recalled, sampled, refused, complete
 
 
 def recall(plan: list[Entry], into: Path, repo: str, read: Reader = gh) -> list[str]:
@@ -354,6 +392,7 @@ def main() -> None:
     keep.add_argument("--raw", required=True, type=Path)
     keep.add_argument("--evidence", required=True, type=Path)
     keep.add_argument("--run", required=True)
+    keep.add_argument("--compatible-key", default="")
     keep.add_argument("--refused", default="")
     keep.add_argument("--output", required=True, type=Path)
     options = parser.parse_args()
@@ -373,7 +412,8 @@ def main() -> None:
         options.run,
         json.loads(options.refused or "{}"),
     )
-    options.output.write_text(json.dumps(proven, indent=2), encoding="utf-8")
+    record = {**proven, "completion": completion(options.compatible_key, proven)}
+    options.output.write_text(json.dumps(record, indent=2), encoding="utf-8")
     print(
         f"{sum(1 for entry in proven.values() if entry and 'refused' not in entry)}"
         f" of {len(proofs)} shard job(s)"

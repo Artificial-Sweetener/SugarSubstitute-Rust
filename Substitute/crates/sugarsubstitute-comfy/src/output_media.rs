@@ -78,7 +78,7 @@ impl ComfyViewTarget {
             CanvasFileStorage::Output => "output",
             CanvasFileStorage::Temporary => "temp",
         };
-        let prefix = String::from("/view?");
+        let prefix = String::from("/api/view?");
         let prefix_length = prefix.len();
         let mut query = url::form_urlencoded::Serializer::for_suffix(prefix, prefix_length);
         query.append_pair("filename", &filename);

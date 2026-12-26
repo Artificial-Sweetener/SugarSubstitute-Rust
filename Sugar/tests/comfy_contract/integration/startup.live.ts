@@ -20,11 +20,11 @@ import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 test('saved model root redirects the native loader catalog before nodes register', async ({
   request,
 }) => {
-  const status = await request.get('/sugarcubes/v1/models/root');
+  const status = await request.get('/api/sugarcubes/v1/models/root');
   await expect(status).toBeOK();
   const root: unknown = await status.json();
   if (!isRecord(root)) throw new Error('Invalid model-root response');
-  const schema = await request.get('/object_info/CheckpointLoaderSimple');
+  const schema = await request.get('/api/object_info/CheckpointLoaderSimple');
   await expect(schema).toBeOK();
   const info: unknown = await schema.json();
   await test.info().attach('measured-host-state', {
@@ -52,7 +52,7 @@ test('saved model root redirects the native loader catalog before nodes register
 test('output management recognizes native save and preview nodes and their image inputs', async ({
   request,
 }) => {
-  const response = await request.get('/sugarcubes/output-saving/capabilities');
+  const response = await request.get('/api/sugarcubes/output-saving/capabilities');
   await expect(response).toBeOK();
   const capabilities: unknown = await response.json();
   const listed: unknown[] =
@@ -61,7 +61,7 @@ test('output management recognizes native save and preview nodes and their image
       : [];
   const schemas: Record<string, unknown> = {};
   for (const name of ['SaveImage', 'PreviewImage']) {
-    const info = await request.get('/object_info/' + name);
+    const info = await request.get('/api/object_info/' + name);
     await expect(info).toBeOK();
     schemas[name] = await info.json();
   }
@@ -104,7 +104,7 @@ test('the model library identifies an SD3 checkpoint from its tensor shapes and 
   request,
 }) => {
   const readCatalog = async () => {
-    const response = await request.get('/sugarcubes/v1/models', {
+    const response = await request.get('/api/sugarcubes/v1/models', {
       params: { kind: 'checkpoints' },
     });
     await expect(response).toBeOK();

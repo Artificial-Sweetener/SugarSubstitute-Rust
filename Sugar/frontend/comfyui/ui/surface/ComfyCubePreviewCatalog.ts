@@ -283,7 +283,7 @@ function stabilizeComfyViewUrl(value: string): string {
   const base = 'http://sugarcubes.invalid';
   try {
     const url = new URL(value, base);
-    if (!isComfyFileViewPath(url.pathname, 'both')) return value;
+    if (!isComfyFileViewPath(url.pathname)) return value;
     url.searchParams.delete('rand');
     return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : url.href;
   } catch {

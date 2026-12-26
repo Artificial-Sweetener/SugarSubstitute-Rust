@@ -305,7 +305,7 @@ test(
       source = 'SugarCubes.Appearance.AccentSource';
     const expected = { system: '#a84a69', custom: '#216dab' };
     const darkIndicator = { custom: '#52b1ff', system: '#ff87af' };
-    const prev = await (await request.get('/settings')).json();
+    const prev = await (await request.get('/api/settings')).json();
     try {
       await openEditorPanel(page, editorHost, editorSession, 'native', [
         {
@@ -343,7 +343,7 @@ test(
           .poll(color)
           .toBe(darkIndicator[chosen])
           .catch(() => {});
-        const stored = async () => (await request.get('/settings')).json();
+        const stored = async () => (await request.get('/api/settings')).json();
         await expect
           .poll(async () => {
             const profile = await stored();
@@ -379,7 +379,7 @@ test(
         })),
       );
     } finally {
-      await request.post('/settings', {
+      await request.post('/api/settings', {
         data: { [key]: prev[key] ?? '#479ef5', [source]: prev[source] ?? 'system' },
       });
     }

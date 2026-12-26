@@ -81,7 +81,7 @@ function readOffer(value, planId) {
         fileName: text(value.fileName, 1024),
         sizeBytes: value.sizeBytes,
         access: value.access,
-        previewUrl,
+        previewUrl: previewUrl && '/api' + previewUrl,
     };
 }
 /** Keep compatibility decisions server-owned while rejecting malformed context fields. */

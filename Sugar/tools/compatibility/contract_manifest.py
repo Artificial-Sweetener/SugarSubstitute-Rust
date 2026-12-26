@@ -73,12 +73,22 @@ class Absence(TypedDict):
     shows: dict[str, object]
 
 
+class Evidence(TypedDict):
+    """Describe each attachment in order and any relationship between observations."""
+
+    kind: str
+    states: NotRequired[list[str | dict[str, str]]]
+    outcomes: NotRequired[list[str | dict[str, str]]]
+    relation: NotRequired[str]
+
+
 class LiveContract(TypedDict):
     """Link a real-host scenario to all production owners used by selection and incident reports."""
 
     id: str
     test: str
     owners: list[str]
+    evidence: Evidence
     case_prefixes: NotRequired[list[str]]
     required_outcomes: NotRequired[list[str]]
     witnesses: NotRequired[dict[str, WitnessRule]]
@@ -143,6 +153,66 @@ def _reviewed_absences(rule: LiveContract) -> None:
             )
 
 
+def _reviewed_evidence(rule: LiveContract) -> None:
+    """Require an explicit proof and a readable type for every declared measurement."""
+    proof = rule.get("evidence")
+    message = f"{rule['id']}: invalid or missing evidence declaration"
+    if (
+        not proof
+        or not isinstance(proof, dict)
+        or set(proof) - {"kind", "states", "outcomes", "relation"}
+    ):
+        raise ValueError(message)
+    kind = proof.get("kind")
+    states, outcomes = proof.get("states", []), proof.get("outcomes", [])
+    if not isinstance(states, list) or not isinstance(outcomes, list):
+        raise ValueError(message)
+    relation = proof.get("relation")
+    if relation not in (
+        None,
+        "identity",
+        "call",
+        "saved-file",
+        "queue",
+        "toast",
+        "selection",
+        "refresh",
+    ):
+        raise ValueError(message)
+    transitions = any(form.get("steps") for form in rule.get("conditions", {}).values())
+    stateful = bool(
+        transitions
+        or rule.get("required_outcomes")
+        or rule.get("addresses")
+        or relation in ("saved-file", "queue", "toast", "selection", "refresh")
+    )
+    if kind == "assertion":
+        if len(proof) != 1 or stateful or rule.get("absences"):
+            raise ValueError(message)
+        return
+    if kind != ("stateful" if stateful else "measured") or not states:
+        raise ValueError(message)
+    if outcomes and len(states) != len(outcomes):
+        raise ValueError(message)
+    if (
+        relation and relation != "selection" or rule.get("required_outcomes")
+    ) and not outcomes:
+        raise ValueError(message)
+    for shape in states + outcomes:
+        if shape == "array":
+            continue
+        if not isinstance(shape, dict) or not shape:
+            raise ValueError(message)
+        for field, types in shape.items():
+            if (
+                not field
+                or not isinstance(types, str)
+                or set(types.split("|"))
+                - {"string", "boolean", "number", "object", "array", "null"}
+            ):
+                raise ValueError(message)
+
+
 def registered_route_handlers(support: Path = SUPPORT) -> dict[str, str]:
     """Return the registered route's source and qualified callable, independent of line numbers."""
     owners = json.loads((support / "registered-route-handlers.json").read_bytes())
@@ -169,6 +239,7 @@ def load_contracts(support: Path = SUPPORT) -> list[LiveContract]:
             )
         _reviewed_conditions(rule)
         _reviewed_absences(rule)
+        _reviewed_evidence(rule)
         if rule.get("includes_registered_handlers"):
             handlers = registered_route_handlers(support)
             rule["owners"] = sorted(

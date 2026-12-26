@@ -120,11 +120,11 @@ async function refreshMountedLoader(
   const { id, card } = await mountCheckpointLoader(page);
   const original = await card.elementHandle();
   if (!original) throw new Error('Missing mounted loader');
-  const created = await request.post('/sugar-test-host/model-choice');
+  const created = await request.post('/api/sugar-test-host/model-choice');
   await expect(created).toBeOK();
   const { token, filename } = (await created.json()) as { token: string; filename: string };
   try {
-    const response = await request.get('/object_info/CheckpointLoaderSimple');
+    const response = await request.get('/api/object_info/CheckpointLoaderSimple');
     await expect(response).toBeOK();
     const backend = (await response.text()).includes(filename);
     const readField = async () =>
@@ -206,7 +206,7 @@ async function refreshMountedLoader(
       ...raised,
     };
   } finally {
-    await expect(await request.delete('/sugar-test-host/model-choice/' + token)).toBeOK();
+    await expect(await request.delete('/api/sugar-test-host/model-choice/' + token)).toBeOK();
   }
 }
 
@@ -684,7 +684,7 @@ test('the real sampler exposes its native number domain and ordered choices whil
 }, info) => {
   await waitForWorkflowRestore(page);
   await setting(page, 'Comfy.VueNodes.Enabled', true);
-  const schema = await request.get('/object_info/KSampler');
+  const schema = await request.get('/api/object_info/KSampler');
   await expect(schema).toBeOK();
   const raw = (await schema.json()).KSampler.input.required;
   const choices: Array<string> = Array.isArray(raw.sampler_name[0])

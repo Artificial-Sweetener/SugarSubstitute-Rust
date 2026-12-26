@@ -54,7 +54,7 @@ test('confirms exact bytes and projects artifact facts without forwarding workfl
     .mockResolvedValue(response({ available: true, receipt }));
   const client = new OutputArtifactClient(fetch);
   expect(await client.receipt(file)).toEqual({ available: true, receipt });
-  expect(fetch.mock.calls[0]?.[0]).toBe('/sugarcubes/output-saving/artifact-receipt');
+  expect(fetch.mock.calls[0]?.[0]).toBe('/api/sugarcubes/output-saving/artifact-receipt');
   expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toEqual({ file });
   fetch.mockResolvedValueOnce(response({ available: true, receipt }));
   const output: SessionOutput = {

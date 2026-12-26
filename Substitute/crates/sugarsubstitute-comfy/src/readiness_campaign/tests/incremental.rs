@@ -29,13 +29,13 @@ fn all_1359_assets_qualify_across_timely_steps_with_one_original_claim() -> Test
     let requests = fixture.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let assets = requests
         .iter()
-        .filter(|path| !matches!(path.as_str(), "/system_stats" | "/extensions"))
+        .filter(|path| !matches!(path.as_str(), "/api/system_stats" | "/api/extensions"))
         .collect::<Vec<_>>();
     // An attached ComfyUI's own SugarCubes file is not compared: one body fewer than the manifest.
     assert_eq!(assets.len(), 1358);
     let unique = assets.iter().copied().collect::<std::collections::BTreeSet<_>>();
     assert_eq!(unique.len(), 1358);
-    assert_eq!(requests[requests.len() - 2..], ["/system_stats", "/extensions"]);
+    assert_eq!(requests[requests.len() - 2..], ["/api/system_stats", "/api/extensions"]);
     assert_eq!(requests.len(), 1362);
     drop(requests);
     assert!(harness.now().as_nanos() > 2_000_000_000);
@@ -155,7 +155,7 @@ fn slow_asset_responses_yield_with_original_one_second_retirement_headroom() -> 
     assert_eq!(harness.now(), Moment::from_nanos(1_020_000_000));
     let requests = fixture.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     assert_eq!(requests.len(), 34);
-    assert_eq!(&requests[..2], ["/system_stats", "/extensions"]);
+    assert_eq!(&requests[..2], ["/api/system_stats", "/api/extensions"]);
     drop(requests);
     assert!(harness.campaign.take_readiness().is_none());
     assert_eq!(harness.campaign.budget.until(), Moment::from_nanos(30_000_000_000));
@@ -168,7 +168,7 @@ fn slow_asset_responses_yield_with_original_one_second_retirement_headroom() -> 
     harness.continue_probe()?;
     assert_eq!(harness.completion()?, CampaignStep::Ready);
     let requests = fixture.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    assert_eq!(&requests[before..], ["/system_stats", "/extensions"]);
+    assert_eq!(&requests[before..], ["/api/system_stats", "/api/extensions"]);
     drop(requests);
     let proof = harness.campaign.take_readiness().ok_or("Missing confirmed yielded cohort")?;
     assert_eq!(proof.source().manifest().assets().len(), 64);
@@ -196,7 +196,7 @@ fn final_metadata_change_rejects_the_complete_pinned_cohort() -> TestResult {
     harness.continue_probe()?;
     assert_eq!(harness.completion()?, CampaignStep::Failed);
     let requests = fixture.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    assert_eq!(&requests[before..], ["/system_stats"]);
+    assert_eq!(&requests[before..], ["/api/system_stats"]);
     drop(requests);
     let Some(CampaignError::Transport(cause)) = harness.campaign.failure() else {
         return Err("Missing current metadata failure".into());
@@ -218,8 +218,8 @@ fn single_phase_cohort_confirms_current_metadata_after_all_asset_bodies() -> Tes
     let requests = fixture.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     // An attached ComfyUI's own SugarCubes file is not compared: one body fewer than the manifest.
     assert_eq!(requests.len(), 66);
-    assert_eq!(&requests[..2], ["/system_stats", "/extensions"]);
-    assert_eq!(requests.last().map(String::as_str), Some("/system_stats"));
+    assert_eq!(&requests[..2], ["/api/system_stats", "/api/extensions"]);
+    assert_eq!(requests.last().map(String::as_str), Some("/api/system_stats"));
     drop(requests);
     let Some(CampaignError::Transport(cause)) = harness.campaign.failure() else {
         return Err("Missing post-asset metadata failure".into());
@@ -253,7 +253,7 @@ fn actual_zero_asset_phase_waits_for_original_cutoff_without_resubmission() -> T
     }
     assert_eq!(
         *external.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner),
-        ["/system_stats", "/extensions"]
+        ["/api/system_stats", "/api/extensions"]
     );
     h.set_time(30_000_000_000);
     assert_eq!(h.campaign.consume(&empty_batch(), h.now())?, CampaignStep::Failed);
@@ -305,7 +305,7 @@ fn final_metadata_only_phase_can_finish_below_asset_headroom() -> TestResult {
     h.continue_probe()?;
     assert_eq!(h.completion()?, CampaignStep::Ready);
     let requests = external.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    assert_eq!(&requests[before..], ["/system_stats", "/extensions"]);
+    assert_eq!(&requests[before..], ["/api/system_stats", "/api/extensions"]);
     drop(requests);
     let proof = h.campaign.take_readiness().ok_or("Missing actual final confirmation")?;
     assert_eq!(proof.source().manifest().assets().len(), 128);

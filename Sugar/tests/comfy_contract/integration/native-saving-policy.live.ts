@@ -23,8 +23,8 @@ import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { expect, test } from '../support/LiveComfy.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
-const settings = '/sugarcubes/output-saving/settings';
-const privacy = '/sugar-test-host/image-privacy';
+const settings = '/api/sugarcubes/output-saving/settings';
+const privacy = '/api/sugar-test-host/image-privacy';
 
 async function usingSavingPreferences(
   request: APIRequestContext,
@@ -52,7 +52,7 @@ async function save(request: APIRequestContext, client: string, color: number) {
     },
   };
   const workflow = { version: 0.4, nodes: [], links: [], groups: [], extra: { witness: client } };
-  const queued = await request.post('/prompt', {
+  const queued = await request.post('/api/prompt', {
     data: { client_id: client, prompt, extra_data: { extra_pnginfo: { workflow } } },
   });
   await expect(queued).toBeOK();
@@ -61,7 +61,7 @@ async function save(request: APIRequestContext, client: string, color: number) {
     throw new Error('Native SaveImage submission did not return its prompt identity.');
   const id = receipt.prompt_id;
   const history = async () => {
-    const result = await request.get('/history/' + encodeURIComponent(id));
+    const result = await request.get('/api/history/' + encodeURIComponent(id));
     await expect(result).toBeOK();
     const body: unknown = await result.json();
     return isRecord(body) && isRecord(body[id]) ? body[id] : undefined;
@@ -80,7 +80,7 @@ async function save(request: APIRequestContext, client: string, color: number) {
     typeof image.type !== 'string'
   )
     throw new Error('Native history did not return a downloadable SaveImage reference.');
-  const file = await request.get('/view', {
+  const file = await request.get('/api/view', {
     params: { filename: image.filename, subfolder: image.subfolder, type: image.type },
   });
   await expect(file).toBeOK();
@@ -107,7 +107,7 @@ test('ordinary native SaveImage obeys the enabled saving policy and preserves na
   request,
 }, info) => {
   await usingSavingPreferences(request, async (original) => {
-    const reinstalled = await request.post('/sugar-test-host/reinstall-output-saving');
+    const reinstalled = await request.post('/api/sugar-test-host/reinstall-output-saving');
     await expect(reinstalled).toBeOK();
     expect(
       await reinstalled.json(),
@@ -229,17 +229,17 @@ test('a managed original survives native mask failure and success with both stag
       subfolder: String(saved.image.subfolder),
     };
     const bytes = async () => {
-      const file = await request.get('/view', { params });
+      const file = await request.get('/api/view', { params });
       await expect(file).toBeOK();
       return createHash('sha256')
         .update(await file.body())
         .digest('hex');
     };
     const prior = await bytes();
-    const capture = await request.post('/sugar-test-host/mask-staging');
+    const capture = await request.post('/api/sugar-test-host/mask-staging');
     await expect(capture).toBeOK();
     const { token } = (await capture.json()) as { token: string };
-    const observation = '/sugar-test-host/mask-staging/' + token;
+    const observation = '/api/sugar-test-host/mask-staging/' + token;
     interface MaskEvent {
       event: string;
       name: string;
@@ -258,8 +258,8 @@ test('a managed original survives native mask failure and success with both stag
       const pixels = new Uint8Array(24 * 16 * 4);
       for (let i = 0; i < pixels.length; i += 4) pixels[i + 3] = 128;
       const alpha = Array.from(new Uint8Array(UPNG.encode([pixels.buffer], 24, 16, 0)));
-      for (const [index, route] of ['/upload/mask', '/api/upload/mask'].entries()) {
-        const ok = index === 1;
+      const route = '/api/upload/mask';
+      for (const ok of [false, true]) {
         const priorEvents = (await read()).events.length;
         const result = await page.evaluate(
           async ({ route, ok, params, alpha }) => {
@@ -409,7 +409,7 @@ test(
       }, id);
       const reopened = await input.inputValue();
       const submittedPrefix = submitted.output[String(id)]?.inputs.filename_prefix;
-      const queued = await request.post('/prompt', {
+      const queued = await request.post('/api/prompt', {
         data: {
           prompt: submitted.output,
           extra_data: { extra_pnginfo: { workflow: submitted.workflow } },
@@ -418,7 +418,7 @@ test(
       await expect(queued).toBeOK();
       const promptId = (await queued.json()).prompt_id;
       const read = async () => {
-        const r = await request.get('/history/' + promptId);
+        const r = await request.get('/api/history/' + promptId);
         await expect(r).toBeOK();
         return (await r.json())[promptId]?.outputs?.[String(id)]?.images?.[0] as
           | { filename: string; type: string; subfolder: string }
@@ -426,7 +426,7 @@ test(
       };
       await expect.poll(read).toBeDefined();
       const image = (await read())!;
-      const file = await request.get('/view', { params: image });
+      const file = await request.get('/api/view', { params: image });
       await expect(file).toBeOK();
       const actual = {
         ...ownership,
@@ -506,7 +506,7 @@ test(
         const { output } = await h.graphToPrompt();
         return { ids, output, workflow: JSON.parse(JSON.stringify(h.graph.serialize())) };
       });
-      const receipt = await request.post('/prompt', {
+      const receipt = await request.post('/api/prompt', {
         data: { prompt: setup.output, extra_data: { extra_pnginfo: { workflow: setup.workflow } } },
       });
       await expect(receipt).toBeOK();
@@ -517,14 +517,14 @@ test(
         type: string;
       }
       const outputs = async () => {
-        const r = await request.get('/history/' + id);
+        const r = await request.get('/api/history/' + id);
         await expect(r).toBeOK();
         return (await r.json())[id]?.outputs as Record<string, { images: Ref[] }> | undefined;
       };
       await expect.poll(outputs).toBeDefined();
       const history = (await outputs())!,
         refs = setup.ids.map((id) => history[id]!.images[0]!);
-      const dropped = await request.get('/view', { params: { ...refs[1]! } });
+      const dropped = await request.get('/api/view', { params: { ...refs[1]! } });
       await expect(dropped).toBeOK();
       const data = await dropped.body();
       const png = UPNG.decode(Uint8Array.from(data).buffer);
@@ -585,7 +585,7 @@ test(
       const stable: { source: string; index: number; filename: unknown; rgb: number[] }[] = [];
       for (const row of rows) {
         const image = row.image;
-        const f = await request.get('/view', {
+        const f = await request.get('/api/view', {
           params: {
             filename: String(image.filename),
             subfolder: String(image.subfolder),

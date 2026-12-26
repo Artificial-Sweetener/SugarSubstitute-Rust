@@ -47,7 +47,7 @@ test('preserves original image bytes and limits the request to the local Comfy e
   const image = await readComfyOutputImage(url, 'test.png', new AbortController().signal, request);
   expect([image.name, image.type, image.size]).toEqual(['test.png', 'image/png', 3]);
   expect(request).toHaveBeenCalledWith(
-    url,
+    new URL('/api/view?filename=test.png&type=output', document.baseURI).href,
     expect.objectContaining({ credentials: 'same-origin', redirect: 'error' }),
   );
   await expect(
@@ -63,7 +63,7 @@ test('preserves original image bytes and limits the request to the local Comfy e
   ).rejects.toThrow('not a completed Comfy output');
   await expect(
     readComfyOutputImage(
-      '/api/view?type=output',
+      '/api/api/view?type=output',
       'test.png',
       new AbortController().signal,
       request,

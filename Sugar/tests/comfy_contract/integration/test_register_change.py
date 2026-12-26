@@ -39,6 +39,7 @@ MENU_OWNER = "frontend/menu/ComfyMenu.ts"
 STORE_OWNER = "frontend/store/ComfyStore.ts"
 CONTRACTS: list[LiveContract] = [
     LiveContract(
+        evidence={"kind": "assertion"},
         id="menu-rows",
         test="menu rows paint",
         owners=[MENU_OWNER],
@@ -46,6 +47,7 @@ CONTRACTS: list[LiveContract] = [
         repair="",
     ),
     LiveContract(
+        evidence={"kind": "assertion"},
         id="menu-keys",
         test="menu keys move",
         owners=[MENU_OWNER],
@@ -53,6 +55,7 @@ CONTRACTS: list[LiveContract] = [
         repair="",
     ),
     LiveContract(
+        evidence={"kind": "assertion"},
         id="store-state",
         test="store keeps state",
         owners=[STORE_OWNER],

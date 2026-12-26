@@ -35,12 +35,17 @@ test('shares encoded uploads across equivalent captures and retries a failed tra
   expect(await first).toBe('sugarcubes/sources/prepared.png');
   await assets.stage({ ...image });
   expect(transport).toHaveBeenCalledTimes(1);
-  expect(transport.mock.calls[0]?.[0]).toBe('/upload/image');
+  expect(transport.mock.calls[0]?.[0]).toBe('/api/upload/image');
   const changed = encodeCanvasRaster(2, 2, 'rgba8', new Uint8Array(16).fill(255));
   transport.mockRejectedValueOnce(new Error('upload failed'));
   await expect(assets.stage(changed)).rejects.toThrow('upload failed');
   await assets.stage(changed);
   expect(transport).toHaveBeenCalledTimes(3);
+  expect(await assets.verify('saved/source.png')).toBe(true);
+  expect(transport).toHaveBeenLastCalledWith(
+    '/api/view?filename=source.png&subfolder=saved&type=input',
+    expect.objectContaining({ method: 'HEAD' }),
+  );
   expect(memory.usage().usedBytes).toBeGreaterThan(0);
   memory.setAllowance(0);
   expect(memory.usage().usedBytes).toBe(0);
@@ -52,8 +57,9 @@ test('keeps the native source and project mask multipart policies distinct', () 
   const image = new Blob(['original bytes'], { type: 'image/png' });
   const source = comfyInputImageUpload(image, 'source.png', 'sugarcubes/sources', 'stage-source');
   const mask = comfyInputImageUpload(image, 'mask.png', 'sugarcubes/masks', 'replace-project-mask');
-  for (const [path, init] of [source, mask]) {
-    expect(path).toBe('/upload/image');
+  expect(source[0]).toBe('/api/upload/image');
+  expect(mask[0]).toBe('/upload/image');
+  for (const [, init] of [source, mask]) {
     expect(init.method).toBe('POST');
     expect(init.body).toBeInstanceOf(FormData);
   }

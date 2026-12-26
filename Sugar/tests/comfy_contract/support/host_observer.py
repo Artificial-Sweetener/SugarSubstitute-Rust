@@ -214,12 +214,12 @@ def observe(instance: Any, registry: dict[str, Any]) -> dict[str, object]:
     """Snapshot actual registrations, native node contracts and queue collaborators."""
     routes = sorted(
         {
-            f"{route.method} {route.resource.canonical}"
+            f"{route.method} {route.resource.canonical.removeprefix('/api')}"
             for route in instance.app.router.routes()
             if route.resource
             and (
-                route.resource.canonical == "/sugarcubes"
-                or route.resource.canonical.startswith("/sugarcubes/")
+                route.resource.canonical == "/api/sugarcubes"
+                or route.resource.canonical.startswith("/api/sugarcubes/")
             )
             and route.method != "HEAD"
         }

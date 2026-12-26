@@ -83,13 +83,13 @@ test('uses explicit copy formats and the preferred download endpoint without nav
   expect(write).toHaveBeenCalledWith(expect.any(Blob), 'image/jpeg');
   expect(await transfer.fileAction(file, () => true)).toBe(true);
   const url = new URL(start.mock.calls[0]![0]);
-  expect(url.pathname).toBe('/sugarcubes/output-saving/image');
+  expect(url.pathname).toBe('/api/sugarcubes/output-saving/image');
   expect(url.searchParams.get('format')).toBe('preferred');
   expect(url.searchParams.get('filename')).toBe('image.png');
   const clip = { filename: 'clip.mp4', subfolder: 'outputs', type: 'output' as const };
   expect(await transfer.fileAction(clip, () => true, undefined, 'media')).toBe(true);
   const original = new URL(start.mock.calls[1]![0]);
-  expect(original.origin + original.pathname).toBe('https://comfy.example/view');
+  expect(original.origin + original.pathname).toBe('https://comfy.example/api/view');
   expect(Object.fromEntries(original.searchParams)).toEqual(clip);
   expect(fetch).toHaveBeenCalledTimes(1);
   transfer.dispose();
@@ -124,7 +124,7 @@ test('refreshes preference metadata and routes reveal without a download fallbac
   expect(await transfer.photoshop('image', [{ file, name: 'Save 1' }], () => true)).toBe(false);
   expect(listener).toHaveBeenCalledTimes(1);
   expect(await transfer.fileAction(file, () => true)).toBe(true);
-  expect(fetch.mock.calls[1]?.[0]).toBe('/sugarcubes/output-saving/reveal');
+  expect(fetch.mock.calls[1]?.[0]).toBe('/api/sugarcubes/output-saving/reveal');
   expect(fetch.mock.calls[1]?.[1]?.body).toBe(JSON.stringify(file));
   expect(start).not.toHaveBeenCalled();
   transfer.dispose();
@@ -164,7 +164,7 @@ test('opens images in Photoshop through the local route with each layer name', a
   const layers = [{ file, name: 'Save 1' }];
   expect(await transfer.photoshop('image', layers, () => false)).toBe(false);
   expect(await transfer.photoshop('image', layers, () => true)).toBe(true);
-  expect(fetch.mock.calls[1]?.[0]).toBe('/sugarcubes/output-saving/photoshop');
+  expect(fetch.mock.calls[1]?.[0]).toBe('/api/sugarcubes/output-saving/photoshop');
   expect(fetch.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ document: 'image', layers }));
   await expect(transfer.photoshop('image', layers, () => true)).rejects.toThrow(
     'Photoshop is busy.',
@@ -194,7 +194,7 @@ test('rejects unexpected image MIME types and unsafe returned filenames', async 
 test('output previews are small, revision-keyed same-origin URLs', () => {
   const url = new URL(outputPreviewUrl('http://127.0.0.1:8188', file, 'result:1'));
   expect(url.origin).toBe('http://127.0.0.1:8188');
-  expect(url.pathname).toBe('/sugarcubes/output-saving/preview');
+  expect(url.pathname).toBe('/api/sugarcubes/output-saving/preview');
   expect(Object.fromEntries(url.searchParams)).toEqual({
     ...file,
     revision: 'result:1',

@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read one approved local Comfy image with bounded transfer and cancellation. */
-import { isComfyFileViewPath } from '../core/ComfyFileView.js';
+import { comfyFileViewUrl, isComfyFileViewPath } from '../core/ComfyFileView.js';
 const IMAGE_LIMIT = 20 * 1024 * 1024;
 /** Reject late transport completion with the original cancellation or timeout reason. */
 function requireActiveImageRead(signal) {
@@ -25,7 +25,7 @@ function requireActiveImageRead(signal) {
 export async function readComfyOutputImage(url, filename, signal, fetchImage = fetch) {
     const target = new URL(url, document.baseURI);
     if (target.origin !== new URL(document.baseURI).origin ||
-        !isComfyFileViewPath(target.pathname, 'root') ||
+        !isComfyFileViewPath(target.pathname) ||
         target.username ||
         target.password ||
         !['output', 'temp'].includes(target.searchParams.get('type') ?? ''))
@@ -39,7 +39,9 @@ export async function readComfyOutputImage(url, filename, signal, fetchImage = f
     signal.addEventListener('abort', cancel, { once: true });
     const timeout = setTimeout(() => controller.abort(new Error('The output image request timed out.')), 15_000);
     try {
-        const response = await fetchImage(url, {
+        const source = comfyFileViewUrl(target.origin);
+        source.search = target.search;
+        const response = await fetchImage(source.href, {
             signal: controller.signal,
             credentials: 'same-origin',
             redirect: 'error',

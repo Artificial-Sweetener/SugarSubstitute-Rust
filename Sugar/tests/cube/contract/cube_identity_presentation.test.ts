@@ -102,7 +102,7 @@ describe('resolveCubeIdentityPresentation', () => {
 
     expect(identity.icon).toMatchObject({
       kind: 'asset',
-      url: '/sugarcubes/assets/icon?cube_id=demo',
+      url: '/api/sugarcubes/assets/icon?cube_id=demo',
       initials: 'DE',
     });
     expect(identity.sourceLine).toBe('Unknown source');

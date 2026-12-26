@@ -39,15 +39,7 @@ def gh(*arguments: str) -> str:
 
 def report_lines(report: str) -> Iterator[str]:
     """Read report structure outside the fenced output supplied by hosts and assertions."""
-    fence = ""
-    for line in report.splitlines():
-        if fence:
-            if line == fence:
-                fence = ""
-            continue
-        if line.startswith("```"):
-            fence = line[: len(line) - len(line.lstrip("`"))]
-            continue
+    for _, line in structure(report):
         yield line
 
 
@@ -141,29 +133,82 @@ def notify_issue_change(
         gh("issue", "comment", str(number), "--repo", repo, "--body-file", str(file))
 
 
+def structure(body: str) -> Iterator[tuple[int, str]]:
+    """Yield offsets of report lines outside host output and replay examples."""
+    fence = ""
+    offset = 0
+    for raw in body.splitlines(keepends=True):
+        line = raw.rstrip("\r\n")
+        if fence:
+            if line == fence:
+                fence = ""
+        elif line.startswith("\x60\x60\x60"):
+            fence = line[: len(line) - len(line.lstrip("\x60"))]
+        else:
+            yield offset, line
+        offset += len(raw)
+
+
+def complete_entries(body: str, limit: int) -> str:
+    """Stop before the first finding or fenced example that would overflow."""
+    boundaries = [
+        i for i, line in structure(body) if i and line.startswith(("#", "- "))
+    ]
+    start = 0
+    for end in [*boundaries, len(body)]:
+        entry = body[start:end]
+        size = len(entry.encode())
+        if size > limit:
+            if (
+                start == 0
+                and not entry.startswith(("-", "#", "["))
+                and "\x60\x60\x60" not in entry
+            ):
+                return entry.encode()[:limit].decode(errors="ignore")
+            return body[:start]
+        limit -= size
+        start = end
+    return body
+
+
 def report_excerpt(body: str, limit: int) -> str:
-    """Keep both browsers visible in size-limited issue and job summaries."""
-    encoded = body.encode("utf-8")
-    if len(encoded) <= limit:
+    """Preserve the incident identity, full evidence link and complete replay blocks."""
+    if len(body.encode()) <= limit:
         return body
-    chromium = "\n## Chromium\n"
+    header = MARKER + "\n" if body.startswith(MARKER + "\n") else ""
+    body = body[len(header) :]
+    for offset, line in structure(body):
+        if line.startswith("[Run and failure artifacts]("):
+            body = body[:offset] + body[offset + len(line) :]
+            header += line + "\n\n"
+            break
+    limit -= len(header.encode())
+    if limit < 0:
+        return ""
+    sections = {
+        line: i for i, line in structure(body) if line in ("## Chromium", "## Firefox")
+    }
+    first = sections.get("## Chromium")
+    second = sections.get("## Firefox")
+    if first is None or second is None or second <= first:
+        return header + complete_entries(body, limit)
+    prefix = body[:first]
+    chromium = "## Chromium\n"
     firefox = "\n## Firefox\n"
-    prefix, separator, sections = body.partition(chromium)
-    left, other, right = sections.partition(firefox)
-    if not separator or not other:
-        return encoded[:limit].decode("utf-8", errors="ignore")
-    remaining = limit - len((prefix + chromium + firefox).encode("utf-8"))
+    remaining = limit - len((prefix + chromium + firefox).encode())
     if remaining < 0:
-        return encoded[:limit].decode("utf-8", errors="ignore")
-    left_bytes, right_bytes = left.encode("utf-8"), right.encode("utf-8")
-    left_budget = max(remaining // 2, remaining - len(right_bytes))
-    right_budget = remaining - min(left_budget, len(left_bytes))
+        return header + complete_entries(body, limit)
+    left = body[first + len(chromium) : second]
+    right = body[second + len(firefox) - 1 :]
+    left_budget = max(remaining // 2, remaining - len(right.encode()))
+    kept = complete_entries(left, left_budget)
     return (
-        prefix
+        header
+        + prefix
         + chromium
-        + left_bytes[:left_budget].decode("utf-8", errors="ignore")
+        + kept
         + firefox
-        + right_bytes[:right_budget].decode("utf-8", errors="ignore")
+        + complete_entries(right, remaining - len(kept.encode()))
     )
 
 

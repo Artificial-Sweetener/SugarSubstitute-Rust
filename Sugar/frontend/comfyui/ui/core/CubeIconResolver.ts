@@ -80,7 +80,8 @@ function readIconDescriptor(source: unknown): AssetIconDescriptor | null {
   if (mediaType && !SUPPORTED_MEDIA_TYPES.has(mediaType)) {
     return null;
   }
-  const url = readText(icon.url);
+  const supplied = readText(icon.url);
+  const url = supplied.startsWith('/sugarcubes/assets/icon?') ? '/api' + supplied : supplied;
   const path = readText(icon.path) || readText(icon.repo_relative_path);
   if (url) {
     return { kind: 'asset', url, media_type: mediaType || '' };
@@ -90,7 +91,7 @@ function readIconDescriptor(source: unknown): AssetIconDescriptor | null {
 
 function buildIconAssetUrl(cubeId: unknown): string {
   const normalized = readText(cubeId);
-  return normalized ? `/sugarcubes/assets/icon?cube_id=${encodeURIComponent(normalized)}` : '';
+  return normalized ? `/api/sugarcubes/assets/icon?cube_id=${encodeURIComponent(normalized)}` : '';
 }
 
 /**

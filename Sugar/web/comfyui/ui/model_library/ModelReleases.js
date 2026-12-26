@@ -80,7 +80,7 @@ function preview(value) {
     if (typeof value !== 'string' ||
         !/^\/sugarcubes\/v1\/models\/[a-f0-9]{64}\/versions\/[1-9][0-9]{0,15}\/preview$/.test(value))
         throw new Error('Invalid model release preview.');
-    return value;
+    return '/api' + value;
 }
 /** Keep opaque provider identities bounded before using them in acquisition requests. */
 function identity(value) {

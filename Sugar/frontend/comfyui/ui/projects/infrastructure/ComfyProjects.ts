@@ -229,11 +229,14 @@ export class ComfyProjectMaskInputs implements ProjectMaskInputs {
 
   async get(inputName: string): Promise<Blob | null> {
     const path = inputName.replaceAll('\\', '/');
-    const route = comfyFileViewPath({
-      filename: maskLeaf(path),
-      subfolder: path.slice(0, Math.max(0, path.lastIndexOf('/'))),
-      type: 'input',
-    });
+    const route = comfyFileViewPath(
+      {
+        filename: maskLeaf(path),
+        subfolder: path.slice(0, Math.max(0, path.lastIndexOf('/'))),
+        type: 'input',
+      },
+      'client',
+    );
     return completeFileRequest(
       30_000,
       (signal) => this.fetchApi(route, { cache: 'no-store', signal }),

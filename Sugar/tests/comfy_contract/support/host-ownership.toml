@@ -69,7 +69,7 @@ name = "Read native server applications and route registries"
 owner = "sugarcubes/comfy/server_http.py"
 dependencies = ["host server resource app", "host server resource routes"]
 behavior = "The route owner reads the active server's aiohttp application and route table once, before any feature is composed, and refuses a server that has neither, a table that is not aiohttp's and a table Comfy has already mounted. Features declare routes on a stage of the owner and read the application only for their own lifecycle hooks. A whole feature reaches the table in declaration order, once; a route the table or another feature already holds is refused by name."
-fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors", "tests/comfy_contract/contract/test_route_registration.py::test_an_unready_host_is_refused_with_the_surface_that_is_missing", "tests/comfy_contract/contract/test_route_registration.py::test_a_table_comfy_already_mounted_is_refused", "tests/comfy_contract/contract/test_pack_registration.py::test_a_cold_start_commits_each_feature_whole_and_activates_after_its_routes", "tests/comfy_contract/integration/backend-shapes.live.ts::both public route prefixes resolve to each registered SugarCubes handler with intact path parameters"]
+fixtures = ["tests/comfy_contract/contract/test_server_forms.py::test_installers_preserve_native_resource_read_order_and_feature_errors", "tests/comfy_contract/contract/test_route_registration.py::test_an_unready_host_is_refused_with_the_surface_that_is_missing", "tests/comfy_contract/contract/test_route_registration.py::test_a_table_comfy_already_mounted_is_refused", "tests/comfy_contract/contract/test_pack_registration.py::test_a_cold_start_commits_each_feature_whole_and_activates_after_its_routes", "tests/comfy_contract/integration/backend-shapes.live.ts::the public API resolves to each registered SugarCubes handler with intact path parameters"]
 
 [[interaction]]
 name = "Resolve the server queue for observers and execution"
@@ -1421,7 +1421,7 @@ fixtures = ["tests/frontend_core/unit/comfy_app_mode.test.ts::captured subscript
 [[interaction]]
 name = "Upload immutable source images and replace named project masks"
 owner = "frontend/comfyui/ui/core/ComfyInputImageUpload.ts"
-dependencies = ["host input image upload route /upload/image", "native request path POST /upload/image"]
+dependencies = ["host input image upload route /api/upload/image", "host input image upload route /upload/image", "native request path POST /upload/image", "native request path POST /api/upload/image"]
 behavior = "Send a multipart POST with the original image bytes and filename. Sources request an immutable file in sugarcubes/sources with a 30-second timeout and retain the server-chosen filename. Project masks overwrite their named input in its existing subfolder without adding a signal. Each branch preserves native form field order and its existing error and response policy."
 fixtures = ["tests/input_canvas/integration/immutable_source_staging.test.ts::keeps the native source and project mask multipart policies distinct", "tests/comfy_contract/integration/input-media.live.ts::staged image bytes remain immutable when a project mask is overwritten"]
 
@@ -1430,7 +1430,7 @@ name = "Stage the managed mask original for the native Comfy upload"
 owner = "sugarcubes/output_saving/infrastructure/http_routes.py"
 dependencies = ["host mask upload interception /upload/mask", "host mask upload interception /api/upload/mask"]
 behavior = "On both native POST routes the middleware forwards ordinary original references intact. A registered managed original is copied byte-for-byte into a temporary input for the host's own mask handler. The original stays intact and the temporary file is removed after native success or failure. Unregistered managed identities return 404."
-fixtures = ["tests/output_saving/integration/test_native_managed_masks.py::test_managed_mask_original_is_staged_for_native_controls_and_always_removed", "tests/output_saving/integration/test_native_managed_masks.py::test_unregistered_mask_original_fails_before_native_upload", "tests/comfy_contract/integration/input-media.live.ts::native mask routes preserve original colors and apply only the supplied alpha"]
+fixtures = ["tests/output_saving/integration/test_native_managed_masks.py::test_managed_mask_original_is_staged_for_native_controls_and_always_removed", "tests/output_saving/integration/test_native_managed_masks.py::test_unregistered_mask_original_fails_before_native_upload", "tests/comfy_contract/integration/input-media.live.ts::the native mask route preserves original colors and applies only the supplied alpha"]
 
 [[interaction]]
 name = "Read the live Comfy command service and its dispatcher"

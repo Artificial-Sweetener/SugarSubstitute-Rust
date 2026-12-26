@@ -1,0 +1,45 @@
+name: SugarCubes upstream discovery
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sugar-upstream-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: check
+        name: Resolve upstream versions and check accepted evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/compatibility/releases.py --reuse "$GITHUB_REF_NAME" --github-output "$GITHUB_OUTPUT" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - id: dispatch
+        name: Start a comparison when needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPLETE: ${{ steps.check.outputs.complete }}
+        run: python .github/compatibility/monitor.py dispatch --complete "$COMPLETE"
+      - name: Report discovery health
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPLETE: ${{ steps.dispatch.outcome == 'success' }}
+        run: python .github/compatibility/monitor.py discovery --complete "$COMPLETE"

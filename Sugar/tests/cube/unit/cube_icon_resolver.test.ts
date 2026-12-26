@@ -83,7 +83,7 @@ describe('cube icon resolver', () => {
 
     expect(model.kind).toBe('asset');
     if (model.kind !== 'asset') throw new Error('Expected asset icon');
-    expect(model.url).toBe('/sugarcubes/assets/icon?cube_id=demo');
+    expect(model.url).toBe('/api/sugarcubes/assets/icon?cube_id=demo');
     expect(model.initials).toBe('TI');
     expect(model.fallback).toEqual({
       fontFamily: 'Segoe UI',
@@ -98,13 +98,13 @@ describe('cube icon resolver', () => {
       default_alias: 'Text to Image',
       icon: {
         kind: 'asset',
-        url: '/sugarcubes/assets/icon?cube_id=demo',
+        url: '/api/sugarcubes/assets/icon?cube_id=demo',
         media_type: 'image/png',
       },
     });
 
     expect(element.querySelector('img')?.getAttribute('src')).toBe(
-      '/sugarcubes/assets/icon?cube_id=demo',
+      '/api/sugarcubes/assets/icon?cube_id=demo',
     );
     expect(element.querySelector('canvas')).toBeNull();
   });
@@ -123,7 +123,7 @@ describe('cube icon resolver', () => {
     expect(model.kind).toBe('asset');
     if (model.kind !== 'asset') throw new Error('Expected asset icon');
     expect(model.url).toBe(
-      '/sugarcubes/assets/icon?cube_id=Artificial-Sweetener%2FBase-Cubes%2FText%20to%20Image.cube',
+      '/api/sugarcubes/assets/icon?cube_id=Artificial-Sweetener%2FBase-Cubes%2FText%20to%20Image.cube',
     );
   });
 
