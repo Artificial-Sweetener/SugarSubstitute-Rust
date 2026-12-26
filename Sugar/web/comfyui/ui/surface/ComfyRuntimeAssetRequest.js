@@ -25,31 +25,61 @@ export class ComfyRuntimeAssetUnavailableError extends Error {
     }
 }
 const REQUEST_BOUND_MS = 5_000;
-const HEARTBEAT_MS = 250;
-const LATE_HEARTBEAT_CREDIT_MS = 1_000;
+const HEARTBEAT_MS = 125;
 /**
- * Abort a request once the page has been able to receive its answer for the request bound.
- *
- * A page frozen by a busy machine cannot consume an answer that has already arrived, and a single
- * wall-clock timer comes due during the freeze and fires first on wake-up, reporting a healthy
- * connection as unavailable. The bound therefore counts the time the page was running: a heartbeat
- * that arrives late counts for a bounded credit, however long the page was frozen before it.
- *
- * Returns the release that retires the heartbeat once the request has settled.
+ * Charge overlapping reads once, while the page is responsive enough to consume replies.
+ * A delayed heartbeat counts for at most two ticks. The independent elapsed-time limit
+ * stops a repeatedly stalled page on the first turn after twice the active budget.
  */
-function abortAfterResponsiveTime(controller) {
-    let responsive = 0;
-    let last = performance.now();
-    const heartbeat = globalThis.setInterval(() => {
-        const now = performance.now();
-        responsive += Math.min(now - last, LATE_HEARTBEAT_CREDIT_MS);
-        last = now;
-        if (responsive < REQUEST_BOUND_MS)
+export class ActiveTransportBudget {
+    limit;
+    expire;
+    #charged = 0;
+    #wall = 0;
+    #last = 0;
+    #timer;
+    constructor(limit, expire) {
+        this.limit = limit;
+        this.expire = expire;
+    }
+    /** Include the current partial tick without charging it twice. */
+    get elapsed() {
+        return this.#charged + Math.min(this.#interval(), 2 * HEARTBEAT_MS);
+    }
+    /** Check arrivals as well as timer turns, since either can be first after a freeze. */
+    get expired() {
+        return this.elapsed >= this.limit || this.#wall + this.#interval() >= 2 * this.limit;
+    }
+    /** New parallel requests share the running clock. */
+    resume() {
+        if (this.#timer !== undefined)
             return;
-        globalThis.clearInterval(heartbeat);
-        controller.abort();
-    }, HEARTBEAT_MS);
-    return () => globalThis.clearInterval(heartbeat);
+        if (this.expired)
+            return this.expire();
+        this.#last = performance.now();
+        this.#timer = setTimeout(() => {
+            this.pause();
+            this.resume();
+        }, Math.min(HEARTBEAT_MS, this.limit - this.#charged, 2 * this.limit - this.#wall));
+    }
+    /** Retain the charge across idle periods between feature activations. */
+    pause() {
+        if (this.#timer === undefined)
+            return;
+        const interval = this.#interval();
+        this.#wall += interval;
+        this.#charged += Math.min(interval, 2 * HEARTBEAT_MS);
+        clearTimeout(this.#timer);
+        this.#timer = undefined;
+    }
+    #interval() {
+        return this.#timer === undefined ? 0 : performance.now() - this.#last;
+    }
+}
+function abortAfterResponsiveTime(controller) {
+    const budget = new ActiveTransportBudget(REQUEST_BOUND_MS, () => controller.abort());
+    budget.resume();
+    return () => budget.pause();
 }
 /** Account for decoded bytes before retaining each chunk, including overlapping responses. */
 async function readBoundedBody(response, charge) {

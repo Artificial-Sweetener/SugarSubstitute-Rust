@@ -141,6 +141,45 @@ test('hard deadline settles an unresponsive transport and leaves no timers', asy
   }
 });
 
+test('an answered module survives a frozen page and leaves its remaining budget for the next read', async () => {
+  jest.useFakeTimers();
+  try {
+    const session = new ComfyRuntimeDiscovery(entry, (url) =>
+      url === entry ? Promise.resolve(reply('ready')) : new Promise(() => undefined),
+    );
+    const pending = session.read(entry);
+    const clock = jest.spyOn(performance, 'now').mockReturnValue(4_000);
+    jest.advanceTimersByTime(4_000);
+    clock.mockRestore();
+    await expect(pending).resolves.toBe('ready');
+    expect(session.cost().elapsed).toBe(250);
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(session.cost().elapsed).toBe(250);
+    const next = expect(session.read(child)).rejects.toThrow(/deadline/i);
+    await jest.advanceTimersByTimeAsync(2_500);
+    await next;
+    expect(jest.getTimerCount()).toBe(0);
+  } finally {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  }
+});
+
+test('a response after the elapsed ceiling cannot be admitted before the timer wakes', async () => {
+  jest.useFakeTimers();
+  try {
+    const session = new ComfyRuntimeDiscovery(entry, async () => reply('late'));
+    const pending = session.read(entry);
+    jest.spyOn(performance, 'now').mockReturnValue(6_501);
+    await expect(pending).rejects.toThrow(/deadline/i);
+    expect(session.received(entry)).toBe(false);
+    expect(jest.getTimerCount()).toBe(0);
+  } finally {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  }
+});
+
 test('a failed child remains incomplete until explicit invalidation', async () => {
   const failure = new Error('offline');
   const request = jest.fn(async () => {

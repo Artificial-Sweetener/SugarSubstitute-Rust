@@ -17,7 +17,7 @@
 import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 import { mountedVueApplication, vueMountById } from '../core/ComfyVueMount.js';
 import { findComfyFrontendEntry } from './ComfyFrontendModuleGraph.js';
-import { fetchComfyRuntimeText, } from './ComfyRuntimeAssetRequest.js';
+import { ActiveTransportBudget, fetchComfyRuntimeText, } from './ComfyRuntimeAssetRequest.js';
 const MAXIMUM_REQUESTS = 12;
 const MAXIMUM_BYTES = 3_960_000;
 const MAXIMUM_CONCURRENCY = 2;
@@ -41,9 +41,7 @@ export class ComfyRuntimeDiscovery {
     #waiting = [];
     #active = new Set();
     #controller = new AbortController();
-    #spent = 0;
-    #started = 0;
-    #timer;
+    #budget = new ActiveTransportBudget(MAXIMUM_ACTIVE_MS, () => this.#deadline());
     #requests = 0;
     #bytes = 0;
     #peak = 0;
@@ -83,7 +81,7 @@ export class ComfyRuntimeDiscovery {
             requests: this.#requests,
             bytes: this.#bytes,
             peak: this.#peak,
-            elapsed: this.#elapsed(),
+            elapsed: this.#budget.elapsed,
             reason: this.#stopped?.message,
         };
     }
@@ -91,18 +89,11 @@ export class ComfyRuntimeDiscovery {
     retire() {
         this.#stop(new Error('Comfy discovery retired.'));
     }
-    /** Charge overlapping requests once, excluding idle time between separate feature activations. */
-    #elapsed() {
-        return this.#spent + (this.#timer === undefined ? 0 : performance.now() - this.#started);
-    }
     /** Start bounded work under one deadline, including time spent waiting for a connection. */
     #pump() {
         if (this.#stopped || !this.#waiting.length)
             return;
-        if (this.#timer === undefined) {
-            this.#started = performance.now();
-            this.#timer = setTimeout(() => this.#deadline(), MAXIMUM_ACTIVE_MS - this.#spent);
-        }
+        this.#budget.resume();
         while (this.#active.size < MAXIMUM_CONCURRENCY && this.#waiting.length) {
             const next = this.#waiting.shift();
             if (!next)
@@ -130,7 +121,7 @@ export class ComfyRuntimeDiscovery {
             });
             if (this.#stopped)
                 return;
-            if (this.#elapsed() >= MAXIMUM_ACTIVE_MS)
+            if (this.#budget.expired)
                 return this.#deadline();
             this.#received.add(job.url);
             job.resolve(source);
@@ -141,15 +132,9 @@ export class ComfyRuntimeDiscovery {
         finally {
             this.#active.delete(job);
             if (!this.#active.size && !this.#waiting.length)
-                this.#pause();
+                this.#budget.pause();
             this.#pump();
         }
-    }
-    /** Release the deadline when no acquisition remains active. */
-    #pause() {
-        this.#spent = this.#elapsed();
-        clearTimeout(this.#timer);
-        this.#timer = undefined;
     }
     /** Reject even a transport that failed to honor its abort signal. */
     #deadline() {
@@ -160,7 +145,7 @@ export class ComfyRuntimeDiscovery {
         if (this.#stopped)
             return;
         this.#stopped = error;
-        this.#pause();
+        this.#budget.pause();
         this.#controller.abort();
         for (const job of [...this.#active, ...this.#waiting])
             job.reject(error);
