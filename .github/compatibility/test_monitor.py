@@ -169,6 +169,13 @@ class MonitoringTests(unittest.TestCase):
     def test_partial_checks_cannot_change_monitor_incidents(self):
         workflows = Path(__file__).parents[1] / "workflows"
         qualification = (workflows / monitor.WORKFLOW).read_text(encoding="utf-8")
+        preview = qualification.split("  preview:", 1)[1].split("  first_alert:", 1)[0]
+        self.assertIn("proven.py ledger", preview)
+        self.assertNotIn("--compatible-key", preview)
+        self.assertNotIn("steps.comparison_artifact", preview)
+        final = qualification.split("  diagnose:", 1)[1]
+        self.assertIn("id: comparison_artifact", final)
+        self.assertIn('--compatible-key "$COMPATIBLE_KEY"', final)
         self.assertEqual(qualification.count("monitor.py qualification"), 1)
         self.assertIn(
             "monitor.py qualification", qualification.split("  diagnose:", 1)[1]

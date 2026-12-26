@@ -355,14 +355,14 @@ jobs:
             evidence/chromium-control/behavior-review.md
       # A run of every contract on the default branch records the jobs it proved: those whose
       # steps passed and whose evidence was admitted for the assigned scenarios.
+      # Only diagnose publishes or closes incidents, so a preview never marks monitoring complete.
       - name: Record the jobs this run proved for their inputs
         if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
         env:
-          COMPATIBLE_KEY: ${{ steps.comparison_artifact.outcome == 'success' && steps.result.outputs.verdict == 'Compatible' && steps.result.outputs.complete == 'true' && steps.result.outputs.failed == 'false' && needs.discover.outputs.key || '' }}
           PROOFS: ${{ needs.discover.outputs.proofs }}
           RECALL: ${{ needs.discover.outputs.recall }}
           REFUSED: ${{ needs.discover.outputs.refused }}
-        run: python .github/compatibility/proven.py ledger --compatible-key "$COMPATIBLE_KEY" --proofs "$PROOFS" --plan "$RECALL" --refused "$REFUSED" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python .github/compatibility/proven.py ledger --proofs "$PROOFS" --plan "$RECALL" --refused "$REFUSED" --raw raw-shards --evidence evidence --run "$GITHUB_RUN_ID" --output proven-jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled() && steps.result.outcome == 'success' && needs.discover.outputs.marks == 'true'
         with:
