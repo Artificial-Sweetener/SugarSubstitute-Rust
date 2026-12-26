@@ -39,14 +39,27 @@ export const COMFY_GRAPH_VIEWPORT = [
 ].join(',');
 
 /**
- * The layer holding the drawing surface: the container itself, or the drawing layer newer
- * frontends wrap the canvas in. Comfy's DOM-widget layer and SugarCubes' Cube face widgets sit in it
- * beside the canvas.
+ * Select the layers matching `layer` that sit beside the drawing surface: in the container itself,
+ * or in the drawing layer newer frontends wrap the canvas in. Comfy's DOM-widget layer and
+ * SugarCubes' Cube face widgets are such layers.
+ *
+ * Every `:has()` stays on the selected layer: a `:has()` on the container makes the browser restyle
+ * everything the container holds whenever one of its children changes, and on frontends that keep
+ * the canvas in the container that is the whole workspace chrome.
  */
-export const COMFY_GRAPH_DRAWING_LAYERS: readonly string[] = Object.freeze([
-  `${COMFY_GRAPH_CONTAINER.byId}:has(> ${COMFY_GRAPH_CANVAS})`,
-  `${COMFY_GRAPH_CONTAINER.byId} > :has(> ${COMFY_GRAPH_CANVAS})`,
-]);
+export function besideGraphCanvas(layer: string): string {
+  const beside = `:is(${COMFY_GRAPH_CANVAS} ~ *, :has(~ ${COMFY_GRAPH_CANVAS}))`;
+  return [
+    `${COMFY_GRAPH_CONTAINER.byId} > ${layer}${beside}`,
+    `${COMFY_GRAPH_CONTAINER.byId} > * > ${layer}${beside}`,
+  ].join(',');
+}
+
+/**
+ * Comfy's Nodes 1.0 DOM-widget layer: the element beside the graph canvas that holds each
+ * `.dom-widget`. The widgets are fixed in the window, so only this layer can clip them.
+ */
+export const COMFY_GRAPH_DOM_WIDGET_LAYER = besideGraphCanvas(':has(> .dom-widget)');
 
 /** The drawing surface of the container `root`, in either placement. */
 export function graphCanvasOf(root: Element): HTMLCanvasElement | null {

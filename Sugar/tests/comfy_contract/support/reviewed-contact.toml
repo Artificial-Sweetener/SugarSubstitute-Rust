@@ -541,7 +541,6 @@ held_by = "Listed after review of the list each site maps."
 [class.sites]
 "frontend/comfyui/ui/core/ComfyHostElementReset.ts" = ["computed style selector selectorText.split().map().join()"]
 "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts" = ["computed style selector COMFY_CARD_FRAME_PATHS.map().join()"]
-"frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts" = ["computed style selector COMFY_GRAPH_DRAWING_LAYERS.map().join()"]
 "frontend/comfyui/ui/relations/presentation/RelationStyles.ts" = ["computed style selector fieldLayoutForms().map().join()"]
 "frontend/comfyui/ui/settings/workspace/SettingsLooks.ts" = ["computed style selector styles.flatMap().join()"]
 "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts" = ["computed style selector source.replace().replace().replaceAll()"]

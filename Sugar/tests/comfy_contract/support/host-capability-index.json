@@ -3198,6 +3198,9 @@
     "style selector atom .disabled": [
       "style-the-classic-litegraph-context-menu-inside"
     ],
+    "style selector atom .dom-widget": [
+      "clip-the-native-dom-widget-layer-at"
+    ],
     "style selector atom .drag-handle": [
       "hold-comfy-action-bar-in-substitute-toolbar-row"
     ],
@@ -3565,6 +3568,7 @@
       "locate-the-native-graph-canvas-panel"
     ],
     "frontend/comfyui/ui/core/ComfyGraphContainer.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
       "locate-the-native-splitter-panel-for-docking",
@@ -4487,6 +4491,9 @@
     ],
     "frame-native-tab-strip-remount": [
       "mount-the-frames-tab-strip-in-the"
+    ],
+    "graph-widget-clip-edge": [
+      "clip-the-native-dom-widget-layer-at"
     ],
     "historical-cube-menu-visibility": [
       "find-primevue-menu-roots-rows-and-labels",
@@ -6096,6 +6103,7 @@
       "subscribe-to-comfy-store-changes-with-the"
     ],
     "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
       "locate-the-native-splitter-panel-for-docking",
@@ -6136,6 +6144,7 @@
       "resolve-the-native-extension-manager"
     ],
     "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "identify-the-mounted-comfy-subgraph-breadcrumb-and",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
@@ -7565,6 +7574,7 @@
       "use-native-graph-theme-and-control-css"
     ],
     "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -7580,6 +7590,7 @@
       "use-native-graph-theme-and-control-css"
     ],
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-canvas-panel",
       "locate-the-native-graph-container-and-its",
@@ -7615,6 +7626,7 @@
       "bind-active-toolbar"
     ],
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-canvas-panel",
       "locate-the-native-graph-container-and-its",
@@ -7828,6 +7840,7 @@
     "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts": [
       "address-native-node-headers-and-titles",
       "address-the-native-seed-mode-control-within",
+      "clip-the-native-dom-widget-layer-at",
       "find-a-native-cards-own-corner-resize",
       "identify-the-native-vue-node-card",
       "locate-a-native-card-s-field-list",
@@ -8057,6 +8070,7 @@
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts": [
       "bind-active-toolbar",
+      "clip-the-native-dom-widget-layer-at",
       "follow-the-native-run-panel-between-floating",
       "legacy-run-strip",
       "locate-the-mounted-native-graph-canvas-in",
@@ -8238,6 +8252,7 @@
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
       "locate-the-native-splitter-panel-for-docking",
@@ -8824,6 +8839,7 @@
       "read-and-assign-native-graph-local-node"
     ],
     "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
       "locate-the-native-splitter-panel-for-docking",
@@ -9270,6 +9286,7 @@
     ],
     "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts": [
       "apply-comfy-s-primevue-button-and-text",
+      "clip-the-native-dom-widget-layer-at",
       "identify-the-native-switch-component-and-its",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
@@ -9586,6 +9603,7 @@
       "use-native-graph-theme-and-control-css"
     ],
     "frontend/comfyui/ui/surface/appearance/NativeThemeScopes.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
       "locate-the-native-splitter-panel-for-docking",
@@ -9677,6 +9695,7 @@
       "read-register-and-persist-settings-in-comfy"
     ],
     "frontend/comfyui/ui/surface/appearance/PhotoProWorkspaceStyles.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
       "locate-the-native-splitter-panel-for-docking",
@@ -9784,6 +9803,7 @@
       "write-the-mounted-field-model-through-its"
     ],
     "frontend/comfyui/ui/surface/frame/DesktopFrameStyles.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
       "locate-the-native-splitter-panel-for-docking",
@@ -9839,6 +9859,7 @@
       "read-vue-s-native-render-tree-from"
     ],
     "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-native-queue-progress-flyout",
@@ -9873,6 +9894,7 @@
       "use-native-graph-theme-and-control-css"
     ],
     "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-canvas-panel",
       "locate-the-native-graph-container-and-its",
@@ -9909,6 +9931,7 @@
       "read-register-and-persist-settings-in-comfy"
     ],
     "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
       "identify-the-mounted-comfy-subgraph-breadcrumb-and",
@@ -9941,6 +9964,7 @@
       "locate-the-native-selection-toolbox"
     ],
     "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "identify-the-mounted-comfy-subgraph-breadcrumb-and",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
@@ -10026,6 +10050,7 @@
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts": [
       "address-native-node-headers-and-titles",
       "address-the-native-seed-mode-control-within",
+      "clip-the-native-dom-widget-layer-at",
       "find-a-native-cards-own-corner-resize",
       "identify-the-native-vue-node-card",
       "locate-a-native-card-s-field-list",
@@ -10045,6 +10070,7 @@
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts": [
       "address-native-node-headers-and-titles",
       "address-the-native-seed-mode-control-within",
+      "clip-the-native-dom-widget-layer-at",
       "find-a-native-cards-own-corner-resize",
       "find-the-native-queue-toggle-in-the",
       "find-the-native-run-button-among-the",
@@ -10068,6 +10094,7 @@
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphVisibility.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "identify-the-native-graph-layers-a-masonry",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
@@ -10078,6 +10105,7 @@
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts": [
       "acquire-the-application-root-workflow-graph",
       "capture-native-wire-travel",
+      "clip-the-native-dom-widget-layer-at",
       "enter-a-cube-s-native-subgraph",
       "locate-the-mounted-native-graph-canvas-in",
       "locate-the-native-graph-container-and-its",
@@ -10126,6 +10154,7 @@
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts": [
       "address-native-node-headers-and-titles",
       "address-the-native-seed-mode-control-within",
+      "clip-the-native-dom-widget-layer-at",
       "find-a-native-cards-own-corner-resize",
       "find-and-style-primevue-tooltip-parts",
       "find-place-and-relabel-reka-tooltips",
@@ -12115,6 +12144,64 @@
         ],
         "contracts": [
           "native-queue-observers"
+        ]
+      },
+      "aliases": []
+    },
+    "clip-the-native-dom-widget-layer-at": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+        "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
+        "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
+        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
+        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
+        "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts",
+        "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
+        "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts",
+        "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts",
+        "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts",
+        "frontend/comfyui/ui/surface/appearance/NativeThemeScopes.ts",
+        "frontend/comfyui/ui/surface/appearance/PhotoProWorkspaceStyles.ts",
+        "frontend/comfyui/ui/surface/frame/DesktopFrameStyles.ts",
+        "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
+        "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts",
+        "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
+        "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphVisibility.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts"
+      ],
+      "interaction": "Clip the native DOM widget layer at the graph edge",
+      "operation": "style",
+      "outcomes": {
+        "required": [
+          "graph-widget-clip-edge"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/core/ComfyGraphContainer.ts",
+      "forms": [
+        "style selector atom .dom-widget"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/output_canvas/contract/canvas_comfy_frame_allocation.test.ts::clips only the DOM-widget layer through the graph root allocation",
+          "tests/output_canvas/contract/canvas_comfy_frame_allocation_browser.test.ts::clips fixed DOM widgets at the graph bottom above a console reservation with the canvas %s",
+          "tests/output_canvas/contract/canvas_comfy_frame_allocation_browser.test.ts::a child joining the canvas restyles no chrome while the widget layer is clipped with the canvas %s",
+          "tests/comfy_contract/integration/framed-graph-widget-clip.live.ts::the graph workspace clips Nodes 1.0 DOM widgets at the graph bottom edge in and after the frame"
+        ],
+        "contracts": [
+          "graph-widget-clip-edge"
         ]
       },
       "aliases": []

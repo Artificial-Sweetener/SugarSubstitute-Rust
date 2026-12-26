@@ -5198,6 +5198,44 @@ consumers = [
 ]
 
 [[capability]]
+id = "clip-the-native-dom-widget-layer-at"
+interaction = "Clip the native DOM widget layer at the graph edge"
+operation = "style"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = ["graph-widget-clip-edge"]
+consumers = [
+  "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
+  "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
+  "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts",
+  "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
+  "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts",
+  "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts",
+  "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeThemeScopes.ts",
+  "frontend/comfyui/ui/surface/appearance/PhotoProWorkspaceStyles.ts",
+  "frontend/comfyui/ui/surface/frame/DesktopFrameStyles.ts",
+  "frontend/comfyui/ui/surface/frame/GenerationQueueSkinStyles.ts",
+  "frontend/comfyui/ui/surface/frame/PluginFrameStyles.ts",
+  "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
+  "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphVisibility.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryHostLifecycle.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts",
+]
+[[capability]]
 id = "consume-ordered-native-node-input-and-output"
 interaction = "Consume ordered native node input and output socket collections"
 operation = "mutate"

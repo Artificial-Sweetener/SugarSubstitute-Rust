@@ -1385,6 +1385,12 @@ behavior = "Output allocation and Cube HUD positioning select the drawing surfac
 fixtures = ["tests/output_canvas/unit/canvas_background_wash.test.ts::inside the desktop frame the canvas takes the masonry backdrop’s own body wash", "tests/surface/unit/workflow_masonry_graph_visibility.test.ts::hides everything in the graph container that is not SugarCubes’ own, whenever it mounts", "tests/comfy_contract/integration/workspace.live.ts::output canvas stays flush with the graph panel through a resize and releases the viewport"]
 
 [[interaction]]
+name = "Clip the native DOM widget layer at the graph edge"
+owner = "frontend/comfyui/ui/core/ComfyGraphContainer.ts"
+dependencies = ["style selector atom .dom-widget"]
+behavior = "Comfy fixes each Nodes 1.0 DOM widget in the window, so the layer holding them beside the graph canvas takes the graph's clip: in the graph container on frontends that keep the canvas there, and in the drawing layer on frontends that wrap it. Every :has() of the selector is asked of that layer, so a child joining or leaving the container restyles the layer and none of the chrome the container holds."
+fixtures = ["tests/output_canvas/contract/canvas_comfy_frame_allocation.test.ts::clips only the DOM-widget layer through the graph root allocation", "tests/output_canvas/contract/canvas_comfy_frame_allocation_browser.test.ts::clips fixed DOM widgets at the graph bottom above a console reservation with the canvas %s", "tests/output_canvas/contract/canvas_comfy_frame_allocation_browser.test.ts::a child joining the canvas restyles no chrome while the widget layer is clipped with the canvas %s", "tests/comfy_contract/integration/framed-graph-widget-clip.live.ts::the graph workspace clips Nodes 1.0 DOM widgets at the graph bottom edge in and after the frame"]
+[[interaction]]
 name = "Consume ordered native node input and output socket collections"
 owner = "frontend/comfyui/ui/graph/ComfyNodeSockets.ts"
 dependencies = ["host node socket collection inputs", "host node socket collection outputs"]

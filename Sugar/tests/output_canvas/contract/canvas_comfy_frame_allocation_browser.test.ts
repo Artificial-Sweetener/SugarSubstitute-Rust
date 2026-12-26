@@ -342,3 +342,54 @@ test.each([
     expect(pixel(image, 500, 790)).toEqual([0, 0, 0]);
   },
 );
+
+// On Comfy 1.47 the graph root holds every panel, menu and toolbar of the page beside the canvas, and
+// each workflow change adds and removes children of that root. Comfy's own styles ask :has() about
+// such children, so the browser reconsiders every :has() rule above them.
+test.each([
+  ['in the graph root', (content: string) => content],
+  ['in a drawing layer', (content: string) => `<div class="drawing">${content}</div>`],
+])(
+  'a child joining the canvas restyles no chrome while the widget layer is clipped with the canvas %s',
+  async (_placement, place) => {
+    const page = await pageReady;
+    if (!page) throw new Error('Browser page fixture is unavailable.');
+    const chrome = '<div class="control"><span></span></div>'.repeat(200);
+    await page.setContent(
+      `<!doctype html><style>.menu:has(> .entry) { outline-style:none; }</style><div class="comfyui-body"><div id="graph-canvas-container"><div id="chrome">${chrome}</div>${place('<canvas id="graph-canvas"></canvas><div class="isolate"><div class="dom-widget"></div></div>')}</div></div>`,
+    );
+    await page.addScriptTag({ content: allocationScript });
+    const clipped = await page.evaluate(() => {
+      const owner = globalThis as typeof globalThis & {
+        ensureCanvasWorkspaceStyles(document: Document): void;
+      };
+      owner.ensureCanvasWorkspaceStyles(document);
+      const root = document.querySelector<HTMLElement>('#graph-canvas-container')!;
+      root.style.setProperty('--sc-output-graph-layer-clip', 'inset(0 0 10px 0)');
+      // Reading the style matches the rule, which is what makes later changes to the root matter.
+      return getComputedStyle(document.querySelector('.isolate')!).clipPath;
+    });
+    expect(clipped).toBe('inset(0px 0px 10px)');
+    const browser = await browserReady;
+    await browser.startTracing(page, { categories: ['devtools.timeline'] });
+    await page.evaluate(() => {
+      const root = document.querySelector<HTMLElement>('#graph-canvas')!.parentElement!;
+      for (let index = 0; index < 5; index += 1) {
+        const child = document.createElement('div');
+        child.className = 'entry';
+        root.append(child);
+        void getComputedStyle(root).display;
+        child.remove();
+        void getComputedStyle(root).display;
+      }
+    });
+    const trace = JSON.parse((await browser.stopTracing()).toString('utf8')) as {
+      traceEvents: { name: string; args?: { elementCount?: number } }[];
+    };
+    const restyled = trace.traceEvents
+      .filter((event) => event.name === 'UpdateLayoutTree')
+      .reduce((total, event) => total + (event.args?.elementCount ?? 0), 0);
+    // Ten changes beside the canvas; the chrome layer alone holds 400 elements.
+    expect(restyled).toBeLessThan(40);
+  },
+);

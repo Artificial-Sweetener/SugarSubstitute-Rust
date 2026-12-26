@@ -485,6 +485,7 @@
     "host splitter landmark splitter-overlay-bottom",
     "native selector consumer #graph-canvas-container",
     "native selector consumer graph-canvas-container",
+    "style selector atom .dom-widget",
     "style selector attribute data-panel",
     "style selector attribute data-panel-group",
     "style selector attribute data-panel-resize-handle-id"
@@ -3265,7 +3266,6 @@
     "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/CanvasWorkspaceStyles.ts": [
-    "computed style selector COMFY_GRAPH_DRAWING_LAYERS.map().join()",
     "native CSS consumer --comfy-menu-bg",
     "native CSS consumer --fg-color",
     "native CSS consumer --interface-stroke",
