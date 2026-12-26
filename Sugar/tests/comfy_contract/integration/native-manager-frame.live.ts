@@ -18,13 +18,8 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../support/LiveComfy.js';
 import { waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import { extensionsEntry } from '../support/ToolbarActions.js';
 
-async function menu(page: Page) {
-  await page
-    .locator('header.sc-substitute-frame .sc-app-orb[aria-label="Application menu"]')
-    .click();
-  return page.getByRole('menuitem', { name: 'Extensions', exact: true });
-}
 async function managerState(page: Page) {
   await waitForWorkflowRestore(page);
   const response = await page.request.get('/api/system_stats');
@@ -67,7 +62,7 @@ test(
       }) ?? null;
     const original = await describe();
     await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
-    const entry = await menu(page);
+    const entry = await extensionsEntry(page);
     const offered = await entry.isVisible();
     await page.keyboard.press('Escape');
     // The orb sits where the workflow tab returns on release; a resting pointer there raises the
@@ -107,7 +102,7 @@ test('the framed Extensions menu opens the actual installed Nodes Manager panel'
 }, info) => {
   const state = await managerState(page);
   await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
-  const entry = await menu(page);
+  const entry = await extensionsEntry(page);
   await entry.click();
   const panel = page
     .getByRole('dialog')

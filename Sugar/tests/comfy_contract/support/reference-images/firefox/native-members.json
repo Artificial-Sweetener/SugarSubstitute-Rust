@@ -28,7 +28,8 @@
     "registerNodeDef": "callable",
     "reloadNodeDefs": "callable",
     "rootGraph": "object",
-    "ui": "object"
+    "ui": "object",
+    "updateVueAppNodeDefs": "callable"
   },
   "canvas": {
     "_deserializeItems": "callable",

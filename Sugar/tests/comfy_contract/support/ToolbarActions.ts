@@ -19,6 +19,14 @@ import { expect } from './LiveComfy.js';
 import { waitForWorkflowRestore } from './NativeWorkflow.js';
 import { pointAt } from './ToolbarInput.js';
 
+/** Open the frame command that represents the installed Manager button. */
+export async function extensionsEntry(page: Page) {
+  await page
+    .locator('header.sc-substitute-frame .sc-app-orb[aria-label="Application menu"]')
+    .click();
+  return page.getByRole('menuitem', { name: 'Extensions', exact: true });
+}
+
 /** Record native offers on a clean page before any extension takeover, and again after late setup. */
 export async function nativeToolbar(page: Page) {
   const bare = await page.context().newPage();
@@ -108,6 +116,21 @@ export async function verifyNative(page: Page, inventory: Inventory, framed: boo
     const index = originals[i] ?? -1;
     expect(index, 'Native toolbar order ' + JSON.stringify(offer)).toBeGreaterThanOrEqual(0);
     const native = actions.nth(index);
+    if (
+      framed &&
+      offer.name === 'Extensions' &&
+      offer.icon?.split(/\s+/).includes('icon-[comfy--extensions-blocks]')
+    ) {
+      // Some frontends seat the Manager inside the action bar instead of beside it.
+      await expect(native).toHaveAttribute('data-sc-substitute-extensions', '');
+      await expect(native).toBeHidden();
+      const entry = await extensionsEntry(page);
+      await expect(entry).toBeEnabled();
+      await pointAt(page, entry);
+      await page.keyboard.press('Escape');
+      await expect(entry).toHaveCount(0);
+      continue;
+    }
     if (
       framed &&
       (await native.evaluate((button) => !!button.closest('[data-sc-generation-native]')))

@@ -133,6 +133,36 @@ describe('ComfyVueCubeNodeHost', () => {
     secondHost.dispose();
   });
 
+  test('returns a retained header to Comfy while collapsed and remounts on expansion', async () => {
+    const { inner, header, nativeHeaderContent, body } = nativeCubeRoot('cube-node');
+    const host = createHost();
+    const node = cubeNode('cube-node');
+    const cubeHeader = document.createElement('header');
+    const hidden = document.createElement('span');
+    hidden.hidden = true;
+    header.append(hidden);
+    const face = host.mount(node);
+    expect(host.mountHeader(node, cubeHeader)).toBe(true);
+    expect(nativeHeaderContent.hidden).toBe(true);
+
+    body.remove();
+    await Promise.resolve();
+    expect(nativeHeaderContent.hidden).toBe(false);
+    expect(nativeHeaderContent.hasAttribute('data-sugarcube-native-hidden')).toBe(false);
+    expect(hidden.hidden).toBe(true);
+    expect(cubeHeader.isConnected).toBe(false);
+
+    const replacement = body.cloneNode(false);
+    inner.append(replacement);
+    await Promise.resolve();
+    expect(face?.parentElement).toBe(replacement);
+    expect(cubeHeader.parentElement).toBe(header);
+    expect(nativeHeaderContent.hidden).toBe(true);
+    host.dispose();
+    expect(nativeHeaderContent.hidden).toBe(false);
+    expect(hidden.hidden).toBe(true);
+  });
+
   test('mounts Cube chrome inside the native header drag surface', () => {
     const { root, header, nativeHeaderContent, body } = nativeCubeRoot('cube-node');
     const host = createHost();

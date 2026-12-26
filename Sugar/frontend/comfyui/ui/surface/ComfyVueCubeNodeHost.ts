@@ -258,7 +258,10 @@ export class ComfyVueCubeNodeHost {
   #reconcile(node: CubeNode, mount: MountedCubeNode): void {
     if (mount.nodeRoot !== findNativeNodeRoot(this.#document, node)) return;
     const body = findNativeNodeBody(mount.nodeRoot);
-    if (!body) return;
+    if (!body) {
+      reconcileNativeHeader(mount);
+      return;
+    }
     mount.geometryObserver?.observe(body);
     if (!body.hasAttribute('data-sugarcube-cube-body')) body.dataset.sugarcubeCubeBody = '';
     if (mount.faceHost.parentElement !== body) body.append(mount.faceHost);
@@ -349,6 +352,14 @@ function reconcileNativeHeader(mount: MountedCubeNode): boolean {
   const nativeHeader = findComfyNodeHeader(mount.nodeRoot);
   if (!nativeHeader) return false;
   restoreElement(nativeHeader, mount.hiddenElements);
+  // Comfy can retain the same header while removing the body on collapse.
+  if (!findNativeNodeBody(mount.nodeRoot)) {
+    mount.header.remove();
+    for (const child of nativeHeader.children) {
+      if (child instanceof HTMLElement) restoreElement(child, mount.hiddenElements);
+    }
+    return true;
+  }
   for (const child of [...nativeHeader.children]) {
     if (child instanceof HTMLElement && child !== mount.header) {
       hideElement(child, mount.hiddenElements);

@@ -2480,9 +2480,9 @@ repair = "Compare the native edited definition, original semantic hash, unchange
 
 [[contract]]
 id = "installed-native-header-tooltip"
-evidence = { kind = "measured", states = [{ source = "object", relation = "string", leased = "array", released = "array", cold = "array" }], outcomes = [{ leased = "array", released = "array", cold = "array" }] }
+evidence = { kind = "measured", states = [{ source = "object", relation = "null|string", leased = "array", released = "array", cold = "array" }], outcomes = [{ leased = "array", released = "array", cold = "array" }] }
 test = "native Cube header tooltip follows"
-owners = ["frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts"]
+owners = ["frontend/comfyui/ui/affordance/CubeNodeTooltipAdapter.ts", "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts"]
 assumption = "Hovering the collapsed Cube shows the current Cube description and releasing the presenter restores the original Comfy tooltip."
 repair = "Inspect the real collapsed header, its aria-describedby relation, and the leased, released and reopened tooltip text."
 
