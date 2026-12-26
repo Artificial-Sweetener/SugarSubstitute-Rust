@@ -253,7 +253,8 @@ def test_a_required_feature_that_fails_leaves_none_of_its_routes_and_no_binding(
         "SugarCubes: the cube library and execution failed to register and none of its "
         "routes were added: The cube library folder is unreadable."
     )
-    assert record.exc_info is not None and record.exc_info[1] is features.fail[step]
+    assert record.exc_info
+    assert record.exc_info[1] is features.fail[step]
 
 
 def test_a_host_binding_that_fails_after_the_routes_is_reported_with_what_was_added(
