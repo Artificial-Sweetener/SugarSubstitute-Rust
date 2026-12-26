@@ -122,5 +122,6 @@ def test_every_committed_exclusion_is_read_from_its_register() -> None:
         "host-contracts.toml: native-file-view condition path-prefix",
         "host-contracts.toml: prompt-spelling-preferences condition dictionary-parts",
         "host-contracts.toml: live-ui-registry-replacement condition store-replaced-during-change",
+        "host-contracts.toml: toolbar-native-actions condition hosted-rollout",
     ]
     assert providers and all(providers)

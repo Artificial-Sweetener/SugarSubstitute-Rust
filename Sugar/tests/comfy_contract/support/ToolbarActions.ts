@@ -33,7 +33,9 @@ export async function nativeToolbar(page: Page) {
       });
     } else if (path.toLowerCase().startsWith('/extensions/sugarcubes/')) {
       await route.fulfill({ contentType: 'text/javascript', body: '' });
-    } else await route.continue();
+    }
+    // Every other request takes the answers each live page gets, remote services included.
+    else await route.fallback();
   });
   try {
     await bare.goto('/', { waitUntil: 'domcontentloaded' });

@@ -3514,7 +3514,7 @@ required_outcomes = ["retained", "lateAction", "overflow"]
 environment = true
 test = "Native actions survive frame transitions, late extensions and toolbar overflow"
 owners = ["frontend/comfyui/ui/core/ToolbarSurface.ts", "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts", "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarLayout.ts", "frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts", "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts", "frontend/comfyui/ui/relations/presentation/RelationStyles.ts", "frontend/comfyui/ui/relations/application/WorkflowRelations.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts", "frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryToolbarButton.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasToolbar.ts", "frontend/comfyui/ui/surface/WorkflowEditorNavigationHost.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts", "frontend/comfyui/ui/surface/frame/PluginToolbarPlacement.ts"]
-assumption = "Buttons registered through Comfy before and during frame ownership can be operated after resizing and repeated transitions. A native Cloud action offered before activation remains reachable."
+assumption = "Buttons registered through Comfy before and during frame ownership can be operated after resizing and repeated transitions. Every action Comfy's own bar offers before activation, such as Deploy on a host that advertises it, remains reachable."
 repair = "Compare toolbar and field bounds, hit targets, actual graph values and native action availability on the same host. Check the mounted slot after remount and the affected presentation separately."
 
 [contract.witnesses.retained]
@@ -3534,6 +3534,11 @@ contexts = [{ presentation = "substitute", viewport = 640 }]
 subjects = ["seed", "sampler_name", "Late action", "Early action"]
 effects = ["Late action", "Early action"]
 readbacks = ["activation"]
+
+[contract.conditions.hosted-rollout.unproven]
+reason = "Every live page answers Comfy's hosted rollout with nothing enabled. No scenario shows the Cloud action an enabled rollout puts in the bar about a second after the page loads, where it takes the place of Deploy on a host that offers both."
+owner = "SugarCubes native toolbar"
+review_by = 2027-03-31
 
 [[contract]]
 id = "toolbar-litegraph-replay"

@@ -320,6 +320,7 @@ class RegisteredConditionTests(unittest.TestCase):
                 "public-route-resolution": ([], ["similar-namespace"]),
                 "native-file-view": ([], ["path-prefix"]),
                 "live-ui-registry-replacement": ([], ["store-replaced-during-change"]),
+                "toolbar-native-actions": ([], ["hosted-rollout"]),
                 "settings-native-rebind": (["rebinding"], []),
                 "graph-widget-clip-edge": (["frame"], []),
                 "scene-press-shares-seed": (["presses"], []),

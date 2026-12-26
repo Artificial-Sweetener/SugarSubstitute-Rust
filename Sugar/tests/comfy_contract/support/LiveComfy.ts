@@ -167,15 +167,27 @@ async function measurePresentation(page: Page, info: TestInfo): Promise<void> {
 const asksForReleases = (url: URL): boolean =>
   url.pathname.endsWith('/releases') && url.searchParams.get('project') === 'comfyui';
 
+const asksForFeatures = (url: URL): boolean => url.pathname === '/api/features';
+
 /**
- * Answer Comfy's question about its newest release with none. On a host running exactly the
- * newest release Comfy opens a "what's new" notice over the canvas, so the release service's
- * answer on the day of a run would otherwise decide what a scenario can reach.
+ * Answer what Comfy's page asks services outside the host, so their answers at the moment of a
+ * run do not decide what a scenario can reach. The release service answers "no release": on a
+ * host running exactly the newest release Comfy opens a "what's new" notice over the canvas. The
+ * hosted rollout answers "nothing enabled": an enabled rollout replaces one native toolbar action
+ * with another about a second after the page loads. The host's own feature list is not answered
+ * here.
  */
-async function withholdReleaseNotices(page: Page): Promise<void> {
+async function withholdRemoteAnswers(page: Page, baseURL: string): Promise<void> {
   const context = page.context();
+  const host = new URL(baseURL).origin;
   await context.unroute(asksForReleases);
   await context.route(asksForReleases, (route) => route.fulfill({ json: [] }));
+  await context.unroute(asksForFeatures);
+  await context.route(asksForFeatures, (route) =>
+    new URL(route.request().url()).origin === host
+      ? route.fallback()
+      : route.fulfill({ json: {}, headers: { 'access-control-allow-origin': '*' } }),
+  );
 }
 
 /** How the host page is opened and what an abandoned or failed load hands back. */
@@ -201,7 +213,7 @@ async function openHostPage(
   { recordFailure, setupEnded = expectSugarLoaded, abandonLoad }: HostPageLoad,
 ): Promise<void> {
   let shortageSeen = false;
-  await withholdReleaseNotices(page);
+  await withholdRemoteAnswers(page, baseURL);
   for (let attempt = 1; ; attempt += 1) {
     const startup = watchBrowserStartup(page, baseURL);
     try {
