@@ -610,20 +610,29 @@ def main() -> int:
             (evidence / broken / "scenario-host-states.json").read_bytes()
         )
         [before], [after] = outcome["control"], outcome["observed"]
+        links = before["links"]
+        lost = {"digits": None, "links": None, "sibling": "retained"}
+        # With no composition, the reopened page reads the link from its own relation
+        # metadata; the exact digits are recorded nowhere else.
+        reopened = {**lost, "links": links}
         if (
             before["digits"] != "18446744073709551615"
-            or before["links"]
-            != [{"target": '["cube","B","Noise"]', "source": '["cube","A","Noise"]'}]
-            or after["digits"] is not None
-            or after["links"] is not None
-            or "composition" in after
-            or before["phases"]["live"] != after["phases"]["live"]
+            or len(links) != 1
+            or links[0]["target"] == links[0]["source"]
             or any(
-                fields != {"digits": None, "links": None, "sibling": "retained"}
-                for phase, fields in after["phases"].items()
-                if phase != "live"
+                json.loads(links[0][end])[::2] != ["cube", "text"]
+                for end in ("target", "source")
             )
-            or set(after["phases"]) != {"live", "serialized", "loaded", "resaved"}
+            or after["digits"] is not None
+            or after["links"] != links
+            or "composition" in after
+            or after["phases"]
+            != {
+                "live": before["phases"]["live"],
+                "serialized": lost,
+                "loaded": reopened,
+                "resaved": reopened,
+            }
             or not all(state["fixture"] == "retained" for state in (before, after))
         ):
             raise RuntimeError(
