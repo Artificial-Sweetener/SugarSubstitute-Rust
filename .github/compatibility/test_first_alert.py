@@ -18,7 +18,8 @@
 from __future__ import annotations
 
 import json
-from contextlib import chdir
+from contextlib import chdir, redirect_stdout
+from io import StringIO
 from datetime import datetime, timezone
 import unittest
 import tempfile
@@ -265,7 +266,13 @@ class FirstAlert(unittest.TestCase):
                 self.assertEqual(post.call_args.args[1:], (False, "test/repo"))
                 del env["FIRST_SEEN_AT"], env["FIRST_PUBLISHED_AT"]
                 env["FIRST_REPORTER_STATUS"] = "failure"
-                report_main()
+                # Capture the simulated failure before Actions treats it as a real annotation.
+                with redirect_stdout(StringIO()) as annotation:
+                    report_main()
+                self.assertIn(
+                    "::error title=Incomplete SugarCubes qualification::",
+                    annotation.getvalue(),
+                )
                 post.assert_called_once()
                 self.assertIn("Inconclusive", (root / "outputs").read_text())
                 self.assertIn(
