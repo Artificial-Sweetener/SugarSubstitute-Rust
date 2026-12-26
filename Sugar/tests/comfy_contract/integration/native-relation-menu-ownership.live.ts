@@ -586,11 +586,19 @@ test(
       });
     const facesPresented = (s: Awaited<ReturnType<typeof workspacePresentation>>) =>
       !s.masonry && s.faceFields.length === 2 && s.faceFields.every((n) => n > 0);
+    // A face mounts its prompt before the choice that shows the link, so its fields are counted
+    // once that choice names the Leader.
+    const followerLink = page
+      .locator('.lg-node[data-sugarcube-node="true"]')
+      .getByRole('combobox', { name: 'Link Follower · Positive prompt', exact: true });
     await expect
       .poll(() => workspacePresentation(page).then(facesPresented), {
         message: 'Both imported Cube faces present their fields in the graph',
       })
       .toBe(true);
+    await expect(followerLink, 'The Follower face shows the link to the Leader').toContainText(
+      'Leader',
+    );
     const graphBefore = await workspacePresentation(page);
     await toggle();
     await expect
@@ -605,6 +613,9 @@ test(
         message: 'Returning to the graph gives both Cube faces their fields back',
       })
       .toBe(true);
+    await expect(followerLink, 'The returned Follower face shows the link again').toContainText(
+      'Leader',
+    );
     const graphAfter = await workspacePresentation(page);
     const outcome = {
       linked,
