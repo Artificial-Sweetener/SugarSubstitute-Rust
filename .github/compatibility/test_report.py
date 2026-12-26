@@ -3027,7 +3027,10 @@ class Qualification(unittest.TestCase):
             root = Path(temp)
 
             def record(
-                name: str, status: str, error: str = "Expected: 44px\nReceived: 52px"
+                name: str,
+                status: str,
+                error: str = "Expected: 44px\nReceived: 52px",
+                title: str = "Substitute frame retains a 44px toolbar row on the live graph",
             ) -> None:
                 lane = root / name
                 lane.mkdir(exist_ok=True)
@@ -3038,7 +3041,6 @@ class Qualification(unittest.TestCase):
                 (lane / "upstream.json").write_text(
                     '{"core":{},"frontend":{}}', encoding="utf-8"
                 )
-                title = "Substitute frame retains a 44px toolbar row on the live graph"
                 rule = next(r for r in load_contracts() if r["test"] == title)
                 # A pass carries the scenario's record of the languages it went through.
                 state = json.dumps({"conditions": conditions_for(rule)}).encode()
@@ -3174,8 +3176,32 @@ class Qualification(unittest.TestCase):
             body, failed, complete = summarize(matrix, root, "test-url")
             self.assertTrue(failed and not complete)
             self.assertIn("Backend exception also on control", body)
-            log.write_text("", encoding="utf-8")
             control_log.write_text("", encoding="utf-8")
+            # Comfy raising under a module whose own scenario diverged is that divergence's cause.
+            spatial = "spatial scale discovery measures native image sizes"
+            probe = "sugarcubes/execution/comfy_spatial_probe.py"
+            queue_error = (
+                "Traceback (most recent call last):\n"
+                f'  File "D:\\run\\comfy-aa\\profile\\custom_nodes\\SugarCubes\\{probe}", line 163, in run\n'
+                '  File "D:\\run\\comfy-aa\\comfy\\execution.py", line 1397, in delete_history_item\n'
+                "RuntimeError: history deletion failed\n"
+            )
+            log.write_text(queue_error, encoding="utf-8")
+            record("control", "passed", title=spatial)
+            record("new", "failed", "expect(response).toBeOK() failed", spatial)
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed and complete)
+            self.assertIn("New backend exception", body)
+            self.assertIn(f"Sugar/{probe}:163", body)
+            self.assertIn(
+                f"diverged from the control here: **{spatial}**", body
+            )
+            log.write_text(pack_error, encoding="utf-8")
+            body, failed, complete = summarize(matrix, root, "test-url")
+            self.assertTrue(failed and not complete)
+            record("control", "passed")
+            record("new", "passed")
+            log.write_text("", encoding="utf-8")
             stage_file = root / "new/stages.json"
             stage_file.write_text(
                 '{"install":"success","runtime":"failure","inventory":"skipped","drill":"skipped"}',

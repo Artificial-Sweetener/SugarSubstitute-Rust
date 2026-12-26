@@ -1142,6 +1142,20 @@ def measured_call_refusal(check: Check) -> str:
     return ""
 
 
+def owned_divergences(
+    frames: tuple[BackendFrame, ...], regressions: list[Regression]
+) -> list[str]:
+    """Name the host's diverged scenarios owned by a SugarCubes module the traceback passed through."""
+    modules = {
+        frame.path.removeprefix("Sugar/")
+        for frame in frames
+        if frame.path.startswith("Sugar/")
+    }
+    return sorted(
+        {item.scenario for item in regressions if modules.intersection(item.owners)}
+    )
+
+
 def failure_against(check: Check, control: Check) -> tuple[str, str]:
     """Use the host's account of a failed action in both early and final notifications."""
     source, observed = check.primary_failure
@@ -2109,12 +2123,12 @@ def summarize(
                 exception,
             ):
                 failed = True
-                if (
+                new = (
                     name != "control"
                     and control_exceptions is not None
                     and (exception, frames) not in control_exceptions
-                    and frames[-1].path.startswith("Sugar/")
-                ):
+                )
+                if new and frames[-1].path.startswith("Sugar/"):
                     result.regressions.append(
                         Regression(
                             name,
@@ -2133,6 +2147,19 @@ def summarize(
                         ["The installed call check reproduced this server error.", ""]
                     )
                     continue
+                elif new and (
+                    diverged := owned_divergences(
+                        frames, result.regressions[lane_regressions:]
+                    )
+                ):
+                    lines.extend(
+                        [
+                            "A scenario owned by a SugarCubes module in this traceback diverged from the control here: "
+                            + ", ".join(f"**{scenario}**" for scenario in diverged)
+                            + ".",
+                            "",
+                        ]
+                    )
                 else:
                     result.gap(
                         location.name,
