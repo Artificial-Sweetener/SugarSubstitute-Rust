@@ -304,10 +304,23 @@ test(
                   if (!response.ok) throw Error('Index write ' + response.status);
                 },
               };
-              const peer = new ComfyWorkflowPreviewIndex(folder, (e) => {
-                problems.push(String(e));
-                ready();
-              });
+              // Keep this peer on the pre-overlap snapshot until its write succeeds.
+              // A Windows replace retry would otherwise merge away the missing-preview case.
+              const snapshot = await folder.read();
+              let committed = false;
+              const peer = new ComfyWorkflowPreviewIndex(
+                {
+                  read: async () => (committed ? folder.read() : snapshot),
+                  async write(name, text) {
+                    await folder.write(name, text);
+                    committed = true;
+                  },
+                },
+                (e) => {
+                  problems.push(String(e));
+                  ready();
+                },
+              );
               thumbnails.refresh = function (open) {
                 observed.owner = this;
                 observed.sessions = open;
