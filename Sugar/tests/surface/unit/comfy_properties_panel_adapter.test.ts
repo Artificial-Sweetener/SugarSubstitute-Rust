@@ -232,3 +232,48 @@ test('masonry routes only live details, releases the button and keeps node failu
     root.remove();
   }
 });
+
+test('masonry reads and dismisses only the viewed graph and never falls back to a stale error', () => {
+  const root = document.createElement('div');
+  root.id = 'vue-app';
+  const dismissErrorOverlay = jest.fn();
+  const errors = {
+    viewedDiagnostics: { rootGraphId: 'first' } as { rootGraphId: string } | null,
+    lastExecutionError: { prompt_id: 'stale' },
+    executionErrorFor: (id: string) => ({
+      prompt_id: id,
+      current_inputs: { secret: 'private input' },
+    }),
+    promptErrorFor: (id: string) => ({ message: 'Submission ' + id }),
+    nodeErrorsFor: (id: string) => ({ '7': { errors: [{ message: 'Validation ' + id }] } }),
+  };
+  const stores = new Map<string, unknown>([
+    ['executionError', errors],
+    ['errorOverlay', { dismissErrorOverlay }],
+  ]);
+  Reflect.set(root, '__vue_app__', { config: { globalProperties: { $pinia: { _s: stores } } } });
+  const button = document.createElement('button');
+  button.dataset.testid = 'error-overlay-see-errors';
+  root.append(button);
+  document.body.append(root);
+  const adapter = new ComfyMasonryErrors(document);
+  const click = () =>
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  try {
+    adapter.update(true);
+    errors.viewedDiagnostics = null;
+    expect(click()).toBe(true);
+    expect(dismissErrorOverlay).not.toHaveBeenCalled();
+    errors.viewedDiagnostics = { rootGraphId: 'second' };
+    expect(click()).toBe(false);
+    expect(dismissErrorOverlay).toHaveBeenCalledWith('second');
+    expect(dismissErrorOverlay).toHaveBeenCalledTimes(1);
+    for (const line of ['Job second', 'Submission second', 'Validation second'])
+      expect(document.body.textContent).toContain(line);
+    for (const line of ['stale', 'first', 'private input'])
+      expect(document.body.textContent).not.toContain(line);
+  } finally {
+    adapter.update(false);
+    root.remove();
+  }
+});

@@ -43,11 +43,48 @@ function diagnostic(value: unknown): string[] {
   return lines;
 }
 
+/** Read and dismiss the same graph even if the active tab changes while the dialog opens. */
+function currentErrors(document: Document) {
+  const errors = hostComfyStore(document, 'executionError');
+  if (!isRecord(errors)) return null;
+  if ('executionErrorFor' in errors || 'viewedDiagnostics' in errors) {
+    const viewed = errors.viewedDiagnostics;
+    const id = isRecord(viewed) ? viewed.rootGraphId : null;
+    const overlay = hostComfyStore(document, 'errorOverlay');
+    if (
+      typeof id !== 'string' ||
+      !id ||
+      typeof errors.executionErrorFor !== 'function' ||
+      typeof errors.promptErrorFor !== 'function' ||
+      typeof errors.nodeErrorsFor !== 'function' ||
+      !isRecord(overlay) ||
+      typeof overlay.dismissErrorOverlay !== 'function'
+    )
+      return null;
+    return {
+      message: details(
+        errors.executionErrorFor(id),
+        errors.promptErrorFor(id),
+        errors.nodeErrorsFor(id),
+      ),
+      dismiss: () => {
+        if (typeof overlay.dismissErrorOverlay === 'function') overlay.dismissErrorOverlay(id);
+      },
+    };
+  }
+  return {
+    message: details(errors.lastExecutionError, errors.lastPromptError, errors.lastNodeErrors),
+    dismiss: () => {
+      if (typeof errors.dismissErrorOverlay === 'function') errors.dismissErrorOverlay();
+    },
+  };
+}
+
 /** Capture the same active run as the host overlay, including submission validation errors. */
-function currentDetails(store: Record<string, unknown>): string[] {
-  const lines = [...diagnostic(store.lastExecutionError), ...diagnostic(store.lastPromptError)];
-  if (isRecord(store.lastNodeErrors)) {
-    for (const [id, node] of Object.entries(store.lastNodeErrors)) {
+function details(execution: unknown, prompt: unknown, nodes: unknown): string[] {
+  const lines = [...diagnostic(execution), ...diagnostic(prompt)];
+  if (isRecord(nodes)) {
+    for (const [id, node] of Object.entries(nodes)) {
       if (!isRecord(node) || !Array.isArray(node.errors)) continue;
       const details = node.errors.flatMap(diagnostic);
       if (details.length) lines.push('Node ' + id, ...details);
@@ -112,16 +149,14 @@ export class ComfyMasonryErrors {
       !event.target.closest('[data-testid="error-overlay-see-errors"]')
     )
       return;
-    const store = hostComfyStore(this.document, 'executionError');
-    if (!isRecord(store)) return;
-    const message = currentDetails(store);
-    if (!message.length) return;
+    const current = currentErrors(this.document);
+    if (!current?.message.length) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     this.#dialog ??= new ConfirmDialog({ adapter: { getDocument: () => this.document } });
     const details = this.#dialog.open({
       title: 'Error details',
-      message,
+      message: current.message,
       showCancel: false,
       confirmLabel: 'Close',
     });
@@ -130,6 +165,6 @@ export class ComfyMasonryErrors {
       if (ComfyMasonryErrors.#details.get(this.document) === details)
         ComfyMasonryErrors.#details.delete(this.document);
     });
-    if (typeof store.dismissErrorOverlay === 'function') store.dismissErrorOverlay();
+    current.dismiss();
   };
 }

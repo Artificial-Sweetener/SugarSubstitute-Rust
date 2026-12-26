@@ -246,9 +246,15 @@ test(
         current_inputs: {},
         current_outputs: {},
       };
-      if (typeof errors.recordExecutionError === 'function') errors.recordExecutionError(failure);
-      else errors.lastExecutionError = failure;
-      errors.showErrorOverlay();
+      if (typeof errors.showErrorOverlayIfViewed === 'function') {
+        const id = errors.viewedDiagnostics.rootGraphId;
+        errors.recordExecutionError(id, failure);
+        errors.showErrorOverlayIfViewed(id);
+      } else {
+        if (typeof errors.recordExecutionError === 'function') errors.recordExecutionError(failure);
+        else errors.lastExecutionError = failure;
+        errors.showErrorOverlay();
+      }
     });
     await page.getByTestId('error-overlay-see-errors').click();
     const details = page.locator('.sugarcubes-confirm-dialog');

@@ -21,6 +21,7 @@ type NativeStore =
   | 'command'
   | 'keybinding'
   | 'executionError'
+  | 'errorOverlay'
   | 'queue'
   | 'nodeData'
   | 'nodeDef'
