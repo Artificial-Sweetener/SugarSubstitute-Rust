@@ -55,7 +55,7 @@ impl CacheLease {
         }
         next.files = declared.into_iter().collect();
         next.validate(next.namespace, &next.key)?;
-        record::save(&self.directory, &next, context)?;
+        self._cache.scope.save_record(&self.directory, &next, context)?;
         self.record = next;
         Ok(())
     }
@@ -96,7 +96,7 @@ impl CacheLease {
         }
         let mut next = self.record.clone();
         next.staged = false;
-        record::save(&self.directory, &next, context)?;
+        self._cache.scope.save_record(&self.directory, &next, context)?;
         self.record = next;
         Ok(())
     }
@@ -182,7 +182,7 @@ impl CacheLease {
         next.directories = inventory.directories.clone();
         next.files.sort();
         next.touched = next.touched.max(now);
-        record::save(&self.directory, &next, context)?;
+        self._cache.scope.save_record(&self.directory, &next, context)?;
         self.record = next;
         if inventory.bytes > self.record.reserved {
             return Err(super::maintenance::CacheBudgetExhausted::io(

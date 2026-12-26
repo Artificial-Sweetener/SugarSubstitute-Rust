@@ -152,7 +152,7 @@ impl RuntimeCache {
                     let mut record = if retiring {
                         journal(&parent, namespace, &key, protection, context)?
                     } else {
-                        record::load(
+                        self.scope.load_record(
                             &Directory::open(&parent.path().join(&key), false)?,
                             namespace,
                             &key,

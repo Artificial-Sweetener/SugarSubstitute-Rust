@@ -1766,7 +1766,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Aut
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:8e85a2b8bd0e2fd9bc52738a6910472fa2ae5044b9164e10e0e945d208c273e7"
+source_sha256 = "sha256:09acefdd7aa354ba974e456d91fcbdba18285af36d5794608a10a038554c4273"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Own disposable runtime storage, disk admission, retained pins and restart-safe reclamation. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -1783,7 +1783,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Ret
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/maintenance/retirement.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:1cc7c2f351e3935afb4196cd80ebb5efb1d68b9070c03bb98eeefe3d8788d2e6"
+source_sha256 = "sha256:4452f49e59812222053d77ce24ffae6ed538f95eb31c6162b87fc5854ecd7349"
 capabilities = ["std::fs::read", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Recheck live access and journal exact native deletion custody before reclaiming an entry. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -1815,7 +1815,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Rea
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests/generations.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:74e14fdda4f09ac2bb5251adbd7613f748bb752cbe8201524b2a8f754a752397"
+source_sha256 = "sha256:a5d75ad73ce9f7479adbf30f6b441aaa51454a871ec5ce017191c2bf7150ba25"
 capabilities = ["std::fs::read", "std::fs::rename", "std::fs::write", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Independent replacements and damaged ownership never discard retained compatible bytes. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."

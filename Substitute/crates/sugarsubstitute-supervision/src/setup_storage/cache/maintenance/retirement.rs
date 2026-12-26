@@ -37,7 +37,7 @@ impl RuntimeCache {
                 if candidate.retiring {
                     journal(&parent, candidate.namespace, &candidate.key, protection, context)
                 } else {
-                    record::load(
+                    self.scope.load_record(
                         &directory,
                         candidate.namespace,
                         &candidate.key,

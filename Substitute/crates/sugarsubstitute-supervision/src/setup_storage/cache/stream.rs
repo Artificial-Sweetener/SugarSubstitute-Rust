@@ -35,7 +35,7 @@ pub(super) fn write(
     stream.commit(context)?;
     let mut next = lease.record.clone();
     next.files.retain(|name| name != &staged_name);
-    record::save(&lease.directory, &next, context)?;
+    lease._cache.scope.save_record(&lease.directory, &next, context)?;
     lease.record = next;
     Ok(())
 }

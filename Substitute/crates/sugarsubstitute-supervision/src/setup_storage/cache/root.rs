@@ -79,6 +79,7 @@ pub(super) fn open(
         Ok(RuntimeCache {
             scope: std::sync::Arc::new(Scope {
                 admission: std::sync::Mutex::new(()),
+                records: std::sync::RwLock::new(()),
                 anchor: parent,
                 root,
                 _owner: owner,

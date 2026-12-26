@@ -25,7 +25,7 @@ impl CacheLease {
         let _workspace = context.memory().claim(RESERVATION_BYTES).map_err(io::Error::other)?;
         let mut next = self.record.clone();
         next.producer = Some(recovery.to_owned());
-        record::save(&self.directory, &next, context)?;
+        self._cache.scope.save_record(&self.directory, &next, context)?;
         self.record = next;
         Ok(())
     }
@@ -90,7 +90,10 @@ impl PendingEntries {
             let opened = protection::with(context, |protection| {
                 let directory = Directory::open(&parent.path().join(&key), false)?;
                 let exclusion = record::exclusion(&directory, protection, context)?;
-                let record = record::load(&directory, namespace, &key, protection, context)?;
+                let record = self
+                    .cache
+                    .scope
+                    .load_record(&directory, namespace, &key, protection, context)?;
                 if record.producer.is_none()
                     || record.deleting
                     || files::exists(parent.path().join(format!("{key}.retiring")), context)?

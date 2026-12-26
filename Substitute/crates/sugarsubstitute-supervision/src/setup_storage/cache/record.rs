@@ -72,33 +72,48 @@ pub(super) fn valid_entry_key(key: &str) -> bool {
             && generation.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
     })
 }
-/// Read one protected bounded record and bind it to the retained native directory.
-pub(super) fn load(
-    directory: &Directory,
-    namespace: Namespace,
-    key: &str,
-    protection: &Protection,
-    context: &JobContext,
-) -> io::Result<Record> {
-    let mut file =
-        directory.open_existing("record", files::ExistingAccess::ReplaceableRead, context)?;
-    protection.verify_file(&file)?;
-    let record: Record =
-        serde_json::from_slice(&files::read_admitted(&mut file, MAX_RECORD, context)?)?;
-    record.validate(namespace, key)?;
-    if directory.identity()? != record.identity {
-        return Err(invalid("Cache entry native identity changed"));
+impl Scope {
+    /// A quota scan reads even the records of active producers. Windows can refuse a
+    /// replacement while that file is open, including for a delete-sharing reader.
+    /// Close all local metadata readers before activation. Payload I/O remains independent.
+    pub(super) fn load_record(
+        &self,
+        directory: &Directory,
+        namespace: Namespace,
+        key: &str,
+        protection: &Protection,
+        context: &JobContext,
+    ) -> io::Result<Record> {
+        let _read =
+            self.records.read().map_err(|_| io::Error::other("Cache record lock poisoned"))?;
+        check(context)?;
+        let mut file =
+            directory.open_existing("record", files::ExistingAccess::ReplaceableRead, context)?;
+        protection.verify_file(&file)?;
+        let record: Record =
+            serde_json::from_slice(&files::read_admitted(&mut file, MAX_RECORD, context)?)?;
+        record.validate(namespace, key)?;
+        if directory.identity()? != record.identity {
+            return Err(invalid("Cache entry native identity changed"));
+        }
+        Ok(record)
     }
-    Ok(record)
-}
-/// Flush a replacement before atomically publishing its complete inventory.
-pub(super) fn save(directory: &Directory, record: &Record, context: &JobContext) -> io::Result<()> {
-    record.validate(record.namespace, &record.key)?;
-    let bytes = serde_json::to_vec(record)?;
-    if bytes.len() > MAX_RECORD {
-        return Err(invalid("Cache inventory exceeds metadata capacity"));
+    /// Flush a replacement before atomically publishing its complete inventory.
+    pub(super) fn save_record(
+        &self,
+        directory: &Directory,
+        record: &Record,
+        context: &JobContext,
+    ) -> io::Result<()> {
+        record.validate(record.namespace, &record.key)?;
+        let bytes = serde_json::to_vec(record)?;
+        if bytes.len() > MAX_RECORD {
+            return Err(invalid("Cache inventory exceeds metadata capacity"));
+        }
+        let _write =
+            self.records.write().map_err(|_| io::Error::other("Cache record lock poisoned"))?;
+        publish(directory, "record", &bytes, true, context)
     }
-    publish(directory, "record", &bytes, true, context)
 }
 /// Flush a fixed schema-owned journal slot before any producer output is removed.
 pub(super) fn start_retirement(

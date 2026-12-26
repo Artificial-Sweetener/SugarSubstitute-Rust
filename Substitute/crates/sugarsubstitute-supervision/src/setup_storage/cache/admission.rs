@@ -113,8 +113,9 @@ impl RuntimeCache {
                     let directory =
                         create(&parent, namespace, &physical, maximum, now, fresh, context)?;
                     let exclusion = record::exclusion(&directory, protection, context)?;
-                    let record =
-                        record::load(&directory, namespace, &physical, protection, context)?;
+                    let record = self
+                        .scope
+                        .load_record(&directory, namespace, &physical, protection, context)?;
                     (directory, exclusion, record)
                 }
             };

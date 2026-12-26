@@ -67,6 +67,7 @@ pub struct RuntimeCache {
 /// Share native scope custody and its original retained allocation admission across feature jobs.
 struct Scope {
     admission: std::sync::Mutex<()>,
+    records: std::sync::RwLock<()>,
     anchor: Directory,
     root: Directory,
     _owner: File,

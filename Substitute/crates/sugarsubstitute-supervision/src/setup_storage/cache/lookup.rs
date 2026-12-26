@@ -32,7 +32,8 @@ impl RuntimeCache {
                 let directory = Directory::open(&parent.path().join(&key), false)?;
                 // Unpublished replacements must not hide the last complete generation, including
                 // while their producer retains its exclusive native lease. Recheck after pinning.
-                if record::load(&directory, namespace, &key, protection, context)?.staged {
+                if self.scope.load_record(&directory, namespace, &key, protection, context)?.staged
+                {
                     return Ok(None);
                 }
                 let pin = if writable {
@@ -40,7 +41,8 @@ impl RuntimeCache {
                 } else {
                     record::reader(&directory, protection, context)?
                 };
-                let record = record::load(&directory, namespace, &key, protection, context)?;
+                let record =
+                    self.scope.load_record(&directory, namespace, &key, protection, context)?;
                 if record.staged
                     || record.deleting
                     || (!writable && record.producer.is_some())

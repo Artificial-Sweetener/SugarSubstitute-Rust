@@ -187,3 +187,30 @@ fn bounded_stream_publication_rejects_short_long_and_failed_writers_before_repla
         Ok(())
     })
 }
+
+#[test]
+fn sibling_admission_can_inspect_an_active_producer_during_payload_streaming() -> TestResult {
+    worker::run_reserved(48 * 1024 * 1024, |context, _| {
+        let root = tempfile::tempdir()?;
+        let cache = open(root.path(), 4096, context)?;
+        let first_key = storage_key(b"first image");
+        let second_key = storage_key(b"second image");
+        let namespace = Namespace::UpdateOffers;
+        let mut first = cache.clone().fresh(namespace, &first_key, 16, 100, context)?;
+        first.write_with("payload", 3, context, |output| {
+            assert!(cache.scope.records.try_write().is_ok());
+            let mut second = cache.clone().fresh(namespace, &second_key, 16, 101, context)?;
+            second.write("payload", b"two", context)?;
+            second.publish(context)?;
+            output.write_all(b"one")
+        })?;
+        first.publish(context)?;
+        drop(first);
+        for (key, expected) in [(first_key, b"one"), (second_key, b"two")] {
+            let lease =
+                cache.clone().find(namespace, &key, 102, context)?.ok_or("Missing entry")?;
+            assert_eq!(lease.read("payload", context)?.read_bounded(16)?, expected);
+        }
+        Ok(())
+    })
+}

@@ -48,7 +48,7 @@ recovery = "Resume the actual length under shared entry custody; restart ignored
 id = "setup-browser-profile"
 owner = "sugarsubstitute-supervision"
 sources = ["crates/sugarsubstitute-supervision/src/setup_storage/cache/policy.rs", "crates/sugarsubstitute-supervision/src/setup_storage/cache.rs"]
-source_sha256 = "sha256:213b8a24a1ed9fc0e05ccd7fa860592679d9b93b3219082c86098943bd3d7ebf"
+source_sha256 = "sha256:a0895b109261f2d52420633074e29b882274c18e04022d584f9faf24a51b71fe"
 namespace = "setup-webview-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -174,7 +174,7 @@ sources = [
     "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs",
     "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests/readers.rs",
 ]
-source_sha256 = "sha256:a8161bd85bd3400d73eba11406c9914a0d5075ba178b28d08bd7ca2b14b6dfb4"
+source_sha256 = "sha256:470341ecc43827b352f6e86350eed49d671b4c7c84e9c4a083a475444f640199"
 namespace = "runtime-cache-v1"
 storage_schema = 1
 compatibility_epoch = 1
