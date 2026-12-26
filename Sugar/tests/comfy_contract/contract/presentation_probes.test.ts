@@ -23,6 +23,39 @@ import {
 
 import { gimpThemeTokens } from '../../../frontend/comfyui/ui/surface/appearance/GimpThemeTokens.js';
 
+test('graph clips compare by the rendered edge while misplaced edges retain their coordinates', () => {
+  const graph = document.createElement('div');
+  graph.id = 'graph-canvas-container';
+  document.body.append(graph);
+  const property = '--sc-output-graph-layer-clip';
+  const sample = (height: number, clip: string) => {
+    graph.getBoundingClientRect = () => ({
+      x: 0,
+      y: 0,
+      top: 0,
+      bottom: height,
+      left: 0,
+      right: 1000,
+      width: 1000,
+      height,
+      toJSON: () => ({ height }),
+    });
+    graph.style.setProperty(property, clip);
+    return observePresentation(graph, { selectors: [property], productCssPrefixes: [] })[property];
+  };
+  try {
+    const tall = 'inset(0px 0px calc(100% - 802px) 0px)';
+    const short = 'inset(0px 0px calc(100% - 682px) 0px)';
+    expect(sample(802, tall)).toEqual(['inset to graph bottom']);
+    expect(sample(682, short)).toEqual(sample(802, tall));
+    expect(sample(682, tall)).toEqual([tall]);
+    expect(sample(0, short)).toEqual([short]);
+    expect(sample(682, 'none')).toEqual(['none']);
+  } finally {
+    graph.remove();
+  }
+});
+
 test('checks every resolved semantic role supplied by a complete theme provider', async () => {
   const roles = Object.keys(gimpThemeTokens(true))
     .map((role) => '--sc-' + role)

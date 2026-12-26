@@ -101,8 +101,8 @@ export function observePresentation(
     const element = (surface ?? document).querySelector(selector);
     if (element) surfaces[name] = getComputedStyle(element);
   }
-  const propertyValue = (computed: CSSStyleDeclaration, name: string) =>
-    computed
+  const propertyValue = (computed: CSSStyleDeclaration, name: string) => {
+    const value = computed
       .getPropertyValue(name)
       .trim()
       .replace(
@@ -110,6 +110,16 @@ export function observePresentation(
         (value: string, prefix: string, origin: string) =>
           origin === location.origin ? prefix + '/' : value,
       );
+    if (name === '--sc-output-graph-layer-clip' && value) {
+      // Chrome and open panels change the graph height. Only equivalent clips
+      // compare equal. Preserve the literal CSS for malformed or misplaced edges.
+      const match = /^inset\(0px 0px calc\(100% - (\d+(?:\.\d+)?)px\) 0px\)$/u.exec(value);
+      const graph = document.getElementById('graph-canvas-container')?.getBoundingClientRect();
+      if (match && graph && graph.height > 0 && Math.abs(Number(match[1]) - graph.height) < 1)
+        return 'inset to graph bottom';
+    }
+    return value;
+  };
   const boundarySelector =
     '.lg-node[data-sugarcube-node="true"] [data-sugarcube-boundary-direction][data-sugarcube-boundary-index]';
   const boundaryPositions = [

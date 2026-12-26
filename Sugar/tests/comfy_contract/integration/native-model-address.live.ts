@@ -281,7 +281,18 @@ async function qualifyAddress(
     reloadedPrompt: reloadedPrompt.values,
     ...ambiguity,
   };
-  await observeInstalledBehavior(info, state, result);
+  // Hosts allocate fresh definition UUIDs and may reassign a duplicate local ID
+  // to a UUID or a number. Preserve exact IDs in state and assert them below.
+  await observeInstalledBehavior(info, state, {
+    ...result,
+    addresses: reload.current.map((x, index) => [
+      x.root,
+      graphs.indexOf(x.definition),
+      String(x.id) === '241' ? 'requested' : 'reassigned',
+      String(x.id) === ids[index],
+      x.indexed,
+    ]),
+  });
   expect(
     result,
     'Only the target changes. Native graph lookup, reload and both prompts agree. Ambiguous selection performs no writes.',
