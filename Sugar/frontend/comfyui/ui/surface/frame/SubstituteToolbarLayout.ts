@@ -19,6 +19,7 @@ import {
   COMFY_WORKFLOW_ACTIONS,
   findComfyActionBarCard,
 } from '../../core/ComfyToolbarLandmarks.js';
+import { COMFY_SPLITTER_PANEL } from '../../core/ComfyGraphContainer.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { relocateControl } from '../../core/ControlPlacement.js';
 import { substituteToolbarCss } from './SubstituteToolbarStyles.js';
@@ -142,6 +143,8 @@ export class SubstituteToolbarLayout {
         const menu = surface.workspaceMenu;
         if (menu && menu !== line && menu.contains(line)) {
           next.set(menu, 'data-sc-substitute-toolbar-menu');
+          if (menu.parentElement?.matches(COMFY_SPLITTER_PANEL))
+            next.set(menu.parentElement, 'data-sc-substitute-toolbar-panel');
           for (
             let wrapper = line.parentElement;
             wrapper && wrapper !== menu;

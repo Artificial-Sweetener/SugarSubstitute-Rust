@@ -21,7 +21,7 @@ import { comfyProjectedWidget } from '../ComfyProjectedWidget.js';
 import { COMFY_SLOT } from '../../core/ComfyVueSlotElements.js';
 import { comfySelectFrame, findComfySelectTrigger } from '../../core/ComfyWidgetSelect.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
-import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, COMFY_NUMBER_FIELD, COMFY_NODE_TITLE_TEXT, } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, COMFY_NUMBER_FIELD, COMFY_NODE_TITLE_TEXT, hasComfyCardChin, } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { ComfyNodeVNodeIndex, findVueComponents, findMountedNodeVNode, findNativeNodeVNode, resolveVueElement, } from '../ComfyVueTree.js';
 import { classifyNativeField, planNativeFields, NATIVE_FIELD_COMPONENTS, } from './NativeFieldPresentation.js';
@@ -30,6 +30,7 @@ import { resolveNativeFieldForm } from './NativeFieldForm.js';
 import { ComfyNativeSeedControlAdapter } from './ComfyNativeSeedControl.js';
 import { readNativeWidgetMount } from '../NativeWidgetMountBoundary.js';
 import { NativeCardAnnotations } from './NativeCardAnnotations.js';
+import { NativeCardRows } from './NativeCardRows.js';
 const customWidgetComponents = [
     comfyVueComponent.widgetDOM,
     comfyVueComponent.widgetLegacy,
@@ -37,6 +38,7 @@ const customWidgetComponents = [
 /** Own removable annotations on recognized Comfy component roots only. */
 export class NativeCardAdapter {
     #annotations = new NativeCardAnnotations();
+    #rows = new NativeCardRows();
     #vnodes = new WeakMap();
     #graphNodes = new Map();
     #seeds;
@@ -65,6 +67,7 @@ export class NativeCardAdapter {
     /** Release the graph index so detached application trees are not retained. */
     endBatch() {
         this.#annotations.prune();
+        this.#rows.settle();
         this.#graphNodes.clear();
         this.#seeds.endBatch();
     }
@@ -89,6 +92,7 @@ export class NativeCardAdapter {
         if (boundary?.seed && numericFields[0])
             seedFields.push({ numeric: numericFields[0], control: boundary.seed });
         annotated.commit();
+        this.#rows.changed(root);
         return {
             root,
             body: null,
@@ -107,6 +111,8 @@ export class NativeCardAdapter {
         const annotated = this.#annotations.begin(root);
         mark(root, 'node', annotated);
         mark(root, 'card', annotated);
+        if (hasComfyCardChin(root))
+            mark(root, 'chin', annotated);
         const vnode = this.#vnodes.get(root) ?? this.#graphNodes.get(root) ?? findNativeNodeVNode(root);
         if (vnode)
             this.#vnodes.set(root, vnode);
@@ -182,6 +188,7 @@ export class NativeCardAdapter {
             }
         }
         annotated.commit();
+        this.#rows.changed(root);
         return {
             root,
             header,
@@ -207,6 +214,7 @@ export class NativeCardAdapter {
     /** Remove only owned annotations, preserving host and custom inline style changes. */
     clear() {
         this.#annotations.clear();
+        this.#rows.clear();
         this.endBatch();
     }
 }

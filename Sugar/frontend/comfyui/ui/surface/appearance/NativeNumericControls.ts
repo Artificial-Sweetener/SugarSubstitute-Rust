@@ -16,6 +16,7 @@
 /** Own reversible numeric presentation while Comfy retains widget values and callbacks. */
 import type { NativeNumericField } from './ComfyNativeNumericField.js';
 import { usesNumericSlider, type NumericSliderSpec } from './NumericSliderPresentation.js';
+import { pairNumberSlider, releaseNumberPair } from './NumberPair.js';
 import { readOwnedVisualStyle } from './VisualStyleBoundary.js';
 import { formatDisplayLabel } from './DisplayLabels.js';
 
@@ -139,7 +140,7 @@ export class NativeNumericControls {
           target.removeEventListener('pointerdown', retainNumericGesture);
         for (const [attribute, element] of annotations) element.removeAttribute(attribute);
         annotations.clear();
-        field.container.removeAttribute('data-sc-number-pair');
+        releaseNumberPair(field.container);
         slider?.root.removeEventListener('input', publishSliderValue);
         slider?.root.removeEventListener('change', publishSliderValue);
         slider?.root.removeEventListener('keydown', retainSliderNavigation);
@@ -148,11 +149,10 @@ export class NativeNumericControls {
     };
     if (slider) {
       slider.root.dataset.scNumberSlider = '';
-      field.container.setAttribute('data-sc-number-pair', '');
       slider.root.addEventListener('input', publishSliderValue);
       slider.root.addEventListener('change', publishSliderValue);
       slider.root.addEventListener('keydown', retainSliderNavigation);
-      field.container.append(slider.root);
+      pairNumberSlider(field.container, slider.root);
     }
     try {
       binding.synchronize();

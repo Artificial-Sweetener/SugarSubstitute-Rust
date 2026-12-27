@@ -35,7 +35,7 @@ export const modelPickerCss = modelRecommendationPreviewCss +
 .sc-model-find-icon { width:16px; height:16px; background:currentColor; mask:url("${findIcon}") center/contain no-repeat; }
 .sc-model-field { position:relative; display:flex; align-items:center; box-sizing:border-box; width:100%; max-width:100%; min-width:0; height:${CONTROL_HEIGHT}; overflow:hidden; border:1px solid var(--sc-border,#595959); border-bottom-color:var(--sc-border-accessible,#929292); border-radius:5px; background:var(--sc-surface,#383838); color:var(--sc-text,#eee); font:12px var(--sc-font-family,"Segoe UI Variable","Segoe UI",sans-serif); }
 [data-sc-model-appearance]:not([data-sc-model-appearance="native"]) .sc-model-field:has(.sc-model-banner) { color:#fff; }
-[data-sc-model-appearance]:not([data-sc-model-appearance="native"]) .sc-model-field:has(.sc-model-banner) .sc-model-completion { color:#ffffffaf; }
+[data-sc-model-appearance]:not([data-sc-model-appearance="native"]) .sc-model-field .sc-model-banner ~ .sc-model-completion { color:#ffffffaf; }
 ${fieldUnderlineCss('.sc-model-field', ':is(.sc-model-field-open,.sc-model-field:focus-within)')}
 [data-sc-model-appearance="spectrum"] .sc-model-field {
   border:var(--sc-field-border-width) solid var(--sc-field-stroke);

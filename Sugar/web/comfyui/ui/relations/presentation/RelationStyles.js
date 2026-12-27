@@ -17,6 +17,7 @@
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { COMFY_NODE_HEADER_CLASS, COMFY_CARD_FIELDS, COMFY_NODE_TITLE, } from '../../core/ComfyNodeCardLandmarks.js';
 import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
+import { CAPTIONED_FIELD } from '../../surface/appearance/NativeFieldCaptions.js';
 import { fieldLayoutForms } from '../../surface/appearance/NativeFieldLayoutStyles.js';
 import { ensureOwnedControlAppearanceStyles } from '../../surface/appearance/OwnedControlAppearanceStyles.js';
 import { globalOverrideCardCss } from './GlobalOverrideCardStyles.js';
@@ -31,15 +32,15 @@ const outsideCaption = `${COMFY_CARD_FIELDS.label}:not(${COMFY_CARD_FIELDS.inlin
  * within the value.
  */
 function fieldValue(scope, inner = '') {
-    return `${scope} :has(> ${outsideCaption}) > :last-child${inner}, ${scope} :has(> ${COMFY_CARD_FIELDS.inlineLabel}) > :is(${COMFY_CARD_FIELDS.inlineValue}, div:last-child)${inner}`;
+    return `${scope} * > ${outsideCaption} ~ :last-child${inner}, ${scope} * > ${COMFY_CARD_FIELDS.inlineLabel} ~ :is(${COMFY_CARD_FIELDS.inlineValue}, div:last-child)${inner}`;
 }
 /**
  * A toolbar field where a theme draws its own caption beside a value whose host frames its label.
  * The toolbar lays that caption out as it does a host caption, ahead of the card's caption grid.
  */
 function captionedToolbarField(inner = '') {
-    return fieldLayoutForms('.sc-overrides-fields > .sc-override-control')
-        .map((layout) => `.sc-overrides-toolbar:not([data-presentation="plugin"]) ${layout}:has(> [data-sc-field-caption])${inner}`)
+    return fieldLayoutForms('.sc-overrides-fields > .sc-override-control', CAPTIONED_FIELD)
+        .map((layout) => `.sc-overrides-toolbar:not([data-presentation="plugin"]) ${layout}${inner}`)
         .join(', ');
 }
 /** Install relation geometry while shared native control foregrounds retain one owner. */
@@ -54,7 +55,7 @@ export function ensureRelationStyles(document) {
   .sc-overrides-toolbar[hidden] { display:none; }
   .sc-overrides-dock-slot { display:flex; flex:none; align-items:center; min-width:0; }
   ${COMFY_ACTION_BAR} > [data-sc-empty-run-content] { display:none!important; }
-  .sc-overrides-toolbar[data-placement="docked"] { position:static; align-self:center; min-height:32px; margin:0; padding:0; border:0; background:transparent; transition:none; line-height:normal; }
+  .sc-overrides-toolbar[data-placement="docked"] { position:relative; align-self:center; min-height:32px; margin:0; padding:0; border:0; background:transparent; transition:none; line-height:normal; }
   .sc-overrides-toolbar[data-placement="docked"] > .sc-overrides-disclosure { order:-1; margin-right:4px; }
   .sc-overrides-toolbar[data-placement="docked"][data-collapsed="true"] > .sc-overrides-menu { margin-right:0; }
   .sc-overrides-dock-target { display:flex; flex:none; align-self:stretch; align-items:center; justify-content:center; box-sizing:border-box; margin:6px 0; border:2px dashed var(${comfyStyleProperty.primaryBackground}); border-radius:var(${comfyStyleProperty.radiusMd}); color:var(${comfyStyleProperty.foregroundColor}); opacity:.8; pointer-events:none; }
@@ -92,12 +93,13 @@ export function ensureRelationStyles(document) {
   [data-sc-choice-locked] { color:var(${comfyStyleProperty.mutedForeground}); opacity:.5; cursor:default; }
   [data-sc-choice-lock] { margin-left:auto; flex-shrink:0; }
   .sc-field-relation.sc-node-link { margin-left:auto; flex:0 1 var(--sc-link-preferred-width,160px); width:var(--sc-link-preferred-width,160px); min-width:60px; max-width:var(--sc-link-preferred-width,160px); height:33px; }
-  ${COMFY_NODE_HEADER_CLASS}:has(.sc-node-link) > :first-child > :first-child:has(${COMFY_NODE_TITLE}) { flex-shrink:0; }
+  ${COMFY_NODE_HEADER_CLASS} > :first-child > :first-child:has(${COMFY_NODE_TITLE}):has(~ .sc-node-link) { flex-shrink:0; }
   .sc-field-relation.sc-node-link.sc-relation-canvas-header { max-width:50%; }
   [data-sc-relation-hidden="true"] { display:none !important; }
   .sc-field-relation { display:flex; align-items:center; min-width:0; flex:1; color:var(${comfyStyleProperty.foregroundColor}); font:inherit; }
   .sc-field-relation[hidden] { display:none !important; }
-  [data-sc-choice-inline] ${fieldLabel} { display:none; }
+  /* A choice inside a field stands for that field's value; the field's caption names it. */
+  [data-sc-choice-inline] :is(${fieldLabel}, [data-sc-field-caption]) { display:none; }
   [data-sc-choice-inline] :has(> ${outsideCaption}) { display:block; width:100%; min-width:0; }
   [data-sc-choice-inline] :has(> ${COMFY_CARD_FIELDS.inlineLabel}) { width:100%; min-width:0; }
   ${fieldValue('[data-sc-choice-inline]')} { width:100%; max-width:none; min-width:0; flex:1; }

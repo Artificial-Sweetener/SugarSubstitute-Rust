@@ -31,6 +31,7 @@ import {
   COMFY_NODE_CARD,
   COMFY_NUMBER_FIELD,
   COMFY_NODE_TITLE_TEXT,
+  hasComfyCardChin,
 } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
@@ -55,6 +56,7 @@ import type { NativeExactSeedResolver, NativeSeedReuseResolver } from './ComfyNa
 import type { NativeSeedField } from './NativeSeedControls.js';
 import { readNativeWidgetMount } from '../NativeWidgetMountBoundary.js';
 import { NativeCardAnnotations, type NativeCardAnnotationPlan } from './NativeCardAnnotations.js';
+import { NativeCardRows } from './NativeCardRows.js';
 
 export interface NativeCardBoundary {
   root: HTMLElement;
@@ -77,6 +79,7 @@ const customWidgetComponents: readonly string[] = [
 /** Own removable annotations on recognized Comfy component roots only. */
 export class NativeCardAdapter {
   readonly #annotations = new NativeCardAnnotations();
+  readonly #rows = new NativeCardRows();
   readonly #vnodes = new WeakMap<HTMLElement, UnknownRecord>();
   readonly #graphNodes = new Map<HTMLElement, UnknownRecord>();
   readonly #seeds: ComfyNativeSeedControlAdapter;
@@ -109,6 +112,7 @@ export class NativeCardAdapter {
   /** Release the graph index so detached application trees are not retained. */
   endBatch(): void {
     this.#annotations.prune();
+    this.#rows.settle();
     this.#graphNodes.clear();
     this.#seeds.endBatch();
   }
@@ -141,6 +145,7 @@ export class NativeCardAdapter {
     if (boundary?.seed && numericFields[0])
       seedFields.push({ numeric: numericFields[0], control: boundary.seed });
     annotated.commit();
+    this.#rows.changed(root);
     return {
       root,
       body: null,
@@ -160,6 +165,7 @@ export class NativeCardAdapter {
     const annotated = this.#annotations.begin(root);
     mark(root, 'node', annotated);
     mark(root, 'card', annotated);
+    if (hasComfyCardChin(root)) mark(root, 'chin', annotated);
     const vnode = this.#vnodes.get(root) ?? this.#graphNodes.get(root) ?? findNativeNodeVNode(root);
     if (vnode) this.#vnodes.set(root, vnode);
     const descriptors: NativeFieldDescriptor[] = [];
@@ -248,6 +254,7 @@ export class NativeCardAdapter {
       }
     }
     annotated.commit();
+    this.#rows.changed(root);
     return {
       root,
       header,
@@ -276,6 +283,7 @@ export class NativeCardAdapter {
   /** Remove only owned annotations, preserving host and custom inline style changes. */
   clear(): void {
     this.#annotations.clear();
+    this.#rows.clear();
     this.endBatch();
   }
 }

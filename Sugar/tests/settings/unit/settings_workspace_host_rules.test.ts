@@ -23,7 +23,9 @@ const PANEL = '[data-sc-sw-host][data-sc-sw-panel]';
 test('the workspace row fills Comfy’s settings group and a native panel keeps the workspace’s columns', () => {
   const css = settingsWorkspaceCss.replace(/\s+/g, ' ');
   // In plain ComfyUI the group heading and the row label give way to the workspace.
-  expect(css).toContain(`.setting-group:has(${ROW}) > h3, ${ROW} .form-label { display:none; }`);
+  expect(css).toContain(
+    `.setting-group > h3:has(~ ${ROW}, ~ * ${ROW}), ${ROW} .form-label { display:none; }`,
+  );
   expect(css).toContain(
     `${ROW} .form-input { flex:1 1 auto; justify-content:stretch; min-width:0; }`,
   );

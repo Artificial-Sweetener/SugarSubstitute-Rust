@@ -1,7 +1,10 @@
 /** @jest-environment jsdom */
 import { afterEach, expect, test } from '@jest/globals';
 import { resolveNativeFieldForm } from '../../../frontend/comfyui/ui/surface/appearance/NativeFieldForm.js';
-import { NativeFieldCaptions } from '../../../frontend/comfyui/ui/surface/appearance/NativeFieldCaptions.js';
+import {
+  CAPTIONED_FIELD,
+  NativeFieldCaptions,
+} from '../../../frontend/comfyui/ui/surface/appearance/NativeFieldCaptions.js';
 
 afterEach(() => document.body.replaceChildren());
 
@@ -77,6 +80,7 @@ test('captions follow the inline label and leave with it', () => {
   annotate(field);
   const captions = new NativeFieldCaptions(textWidth);
   captions.reconcile(document.body);
+  captions.settle();
   const caption = field.row.querySelector<HTMLLabelElement>('[data-sc-field-caption]');
   expect(caption?.textContent).toBe('steps');
   expect(caption?.htmlFor).toBe('v-1');
@@ -85,10 +89,12 @@ test('captions follow the inline label and leave with it', () => {
   expect(field.fields.style.getPropertyValue('--sc-field-caption-width')).toBe('80px');
   field.label.textContent = 'Steps';
   captions.reconcile(document.body);
+  captions.settle();
   expect(field.row.querySelectorAll('[data-sc-field-caption]')).toHaveLength(1);
   expect(caption?.textContent).toBe('Steps');
   delete field.label.dataset.scStyleInlineLabel;
   captions.reconcile(document.body);
+  captions.settle();
   expect(caption?.isConnected).toBe(false);
   expect(field.fields.style.getPropertyValue('--sc-field-caption-width')).toBe('');
 });
@@ -101,6 +107,7 @@ test('releasing or clearing a root returns its fields to the native label', () =
   const captions = new NativeFieldCaptions(textWidth);
   captions.reconcile(first.fields);
   captions.reconcile(second.fields);
+  captions.settle();
   captions.release(first.fields);
   expect(first.row.querySelector('[data-sc-field-caption]')).toBeNull();
   expect(second.row.querySelector('[data-sc-field-caption]')?.textContent).toBe('cfg');
@@ -117,9 +124,11 @@ test('a card shares one caption column as wide as its widest caption', () => {
   short.fields.append(long.row);
   const captions = new NativeFieldCaptions(textWidth);
   captions.reconcile(short.fields);
+  captions.settle();
   expect(short.fields.style.getPropertyValue('--sc-field-caption-width')).toBe('160px');
   long.label.textContent = 'size';
   captions.reconcile(short.fields);
+  captions.settle();
   expect(short.fields.style.getPropertyValue('--sc-field-caption-width')).toBe('80px');
 });
 
@@ -129,4 +138,63 @@ test('a label outside an annotated value is left uncaptioned', () => {
   field.label.dataset.scStyleInlineLabel = '';
   new NativeFieldCaptions(textWidth).reconcile(document.body);
   expect(document.querySelector('[data-sc-field-caption]')).toBeNull();
+});
+
+test('a control mounted inside a field is captioned by its own scope, once', () => {
+  const field = inlineForm('sampler_name');
+  annotate(field);
+  const nested = inlineForm('sampler_name link or value');
+  annotate(nested);
+  nested.row.classList.add('sugarcubes-native-widget');
+  field.control.append(nested.row);
+  const card = new NativeFieldCaptions(textWidth);
+  const widget = new NativeFieldCaptions(textWidth);
+  card.reconcile(field.fields);
+  widget.reconcile(nested.row);
+  card.reconcile(field.fields);
+  const captions = (row: HTMLElement) =>
+    [...row.children]
+      .filter((child) => child.hasAttribute('data-sc-field-caption'))
+      .map((caption) => caption.textContent);
+  expect(captions(field.row)).toEqual(['sampler_name']);
+  expect(captions(nested.row)).toEqual(['sampler_name link or value']);
+});
+
+test('a captioned field says so itself, through a replaced label and until its caption leaves', () => {
+  const field = inlineForm('seed');
+  annotate(field);
+  const captions = new NativeFieldCaptions(textWidth);
+  captions.reconcile(document.body);
+  expect(field.row.matches(CAPTIONED_FIELD)).toBe(true);
+  const label = field.label.cloneNode(true) as HTMLLabelElement;
+  field.label.replaceWith(label);
+  captions.reconcile(document.body);
+  expect(field.row.querySelectorAll('[data-sc-field-caption]')).toHaveLength(1);
+  expect(field.row.matches(CAPTIONED_FIELD)).toBe(true);
+  delete label.dataset.scStyleInlineLabel;
+  captions.reconcile(document.body);
+  expect(field.row.matches(CAPTIONED_FIELD)).toBe(false);
+  label.dataset.scStyleInlineLabel = '';
+  captions.reconcile(document.body);
+  captions.clear();
+  expect(field.row.matches(CAPTIONED_FIELD)).toBe(false);
+});
+
+test('the captions of a batch are measured together, after the last of its cards has them', () => {
+  const cards = [inlineForm('cfg'), inlineForm('match_image_size')];
+  cards.forEach(annotate);
+  const shown: number[] = [];
+  const captions = new NativeFieldCaptions((caption) => {
+    shown.push(document.querySelectorAll('[data-sc-field-caption]').length);
+    return textWidth(caption);
+  });
+  for (const card of cards) captions.reconcile(card.fields);
+  expect(shown).toEqual([]);
+  captions.settle();
+  expect(shown).toEqual([2, 2]);
+  expect(
+    cards.map(({ fields }) => fields.style.getPropertyValue('--sc-field-caption-width')),
+  ).toEqual(['80px', '160px']);
+  captions.settle();
+  expect(shown).toHaveLength(2);
 });

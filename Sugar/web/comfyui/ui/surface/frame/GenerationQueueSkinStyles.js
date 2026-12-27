@@ -23,13 +23,13 @@
  */
 import { COMFY_QUEUE_FLYOUT } from '../../core/ComfyToolbarLandmarks.js';
 import { comfySplitter } from '../../core/ComfyGraphContainer.js';
-import { COMFY_JOB_HISTORY_PANEL, COMFY_SIDEBAR_PANEL } from '../../core/ComfySidebarPanels.js';
-import { GENERATION_QUEUE_DOCKED_ATTRIBUTE } from './GenerationQueueDock.js';
+import { COMFY_SIDEBAR_PANEL } from '../../core/ComfySidebarPanels.js';
+import { GENERATION_QUEUE_DOCK_ATTRIBUTE, GENERATION_QUEUE_DOCKED_ATTRIBUTE, } from './GenerationQueueDock.js';
 import { GENERATION_QUEUE_FLYOUT_WIDTH } from './queue/GenerationQueueViewStyles.js';
 /** ComfyUI's queue fly-out. */
 const FLYOUT = `:root[data-sc-substitute-frame] ${COMFY_QUEUE_FLYOUT}`;
 /** The side panel ComfyUI gives its pinned job panel. */
-const DOCK_PANEL = `:root[data-sc-substitute-frame] ${COMFY_SIDEBAR_PANEL}:has(${COMFY_JOB_HISTORY_PANEL})`;
+const DOCK_PANEL = `:root[data-sc-substitute-frame] ${COMFY_SIDEBAR_PANEL}[${GENERATION_QUEUE_DOCK_ATTRIBUTE}]`;
 /** The page while the queue is docked, as the dock's owner marks it on the root. */
 const DOCKED = `:root[data-sc-substitute-frame][${GENERATION_QUEUE_DOCKED_ATTRIBUTE}]`;
 /** Mix the text colour into transparency, which reads right on dark and light surfaces. */

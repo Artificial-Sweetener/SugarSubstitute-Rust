@@ -21,6 +21,7 @@
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { createNumericSlider } from './ControlFactory.js';
 import { CONTROL_HEIGHT, NUMERIC_PAIR_GAP, NUMERIC_SLIDER_WIDTH, SPINNER_WIDTH, } from './ControlGeometry.js';
+import { isNumberPair, pairNumberSlider } from './NumberPair.js';
 import { readDocumentVisualStyle, subscribeVisualStyle } from './VisualStyleBoundary.js';
 const STYLE_ID = 'sugarcubes-owned-numeric-controls';
 const COMFY = 'html:is(:not([data-sc-visual-style]),[data-sc-visual-style="comfy"])';
@@ -52,6 +53,9 @@ export class StyledNumericSlider {
             const previous = this.#slider;
             this.#slider = this.#create();
             previous.root.replaceWith(this.#slider.root);
+            const holder = this.#slider.root.parentElement;
+            if (holder && isNumberPair(holder))
+                pairNumberSlider(holder, this.#slider.root);
             if (this.#state)
                 this.#slider.synchronize(...this.#state);
         });

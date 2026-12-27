@@ -1,3 +1,4 @@
+import { pairNumberSlider } from './NumberPair.js';
 import { ownStyledNumericSurface, StyledNumericSlider } from './OwnedNumericSlider.js';
 /** Quiet period after the last slider value before a settled drag is committed. */
 const SLIDER_COMMIT_DELAY_MS = 200;
@@ -68,7 +69,7 @@ export class NumericSpinnerSlider {
             ? new StyledNumericSlider(document, spec, (value) => this.#follow(value))
             : null;
         if (this.#slider)
-            this.root.append(this.#slider.root);
+            pairNumberSlider(this.root, this.#slider.root);
     }
     /** Show a stored value; a field being edited keeps the person's text. */
     show(value, disabled = false) {

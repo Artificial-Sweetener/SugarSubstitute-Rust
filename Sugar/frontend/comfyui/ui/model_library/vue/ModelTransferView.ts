@@ -28,7 +28,8 @@ export const ModelTransferView = defineComponent({
     const image = useModelImage(() => props.transfer.model.previewUrl);
     return () => {
       const { url } = image();
-      return h('div', { class: 'sc-model-transfer-presentation' }, [
+      const pictured = { 'sc-model-transfer-pictured': !!url };
+      return h('div', { class: ['sc-model-transfer-presentation', pictured] }, [
         url ? h(ModelImageElement, { class: 'sc-model-transfer-thumbnail', url }) : null,
         h(ModelTransferFill, { progress: props.transfer }),
         h('span', { class: 'sc-model-transfer-caption', 'aria-hidden': 'true' }, [

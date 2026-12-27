@@ -137,7 +137,7 @@ test('keeps every chin\u2019s rounding at the single card boundary in both palet
     // A card with a chin curves its divider: the body's lower corners round into the chin, which
     // fills the corners outside the curve and rounds the card's own lower corners.
     expect(css).toMatch(
-      /\[data-sc-style-node\]:has\(> \[data-testid="node-inner-wrapper"\] \+ \* > button\) > \[data-testid="node-inner-wrapper"\][^{]*\{\s*border-bottom:1px solid var\(--sc-row-stroke\);\s*border-bottom-left-radius:var\(--sc-node-card-radius\); border-bottom-right-radius:var\(--sc-node-card-radius\);/,
+      /\[data-sc-style-node\]\[data-sc-style-chin\] > \[data-testid="node-inner-wrapper"\][^{]*\{\s*border-bottom:1px solid var\(--sc-row-stroke\);\s*border-bottom-left-radius:var\(--sc-node-card-radius\); border-bottom-right-radius:var\(--sc-node-card-radius\);/,
     );
     expect(css).toMatch(
       /\[data-testid="node-inner-wrapper"\] \+ \* > button[^{]*\{[^}]*border-radius:0 0 var\(--sc-node-card-radius\) var\(--sc-node-card-radius\);/,

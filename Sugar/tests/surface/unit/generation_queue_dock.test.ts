@@ -17,6 +17,7 @@
 import { expect, jest, test } from '@jest/globals';
 import {
   GENERATION_QUEUE_DOCKED_ATTRIBUTE,
+  GENERATION_QUEUE_DOCK_ATTRIBUTE,
   GenerationQueueDock,
 } from '../../../frontend/comfyui/ui/surface/frame/GenerationQueueDock.js';
 import { findComfyJobHistoryDock } from '../../../frontend/comfyui/ui/core/ComfySidebarPanels.js';
@@ -142,6 +143,9 @@ test('a job panel mounted again in another side panel slides in again, one with 
     // The hide button follows the panel now shown.
     expect(second.querySelectorAll('.sc-generation-queue-dock-hide')).toHaveLength(1);
     expect(first.querySelector('.sc-generation-queue-dock-hide')).toBeNull();
+    // Only the side panel holding the queue is the dock.
+    expect(second.hasAttribute(GENERATION_QUEUE_DOCK_ATTRIBUTE)).toBe(true);
+    expect(first.hasAttribute(GENERATION_QUEUE_DOCK_ATTRIBUTE)).toBe(false);
 
     second.remove();
     await Promise.resolve();
@@ -149,6 +153,7 @@ test('a job panel mounted again in another side panel slides in again, one with 
     document.body.append(bare);
     await Promise.resolve();
     expect(slid.map((entry) => entry.element)).toEqual([first, second, bare]);
+    expect(second.hasAttribute(GENERATION_QUEUE_DOCK_ATTRIBUTE)).toBe(false);
 
     const left = jest.fn();
     dock.leave(left);

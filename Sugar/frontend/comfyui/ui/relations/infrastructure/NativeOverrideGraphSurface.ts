@@ -16,6 +16,7 @@
 /** Mount one existing override card inside a movable, unconnected native graph node. */
 import { optionalComfyApplicationCanvas } from '../../core/ComfyApplicationCanvas.js';
 import { optionalComfyApplicationGraph } from '../../core/ComfyApplicationGraph.js';
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyGraphExtra, setComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
 import { attachedCanvasTransform } from '../../core/ComfyCanvasTransform.js';
 import {
@@ -48,6 +49,7 @@ import {
   readOverrideGraphLayout,
   writeOverrideGraphLayout,
 } from './OverrideGraphLayout.js';
+import { OVERRIDE_CARD_ATTRIBUTE } from '../presentation/GlobalOverrideCardStyles.js';
 import { placeNativeOverridePin } from './NativeOverridePinPlacement.js';
 
 /** Delegate pan, zoom, movement and DOM-widget lifetime to Comfy's graph renderer. */
@@ -195,6 +197,9 @@ export class NativeOverrideGraphSurface {
   #resize(): void {
     const root = this.#root,
       node = this.#node;
+    const card = this.#content?.closest(COMFY_NODE_CARD);
+    if (card && !card.hasAttribute(OVERRIDE_CARD_ATTRIBUTE))
+      card.setAttribute(OVERRIDE_CARD_ATTRIBUTE, '');
     if (!root || !node || root.closest('[data-sc-geometry-moving]')) return;
     placeNativeOverridePin(root, node, this.application(), this.runtime());
     const content = this.#borrowed ? root.querySelector<HTMLElement>('.sc-overrides-fields') : root;

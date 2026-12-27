@@ -38,7 +38,7 @@ export function photoProCardCss() {
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_HEADER} {
       height:24px; min-height:24px; padding:0 2px; border-bottom:0;
     }
-    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-titlebar-controls]:has(${COMFY_CARD_ACTIONS.collapse}:not([hidden])) > :first-child {
+    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-titlebar-controls] > :first-child:has(${COMFY_CARD_ACTIONS.collapse}:not([hidden])) {
       padding-left:17px; padding-right:0;
     }
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE} {

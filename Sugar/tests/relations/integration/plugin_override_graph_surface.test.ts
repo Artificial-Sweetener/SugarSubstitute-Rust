@@ -16,6 +16,7 @@
 /** Prove the Plugin Mode card uses one unconnected native graph node and preserves workflow data. */
 import { afterEach, expect, jest, test } from '@jest/globals';
 import { createNativeOverrideGraphNode } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphNode.js';
+import { OVERRIDE_CARD_ATTRIBUTE } from '../../../frontend/comfyui/ui/relations/presentation/GlobalOverrideCardStyles.js';
 import { NativeOverrideGraphSurface } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.js';
 import type { ComfyGraph, ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
@@ -235,6 +236,20 @@ test('retains the native graph endpoint and the same controls while masonry borr
   expect(f.root.querySelector('input')).toBe(f.input);
   f.surface.detach();
   expect(f.root.hasAttribute('data-sc-masonry-supplement')).toBe(false);
+});
+
+test('names the card that holds the overrides, so its collapse button alone stays out of sight', () => {
+  const f = fixture();
+  const cards = [document.createElement('div'), document.createElement('div')] as const;
+  for (const card of cards) card.className = 'lg-node';
+  document.body.append(...cards);
+  f.surface.attach(f.root);
+  const content = f.root.closest('.sc-overrides-graph-content');
+  if (!content) throw new Error('Missing overrides card content');
+  cards[1].append(content);
+  f.surface.attach(f.root);
+  expect(cards.map((card) => card.hasAttribute(OVERRIDE_CARD_ATTRIBUTE))).toEqual([false, true]);
+  f.surface.detach();
 });
 
 test('settles retained graph height after fields mount in masonry without following animation frames', () => {

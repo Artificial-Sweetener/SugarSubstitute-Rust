@@ -3,7 +3,7 @@ import {
 } from "./chunk-WZLU2PBC.js";
 import {
   ModelTransferView
-} from "./chunk-CI2MOCNF.js";
+} from "./chunk-FCH3LB4P.js";
 import {
   COMFY_WHEEL_SELECTOR
 } from "./chunk-IAY45J62.js";
@@ -251,7 +251,7 @@ function routeComboClick(documentRef, event) {
 }
 
 // frontend/comfyui/ui/menus/TextFieldEditMenu.ts
-import { routeMenus, ownedMenuSurfaces } from "../../menus/MenuDispatcher.js";
+import { ownedMenuSurfaces, routeMenus, withholdBrowserMenu } from "../../menus/MenuDispatcher.js";
 import { ContextMenu } from "../../menus/ContextMenu.js";
 
 // integrations/contracts/HostDescription.ts

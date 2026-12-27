@@ -85,9 +85,11 @@ test('the toolbar row spans the window and every side panel opens beneath it', (
     ':is(.p-splitterpanel,[data-panel]) > [data-sc-substitute-toolbar-menu] { position:absolute; left:0; right:0; height:44px; margin-top:-44px; }',
   );
   expect(css).toContain(
-    ':is(.p-splitterpanel,[data-panel]):has(> [data-sc-substitute-toolbar-menu]) { padding-top:44px; }',
+    ':is(.p-splitterpanel,[data-panel])[data-sc-substitute-toolbar-panel] { padding-top:44px; }',
   );
-  expect(css).toContain('> :not(:has(> [data-sc-substitute-toolbar-menu])) { margin-top:44px; }');
+  expect(css).toContain(
+    '> :not([data-sc-substitute-toolbar-panel]):is([data-sc-substitute-toolbar-panel] ~ *, :has(~ [data-sc-substitute-toolbar-panel])) { margin-top:44px; }',
+  );
 });
 
 test("every button in the row's cluster shares one flat look, whatever ComfyUI names it", () => {

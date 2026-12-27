@@ -16,6 +16,7 @@
 /** Keep labels and values at opposite field edges across native presentation surfaces. */
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { CONTROL_HEIGHT, SPINNER_WIDTH } from './ControlGeometry.js';
+import { CAPTIONED_FIELD } from './NativeFieldCaptions.js';
 
 /**
  * Select a field's layout from its row within a scope: the layout inside the row, or the row
@@ -61,23 +62,26 @@ export const FIELD_SOCKET_INSET = '--sc-field-socket-inset';
 /** A value's greatest share of its field, beside the caption. */
 const VALUE_SHARE = `calc((100% - var(${FIELD_SOCKET_INSET}, 0px)) * 0.65)`;
 
+/** A field laid out for itself, not a choice filling another field's value or anything in one. */
+const OWN_FIELD = ':not([data-sc-choice-inline], [data-sc-choice-inline] *)';
+
 /** Reuse native scalar, model and numeric field sizing within one identified surface. */
 export function nativeFieldLayoutCss(scope: string): string {
   const modelValue = fieldLayoutSelectors(
     scope,
     '[data-sc-style-row]',
-    ':not([data-sc-choice-inline] *) > [data-sc-style-value]:has(.sc-model-mount)',
+    `${OWN_FIELD} > [data-sc-style-value]:has(.sc-model-mount)`,
   );
   return `
     ${scope} [data-sc-style-layout] {
       display:flex; flex-direction:row; align-items:center; justify-content:space-between;
       ${FIELD_GAP}:6px; gap:var(${FIELD_GAP});
     }
-    ${scope} [data-sc-style-layout]:has(> [data-sc-field-caption]) { column-gap:0; }
+    ${scope} ${CAPTIONED_FIELD} { column-gap:0; }
     ${scope} [data-sc-style-layout] > [data-sc-style-caption] { min-width:0; flex:1; }
     ${scope} [data-sc-field-caption] { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:inherit; }
-    ${scope} [data-sc-style-layout]:has(> [data-sc-field-caption]) [data-sc-style-inline-label] { display:none; }
-    ${scope} [data-sc-style-layout]:not([data-sc-choice-inline] *) > [data-sc-style-value] { min-width:0; flex:0 1 156px; max-width:${VALUE_SHARE}; }
+    ${scope} ${CAPTIONED_FIELD} [data-sc-style-inline-label] { display:none; }
+    ${scope} [data-sc-style-layout]${OWN_FIELD} > [data-sc-style-value] { min-width:0; flex:0 1 156px; max-width:${VALUE_SHARE}; }
     ${fieldLayout(scope, `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > [data-sc-style-value] {
       flex-basis:${SPINNER_WIDTH};
     }

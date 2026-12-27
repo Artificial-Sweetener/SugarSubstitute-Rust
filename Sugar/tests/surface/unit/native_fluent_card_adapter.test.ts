@@ -419,3 +419,68 @@ test('projected fields preserve native prop and option identity across getter re
   ).toBeNull();
   expect(changingReads).toBe(2);
 });
+
+test('a card states its own chin and the field rows it or a card nested in it holds', () => {
+  const card = (): { root: HTMLElement; inner: HTMLElement; fields: HTMLElement } => {
+    const root = document.createElement('div');
+    root.className = 'lg-node';
+    const inner = document.createElement('div');
+    inner.dataset.testid = 'node-inner-wrapper';
+    const fields = document.createElement('div');
+    inner.append(fields);
+    root.append(inner);
+    return { root, inner, fields };
+  };
+  const outer = card();
+  const nested = card();
+  const row = document.createElement('div');
+  const control = document.createElement('div');
+  row.append(control);
+  nested.fields.append(row);
+  const chin = document.createElement('div');
+  chin.append(document.createElement('button'));
+  nested.inner.after(chin);
+  const mounted = ({ root }: { root: HTMLElement }): HTMLElement => {
+    const element = document.createElement('div');
+    element.className = 'sugarcubes-native-node-card';
+    element.append(root);
+    return element;
+  };
+  const mount = mounted(outer);
+  const nestedMount = mounted(nested);
+  outer.inner.append(nestedMount);
+  document.body.append(mount);
+  const widget = vnode('WidgetInputNumber', control, [vnode('WidgetLayoutField', control, [])], {
+    widget: { name: 'steps' },
+  });
+  const nestedNode = vnode('LGraphNode', nested.root, [
+    vnode('NodeWidgets', nested.fields, [widget]),
+  ]);
+  Object.assign(mount, {
+    _vnode: vnode('LGraphNode', outer.root, [vnode('NodeWidgets', outer.fields, [])]),
+  });
+  Object.assign(nestedMount, { _vnode: nestedNode });
+  const adapter = new NativeCardAdapter();
+  const present = (): boolean[][] => {
+    adapter.annotate(outer.root);
+    adapter.annotate(nested.root);
+    adapter.endBatch();
+    return [outer.root, nested.root].map((root) =>
+      ['chin', 'rows'].map((name) => root.hasAttribute(`data-sc-style-${name}`)),
+    );
+  };
+  expect(present()).toEqual([
+    [false, true],
+    [true, true],
+  ]);
+  chin.remove();
+  widget.type = { __name: 'WidgetDOM' };
+  expect(present()).toEqual([
+    [false, false],
+    [false, false],
+  ]);
+  widget.type = { __name: 'WidgetInputNumber' };
+  expect(present()[0]).toEqual([false, true]);
+  adapter.clear();
+  expect(document.querySelector('[data-sc-style-rows], [data-sc-style-chin]')).toBeNull();
+});

@@ -77,6 +77,11 @@ export const COMFY_CARD_FRAME_PATHS = Object.freeze(['', '* > ']);
  * itself the one footer action on a newer host.
  */
 export const COMFY_CARD_CHIN = `${COMFY_CARD_FIELDS.innerWrapper} + *`;
+/** A chin's buttons from the frame holder: inside the chin, or the chin itself on a newer host. */
+export const COMFY_CARD_CHIN_BUTTONS = Object.freeze([
+    `${COMFY_CARD_CHIN} > button`,
+    `${COMFY_CARD_FIELDS.innerWrapper} + button`,
+]);
 /** The chin holding or forming one footer action, never a frame layer around the whole card. */
 export function comfyCardChinOf(action) {
     return action.closest(COMFY_CARD_CHIN);
@@ -84,6 +89,10 @@ export function comfyCardChinOf(action) {
 /** Select `part` beside the frame and chin of the cards `card` selects, in every host form. */
 export function comfyCardFramePart(card, part) {
     return COMFY_CARD_FRAME_PATHS.map((path) => `${card} > ${path}${part}`).join(', ');
+}
+/** Whether a card draws a chin button of its own, not one of a card nested in it. */
+export function hasComfyCardChin(card) {
+    return COMFY_CARD_CHIN_BUTTONS.some((button) => [...card.querySelectorAll(button)].some((element) => element.closest(COMFY_NODE_CARD) === card));
 }
 /** A number field whose own frame holds its label, steppers and value. */
 export const COMFY_NUMBER_FIELD = '[data-part="widget-number"]';

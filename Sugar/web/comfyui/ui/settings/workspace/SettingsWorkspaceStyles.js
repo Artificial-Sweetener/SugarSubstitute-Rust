@@ -43,7 +43,7 @@ export const settingsWorkspaceCss = `
   [data-sc-sw-host][data-sc-sw-panel] > .grid > div > header > button:last-child { display:none; }
 
   /* A plain ComfyUI page: SugarCubes' category holds one row, the workspace, at full width. */
-  .setting-group:has([data-setting-id="SugarCubes.Settings"]) > h3,
+  .setting-group > h3:has(~ [data-setting-id="SugarCubes.Settings"], ~ * [data-setting-id="SugarCubes.Settings"]),
   [data-setting-id="SugarCubes.Settings"] .form-label { display:none; }
   [data-setting-id="SugarCubes.Settings"] .form-input { flex:1 1 auto; justify-content:stretch; min-width:0; }
   [data-setting-id="SugarCubes.Settings"] .form-input > * { flex:1 1 auto; min-width:0; }
@@ -130,7 +130,7 @@ export const settingsWorkspaceCss = `
   .sc-sw-interactive > .sc-sw-card-head:hover::after { background:var(--sc-sw-hover); }
   .sc-sw-interactive > .sc-sw-card-head:active::after { background:var(--sc-sw-press); transition:none; }
   .sc-sw-expander > .sc-sw-card-head { padding-right:4px; }
-  .sc-sw-expander:not(.sc-sw-interactive) > .sc-sw-card-head, .sc-sw-expander:has(> .sc-sw-card-head [role="switch"]) > .sc-sw-card-head { padding-right:16px; }
+  .sc-sw-expander:not(.sc-sw-interactive) > .sc-sw-card-head, .sc-sw-expander > .sc-sw-card-head:has([role="switch"]) { padding-right:16px; }
   .sc-sw-card-body { display:none; }
   .sc-sw-expander[data-open] > .sc-sw-card-body { display:block; animation:sc-sw-expand 333ms cubic-bezier(0,0,0,1); }
   .sc-sw-expander[data-open] > .sc-sw-card-head::after { border-radius:5px 5px 0 0; }

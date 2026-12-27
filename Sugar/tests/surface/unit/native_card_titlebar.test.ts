@@ -24,16 +24,19 @@ test('titlebar reserves trailing space for a visible chevron and retains Substit
   const { header, collapse } = fixture(true);
   header.dataset.scTitlebarAction = 'toggle';
   header.dataset.scTitlebarControls = '';
-  const chevronHeader =
-    '[data-sc-titlebar-controls]:has([data-testid="node-collapse-button"]:not([hidden]))';
-  expect(header.matches(chevronHeader)).toBe(true);
+  const content = document.createElement('div');
+  content.append(...header.childNodes);
+  header.append(content);
+  const chevronTitle =
+    '[data-sc-titlebar-controls] > :first-child:has([data-testid="node-collapse-button"]:not([hidden]))';
+  expect(content.matches(chevronTitle)).toBe(true);
   collapse.hidden = true;
-  expect(header.matches(chevronHeader)).toBe(false);
+  expect(content.matches(chevronTitle)).toBe(false);
   collapse.remove();
-  expect(header.matches(chevronHeader)).toBe(false);
+  expect(content.matches(chevronTitle)).toBe(false);
   const css = nativeInteractionCss();
   expect(css).toContain('[data-sc-titlebar-controls] > :first-child { padding-right:0; }');
-  expect(css).toContain(`${chevronHeader} > :first-child {\n      padding-right:20px;`);
+  expect(css).toContain(`${chevronTitle} {\n      padding-right:20px;`);
   expect(css).toContain(
     '[data-sc-titlebar-controls] [data-cube-card-activation] { padding-left:0; padding-right:8px; }',
   );

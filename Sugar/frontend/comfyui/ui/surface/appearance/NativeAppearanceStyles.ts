@@ -29,6 +29,7 @@ import {
 import { nativeInteractionCss } from './NativeInteractionStyles.js';
 import { nodeChinCss } from './NodeChinStyles.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
+import { CARD_WITH_ROWS } from './NativeCardRows.js';
 import { nativeNumericCss } from './NativeNumericStyles.js';
 import { nativeInlineFieldCss } from './NativeInlineFieldStyles.js';
 import { scrollbarCss } from './ScrollbarStyles.js';
@@ -139,22 +140,22 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
     [data-sc-style-node] ${COMFY_NODE_HEADER} > :first-child { width:100%; }
     [data-sc-style-node] ${COMFY_NODE_TITLE} { font-size:14px; }
     .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE} { padding-left:30px; }
-    [data-sc-style-node] { filter:none; font-family:var(--sc-font-family); }
+    [data-sc-style-node] { filter:none; box-shadow:none; font-family:var(--sc-font-family); }
     [data-sc-style-node] ${COMFY_NODE_TITLE_LABEL} { font-weight:400; padding-left:0; padding-right:0; }
+    /* A host that lays the body out itself sets its inset on the element. */
     .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-fields]) {
-      padding:0; gap:0;
+      padding:0 !important; gap:0;
     }
-    [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:not(:has(> :not([hidden]))) { padding:0; }
+    [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:not(:has(> :not([hidden]))) { padding:0 !important; }
     [data-sc-style-node] ${COMFY_CARD_FIELDS.body} {
       border-radius:0 0 var(--sc-node-card-radius) var(--sc-node-card-radius);
     }
     ${nodeChinCss()}
-    [data-sc-style-node]:has([data-sc-style-row]) ${COMFY_NODE_HEADER}:not([data-sc-titlebar-collapsed="true"]) {
+    ${CARD_WITH_ROWS} ${COMFY_NODE_HEADER}:not([data-sc-titlebar-collapsed="true"]) {
       border-bottom:1px solid var(--sc-row-stroke);
     }
-    .sugarcubes-cube-face__node-card [data-sc-style-node]:has([data-sc-style-row]) ${COMFY_NODE_HEADER}:not([data-sc-titlebar-collapsed="true"]) { border-bottom:0; }
+    .sugarcubes-cube-face__node-card ${CARD_WITH_ROWS} ${COMFY_NODE_HEADER}:not([data-sc-titlebar-collapsed="true"]) { border-bottom:0; }
     [data-sc-style-node] [data-sc-style-fields] { gap:0; }
-    /* A host that lays the body out itself sets its inset on the element. */
     [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-ports]:not([hidden])) {
       padding-top:0 !important; gap:0;
     }
@@ -188,7 +189,7 @@ export function nativeAppearanceCss(palette: NativeAppearancePalette, dark: bool
       box-sizing:border-box; height:${CONTROL_HEIGHT}; min-height:${CONTROL_HEIGHT};
     }
     ${fieldFrameCss('html [data-sc-style-combo-frame]')}
-    :where([data-sc-style-node], [data-sc-style-surface]) .sc-model-field:not(:has(.sc-model-banner, .sc-model-transfer-thumbnail)) .sc-model-field-arrow {
+    :where([data-sc-style-node], [data-sc-style-surface]) .sc-model-field .sc-model-field-arrow:not(:is(.sc-model-banner, .sc-model-transfer-pictured) ~ *) {
       color:var(--sc-text-muted);
     }
     [data-sc-style-combo-frame] > ${COMFY_SELECT_TRIGGER} { height:100%; }

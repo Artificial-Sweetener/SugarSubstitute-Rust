@@ -22,16 +22,17 @@
  * element `border-color: var(--border)`, which drew a grey outline round subtle, transparent and
  * primary buttons that Fluent keeps borderless. These document rules declare Fluent's own colours
  * per appearance and state, so the button looks as Fluent draws it whatever the host page sets.
+ * They weigh nothing: the host's rule is layered, and a control's own border comes first.
  */
 export function fluentHostBorderCss() {
     const disabled = ':is(:disabled,[disabled],[disabled-focusable])';
     const borderless = ':is([appearance="primary"],[appearance="subtle"],[appearance="transparent"])';
     return `
-    fluent-button { border-color:var(--colorNeutralStroke1); }
-    fluent-button:hover { border-color:var(--colorNeutralStroke1Hover); }
-    fluent-button:active { border-color:var(--colorNeutralStroke1Pressed); }
-    fluent-button${borderless} { border-color:transparent; }
-    fluent-button${disabled} { border-color:var(--colorNeutralStrokeDisabled); }
-    fluent-button:is([appearance="subtle"],[appearance="transparent"])${disabled} { border-color:transparent; }
+    :where(fluent-button) { border-color:var(--colorNeutralStroke1); }
+    :where(fluent-button:hover) { border-color:var(--colorNeutralStroke1Hover); }
+    :where(fluent-button:active) { border-color:var(--colorNeutralStroke1Pressed); }
+    :where(fluent-button${borderless}) { border-color:transparent; }
+    :where(fluent-button${disabled}) { border-color:var(--colorNeutralStrokeDisabled); }
+    :where(fluent-button:is([appearance="subtle"],[appearance="transparent"])${disabled}) { border-color:transparent; }
   `;
 }

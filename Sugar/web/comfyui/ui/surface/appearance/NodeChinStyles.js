@@ -27,17 +27,17 @@
  *
  * Every chin button is styled by these rules alone; a visual style changes only their tokens.
  */
-import { COMFY_CARD_CHIN, COMFY_CARD_FIELDS, COMFY_CARD_FRAME_PATHS, comfyCardFramePart, } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_CHIN, COMFY_CARD_CHIN_BUTTONS, COMFY_CARD_FIELDS, comfyCardFramePart, } from '../../core/ComfyNodeCardLandmarks.js';
 /** A node card SugarCubes styles. */
 const STYLED_CARD = '[data-sc-style-node]';
-/** A chin button from the frame holder: inside the chin, or the chin itself on a newer host. */
-const CHIN_BUTTONS = [`${COMFY_CARD_CHIN} > button`, `${COMFY_CARD_FIELDS.innerWrapper} + button`];
 /** Any chin button of a styled node card, with an optional state suffix. */
-const chinButton = (state = '') => CHIN_BUTTONS.map((button) => comfyCardFramePart(STYLED_CARD, button + state)).join(', ');
-/** For each host form, `rest` (given that form's path to the frame) inside a card with a chin. */
-const withChin = (rest, scope = '') => COMFY_CARD_FRAME_PATHS.flatMap((path) => CHIN_BUTTONS.map((button) => `${scope}${STYLED_CARD}:has(> ${path}${button})${rest(path)}`)).join(', ');
+const chinButton = (state = '') => COMFY_CARD_CHIN_BUTTONS.map((button) => comfyCardFramePart(STYLED_CARD, button + state)).join(', ');
+/** A styled card the card adapter found a chin button on. */
+const CHINNED_CARD = '[data-sc-style-chin]';
 /** The inner wrapper of a card with a chin, which draws the divider. */
-const dividedFrame = (scope = '') => withChin((path) => ` > ${path}${COMFY_CARD_FIELDS.innerWrapper}`, scope);
+const dividedFrame = (scope = '') => comfyCardFramePart(`${scope}${STYLED_CARD}${CHINNED_CARD}`, COMFY_CARD_FIELDS.innerWrapper);
+/** The body of a card with a chin. */
+const CHINNED_BODY = `${STYLED_CARD}${CHINNED_CARD} ${COMFY_CARD_FIELDS.body}`;
 /** Comfy's visible chin height: its 44 px button less the 20 px tucked under the body. */
 const CHIN_HEIGHT = 24;
 /** The card's corner radius, which rounds the divider and sets how far the chin tucks up. */
@@ -70,10 +70,10 @@ export function nodeChinCss() {
     ${dividedFrame('html[data-sc-compact-masonry] .sugarcubes-cube-face__node-card ')} {
       border-bottom:1px solid var(--sc-row-stroke) !important;
     }
-    ${withChin(() => ` ${COMFY_CARD_FIELDS.body}`)} {
+    ${CHINNED_BODY} {
       border-radius:0 0 calc(${RADIUS} - 1px) calc(${RADIUS} - 1px);
     }
-    ${withChin(() => ` ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-fields])`)} { padding-bottom:0; }
+    ${CHINNED_BODY}:has(> [data-sc-style-fields]) { padding-bottom:0 !important; }
     @media (prefers-reduced-motion:reduce) { ${chinButton()} { transition:none; } }
   `;
 }

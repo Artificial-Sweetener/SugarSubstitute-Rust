@@ -79,6 +79,23 @@ test('a graph row keeps its socket at the card edge, where a workspace row is in
   expect(styled(workspaceRow, 'padding-left:10px')).toBe(true);
 });
 
+test('a card on a Cube on the graph is laid out as a workspace card', () => {
+  const fields = mountCard(
+    'workspace',
+    `<div data-sc-style-row data-sc-style-layout>${FIELD}</div>`,
+  );
+  const cube = document.createElement('div');
+  cube.className = 'lg-node';
+  cube.append(...document.body.children);
+  document.body.append(cube);
+  const row = fields.firstElementChild!;
+  expect(styled(fields, 'grid-template-columns:minmax(0,1fr)')).toBe(false);
+  expect(styled(row, 'padding-left:0')).toBe(false);
+  expect(styled(row, 'padding-left:10px')).toBe(true);
+  expect(styled(row, '--sc-field-socket-inset:30px')).toBe(false);
+  expect(styled(row.firstElementChild!, 'flex-basis:30px')).toBe(false);
+});
+
 test.each(['graph', 'workspace'] as const)(
   'a %s row that is its own layout stays in its place and gives its socket the column width',
   (surface) => {

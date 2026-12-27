@@ -14,6 +14,10 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Caption fields whose label Comfy renders inside the value's own frame. */
+/** Set on a field's layout while an owned caption stands beside its value. */
+const CAPTIONED = 'data-sc-field-captioned';
+/** A field laid out with an owned caption beside its value. */
+export const CAPTIONED_FIELD = `[data-sc-style-layout][${CAPTIONED}]`;
 const INLINE_LABEL = '[data-sc-style-inline-label]';
 const FIELDS = '[data-sc-style-fields]';
 const CAPTION_WIDTH = '--sc-field-caption-width';
@@ -26,7 +30,9 @@ const MINIMUM_CAPTION_WIDTH = 80;
 export class NativeFieldCaptions {
     textWidth;
     #captions = new Map();
+    #captioned = new Map();
     #columns = new Map();
+    #changed = new Set();
     /** Measure captions with the given text measure, the caption's own font by default. */
     constructor(textWidth = captionTextWidth()) {
         this.textWidth = textWidth;
@@ -35,6 +41,8 @@ export class NativeFieldCaptions {
     reconcile(root) {
         const current = new Set();
         for (const label of root.querySelectorAll(INLINE_LABEL)) {
+            if (!captionedFrom(root, label))
+                continue;
             const layout = label.closest('[data-sc-style-layout]');
             const value = layout
                 ? Array.from(layout.children).find((child) => child instanceof HTMLElement &&
@@ -56,49 +64,82 @@ export class NativeFieldCaptions {
                 caption.setAttribute('for', target);
             if (caption.parentElement !== layout || caption.nextElementSibling !== value)
                 layout.insertBefore(caption, value);
+            this.#markCaptioned(caption, layout);
         }
         for (const [label, caption] of this.#captions) {
             if (current.has(label) || (label.isConnected && !root.contains(label)))
                 continue;
-            caption.remove();
+            this.#remove(caption);
             this.#captions.delete(label);
         }
-        this.#alignColumns(root);
+        this.#changed.add(root);
     }
     /** Return the fields inside one root to Comfy's own label. */
     release(root) {
         for (const [label, caption] of this.#captions) {
             if (label.isConnected && !root.contains(label))
                 continue;
-            caption.remove();
+            this.#remove(caption);
             this.#captions.delete(label);
         }
-        this.#alignColumns(root);
+        this.#changed.add(root);
+    }
+    /**
+     * Line up the values of the cards changed since the last call. Every card of a batch has its
+     * captions by then, so measuring them settles the page's styles once instead of once per card.
+     */
+    settle() {
+        if (this.#changed.size)
+            this.#alignColumns([...this.#changed]);
+        this.#changed.clear();
     }
     /** Remove every owned caption, returning the field to Comfy's own label. */
     clear() {
         for (const caption of this.#captions.values())
-            caption.remove();
+            this.#remove(caption);
         this.#captions.clear();
+        this.#changed.clear();
         for (const fields of this.#columns.keys())
             fields.style.removeProperty(CAPTION_WIDTH);
         this.#columns.clear();
     }
+    /** State on the field itself that it is captioned, so no style has to look inside it. */
+    #markCaptioned(caption, layout) {
+        const previous = this.#captioned.get(caption);
+        if (previous === layout)
+            return;
+        if (layout) {
+            this.#captioned.set(caption, layout);
+            layout.setAttribute(CAPTIONED, '');
+        }
+        else
+            this.#captioned.delete(caption);
+        // Comfy may replace a field's label, whose new caption already stands in the same field.
+        if (previous && ![...this.#captioned.values()].includes(previous))
+            previous.removeAttribute(CAPTIONED);
+    }
+    /** Remove one owned caption and the mark on the field it captioned. */
+    #remove(caption) {
+        this.#markCaptioned(caption, null);
+        caption.remove();
+    }
     /**
-     * Share one caption column across a card's fields, as wide as its widest caption, so values
+     * Share one caption column across each card's fields, as wide as its widest caption, so values
      * line up the way a card's field grid aligns them.
      */
-    #alignColumns(root) {
+    #alignColumns(roots) {
         const widths = new Map();
         for (const caption of this.#captions.values()) {
             const fields = caption.isConnected ? caption.closest(FIELDS) : null;
-            if (!fields || !(root.contains(fields) || fields.contains(root)))
+            if (!fields || !roots.some((root) => root.contains(fields) || fields.contains(root)))
                 continue;
             const width = this.textWidth(caption);
             widths.set(fields, Math.max(widths.get(fields) ?? MINIMUM_CAPTION_WIDTH, width));
         }
         for (const [fields, previous] of this.#columns) {
-            if (widths.has(fields) || (fields.isConnected && !root.contains(fields)))
+            if (widths.has(fields))
+                continue;
+            if (fields.isConnected && !roots.some((root) => root.contains(fields)))
                 continue;
             if (fields.style.getPropertyValue(CAPTION_WIDTH) === previous)
                 fields.style.removeProperty(CAPTION_WIDTH);
@@ -112,6 +153,14 @@ export class NativeFieldCaptions {
             this.#columns.set(fields, column);
         }
     }
+}
+/**
+ * Whether one root captions a label. A control mounted inside a card's field is styled as its own
+ * root and captions itself.
+ */
+function captionedFrom(root, label) {
+    const mounted = label.closest('.sugarcubes-native-widget');
+    return !mounted || mounted === root || !root.contains(mounted);
 }
 /** Measure a caption's text in its own font, independent of canvas zoom and column width. */
 function captionTextWidth() {

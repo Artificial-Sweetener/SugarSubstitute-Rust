@@ -45,7 +45,7 @@ const TOOLBAR_LAYER = `:root[data-sc-substitute-frame] ${COMFY_GRAPH_CANVAS_PANE
 const TOOLBAR_ROW = `${TOOLBAR_LAYER} > :has(> [role="toolbar"])`;
 /** The toolbar in either form, with `part` appended to each. */
 const toolbar = (part = ''): string =>
-  `${TOOLBAR_LAYER} > [role="toolbar"][data-pc-name="buttongroup"]${part}, ${TOOLBAR_ROW} > [role="toolbar"]${part}`;
+  `${TOOLBAR_LAYER} > [role="toolbar"][data-pc-name="buttongroup"]${part}, ${TOOLBAR_LAYER} > * > [role="toolbar"]${part}`;
 
 /** Restyle ComfyUI's graph toolbar only under the SugarSubstitute frame. */
 export const graphToolbarCss = (() => {

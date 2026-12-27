@@ -560,7 +560,9 @@ test('a focused late action stays revealed after the frame shrinks and retires w
 });
 
 test('the frame follows a late workspace menu and releases it while the native bar survives', async () => {
-  const menu = graphShell().appendChild(document.createElement('div'));
+  const panel = graphShell().appendChild(document.createElement('div'));
+  panel.className = 'p-splitterpanel';
+  const menu = panel.appendChild(document.createElement('div'));
   const wrapper = menu.appendChild(document.createElement('div'));
   const line = wrapper.appendChild(document.createElement('div'));
   const actions = line
@@ -579,6 +581,7 @@ test('the frame follows a late workspace menu and releases it while the native b
       menu.classList.toggle(marker, mounted);
       await Promise.resolve();
       expect(menu.hasAttribute('data-sc-substitute-toolbar-menu')).toBe(mounted);
+      expect(panel.hasAttribute('data-sc-substitute-toolbar-panel')).toBe(mounted);
       expect(wrapper.hasAttribute('data-sc-substitute-toolbar-wrapper')).toBe(mounted);
       expect(toolbarSurface(document)?.bar).toBe(bar);
       expect(progress.parentElement).toBe(line);

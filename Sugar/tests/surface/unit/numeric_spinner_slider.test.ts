@@ -16,6 +16,7 @@
 /** Prove owned surfaces show the node cards' number control, not a slider of their own. */
 import { afterEach, expect, jest, test } from '@jest/globals';
 import { NumericSpinnerSlider } from '../../../frontend/comfyui/ui/surface/appearance/NumericSpinnerSlider.js';
+import { numberPairWith } from '../../../frontend/comfyui/ui/surface/appearance/NumberPair.js';
 import { StyledNumericSlider } from '../../../frontend/comfyui/ui/surface/appearance/OwnedNumericSlider.js';
 import { renderSettingsRow } from '../../../frontend/comfyui/ui/settings/workspace/SettingsCards.js';
 import { SettingsState } from '../../../frontend/comfyui/ui/settings/workspace/SettingsModel.js';
@@ -70,6 +71,14 @@ test('a change of visual style replaces the slider with the new style', () => {
   expect(pair.root.querySelectorAll('[data-sc-number-slider]')).toHaveLength(1);
   expect(parts(pair).slider()?.classList.contains('sc-comfy-numeric-slider')).toBe(false);
   expect(parts(pair).slider()?.value).toBe('40');
+  // The pair always names the slider it holds, which the spinner's width depends on.
+  for (const style of ['spectrum', 'fluent', 'gimp']) {
+    document.documentElement.setAttribute('data-sc-visual-style', style);
+    document.dispatchEvent(new Event('sugarcubes:visual-style-change'));
+    const slider = pair.root.lastElementChild!;
+    expect(slider.hasAttribute('data-sc-number-slider')).toBe(true);
+    expect(pair.root.matches(numberPairWith(slider.localName))).toBe(true);
+  }
   pair.dispose();
 });
 

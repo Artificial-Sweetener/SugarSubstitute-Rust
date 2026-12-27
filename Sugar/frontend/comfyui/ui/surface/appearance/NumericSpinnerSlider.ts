@@ -20,6 +20,7 @@
  * the node cards' pair, and follows a change of visual style by replacing its slider.
  */
 import type { NumericSliderSpec } from './NumericSliderPresentation.js';
+import { pairNumberSlider } from './NumberPair.js';
 import { ownStyledNumericSurface, StyledNumericSlider } from './OwnedNumericSlider.js';
 
 /** Quiet period after the last slider value before a settled drag is committed. */
@@ -88,7 +89,7 @@ export class NumericSpinnerSlider {
     this.#slider = withSlider
       ? new StyledNumericSlider(document, spec, (value) => this.#follow(value))
       : null;
-    if (this.#slider) this.root.append(this.#slider.root);
+    if (this.#slider) pairNumberSlider(this.root, this.#slider.root);
   }
 
   /** Show a stored value; a field being edited keeps the person's text. */

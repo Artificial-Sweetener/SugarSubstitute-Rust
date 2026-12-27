@@ -78,7 +78,7 @@ export function nativeInteractionCss() {
     [data-sc-titlebar-action]:focus-visible { outline:2px solid var(--sc-brand-border); outline-offset:-2px; }
     [data-sc-titlebar-controls] { position:relative; }
     [data-sc-titlebar-controls] > :first-child { padding-right:0; }
-    [data-sc-titlebar-controls]:has(${COMFY_CARD_ACTIONS.collapse}:not([hidden])) > :first-child {
+    [data-sc-titlebar-controls] > :first-child:has(${COMFY_CARD_ACTIONS.collapse}:not([hidden])) {
       padding-right:20px;
     }
     [data-sc-titlebar-controls] [data-cube-card-activation] { padding-left:0; padding-right:8px; }

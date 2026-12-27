@@ -18,6 +18,7 @@ import { COMFY_CARD_FIELDS, COMFY_FIELD_STEPPER } from '../../core/ComfyNodeCard
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
+import { CAPTIONED_FIELD } from './NativeFieldCaptions.js';
 import { FIELD_GAP, fieldLayoutForms } from './NativeFieldLayoutStyles.js';
 
 /** The height and leading inset Comfy gives its color picker's trigger beside a caption. */
@@ -35,7 +36,7 @@ const CHEVRON_DOWN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
  * Layout rules stay without specificity so a theme's own field layout takes precedence.
  */
 export function nativeInlineFieldCss(): string {
-  const captioned = '[data-sc-style-layout]:has(> [data-sc-field-caption])';
+  const captioned = CAPTIONED_FIELD;
   const frame = `${captioned} [data-sc-style-inline-frame]:not([data-sc-number-spinner])`;
   // A color field shows its swatch on the field fill and at the height Comfy gives the picker
   // beside a caption. Each layout form takes its own zero-weight :where(), as an :is() nested in
@@ -47,10 +48,8 @@ export function nativeInlineFieldCss(): string {
         `:where(${layout} > [data-sc-style-value] [data-sc-style-inline-frame] > :last-child > button:only-child)`,
     )
     .join(', ');
-  const colorFrame = fieldLayoutForms(colorRow)
-    .map(
-      (layout) => `:where(${layout}:has(> [data-sc-field-caption]) [data-sc-style-inline-frame])`,
-    )
+  const colorFrame = fieldLayoutForms(colorRow, CAPTIONED_FIELD)
+    .map((layout) => `:where(${layout} [data-sc-style-inline-frame])`)
     .join(', ');
   return `
     :where(${captioned}) {
@@ -76,7 +75,7 @@ export function nativeInlineFieldCss(): string {
     ${captioned} [data-sc-style-combo-frame] > [role="combobox"] > span { flex:1 1 auto; text-align:start; }
     :where([data-sc-style-fields]:has(> * > [data-sc-field-caption])) { display:flex; flex-direction:column; min-width:0; }
     :where([data-sc-style-fields]${COMFY_CARD_FIELDS.expandingList}:has(> * > [data-sc-field-caption])) { flex:1 1 auto; min-height:0; }
-    ${captioned} [data-sc-style-combo-frame]:has(> ${COMFY_FIELD_STEPPER}) > [role="combobox"]::after {
+    ${captioned} [data-sc-style-combo-frame] > [role="combobox"]:is(${COMFY_FIELD_STEPPER} ~ *, :has(~ ${COMFY_FIELD_STEPPER}))::after {
       content:''; flex:0 0 16px; width:16px; height:16px; margin:0 4px; align-self:center;
       background:var(${comfyStyleProperty.mutedForeground}); mask:${CHEVRON_DOWN} center / 16px 16px no-repeat;
     }

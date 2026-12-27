@@ -25,6 +25,8 @@ import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
  * page after every change anywhere in it; an attribute this owner keeps costs nothing.
  */
 export const GENERATION_QUEUE_DOCKED_ATTRIBUTE = 'data-sc-queue-docked';
+/** Set on the side panel that holds the docked queue, while it holds it. */
+export const GENERATION_QUEUE_DOCK_ATTRIBUTE = 'data-sc-queue-dock';
 /** Find Comfy's docked job panel's side panel, when the queue is docked. */
 export function findGenerationQueueDock(document) {
     return findComfyJobHistoryDock(document)?.side ?? null;
@@ -51,6 +53,7 @@ export class GenerationQueueDock {
     #reveal = new PanelReveal();
     /** The docked side panel last shown, so only a newly docked panel slides in. */
     #shown = null;
+    #marked = null;
     #disposed = false;
     /** Observe only the docked panel's own mount. */
     constructor(document, app, report) {
@@ -73,19 +76,27 @@ export class GenerationQueueDock {
         this.#hide.removeEventListener('click', this.#close);
         this.#hide.remove();
         this.#reveal.dispose();
-        this.#markDocked(false);
+        this.#markDocked(null);
     }
-    #markDocked(docked) {
+    /** State on the page root that the queue is docked, and on its side panel that it is the dock. */
+    #markDocked(dock) {
         const root = this.document.documentElement;
+        const docked = dock !== null;
         if (root.hasAttribute(GENERATION_QUEUE_DOCKED_ATTRIBUTE) !== docked)
             root.toggleAttribute(GENERATION_QUEUE_DOCKED_ATTRIBUTE, docked);
+        const side = dock?.side ?? null;
+        if (side === this.#marked)
+            return;
+        this.#marked?.removeAttribute(GENERATION_QUEUE_DOCK_ATTRIBUTE);
+        this.#marked = side;
+        side?.setAttribute(GENERATION_QUEUE_DOCK_ATTRIBUTE, '');
     }
     /** Keep the hide button in the docked panel through Comfy's re-renders. */
     #reconcile() {
         if (this.#disposed)
             return;
         const dock = findComfyJobHistoryDock(this.document);
-        this.#markDocked(dock !== null);
+        this.#markDocked(dock);
         if (!dock) {
             this.#shown = null;
             this.#hide.remove();

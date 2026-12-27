@@ -46,8 +46,9 @@ export class NativeFieldAppearance {
         if (this.kind === 'card' && roots.length)
             this.#adapter.beginBatch(roots);
     }
-    /** Release transient indexes after each presentation batch. */
+    /** Line up the batch's captioned fields and release its transient indexes. */
     endBatch() {
+        this.#captions.settle();
         this.#adapter.endBatch();
     }
     /** Reconcile the same numeric, seed, boolean and disclosure owners for either mount kind. */

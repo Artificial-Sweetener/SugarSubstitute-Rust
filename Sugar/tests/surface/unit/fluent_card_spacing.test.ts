@@ -15,7 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove graph cards retain native breathing room while masonry owns compact row spacing. */
 import { afterEach, expect, test } from '@jest/globals';
+import { hasComfyCardChin } from '../../../frontend/comfyui/ui/core/ComfyNodeCardLandmarks.js';
 import { fluentAppearanceCss } from '../../../frontend/comfyui/ui/surface/appearance/FluentAppearanceStyles.js';
+import { NativeCardRows } from '../../../frontend/comfyui/ui/surface/appearance/NativeCardRows.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -78,6 +80,45 @@ test('lets masonry field rows supply their own compact spacing', () => {
   expect(getComputedStyle(body).gap).toBe('0');
 });
 
+/** State on a card what the card adapter states: whether it has a chin and field rows. */
+function stateCard(card: HTMLElement): void {
+  card.dataset.scStyleCard = '';
+  card.toggleAttribute('data-sc-style-chin', hasComfyCardChin(card));
+  const rows = new NativeCardRows();
+  rows.changed(card);
+  rows.settle();
+}
+
+/** The theme's last word on one property, with its priority; JSDOM lets inline styles beat it. */
+function themed(theme: HTMLStyleElement, element: Element, property: string): string {
+  const declared = Array.from(theme.sheet?.cssRules ?? []).flatMap((rule) =>
+    rule instanceof CSSStyleRule &&
+    rule.style.getPropertyValue(property) &&
+    element.matches(rule.selectorText)
+      ? [`${rule.style.getPropertyValue(property)} ${rule.style.getPropertyPriority(property)}`]
+      : [],
+  );
+  return declared.at(-1)?.trim() ?? '';
+}
+
+test('masonry field rows keep their compact spacing where Comfy insets the body on the element', () => {
+  const masonry = fixture(true, true);
+  expect(themed(masonry.themeStyle, masonry.body, 'padding')).toBe('0 important');
+  // On the graph the same card keeps the inset until a footer action closes it.
+  const graph = fixture(false, true);
+  expect(themed(graph.themeStyle, graph.body, 'padding')).toBe('');
+  expect(themed(graph.themeStyle, graph.body, 'padding-bottom')).toBe('');
+  graph.body.parentElement!.after(document.createElement('button'));
+  stateCard(graph.card);
+  expect(themed(graph.themeStyle, graph.body, 'padding-bottom')).toBe('0 important');
+});
+
+test('a themed card casts no shadow, whether Comfy draws it as a filter or a box shadow', () => {
+  const { card, themeStyle } = fixture(true, true);
+  expect(themed(themeStyle, card, 'filter')).toBe('none');
+  expect(themed(themeStyle, card, 'box-shadow')).toBe('none');
+});
+
 test('preserves custom bodies outside recognized native field layouts', () => {
   const { body, control } = fixture(true, false);
   expect(getComputedStyle(body).paddingBottom).toBe('12px');
@@ -93,6 +134,7 @@ test.each([false, true])(
     const chin = document.createElement('div');
     chin.append(footer);
     card.append(chin);
+    stateCard(card);
     const advanced = document.createElement('div');
     advanced.dataset.scStyleRow = '';
     widgets.append(advanced);
@@ -113,6 +155,7 @@ test('retains native body spacing for custom cards with an advanced footer', () 
   const footer = document.createElement('button');
   footer.dataset.testid = 'advanced-inputs-button';
   card.append(footer);
+  stateCard(card);
   expect(getComputedStyle(body).paddingBottom).toBe('12px');
 });
 
@@ -253,6 +296,7 @@ function segmentedFixture(masonry: boolean, dark = true) {
   const second = rows[1];
   const third = rows[2];
   if (!first || !second || !third) throw new Error('Missing segmentation fixture rows');
+  stateCard(mounted.card);
   return { ...mounted, header, first, second, third };
 }
 
@@ -358,7 +402,7 @@ test.each([false, true])(
 );
 
 test('omits separators for hidden leading fields and collapsed or widgetless headers', () => {
-  const { header, first, second, third } = segmentedFixture(false);
+  const { card, header, first, second, third } = segmentedFixture(false);
   first.hidden = true;
   expect(getComputedStyle(second).borderTopWidth).toBe('0px');
   second.style.display = 'none';
@@ -369,6 +413,7 @@ test('omits separators for hidden leading fields and collapsed or widgetless hea
   expect(getComputedStyle(header).borderBottomWidth).toBe('0px');
   delete header.dataset.scTitlebarCollapsed;
   for (const row of [first, second, third]) row.removeAttribute('data-sc-style-row');
+  stateCard(card);
   expect(getComputedStyle(header).borderBottomWidth).toBe('0px');
 });
 
@@ -379,7 +424,7 @@ test('shares card stroke tint in both palettes and reserves short vertical divid
   expect(css).toContain('--sc-row-stroke:var(--sc-card-stroke)');
   // Match the graph rule's capability predicates so masonry's single row seam wins the browser cascade.
   expect(css).toContain(
-    '.sugarcubes-cube-face__node-card [data-sc-style-node]:has([data-sc-style-row]) [data-testid^="node-header-"]:not([data-sc-titlebar-collapsed="true"]) { border-bottom:0; }',
+    '.sugarcubes-cube-face__node-card [data-sc-style-node][data-sc-style-rows] [data-testid^="node-header-"]:not([data-sc-titlebar-collapsed="true"]) { border-bottom:0; }',
   );
   // JSDOM omits pseudo-element geometry; browser verification covers the painted paired-field divider.
   expect(css).toContain(

@@ -77,3 +77,16 @@ test.each([
   )!;
   expect(document.querySelector('[data-sc-style-value]')!.matches(rule[1]!.trim())).toBe(true);
 });
+
+test.each([
+  ['its own row', '<div data-sc-style-row data-sc-style-layout>', true],
+  ['a choice that lays itself out', '<div data-sc-choice-inline data-sc-style-layout>', false],
+  ['a layout inside a choice', '<div data-sc-choice-inline><div data-sc-style-layout>', false],
+])('a value is held to its share of the field in %s: %s', (_form, open, held) => {
+  document.body.innerHTML = `<div data-sc-style-node>${open}<div data-sc-style-value></div></div></div>`;
+  const css = nativeFieldLayoutCss('[data-sc-style-node]');
+  const rule = Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g)).find((match) =>
+    match[2]!.includes('flex:0 1 156px'),
+  )!;
+  expect(document.querySelector('[data-sc-style-value]')!.matches(rule[1]!.trim())).toBe(held);
+});

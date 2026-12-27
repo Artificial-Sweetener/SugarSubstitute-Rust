@@ -23,7 +23,7 @@ export function installSugarPromptStyles(document: Document): void {
   const style = document.createElement('style');
   style.dataset.scPromptStyles = '';
   style.textContent = `
-${COMFY_NODE_WIDGET} :has(> .sc-cube-prompt-editor) > label {
+${COMFY_NODE_WIDGET} * > label:is(.sc-cube-prompt-editor ~ *, :has(~ .sc-cube-prompt-editor)) {
   display: none;
 }
 /* Comfy assigns a graph widget height inline. Projected cards size to their mounted editor. */

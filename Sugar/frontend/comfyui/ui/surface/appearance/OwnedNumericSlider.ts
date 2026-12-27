@@ -27,6 +27,7 @@ import {
   SPINNER_WIDTH,
 } from './ControlGeometry.js';
 import type { NumericSliderControl } from './NativeNumericControls.js';
+import { isNumberPair, pairNumberSlider } from './NumberPair.js';
 import type { NumericSliderSpec } from './NumericSliderPresentation.js';
 import { readDocumentVisualStyle, subscribeVisualStyle } from './VisualStyleBoundary.js';
 
@@ -63,6 +64,8 @@ export class StyledNumericSlider {
       const previous = this.#slider;
       this.#slider = this.#create();
       previous.root.replaceWith(this.#slider.root);
+      const holder = this.#slider.root.parentElement;
+      if (holder && isNumberPair(holder)) pairNumberSlider(holder, this.#slider.root);
       if (this.#state) this.#slider.synchronize(...this.#state);
     });
   }

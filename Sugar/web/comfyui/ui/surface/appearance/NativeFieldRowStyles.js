@@ -33,8 +33,11 @@ export const CARD_FIELD_SCOPE = `:is(${WORKSPACE_CARD}, [data-sc-style-fields])`
 const ROW = `:is(${WORKSPACE_CARD} [data-sc-style-row], [data-sc-style-fields] > [data-sc-style-row])`;
 /** A row that is itself its field's layout, holding its socket, caption and value. */
 const LAYOUT_ROW = `${ROW}[data-sc-style-layout]`;
-/** The field lists and rows of a card on the graph, which keep their input sockets at its edge. */
-const GRAPH_FIELDS = `${COMFY_NODE_CARD}:not(${WORKSPACE_CARD} *) [data-sc-style-fields]`;
+/**
+ * The field lists and rows of a card on the graph, which keep their input sockets at its edge.
+ * A Cube on the graph is itself such a card, and the cards on its face are workspace cards.
+ */
+const GRAPH_FIELDS = `${COMFY_NODE_CARD} [data-sc-style-fields]:not(${WORKSPACE_CARD} *)`;
 const GRAPH_ROW = `${GRAPH_FIELDS} > [data-sc-style-row]`;
 /** The width of a row's socket column on the graph, where the card's edge holds the socket. */
 /** The least height a field takes in its row, inside the row's padding. */

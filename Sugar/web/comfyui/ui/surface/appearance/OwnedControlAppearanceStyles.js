@@ -41,8 +41,8 @@ export function ensureOwnedControlAppearanceStyles(document) {
     ${nativeSeedCss()}
     ${fluentHostBorderCss()}
     ${CARD_FIELD_SCOPE} [data-sc-style-layout]:has([data-sc-field-action]) { display:flex; }
-    ${CARD_FIELD_SCOPE} [data-sc-style-layout]:has([data-sc-field-action]) > [data-sc-style-caption] { display:none; }
-    ${CARD_FIELD_SCOPE} [data-sc-style-row] [data-sc-style-layout]:has([data-sc-field-action]) > [data-sc-style-value] { flex:1 1 auto; width:100%; max-width:none; grid-column:1 / -1; }
+    ${CARD_FIELD_SCOPE} [data-sc-style-layout] > [data-sc-style-caption]:has(~ [data-sc-field-action], ~ * [data-sc-field-action]) { display:none; }
+    ${CARD_FIELD_SCOPE} [data-sc-style-row] [data-sc-style-layout] > [data-sc-style-value]:is([data-sc-field-action], :has([data-sc-field-action])) { flex:1 1 auto; width:100%; max-width:none; grid-column:1 / -1; }
     [data-sc-field-action] { display:flex; align-items:center; gap:4px; min-width:0; }
     [data-sc-field-action] > input { flex:1 1 0; width:0; min-width:0 !important; height:${CONTROL_HEIGHT}; box-sizing:border-box; padding-block:0; text-overflow:ellipsis; }
     [data-sc-field-action] > [data-sc-button] { flex:none; margin:0; padding:0 6px; height:${CONTROL_HEIGHT}; min-height:0; font:inherit; }
@@ -53,7 +53,7 @@ export function ensureOwnedControlAppearanceStyles(document) {
       flex:0 1 ${NUMERIC_PAIR_WIDTH}; max-width:${NUMERIC_PAIR_WIDTH};
     }
     /* Let the caption keep its intrinsic width. Only the track consumes spare space. */
-    ${CARD_FIELD_SCOPE} [data-sc-style-layout]:has(> [data-sc-number-pair] > [data-sc-number-slider]:not(sc-gimp-scale)) > [data-sc-style-caption] {
+    ${CARD_FIELD_SCOPE} [data-sc-style-layout] > [data-sc-style-caption]:has(~ [data-sc-number-pair] > [data-sc-number-slider]:not(sc-gimp-scale)) {
       flex:1 0 max-content; max-width:calc(100% - var(${FIELD_SOCKET_INSET},0px) - ${SPINNER_WIDTH} - 6px);
     }
     ${CARD_FIELD_SCOPE} [data-sc-style-layout] > [data-sc-number-pair]:has(> [data-sc-number-slider]:not(sc-gimp-scale)) {

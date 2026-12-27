@@ -33,8 +33,8 @@ function toolbarField(presentation: string, rowIsLayout: boolean): HTMLElement {
   const field =
     '<label data-sc-field-caption>Sampler</label><div data-sc-style-value data-value><button role="combobox"></button></div>';
   const control = rowIsLayout
-    ? `<div class="sc-override-control" data-sc-style-layout>${field}</div>`
-    : `<div class="sc-override-control"><div data-sc-style-layout>${field}</div></div>`;
+    ? `<div class="sc-override-control" data-sc-style-layout data-sc-field-captioned>${field}</div>`
+    : `<div class="sc-override-control"><div data-sc-style-layout data-sc-field-captioned>${field}</div></div>`;
   document.body.innerHTML = `<div class="sc-overrides-toolbar" data-presentation="${presentation}"><div class="sc-overrides-fields">${control}</div></div>`;
   return document.querySelector<HTMLElement>('[data-value]')!;
 }
@@ -52,4 +52,19 @@ test.each([
 test('the plugin card keeps its own caption layout', () => {
   const value = toolbarField('plugin', true);
   expect(value.matches(ruleSelector('width:var(--sc-override-width)'))).toBe(false);
+});
+
+test('the docked toolbar places what is laid over it, so its scrollbar stays inside the row', () => {
+  ensureRelationStyles(document);
+  document.body.innerHTML = '<div class="sc-overrides-toolbar" data-placement="docked"></div>';
+  expect(getComputedStyle(document.body.firstElementChild!).position).toBe('relative');
+});
+
+test('a choice inside a field keeps every caption out of sight, the one a theme draws included', () => {
+  ensureRelationStyles(document);
+  document.body.innerHTML =
+    '<div data-sc-choice-inline data-sc-style-layout><label data-sc-field-caption>Sampler Link or Value</label>' +
+    '<div data-sc-style-value><label data-part="widget-label">Sampler Link or Value</label></div></div>';
+  for (const label of document.querySelectorAll('label'))
+    expect(getComputedStyle(label).display).toBe('none');
 });

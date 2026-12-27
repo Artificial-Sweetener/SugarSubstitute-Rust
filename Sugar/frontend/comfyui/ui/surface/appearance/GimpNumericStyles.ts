@@ -22,6 +22,7 @@ import {
   NUMERIC_PAIR_WIDTH,
 } from './ControlGeometry.js';
 import { fieldLayout } from './NativeFieldLayoutStyles.js';
+import { numberPairWith } from './NumberPair.js';
 
 const addIcon = new URL('../../../../icons/node/gimp/list-add-symbolic.svg', import.meta.url).href;
 const removeIcon = new URL('../../../../icons/node/gimp/list-remove-symbolic.svg', import.meta.url)
@@ -31,9 +32,11 @@ const removeIcon = new URL('../../../../icons/node/gimp/list-remove-symbolic.svg
 export function gimpNumericCss(): string {
   const scope = 'html[data-sc-visual-style="gimp"]';
   const spinner = `${scope} [data-sc-number-spinner]:not([data-sc-seed-box])`;
-  const pair = `${scope} [data-sc-number-pair]:has(> sc-gimp-scale)`;
+  const scalePair = numberPairWith('sc-gimp-scale');
+  const pair = `${scope} ${scalePair}`;
   const scaleSpinner = `${pair} [data-sc-number-spinner]:not([data-sc-seed-box])`;
-  const sliderPair = `${scope} [data-sc-number-pair]:has(> sc-gimp-slider)`;
+  const trackPair = numberPairWith('sc-gimp-slider');
+  const sliderPair = `${scope} ${trackPair}`;
   return `
     ${spinner} { display:grid; grid-template-columns:minmax(0,1fr) repeat(2,var(--sc-number-stepper-width)); grid-template-rows:minmax(0,1fr); align-items:stretch; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; overflow:visible; }
     ${scope} [data-sc-style-layout] > [data-sc-style-value] > :first-child:has([data-sc-number-spinner]:not([data-sc-seed-box])) { margin:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
@@ -49,8 +52,8 @@ export function gimpNumericCss(): string {
     ${spinner} [data-sc-number-decrement]::before { mask-image:url('${removeIcon}'); }
     ${spinner} :is([data-sc-number-increment],[data-sc-number-decrement]):hover:not(:disabled) { background:var(--sc-gimp-selected); color:var(--sc-gimp-foreground); }
     ${pair} { position:relative; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr); align-items:stretch; flex:1 1 100%; width:100%; max-width:100%; height:${CONTROL_HEIGHT}; gap:0; }
-    ${fieldLayout(scope, `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > [data-sc-number-pair]:has(> sc-gimp-scale) { flex:1 1 100%; max-width:100%; margin-inline-start:0; }
-    ${scope} [data-sc-style-layout]:has(> [data-sc-number-pair] > sc-gimp-scale) > [data-sc-style-caption] { display:none; }
+    ${fieldLayout(scope, `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > ${scalePair} { flex:1 1 100%; max-width:100%; margin-inline-start:0; }
+    ${scope} [data-sc-style-layout] > [data-sc-style-caption]:has(~ ${scalePair}) { display:none; }
     ${pair} > :first-child { position:relative; z-index:1; justify-self:end; height:100%; margin:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
     ${pair} [data-sc-number-spinner] { height:100%; }
     ${scaleSpinner} > div:has(> [data-sc-number-input]), ${scaleSpinner} > [data-sc-number-input] { border:0; background:transparent; }
@@ -59,7 +62,7 @@ export function gimpNumericCss(): string {
     ${pair} [data-sc-number-increment] { border-radius:0 5px 5px 0; }
     ${pair} :is([data-sc-number-increment],[data-sc-number-decrement]) { border-color:var(--sc-gimp-border); box-shadow:0 .5px var(--sc-gimp-strongerBorder); }
     ${sliderPair} { display:grid; grid-template-columns:minmax(0,1fr) ${SPINNER_WIDTH}; grid-template-rows:minmax(0,1fr); align-items:stretch; height:${CONTROL_HEIGHT}; gap:${NUMERIC_PAIR_GAP}; }
-    ${fieldLayout(scope, `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > [data-sc-number-pair]:has(> sc-gimp-slider) { flex:0 1 ${NUMERIC_PAIR_WIDTH}; max-width:${NUMERIC_PAIR_WIDTH}; }
+    ${fieldLayout(scope, `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > ${trackPair} { flex:0 1 ${NUMERIC_PAIR_WIDTH}; max-width:${NUMERIC_PAIR_WIDTH}; }
     ${sliderPair} > :first-child { grid-column:2; grid-row:1; height:100%; }
     ${sliderPair} [data-sc-number-spinner] { height:100%; }
     ${sliderPair} > sc-gimp-slider { grid-column:1; grid-row:1; width:100%; height:100%; min-width:40px; max-width:none; }

@@ -16,6 +16,7 @@
 /** Mount one existing override card inside a movable, unconnected native graph node. */
 import { optionalComfyApplicationCanvas } from '../../core/ComfyApplicationCanvas.js';
 import { optionalComfyApplicationGraph } from '../../core/ComfyApplicationGraph.js';
+import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyGraphExtra, setComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
 import { attachedCanvasTransform } from '../../core/ComfyCanvasTransform.js';
 import { exposesNativeGraphPlacement, insertNativeGraphItem, optionallyRemoveNativeGraphItem, } from '../../graph/ComfyGraphTopology.js';
@@ -29,6 +30,7 @@ import { identifyMasonrySupplement, releaseMasonrySupplement, } from '../../surf
 import { relocateControl } from '../../core/ControlPlacement.js';
 import { createNativeOverrideGraphNode, isNativeOverrideGraphNode, } from './NativeOverrideGraphNode.js';
 import { captureOverrideGraphLayout, readOverrideGraphLayout, writeOverrideGraphLayout, } from './OverrideGraphLayout.js';
+import { OVERRIDE_CARD_ATTRIBUTE } from '../presentation/GlobalOverrideCardStyles.js';
 import { placeNativeOverridePin } from './NativeOverridePinPlacement.js';
 /** Delegate pan, zoom, movement and DOM-widget lifetime to Comfy's graph renderer. */
 export class NativeOverrideGraphSurface {
@@ -167,6 +169,9 @@ export class NativeOverrideGraphSurface {
     /** Size the native DOM widget from unscaled content dimensions without following graph zoom. */
     #resize() {
         const root = this.#root, node = this.#node;
+        const card = this.#content?.closest(COMFY_NODE_CARD);
+        if (card && !card.hasAttribute(OVERRIDE_CARD_ATTRIBUTE))
+            card.setAttribute(OVERRIDE_CARD_ATTRIBUTE, '');
         if (!root || !node || root.closest('[data-sc-geometry-moving]'))
             return;
         placeNativeOverridePin(root, node, this.application(), this.runtime());

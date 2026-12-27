@@ -571,9 +571,11 @@
     "DOM lookup '[role=\"listbox\"],.sc-field-relation,.sc-model-popup'",
     "DOM lookup COMFY_CARD_CHIN",
     "DOM lookup `${COMFY_NODE_CARD},.dom-widget,[data-cube-node-id],[data-masonry-card],[data-sc-prompt-editor]`",
+    "DOM lookup button",
     "DOM probe .lg-node",
     "DOM probe .lg-node,.dom-widget,[data-cube-node-id],[data-masonry-card],[data-sc-prompt-editor]",
     "DOM probe [data-node-id]",
+    "DOM probe [data-testid=\"node-inner-wrapper\"] + button",
     "DOM probe [data-testid^=\"node-header-\"]",
     "DOM probe [role=\"button\"][data-corner]",
     "DOM probe [role=\"listbox\"],.sc-field-relation,.sc-model-popup",
@@ -2899,7 +2901,8 @@
   ],
   "frontend/comfyui/ui/menus/MenuDispatcher.ts": [
     "DOM lookup active",
-    "DOM lookup controls"
+    "DOM lookup controls",
+    "DOM lookup ownedMenuSurfaces"
   ],
   "frontend/comfyui/ui/menus/MenuTokens.ts": [
     "CSS custom property --colorNeutralBackground1",
@@ -3927,9 +3930,12 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideGraphSurface.ts": [
+    "DOM lookup \".lg-node\"",
+    "DOM probe .lg-node",
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/core/ComfyCanvasTransform.ts",
+    "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphExtra.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphPersistence.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
@@ -6291,8 +6297,7 @@
     "style selector attribute data-masonry-title-icon"
   ],
   "frontend/comfyui/ui/surface/appearance/NodeChinStyles.ts": [
-    "computed style selector CHIN_BUTTONS.map().join()",
-    "computed style selector COMFY_CARD_FRAME_PATHS.flatMap().join()",
+    "computed style selector COMFY_CARD_CHIN_BUTTONS.map().join()",
     "native selector consumer [data-testid=\"node-inner-wrapper\"]",
     "native selector consumer [data-testid^=\"node-body-\"]",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
@@ -7188,14 +7193,17 @@
     "product CSS custom property --sc-orb-glyph"
   ],
   "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts": [
+    "DOM lookup \":is(.p-splitterpanel,[data-panel])\"",
     "DOM lookup \"[class~=\\\"icon-[comfy--extensions-blocks]\\\"]\"",
     "DOM lookup 'button'",
     "DOM lookup 'input,textarea,[role=\"slider\"],[role=\"spinbutton\"]'",
+    "DOM probe :is(.p-splitterpanel,[data-panel])",
     "DOM probe [class~=\"icon-[comfy--extensions-blocks]\"]",
     "DOM probe button",
     "DOM probe input,textarea,[role=\"slider\"],[role=\"spinbutton\"]",
     "DOM selector declaration [class~=\"icon-[comfy--extensions-blocks]\"]",
     "host extensions icon landmark comfy--extensions-blocks",
+    "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts",
     "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
     "owner import frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.ts"

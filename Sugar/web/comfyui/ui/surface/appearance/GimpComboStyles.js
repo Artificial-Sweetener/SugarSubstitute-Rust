@@ -21,32 +21,40 @@ import { CONTROL_HEIGHT } from './ControlGeometry.js';
 export function gimpComboCss() {
     const root = 'html[data-sc-visual-style="gimp"]';
     const layout = `${root} [data-sc-style-combo-layout]`;
-    const field = `${layout}:has([data-sc-style-combo-frame]:not([data-sc-model-native]))`;
+    // The frame a choice shows: a model field's own frame, or Comfy's where no field replaces it.
+    const shown = '[data-sc-style-combo-frame]:not([data-sc-model-native])';
+    const field = `${layout}:has(${shown})`;
+    // A part of the field is told from beside the frame or from the frame itself, so the field is
+    // never asked what it holds on behalf of something inside it.
+    const besideFrame = (part) => `${layout} > ${shown} ~ ${part}, ${layout} > ${part}:has(~ ${shown}), ${layout} > ${part}:has(~ * ${shown})`;
+    const aroundFrame = (part, state = '') => `${layout} > ${part}${shown}${state}, ${layout} > ${part}:has(${shown})${state}`;
     const frame = `${root} [data-sc-style-combo-frame]`;
     const arrow = `${frame} > :is(button[aria-hidden="true"],.sc-model-field-arrow)`;
     // A field framing its own label already is GTK's labelled combo: it spans the row in place of
     // the caption beside it.
-    const framedRow = `${root} [data-sc-style-layout]:has(> [data-sc-style-value] [data-sc-style-combo-layout][data-sc-style-inline-frame])`;
+    const row = `${root} [data-sc-style-layout]`;
+    const framed = '[data-sc-style-combo-layout][data-sc-style-inline-frame]';
+    const framedChoice = `${framed} [data-sc-style-combo-frame]`;
     return `
-    ${framedRow} > [data-sc-field-caption] { display:none; }
-    ${framedRow} > [data-sc-style-value] { grid-column:2 / -1; flex:1 1 auto; max-width:none; margin-inline-start:0; }
-    ${field} > [data-sc-style-inline-label] { display:block; }
+    ${row} > [data-sc-field-caption]:has(~ [data-sc-style-value] ${framed}) { display:none; }
+    ${row} > [data-sc-style-value]:has(${framedChoice}) { grid-column:2 / -1; flex:1 1 auto; max-width:none; margin-inline-start:0; }
+    ${besideFrame('[data-sc-style-inline-label]')} { display:block; }
     ${frame} { display:flex; align-items:center; }
     ${field}, ${frame} { box-sizing:border-box; height:${CONTROL_HEIGHT}; min-height:${CONTROL_HEIGHT}; border:1px solid var(--sc-gimp-edgeBorder); border-radius:5px; background:var(--sc-gimp-widget); color:var(--sc-gimp-foreground); box-shadow:inset 0 1px var(--sc-gimp-combo-highlight); font:12px/18px var(--sc-font-family); }
     ${field} { gap:6px; padding:0 0 0 6px; }
-    ${field} > ${COMFY_CARD_FIELDS.label} { flex:0 1 auto; max-width:45%; padding:0; font-weight:400; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:default; }
-    ${field} > :last-child { flex:1 1 0; max-width:none; min-width:0; }
-    ${field} [data-sc-style-combo-frame] { height:100%; min-height:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+    ${besideFrame(COMFY_CARD_FIELDS.label)} { flex:0 1 auto; max-width:45%; padding:0; font-weight:400; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:default; }
+    ${aroundFrame(':last-child')} { flex:1 1 0; max-width:none; min-width:0; }
+    ${layout} ${shown} { height:100%; min-height:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
     ${field}:hover, ${frame}:hover { background:var(--sc-gimp-selected); box-shadow:none; }
-    ${field}:hover [data-sc-style-combo-frame] { background:transparent; }
+    ${layout}:hover ${shown} { background:transparent; }
     ${field}:focus-within, ${frame}:focus-within { outline:1px dotted var(--sc-gimp-foreground); outline-offset:1px; }
-    ${field} [data-sc-style-combo-frame]:focus-within { outline:0; }
-    ${field} > :last-child > div:focus-within { box-shadow:none; outline:0; }
+    ${layout} ${shown}:focus-within { outline:0; }
+    ${aroundFrame(':last-child > div', ':focus-within')} { box-shadow:none; outline:0; }
     ${frame}::after { display:none; }
     ${frame} > :is([role="combobox"],button) { min-width:0; height:100%; margin:0; padding:0; border:0; border-radius:0; background:transparent; color:inherit; box-shadow:none; outline:0; font:inherit; cursor:default; }
     ${frame} > [role="combobox"] { display:flex; flex:1 1 0; }
     ${frame} > [role="combobox"] > span { flex:1; min-width:0; padding:0 4px 0 6px; text-align:start; }
-    ${field} [role="combobox"], ${field} [role="combobox"] > span { text-align:right; }
+    ${layout} ${shown} [role="combobox"], ${layout} ${shown} [role="combobox"] > span { text-align:right; }
     ${frame}.sc-model-field > input { height:100%; padding:0 4px 0 6px; background:transparent; outline:0; }
     ${arrow} { display:grid; place-items:center; flex:0 0 20px; width:20px; min-width:20px; padding:0; color:inherit; }
     ${arrow} > :is(i,.sc-model-chevron) { display:none; }
