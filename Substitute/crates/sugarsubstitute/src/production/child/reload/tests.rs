@@ -27,6 +27,20 @@ fn attached_reload_retains_current_grant_without_a_managed_backend() -> Result<(
     Ok(())
 }
 
+/// A reload repeats the source inspection and readiness probe of the first connection, which a
+/// busy disk can hold far longer than an ordinary control request.
+#[test]
+fn reload_is_allowed_as_long_as_the_connection_it_reuses() -> Result<()> {
+    let (mut child, _owner, _) = super::super::test_support::child()?;
+    let now = Moment::from_nanos(7_000_000_000);
+    assert!(child.reload_until(now).is_err());
+    for kind in [ConnectionBudgetKind::Managed, ConnectionBudgetKind::Attached] {
+        connection_fixture(&mut child, kind)?;
+        assert_eq!(child.reload_until(now)?, ConnectionBudget::new(kind, now)?.until());
+    }
+    Ok(())
+}
+
 #[test]
 fn managed_reload_requires_healthy_binding_matching_the_current_grant() -> Result<()> {
     let (mut child, _owner, _) = super::super::test_support::child()?;

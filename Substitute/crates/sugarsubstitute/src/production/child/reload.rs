@@ -3,7 +3,7 @@
 //! Replace one current native frontend through actual retirement and the same retained backend lease.
 use super::*;
 use std::time::Duration;
-use sugarsubstitute_application::startup::{ConnectionBudgetKind, StartupPhase};
+use sugarsubstitute_application::startup::{ConnectionBudget, ConnectionBudgetKind, StartupPhase};
 use sugarsubstitute_supervision::lifecycle_protocol::{
     DecodedPayload, FrameCodec, ReplyOutcome, WireMessage, WirePayload,
 };
@@ -62,6 +62,14 @@ impl ProductionChild {
                 Err("Attached frontend has a managed backend binding".into())
             }
         }
+    }
+    /// Allow a reload the whole preparation budget of the connection it reuses.
+    ///
+    /// The parent inspects the installed frontend and probes the backend again before it
+    /// answers, exactly as it did when this connection was first prepared.
+    fn reload_until(&self, now: Moment) -> Result<Moment> {
+        let kind = self.connection_budget.ok_or("Current connection budget absent")?.kind();
+        Ok(ConnectionBudget::new(kind, now)?.until())
     }
     /// Coalesce this exact native request without closing the backend/output/capture owners.
     /// The Main replaced is the running one, or a replacement whose browser failed before its
@@ -256,7 +264,7 @@ impl ProductionChild {
             self.shutdown.main_retired = false;
             self.shutdown.main_retirement_ack = false;
             self.shutdown.main_absence_pending = false;
-            let until = self.client()?.now()?.checked_add(Duration::from_secs(30))?;
+            let until = self.reload_until(self.client()?.now()?)?;
             let header = self.bootstrap.channel_mut().prepare_request(until)?;
             self.bootstrap.channel_mut().frontend_reload(header)?;
             let reload = self.reload.as_mut().ok_or("Reload absent")?;
