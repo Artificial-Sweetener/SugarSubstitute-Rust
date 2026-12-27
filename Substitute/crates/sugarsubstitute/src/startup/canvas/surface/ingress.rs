@@ -125,7 +125,12 @@ impl NativeSurface {
                 self.cancel(identity, request_id, claim, session)
             }
             CanvasSurfaceMessage::Request(request) => {
-                self.reply(identity, &request, CanvasSurfaceReplyStatus::Unavailable, claim)
+                let status = if self.holds(identity, &request) {
+                    CanvasSurfaceReplyStatus::Unavailable
+                } else {
+                    request.unheld_status()
+                };
+                self.reply(identity, &request, status, claim)
             }
             CanvasSurfaceMessage::Discovery(request) => {
                 self.rejected_schema = (request.schema() == 1).then_some(identity);

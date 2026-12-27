@@ -5,6 +5,15 @@
 use super::*;
 
 impl NativeSurface {
+    /// Whether the request's attachment still has a surface here, as the one being presented or
+    /// staged, or as the one a staged candidate would roll back to.
+    pub(super) fn holds(&self, identity: MainIdentity, request: &CanvasSurfaceRequest) -> bool {
+        [&self.binding, &self.retained]
+            .into_iter()
+            .flatten()
+            .any(|binding| binding.identity == identity && binding.address == *request.address())
+    }
+
     /// Admit an ordered mutation for the exact current attachment. An operation that cannot run
     /// on that attachment does not advance its revision.
     pub(super) fn admit_attachment(

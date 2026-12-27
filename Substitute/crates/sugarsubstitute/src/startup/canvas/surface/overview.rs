@@ -103,6 +103,16 @@ impl NativeSurface {
         self.await_selection(identity, request, claim, true, session)
     }
 
+    /// Offer the acquired files of an overview's cells as the session's next source selection.
+    fn offer_comfy_overview(
+        &mut self,
+        selection: OverviewSelection<ComfyViewTarget>,
+        session: &mut Session,
+    ) -> Result<bool, Box<dyn Error>> {
+        let source = self.session_source.take().ok_or("Canvas backend grant disappeared")?;
+        Self::offer_acquired(source.overview(selection, &self.live_originals)?, session)
+    }
+
     /// Whether the presented selection is an overview, whose camera cannot be navigated.
     pub(super) fn showing_overview(&self) -> bool {
         self.binding.as_ref().is_some_and(|binding| binding.overview)

@@ -350,6 +350,15 @@ impl CanvasSurfaceRequest {
     pub fn operation(&self) -> &CanvasSurfaceOperation {
         &self.operation
     }
+    /// How a host that holds no surface for this request's attachment answers it. A release has
+    /// nothing left to end there, so its attachment is as gone as the page asked; every other
+    /// operation needs the surface.
+    pub const fn unheld_status(&self) -> CanvasSurfaceReplyStatus {
+        match self.operation {
+            CanvasSurfaceOperation::Release => CanvasSurfaceReplyStatus::Stale,
+            _ => CanvasSurfaceReplyStatus::Unavailable,
+        }
+    }
 }
 
 impl CanvasSurfaceReplyStatus {

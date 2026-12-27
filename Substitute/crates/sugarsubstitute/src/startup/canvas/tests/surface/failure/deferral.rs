@@ -136,3 +136,17 @@ fn a_released_candidate_frees_the_next_prepare_and_is_never_rolled_back_for_it()
         idle(host)
     })
 }
+
+#[test]
+fn releasing_an_attachment_nobody_holds_is_stale_while_another_attachment_waits()
+-> Result<(), Box<dyn Error>> {
+    hosted(Host::new(0)?, |host| {
+        commit_red(host)?;
+        select_at(host, Address::ORIGINAL, 5, "tall.png", Stage::Acquire, true)?;
+        host.send_to(HELD, 6, "surface.release", json!({}))?;
+        answers(&host.expect(6, "stale")?, HELD, 6);
+        assert_eq!(host.cancel(5)?.as_deref(), Some("cancelled"));
+        host.quiesce()?;
+        idle(host)
+    })
+}

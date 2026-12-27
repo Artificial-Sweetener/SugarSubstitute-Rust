@@ -7,7 +7,6 @@ use sugarsubstitute_contracts::{
     canvas_native::{CanvasFailure, CanvasNativeRequest},
     canvas_surface::{
         CanvasSurfaceCapabilities, CanvasSurfaceDiscoveryStatus, CanvasSurfaceMessage,
-        CanvasSurfaceReplyStatus,
     },
 };
 use sugarsubstitute_desktop::{CanvasNativeReply, MainHosting, PanelIngressReceipt, SurfaceReply};
@@ -108,7 +107,7 @@ impl Deliveries {
     ///
     /// A composition-hosted browser was told the host presents its output, so it hears that the
     /// surface is unavailable for now; a windowed browser has no native surface at all, so it
-    /// hears that the surface is unsupported.
+    /// hears that the surface is unsupported. Nothing is held here, so a release is already done.
     pub(super) fn surface(
         &mut self,
         identity: MainIdentity,
@@ -136,13 +135,9 @@ impl Deliveries {
             CanvasSurfaceDiscoveryStatus::Unsupported
         };
         let reply = match message {
-            CanvasSurfaceMessage::Request(request) => SurfaceReply::new(
-                identity,
-                &request,
-                CanvasSurfaceReplyStatus::Unavailable,
-                "",
-                claim,
-            )?,
+            CanvasSurfaceMessage::Request(request) => {
+                SurfaceReply::new(identity, &request, request.unheld_status(), "", claim)?
+            }
             CanvasSurfaceMessage::Discovery(request) => SurfaceReply::discovery(
                 identity,
                 &request,

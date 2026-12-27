@@ -393,6 +393,13 @@ impl NativeSurface {
         ) {
             return self.receive_preview(identity, request, claim, session);
         }
+        // An ended backend grant or a later attachment already let this one go, so its release
+        // waits for neither the backend nor the work of whichever attachment owns the surface.
+        if matches!(request.operation(), CanvasSurfaceOperation::Release)
+            && !self.holds(identity, &request)
+        {
+            return self.reply(identity, &request, request.unheld_status(), claim);
+        }
         if self.restoring
             || (self.pending.is_some()
                 && !self.admits_beside_deferred_selection(identity, &request)
@@ -447,15 +454,6 @@ impl NativeSurface {
             .ok_or("Canvas backend grant disappeared")?;
         let source = super::session_source::SessionSource::files(backend, target, compared);
         Self::offer_acquired(source.single(&self.live_originals)?, session)
-    }
-
-    fn offer_comfy_overview(
-        &mut self,
-        selection: crate::native_canvas::session::OverviewSelection<ComfyViewTarget>,
-        session: &mut Session,
-    ) -> Result<bool, Box<dyn Error>> {
-        let source = self.session_source.take().ok_or("Canvas backend grant disappeared")?;
-        Self::offer_acquired(source.overview(selection, &self.live_originals)?, session)
     }
 
     /// Offer an inert host acquisition adapter as the session's next source selection.

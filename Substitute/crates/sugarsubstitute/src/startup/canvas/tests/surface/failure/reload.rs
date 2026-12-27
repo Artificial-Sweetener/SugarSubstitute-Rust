@@ -152,3 +152,25 @@ fn navigating_away_and_back_presents_only_the_returning_page() -> Result<(), Box
         idle(host)
     })
 }
+
+#[test]
+fn releasing_an_attachment_its_ended_grant_already_retired_is_stale_and_the_next_grant_serves()
+-> Result<(), Box<dyn Error>> {
+    let page = identity()?;
+    hosted(Host::comfy(grant(page, 1)?)?, |host| {
+        // ComfyUI stops: the grant ends and takes the attachment with it.
+        host.fixture.canvas.backend(None)?;
+        host.quiesce()?;
+        // Work that needs the surface is unavailable; the page's release has nothing left to end.
+        host.send(1, 3, "surface.geometry", geometry(80, 40, true))?;
+        host.expect(3, "unavailable")?;
+        host.send(1, 4, "surface.release", json!({}))?;
+        answers(&host.expect(4, "stale")?, Address::ORIGINAL, 4);
+        // ComfyUI is back.
+        host.fixture.canvas.backend(Some(grant(page, 2)?))?;
+        let renewed = Address { workflow: "workflow", attachment: 2 };
+        host.send_to(renewed, 5, "surface.prepare", json!({}))?;
+        answers(&host.expect(5, "ready")?, renewed, 5);
+        idle(host)
+    })
+}
