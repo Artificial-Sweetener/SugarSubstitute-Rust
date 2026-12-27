@@ -393,7 +393,12 @@ def test_source_report_indexes_the_frontend_override_served_by_the_fault_drill(
     core.mkdir()
     scripts = frontend / "scripts"
     scripts.mkdir(parents=True)
-    (frontend / "bundle.js.map").write_text('{"sources":[],"sourcesContent":[]}')
+    (frontend / "index.html").write_text('<script src="./assets/index.js"></script>')
+    (frontend / "assets").mkdir()
+    (frontend / "assets/index.js").write_text("window.app = {}")
+    (frontend / "bundle.js.map").write_text(
+        '{"sources":["src/app.ts"],"sourcesContent":["window.app = {}"]}'
+    )
     shim = scripts / "ui.js"
     shim.write_text("export const $el = 1;")
     source = "frontend/dialog.ts"
@@ -420,6 +425,31 @@ def test_source_report_indexes_the_frontend_override_served_by_the_fault_drill(
         json.loads(report.read_bytes())["definitions"]["scripts/ui.js"]["sha256"]
         != actual["definitions"]["scripts/ui.js"]["sha256"]
     )
+
+
+def test_installed_bundle_requires_its_entry_and_keeps_javascript_and_css_locations(
+    tmp_path: Path,
+) -> None:
+    """Use original emitted files and reject missing or unusable bundle evidence."""
+    (tmp_path / "index.html").write_text('<script src="./assets/index.js"></script>')
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    terms = {"registerExtension", "graph-canvas"}
+    with pytest.raises(ValueError, match="entry module"):
+        source_symbols(tmp_path, terms, terms, bundled=True)
+    entry = assets / "index.js"
+    entry.write_text("export const unrelated = 1")
+    with pytest.raises(ValueError, match="No usable"):
+        source_symbols(tmp_path, terms, terms, bundled=True)
+    entry.write_text("// installed entry\napp.registerExtension({})")
+    (assets / "theme.css").write_text("#graph-canvas { display: block; }")
+    found, definitions = source_symbols(tmp_path, terms, terms, bundled=True)
+    assert found["registerExtension"] == ["assets/index.js"]
+    assert definitions["assets/index.js"]["lines"] == {"registerExtension": [2]}
+    assert definitions["assets/theme.css"]["lines"] == {"graph-canvas": [1]}
+    (assets / "index.js.map").write_text("{")
+    with pytest.raises(json.JSONDecodeError):
+        source_symbols(tmp_path, terms, terms)
 
 
 def test_ui_registry_repair_points_at_the_native_constructor_call(

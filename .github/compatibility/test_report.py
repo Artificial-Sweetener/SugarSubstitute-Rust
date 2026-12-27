@@ -36,7 +36,11 @@ from issue_alert import (
 )
 from browser_errors import observed_errors
 from host_errors import BackendFrame, backend_repair_context
-from source_review import related_core_changes, related_frontend_locations
+from source_review import (
+    comparable_sources,
+    related_core_changes,
+    related_frontend_locations,
+)
 from route_repairs import route_repair_excerpt
 from compare_packs import compare, handler_line_moves
 from contract_cases import SUPPORT, load_contracts, required_contracts
@@ -720,6 +724,28 @@ class FailureEvidence(unittest.TestCase):
             self.assertLessEqual(len(excerpt.encode()), 200)
             self.assertIn("first failure", excerpt)
             self.assertIn("second failure", excerpt)
+
+    def test_bundle_comparison_matches_evidence_on_both_sides_without_changing_control(
+        self,
+    ):
+        bundle = {"frontend": {"key": ["app.js"]}, "definitions": {"app.js": {}}}
+        mapped = {
+            "frontendMode": "mapped",
+            "frontend": {"key": ["app.ts"]},
+            "bundled": bundle,
+            "core": {"route": "signature"},
+        }
+        deployed = {**bundle, "frontendMode": "bundled"}
+        for pair in ((mapped, deployed), (deployed, mapped)):
+            before, after = comparable_sources(*pair)
+            self.assertEqual(before["frontend"], after["frontend"])
+            self.assertEqual(before["definitions"], after["definitions"])
+            self.assertEqual(before.get("core"), pair[0].get("core"))
+        self.assertEqual(
+            comparable_sources(mapped, mapped)[0]["frontend"]["key"], ["app.ts"]
+        )
+        with self.assertRaisesRegex(ValueError, "bundle inventory"):
+            comparable_sources({"frontendMode": "mapped"}, deployed)
 
     def test_summary_keeps_whole_findings_and_run_link(self) -> None:
         link = "[Run and failure artifacts](https://example.test)"

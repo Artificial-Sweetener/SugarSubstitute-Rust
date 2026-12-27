@@ -20,6 +20,29 @@ from __future__ import annotations
 from typing import Any
 
 
+def comparable_sources(
+    control: dict[str, Any], candidate: dict[str, Any]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Compare deployed files on both sides when either wheel omits source maps."""
+    if not control or control.get("error") or candidate.get("error"):
+        return control, candidate
+    if "bundled" not in (control.get("frontendMode"), candidate.get("frontendMode")):
+        return control, candidate
+
+    def bundle(host: dict[str, Any]) -> dict[str, Any]:
+        files = host if host.get("frontendMode") == "bundled" else host.get("bundled")
+        if not files or not files.get("frontend") or not files.get("definitions"):
+            raise ValueError("Missing installed frontend bundle inventory")
+        return {
+            **host,
+            "frontendMode": "bundled",
+            "frontend": files["frontend"],
+            "definitions": files["definitions"],
+        }
+
+    return bundle(control), bundle(candidate)
+
+
 def definition_changes(
     control: dict[str, Any], candidate: dict[str, Any]
 ) -> dict[str, dict[str, Any]]:

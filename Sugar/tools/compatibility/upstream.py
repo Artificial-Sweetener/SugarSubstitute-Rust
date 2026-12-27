@@ -22,8 +22,9 @@ import json
 import re
 import subprocess
 from collections import defaultdict
+from collections.abc import Iterator
 from pathlib import Path
-from typing import TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 from tools.compatibility.inventory import (
     NATIVE_CONTROL_PATTERNS,
@@ -39,11 +40,28 @@ from tools.compatibility.upstream_names import (
 
 
 class FrontendDefinition(TypedDict):
-    """Index reviewed dependencies at the original lines shipped in a frontend source map."""
+    """Locate dependencies in the original mapped files or installed assets."""
 
     sha256: str
     anchors: str
     lines: dict[str, list[int]]
+
+
+class FrontendInventory(TypedDict):
+    """Pair symbol locations with the definitions in the same representation."""
+
+    frontend: dict[str, list[str]]
+    definitions: dict[str, FrontendDefinition]
+
+
+class UpstreamInventory(FrontendInventory):
+    """Retain deployed locations for comparisons with hosts that omit source maps."""
+
+    frontendMode: Literal["mapped", "bundled"]
+    bundled: NotRequired[FrontendInventory]
+    consumers: dict[str, list[str]]
+    core: dict[str, str]
+    coreDefinitions: dict[str, dict[str, object]]
 
 
 def node_attachment_lines(source_name: str, source: str) -> list[int]:
@@ -59,10 +77,40 @@ def node_attachment_lines(source_name: str, source: str) -> list[int]:
     return [n for n, line in enumerate(source.splitlines(), 1) if field.search(line)]
 
 
+def frontend_files(directory: Path, *, bundled: bool) -> Iterator[tuple[str, str]]:
+    """Read the installed distribution without substituting an upstream checkout."""
+    if bundled:
+        html = (directory / "index.html").read_text(encoding="utf-8")
+        entries = re.findall(
+            r"""<script\b[^>]*\bsrc=["'](?:\./|/)?(assets/[\w.-]+\.js)["']""", html
+        )
+        if not entries or not all((directory / name).is_file() for name in entries):
+            raise ValueError("Missing installed frontend entry module")
+        for file in sorted((directory / "assets").rglob("*")):
+            if file.suffix in {".js", ".css"} and file.is_file():
+                text = file.read_text(encoding="utf-8-sig")
+                name = file.relative_to(directory).as_posix()
+                if name in entries and not text.strip():
+                    raise ValueError("Empty installed frontend entry module")
+                yield name, text
+        return
+    mappings = sorted(directory.glob("**/*.js.map")) + sorted(
+        directory.glob("**/*.css.map")
+    )
+    for mapping in mappings:
+        document = json.loads(mapping.read_bytes())
+        for name, source in zip(
+            document.get("sources", []), document.get("sourcesContent", [])
+        ):
+            if not source:
+                continue
+            yield name, source
+
+
 def source_symbols(
-    directory: Path, wanted: set[str], anchors: set[str]
+    directory: Path, wanted: set[str], anchors: set[str], *, bundled: bool = False
 ) -> tuple[dict[str, list[str]], dict[str, FrontendDefinition]]:
-    """Find referring frontend sources in the exact installed release's source maps."""
+    """Index the installed assets or the original files embedded in their maps."""
     found: dict[str, set[str]] = defaultdict(set)
     definitions: dict[str, FrontendDefinition] = {}
     seen: set[tuple[str, int]] = set()
@@ -77,77 +125,66 @@ def source_symbols(
             )
         return words
 
-    mappings = sorted(directory.glob("**/*.js.map")) + sorted(
-        directory.glob("**/*.css.map")
-    )
-    if not mappings:
-        raise ValueError("The installed frontend has no source maps")
-    for mapping in mappings:
-        document = json.loads(mapping.read_bytes())
-        for name, source in zip(
-            document.get("sources", []), document.get("sourcesContent", [])
-        ):
-            if not source:
-                continue
-            if "node_modules/" in name:
-                package_path = name.rsplit("node_modules/", 1)[-1]
-                if not package_path.startswith(
-                    (
-                        "@comfyorg/",
-                        "@vue/",
-                        "vue/",
-                        "pinia/",
-                        "primevue/",
-                        "@primevue/",
-                        "reka-ui/",
-                        "@primeuix/",
-                    )
-                ):
-                    continue
-                name = "node_modules/" + package_path
-            key = (name, hash(source))
-            if key in seen:
-                continue
-            seen.add(key)
-            # The interpolation delimiter ends a literal prefix such as node-header-.
-            text = source.replace("${", " {")
-            terms = symbols_in(text, wanted - SCOPED_SOURCE_FIELDS.keys())
-            scoped: dict[str, list[int]] = {}
-            for symbol in wanted & SCOPED_SOURCE_FIELDS.keys():
-                suffix, field = SCOPED_SOURCE_FIELDS[symbol]
-                if name.endswith(suffix):
-                    scoped[symbol] = [
-                        number
-                        for number, line in enumerate(source.splitlines(), 1)
-                        if field.search(line)
-                    ]
-            if "LGraphNode.graph" in wanted:
-                scoped["LGraphNode.graph"] = node_attachment_lines(name, text)
-            if Path(name).stem == "LGraphGroup":
-                for symbol in wanted & GROUP_SOURCE_FIELDS.keys():
-                    pattern = GROUP_SOURCE_FIELDS[symbol]
-                    scoped[symbol] = [
-                        number
-                        for number, line in enumerate(text.splitlines(), 1)
-                        if pattern.search(line)
-                    ]
-            terms.update(symbol for symbol, numbers in scoped.items() if numbers)
-            for word in terms:
-                found[word].add(name)
-            matched = terms & anchors
-            if matched:
-                lines: dict[str, list[int]] = defaultdict(list)
-                for number, line in enumerate(text.splitlines(), 1):
-                    for symbol in symbols_in(line, matched):
-                        lines[symbol].append(number)
-                lines.update(
-                    {symbol: scoped[symbol] for symbol in matched & scoped.keys()}
+    for name, source in frontend_files(directory, bundled=bundled):
+        if "node_modules/" in name:
+            package_path = name.rsplit("node_modules/", 1)[-1]
+            if not package_path.startswith(
+                (
+                    "@comfyorg/",
+                    "@vue/",
+                    "vue/",
+                    "pinia/",
+                    "primevue/",
+                    "@primevue/",
+                    "reka-ui/",
+                    "@primeuix/",
                 )
-                definitions[name] = {
-                    "sha256": hashlib.sha256(source.encode()).hexdigest(),
-                    "anchors": ", ".join(sorted(matched)),
-                    "lines": dict(sorted(lines.items())),
-                }
+            ):
+                continue
+            name = "node_modules/" + package_path
+        key = (name, hash(source))
+        if key in seen:
+            continue
+        seen.add(key)
+        # The interpolation delimiter ends a literal prefix such as node-header-.
+        text = source.replace("${", " {")
+        terms = symbols_in(text, wanted - SCOPED_SOURCE_FIELDS.keys())
+        scoped: dict[str, list[int]] = {}
+        for symbol in wanted & SCOPED_SOURCE_FIELDS.keys():
+            suffix, field = SCOPED_SOURCE_FIELDS[symbol]
+            if name.endswith(suffix):
+                scoped[symbol] = [
+                    number
+                    for number, line in enumerate(source.splitlines(), 1)
+                    if field.search(line)
+                ]
+        if "LGraphNode.graph" in wanted:
+            scoped["LGraphNode.graph"] = node_attachment_lines(name, text)
+        if Path(name).stem == "LGraphGroup":
+            for symbol in wanted & GROUP_SOURCE_FIELDS.keys():
+                pattern = GROUP_SOURCE_FIELDS[symbol]
+                scoped[symbol] = [
+                    number
+                    for number, line in enumerate(text.splitlines(), 1)
+                    if pattern.search(line)
+                ]
+        terms.update(symbol for symbol, numbers in scoped.items() if numbers)
+        for word in terms:
+            found[word].add(name)
+        matched = terms & anchors
+        if matched:
+            lines: dict[str, list[int]] = defaultdict(list)
+            for number, line in enumerate(text.splitlines(), 1):
+                for symbol in symbols_in(line, matched):
+                    lines[symbol].append(number)
+            lines.update({symbol: scoped[symbol] for symbol in matched & scoped.keys()})
+            definitions[name] = {
+                "sha256": hashlib.sha256(source.encode()).hexdigest(),
+                "anchors": ", ".join(sorted(matched)),
+                "lines": dict(sorted(lines.items())),
+            }
+    if not seen or (bundled and any("#" not in s for s in anchors) and not definitions):
+        raise ValueError("No usable installed frontend sources")
     return {key: sorted(paths) for key, paths in sorted(found.items())}, definitions
 
 
@@ -358,20 +395,32 @@ def record_dependencies(
     )
     frontend_root = frontend_root or installed_frontend_root(python)
     consumers, anchors = frontend_consumers(entries)
-    symbols, definitions = source_symbols(frontend_root, set(consumers), anchors)
+    has_maps = any(frontend_root.rglob("*.js.map"))
+    bundle_symbols, bundle_files = source_symbols(
+        frontend_root, set(consumers), anchors, bundled=True
+    )
     module_sources, module_files = installed_module_exports(
         frontend_root, set(consumers)
     )
-    symbols.update(module_sources)
-    definitions.update(module_files)
+    bundle_symbols.update(module_sources)
+    bundle_files.update(module_files)
+    if has_maps:
+        symbols, definitions = source_symbols(frontend_root, set(consumers), anchors)
+        symbols.update(module_sources)
+        definitions.update(module_files)
+    else:
+        symbols, definitions = bundle_symbols, bundle_files
     signatures, core_definitions = python_definitions(checkout, entries)
-    result = {
+    result: UpstreamInventory = {
+        "frontendMode": "mapped" if has_maps else "bundled",
         "frontend": symbols,
         "definitions": definitions,
         "consumers": {key: sorted(paths) for key, paths in consumers.items()},
         "core": signatures,
         "coreDefinitions": core_definitions,
     }
+    if has_maps:
+        result["bundled"] = {"frontend": bundle_symbols, "definitions": bundle_files}
     (output / "upstream.json").write_text(
         json.dumps(result, indent=2), encoding="utf-8"
     )

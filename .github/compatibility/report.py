@@ -33,6 +33,7 @@ from typing import Any, Iterator
 from source_review import (
     capability_finding,
     change_location,
+    comparable_sources,
     definition_changes,
     frontend_location,
     related_core_changes,
@@ -1540,7 +1541,7 @@ def summarize(
     backend_errors: dict[tuple[str, tuple[BackendFrame, ...]], list[str]] = {}
     failed = False
     complete = True
-    control_sources: dict[str, Any] = {}
+    original_control_sources: dict[str, Any] = {}
     control_exceptions: set[tuple[str, tuple[BackendFrame, ...]]] | None = None
     control_coverage: dict[str, Any] = {}
     control_digest: dict[str, str] = {}
@@ -1845,7 +1846,7 @@ def summarize(
                 control_exceptions = set(host_exceptions)
                 baseline = outcomes
                 planned_control = set(outcomes)
-                control_sources = sources
+                original_control_sources = sources
                 control_presentation = scene
                 control_appearance = appearance
                 if any(check.error for check in outcomes.values()):
@@ -1858,6 +1859,18 @@ def summarize(
                 )
             ):
                 raise ValueError("Control and candidate collected different checks")
+            control_sources, sources = comparable_sources(
+                original_control_sources, sources
+            )
+            if sources.get("frontendMode") == "bundled":
+                lines.extend(
+                    [
+                        "**Installed bundle comparison.** Source maps are unavailable on at least one host. "
+                        "Frontend locations refer to shipped JavaScript and CSS on both sides. "
+                        "Original source paths and source-only fields cannot be compared.",
+                        "",
+                    ]
+                )
         except (OSError, KeyError, ValueError) as error:
             lines.extend([f"**Run incomplete.** {error}", ""])
             result.gap(location.name, str(error))
