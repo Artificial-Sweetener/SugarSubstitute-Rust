@@ -60,11 +60,17 @@ function measure(page: Page): Promise<ClipGeometry> {
   });
 }
 
-/** Wait until the allocation has written a clip and stopped changing. */
+/** Sample across paints so two reads cannot agree on the same unfinished resize. */
 async function settled(page: Page): Promise<ClipGeometry> {
   let geometry = await measure(page);
   await expect
     .poll(async () => {
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
       const next = await measure(page);
       const same = JSON.stringify(next) === JSON.stringify(geometry);
       geometry = next;
