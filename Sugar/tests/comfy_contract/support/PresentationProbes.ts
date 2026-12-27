@@ -150,6 +150,8 @@ export function observePresentation(
       const value = propertyValue(style, selector);
       const values = value ? [value] : [];
       for (const [name, style] of Object.entries(surfaces)) {
+        // Nodes and frame chrome inherit the canvas clip when mounted inside the graph.
+        if (selector === '--sc-output-graph-layer-clip' && name !== 'graph canvas') continue;
         const resolved = propertyValue(style, selector);
         if (resolved) values.push(name + ': ' + resolved);
       }

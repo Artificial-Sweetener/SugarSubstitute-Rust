@@ -56,6 +56,29 @@ test('graph clips compare by the rendered edge while misplaced edges retain thei
   }
 });
 
+test('an optional node inheriting the graph clip does not add a second canvas edge', () => {
+  const graph = document.createElement('div');
+  graph.id = 'graph-canvas-container';
+  graph.innerHTML =
+    '<canvas id="graph-canvas"></canvas><div class="lg-node" data-node-id="1"></div>';
+  document.body.append(graph);
+  const property = '--sc-output-graph-layer-clip';
+  try {
+    for (const child of graph.querySelectorAll<HTMLElement>('*'))
+      child.style.setProperty(property, 'inset(0px)');
+    const sample = () =>
+      observePresentation(document.documentElement, {
+        selectors: [property],
+        productCssPrefixes: [],
+      })[property];
+    expect(sample()).toEqual(['graph canvas: inset(0px)']);
+    graph.querySelector('.lg-node')?.remove();
+    expect(sample()).toEqual(['graph canvas: inset(0px)']);
+  } finally {
+    graph.remove();
+  }
+});
+
 test('checks every resolved semantic role supplied by a complete theme provider', async () => {
   const roles = Object.keys(gimpThemeTokens(true))
     .map((role) => '--sc-' + role)

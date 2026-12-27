@@ -150,9 +150,23 @@ export async function recordAppearance(
 
 /** Measure the literal selectors and CSS variables consumed by the installed pack in each scene. */
 async function measurePresentation(page: Page, info: TestInfo): Promise<void> {
-  const observed = await page
-    .locator(':root')
-    .evaluate(observePresentation, await presentationQueries());
+  const root = page.locator(':root');
+  const queries = await presentationQueries();
+  const observed = await root.evaluate(observePresentation, queries);
+  // A startup resize can precede the observer that writes the new graph clip.
+  // Resample just this property and retain the last mismatch as evidence.
+  const clip = '--sc-output-graph-layer-clip';
+  for (let frame = 0; frame < 12 && observed[clip]?.some((v) => v.includes('inset(')); frame++) {
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    const next = await root.evaluate(observePresentation, {
+      selectors: [clip],
+      productCssPrefixes: [],
+    });
+    if (next[clip]) observed[clip] = next[clip];
+    else break;
+  }
   const directory = path.join(process.env.SUGAR_COMPAT_OUTPUT!, 'presentation');
   await mkdir(directory, { recursive: true });
   await writeFile(
