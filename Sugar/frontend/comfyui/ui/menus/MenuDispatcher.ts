@@ -18,7 +18,7 @@
  * A feature claims the request by cancelling it. A declined request continues to its parent.
  */
 type Route = (event: MouseEvent, origin: HTMLElement, keyboard?: KeyboardEvent) => void;
-type Scope = 'card' | 'field' | 'background';
+type Scope = 'card' | 'field';
 const dispatchers = new WeakMap<Document, MenuDispatcher>();
 
 /** Theme scopes include the whole Comfy graph and confer no input ownership. */
@@ -40,6 +40,25 @@ export const ownedMenuSurfaces = [
   '.sc-model-popup',
 ].join(',');
 
+/**
+ * Keep the browser's own menu off a SugarCubes surface. This claims nothing, so it belongs after
+ * every owner: ComfyUI and custom nodes answer a right-click on its way up from their node.
+ */
+export function withholdBrowserMenu(event: Event): void {
+  if (event.defaultPrevented || !(event.target instanceof Element)) return;
+  if (event.target.closest(ownedMenuSurfaces)) event.preventDefault();
+}
+
+/** End a control's right-click at the control, so the card around it does not answer for it. */
+export function containMenuGesture(control: HTMLElement): () => void {
+  const contain = (event: Event): void => {
+    withholdBrowserMenu(event);
+    event.stopPropagation();
+  };
+  control.addEventListener('contextmenu', contain);
+  return () => control.removeEventListener('contextmenu', contain);
+}
+
 /** Carry the keyboard anchor directly to matching handlers without synthesizing a second DOM gesture. */
 class KeyboardRequest extends MouseEvent {
   constructor(private readonly origin: HTMLElement) {
@@ -57,7 +76,6 @@ class MenuDispatcher {
   readonly routes = {
     card: new Set<Route>(),
     field: new Set<Route>(),
-    background: new Set<Route>(),
   };
   constructor(document: Document) {
     document.documentElement.addEventListener('contextmenu', this.#pointer, true);
@@ -108,7 +126,6 @@ class MenuDispatcher {
       const route = this.surfaces.get(element);
       if (route && offer(route, element)) return;
     }
-    for (const route of this.routes.background) if (offer(route)) return;
   }
 }
 
@@ -122,7 +139,7 @@ function dispatcher(document: Document): MenuDispatcher {
   return current;
 }
 
-/** Register a dynamic card, text field or owned background resolver. */
+/** Register a dynamic card or text field resolver. */
 export function routeMenus(document: Document, scope: Scope, route: Route): () => void {
   const routes = dispatcher(document).routes[scope];
   routes.add(route);

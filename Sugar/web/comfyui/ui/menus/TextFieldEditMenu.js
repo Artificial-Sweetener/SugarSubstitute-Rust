@@ -1,5 +1,5 @@
 // frontend/comfyui/ui/menus/TextFieldEditMenu.ts
-import { routeMenus, ownedMenuSurfaces } from "./MenuDispatcher.js";
+import { ownedMenuSurfaces, routeMenus, withholdBrowserMenu } from "./MenuDispatcher.js";
 
 // frontend/sugarprompt/services/src/clipboard/text-commands.ts
 function textCommands(state) {
@@ -118,7 +118,6 @@ var TextFieldEditMenu = class {
   #clipboard;
   #active = false;
   #releaseMenu;
-  #releaseBackground;
   /** Start answering right-clicks on text fields. */
   setup() {
     if (this.#active) return;
@@ -126,9 +125,7 @@ var TextFieldEditMenu = class {
     this.document.addEventListener("compositionstart", this.#composition, true);
     this.document.addEventListener("compositionend", this.#composition, true);
     this.#releaseMenu = routeMenus(this.document, "field", this.#open);
-    this.#releaseBackground = routeMenus(this.document, "background", (event, element) => {
-      if (element.closest(ownedMenuSurfaces)) event.preventDefault();
-    });
+    this.document.defaultView?.addEventListener("contextmenu", withholdBrowserMenu);
   }
   /** Stop answering and close an open menu. */
   dispose() {
@@ -136,7 +133,7 @@ var TextFieldEditMenu = class {
     this.document.removeEventListener("compositionstart", this.#composition, true);
     this.document.removeEventListener("compositionend", this.#composition, true);
     this.#releaseMenu?.();
-    this.#releaseBackground?.();
+    this.document.defaultView?.removeEventListener("contextmenu", withholdBrowserMenu);
     this.#menu.close();
   }
   #composition = (event) => {

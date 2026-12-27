@@ -1,4 +1,10 @@
 import {
+  SugarPromptTooltip
+} from "./chunk-5N7RXSME.js";
+import {
+  PromptLoraScheduling
+} from "./chunk-CDG4SMUZ.js";
+import {
   PromptSearchPainter
 } from "./chunk-3Y3NCOJU.js";
 import {
@@ -6,10 +12,7 @@ import {
 } from "./chunk-CHP3IUC5.js";
 import {
   installSugarPromptStyles
-} from "./chunk-YC7CTFLQ.js";
-import {
-  SugarPromptTooltip
-} from "./chunk-5N7RXSME.js";
+} from "./chunk-6FVGWDIK.js";
 import {
   followPromptTagCatalog,
   promptTagConfiguration,
@@ -26,16 +29,13 @@ import {
   PromptCatalogAdmission
 } from "./chunk-CLYJCOPU.js";
 import {
+  PromptCompletionCatalog
+} from "./chunk-FQCCUXRN.js";
+import {
   PromptLineGutter,
   promptDocumentKind,
   promptDocumentPreferences
 } from "./chunk-OKYT324Q.js";
-import {
-  PromptLoraScheduling
-} from "./chunk-CDG4SMUZ.js";
-import {
-  PromptCompletionCatalog
-} from "./chunk-FQCCUXRN.js";
 import {
   ClipboardSession,
   ConditioningTopology,
@@ -153,6 +153,9 @@ import {
   wildcardReplacement,
   wildcardSuffix
 } from "./chunk-L7Y4VI3F.js";
+import {
+  containPromptGestures
+} from "./chunk-4FKT567N.js";
 
 // frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts
 import { decodeModelPixels } from "../../model_library/ModelImagePresentation.js";
@@ -48148,9 +48151,7 @@ var SugarPromptEditor = class {
     });
     this.element.addEventListener("focusin", () => this.#publishScheduling());
     this.#completion.followFocus(this.element);
-    for (const type of ["keydown", "keyup", "pointerdown", "contextmenu", "wheel"]) {
-      this.element.addEventListener(type, (event) => event.stopPropagation());
-    }
+    containPromptGestures(this.element);
     const preferences = options.preferences.current();
     const tags3 = followPromptTagCatalog(
       options.tagLists,

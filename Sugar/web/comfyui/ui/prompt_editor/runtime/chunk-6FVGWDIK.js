@@ -30,6 +30,10 @@ var COMFY_CARD_FIELDS = Object.freeze({
 var COMFY_CARD_FRAME_LAYER = `:has(> ${COMFY_CARD_FIELDS.innerWrapper})`;
 var COMFY_CARD_FRAME_PATHS = Object.freeze(["", "* > "]);
 var COMFY_CARD_CHIN = `${COMFY_CARD_FIELDS.innerWrapper} + *`;
+var COMFY_CARD_CHIN_BUTTONS = Object.freeze([
+  `${COMFY_CARD_CHIN} > button`,
+  `${COMFY_CARD_FIELDS.innerWrapper} + button`
+]);
 var COMFY_CARD_ACTIONS = Object.freeze({
   collapse: '[data-testid="node-collapse-button"]',
   advancedInputs: '[data-testid="advanced-inputs-button"]',
@@ -48,7 +52,7 @@ function installSugarPromptStyles(document) {
   const style = document.createElement("style");
   style.dataset.scPromptStyles = "";
   style.textContent = `
-${COMFY_NODE_WIDGET} :has(> .sc-cube-prompt-editor) > label {
+${COMFY_NODE_WIDGET} * > label:is(.sc-cube-prompt-editor ~ *, :has(~ .sc-cube-prompt-editor)) {
   display: none;
 }
 /* Comfy assigns a graph widget height inline. Projected cards size to their mounted editor. */

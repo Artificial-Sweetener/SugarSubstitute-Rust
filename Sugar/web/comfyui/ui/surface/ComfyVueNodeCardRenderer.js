@@ -40,6 +40,7 @@ import { NativeProjectedNodeTitleBoundary } from './NativeProjectedNodeTitleBoun
 import { NATIVE_NODE_CARD_DISPOSE_EVENT } from './NativeNodeCardRenderer.js';
 import { projectNativeWidgetEdits } from './NativeProjectedWidgetEdits.js';
 import { subscribeNativeNodeCardRefresh } from './NativeNodeCardRefresh.js';
+import { containMenuGesture } from '../menus/MenuDispatcher.js';
 /** Own native Vue mounts while leaving component rendering and widget UI to Comfy. */
 export class ComfyVueNodeCardRenderer {
     #component;
@@ -285,7 +286,7 @@ export class ComfyVueNodeCardRenderer {
         const stopAtControl = (event) => event.stopPropagation();
         root.addEventListener('pointerdown', stopAtControl);
         root.addEventListener('mousedown', stopAtControl);
-        root.addEventListener('contextmenu', stopAtControl);
+        containMenuGesture(root);
         this.#interactiveRoots.add(root);
     }
 }

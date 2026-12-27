@@ -40,6 +40,7 @@ import { CanvasSourceUnavailable } from '../domain/CanvasSourceAvailability.js';
 import type { NativeNodeChoiceMount } from '../../surface/NativeNodeFields.js';
 import { ensureInputEditorStyles } from './InputEditorStyles.js';
 import { MaskEditFields } from './MaskEditFields.js';
+import { containMenuGesture } from '../../menus/MenuDispatcher.js';
 
 /** Keep one source picker and stable preview surfaces while selection, channel and order change. */
 export class MasonryInputEditor {
@@ -199,9 +200,11 @@ export class MasonryInputEditor {
     this.#status.className = 'sc-input-editor__status';
     this.#status.setAttribute('role', 'status');
     this.element.append(this.#rows.element, this.#controls, this.#status);
-    for (const root of [this.element, this.#controls])
-      for (const name of ['pointerdown', 'mousedown', 'contextmenu', 'click'])
+    for (const root of [this.element, this.#controls]) {
+      for (const name of ['pointerdown', 'mousedown', 'click'])
         root.addEventListener(name, (event) => event.stopPropagation());
+      containMenuGesture(root);
+    }
     const stopBinding = binding.subscribe(() => this.refresh());
     const stopMode = subscribePluginMode(document, () => this.refresh());
     const stopSurface = surface?.subscribe(() => this.refresh());

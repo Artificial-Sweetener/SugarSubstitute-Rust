@@ -17,6 +17,25 @@ export const ownedMenuSurfaces = [
     '.sc-model-wall',
     '.sc-model-popup',
 ].join(',');
+/**
+ * Keep the browser's own menu off a SugarCubes surface. This claims nothing, so it belongs after
+ * every owner: ComfyUI and custom nodes answer a right-click on its way up from their node.
+ */
+export function withholdBrowserMenu(event) {
+    if (event.defaultPrevented || !(event.target instanceof Element))
+        return;
+    if (event.target.closest(ownedMenuSurfaces))
+        event.preventDefault();
+}
+/** End a control's right-click at the control, so the card around it does not answer for it. */
+export function containMenuGesture(control) {
+    const contain = (event) => {
+        withholdBrowserMenu(event);
+        event.stopPropagation();
+    };
+    control.addEventListener('contextmenu', contain);
+    return () => control.removeEventListener('contextmenu', contain);
+}
 /** Carry the keyboard anchor directly to matching handlers without synthesizing a second DOM gesture. */
 class KeyboardRequest extends MouseEvent {
     origin;
@@ -35,7 +54,6 @@ class MenuDispatcher {
     routes = {
         card: new Set(),
         field: new Set(),
-        background: new Set(),
     };
     constructor(document) {
         document.documentElement.addEventListener('contextmenu', this.#pointer, true);
@@ -93,9 +111,6 @@ class MenuDispatcher {
             if (route && offer(route, element))
                 return;
         }
-        for (const route of this.routes.background)
-            if (offer(route))
-                return;
     }
 }
 /** Keep the dispatcher local to the browser document, including embedded hosts. */
@@ -107,7 +122,7 @@ function dispatcher(document) {
     }
     return current;
 }
-/** Register a dynamic card, text field or owned background resolver. */
+/** Register a dynamic card or text field resolver. */
 export function routeMenus(document, scope, route) {
     const routes = dispatcher(document).routes[scope];
     routes.add(route);

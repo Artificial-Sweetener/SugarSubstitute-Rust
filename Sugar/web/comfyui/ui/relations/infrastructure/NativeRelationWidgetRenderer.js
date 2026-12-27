@@ -32,6 +32,7 @@ import { ComfyRuntimeAssetUnavailableError } from '../../surface/ComfyRuntimeAss
 import { registerNativeWidgetMount, releaseNativeWidgetMount, } from '../../surface/NativeWidgetMountBoundary.js';
 import { NativeChoiceRestrictions } from '../../surface/NativeChoiceRestrictions.js';
 import { prepareNativePresentation } from '../../surface/NativePresentationReady.js';
+import { containMenuGesture } from '../../menus/MenuDispatcher.js';
 import { choiceRestrictions } from '../domain/FieldCompatibility.js';
 const owners = new WeakMap();
 /** Delegate component rendering and menu interaction to Comfy while relations own only value policy. */
@@ -181,9 +182,10 @@ export class NativeRelationWidgetRenderer {
         owners.get(root)?.();
         root.classList.add('sugarcubes-native-widget');
         const retainInteraction = (event) => event.stopPropagation();
-        const events = ['pointerdown', 'mousedown', 'click', 'contextmenu'];
+        const events = ['pointerdown', 'mousedown', 'click'];
         for (const name of events)
             root.addEventListener(name, retainInteraction);
+        const releaseMenuGesture = containMenuGesture(root);
         let disposed = false;
         let epoch = 0;
         let ready;
@@ -226,6 +228,7 @@ export class NativeRelationWidgetRenderer {
             constraints.dispose();
             for (const name of events)
                 root.removeEventListener(name, retainInteraction);
+            releaseMenuGesture();
             root.classList.remove('sugarcubes-native-widget');
             release();
         };

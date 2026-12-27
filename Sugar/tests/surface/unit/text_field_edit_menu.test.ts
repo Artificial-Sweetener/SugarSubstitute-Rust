@@ -21,7 +21,10 @@ import {
   TextFieldEditMenu,
 } from '../../../frontend/comfyui/ui/menus/TextFieldEditMenu.js';
 import { SystemClipboard } from '../../../frontend/comfyui/ui/core/SystemClipboard.js';
-import { menuSurface } from '../../../frontend/comfyui/ui/menus/MenuDispatcher.js';
+import {
+  containMenuGesture,
+  menuSurface,
+} from '../../../frontend/comfyui/ui/menus/MenuDispatcher.js';
 import type { HostDescriptionSource } from '../../../frontend/comfyui/ui/core/embedded/HostDescriptionState.js';
 
 afterEach(() => document.body.replaceChildren());
@@ -118,6 +121,60 @@ test('a node that stops the right-click on its way back still leaves the field i
   expect(labels()).toEqual(['Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Select all']);
   expect(nodeMenu).not.toHaveBeenCalled();
   menu.dispose();
+});
+
+test('an empty part of a SugarCubes card leaves the right-click to the node menu around it', () => {
+  const menu = new TextFieldEditMenu(document, host(true), jest.fn());
+  menu.setup();
+  const masonry = document.createElement('div');
+  masonry.className = 'sugarcubes-workflow-masonry';
+  const node = document.createElement('div');
+  const body = document.createElement('div');
+  node.append(body);
+  masonry.append(node);
+  document.body.append(masonry);
+  // ComfyUI's node opens Rename, Copy, Bypass and the rest from this event, and only when it is
+  // still unanswered does a menu built on Reka open.
+  const answered: boolean[] = [];
+  const nodeMenu = (event: Event): void => {
+    answered.push(event.defaultPrevented);
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  node.addEventListener('contextmenu', nodeMenu);
+  expect(rightClick(body).defaultPrevented).toBe(true);
+  expect(answered).toEqual([false]);
+  const key = new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true });
+  expect(body.dispatchEvent(key)).toBe(true);
+  menu.dispose();
+});
+
+test('the browser menu stays off a SugarCubes surface once nobody has answered the right-click', () => {
+  const menu = new TextFieldEditMenu(document, host(true), jest.fn());
+  const owned = document.createElement('div');
+  owned.className = 'sugarcubes-cube-face';
+  const outside = document.createElement('div');
+  document.body.append(owned, outside);
+  expect(rightClick(owned).defaultPrevented).toBe(false);
+  menu.setup();
+  expect(rightClick(owned).defaultPrevented).toBe(true);
+  expect(rightClick(outside).defaultPrevented).toBe(false);
+  expect(labels()).toEqual([]);
+  menu.dispose();
+  expect(rightClick(owned).defaultPrevented).toBe(false);
+});
+
+test('a control that keeps its gestures from the card still withholds the browser menu', () => {
+  const card = document.createElement('div');
+  card.className = 'sugarcubes-workflow-masonry';
+  const control = document.createElement('div');
+  card.append(control);
+  document.body.append(card);
+  const cardMenu = jest.fn();
+  card.addEventListener('contextmenu', cardMenu);
+  containMenuGesture(control);
+  expect(rightClick(control).defaultPrevented).toBe(true);
+  expect(cardMenu).not.toHaveBeenCalled();
 });
 
 test('a document-level menu that answers first, such as Dimensions, keeps the right-click', () => {

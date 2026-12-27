@@ -40,6 +40,7 @@ import { prepareNativePresentation } from '../../surface/NativePresentationReady
 import type { NativeChoiceRestriction } from '../../surface/NativeChoiceRestrictions.js';
 import type { NativeSeedControl } from '../../surface/appearance/ComfyNativeSeedControl.js';
 import type { SeedReuseControl, ExactSeedText } from '../../execution/domain/WorkflowSeed.js';
+import { containMenuGesture } from '../../menus/MenuDispatcher.js';
 import { choiceRestrictions } from '../domain/FieldCompatibility.js';
 import type { FieldValue, OverrideGroup, RelationSeedMode } from '../domain/RelationContracts.js';
 import type {
@@ -231,8 +232,9 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
     owners.get(root)?.();
     root.classList.add('sugarcubes-native-widget');
     const retainInteraction = (event: Event): void => event.stopPropagation();
-    const events = ['pointerdown', 'mousedown', 'click', 'contextmenu'] as const;
+    const events = ['pointerdown', 'mousedown', 'click'] as const;
     for (const name of events) root.addEventListener(name, retainInteraction);
+    const releaseMenuGesture = containMenuGesture(root);
     let disposed = false;
     let epoch = 0;
     let ready: AbortSignal | undefined;
@@ -272,6 +274,7 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
       stopAppearance?.();
       constraints.dispose();
       for (const name of events) root.removeEventListener(name, retainInteraction);
+      releaseMenuGesture();
       root.classList.remove('sugarcubes-native-widget');
       release();
     };

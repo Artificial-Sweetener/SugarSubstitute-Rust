@@ -73,6 +73,7 @@ import { createEditorField } from '../../surface/appearance/ControlFactory.js';
 import type { EditorFieldControl } from '../../surface/appearance/EditorFieldControl.js';
 import type { VisualStyle } from '../../surface/appearance/VisualStyle.js';
 import { relocateControl } from '../../core/ControlPlacement.js';
+import { containPromptGestures } from './PromptGestures.js';
 
 /** Host callbacks carry committed source and measured geometry, never a second editable buffer. */
 export interface SugarPromptMountOptions {
@@ -209,9 +210,7 @@ export class SugarPromptEditor {
     // Models loaded ahead of the encoder may change while the prompt is not being edited.
     this.element.addEventListener('focusin', () => this.#publishScheduling());
     this.#completion.followFocus(this.element);
-    for (const type of ['keydown', 'keyup', 'pointerdown', 'contextmenu', 'wheel']) {
-      this.element.addEventListener(type, (event) => event.stopPropagation());
-    }
+    containPromptGestures(this.element);
     const preferences = options.preferences.current();
     // One adoption keeps the suggestions it refreshes at the caret from a second replacement.
     const tags = followPromptTagCatalog(

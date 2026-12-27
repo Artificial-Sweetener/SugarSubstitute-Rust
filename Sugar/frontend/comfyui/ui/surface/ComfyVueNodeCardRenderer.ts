@@ -66,6 +66,7 @@ import { NativeProjectedNodeTitleBoundary } from './NativeProjectedNodeTitleBoun
 import { NATIVE_NODE_CARD_DISPOSE_EVENT } from './NativeNodeCardRenderer.js';
 import { projectNativeWidgetEdits } from './NativeProjectedWidgetEdits.js';
 import { subscribeNativeNodeCardRefresh } from './NativeNodeCardRefresh.js';
+import { containMenuGesture } from '../menus/MenuDispatcher.js';
 import type {
   NativeNodeCardMount,
   NativeNodeCardMountOptions,
@@ -428,7 +429,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
     const stopAtControl = (event: Event): void => event.stopPropagation();
     root.addEventListener('pointerdown', stopAtControl);
     root.addEventListener('mousedown', stopAtControl);
-    root.addEventListener('contextmenu', stopAtControl);
+    containMenuGesture(root);
     this.#interactiveRoots.add(root);
   }
 }
