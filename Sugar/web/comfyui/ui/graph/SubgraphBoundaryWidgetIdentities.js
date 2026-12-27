@@ -19,7 +19,7 @@ import { comfySocketName } from './ComfySocketName.js';
 import { comfyNodeInputs } from './ComfyNodeSockets.js';
 import { comfyInputWidgetName } from './ComfyInputWidget.js';
 import { comfySocketLink } from './ComfySocketLinks.js';
-import { comfyLinkTargetSlot, comfyLinkId, comfyLinkOriginId, comfyLinkTargetId, } from './ComfyLinkEndpoints.js';
+import { comfyLinkId, comfyLinkOriginId, comfyLinkTargetId } from './ComfyLinkEndpoints.js';
 import { comfyNodeId } from './ComfyNodeIdentity.js';
 const SUBGRAPH_INPUT_NODE_ID = '-10';
 /** Index boundary-supplied widget names by their target node identity. */
@@ -36,15 +36,13 @@ export function indexSubgraphBoundaryWidgetNames(subgraph) {
             throw new Error('Ambiguous subgraph node ID ' + nodeId);
         seenNodes.add(nodeId);
         const names = new Set();
-        for (const [slot, input] of (comfyNodeInputs(node) ?? []).entries()) {
+        for (const input of comfyNodeInputs(node) ?? []) {
             const linkId = graphIdKey(comfySocketLink(input));
             const name = readWidgetName(input);
-            const target = boundaryTargets.get(linkId);
-            if (!target)
+            const targetId = boundaryTargets.get(linkId);
+            if (!targetId)
                 continue;
-            if (usedLinks.has(linkId) ||
-                target.id !== nodeId ||
-                (target.slot != null && String(target.slot) !== String(slot))) {
+            if (usedLinks.has(linkId) || targetId !== nodeId) {
                 throw new Error('Conflicting subgraph boundary for link ' + linkId);
             }
             usedLinks.add(linkId);
@@ -56,7 +54,12 @@ export function indexSubgraphBoundaryWidgetNames(subgraph) {
     }
     return indexed;
 }
-/** Map subgraph-input link identities to their exact target nodes. */
+/**
+ * Map subgraph-input link identities to their exact target nodes.
+ *
+ * The link's own target slot is left out: the input that holds the link owns it, and Comfy leaves
+ * the slot behind when a node's inputs are reordered until it next configures the graph.
+ */
 function boundaryLinkTargets(links) {
     const targets = new Map();
     const seen = new Set();
@@ -71,10 +74,7 @@ function boundaryLinkTargets(links) {
             throw new Error('Ambiguous subgraph boundary link ' + linkId);
         seen.add(linkId);
         if (originId === SUBGRAPH_INPUT_NODE_ID && targetId) {
-            targets.set(linkId, {
-                id: targetId,
-                slot: tuple ? tuple.targetSlot : comfyLinkTargetSlot(link),
-            });
+            targets.set(linkId, targetId);
         }
     }
     return targets;

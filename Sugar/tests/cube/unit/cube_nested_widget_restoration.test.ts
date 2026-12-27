@@ -134,7 +134,6 @@ test('a conflicting subgraph boundary never reorders any saved field before reje
   for (const damaged of [
     { ...make('other'), links: [link, conflicting], nodes: [node(146, 768), node(147, 832)] },
     { ...make('other'), links: [conflicting, link], nodes: [node(146, 768), node(147, 832)] },
-    { ...make('other'), links: [{ ...link, target_slot: 1 }] },
     { ...make('other'), nodes: [node(146, 768), node('146', 832)] },
     make('first'),
   ]) {
@@ -149,6 +148,43 @@ test('a conflicting subgraph boundary never reorders any saved field before reje
   expect(first.nodes[0]?.widgets_values).toEqual([4, 768]);
   expect(second.nodes[0]?.widgets_values).toEqual([4, 832]);
 });
+
+test.each(['object', 'tuple'])(
+  'a Cube loads when its %s link still names the slot an input had before Comfy reordered them',
+  (form) => {
+    // Comfy keeps the link on the input and leaves the link's own slot behind until its next load.
+    const boundary = (id: number, slot: number) =>
+      form === 'tuple'
+        ? [id, -10, slot, 1886, slot, '*']
+        : { id, origin_id: -10, origin_slot: slot, target_id: 1886, target_slot: slot, type: '*' };
+    const sampler = {
+      id: 1886,
+      type: 'KSampler',
+      inputs: [
+        { name: 'model', link: 1636 },
+        { name: 'latent_image', link: 1416 },
+        { name: 'negative', link: 1637 },
+        { name: 'steps', link: 1681, widget: { name: 'steps' } },
+        { name: 'cfg', widget: { name: 'cfg' } },
+      ],
+      widgets_values: [14, 6],
+    };
+    const cube = {
+      id: 'sampler',
+      extra: { sugarcubes_kind: 'cube' },
+      nodes: [sampler],
+      links: [boundary(1636, 0), boundary(1637, 1), boundary(1416, 2), boundary(1681, 3)],
+    };
+    const loader = new CubeSerializedWidgetRehydrator(() => ({
+      widgets: [
+        { name: 'cfg', value: 1 },
+        { name: 'steps', value: 20 },
+      ],
+    }));
+    expect(loader.prepare({ definitions: { subgraphs: [cube] } })).toBe(1);
+    expect(sampler.widgets_values).toEqual([6, 14]);
+  },
+);
 
 test('a positional boundary supplies its widget just like an object without changing the saved wire', () => {
   const wire = [273, -10, 0, 146, 0, 'INT', null, { vendor: 'keep' }];

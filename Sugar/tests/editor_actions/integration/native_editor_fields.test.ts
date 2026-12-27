@@ -16,6 +16,9 @@
 /** Safeguard native widget ownership, connection protection and nested-card isolation. */
 import { expect, test } from '@jest/globals';
 import { readNativeEditorCard } from '../../../frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.js';
+import { captureEditorInputs } from '../../../frontend/comfyui/ui/editor_actions/application/EditorField.js';
+import { projectNativeWidgetEdits } from '../../../frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.js';
+import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 
 test('reads advanced state from its owner even when the footer has been removed', () => {
   const mount = document.createElement('div');
@@ -385,4 +388,96 @@ test('a field forwarded from another node is read from its own list under the na
   expect(width?.write(640)).toBe(true);
   expect(value).toBe(640);
   mount.remove();
+});
+
+/** Mount one card whose dropdown is drawn and whose declared fields come from a live node. */
+function modelCard(declared: unknown) {
+  const mount = document.createElement('div');
+  mount.className = 'sugarcubes-native-node-card sugarcubes-cube-face__native-card-mount';
+  const root = document.createElement('div');
+  root.className = 'lg-node';
+  const control = document.createElement('div');
+  const input = document.createElement('input');
+  control.append(input);
+  root.append(control);
+  mount.append(root);
+  document.body.append(mount);
+  const props = {
+    widget: {
+      name: 'diffusion_model',
+      type: 'combo',
+      options: { values: ['base.safetensors', 'turbo.safetensors'] },
+    },
+    modelValue: 'base.safetensors',
+  };
+  Object.assign(mount, {
+    _vnode: {
+      type: { __name: 'LGraphNode' },
+      component: {
+        props: {
+          nodeData: { type: 'Models', widgets: [], sugarcubesEditorWidgets: declared },
+        },
+        subTree: {
+          el: root,
+          children: [
+            {
+              type: { __name: 'WidgetSelectDefault' },
+              component: {
+                props,
+                emit: (_event: string, next: string) => {
+                  props.modelValue = next;
+                },
+                subTree: { el: control },
+              },
+            },
+          ],
+        },
+      },
+    },
+  });
+  return { root, input, props, remove: () => mount.remove() };
+}
+
+test('a preset keeps and applies the choice of a dropdown whose text cannot be typed', () => {
+  const card = modelCard([]);
+  // The model picker is a combobox that only takes typing while it is open.
+  card.input.readOnly = true;
+  const [field] = readNativeEditorCard(card.root)?.fields ?? [];
+  expect(captureEditorInputs(field ? [field] : [])).toEqual({
+    diffusion_model: 'base.safetensors',
+  });
+  expect(field?.write('turbo.safetensors')).toBe(true);
+  expect(card.props.modelValue).toBe('turbo.safetensors');
+  card.input.disabled = true;
+  expect(field?.write('base.safetensors')).toBe(false);
+  card.remove();
+});
+
+test('a preset keeps a field that is not drawn when Comfy holds its value on the widget class', () => {
+  // ComfyUI 0.29.0 widgets own their name and answer their value from the class.
+  class Widget {
+    readonly type = 'combo';
+    readonly options = { values: ['auto', 'fp8'] };
+    callback = (): void => undefined;
+    #value = 'auto';
+    constructor(readonly name: string) {}
+    get value(): string {
+      return this.#value;
+    }
+    set value(next: string) {
+      this.#value = next;
+    }
+  }
+  const vae = new Widget('vae');
+  const node = { id: 7, widgets: [vae] } as unknown as ComfyNode;
+  const card = modelCard(projectNativeWidgetEdits(node, [vae], () => true));
+  const native = readNativeEditorCard(card.root);
+  const field = native?.fields.find((candidate) => candidate.name === 'vae');
+  expect(field?.read()).toBe('auto');
+  vae.value = 'fp8';
+  expect(field?.read()).toBe('fp8');
+  expect(native?.modelInputs.find((input) => input.name === 'vae')?.read()).toBe('fp8');
+  expect(field?.write('auto')).toBe(true);
+  expect(vae.value).toBe('auto');
+  card.remove();
 });

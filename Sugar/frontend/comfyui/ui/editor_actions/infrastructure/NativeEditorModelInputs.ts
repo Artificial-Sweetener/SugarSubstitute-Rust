@@ -18,6 +18,7 @@ import { isTransientComfyWidget } from '../../graph/ComfyWidgetPersistence.js';
 import { comfyWidgetOptions, hasComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { isRecord } from '../../types/common.js';
 import type { NativeWidgetOrigin } from '../../cube/graph/NativeSubgraphBoundaryResolver.js';
+import { projectedWidgetValue } from '../../surface/NativeProjectedWidgetEdits.js';
 import { readNativeWidgetOrigins } from '../../surface/NativeWidgetOrigins.js';
 import type { EditorField } from '../application/EditorField.js';
 
@@ -52,7 +53,7 @@ export function readNativeEditorModelInputs(
       name: widget.name,
       origins: readNativeWidgetOrigins(widget),
       options,
-      read: field ? field.read : () => widget.value,
+      read: field ? field.read : () => projectedWidgetValue(widget),
     });
   }
   return result;

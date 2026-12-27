@@ -17,6 +17,7 @@
 import { isTransientComfyWidget } from '../../graph/ComfyWidgetPersistence.js';
 import { comfyWidgetOptions, hasComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { isRecord } from '../../types/common.js';
+import { projectedWidgetValue } from '../../surface/NativeProjectedWidgetEdits.js';
 import { readNativeWidgetOrigins } from '../../surface/NativeWidgetOrigins.js';
 /** Prefer the native reactive getter while retaining declared values for collapsed or advanced fields. */
 export function readNativeEditorModelInputs(widgets, fields) {
@@ -41,7 +42,7 @@ export function readNativeEditorModelInputs(widgets, fields) {
             name: widget.name,
             origins: readNativeWidgetOrigins(widget),
             options,
-            read: field ? field.read : () => widget.value,
+            read: field ? field.read : () => projectedWidgetValue(widget),
         });
     }
     return result;

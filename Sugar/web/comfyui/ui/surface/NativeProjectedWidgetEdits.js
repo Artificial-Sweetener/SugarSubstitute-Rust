@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Commit copied native Vue controls to their owning widgets inside native history. */
-import { assignComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
+import { assignComfyWidgetValue, currentComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
 import { captureComfyWidgetTransaction } from '../graph/ComfyWidgetTransaction.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
@@ -37,7 +37,11 @@ export function projectNativeWidgetEdits(node, widgets, current) {
         const callback = projected.callback;
         return {
             ...projected,
-            sugarcubesNativeWidgetOwner: () => ({ node, name: comfyWidgetName(owner) }),
+            sugarcubesNativeWidgetOwner: () => ({
+                node,
+                name: comfyWidgetName(owner),
+                value: currentComfyWidgetValue(owner),
+            }),
             /** Capture the complete native value change before exposing its completed history state. */
             callback(value) {
                 if (!current())
@@ -51,4 +55,15 @@ export function projectNativeWidgetEdits(node, widgets, current) {
             },
         };
     });
+}
+/**
+ * Read a projected field's current value from the widget that owns it.
+ *
+ * A projection copies the widget's own properties, and Comfy may answer the value from the widget
+ * class instead, where a copy has none.
+ */
+export function projectedWidgetValue(projected) {
+    const owner = projected.sugarcubesNativeWidgetOwner;
+    const source = typeof owner === 'function' ? owner() : null;
+    return isRecord(source) && 'value' in source ? source.value : projected.value;
 }

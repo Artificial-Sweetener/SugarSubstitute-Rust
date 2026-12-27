@@ -44,6 +44,7 @@ import type { EditorField } from '../application/EditorField.js';
 import type { PresetValue } from '../domain/UserPreset.js';
 import { copySavablePresetValue } from '../domain/PresetCodec.js';
 import type { NativeAdvancedInputControl } from '../../surface/NativeAdvancedInputControl.js';
+import { projectedWidgetValue } from '../../surface/NativeProjectedWidgetEdits.js';
 import { readNativeEditorModelInputs } from './NativeEditorModelInputs.js';
 import type { NativeEditorModelInput } from './NativeEditorModelInputs.js';
 import { nativeDimensionLimits, nativeDimensionTargets } from './NativeDimensionFieldMetadata.js';
@@ -222,7 +223,9 @@ function readField(
       props.readonly === true ||
       constraints.disabled === true ||
       constraints.readonly === true ||
-      Boolean(input?.disabled || input?.readOnly)
+      input?.disabled === true ||
+      // A dropdown that takes no typing still takes a choice.
+      (kind !== 'combo' && input?.readOnly === true)
     );
   };
   const read = (): unknown => props.modelValue;
@@ -285,7 +288,7 @@ function readUnrenderedField(
     limits: () => nativeDimensionLimits(widget),
     targets: () => nativeDimensionTargets(widget, graph()),
     element: root,
-    read: () => widget.value,
+    read: () => projectedWidgetValue(widget),
     disabled,
     write: (value) => {
       if (disabled() || !hasComfyWidgetCallback(widget)) return false;
