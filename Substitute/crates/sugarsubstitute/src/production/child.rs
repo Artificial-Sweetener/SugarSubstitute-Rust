@@ -113,12 +113,11 @@ pub(crate) struct ProductionChild {
     running_backend: Option<backend::RunningBackendBinding>,
     /// Parent-authenticated canonical selection correlation; native grants remain independent.
     backend_binding: Option<BackendBindingDigest>,
-    session_peer: Option<sugarsubstitute_supervision::lifecycle_protocol::BackendPeer>,
+    /// Where the granted backend listens; its lease is `lease`.
+    backend_grant: Option<backend::BackendGrant>,
     session_installation: Option<sugarsubstitute_contracts::installation::InstallationId>,
     workspace_bootstrap: Option<sugarsubstitute_desktop::SessionBootstrap>,
     workspace_placement: Option<sugarsubstitute_contracts::desktop_session::wire::SessionPlacement>,
-    #[cfg(feature = "native-composition")]
-    canvas_backend: Option<crate::startup::CanvasBackend>,
     snapshot: Option<OutputSnapshot>,
     commands: [Option<DesktopStartupCommand>; 4],
     events: [Option<StartupEvent>; 2],
@@ -191,12 +190,10 @@ impl ProductionChild {
             system_accent: None,
             running_backend: None,
             backend_binding: None,
-            session_peer: None,
+            backend_grant: None,
             session_installation: None,
             workspace_bootstrap: None,
             workspace_placement: None,
-            #[cfg(feature = "native-composition")]
-            canvas_backend: None,
             snapshot: None,
             commands: std::array::from_fn(|_| None),
             events: std::array::from_fn(|_| None),

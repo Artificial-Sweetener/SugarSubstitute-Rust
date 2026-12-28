@@ -2,9 +2,21 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Keep the mounted Main creation identity immutable while its authenticated backend changes.
 use super::*;
-use sugarsubstitute_contracts::lifecycle::LeaseKey;
+use sugarsubstitute_contracts::{configuration::LoopbackOrigin, lifecycle::LeaseKey};
 use sugarsubstitute_desktop::MainBackendState;
+use sugarsubstitute_supervision::lifecycle_protocol::BackendPeer;
 
+/// Where the backend granted to the mounted page listens, kept once for every reader.
+///
+/// The page and its origin outlive a backend that is replaced in place; the listener does not.
+/// The lease is the child's own, so there is no second one here to fall behind it.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct BackendGrant {
+    pub(super) identity: MainIdentity,
+    pub(super) origin: LoopbackOrigin,
+    /// The verified listener; absent once a replacement ended before it was handed over.
+    pub(super) peer: Option<BackendPeer>,
+}
 #[derive(Clone, Copy)]
 pub(super) struct Outage {
     failed: LeaseReference,

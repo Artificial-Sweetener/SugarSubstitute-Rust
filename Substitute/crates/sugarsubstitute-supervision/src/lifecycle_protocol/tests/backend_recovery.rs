@@ -10,6 +10,12 @@ fn replacement() -> Result<LeaseReference, Box<dyn Error>> {
         lease: LeaseId::new(u64::MAX)?,
     })
 }
+fn listener() -> Result<BackendPeer, Box<dyn Error>> {
+    Ok(BackendPeer {
+        process_id: std::num::NonZeroU32::new(47).ok_or("zero PID")?,
+        creation_time_100ns: std::num::NonZeroU64::new(u64::MAX).ok_or("zero birth")?,
+    })
+}
 fn frames() -> Result<[Vec<u8>; 3], Box<dyn Error>> {
     Ok([
         encoded(WirePayload::RetryBackend { identity: main()?, failed: lease()? })?,
@@ -24,6 +30,7 @@ fn frames() -> Result<[Vec<u8>; 3], Box<dyn Error>> {
             identity: main()?,
             previous: lease()?,
             current: replacement()?,
+            peer: Some(listener()?),
         }))?,
     ])
 }
@@ -37,7 +44,7 @@ fn retry_backend_kind20_has_exact40_byte_payload_and_preserves_large_ids() -> Te
     let failed = replacement()?;
     let source = encoded(WirePayload::RetryBackend { identity, failed })?;
     assert_eq!(source.len(), HEADER_BYTES + 40);
-    assert_eq!(&source[4..6], &21u16.to_le_bytes());
+    assert_eq!(&source[4..6], &22u16.to_le_bytes());
     assert_eq!(&source[12..14], &20u16.to_le_bytes());
     let mut golden = Vec::new();
     for value in [u64::MAX, u64::MAX, 17, u64::MAX, u64::MAX] {
@@ -83,28 +90,52 @@ fn backend_unavailable_tag15_has_exact33_byte_payload_and_unsigned_status() -> T
     Ok(())
 }
 #[test]
-fn backend_replaced_tag16_has_exact65_byte_payload_and_both_bindings() -> TestResult {
-    let reply = ReplyOutcome::BackendReplaced {
-        identity: main()?,
-        previous: lease()?,
-        current: replacement()?,
-    };
-    let source = encoded(WirePayload::Reply(reply))?;
-    assert_eq!(source.len(), HEADER_BYTES + 65);
-    let mut golden = vec![16];
-    for value in [37u64, 41, 17, 19, 23, 17, u64::MAX, u64::MAX] {
-        golden.extend(value.to_le_bytes());
+fn backend_replaced_tag16_names_both_bindings_and_the_listener_that_answers_now() -> TestResult {
+    for (peer, bytes) in [(None, 66), (Some(listener()?), 78)] {
+        let reply = ReplyOutcome::BackendReplaced {
+            identity: main()?,
+            previous: lease()?,
+            current: replacement()?,
+            peer,
+        };
+        let source = encoded(WirePayload::Reply(reply))?;
+        assert_eq!(source.len(), HEADER_BYTES + bytes);
+        let mut golden = vec![16];
+        for value in [37u64, 41, 17, 19, 23, 17, u64::MAX, u64::MAX] {
+            golden.extend(value.to_le_bytes());
+        }
+        golden.push(u8::from(peer.is_some()));
+        if peer.is_some() {
+            golden.extend(47u32.to_le_bytes());
+            golden.extend(u64::MAX.to_le_bytes());
+        }
+        assert_eq!(&source[HEADER_BYTES..], golden);
+        assert_eq!(FrameCodec::decode(&source)?.header, header(11)?);
+        assert!(matches!(FrameCodec::decode(&source)?.payload,
+            DecodedPayload::Reply(actual) if actual == reply));
     }
-    assert_eq!(&source[HEADER_BYTES..], golden);
-    assert_eq!(FrameCodec::decode(&source)?.header, header(11)?);
-    assert!(matches!(FrameCodec::decode(&source)?.payload,
-        DecodedPayload::Reply(actual) if actual == reply));
+    Ok(())
+}
+#[test]
+fn a_replacement_listener_is_a_real_process_or_is_absent() -> TestResult {
+    let source = frames()?[2].clone();
+    let presence = HEADER_BYTES + 65;
+    for flag in 2u8..=u8::MAX {
+        let mut invalid = source.clone();
+        invalid[presence] = flag;
+        assert!(matches!(FrameCodec::decode(&invalid), Err(ProtocolError::UnsupportedTag)));
+    }
+    for field in [presence + 1..presence + 5, presence + 5..presence + 13] {
+        let mut invalid = source.clone();
+        invalid[field].fill(0);
+        assert!(matches!(FrameCodec::decode(&invalid), Err(ProtocolError::Identity)));
+    }
     Ok(())
 }
 #[test]
 fn recovery_frames_reject_prior_future_schema_and_unknown_operation_or_reply_tag() -> TestResult {
     for source in frames()? {
-        for version in (0u16..=20).chain([22, u16::MAX]) {
+        for version in (0u16..=21).chain([23, u16::MAX]) {
             let mut invalid = source.clone();
             invalid[4..6].copy_from_slice(&version.to_le_bytes());
             assert!(matches!(FrameCodec::decode(&invalid), Err(ProtocolError::Schema)));
@@ -235,9 +266,10 @@ fn recovery_main_full_run_mismatch_rejects_before_output_mutation() -> TestResul
                 identity,
                 previous: lease()?,
                 current: replacement()?,
+                peer: Some(listener()?),
             }),
         ] {
-            let mut output = [0x6A; 169];
+            let mut output = [0x6A; 182];
             assert!(matches!(
                 FrameCodec::encode(
                     &WireMessage { header: header(payload.kind())?, payload },
@@ -245,7 +277,7 @@ fn recovery_main_full_run_mismatch_rejects_before_output_mutation() -> TestResul
                 ),
                 Err(ProtocolError::Identity)
             ));
-            assert_eq!(output, [0x6A; 169]);
+            assert_eq!(output, [0x6A; 182]);
         }
     }
     Ok(())
@@ -265,9 +297,10 @@ fn recovery_output_capacity_and_original_frame_cap_remain_exact() -> TestResult 
             identity: main()?,
             previous: lease()?,
             current: replacement()?,
+            peer: Some(listener()?),
         }),
     ];
-    for (payload, required) in payloads.into_iter().zip([144usize, 137, 169]) {
+    for (payload, required) in payloads.into_iter().zip([144usize, 137, 182]) {
         let mut output = vec![0x6A; required - 1];
         assert!(matches!(FrameCodec::encode(&WireMessage {
             header: header(payload.kind())?, payload,

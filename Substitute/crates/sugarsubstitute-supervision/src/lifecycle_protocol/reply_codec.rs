@@ -35,8 +35,7 @@ pub(super) fn write(
             main_fields::write_origin(context.origin, writer)?;
             write_version(context.frontend, writer)?;
             write_version(context.sugarcubes, writer)?;
-            writer.u32(context.backend_peer.process_id.get())?;
-            writer.u64(context.backend_peer.creation_time_100ns.get())?;
+            write_backend_peer(context.backend_peer, writer)?;
             writer.put(context.backend_binding.as_bytes())?;
             sugarsubstitute_contracts::installation::InstallationId::validate(context.installation)
                 .map_err(|_| ProtocolError::Identity)?;
@@ -95,11 +94,13 @@ pub(super) fn write(
             writer.u8(u8::from(retry_ready))?;
             writer.u8(u8::from(requested))
         }
-        ReplyOutcome::BackendReplaced { identity, previous, current } => {
+        ReplyOutcome::BackendReplaced { identity, previous, current, peer } => {
             writer.u8(16)?;
             main_fields::write_identity(identity, run, writer)?;
             encode::lease(previous, writer)?;
-            encode::lease(current, writer)
+            encode::lease(current, writer)?;
+            writer.u8(u8::from(peer.is_some()))?;
+            peer.map_or(Ok(()), |peer| write_backend_peer(peer, writer))
         }
     }
 }
@@ -182,6 +183,11 @@ pub(super) fn read<'a>(
             identity: main_fields::read_identity(input, run)?,
             previous: decode::lease(input)?,
             current: decode::lease(input)?,
+            peer: match input.u8()? {
+                0 => None,
+                1 => Some(read_backend_peer(input)?),
+                _ => return Err(ProtocolError::UnsupportedTag),
+            },
         },
         _ => return Err(ProtocolError::UnsupportedTag),
     })
@@ -201,7 +207,11 @@ fn read_disposition(input: &mut Reader<'_>) -> Result<BackendDataDisposition, Pr
         _ => Err(ProtocolError::UnsupportedTag),
     }
 }
-/// Validate the closed Main cohort count before any caller-owned output mutation.
+/// Name a verified listener by its process and that process's birth.
+fn write_backend_peer(peer: BackendPeer, writer: &mut Writer<'_>) -> Result<(), ProtocolError> {
+    writer.u32(peer.process_id.get())?;
+    writer.u64(peer.creation_time_100ns.get())
+}
 fn read_backend_peer(input: &mut Reader<'_>) -> Result<BackendPeer, ProtocolError> {
     Ok(BackendPeer {
         process_id: main_fields::read_pid(input)?,
@@ -209,6 +219,7 @@ fn read_backend_peer(input: &mut Reader<'_>) -> Result<BackendPeer, ProtocolErro
     })
 }
 
+/// Validate the closed Main cohort count before any caller-owned output mutation.
 fn check_affected_clients(count: u16) -> Result<(), ProtocolError> {
     if !(1..=64).contains(&count) {
         return Err(ProtocolError::Length);

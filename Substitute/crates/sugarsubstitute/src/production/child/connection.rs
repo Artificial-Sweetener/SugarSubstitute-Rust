@@ -229,24 +229,17 @@ impl ProductionChild {
                     );
                 }
                 self.backend_binding = Some(grant.backend_binding);
-                self.session_peer = Some(grant.backend_peer);
+                self.backend_grant = Some(super::backend::BackendGrant {
+                    identity: self.identity,
+                    origin,
+                    peer: Some(grant.backend_peer),
+                });
                 self.session_installation =
                     Some(sugarsubstitute_contracts::installation::InstallationId::new(
                         grant.installation.to_owned(),
                     )?);
-                #[cfg(feature = "native-composition")]
-                let backend_peer = grant.backend_peer;
                 self.adopt_output(lease, true)?;
                 self.lease = Some(lease);
-                #[cfg(feature = "native-composition")]
-                {
-                    self.canvas_backend = Some(crate::startup::CanvasBackend {
-                        identity: self.identity,
-                        lease,
-                        origin,
-                        peer: backend_peer,
-                    });
-                }
                 self.grant_header = Some(pending.header);
                 self.acquire = None;
                 self.push_event(StartupEvent::new(

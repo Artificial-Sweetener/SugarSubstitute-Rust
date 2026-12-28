@@ -4,6 +4,7 @@
 use super::*;
 use crate::production_output::BackendNotice;
 use sugarsubstitute_desktop::MainBackendState;
+use sugarsubstitute_supervision::lifecycle_protocol::BackendPeer;
 #[derive(Debug)]
 enum RetryDisposition {
     Failed(LifecycleFailureCode),
@@ -23,6 +24,7 @@ pub(super) struct Replacement {
     identity: MainIdentity,
     previous: LeaseReference,
     binding: OutputBinding,
+    peer: Option<BackendPeer>,
     job: Option<Constructor>,
     notice: Option<TerminalKind>,
     terminal: Option<Terminal>,
@@ -94,7 +96,7 @@ impl ProductionChild {
                     "Authenticated mounted backend unavailable");
                 }
             }
-            BackendNotice::Replaced { identity, previous, current } => {
+            BackendNotice::Replaced { identity, previous, current, peer } => {
                 if self.output.replacement.is_none() {
                     let old = self.output.binding.ok_or("Original output binding absent")?;
                     let running = self.running_backend.as_mut().ok_or("Mounted backend absent")?;
@@ -132,6 +134,7 @@ impl ProductionChild {
                         identity,
                         previous,
                         binding,
+                        peer,
                         job,
                         notice: None,
                         terminal: None,
@@ -227,13 +230,9 @@ impl ProductionChild {
         let header = self.output.applied.as_ref().ok_or("Actual replacement frame absent")?.header;
         self.bootstrap.channel_mut().consume_reply(header)?;
         let replacement = self.output.replacement.as_mut().ok_or("Replacement disappeared")?;
+        let peer = replacement.peer;
         let completion = replacement.terminal.take().ok_or("Funded source disappeared")?;
-        self.running_backend.as_mut().ok_or("Mounted backend absent")?.replaced(
-            identity,
-            previous,
-            binding.lease,
-        )?;
-        self.lease = Some(binding.lease);
+        self.follow_successor(identity, previous, binding.lease, peer)?;
         self.output.pending = None;
         self.output.passive_admitted = false;
         self.output.applied = None;
@@ -243,6 +242,24 @@ impl ProductionChild {
         self.output.pull_after = None;
         self.output.replacement = None;
         self.output.retry_expired = false;
+        Ok(())
+    }
+    /// Move the mounted page to the backend that replaced its own. The canvas and the session read
+    /// from the listener named here; a successor that already ended names none, so nothing reads
+    /// until the next one.
+    pub(in crate::production::child) fn follow_successor(
+        &mut self,
+        identity: MainIdentity,
+        previous: LeaseReference,
+        current: LeaseReference,
+        peer: Option<BackendPeer>,
+    ) -> Result<()> {
+        self.running_backend
+            .as_mut()
+            .ok_or("Mounted backend absent")?
+            .replaced(identity, previous, current)?;
+        self.lease = Some(current);
+        self.backend_grant.as_mut().ok_or("Mounted backend grant absent")?.peer = peer;
         Ok(())
     }
     /// Stop an expired finite intent from scheduling past-deadline wakeups; retain its real request.

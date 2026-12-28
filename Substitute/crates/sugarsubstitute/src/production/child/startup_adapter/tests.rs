@@ -8,6 +8,22 @@ use sugarsubstitute_application::startup::{ConnectionBudgetKind, StartupPhase};
 use sugarsubstitute_contracts::configuration::LoopbackOrigin;
 use sugarsubstitute_supervision::lifecycle_protocol::BackendPeer;
 
+/// The grant the parent gave the page for `backend`.
+fn granted(backend: crate::startup::CanvasBackend) -> Option<backend::BackendGrant> {
+    Some(backend::BackendGrant {
+        identity: backend.identity,
+        origin: backend.origin,
+        peer: Some(backend.peer),
+    })
+}
+
+fn listener(process: u32, birth: u64) -> Result<BackendPeer> {
+    Ok(BackendPeer {
+        process_id: std::num::NonZeroU32::new(process).ok_or("zero PID")?,
+        creation_time_100ns: std::num::NonZeroU64::new(birth).ok_or("zero process birth")?,
+    })
+}
+
 fn backend_fixture(
     identity: MainIdentity,
 ) -> Result<(crate::startup::CanvasBackend, OutputBinding)> {
@@ -23,10 +39,7 @@ fn backend_fixture(
     };
     let binding =
         OutputBinding { run: identity.run, resource, connection: ConnectionId::new(1)?, lease };
-    let peer = BackendPeer {
-        process_id: std::num::NonZeroU32::new(47).ok_or("zero PID")?,
-        creation_time_100ns: std::num::NonZeroU64::new(53).ok_or("zero process birth")?,
-    };
+    let peer = listener(47, 53)?;
     let backend = crate::startup::CanvasBackend {
         identity,
         lease,
@@ -41,7 +54,7 @@ fn attached_canvas_backend_uses_the_current_grant_without_managed_output() -> Re
     let (mut child, _owner, _clock) = test_support::child()?;
     let identity = child.identity;
     let (backend, _) = backend_fixture(identity)?;
-    child.canvas_backend = Some(backend);
+    child.backend_grant = granted(backend);
     assert!(child.canvas_backend(identity).is_none());
     child.phase = Some(StartupPhase::Running);
     child.connection_budget =
@@ -62,7 +75,7 @@ fn managed_canvas_backend_requires_current_healthy_main_and_lease() -> Result<()
     let identity = child.identity;
     let (backend, binding) = backend_fixture(identity)?;
     let lease = backend.lease;
-    child.canvas_backend = Some(backend);
+    child.backend_grant = granted(backend);
     child.phase = Some(StartupPhase::Running);
     child.connection_budget =
         Some(ConnectionBudget::new(ConnectionBudgetKind::Managed, Moment::from_nanos(0))?);
@@ -84,12 +97,53 @@ fn managed_canvas_backend_requires_current_healthy_main_and_lease() -> Result<()
     };
     let running = child.running_backend.as_mut().ok_or("Mounted backend absent")?;
     assert_eq!(running.replacing(identity, lease, next)?, failed);
-    running.replaced(identity, lease, next)?;
+    let answering = listener(59, 61)?;
+    child.follow_successor(identity, lease, next, Some(answering))?;
+    assert!(child.canvas_backend(identity).is_none(), "the successor has not answered yet");
+    let running = child.running_backend.as_mut().ok_or("Mounted backend absent")?;
     assert_eq!(running.positive(next)?, Some(failed));
+    assert_eq!(
+        child.canvas_backend(identity),
+        Some(crate::startup::CanvasBackend { lease: next, peer: answering, ..backend }),
+        "the page kept, the canvas reads from the ComfyUI that answers now"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_successor_that_ended_before_its_hand_off_serves_nothing_until_the_next_one() -> Result<()> {
+    let (mut child, _owner, _clock) = test_support::child()?;
+    let identity = child.identity;
+    let (backend, binding) = backend_fixture(identity)?;
+    let successor = |id| -> Result<LeaseReference> {
+        Ok(LeaseReference {
+            resource: ResourceId::new(id)?,
+            generation: ResourceGeneration::new(1)?,
+            lease: LeaseId::new(id)?,
+        })
+    };
+    child.backend_grant = granted(backend);
+    child.phase = Some(StartupPhase::Running);
+    child.connection_budget =
+        Some(ConnectionBudget::new(ConnectionBudgetKind::Managed, Moment::from_nanos(0))?);
+    child.lease = Some(backend.lease);
+    let mut running = backend::RunningBackendBinding::new(identity, binding)?;
+    running.unavailable(backend.lease, false)?;
+    child.running_backend = Some(running);
+
+    let (dead, live) = (successor(2)?, successor(3)?);
+    child.follow_successor(identity, backend.lease, dead, None)?;
+    let running = child.running_backend.as_mut().ok_or("Mounted backend absent")?;
+    running.unavailable(dead, false)?;
     assert!(child.canvas_backend(identity).is_none());
-    child.canvas_backend = Some(crate::startup::CanvasBackend { lease: next, ..backend });
-    child.lease = Some(next);
-    assert_eq!(child.canvas_backend(identity).map(|current| current.lease), Some(next));
+
+    let answering = listener(59, 61)?;
+    child.follow_successor(identity, dead, live, Some(answering))?;
+    child.running_backend.as_mut().ok_or("Mounted backend absent")?.positive(live)?;
+    assert_eq!(
+        child.canvas_backend(identity),
+        Some(crate::startup::CanvasBackend { lease: live, peer: answering, ..backend })
+    );
     Ok(())
 }
 

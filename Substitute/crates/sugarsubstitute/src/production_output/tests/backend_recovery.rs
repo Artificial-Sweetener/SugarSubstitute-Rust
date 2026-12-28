@@ -3,7 +3,7 @@
 //! Actual codec/request/source funding regressions; no fabricated native frames or peers.
 use super::*;
 use sugarsubstitute_contracts::startup::{LaunchId, MainIdentity};
-use sugarsubstitute_supervision::lifecycle_protocol::{DecodedPayload, ReplyOutcome};
+use sugarsubstitute_supervision::lifecycle_protocol::{BackendPeer, DecodedPayload, ReplyOutcome};
 fn main_identity(binding: OutputBinding) -> TestResult<MainIdentity> {
     Ok(MainIdentity {
         run: binding.run,
@@ -92,9 +92,14 @@ fn retry_and_pull_each_accept_one_exact_replacement_without_reusing_old_ack() ->
     };
     let h = header(binding, 2)?;
     owner.prepare_pull(h, Moment::from_nanos(100))?;
-    let reply = ReplyOutcome::BackendReplaced { identity, previous: binding.lease, current };
+    let peer = Some(BackendPeer {
+        process_id: std::num::NonZeroU32::new(47).ok_or(OutputError::identity("listener"))?,
+        creation_time_100ns: std::num::NonZeroU64::new(53)
+            .ok_or(OutputError::identity("listener"))?,
+    });
+    let reply = ReplyOutcome::BackendReplaced { identity, previous: binding.lease, current, peer };
     assert!(
-        matches!(classified(&owner,h,reply)?,Some(BackendNotice::Replaced{current:value,..}) if value==current)
+        matches!(classified(&owner,h,reply)?,Some(BackendNotice::Replaced{current:value,peer:listener,..}) if value==current&&listener==peer)
     );
     assert!(
         owner

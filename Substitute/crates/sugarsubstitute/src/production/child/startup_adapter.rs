@@ -54,13 +54,12 @@ impl StartupBackend for ProductionChild {
     }
     #[cfg(feature = "native-composition")]
     fn canvas_backend(&self, identity: MainIdentity) -> Option<crate::startup::CanvasBackend> {
-        let backend = self.canvas_backend?;
+        let (grant, lease) = (self.backend_grant?, self.lease?);
         if self.shutdown.closing()
             || self.attempt.is_some()
             || self.identity != identity
-            || backend.identity != identity
+            || grant.identity != identity
             || self.phase != Some(sugarsubstitute_application::startup::StartupPhase::Running)
-            || self.lease != Some(backend.lease)
         {
             return None;
         }
@@ -70,10 +69,16 @@ impl StartupBackend for ProductionChild {
                 self.running_backend
                     .as_ref()
                     .and_then(|running| running.reload_lease(identity).ok())
-                    == Some(backend.lease)
+                    == Some(lease)
             }
         };
-        current.then_some(backend)
+        let peer = grant.peer?;
+        current.then_some(crate::startup::CanvasBackend {
+            identity,
+            lease,
+            origin: grant.origin,
+            peer,
+        })
     }
     fn workspace_context(
         &self,
@@ -82,6 +87,7 @@ impl StartupBackend for ProductionChild {
         let Some(backend) = self.backend_binding else {
             return Ok(None);
         };
+        let grant = self.backend_grant.ok_or("Authenticated backend grant absent")?;
         if self.shutdown.closing()
             || self.lease.is_none()
             || self.attempt.is_some()
@@ -94,15 +100,13 @@ impl StartupBackend for ProductionChild {
         }
         let installation =
             self.session_installation.clone().ok_or("Authenticated host correlation absent")?;
-        let origin =
-            prepared.session().connection_origin().ok_or("Authenticated frontend origin absent")?;
         Ok(Some(crate::startup::WorkspaceContext {
             identity: self.identity,
             profile: prepared.session().configuration().profile().clone(),
             installation,
             backend,
-            origin,
-            peer: self.session_peer.ok_or("Authenticated listener peer absent")?,
+            origin: grant.origin,
+            peer: grant.peer.ok_or("Authenticated listener peer absent")?,
         }))
     }
     fn configure_workspace(

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Assign stable explicit wire tags independently of Rust enum layouts.
-use super::{GrantedContext, LeaseReference, MainStageFailure, OutputDelivery, ProtocolError};
+use super::{
+    BackendPeer, GrantedContext, LeaseReference, MainStageFailure, OutputDelivery, ProtocolError,
+};
 use std::num::NonZeroU32;
 use sugarsubstitute_contracts::lifecycle::{LifecycleFailureCode, LifecycleRejection};
 use sugarsubstitute_contracts::startup::MainIdentity;
@@ -85,6 +87,8 @@ pub enum ReplyOutcome<'a> {
         previous: LeaseReference,
         /// Genuine successor interest that actually reached Ready; not a current readiness grant.
         current: LeaseReference,
+        /// Verified listener of the successor, absent when it ended before this hand-off.
+        peer: Option<BackendPeer>,
     },
 }
 pub(super) const fn failure_tag(code: LifecycleFailureCode) -> u8 {

@@ -222,6 +222,8 @@ impl ParentLifecycle {
                 identity,
                 previous: reference(pair.previous),
                 current: reference(pair.current),
+                // A successor that already ended has no listener; its own notice follows.
+                peer: resources.backend.readiness(pair.current.resource).map(peer).transpose()?,
             },
         };
         // The codec borrows record output; splitting native queue state avoids a copy.

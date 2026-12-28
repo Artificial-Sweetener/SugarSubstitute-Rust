@@ -3,13 +3,23 @@
 //! Decode mounted-backend notices only inside the original authenticated finite request.
 use super::*;
 use sugarsubstitute_contracts::startup::MainIdentity;
-use sugarsubstitute_supervision::lifecycle_protocol::ReplyOutcome;
+use sugarsubstitute_supervision::lifecycle_protocol::{BackendPeer, ReplyOutcome};
 
 /// Copy only bounded protocol facts; the child retains the actual frame until adoption.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum BackendNotice {
-    Unavailable { failed: LeaseReference, status: u32, affected_clients: u16, retry_ready: bool },
-    Replaced { identity: MainIdentity, previous: LeaseReference, current: LeaseReference },
+    Unavailable {
+        failed: LeaseReference,
+        status: u32,
+        affected_clients: u16,
+        retry_ready: bool,
+    },
+    Replaced {
+        identity: MainIdentity,
+        previous: LeaseReference,
+        current: LeaseReference,
+        peer: Option<BackendPeer>,
+    },
     RetryFailed(LifecycleFailureCode),
     RetryRejected(LifecycleRejection),
 }
@@ -45,7 +55,7 @@ pub(super) fn notice(
         {
             BackendNotice::Unavailable { failed, status, affected_clients, retry_ready }
         }
-        ReplyOutcome::BackendReplaced { identity, previous, current }
+        ReplyOutcome::BackendReplaced { identity, previous, current, peer }
             if Some(identity) == pending.kind.identity()
                 && identity.run == binding.run
                 && previous == binding.lease
@@ -53,7 +63,7 @@ pub(super) fn notice(
                 && (previous.resource != current.resource
                     || previous.generation != current.generation) =>
         {
-            BackendNotice::Replaced { identity, previous, current }
+            BackendNotice::Replaced { identity, previous, current, peer }
         }
         ReplyOutcome::Failed(code) if matches!(pending.kind, RequestKind::Retry(_)) => {
             BackendNotice::RetryFailed(code)
