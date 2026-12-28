@@ -1087,8 +1087,8 @@ id = "native-sidebar-menu"
 evidence = { kind = "measured", states = [{ shownName = "string", menuEntries = "array" }] }
 test = "the application menu opens the native node library"
 owners = ["frontend/comfyui/ui/core/ComfySidebarStore.ts", "frontend/comfyui/ui/core/ComfySidebarPanels.ts", "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts", "frontend/comfyui/ui/surface/frame/SidebarPanelClose.ts"]
-assumption = "The application menu shows the translated native strip label. Choosing it opens the registered node library and the panel carries one 28 by 28 pixel close button. Closing it releases the active Comfy tab."
-repair = "Compare the strip label and menu entries in measured-host-state, inspect extensionManager.sidebarTab for its list, active id and toggle receiver, then inspect the mounted sidebar parent for the frame close button."
+assumption = "The application menu shows the translated native strip label. Choosing it opens the registered node library and the panel carries one close button: Comfy's own where the panel has it, and otherwise the frame's, 28 by 28 pixels beside the header's own actions. Closing it releases the active Comfy tab."
+repair = "Compare the strip label and menu entries in measured-host-state, inspect extensionManager.sidebarTab for its list, active id and toggle receiver, then inspect the mounted sidebar panel for Comfy's close button, its toolbar actions and the frame close button."
 
 [[contract]]
 id = "mounted-tooltip-relabel"

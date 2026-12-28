@@ -35,7 +35,8 @@ export const settingsWorkspaceCss = `
   /* The frame: the workspace covers ComfyUI's dialog; ComfyUI's own panels show through beneath
      the toolbar and navigation when one is chosen. */
   [role="dialog"]:has(> [data-sc-sw-host]) { width:min(1400px,94vw) !important; max-width:none !important;
-    height:min(900px,90vh) !important; }
+    height:min(900px,90vh) !important; max-height:none !important; }
+  [data-sc-sw-host] { width:100% !important; height:100% !important; max-width:none !important; }
   [data-sc-sw-host]:not([data-sc-sw-panel]) > :not(.sc-sw) { visibility:hidden; }
   [data-sc-sw-host][data-sc-sw-panel] > .grid { padding-top:44px; box-sizing:border-box;
     grid-template-columns:280px minmax(0,1fr) !important; }

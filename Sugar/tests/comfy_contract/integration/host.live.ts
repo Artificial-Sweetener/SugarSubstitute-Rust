@@ -468,12 +468,23 @@ test(
     await expect
       .poll(active, { message: 'Choosing the translated entry activates Comfy’s own node library' })
       .toBe('node-library');
-    const close = page
-      .locator('.side-bar-panel')
-      .getByRole('button', { name: 'Close panel', exact: true });
-    await expect(close, 'The open ordinary sidebar carries one frame close button').toHaveCount(1);
-    await expect(close).toHaveCSS('width', '28px');
-    await expect(close).toHaveCSS('height', '28px');
+    const panel = page.locator('.side-bar-panel');
+    const framed = panel.getByRole('button', { name: 'Close panel', exact: true });
+    const native = panel.getByTestId('sidebar-close-button');
+    const close = framed.or(native);
+    await expect(close, 'The open ordinary sidebar carries one close button').toHaveCount(1);
+    if ((await native.count()) === 0) {
+      await expect(framed).toHaveCSS('width', '28px');
+      await expect(framed).toHaveCSS('height', '28px');
+      const [button, actions] = await Promise.all([
+        framed.boundingBox(),
+        panel.locator('.p-toolbar-end').boundingBox(),
+      ]);
+      expect(
+        actions!.x + actions!.width,
+        'The header’s own actions end before the frame’s button',
+      ).toBeLessThanOrEqual(button!.x);
+    }
     await close.click();
     await expect
       .poll(active, { message: 'Closing the frame panel releases the active native tab' })

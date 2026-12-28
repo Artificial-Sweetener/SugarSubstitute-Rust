@@ -37,3 +37,20 @@ test('the workspace row fills Comfy’s settings group and a native panel keeps 
   expect(css).toContain(`${PANEL} > .grid > nav { visibility:hidden; }`);
   expect(css).toContain(`${PANEL} > .grid > div > header > button:last-child { display:none; }`);
 });
+
+test('the settings window keeps its size when Comfy bounds the dialog and sizes the panel inside it', () => {
+  const style = document.createElement('style');
+  // Comfy 1.62 caps the dialog's height and gives the panel within it a size of its own.
+  style.textContent = `.max-h-cap { max-height:85vh; } .own-size { width:90vw; height:80vh; max-width:1400px; }
+    ${settingsWorkspaceCss}`;
+  document.head.append(style);
+  document.body.innerHTML =
+    '<div role="dialog" class="max-h-cap"><div class="own-size" data-sc-sw-host></div></div>';
+  const host = document.querySelector('[data-sc-sw-host]');
+  if (!host?.parentElement) throw new Error('Missing settings window');
+  expect(getComputedStyle(host.parentElement).maxHeight).toBe('none');
+  expect(getComputedStyle(host).height).toBe('100%');
+  expect(getComputedStyle(host).width).toBe('100%');
+  style.remove();
+  document.body.replaceChildren();
+});

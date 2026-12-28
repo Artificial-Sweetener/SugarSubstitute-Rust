@@ -208,10 +208,12 @@ export function ensureCubeSurfaceStyles(documentRef) {
       border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
       user-select: none;
     }
-    /* The Cube header grows with its identity row inside an even inset, also where the host gives
-       its node headers a fixed height and uneven padding. */
+    /* The Cube header grows with its identity row, also where the host fixes its node headers'
+       height. Its inset is the appearance's, and an even one on a card that has none. */
     ${COMFY_NODE_CARD}[data-sugarcube-node="true"] ${COMFY_NODE_HEADER}:has(> .sugarcubes-cube-face__header) {
       height: auto;
+    }
+    ${COMFY_NODE_CARD}[data-sugarcube-node="true"]:not([data-sc-style-node]) ${COMFY_NODE_HEADER}:has(> .sugarcubes-cube-face__header) {
       padding: 0.25rem;
     }
     ${COMFY_NODE_CARD}[data-sugarcube-node="true"]

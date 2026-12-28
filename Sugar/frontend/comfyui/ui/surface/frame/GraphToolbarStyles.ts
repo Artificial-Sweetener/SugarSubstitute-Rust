@@ -17,13 +17,14 @@
  * In the SugarSubstitute frame, ComfyUI's graph toolbar (select mode, fit, zoom, minimap, links)
  * mirrors the output canvas tab bar across the divider: the same 40 px height from 4 px padding
  * around 30 px controls, the same 8 px corners, border, surface and shadow, and the same 8 px inset
- * from its outer edge and from the graph's bottom (`.sc-output-tabstrip`). Outside the frame the
- * toolbar is left exactly as ComfyUI draws it.
+ * from its outer edge and from the graph's bottom (`.sc-output-tabstrip`). The toolbar over a
+ * selected node takes the same border and corners, flat on the graph. Outside the frame both are
+ * left exactly as ComfyUI draws them.
  */
 
 import { COMFY_GRAPH_CANVAS_PANEL } from '../../core/ComfyGraphChromeLayer.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
-import { COMFY_MINIMAP } from '../../core/ComfyToolbarLandmarks.js';
+import { COMFY_MINIMAP, COMFY_SELECTION_TOOLBOX } from '../../core/ComfyToolbarLandmarks.js';
 
 /** The tab bar's geometry the graph toolbar mirrors; a contract test pins it to the tab bar. */
 export const GRAPH_TOOLBAR_MIRROR = { inset: 8, padding: 4, control: 30, radius: 8 } as const;
@@ -63,5 +64,7 @@ export const graphToolbarCss = (() => {
     right:${String(inset)}px; bottom:${String(inset + control + 2 * padding + 2 + GRAPH_MINIMAP_GAP)}px; }
   ${MINIMAP} > .litegraph-minimap { box-sizing:border-box; border-radius:${String(radius)}px !important;
     border:1px solid var(${comfyStyleProperty.interfaceStroke},#454545) !important;
-    background:var(--sugarcubes-card-surface,var(${comfyStyleProperty.menuBackground},#202020)); box-shadow:0 2px 8px #0003; }`;
+    background:var(--sugarcubes-card-surface,var(${comfyStyleProperty.menuBackground},#202020)); box-shadow:0 2px 8px #0003; }
+  :root[data-sc-substitute-frame] ${COMFY_SELECTION_TOOLBOX} {
+    border:1px solid var(${comfyStyleProperty.interfaceStroke},#454545); border-radius:${String(radius)}px; box-shadow:none; }`;
 })();

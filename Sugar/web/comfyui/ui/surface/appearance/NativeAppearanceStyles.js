@@ -17,7 +17,7 @@
 import { comfyRekaMenuParts } from '../../core/ComfyMenuParts.js';
 import { COMFY_SELECT_TRIGGER } from '../../core/ComfyWidgetSelect.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
-import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_HEADER, COMFY_NODE_TITLE, COMFY_NODE_TITLE_LABEL, COMFY_NODE_OUTLINE, comfyCardFramePart, } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_HEADER, COMFY_NODE_TITLE, COMFY_NODE_TITLE_LABEL, COMFY_NODE_OUTLINE, COMFY_NODE_RUNNING_OUTLINE, COMFY_NODE_SELECTED_OUTLINE, comfyCardFramePart, } from '../../core/ComfyNodeCardLandmarks.js';
 import { nativeInteractionCss } from './NativeInteractionStyles.js';
 import { nodeChinCss } from './NodeChinStyles.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
@@ -28,6 +28,8 @@ import { scrollbarCss } from './ScrollbarStyles.js';
 import { nativeFieldRowCss } from './NativeFieldRowStyles.js';
 import { WORKFLOW_MASONRY_COLUMN_WIDTH, WORKFLOW_MASONRY_GAP, } from '../masonry/WorkflowMasonryLayout.js';
 import { fieldFrameCss, fieldSurfaceCss } from './FieldSurfaceStyles.js';
+/** The blue Comfy outlines a running card in, in every theme, before 1.58 gave it the primary colour. */
+const RUNNING_OUTLINE_COLOR = '#0b8ce9';
 /** Share host geometry and native value presentation independently of the selected design system. */
 export function nativeAppearanceCss(palette, dark) {
     return `
@@ -94,6 +96,14 @@ export function nativeAppearanceCss(palette, dark) {
     ${comfyCardFramePart('[data-sc-style-node]', COMFY_CARD_FIELDS.innerWrapper)},
     [data-sc-style-node] > ${COMFY_NODE_OUTLINE} {
       border-radius:var(--sc-node-card-radius);
+    }
+    /* A selected card is outlined in the accent and a running one in Comfy's own running blue,
+       also where Comfy marks them with its text and primary colours. */
+    [data-sc-style-node] > ${COMFY_NODE_OUTLINE}${COMFY_NODE_SELECTED_OUTLINE.overlay} {
+      border-color:var(${comfyStyleProperty.nodeComponentOutline});
+    }
+    [data-sc-style-node] > ${COMFY_NODE_OUTLINE}${COMFY_NODE_RUNNING_OUTLINE} {
+      border-color:${RUNNING_OUTLINE_COLOR};
     }
     ${comfyCardFramePart('[data-sc-style-node]', COMFY_CARD_FIELDS.innerWrapper)} {
       border:1px solid var(--sc-card-stroke);

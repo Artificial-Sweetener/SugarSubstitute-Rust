@@ -35,8 +35,19 @@ export function findComfyJobHistoryDock(document: Document): ComfyJobHistoryDock
   return panel ? { panel, side: panel.closest<HTMLElement>(COMFY_SIDEBAR_PANEL) } : null;
 }
 
+/** The close button Comfy gives every sidebar tab but job history from 1.57 on. */
+const COMFY_SIDEBAR_CLOSE = '[data-testid="sidebar-close-button"]';
+
+/** Whether the open sidebar panel already closes from a button of Comfy's own. */
+export function hasComfySidebarClose(panel: ParentNode): boolean {
+  return panel.querySelector(COMFY_SIDEBAR_CLOSE) !== null;
+}
+
 /** The header Comfy gives every sidebar tab. */
 const COMFY_SIDEBAR_TAB_HEADER = '.comfy-vue-side-bar-header';
+
+/** The trailing actions of a sidebar tab whose header is a PrimeVue toolbar, before Comfy 1.57. */
+export const COMFY_SIDEBAR_TOOLBAR_ACTIONS = `${COMFY_SIDEBAR_TAB_HEADER} .p-toolbar-end`;
 
 /**
  * Locate where a sidebar tab keeps its header actions.

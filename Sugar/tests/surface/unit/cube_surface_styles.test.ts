@@ -195,20 +195,17 @@ describe('ensureCubeSurfaceStyles', () => {
     ensureCubeSurfaceStyles(document);
     document.body.innerHTML = `<div class="lg-node" data-sugarcube-node="true"><div class="lg-node-header" data-testid="node-header-7"><header class="sugarcubes-cube-face__header"></header></div></div>`;
     const header = document.querySelector<HTMLElement>('.lg-node-header')!;
-    // JSDOM leaves :has() rules out of computed styles; read the Cube rule that matches instead.
-    const rule = [
+    // JSDOM leaves :has() rules out of computed styles; read the Cube rules that match instead.
+    const rules = [
       ...(document.getElementById('sugarcubes-cube-surface-styles') as HTMLStyleElement).sheet!
         .cssRules,
-    ].find(
+    ].filter(
       (entry): entry is CSSStyleRule =>
-        entry instanceof CSSStyleRule &&
-        entry.style.getPropertyValue('height') !== '' &&
-        header.matches(entry.selectorText),
+        entry instanceof CSSStyleRule && header.matches(entry.selectorText),
     );
-    expect([
-      rule?.style.getPropertyValue('height'),
-      rule?.style.getPropertyValue('padding'),
-    ]).toEqual(['auto', '0.25rem']);
+    const set = (property: string): string[] =>
+      rules.map((rule) => rule.style.getPropertyValue(property)).filter(Boolean);
+    expect([set('height'), set('padding')]).toEqual([['auto'], ['0.25rem']]);
     document.body.replaceChildren();
   });
 

@@ -16,6 +16,7 @@
 /** Prove native state overlays share the theme's card shape without clipping custom content. */
 import { afterEach, expect, test } from '@jest/globals';
 import { fluentAppearanceCss } from '../../../frontend/comfyui/ui/surface/appearance/FluentAppearanceStyles.js';
+import { ensureCubeSurfaceStyles } from '../../../frontend/comfyui/ui/surface/CubeSurfaceStyles.js';
 import { ensureOwnedControlAppearanceStyles } from '../../../frontend/comfyui/ui/surface/appearance/OwnedControlAppearanceStyles.js';
 
 test('owns Fluent control foregrounds while image-backed picker inputs keep their separate contrast owner', () => {
@@ -91,3 +92,52 @@ test.each([false, true])(
     expect(getComputedStyle(wrapper).overflow).not.toBe('hidden');
   },
 );
+
+test.each([
+  ['selected', 'border-node-component-outline', 'border-foreground', 'rgb(1, 2, 3)'],
+  ['running', 'border-node-stroke-executing', 'border-primary', '#0b8ce9'],
+])('a %s card is outlined in the same colour whichever class Comfy marks it with', (...row) => {
+  const [, before, after, colour] = row;
+  const style = document.createElement('style');
+  // JSDOM cannot compute inherited variables, so the accent is resolved here.
+  style.textContent = `.border-foreground { border:3px solid white; } .border-primary { border:3px solid red; }
+    .${before} { border:3px solid ${colour}; }
+    ${fluentAppearanceCss(true).replaceAll('var(--node-component-outline)', 'rgb(1, 2, 3)')}`;
+  document.head.append(style);
+  const card = document.createElement('div');
+  card.dataset.scStyleNode = '';
+  document.body.append(card);
+  const painted = [before, after].map((name) => {
+    const overlay = document.createElement('div');
+    overlay.dataset.testid = 'node-state-outline-overlay';
+    overlay.className = name;
+    card.append(overlay);
+    return getComputedStyle(overlay).borderTopColor;
+  });
+  expect(painted[1]).toBe(painted[0]);
+});
+
+test('a Cube’s header keeps the inset the appearance gives every card, and its own on a plain card', () => {
+  ensureCubeSurfaceStyles(document);
+  const sheet = document.getElementById('sugarcubes-cube-surface-styles');
+  if (!(sheet instanceof HTMLStyleElement)) throw new Error('Missing Cube styles');
+  const card = document.createElement('div');
+  card.className = 'lg-node';
+  card.dataset.sugarcubeNode = 'true';
+  const header = document.createElement('div');
+  header.dataset.testid = 'node-header-1';
+  card.append(header);
+  document.body.append(card);
+  // JSDOM drops the rule's own condition, that the header holds a Cube's, so it is taken as met.
+  const insets = Array.from(sheet.sheet?.cssRules ?? []).filter(
+    (rule): rule is CSSStyleRule =>
+      rule instanceof CSSStyleRule &&
+      rule.selectorText.endsWith(':has(> .sugarcubes-cube-face__header)') &&
+      Boolean(rule.style.padding),
+  );
+  const setsInset = (): boolean =>
+    insets.some((rule) => header.matches(rule.selectorText.replace(/:has\(.*\)$/, '')));
+  expect(setsInset()).toBe(true);
+  card.dataset.scStyleNode = '';
+  expect(setsInset()).toBe(false);
+});

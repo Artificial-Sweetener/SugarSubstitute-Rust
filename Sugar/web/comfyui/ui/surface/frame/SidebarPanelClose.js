@@ -15,15 +15,16 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /**
  * In the SugarSubstitute frame, ComfyUI's sidebar strip is hidden, so the panel a tab opens on
- * the left gets its own close button. Job history is the exception: the frame shows it as its
- * own generation queue, which closes itself.
+ * the left closes from a button on the panel: ComfyUI's own where it draws one, this one
+ * elsewhere. Job history is the exception: the frame shows it as its own generation queue, which
+ * closes itself.
  */
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 import { createFluentIcon } from '../../core/FluentIcons.js';
-import { COMFY_SIDEBAR_PANEL, showsComfyJobHistory } from '../../core/ComfySidebarPanels.js';
+import { COMFY_SIDEBAR_PANEL, COMFY_SIDEBAR_TOOLBAR_ACTIONS, hasComfySidebarClose, showsComfyJobHistory, } from '../../core/ComfySidebarPanels.js';
 const STYLE_ID = 'sugarcubes-sidebar-close-styles';
-/** Keep one close button on the open sidebar panel while the frame is shown. */
+/** Keep one way to close the open sidebar panel on it while the frame is shown. */
 export class SidebarPanelClose {
     document;
     #button;
@@ -35,6 +36,8 @@ export class SidebarPanelClose {
             style.id = STYLE_ID;
             style.textContent = `
         :root[data-sc-substitute-frame] ${COMFY_SIDEBAR_PANEL} { position:relative; }
+        /* The panel's own header actions end before the button rather than under it. */
+        :root[data-sc-substitute-frame] ${COMFY_SIDEBAR_PANEL} ${COMFY_SIDEBAR_TOOLBAR_ACTIONS} { margin-right:22px; }
         .sc-sidebar-close { position:absolute; top:6px; right:6px; z-index:5; display:inline-flex;
           align-items:center; justify-content:center; width:28px; height:28px; padding:0; border:0;
           border-radius:4px; background:transparent; color:var(--sc-text,var(${comfyStyleProperty.foregroundColor},#fff)); cursor:pointer; }
@@ -68,7 +71,7 @@ export class SidebarPanelClose {
     }
     #attach = () => {
         const panel = this.document.querySelector(COMFY_SIDEBAR_PANEL);
-        if (!panel || showsComfyJobHistory(panel)) {
+        if (!panel || showsComfyJobHistory(panel) || hasComfySidebarClose(panel)) {
             this.#button.remove();
             return;
         }

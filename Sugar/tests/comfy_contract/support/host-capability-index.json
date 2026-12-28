@@ -534,6 +534,9 @@
     "DOM lookup \"[data-node-id] input[aria-label=\\\"filename_prefix\\\"],[data-node-id] textarea[aria-label=\\\"filename_prefix\\\"]\"": [
       "find-a-save-nodes-native-filename-field"
     ],
+    "DOM lookup \"[data-testid=\\\"sidebar-close-button\\\"]\"": [
+      "place-frame-controls-and-pinned-queue-styles"
+    ],
     "DOM lookup '.actionbar .drag-handle'": [
       "find-the-native-run-panels-drag-handle"
     ],
@@ -690,6 +693,9 @@
     "DOM probe [data-testid=\"settings-dialog\"] [data-nav-id]": [
       "present-settings-workspace-in-native-dialog"
     ],
+    "DOM probe [data-testid=\"sidebar-close-button\"]": [
+      "place-frame-controls-and-pinned-queue-styles"
+    ],
     "DOM probe [data-widget-name]": [
       "mark-the-rows-of-a-cards-own"
     ],
@@ -821,6 +827,9 @@
     ],
     "DOM selector declaration [data-testid=\"selection-toolbox\"]": [
       "locate-the-native-selection-toolbox"
+    ],
+    "DOM selector declaration [data-testid=\"sidebar-close-button\"]": [
+      "place-frame-controls-and-pinned-queue-styles"
     ],
     "DOM selector declaration [data-testid=\"slot-connection-dot\"]": [
       "preserve-nodes-2-0-socket-elements-ancestry"
@@ -2325,6 +2334,9 @@
     "host selector or token .p-toast-message-content": [
       "keep-native-notifications-and-markdown-notes-selectable"
     ],
+    "host selector or token .p-toolbar-end": [
+      "place-frame-controls-and-pinned-queue-styles"
+    ],
     "host selector or token .p-toolbar-start": [
       "locate-a-sidebar-tab-s-header-actions"
     ],
@@ -2420,6 +2432,9 @@
     ],
     "host selector or token [data-testid=\"settings-dialog\"]": [
       "present-settings-workspace-in-native-dialog"
+    ],
+    "host selector or token [data-testid=\"sidebar-close-button\"]": [
+      "place-frame-controls-and-pinned-queue-styles"
     ],
     "host selector or token [data-testid=\"slot-connection-dot\"]": [
       "preserve-nodes-2-0-socket-elements-ancestry"
@@ -3211,6 +3226,9 @@
       "locate-the-native-node-state-outline"
     ],
     "style selector atom .border-node-component-outline": [
+      "locate-the-native-node-state-outline"
+    ],
+    "style selector atom .border-primary": [
       "locate-the-native-node-state-outline"
     ],
     "style selector atom .disabled": [
@@ -17041,13 +17059,15 @@
         "host node outline landmark node-state-outline-overlay",
         "style selector atom .border-foreground",
         "style selector atom .border-node-component-outline",
+        "style selector atom .border-primary",
         "style selector atom .outline-foreground",
         "style selector atom .outline-node-component-outline"
       ],
       "proof": {
         "fixtures": [
           "tests/surface/unit/masonry_selection_presentation.test.ts::hides the native selection stroke only in masonry and preserves editing and execution feedback",
-          "tests/surface/unit/masonry_selection_presentation.test.ts::retains Comfy selection color for normal graph cards"
+          "tests/surface/unit/masonry_selection_presentation.test.ts::retains Comfy selection color for normal graph cards",
+          "tests/surface/unit/fluent_card_shape.test.ts::a %s card is outlined in the same colour whichever class Comfy marks it with"
         ],
         "contracts": [
           "host-card-replaced-header",
@@ -17178,7 +17198,8 @@
       "proof": {
         "fixtures": [
           "tests/surface/integration/comfy_cube_selection_surface_adapter.test.ts::hides structural actions and relabels native Cube actions without parsing labels",
-          "tests/comfy_contract/integration/menus.live.ts::selecting and clearing a native card changes the registered Cube authoring actions"
+          "tests/comfy_contract/integration/menus.live.ts::selecting and clearing a native card changes the registered Cube authoring actions",
+          "tests/surface/unit/frame_selection_toolbar.test.ts::a floating selection toolbar has the outline and corner of the other graph toolbars"
         ],
         "contracts": [
           "frame-native-graph-navigation",
@@ -18597,9 +18618,14 @@
       "safety": "read-only",
       "owner": "frontend/comfyui/ui/core/ComfySidebarPanels.ts",
       "forms": [
+        "DOM lookup \"[data-testid=\\\"sidebar-close-button\\\"]\"",
+        "DOM probe [data-testid=\"sidebar-close-button\"]",
         "DOM selector declaration .side-bar-panel",
         "DOM selector declaration [data-testid=\"job-history-sidebar\"]",
+        "DOM selector declaration [data-testid=\"sidebar-close-button\"]",
+        "host selector or token .p-toolbar-end",
         "host selector or token [data-testid=\"job-history-sidebar\"]",
+        "host selector or token [data-testid=\"sidebar-close-button\"]",
         "host sidebar panel landmark job-history-sidebar",
         "host sidebar panel landmark side-bar-panel",
         "scoped native DOM probe [data-testid=\"job-history-sidebar\"] closest(\".side-bar-panel\")"
@@ -18609,6 +18635,8 @@
           "tests/surface/unit/generation_queue_dock.test.ts::the docked job panel is found with the side panel around it, alone when nothing wraps it, and first of two",
           "tests/surface/unit/generation_queue_dock.test.ts::a job panel mounted again in another side panel slides in again, one with no side panel slides itself, and each leaves once",
           "tests/surface/unit/generation_queue_dock.test.ts::the docked queue carries a button that closes Comfy\u2019s own panel, and loses it with the panel",
+          "tests/surface/unit/sidebar_panel_close.test.ts::a panel with Comfy\u2019s own close button gets no second one",
+          "tests/surface/unit/sidebar_panel_close.test.ts::a panel\u2019s header actions make room for the frame\u2019s button instead of lying under it",
           "tests/comfy_contract/integration/host.live.ts::the application menu opens the native node library by its shown name and closes its panel"
         ],
         "contracts": [

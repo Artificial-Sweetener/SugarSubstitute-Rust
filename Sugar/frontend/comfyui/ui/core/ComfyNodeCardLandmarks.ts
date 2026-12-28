@@ -177,6 +177,9 @@ export const COMFY_NODE_SELECTED_OUTLINE = Object.freeze({
   overlay: ':is(.border-node-component-outline,.border-foreground)',
 });
 
+/** The class that draws a running card's outline on its state overlay from Comfy 1.58 on. */
+export const COMFY_NODE_RUNNING_OUTLINE = '.border-primary';
+
 /** Recognize edits on native widgets and projected workflow cards, excluding transient searches. */
 export function isWorkflowEditTarget(target: EventTarget | null): boolean {
   return (
