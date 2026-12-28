@@ -4814,6 +4814,9 @@
       "recognize-the-native-frontend-entry-script-and",
       "resolve-installed-node-data-extraction-and-socket"
     ],
+    "native-components-slow-delivery": [
+      "recognize-the-native-frontend-entry-script-and"
+    ],
     "native-console-log-feed": [
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client",
       "read-and-subscribe-to-the-native-terminal"
@@ -23204,6 +23207,7 @@
       "outcomes": {
         "required": [
           "native-components",
+          "native-components-slow-delivery",
           "projected-cube-port-layout"
         ]
       },
@@ -23217,12 +23221,16 @@
       "proof": {
         "fixtures": [
           "tests/surface/unit/comfy_runtime_discovery.test.ts::only the active document and its unique installed entry can start discovery",
+          "tests/surface/unit/comfy_runtime_discovery.test.ts::waits for ComfyUI to answer, however long it takes, without a timer",
+          "tests/surface/unit/comfy_runtime_discovery.test.ts::reads a dropped file again until ComfyUI delivers it, once for all its readers",
+          "tests/comfy_contract/integration/native-host.live.ts::native cards still arrive when ComfyUI answers slowly and one of their files is dropped",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::resolves the legacy direct-entry Nodes 2 runtime layout",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::prioritizes semantic modules when the entry advertises more chunks than the fetch bound",
           "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"
         ],
         "contracts": [
           "native-components",
+          "native-components-slow-delivery",
           "projected-cube-port-layout"
         ]
       },

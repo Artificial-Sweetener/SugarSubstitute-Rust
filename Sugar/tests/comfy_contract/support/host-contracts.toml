@@ -335,6 +335,14 @@ assumption = "The browser frame accepts a version-one desktop presentation, rese
 repair = "Follow the receipt, the frame host ancestor markers and their resolved custom properties after each theme transition."
 
 [[contract]]
+id = "native-components-slow-delivery"
+evidence = { kind = "measured", states = [{ asked = "array", dropped = "string", delivered = "object" }], outcomes = [{ component = "string", runtime = "string", askedTwice = "array" }] }
+test = "native cards still arrive when ComfyUI answers slowly and one of their files is dropped"
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.ts", "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/core/ComfyRuntimeReadiness.ts"]
+assumption = "Each installed module arrives about a second after it is asked for and one request is dropped on the way. The native component and runtime are still acquired, the dropped module is read once more, and every other module is read once."
+repair = "Compare the asked modules with the dropped one. A missing component names the failure: follow the shared reader's repeated delivery, then the readiness signal that ends a page's reads."
+
+[[contract]]
 id = "cube-picker"
 evidence = { kind = "assertion" }
 registered_commands = ["SugarCubes.CubeStackCart"]

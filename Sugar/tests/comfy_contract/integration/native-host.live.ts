@@ -167,6 +167,69 @@ test('projected cards can acquire the real native component and its matching Vue
   });
 });
 
+test('native cards still arrive when ComfyUI answers slowly and one of their files is dropped', async ({
+  loaded: page,
+}) => {
+  const native = await page.evaluateHandle(async () => {
+    const base = '/extensions/SugarCubes/comfyui/ui/';
+    const {
+      advanceComfyRuntimeReadiness,
+    }: typeof import('../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js') = await import(
+      base + 'core/ComfyRuntimeReadiness.js'
+    );
+    const {
+      comfyNativeNodeAssets,
+    }: typeof import('../../../frontend/comfyui/ui/surface/ComfyNativeNodeAssets.js') =
+      await import(base + 'surface/ComfyNativeNodeAssets.js');
+    const acquire = async () => {
+      const assets = comfyNativeNodeAssets(document);
+      assets.retain();
+      const [component, runtime] = await Promise.allSettled([assets.component(), assets.runtime()]);
+      assets.release();
+      return {
+        component:
+          component.status === 'fulfilled' ? component.value.__name : String(component.reason),
+        runtime: runtime.status === 'fulfilled' ? 'delivered' : String(runtime.reason),
+      };
+    };
+    return { acquire, reconnect: () => advanceComfyRuntimeReadiness(document) };
+  });
+  await native.evaluate((assets) => assets.acquire());
+
+  const asked: string[] = [];
+  let dropped = '';
+  // The page's own module loading is left alone: only the reads SugarCubes makes are fetches.
+  await page.route('**/assets/*.js', async (route) => {
+    if (route.request().resourceType() !== 'fetch') return route.continue();
+    const file = new URL(route.request().url()).pathname;
+    asked.push(file);
+    if (asked.length === 2) {
+      dropped = file;
+      return route.abort('connectionreset');
+    }
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    return route.continue().catch(() => undefined);
+  });
+  // A reconnection ends what this page already read, so everything is asked for again.
+  const delivered = await native.evaluate(async (assets) => {
+    assets.reconnect();
+    return assets.acquire();
+  });
+  await page.unroute('**/assets/*.js');
+  const outcome = {
+    ...delivered,
+    askedTwice: [...new Set(asked.filter((file, at) => asked.indexOf(file) !== at))].map((file) =>
+      file === dropped ? 'the dropped file' : file,
+    ),
+  };
+  await observeInstalledBehavior(test.info(), { asked, dropped, delivered }, outcome);
+  expect(outcome).toEqual({
+    component: 'LGraphNode',
+    runtime: 'delivered',
+    askedTwice: ['the dropped file'],
+  });
+});
+
 test('the installed widget registry supplies numeric, select, text and toggle controls in load order', async ({
   loaded: page,
 }) => {

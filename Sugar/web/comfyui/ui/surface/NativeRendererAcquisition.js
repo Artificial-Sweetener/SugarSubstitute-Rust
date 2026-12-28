@@ -15,23 +15,25 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover native renderer acquisition without surrendering the user's requested presentation. */
 import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
-import { ComfyRuntimeAssetUnavailableError } from './ComfyRuntimeAssetRequest.js';
-/** Wait for Comfy reconnection only while a native presentation awaits its installed assets. */
+/** Load a native presentation for the application ComfyUI shows now, across its reconnections. */
 export class NativeRendererAcquisition {
     document;
-    logger;
     #generation = 0;
-    #wake = null;
-    /** Bind recovery to the owning document and diagnostics to the host's logging boundary. */
-    constructor(document, logger = console) {
+    #depart = null;
+    /** Bind recovery to the owning document. */
+    constructor(document) {
         this.document = document;
-        this.logger = logger;
     }
-    /** Retain selection during transport outages; fail closed for unsupported component contracts. */
-    async acquire(load, discard) {
+    /** Answer null once cancelled, at once even while ComfyUI has yet to deliver its files. */
+    acquire(load, discard) {
         this.cancel();
-        const generation = this.#generation;
-        let reported = false;
+        const departed = new Promise((resolve) => {
+            this.#depart = () => resolve(null);
+        });
+        return Promise.race([this.#load(this.#generation, load, discard), departed]);
+    }
+    /** Load again whenever ComfyUI reconnected meanwhile; fail closed on any other failure. */
+    async #load(generation, load, discard) {
         while (generation === this.#generation) {
             const readiness = comfyRuntimeReadiness(this.document);
             try {
@@ -43,30 +45,16 @@ export class NativeRendererAcquisition {
             catch (error) {
                 if (generation !== this.#generation)
                     return null;
-                if (readiness.aborted)
-                    continue;
-                if (!(error instanceof ComfyRuntimeAssetUnavailableError))
+                if (!readiness.aborted)
                     throw error;
-                if (!reported)
-                    this.logger.warn('SugarCubes native controls await an unavailable ComfyUI asset; acquisition will resume on reconnection.', { error, url: error.url });
-                reported = true;
-                await new Promise((resolve) => {
-                    const wake = () => {
-                        readiness.removeEventListener('abort', wake);
-                        this.#wake = null;
-                        resolve();
-                    };
-                    this.#wake = wake;
-                    readiness.addEventListener('abort', wake, { once: true });
-                });
             }
         }
         return null;
     }
-    /** Retire pending recovery and ignore late responses from a departed presentation. */
+    /** Retire a pending acquisition and ignore late responses from a departed presentation. */
     cancel() {
         this.#generation += 1;
-        this.#wake?.();
-        this.#wake = null;
+        this.#depart?.();
+        this.#depart = null;
     }
 }

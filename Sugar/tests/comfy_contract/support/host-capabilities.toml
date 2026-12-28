@@ -5596,7 +5596,7 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-outcomes.required = ["native-components", "projected-cube-port-layout"]
+outcomes.required = ["native-components", "native-components-slow-delivery", "projected-cube-port-layout"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",

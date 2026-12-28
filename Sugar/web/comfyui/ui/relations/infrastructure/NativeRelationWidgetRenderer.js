@@ -28,7 +28,6 @@ import { scopeNativeVueMountContext } from '../../surface/NativeVueMountContext.
 import { findComfyNodeCardProvisions, findComfyVueAppContext } from '../../surface/ComfyVueTree.js';
 import { loadComfyNativeWidgetRuntime } from '../../surface/ComfyNativeWidgetRuntime.js';
 import { comfyRuntimeReadiness } from '../../core/ComfyRuntimeReadiness.js';
-import { ComfyRuntimeAssetUnavailableError } from '../../surface/ComfyRuntimeAssetRequest.js';
 import { registerNativeWidgetMount, releaseNativeWidgetMount, } from '../../surface/NativeWidgetMountBoundary.js';
 import { NativeChoiceRestrictions } from '../../surface/NativeChoiceRestrictions.js';
 import { prepareNativePresentation } from '../../surface/NativePresentationReady.js';
@@ -354,8 +353,6 @@ export class NativeRelationWidgetRenderer {
                     return;
                 if (!currentHost())
                     return reconnect();
-                if (error instanceof ComfyRuntimeAssetUnavailableError)
-                    return;
                 const clear = unmount;
                 unmount = null;
                 render = null;

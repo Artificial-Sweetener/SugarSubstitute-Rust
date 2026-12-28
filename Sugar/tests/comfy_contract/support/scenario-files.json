@@ -327,6 +327,7 @@
     "installed-widget-components",
     "model-picker-native-checkpoint",
     "native-components",
+    "native-components-slow-delivery",
     "native-frontend-exports",
     "native-picker-node-creation",
     "native-picker-registry-refresh",

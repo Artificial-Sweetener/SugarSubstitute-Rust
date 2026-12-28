@@ -381,33 +381,28 @@ test('keeps scroll positions scoped to workflow identities and releases suppress
   setup.controller.leaveImmediately();
 });
 
-/** Retain requested masonry and recover automatically when native assets become reachable. */
-test('recovers a transient native asset failure without an unavailable toast or second toggle', async () => {
+/** Keep requested masonry while ComfyUI has yet to deliver its files, and show it once it has. */
+test('waits for native assets without an unavailable toast or second toggle', async () => {
   const setup = fixture();
-  const { ComfyRuntimeAssetUnavailableError } = await import(
-    '../../../frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.js'
-  );
+  const native = await setup.getRenderer();
+  setup.getRenderer.mockClear();
   jest.useFakeTimers();
-  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   try {
-    setup.getRenderer.mockRejectedValueOnce(
-      new ComfyRuntimeAssetUnavailableError(
-        '/assets/GraphView.js',
-        new TypeError('Failed to fetch'),
-      ),
-    );
+    let deliver: (renderer: typeof native) => void = () => undefined;
+    setup.getRenderer.mockReturnValueOnce(new Promise((resolve) => (deliver = resolve)));
     const pending = setup.controller.toggle();
     await jest.advanceTimersByTimeAsync(0);
     expect(setup.controller.active).toBe(true);
     expect(setup.reportError).not.toHaveBeenCalled();
-    await jest.advanceTimersByTimeAsync(700);
-    expect(setup.getRenderer).toHaveBeenCalledTimes(1);
-    advanceComfyRuntimeReadiness(document);
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(setup.controller.active).toBe(true);
+    expect(setup.reportError).not.toHaveBeenCalled();
+    deliver(native);
     await jest.advanceTimersByTimeAsync(200);
     await pending;
     expect(document.querySelector('.sugarcubes-workflow-masonry input')).not.toBeNull();
     expect(setup.reportError).not.toHaveBeenCalled();
-    expect(setup.getRenderer).toHaveBeenCalledTimes(2);
+    expect(setup.getRenderer).toHaveBeenCalledTimes(1);
     setup.controller.leaveImmediately();
   } finally {
     setup.controller.leaveImmediately();
@@ -743,8 +738,7 @@ describe('workflow masonry controller', () => {
       showActivationControl: false,
     }));
     const pending = setup.controller.toggle();
-    await Promise.resolve();
-    await Promise.resolve();
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
     expect(setup.mount).toHaveBeenCalledTimes(6);
     expect(
       document

@@ -274,7 +274,7 @@ export function installedImporter(document, fetchText, widgets) {
             !(parent && session.received(parent)) &&
             !(widgets && session.received(widgets.url) && registeredWidget(url, widgets)))
             throw new NativeRendererCompatibilityError('Unverified Comfy module address.');
-        const module = await importRuntimeModule(url);
+        const module = await session.deliver(() => importRuntimeModule(url));
         if (comfyRuntimeDiscovery(document) !== session)
             throw new NativeRendererCompatibilityError('Comfy runtime discovery was superseded.');
         return module;

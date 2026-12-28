@@ -18,7 +18,6 @@ import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/
 import { expect, jest, test } from '@jest/globals';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import type { OverrideGroup } from '../../../frontend/comfyui/ui/relations/domain/RelationContracts.js';
-import { ComfyRuntimeAssetUnavailableError } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.js';
 import { readNativeWidgetMount } from '../../../frontend/comfyui/ui/surface/NativeWidgetMountBoundary.js';
 
 const numberComponent = { __name: 'WidgetInputNumber' };
@@ -58,7 +57,7 @@ function group(): OverrideGroup {
   };
 }
 
-test('a widget asset the connection has yet to deliver is retried, not reported, and the field mounts', async () => {
+test('a widget ComfyUI has yet to deliver is awaited, not reported, and the field mounts', async () => {
   jest.useFakeTimers();
   try {
     const app = document.createElement('div');
@@ -66,22 +65,19 @@ test('a widget asset the connection has yet to deliver is retried, not reported,
     Reflect.set(app, '__vue_app__', { _context: {} });
     const root = document.createElement('div');
     document.body.append(app, root);
-    load
-      .mockRejectedValueOnce(
-        new ComfyRuntimeAssetUnavailableError('/assets/WidgetToggleSwitch.js', new TypeError()),
-      )
-      .mockResolvedValue(runtime);
+    let deliver: (value: typeof runtime) => void = () => undefined;
+    load.mockReturnValueOnce(new Promise((resolve) => (deliver = resolve)));
     const reportError = jest.fn();
     const renderer = new NativeRelationWidgetRenderer(document, reportError);
 
     const mount = renderer.mount(root, group(), jest.fn(), jest.fn());
     await jest.advanceTimersByTimeAsync(5_000);
-    expect(load).toHaveBeenCalledTimes(1);
-    advanceComfyRuntimeReadiness(document);
+    expect(readNativeWidgetMount(root)).toBeFalsy();
+    deliver(runtime);
     await jest.advanceTimersByTimeAsync(0);
 
     expect(reportError).not.toHaveBeenCalled();
-    expect(load).toHaveBeenCalledTimes(2);
+    expect(load).toHaveBeenCalledTimes(1);
     expect(readNativeWidgetMount(root)?.vnode.type).toBe(numberComponent);
     mount.dispose();
   } finally {

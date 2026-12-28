@@ -31,112 +31,57 @@ export class ComfyRuntimeAssetUnavailableError extends Error {
 export type ComfyRuntimeAssetRequester = (
   url: string,
   options: { signal: AbortSignal },
-) => Promise<Pick<Response, 'ok' | 'status' | 'text'> & Partial<Pick<Response, 'body'>>>;
+) => Promise<Pick<Response, 'ok' | 'status' | 'text'>>;
 
-const REQUEST_BOUND_MS = 5_000;
-const HEARTBEAT_MS = 125;
+const FIRST_PAUSE_MS = 500;
+const LONGEST_PAUSE_MS = 5_000;
+
+/** Pause between two attempts, or until the signal ends the wait. */
+function pause(milliseconds: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const end = () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', end);
+      resolve();
+    };
+    const timer = setTimeout(end, milliseconds);
+    signal.addEventListener('abort', end, { once: true });
+  });
+}
 
 /**
- * Charge overlapping reads once, while the page is responsive enough to consume replies.
- * A delayed heartbeat counts for at most two ticks. The independent elapsed-time limit
- * stops a repeatedly stalled page on the first turn after twice the active budget.
+ * Repeat a delivery ComfyUI did not complete until it does or the signal ends it.
+ *
+ * A browser drops requests under way whenever a network adapter of the computer changes, even
+ * those to the computer itself, and nothing else in the page tells of it. A slow answer is no
+ * failure, so nothing here watches a clock.
  */
-export class ActiveTransportBudget {
-  #charged = 0;
-  #wall = 0;
-  #last = 0;
-  #timer: ReturnType<typeof setTimeout> | undefined;
-
-  constructor(
-    private readonly limit: number,
-    private readonly expire: () => void,
-  ) {}
-
-  /** Include the current partial tick without charging it twice. */
-  get elapsed(): number {
-    return this.#charged + Math.min(this.#interval(), 2 * HEARTBEAT_MS);
-  }
-
-  /** Check arrivals as well as timer turns, since either can be first after a freeze. */
-  get expired(): boolean {
-    return this.elapsed >= this.limit || this.#wall + this.#interval() >= 2 * this.limit;
-  }
-
-  /** New parallel requests share the running clock. */
-  resume(): void {
-    if (this.#timer !== undefined) return;
-    if (this.expired) return this.expire();
-    this.#last = performance.now();
-    this.#timer = setTimeout(
-      () => {
-        this.pause();
-        this.resume();
-      },
-      Math.min(HEARTBEAT_MS, this.limit - this.#charged, 2 * this.limit - this.#wall),
-    );
-  }
-
-  /** Retain the charge across idle periods between feature activations. */
-  pause(): void {
-    if (this.#timer === undefined) return;
-    const interval = this.#interval();
-    this.#wall += interval;
-    this.#charged += Math.min(interval, 2 * HEARTBEAT_MS);
-    clearTimeout(this.#timer);
-    this.#timer = undefined;
-  }
-
-  #interval(): number {
-    return this.#timer === undefined ? 0 : performance.now() - this.#last;
-  }
-}
-
-function abortAfterResponsiveTime(controller: AbortController): () => void {
-  const budget = new ActiveTransportBudget(REQUEST_BOUND_MS, () => controller.abort());
-  budget.resume();
-  return () => budget.pause();
-}
-
-/** Account for decoded bytes before retaining each chunk, including overlapping responses. */
-async function readBoundedBody(
-  response: Awaited<ReturnType<ComfyRuntimeAssetRequester>>,
-  charge: (bytes: number) => void,
-): Promise<string> {
-  if (!response.body) {
-    const text = await response.text();
-    charge(new Blob([text]).size);
-    return text;
-  }
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder('utf-8', { fatal: true });
-  let text = '';
-  try {
-    for (;;) {
-      const chunk = await reader.read();
-      if (chunk.done) return text + decoder.decode();
-      charge(chunk.value.byteLength);
-      text += decoder.decode(chunk.value, { stream: true });
+export async function untilDelivered<Value>(
+  attempt: () => Promise<Value>,
+  signal: AbortSignal,
+  report: (error: ComfyRuntimeAssetUnavailableError) => void,
+): Promise<Value> {
+  for (let failures = 0; ; failures++) {
+    try {
+      return await attempt();
+    } catch (error: unknown) {
+      if (signal.aborted || !(error instanceof ComfyRuntimeAssetUnavailableError)) throw error;
+      report(error);
+      await pause(Math.min(FIRST_PAUSE_MS * 2 ** failures, LONGEST_PAUSE_MS), signal);
+      if (signal.aborted) throw error;
     }
-  } catch (error: unknown) {
-    void reader.cancel().catch(() => undefined);
-    throw error;
-  } finally {
-    reader.releaseLock();
   }
 }
 
-/** Fetch installed module text with a bounded request and explicit transport classification. */
+/** Fetch installed module text and tell a delivery that failed from an answer that is wrong. */
 export async function fetchComfyRuntimeText(
   url: string,
   request: ComfyRuntimeAssetRequester = (path, options) =>
     fetch(path, { ...options, redirect: 'error', mode: 'same-origin' }),
-  session?: { signal: AbortSignal; charge(bytes: number): void },
+  signal: AbortSignal = new AbortController().signal,
 ): Promise<string> {
-  const controller = new AbortController();
-  if (session?.signal.aborted) throw new DOMException('Discovery retired.', 'AbortError');
-  const release = session ? null : abortAfterResponsiveTime(controller);
   try {
-    const response = await request(url, { signal: session?.signal ?? controller.signal });
+    const response = await request(url, { signal });
     if (!response.ok) {
       const failure = new Error(
         `Comfy runtime asset request failed with status ${response.status}.`,
@@ -145,7 +90,7 @@ export async function fetchComfyRuntimeText(
         throw new ComfyRuntimeAssetUnavailableError(url, failure);
       throw failure;
     }
-    return await (session ? readBoundedBody(response, session.charge) : response.text());
+    return await response.text();
   } catch (error: unknown) {
     if (
       error instanceof TypeError ||
@@ -153,12 +98,10 @@ export async function fetchComfyRuntimeText(
     )
       throw new ComfyRuntimeAssetUnavailableError(url, error);
     throw error;
-  } finally {
-    release?.();
   }
 }
 
-/** Recognize browser module transport failures without retrying invalid imports or evaluated code. */
+/** Recognize browser module transport failures without repeating invalid imports or evaluated code. */
 export function isComfyModuleTransportFailure(error: unknown): boolean {
   return (
     error instanceof TypeError &&

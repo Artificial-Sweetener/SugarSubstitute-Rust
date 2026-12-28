@@ -15,10 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise the document's shared discovery limits without importing a host module. */
 import { installedImporter } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
-import { TextDecoder } from 'node:util';
 import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { NativeRendererAcquisition } from '../../../frontend/comfyui/ui/surface/NativeRendererAcquisition.js';
-import { ReadableStream } from 'node:stream/web';
+import { ComfyRuntimeAssetUnavailableError } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.js';
 import { discoverComfyFrontendModules } from '../../../frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.js';
 import { expect, jest, test } from '@jest/globals';
 import {
@@ -30,7 +29,7 @@ import {
 const entry = 'https://host/studio/assets/index-one.js';
 const child = 'https://host/studio/assets/GraphView-two.js';
 
-test('two consumers share an offline result and a single fresh read on reconnect', async () => {
+test('two consumers share one read and a single fresh read on reconnect', async () => {
   const script = document.createElement('script');
   script.type = 'module';
   script.src = '/assets/index-ready.js';
@@ -40,18 +39,21 @@ test('two consumers share an offline result and a single fresh read on reconnect
     .fn(async () => reply('recovered'))
     .mockRejectedValueOnce(new TypeError('offline'));
   Object.defineProperty(globalThis, 'fetch', { configurable: true, value: fetcher });
-  const consumers = [1, 2].map(() => new NativeRendererAcquisition(document, { warn: jest.fn() }));
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const consumers = [1, 2].map(() => new NativeRendererAcquisition(document));
   try {
     const load = () => comfyRuntimeDiscovery(document).read(script.src);
     const first = comfyRuntimeDiscovery(document);
     const results = consumers.map((consumer) => consumer.acquire(load));
-    await expect(load()).rejects.toMatchObject({ name: 'ComfyRuntimeAssetUnavailableError' });
+    await settled();
     expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(1);
     advanceComfyRuntimeReadiness(document);
     await expect(Promise.all(results)).resolves.toEqual(['recovered', 'recovered']);
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(first.cost().reason).toMatch(/retired/i);
   } finally {
+    warn.mockRestore();
     for (const consumer of consumers) consumer.cancel();
     retireComfyRuntimeDiscovery(document);
     if (original) Object.defineProperty(globalThis, 'fetch', original);
@@ -60,19 +62,24 @@ test('two consumers share an offline result and a single fresh read on reconnect
   }
 });
 
-/** Simulate a non-streaming response while preserving the browser's UTF-8 byte accounting. */
+/** Let every answer already on its way arrive. */
+async function settled(): Promise<void> {
+  for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+}
+
+/** Answer one read with this module text. */
 function reply(text: string) {
   return { ok: true, status: 200, text: async () => text };
 }
 
-test('shares one flight across callers, charges bytes once and rejects an arbitrary address', async () => {
+test('shares one flight across callers and rejects an arbitrary address', async () => {
   const fetch = jest.fn(async () => reply('export {}'));
   const session = new ComfyRuntimeDiscovery(entry, fetch);
   const one = session.read(child);
   expect(session.read(child)).toBe(one);
   await expect(one).resolves.toBe('export {}');
   expect(await session.read(child)).toBe('export {}');
-  expect(session.cost()).toMatchObject({ requests: 1, bytes: 9, peak: 1 });
+  expect(session.cost()).toMatchObject({ requests: 1, peak: 1 });
   for (const url of [
     'https://host/studio/extensions/GraphView-two.js',
     'https://peer/studio/assets/GraphView-two.js',
@@ -86,15 +93,10 @@ test('shares one flight across callers, charges bytes once and rejects an arbitr
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
-test('bounds the document rather than multiplying the allowance by the number of readers', async () => {
-  const fetch = jest.fn(async () => reply('é'.repeat(750_000)));
-  const session = new ComfyRuntimeDiscovery(entry, fetch);
-  await session.read(entry);
-  await session.read(child);
-  await expect(session.read(child.replace('two', 'three'))).rejects.toThrow(/byte/i);
-  expect(session.cost().bytes).toBe(3_000_000);
-  await expect(session.read(child.replace('two', 'four'))).rejects.toThrow();
-  expect(fetch).toHaveBeenCalledTimes(3);
+test('reads what ComfyUI ships, whatever its size', async () => {
+  const session = new ComfyRuntimeDiscovery(entry, async () => reply('é'.repeat(3_000_000)));
+  for (const url of [entry, child, child.replace('two', 'three')])
+    expect(await session.read(url)).toHaveLength(3_000_000);
 });
 
 test('stops excessive requests and caps concurrent work even with overlapping walks', async () => {
@@ -128,54 +130,82 @@ test('cancels pending work and refuses late results after a document is retired'
   await expect(session.read(child)).rejects.toThrow(/retired/i);
 });
 
-test('hard deadline settles an unresponsive transport and leaves no timers', async () => {
+test('waits for ComfyUI to answer, however long it takes, without a timer', async () => {
   jest.useFakeTimers();
   try {
-    const session = new ComfyRuntimeDiscovery(entry, () => new Promise(() => undefined));
-    const result = expect(session.read(entry)).rejects.toThrow(/deadline/i);
-    await jest.advanceTimersByTimeAsync(3300);
-    await result;
-    expect(jest.getTimerCount()).toBe(0);
-  } finally {
-    jest.useRealTimers();
-  }
-});
-
-test('an answered module survives a frozen page and leaves its remaining budget for the next read', async () => {
-  jest.useFakeTimers();
-  try {
-    const session = new ComfyRuntimeDiscovery(entry, (url) =>
-      url === entry ? Promise.resolve(reply('ready')) : new Promise(() => undefined),
+    let answer: (response: ReturnType<typeof reply>) => void = () => undefined;
+    const session = new ComfyRuntimeDiscovery(
+      entry,
+      () => new Promise((resolve) => (answer = resolve)),
     );
     const pending = session.read(entry);
-    const clock = jest.spyOn(performance, 'now').mockReturnValue(4_000);
-    jest.advanceTimersByTime(4_000);
-    clock.mockRestore();
-    await expect(pending).resolves.toBe('ready');
-    expect(session.cost().elapsed).toBe(250);
-    await jest.advanceTimersByTimeAsync(10_000);
-    expect(session.cost().elapsed).toBe(250);
-    const next = expect(session.read(child)).rejects.toThrow(/deadline/i);
-    await jest.advanceTimersByTimeAsync(2_500);
-    await next;
+    await jest.advanceTimersByTimeAsync(3_600_000);
     expect(jest.getTimerCount()).toBe(0);
+    answer(reply('ready'));
+    await expect(pending).resolves.toBe('ready');
   } finally {
-    jest.restoreAllMocks();
     jest.useRealTimers();
   }
 });
 
-test('a response after the elapsed ceiling cannot be admitted before the timer wakes', async () => {
+test('reads a dropped file again until ComfyUI delivers it, once for all its readers', async () => {
   jest.useFakeTimers();
   try {
-    const session = new ComfyRuntimeDiscovery(entry, async () => reply('late'));
-    const pending = session.read(entry);
-    jest.spyOn(performance, 'now').mockReturnValue(6_501);
-    await expect(pending).rejects.toThrow(/deadline/i);
-    expect(session.received(entry)).toBe(false);
+    const warn = jest.fn();
+    const request = jest
+      .fn(async () => reply('delivered'))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ ok: false, status: 503, text: async () => '' });
+    const session = new ComfyRuntimeDiscovery(entry, request, { warn });
+    const readers = [session.read(child), session.read(child)];
+    await jest.advanceTimersByTimeAsync(500);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(session.received(child)).toBe(false);
+    await jest.advanceTimersByTimeAsync(1_000);
+    await expect(Promise.all(readers)).resolves.toEqual(['delivered', 'delivered']);
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(session.cost()).toMatchObject({ requests: 1 });
+    expect(warn).toHaveBeenCalledTimes(1);
     expect(jest.getTimerCount()).toBe(0);
   } finally {
-    jest.restoreAllMocks();
+    jest.useRealTimers();
+  }
+});
+
+test('retiring a document ends its repeated reads and leaves no timers', async () => {
+  jest.useFakeTimers();
+  try {
+    const request = jest.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    const session = new ComfyRuntimeDiscovery(entry, request, { warn: jest.fn() });
+    const pending = expect(session.read(child)).rejects.toThrow(/retired/i);
+    await jest.advanceTimersByTimeAsync(20_000);
+    const asked = request.mock.calls.length;
+    expect(asked).toBeGreaterThan(3);
+    session.retire();
+    await pending;
+    await jest.advanceTimersByTimeAsync(20_000);
+    expect(request).toHaveBeenCalledTimes(asked);
+    expect(jest.getTimerCount()).toBe(0);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('an import waits out a dropped module the same way, and reports a broken one at once', async () => {
+  jest.useFakeTimers();
+  try {
+    const session = new ComfyRuntimeDiscovery(entry, async () => reply('ok'), { warn: jest.fn() });
+    const dropped = new ComfyRuntimeAssetUnavailableError(child, new TypeError('Failed to fetch'));
+    const load = jest.fn(async () => 'module').mockRejectedValueOnce(dropped);
+    const pending = session.deliver(load);
+    await jest.advanceTimersByTimeAsync(500);
+    await expect(pending).resolves.toBe('module');
+    const broken = new SyntaxError('Unexpected token');
+    await expect(session.deliver(() => Promise.reject(broken))).rejects.toBe(broken);
+    expect(jest.getTimerCount()).toBe(0);
+  } finally {
     jest.useRealTimers();
   }
 });
@@ -220,26 +250,6 @@ test('only the active document and its unique installed entry can start discover
     retireComfyRuntimeDiscovery(document);
     script.remove();
   }
-});
-
-test('charges overlapping streamed chunks before either response can exceed the session limit', async () => {
-  Object.assign(globalThis, { TextDecoder });
-  const cancel = jest.fn<() => void>();
-  const request = jest.fn(async () => {
-    const body = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(new Uint8Array(2_000_000));
-      },
-      cancel,
-    });
-    return { ...reply(''), body: body as unknown as Response['body'] };
-  });
-  const session = new ComfyRuntimeDiscovery(entry, request);
-  const a = session.read(entry);
-  const b = session.read(child);
-  await Promise.all([expect(a).rejects.toThrow(/byte/i), expect(b).rejects.toThrow(/byte/i)]);
-  expect(cancel).toHaveBeenCalled();
-  expect(session.cost()).toMatchObject({ bytes: 2_000_000, requests: 2, peak: 2 });
 });
 
 test('cyclic dependencies terminate and excessive links fail before walking children', async () => {

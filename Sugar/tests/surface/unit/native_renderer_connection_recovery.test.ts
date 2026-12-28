@@ -17,7 +17,6 @@
 import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { NativeRendererAcquisition } from '../../../frontend/comfyui/ui/surface/NativeRendererAcquisition.js';
-import { ComfyRuntimeAssetUnavailableError } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.js';
 import type { NativeNodeCardRenderer } from '../../../frontend/comfyui/ui/surface/NativeNodeCardRenderer.js';
 
 const renderer: NativeNodeCardRenderer = {
@@ -31,49 +30,38 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-/** Resume one desired presentation after the server recovers, without repeated user-facing failures. */
-test('waits through temporary failures and returns the same native renderer after recovery', async () => {
-  const failure = new ComfyRuntimeAssetUnavailableError(
-    '/assets/GraphView.js',
-    new TypeError('Failed to fetch'),
-  );
+/** Load again for the application ComfyUI presents after a reconnect; the first answer is void. */
+test('loads again when ComfyUI reconnects while its native renderer was on its way', async () => {
+  const outdated: NativeNodeCardRenderer = { ...renderer, dispose: jest.fn() };
+  let deliver: (value: NativeNodeCardRenderer) => void = () => undefined;
   const load = jest
     .fn<() => Promise<NativeNodeCardRenderer>>()
-    .mockRejectedValueOnce(failure)
-    .mockRejectedValueOnce(failure)
+    .mockReturnValueOnce(new Promise((resolve) => (deliver = resolve)))
+    .mockRejectedValueOnce(new Error('Comfy discovery retired.'))
     .mockResolvedValue(renderer);
-  const logger = { warn: jest.fn() };
-  const recovery = new NativeRendererAcquisition(document, logger);
-  const pending = recovery.acquire(load);
-  await jest.advanceTimersByTimeAsync(20_000);
-  expect(load).toHaveBeenCalledTimes(1);
+  const discard = jest.fn();
+  const recovery = new NativeRendererAcquisition(document);
+  const pending = recovery.acquire(async () => {
+    const attempt = load();
+    if (load.mock.calls.length === 2) advanceComfyRuntimeReadiness(document);
+    return attempt;
+  }, discard);
   advanceComfyRuntimeReadiness(document);
-  await jest.advanceTimersByTimeAsync(1);
-  expect(load).toHaveBeenCalledTimes(2);
-  await jest.advanceTimersByTimeAsync(1000);
-  expect(load).toHaveBeenCalledTimes(2);
-  advanceComfyRuntimeReadiness(document);
+  deliver(outdated);
   expect(await pending).toBe(renderer);
-  expect(logger.warn).toHaveBeenCalledTimes(1);
+  expect(load).toHaveBeenCalledTimes(3);
+  expect(discard.mock.calls).toEqual([[outdated]]);
   expect(jest.getTimerCount()).toBe(0);
 });
 
-/** Stop every scheduled attempt when the selected presentation or workflow departs. */
-test('cancels an offline presentation without retrying or disposing a shared renderer', async () => {
-  const load = jest
-    .fn<() => Promise<NativeNodeCardRenderer>>()
-    .mockRejectedValue(
-      new ComfyRuntimeAssetUnavailableError(
-        '/assets/GraphView.js',
-        new TypeError('Failed to fetch'),
-      ),
-    );
-  const recovery = new NativeRendererAcquisition(document, { warn: jest.fn() });
+/** Free the departing presentation at once, even while ComfyUI has yet to answer. */
+test('cancels a presentation that still waits for ComfyUI without disposing a shared renderer', async () => {
+  const load = jest.fn(() => new Promise<NativeNodeCardRenderer>(() => undefined));
+  const recovery = new NativeRendererAcquisition(document);
   const pending = recovery.acquire(load);
-  await jest.advanceTimersByTimeAsync(0);
   recovery.cancel();
-  advanceComfyRuntimeReadiness(document);
   expect(await pending).toBeNull();
+  advanceComfyRuntimeReadiness(document);
   await jest.advanceTimersByTimeAsync(20_000);
   expect(load).toHaveBeenCalledTimes(1);
   expect(jest.getTimerCount()).toBe(0);
@@ -86,7 +74,7 @@ test('ignores a late resolution after a new presentation takes over', async () =
   const delayed = new Promise<NativeNodeCardRenderer>((done) => {
     resolve = done;
   });
-  const recovery = new NativeRendererAcquisition(document, { warn: jest.fn() });
+  const recovery = new NativeRendererAcquisition(document);
   const obsolete = recovery.acquire(() => delayed);
   expect(await recovery.acquire(async () => renderer)).toBe(renderer);
   resolve(renderer);
@@ -97,7 +85,7 @@ test('ignores a late resolution after a new presentation takes over', async () =
 /** Preserve fail-closed handling for actual component incompatibility and programming failures. */
 test('propagates non-transport failures immediately without allocating retry timers', async () => {
   const failure = new Error('Unsupported native renderer');
-  const recovery = new NativeRendererAcquisition(document, { warn: jest.fn() });
+  const recovery = new NativeRendererAcquisition(document);
   await expect(
     recovery.acquire(async () => {
       throw failure;

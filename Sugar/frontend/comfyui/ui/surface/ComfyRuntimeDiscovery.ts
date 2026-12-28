@@ -18,15 +18,13 @@ import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 import { mountedVueApplication, vueMountById } from '../core/ComfyVueMount.js';
 import { findComfyFrontendEntry } from './ComfyFrontendModuleGraph.js';
 import {
-  ActiveTransportBudget,
   fetchComfyRuntimeText,
+  untilDelivered,
   type ComfyRuntimeAssetRequester,
 } from './ComfyRuntimeAssetRequest.js';
 
 const MAXIMUM_REQUESTS = 12;
-const MAXIMUM_BYTES = 3_960_000;
 const MAXIMUM_CONCURRENCY = 2;
-const MAXIMUM_ACTIVE_MS = 3_250;
 
 interface PendingRead {
   url: string;
@@ -47,23 +45,29 @@ function sibling(entry: string, url: string): boolean {
   );
 }
 
-/** Retain one bounded read per URL until replacement or explicit readiness invalidation. */
+/**
+ * Retain one read per URL until replacement or explicit readiness invalidation.
+ *
+ * The search is bounded by what it asks for: how many files, how many at once and which. How
+ * long ComfyUI takes and how much it ships are its own affair, since a start under load is slow
+ * and every release is larger than the last.
+ */
 export class ComfyRuntimeDiscovery {
   readonly #received = new Set<string>();
   readonly #sources = new Map<string, Promise<string>>();
   readonly #waiting: PendingRead[] = [];
   readonly #active = new Set<PendingRead>();
   readonly #controller = new AbortController();
-  readonly #budget = new ActiveTransportBudget(MAXIMUM_ACTIVE_MS, () => this.#deadline());
   #requests = 0;
-  #bytes = 0;
   #peak = 0;
+  #waited = false;
   #stopped: Error | null = null;
 
   /** Use the installed transport by default and retain the same cancellation signal for all reads. */
   constructor(
     readonly entry: string,
     private readonly request?: ComfyRuntimeAssetRequester,
+    private readonly logger: Pick<Console, 'warn'> = console,
   ) {}
 
   /** Share a complete response or its rejection, including work queued behind another operation. */
@@ -84,6 +88,18 @@ export class ComfyRuntimeDiscovery {
     return pending;
   };
 
+  /** Wait out a delivery ComfyUI drops while this generation lasts; report the first one. */
+  deliver<Value>(attempt: () => Promise<Value>): Promise<Value> {
+    return untilDelivered(attempt, this.#controller.signal, (error) => {
+      if (this.#waited) return;
+      this.#waited = true;
+      this.logger.warn('SugarCubes asks again for a ComfyUI file that did not arrive.', {
+        error,
+        url: error.url,
+      });
+    });
+  }
+
   /** Only a completed read in this generation can confer provenance on an asset or registry. */
   received(url: string): boolean {
     return this.#received.has(url);
@@ -91,13 +107,7 @@ export class ComfyRuntimeDiscovery {
 
   /** Expose aggregate counters without retaining request bodies in diagnostics. */
   cost() {
-    return {
-      requests: this.#requests,
-      bytes: this.#bytes,
-      peak: this.#peak,
-      elapsed: this.#budget.elapsed,
-      reason: this.#stopped?.message,
-    };
+    return { requests: this.#requests, peak: this.#peak, reason: this.#stopped?.message };
   }
 
   /** Cancel waiting and active reads together and release source buffers. */
@@ -105,11 +115,9 @@ export class ComfyRuntimeDiscovery {
     this.#stop(new Error('Comfy discovery retired.'));
   }
 
-  /** Start bounded work under one deadline, including time spent waiting for a connection. */
+  /** Start waiting reads while fewer than the allowed number are under way. */
   #pump(): void {
-    if (this.#stopped || !this.#waiting.length) return;
-    this.#budget.resume();
-    while (this.#active.size < MAXIMUM_CONCURRENCY && this.#waiting.length) {
+    while (!this.#stopped && this.#active.size < MAXIMUM_CONCURRENCY) {
       const next = this.#waiting.shift();
       if (!next) return;
       this.#active.add(next);
@@ -121,41 +129,24 @@ export class ComfyRuntimeDiscovery {
   /** Keep failed reads distinct from missing exports and ignore superseded results. */
   async #load(job: PendingRead): Promise<void> {
     try {
-      const source = await fetchComfyRuntimeText(job.url, this.request, {
-        signal: this.#controller.signal,
-        charge: (size) => {
-          if (this.#stopped) throw this.#stopped;
-          if (size > MAXIMUM_BYTES - this.#bytes) {
-            const error = new Error('Comfy discovery byte limit exceeded.');
-            this.#stop(error);
-            throw error;
-          }
-          this.#bytes += size;
-        },
-      });
+      const source = await this.deliver(() =>
+        fetchComfyRuntimeText(job.url, this.request, this.#controller.signal),
+      );
       if (this.#stopped) return;
-      if (this.#budget.expired) return this.#deadline();
       this.#received.add(job.url);
       job.resolve(source);
     } catch (error: unknown) {
       job.reject(error);
     } finally {
       this.#active.delete(job);
-      if (!this.#active.size && !this.#waiting.length) this.#budget.pause();
       this.#pump();
     }
-  }
-
-  /** Reject even a transport that failed to honor its abort signal. */
-  #deadline(): void {
-    this.#stop(new Error('Comfy discovery deadline exceeded.'));
   }
 
   /** Reject every outstanding consumer before allowing another generation to bind. */
   #stop(error: Error): void {
     if (this.#stopped) return;
     this.#stopped = error;
-    this.#budget.pause();
     this.#controller.abort();
     for (const job of [...this.#active, ...this.#waiting]) job.reject(error);
     this.#active.clear();

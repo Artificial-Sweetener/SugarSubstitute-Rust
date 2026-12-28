@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove installed-asset transport classification without disguising missing runtime contracts. */
-import { afterEach, expect, jest, test } from '@jest/globals';
+import { expect, jest, test } from '@jest/globals';
 import {
   fetchComfyRuntimeText,
   isComfyModuleTransportFailure,
@@ -22,13 +22,8 @@ import {
   type ComfyRuntimeAssetRequester,
 } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.js';
 
-afterEach(() => {
-  jest.useRealTimers();
-});
-
 /** Keep the original failure and URL available to connection recovery diagnostics. */
-test('classifies a failed network request and clears its timeout', async () => {
-  jest.useFakeTimers();
+test('classifies a failed network request', async () => {
   const cause = new TypeError('Failed to fetch');
   const request = jest.fn<ComfyRuntimeAssetRequester>().mockRejectedValue(cause);
   await expect(fetchComfyRuntimeText('/assets/GraphView.js', request)).rejects.toMatchObject({
@@ -36,7 +31,6 @@ test('classifies a failed network request and clears its timeout', async () => {
     url: '/assets/GraphView.js',
     cause,
   });
-  expect(jest.getTimerCount()).toBe(0);
 });
 
 /** Retry temporary server responses while keeping missing assets terminal and actionable. */
@@ -60,61 +54,14 @@ test('retains a missing installed asset as a terminal compatibility failure', as
   );
 });
 
-/** Abort a stalled installed-asset request after the bounded connection timeout. */
-test('aborts a stalled request and retains timeout transport context', async () => {
-  jest.useFakeTimers();
-  const request: ComfyRuntimeAssetRequester = async (_url, options) =>
-    new Promise((_resolve, reject) => {
-      options.signal.addEventListener(
-        'abort',
-        () => reject(new DOMException('Timed out', 'AbortError')),
-        { once: true },
-      );
-    });
-  const pending = fetchComfyRuntimeText('/assets/GraphView.js', request);
-  const proof = expect(pending).rejects.toBeInstanceOf(ComfyRuntimeAssetUnavailableError);
-  await jest.advanceTimersByTimeAsync(5_000);
-  await proof;
-  expect(jest.getTimerCount()).toBe(0);
-});
-
-/**
- * A frozen page wakes with every timer that came due during the freeze running at one instant,
- * before it can consume an answer that arrived long ago.
- */
-test('keeps an answered request when the page wakes from a freeze longer than the bound', async () => {
-  jest.useFakeTimers();
-  const source = 'export const native = true;';
-  let answer: (response: Awaited<ReturnType<ComfyRuntimeAssetRequester>>) => void = () => {};
-  const request: ComfyRuntimeAssetRequester = (_url, options) =>
-    new Promise((resolve, reject) => {
-      answer = resolve;
-      options.signal.addEventListener(
-        'abort',
-        () => reject(new DOMException('Timed out', 'AbortError')),
-        { once: true },
-      );
-    });
-  const started = performance.now();
-  const pending = fetchComfyRuntimeText('/assets/GraphView.js', request);
-  const clock = jest.spyOn(performance, 'now').mockReturnValue(started + 6_000);
-  jest.advanceTimersByTime(6_000);
-  clock.mockRestore();
-  answer({ ok: true, status: 200, text: async () => source });
-  expect(await pending).toBe(source);
-  expect(jest.getTimerCount()).toBe(0);
-});
-
-/** Return installed source unchanged and retire its request timeout after successful loading. */
-test('returns successful native module source without retaining a request timer', async () => {
-  jest.useFakeTimers();
+/** Return installed source unchanged. */
+test('returns successful native module source', async () => {
   const source = 'export const native = true;';
   const request = jest
     .fn<ComfyRuntimeAssetRequester>()
     .mockResolvedValue({ ok: true, status: 200, text: async () => source });
   expect(await fetchComfyRuntimeText('/assets/GraphView.js', request)).toBe(source);
   expect(request).toHaveBeenCalledTimes(1);
-  expect(jest.getTimerCount()).toBe(0);
 });
 
 /** Keep evaluated-code and module-resolution errors out of the automatic connection retry loop. */

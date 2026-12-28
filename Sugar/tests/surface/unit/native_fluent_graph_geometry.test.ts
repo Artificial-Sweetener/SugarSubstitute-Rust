@@ -129,21 +129,19 @@ test('cancels pending frames and reports native synchronization failures with th
   setup.owner.clear();
 });
 
-test('acquires the native layout again while Comfy is still serving its assets instead of reporting', async () => {
+test('waits for the native layout while Comfy is still serving its assets instead of reporting', async () => {
   const setup = fixture();
   jest.useFakeTimers({ doNotFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
-  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
   try {
-    setup.getSynchronizer.mockRejectedValueOnce(
-      new ComfyRuntimeAssetUnavailableError('/assets/useSlotElementTracking.js', new TypeError()),
-    );
+    let deliver: (synchronize: typeof setup.synchronize) => void = () => undefined;
+    setup.getSynchronizer.mockReturnValueOnce(new Promise((resolve) => (deliver = resolve)));
     setup.owner.request(card('1'));
     setup.frames[0]?.(0);
-    await jest.advanceTimersByTimeAsync(5_000);
-    expect(setup.getSynchronizer).toHaveBeenCalledTimes(1);
-    advanceComfyRuntimeReadiness(document);
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(setup.synchronize).not.toHaveBeenCalled();
+    deliver(setup.synchronize);
     await jest.advanceTimersByTimeAsync(0);
-    expect(setup.getSynchronizer).toHaveBeenCalledTimes(2);
+    expect(setup.getSynchronizer).toHaveBeenCalledTimes(1);
     expect(setup.synchronize).toHaveBeenCalledTimes(1);
     expect(setup.reportError).not.toHaveBeenCalled();
   } finally {

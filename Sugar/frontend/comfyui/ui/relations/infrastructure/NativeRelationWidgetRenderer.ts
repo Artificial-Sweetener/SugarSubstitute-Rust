@@ -30,7 +30,6 @@ import { scopeNativeVueMountContext } from '../../surface/NativeVueMountContext.
 import { findComfyNodeCardProvisions, findComfyVueAppContext } from '../../surface/ComfyVueTree.js';
 import { loadComfyNativeWidgetRuntime } from '../../surface/ComfyNativeWidgetRuntime.js';
 import { comfyRuntimeReadiness } from '../../core/ComfyRuntimeReadiness.js';
-import { ComfyRuntimeAssetUnavailableError } from '../../surface/ComfyRuntimeAssetRequest.js';
 import {
   registerNativeWidgetMount,
   releaseNativeWidgetMount,
@@ -399,7 +398,6 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
         .catch((error: unknown) => {
           if (disposed || current !== epoch) return;
           if (!currentHost()) return reconnect();
-          if (error instanceof ComfyRuntimeAssetUnavailableError) return;
           const clear = unmount;
           unmount = null;
           render = null;
