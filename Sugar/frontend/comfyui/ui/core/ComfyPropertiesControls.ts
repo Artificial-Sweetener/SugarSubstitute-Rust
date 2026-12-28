@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Identify native Properties controls in their toolbar and relocated panel. */
 import { toolbarSurface } from './ToolbarSurface.js';
-import { COMFY_ACTION_BAR } from './ComfyToolbarLandmarks.js';
+import { COMFY_ACTION_BAR, isPutAway } from './ComfyToolbarLandmarks.js';
 
 const right = 'lucide--panel-right';
 const left = 'lucide--panel-left';
@@ -36,9 +36,7 @@ export function comfyPropertiesButtons(document: Document): Set<HTMLButtonElemen
     ...surface.graph.querySelectorAll<HTMLElement>(COMFY_PROPERTIES_SURFACES),
   ].filter(
     (element) =>
-      element === surface.bar ||
-      (!element.matches(COMFY_ACTION_BAR) &&
-        !element.closest('[hidden],[inert],[aria-hidden="true"]')),
+      element === surface.bar || (!element.matches(COMFY_ACTION_BAR) && !isPutAway(element)),
   );
   return new Set(
     targets.flatMap((surface) =>

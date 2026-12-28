@@ -13,9 +13,9 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Resolve native command, queue, node data, node definition, field value and canvas stores on the caller's mounted Vue application. */
+/** Resolve ComfyUI's own stores on its mounted Vue application. */
 import { isRecord } from '../types/common.js';
-import { queryVueMounts, mountedVueApplication } from './ComfyVueMount.js';
+import { queryVueMount, queryVueMounts, mountedVueApplication } from './ComfyVueMount.js';
 /** Each consumer observes the current map, including store replacement after initial mount. */
 export function mountedComfyStore(root, store) {
     return applicationComfyStore(root ? mountedVueApplication(root) : null, store);
@@ -32,12 +32,43 @@ export function hostComfyStore(document, store) {
     }
     return null;
 }
+/**
+ * Hand over a store of ComfyUI's own application: at once when it exists, otherwise when ComfyUI
+ * creates it. ComfyUI creates a store the first time something uses it, and a ComfyUI without the
+ * store never calls back. The returned function withdraws the request.
+ */
+export function whenHostComfyStore(document, store, found) {
+    const mount = queryVueMount(document);
+    const pinia = mount ? applicationPinia(mountedVueApplication(mount), store) : null;
+    if (!pinia)
+        return () => undefined;
+    let waiting = true;
+    const existing = pinia._s instanceof Map ? pinia._s.get(store) : null;
+    if (existing != null) {
+        waiting = false;
+        found(existing);
+    }
+    else if (typeof pinia.use === 'function')
+        pinia.use((created) => {
+            if (!waiting || !isRecord(created.store) || created.store.$id !== store)
+                return;
+            waiting = false;
+            found(created.store);
+        });
+    return () => {
+        waiting = false;
+    };
+}
 /** Resolve a store of the application that mounted `component`, a Comfy Vue component instance. */
 export function componentComfyStore(component, store) {
     const context = isRecord(component) ? component.appContext : null;
     return applicationComfyStore(isRecord(context) ? context.app : null, store);
 }
 function applicationComfyStore(vue, store) {
+    const stores = applicationPinia(vue, store)?._s;
+    return stores instanceof Map ? stores.get(store) : null;
+}
+function applicationPinia(vue, store) {
     // Command discovery validates each reactive property before reading its current value again.
     const child = (parent, property) => {
         if (!isRecord(parent))
@@ -48,8 +79,7 @@ function applicationComfyStore(vue, store) {
     const config = child(vue, (app) => app.config);
     const globals = child(config, (record) => record.globalProperties);
     const pinia = child(globals, (record) => record.$pinia);
-    const stores = isRecord(pinia) ? pinia._s : null;
-    return stores instanceof Map ? stores.get(store) : null;
+    return isRecord(pinia) ? pinia : null;
 }
 /**
  * Ask the host combo to match an event, respecting reserved text input and unbound defaults.

@@ -79,6 +79,10 @@ export class ComfyFrameWorkflowAdapter {
                 : [];
         });
     }
+    /** Every open workflow in the host's own order, as the host's own objects. */
+    openTabs() {
+        return this.#open();
+    }
     /** Delegate activation to the same native handler Comfy uses for its visible tab. */
     activate(id, sessions) {
         activateComfyWorkflowTab(this.#nativeTab(id, sessions));

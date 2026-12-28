@@ -75,7 +75,7 @@ export const substituteToolbarCss = `
     height:44px; margin-top:-44px; }
   :root[data-sc-substitute-frame] ${comfySplitter.root}
     > :not([data-sc-substitute-toolbar-panel]):is([data-sc-substitute-toolbar-panel] ~ *, :has(~ [data-sc-substitute-toolbar-panel])) { margin-top:44px; }
-  .sc-overrides-toolbar[data-presentation="substitute"] { position:static; min-height:36px; align-self:center;
+  .sc-overrides-toolbar[data-presentation="substitute"] { position:relative; min-height:36px; align-self:center;
     width:100%; max-width:100%; padding:0; margin:0; border:0; border-radius:0; background:transparent; transition:none; }
   .sc-overrides-toolbar[data-presentation="substitute"] > :is(.sc-overrides-grip,.sc-overrides-menu,.sc-overrides-disclosure) { display:none!important; }
   .sc-overrides-toolbar[data-presentation="substitute"] .sc-overrides-fields { margin-right:0; flex:1 1 auto; }

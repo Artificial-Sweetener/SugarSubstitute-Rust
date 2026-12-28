@@ -58,7 +58,7 @@ export function* nativeDomLandmarks(value: string): Iterable<readonly [string, s
   for (const marker of value.matchAll(/(?<![\w-])(?:dark-theme|light-theme)(?![\w-])/g))
     yield ['host palette class', marker[0]];
   if (value.includes('[data-v-app]')) yield ['host Vue mount landmark', '[data-v-app]'];
-  if (value === 'queue-overlay-toggle' || value === 'value-control')
+  if (value === 'queue-overlay-toggle' || value === 'value-control' || value === 'newTabStart')
     yield ['host control landmark', value];
   for (const match of value.matchAll(
     /\[\s*data-testid\s*=\s*["']?(queue-overlay-toggle|value-control)["']?\s*\]/g,

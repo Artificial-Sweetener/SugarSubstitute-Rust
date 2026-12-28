@@ -53,16 +53,26 @@ export type ToolbarLocation =
   | { readonly status: 'ready'; readonly graph: HTMLElement; readonly bar: HTMLElement }
   | { readonly status: 'pending' | 'ambiguous'; readonly reason: 'graph' | 'bar' };
 
-/** Exclude retired branches, including a bar kept alive under a hidden host wrapper. */
+/**
+ * Tell whether the host put this part of the page away. `aria-hidden` says nothing of the kind:
+ * ComfyUI's dialogs set it on everything behind them, which stays on screen.
+ */
+export function isPutAway(element: Element): boolean {
+  return element.closest('[hidden],[inert]') !== null;
+}
+
+/**
+ * Exclude retired branches, including a bar kept alive under a hidden host wrapper.
+ *
+ * A host that puts its bars away marks them inert and fades them. Opacity is only the fade: a bar
+ * coming back is live from the first frame of it, and nothing changes in the page when it ends.
+ */
 function eligible(element: HTMLElement): boolean {
-  if (!element.isConnected || element.closest('[hidden],[inert],[aria-hidden="true"]'))
-    return false;
-  if (element.checkVisibility)
-    return element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  if (!element.isConnected || isPutAway(element)) return false;
+  if (element.checkVisibility) return element.checkVisibility({ visibilityProperty: true });
   for (let current: HTMLElement | null = element; current; current = current.parentElement) {
     const style = element.ownerDocument.defaultView?.getComputedStyle(current);
-    if (style?.display === 'none' || style?.visibility === 'hidden' || style?.opacity === '0')
-      return false;
+    if (style?.display === 'none' || style?.visibility === 'hidden') return false;
   }
   return true;
 }
@@ -94,7 +104,7 @@ export function workflowRow(bar: HTMLElement, graph: HTMLElement) {
       (action) =>
         !bar.contains(action) &&
         !action.parentElement?.closest(WORKFLOW_ACTIONS_GROUP) &&
-        !action.closest('[hidden],[inert],[aria-hidden="true"]'),
+        !isPutAway(action),
     );
     if (!actions.length) continue;
     const [action] = actions;

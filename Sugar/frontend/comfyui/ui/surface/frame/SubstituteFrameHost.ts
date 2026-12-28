@@ -27,6 +27,7 @@ import type { WorkflowProgressStore } from '../../execution/application/Workflow
 import type { CubeStackFrameControls } from '../stack/CubeStackHost.js';
 import { SubstituteFrameMode } from './SubstituteFrameMode.js';
 import { ComfyFrameWorkflowAdapter } from './ComfyFrameWorkflowAdapter.js';
+import { declineComfyStartScreen } from './ComfyNewTabStart.js';
 import { ClosedWorkflowHistory } from './ClosedWorkflowHistory.js';
 import { SubstituteFrameView } from './SubstituteFrameView.js';
 import { substituteFrameCss } from './SubstituteFrameStyles.js';
@@ -105,6 +106,7 @@ export class SubstituteFrameHost {
   #generation: GenerationStripHost | null = null;
   #fileTabDrop: WorkflowFileTabDrop | null = null;
   #sidebarClose: SidebarPanelClose | null = null;
+  #stopStartScreen: (() => void) | null = null;
   #toolbarLayout: SubstituteToolbarLayout | null = null;
   #pluginToolbar: PluginToolbarPlacement | null = null;
   #adapter: ComfyFrameWorkflowAdapter | null = null;
@@ -430,6 +432,10 @@ export class SubstituteFrameHost {
       if (open) sidebar.toggle(open);
     });
     this.#sidebarClose.setup();
+    this.#stopStartScreen = declineComfyStartScreen(
+      this.options.document,
+      () => this.#adapter?.openTabs() ?? [],
+    );
     this.#fileTabDrop = new WorkflowFileTabDrop({
       document: this.options.document,
       dragged: this.options.draggedFiles,
@@ -483,6 +489,8 @@ export class SubstituteFrameHost {
     this.#generation = null;
     this.#sidebarClose?.dispose();
     this.#sidebarClose = null;
+    this.#stopStartScreen?.();
+    this.#stopStartScreen = null;
     this.#fileTabDrop?.dispose();
     this.#fileTabDrop = null;
     this.#stopWorkflow?.();

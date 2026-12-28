@@ -327,20 +327,20 @@ assumption = "The shipped frontend bundles expose a native LGraphNode and compat
 repair = "Compare the separately reported component acquisition and runtime acquisition. The native-module-discovery attachment lists the entry, the production traversal in visit order, the chunks containing each marker and whether the native component export can be built from them. Match the candidate component and functions against the bundled source maps, then verify the projected renderer mounts and edits a real control."
 
 [[contract]]
-id = "desktop-presentation"
-evidence = { kind = "measured", states = [{ themes = "array" }] }
-test = "desktop frame reserves caption geometry"
-owners = ["frontend/comfyui/ui/surface/frame/DesktopFramePresentation.ts", "frontend/comfyui/ui/surface/frame/DesktopMaterialWash.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
-assumption = "The browser frame accepts a version-one desktop presentation, reserves native caption space and applies the correct translucent body wash on both native color schemes."
-repair = "Follow the receipt, the frame host ancestor markers and their resolved custom properties after each theme transition."
-
-[[contract]]
 id = "native-components-slow-delivery"
 evidence = { kind = "measured", states = [{ asked = "array", dropped = "string", delivered = "object" }], outcomes = [{ component = "string", runtime = "string", askedTwice = "array" }] }
 test = "native cards still arrive when ComfyUI answers slowly and one of their files is dropped"
 owners = ["frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.ts", "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/core/ComfyRuntimeReadiness.ts"]
 assumption = "Each installed module arrives about a second after it is asked for and one request is dropped on the way. The native component and runtime are still acquired, the dropped module is read once more, and every other module is read once."
 repair = "Compare the asked modules with the dropped one. A missing component names the failure: follow the shared reader's repeated delivery, then the readiness signal that ends a page's reads."
+
+[[contract]]
+id = "desktop-presentation"
+evidence = { kind = "measured", states = [{ themes = "array" }] }
+test = "desktop frame reserves caption geometry"
+owners = ["frontend/comfyui/ui/surface/frame/DesktopFramePresentation.ts", "frontend/comfyui/ui/surface/frame/DesktopMaterialWash.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
+assumption = "The browser frame accepts a version-one desktop presentation, reserves native caption space and applies the correct translucent body wash on both native color schemes."
+repair = "Follow the receipt, the frame host ancestor markers and their resolved custom properties after each theme transition."
 
 [[contract]]
 id = "cube-picker"
@@ -1708,6 +1708,14 @@ test = "each frame workflow caption matches the mounted native tab"
 owners = ["frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts"]
 assumption = "S162-labels. Every caption matches its named native workflow tab in native order."
 repair = "Inspect the mounted workflow label and the filename projected through the session adapter for the same native path."
+
+[[contract]]
+id = "frame-new-tab-canvas"
+evidence = { kind = "measured", states = [{ offersStartScreen = "boolean", framed = "object", released = "object" }] }
+test = "a new tab opens on the canvas under the frame"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyNewTabStart.ts", "frontend/comfyui/ui/core/ComfyPiniaStores.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
+assumption = "S162-new. Comfy offers its start screen through the newTabStart store's offer action after a blank workflow opens. While the frame is on, the offered tab shows the canvas and its toolbars accept input. With the frame off, the next offered tab shows the start screen."
+repair = "Compare offersStartScreen with the frontend's newTabStart store, then check which action the new-tab command calls and what dismiss takes. A start screen that shows without an offer has moved to another store or condition in GraphView."
 
 [[contract]]
 id = "managed-native-png-privacy"

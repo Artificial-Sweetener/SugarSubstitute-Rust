@@ -324,3 +324,76 @@ test('remounting the native topbar preserves workflow order selection and a sing
     await original.dispose();
   }
 });
+
+test('a new tab opens on the canvas under the frame and on the start screen Comfy offers without it', async ({
+  loaded: page,
+}, info) => {
+  await openPair(page);
+  const startScreen = page.getByTestId('new-tab-start');
+  // Comfy offers its start screen from frontend 1.62. Counting its offers shows when a tab got one.
+  const offersStartScreen = await page.evaluate(() => {
+    interface Offered {
+      $onAction(listener: (action: { name: string; after(then: () => void): void }) => void): void;
+    }
+    const application = document.querySelector('[data-v-app]') as unknown as {
+      __vue_app__: {
+        config: { globalProperties: { $pinia: { _s: Map<string, Offered> } } };
+      };
+    };
+    const store =
+      application.__vue_app__.config.globalProperties.$pinia._s.get('newTabStart') ?? null;
+    document.body.dataset.canaryOffers = '0';
+    store?.$onAction((action) => {
+      if (action.name !== 'offer') return;
+      action.after(() => {
+        const counted = document.body.dataset;
+        counted.canaryOffers = String(Number(counted.canaryOffers) + 1);
+      });
+    });
+    return store !== null;
+  });
+  const initial = await nativeState(page);
+  const opened = async (offers: number) => {
+    await expect
+      .poll(async () => (await nativeState(page)).names.length, {
+        message: 'S162-new: a new workflow tab opens',
+      })
+      .toBe(initial.names.length + offers);
+    await expect(page.locator('body')).toHaveAttribute(
+      'data-canary-offers',
+      String(offersStartScreen ? offers : 0),
+    );
+    return page.evaluate(() => ({
+      startScreens: document.querySelectorAll('[data-testid=new-tab-start]').length,
+      heldToolbars: document.querySelectorAll('[inert] .actionbar-container').length,
+    }));
+  };
+  await page.locator('.sc-workflow-new').click();
+  const framed = await opened(1);
+  await expect(
+    startScreen,
+    'S162-new: the frame opens a new tab on the canvas, clear of the start screen',
+  ).toHaveCount(0);
+  await expect(
+    page.locator('[inert] .actionbar-container'),
+    'S162-new: the toolbar that holds the frame stays usable over a new tab',
+  ).toHaveCount(0);
+
+  await page.evaluate(async () => {
+    window.SugarCubes.setSubstituteFrame(false);
+    const { app } = await import('/scripts/app.js');
+    const host = app as unknown as {
+      extensionManager: { command: { execute(id: string): Promise<void> } };
+    };
+    await host.extensionManager.command.execute('Comfy.NewBlankWorkflow');
+  });
+  const released = await opened(2);
+  await expect(
+    startScreen,
+    'S162-new: without the frame Comfy shows the start screen it offers',
+  ).toHaveCount(offersStartScreen ? 1 : 0);
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({ offersStartScreen, framed, released }),
+  });
+});

@@ -1462,6 +1462,7 @@
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts",
   "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts",
+  "frontend/comfyui/ui/surface/frame/ComfyNewTabStart.ts",
   "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts",
   "frontend/comfyui/ui/surface/frame/ComfyWorkflowRename.ts",
   "frontend/comfyui/ui/surface/frame/ComfyWorkflowTabMenuAdapter.ts",

@@ -156,7 +156,7 @@ class ToolbarOwner {
         for (const notify of this.listeners) notify(false);
       },
       {
-        attributes: ['hidden', 'inert', 'aria-hidden', 'style', 'class', 'id'],
+        attributes: ['hidden', 'inert', 'style', 'class', 'id'],
         attributeSurface: (target) =>
           target instanceof HTMLElement &&
           (this.#ancestors.has(target) || target.matches(COMFY_TOOLBAR_MOUNTS))

@@ -1618,6 +1618,7 @@ consumers = [
   "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
   "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts",
+  "frontend/comfyui/ui/surface/frame/ComfyNewTabStart.ts",
   "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts",
 ]
 
@@ -8970,6 +8971,16 @@ outcomes.required = ["frame-native-batch-release", "installed-framed-primary-run
 consumers = [
   "frontend/comfyui/ui/surface/frame/GenerationStripHost.ts",
 ]
+
+[[capability]]
+id = "decline-comfy-s-start-screen-for-tabs"
+interaction = "Decline Comfy's start screen for tabs opened under the frame"
+operation = "mutate"
+authority = "private"
+applicability = ["1.62.3"]
+safety = "reversible"
+outcomes.required = ["frame-new-tab-canvas"]
+consumers = ["frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
 
 [[capability]]
 id = "mount-the-frames-tab-strip-in-the"

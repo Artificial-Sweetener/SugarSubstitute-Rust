@@ -195,6 +195,7 @@
     "frame-named-native-workflows",
     "frame-native-tab-captions",
     "frame-native-tab-strip-remount",
+    "frame-new-tab-canvas",
     "frame-reopen-modified-workflow"
   ],
   "native-blueprint-and-placement.live.ts": [

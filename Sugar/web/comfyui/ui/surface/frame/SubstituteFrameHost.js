@@ -20,6 +20,7 @@ import { InputModal } from '../../dialogs/InputModal.js';
 import { subscribeVisualStyle } from '../appearance/VisualStyleBoundary.js';
 import { SubstituteFrameMode } from './SubstituteFrameMode.js';
 import { ComfyFrameWorkflowAdapter } from './ComfyFrameWorkflowAdapter.js';
+import { declineComfyStartScreen } from './ComfyNewTabStart.js';
 import { ClosedWorkflowHistory } from './ClosedWorkflowHistory.js';
 import { SubstituteFrameView } from './SubstituteFrameView.js';
 import { substituteFrameCss } from './SubstituteFrameStyles.js';
@@ -61,6 +62,7 @@ export class SubstituteFrameHost {
     #generation = null;
     #fileTabDrop = null;
     #sidebarClose = null;
+    #stopStartScreen = null;
     #toolbarLayout = null;
     #pluginToolbar = null;
     #adapter = null;
@@ -348,6 +350,7 @@ export class SubstituteFrameHost {
                 sidebar.toggle(open);
         });
         this.#sidebarClose.setup();
+        this.#stopStartScreen = declineComfyStartScreen(this.options.document, () => this.#adapter?.openTabs() ?? []);
         this.#fileTabDrop = new WorkflowFileTabDrop({
             document: this.options.document,
             dragged: this.options.draggedFiles,
@@ -394,6 +397,8 @@ export class SubstituteFrameHost {
         this.#generation = null;
         this.#sidebarClose?.dispose();
         this.#sidebarClose = null;
+        this.#stopStartScreen?.();
+        this.#stopStartScreen = null;
         this.#fileTabDrop?.dispose();
         this.#fileTabDrop = null;
         this.#stopWorkflow?.();

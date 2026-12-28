@@ -598,3 +598,51 @@ test('the frame follows a late workspace menu and releases it while the native b
   expect(menu.hasAttribute('data-sc-substitute-toolbar-menu')).toBe(false);
   expect(progress.parentElement).toBe(frame);
 });
+
+test('a toolbar the host fades back in is taken up as it returns, not once it has faded in', async () => {
+  // ComfyUI frontend 1.62 holds its bars inert and transparent, then lets them fade in.
+  const holder = graphShell().appendChild(document.createElement('div'));
+  holder.setAttribute('inert', '');
+  holder.setAttribute('aria-hidden', 'true');
+  holder.style.opacity = '0';
+  const bar = holder.appendChild(document.createElement('div'));
+  bar.className = 'actionbar-container';
+  const queue = bar.appendChild(document.createElement('button'));
+  queue.dataset.testid = 'queue-overlay-toggle';
+  const action = document.createElement('button');
+  const release = mountToolbarAction('canvas', action);
+  try {
+    expect(toolbarSurface(document)).toBeNull();
+    expect(action.isConnected).toBe(false);
+    holder.removeAttribute('inert');
+    holder.setAttribute('aria-hidden', 'false');
+    await Promise.resolve();
+    expect(toolbarSurface(document)?.bar).toBe(bar);
+    expect(bar.contains(action)).toBe(true);
+  } finally {
+    release();
+  }
+});
+
+test('a dialog that hides the page behind it from screen readers leaves the toolbar in place', async () => {
+  const shell = graphShell();
+  const bar = shell.appendChild(document.createElement('div'));
+  bar.className = 'actionbar-container';
+  const queue = bar.appendChild(document.createElement('button'));
+  queue.dataset.testid = 'queue-overlay-toggle';
+  const action = document.createElement('button');
+  const release = mountToolbarAction('masonry', action);
+  const rebound = jest.fn();
+  const stop = observeToolbar(document, rebound);
+  try {
+    // ComfyUI's dialogs and the menu beside Run mark every other part of the page this way.
+    shell.setAttribute('aria-hidden', 'true');
+    await Promise.resolve();
+    expect(toolbarSurface(document)?.bar).toBe(bar);
+    expect(bar.contains(action)).toBe(true);
+    expect(rebound).not.toHaveBeenCalled();
+  } finally {
+    stop();
+    release();
+  }
+});

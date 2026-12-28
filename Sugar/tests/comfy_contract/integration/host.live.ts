@@ -138,6 +138,20 @@ test(
           { message: 'the native action bar fills the row without a workflow breadcrumb offset' },
         )
         .toEqual([0, 0]);
+      await expect
+        .poll(
+          () =>
+            page
+              .locator('[data-sc-substitute-toolbar-line],[data-sc-substitute-toolbar]')
+              .evaluateAll((parts) =>
+                parts.map((part) => {
+                  part.scrollTop = part.scrollHeight;
+                  return part.scrollTop;
+                }),
+              ),
+          { message: 'the row and its action bar never scroll their controls up out of sight' },
+        )
+        .toEqual([0, 0]);
       const actions = await toolbar.evaluateHandle((bar) =>
         ['Show Image Feed', 'Total: 100%', '75°'].map((label) => {
           const action = document.createElement('button');

@@ -42,15 +42,27 @@ const COMFY_ACTION_BAR_CARD = '[data-testid="action-bar-card"]';
 export function findComfyActionBarCard(bar) {
     return bar.closest(COMFY_ACTION_BAR_CARD);
 }
-/** Exclude retired branches, including a bar kept alive under a hidden host wrapper. */
+/**
+ * Tell whether the host put this part of the page away. `aria-hidden` says nothing of the kind:
+ * ComfyUI's dialogs set it on everything behind them, which stays on screen.
+ */
+export function isPutAway(element) {
+    return element.closest('[hidden],[inert]') !== null;
+}
+/**
+ * Exclude retired branches, including a bar kept alive under a hidden host wrapper.
+ *
+ * A host that puts its bars away marks them inert and fades them. Opacity is only the fade: a bar
+ * coming back is live from the first frame of it, and nothing changes in the page when it ends.
+ */
 function eligible(element) {
-    if (!element.isConnected || element.closest('[hidden],[inert],[aria-hidden="true"]'))
+    if (!element.isConnected || isPutAway(element))
         return false;
     if (element.checkVisibility)
-        return element.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+        return element.checkVisibility({ visibilityProperty: true });
     for (let current = element; current; current = current.parentElement) {
         const style = element.ownerDocument.defaultView?.getComputedStyle(current);
-        if (style?.display === 'none' || style?.visibility === 'hidden' || style?.opacity === '0')
+        if (style?.display === 'none' || style?.visibility === 'hidden')
             return false;
     }
     return true;
@@ -74,7 +86,7 @@ export function workflowRow(bar, graph) {
     for (let line = bar.parentElement; line && line !== graph; line = line.parentElement) {
         const actions = [...line.querySelectorAll(COMFY_WORKFLOW_ACTIONS)].filter((action) => !bar.contains(action) &&
             !action.parentElement?.closest(WORKFLOW_ACTIONS_GROUP) &&
-            !action.closest('[hidden],[inert],[aria-hidden="true"]'));
+            !isPutAway(action));
         if (!actions.length)
             continue;
         const [action] = actions;

@@ -1245,6 +1245,9 @@
     "host control class p-inputtextarea": [
       "apply-comfy-s-primevue-button-and-text"
     ],
+    "host control landmark newTabStart": [
+      "decline-comfy-s-start-screen-for-tabs"
+    ],
     "host control landmark queue-overlay-toggle": [
       "find-the-native-queue-toggle-in-the"
     ],
@@ -4150,6 +4153,9 @@
     "frontend/comfyui/ui/surface/frame/ComfyMenuStyles.ts": [
       "map-primevue-menu-properties-to-the-active"
     ],
+    "frontend/comfyui/ui/surface/frame/ComfyNewTabStart.ts": [
+      "decline-comfy-s-start-screen-for-tabs"
+    ],
     "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts": [
       "present-a-registered-tab-using-its-translated"
     ],
@@ -4509,6 +4515,9 @@
     ],
     "frame-native-tab-strip-remount": [
       "mount-the-frames-tab-strip-in-the"
+    ],
+    "frame-new-tab-canvas": [
+      "decline-comfy-s-start-screen-for-tabs"
     ],
     "graph-widget-clip-edge": [
       "clip-the-native-dom-widget-layer-at"
@@ -9827,6 +9836,9 @@
       "find-primevue-menu-roots-rows-and-labels",
       "style-the-classic-litegraph-context-menu-inside"
     ],
+    "frontend/comfyui/ui/surface/frame/ComfyNewTabStart.ts": [
+      "read-comfy-s-native-command-keybinding-and"
+    ],
     "frontend/comfyui/ui/surface/frame/ComfySidebarTabs.ts": [
       "use-the-live-sidebar-registry-from-the"
     ],
@@ -9961,6 +9973,7 @@
       "use-native-graph-theme-and-control-css"
     ],
     "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts": [
+      "decline-comfy-s-start-screen-for-tabs",
       "frame-navigation",
       "hide-comfy-side-toolbar-inside-substitute-frame",
       "identify-native-commands-invoked-or-intercepted-by",
@@ -12643,6 +12656,38 @@
           "modal-viewport-pan",
           "native-pointer-cube-placement",
           "native-viewport-drop-origin"
+        ]
+      },
+      "aliases": []
+    },
+    "decline-comfy-s-start-screen-for-tabs": {
+      "applicability": [
+        "1.62.3"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
+      ],
+      "interaction": "Decline Comfy's start screen for tabs opened under the frame",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "frame-new-tab-canvas"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/surface/frame/ComfyNewTabStart.ts",
+      "forms": [
+        "host control landmark newTabStart"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/comfy_new_tab_start.test.ts::a tab offered the start screen opens on the canvas, and gets it back without the frame",
+          "tests/surface/unit/comfy_new_tab_start.test.ts::the store ComfyUI creates after the frame mounted is followed from its first offer",
+          "tests/comfy_contract/integration/named-workflow-tabs.live.ts::a new tab opens on the canvas under the frame and on the start screen Comfy offers without it"
+        ],
+        "contracts": [
+          "frame-new-tab-canvas"
         ]
       },
       "aliases": []
@@ -16050,6 +16095,7 @@
         "fixtures": [
           "tests/surface/integration/substitute_toolbar_layout.test.ts::workflow and native toolbar wrappers receive reversible marks without moving host controls",
           "tests/surface/integration/substitute_toolbar_layout.test.ts::a grouped workflow actions control and a carded action bar are marked and still locate the toolbar row",
+          "tests/surface/integration/substitute_toolbar_layout.test.ts::a dialog that hides the page behind it from screen readers leaves the toolbar in place",
           "tests/relations/unit/override_toolbar_docking.test.ts::replaced native chrome accepts the same docked toolbar and teardown removes only owned chrome"
         ],
         "contracts": [
@@ -20843,6 +20889,7 @@
         "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
         "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts",
+        "frontend/comfyui/ui/surface/frame/ComfyNewTabStart.ts",
         "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts"
       ],
       "interaction": "Read Comfy's native command, keybinding and queue stores",
