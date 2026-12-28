@@ -76,6 +76,8 @@ function ensureThemeStyles(document: Document): void {
         ),
       )
       .join('\n') +
+    // A surface sets its own leading: a host may give its whole page one of its own.
+    ':where([data-sc-theme]) { line-height:normal; }' +
     gimpSurfaceCss() +
     photoProControlCss() +
     photoProMenuCss() +

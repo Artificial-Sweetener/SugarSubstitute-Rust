@@ -15,6 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt closed native link labels to available width while preserving full popup text and identity. */
 import { COMFY_SELECT_TRIGGER } from '../../core/ComfyWidgetSelect.js';
+/**
+ * The font an element's text is written in, as one value. A browser leaves the `font` shorthand empty
+ * for an element with a font feature it cannot carry, such as tabular figures.
+ */
+function fontOf(element) {
+    const { fontStyle, fontWeight, fontSize, lineHeight, fontFamily } = getComputedStyle(element);
+    return `${fontStyle} ${fontWeight} ${fontSize} / ${lineHeight} ${fontFamily}`;
+}
 /** Own native label decorations while shared layout batches their measurement. */
 export class NativeLinkChoiceLabels {
     root;
@@ -62,7 +70,7 @@ export class NativeLinkChoiceLabels {
             return null;
         const font = selected.hasAttribute('data-sc-link-display')
             ? selected.style.getPropertyValue('--sc-link-font')
-            : getComputedStyle(selected).font;
+            : fontOf(selected);
         const available = selected.clientWidth;
         const preferred = `${Math.ceil(Math.max(60, ...this.#labels.map((label) => this.#width(label, font) + 44)))}px`;
         const text = selected.textContent ?? '';

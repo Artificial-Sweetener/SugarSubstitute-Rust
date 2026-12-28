@@ -14,19 +14,20 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /**
- * Keep SugarCubes' own elements out of a host stylesheet reset.
+ * Keep SugarCubes' own elements out of the defaults a host stylesheet gives every element.
  *
  * A newer Comfy ships a stylesheet reset that gives every element no margin, no padding and a
  * solid zero-width border, and beside it resets element defaults such as a button's fill, a
- * heading's size and an image's display. A rule of the page outranks the styles a web component
- * keeps inside its shadow root, so the reset strips the padding and borders SugarCubes' Fluent and
- * own components give themselves, and it changes every element SugarCubes builds. The box reset
- * and the element rules beside it are narrowed to skip SugarCubes' elements, which keep what they
- * have on a host without the reset; every Comfy element is reset as before, and a host without
- * the reset is untouched.
+ * heading's size and an image's display. Since frontend 1.58 its stylesheet also gives every
+ * element's border one colour and every form control the text of its surroundings, with or
+ * without that reset. A rule of the page outranks the styles a web component keeps inside its
+ * shadow root, so these strip the padding and borders the components SugarCubes registers give
+ * themselves, and they change every element SugarCubes builds. Each is narrowed to skip
+ * SugarCubes' elements, which keep what they have on a host without them; every Comfy element is
+ * styled as before, and a host without such rules is untouched.
  */
 
-/** The custom elements SugarCubes defines; their own shadow styles set their box. */
+/** The custom elements SugarCubes registers; their own shadow styles set their box. */
 export const SUGARCUBES_ELEMENT_TAGS = [
   'fluent-button',
   'fluent-checkbox',
@@ -55,16 +56,36 @@ export const SUGARCUBES_ELEMENT_TAGS = [
   'sc-spectrum-workflow-tab',
   'sc-workflow-tab',
   'sc-workflow-tablist',
+  'sp-action-button',
+  'sp-checkbox',
+  'sp-menu',
+  'sp-menu-item',
+  'sp-switch',
+  'sp-tab',
 ] as const;
 
-/** The elements SugarCubes builds: its custom elements and those carrying its class prefixes. */
-export const SUGARCUBES_OWNED_ELEMENTS = [
-  ...SUGARCUBES_ELEMENT_TAGS,
+/** The classes SugarCubes gives its elements. */
+const OWNED_CLASSES = [
   '[class^="sc-"]',
   '[class*=" sc-"]',
   '[class^="sugarcubes-"]',
   '[class*=" sugarcubes-"]',
+];
+
+/**
+ * The elements SugarCubes builds: its custom elements, those carrying its class prefixes with
+ * their plain children, and the plain controls it places in Comfy's fields.
+ */
+export const SUGARCUBES_OWNED_ELEMENTS = [
+  ...SUGARCUBES_ELEMENT_TAGS,
+  ...OWNED_CLASSES,
+  ...OWNED_CLASSES.map((owned) => `${owned} > :not([class])`),
+  '[data-sc-button]',
+  '[data-sc-boolean-checkbox]',
+  '[data-sc-boolean-segment]',
   '[data-sc-scroll-step]',
+  '[data-sc-seed-menu]',
+  '[data-sc-seed-toggle]',
 ].join(', ');
 
 /** One part of a universal selector: every element, or a pseudo-element of every element. */
@@ -90,49 +111,57 @@ function* ruleLists(rules: CSSRuleList): Generator<CSSStyleRule[]> {
   yield own;
 }
 
-/** Form controls, which take the text of their surroundings on every host. */
+/** Form controls, to which a browser gives text of its own. */
 const FORM_CONTROLS = new Set(['button', 'input', 'select', 'optgroup', 'textarea']);
+
+/** The declaration that takes the surrounding text, written as a shorthand or as its longhand. */
+const SURROUNDING_TEXT = /(?:^|[;\s])font(?:-size)?\s*:\s*inherit/;
 
 /** Recognize a rule that sets defaults for elements named only by their tag. */
 function isElementDefaults(rule: CSSStyleRule): boolean {
   return rule.selectorText.split(',').every((part) => ELEMENT_PART.test(part.trim()));
 }
 
-/**
- * Narrow one element-default rule to skip the owned elements. A rule for form controls keeps
- * giving every control its surroundings' text, as every host does, and only the rest of it
- * moves to a narrowed copy beside it.
- */
-function narrowElementDefaults(rule: CSSStyleRule): void {
-  const narrowedSelector = ownedElementExclusion(rule.selectorText);
-  const formControls = rule.selectorText.split(',').every((part) => FORM_CONTROLS.has(part.trim()));
-  if (!formControls) {
-    rule.selectorText = narrowedSelector;
-    return;
-  }
-  const declarations = Array.from(
-    rule.style,
-    (name) => [name, rule.style.getPropertyValue(name)] as const,
+/** Recognize a rule that gives every form control the text of its surroundings. */
+function givesControlsSurroundingText(rule: CSSStyleRule): boolean {
+  const parts = new Set(rule.selectorText.split(',').map((part) => part.trim()));
+  return (
+    parts.size === FORM_CONTROLS.size &&
+    [...parts].every((part) => FORM_CONTROLS.has(part)) &&
+    SURROUNDING_TEXT.test(rule.style.cssText)
   );
-  const own = declarations.filter(([, value]) => value !== 'inherit');
-  if (!own.length) return;
-  for (const [name] of own) rule.style.removeProperty(name);
-  const parent = (rule.parentRule as CSSGroupingRule | null) ?? rule.parentStyleSheet;
-  if (!parent) return;
-  const index = Array.from(parent.cssRules).indexOf(rule);
-  parent.insertRule(
-    `${narrowedSelector} { ${own.map(([name, value]) => `${name}: ${value}`).join('; ')} }`,
-    index + 1,
-  );
+}
+
+/** Recognize a rule for every element, with or without its pseudo-elements. */
+function isUniversal(rule: CSSStyleRule): boolean {
+  const parts = rule.selectorText.split(',').map((part) => part.trim());
+  return parts.includes('*') && parts.every((part) => UNIVERSAL_PART.test(part));
 }
 
 /** Recognize a rule that resets the margin, padding and border of every element. */
 function isUniversalBoxReset(rule: CSSStyleRule): boolean {
-  const parts = rule.selectorText.split(',').map((part) => part.trim());
   return (
-    parts.includes('*') &&
-    parts.every((part) => UNIVERSAL_PART.test(part)) &&
+    isUniversal(rule) &&
     BOX_RESET_DECLARATIONS.every((declaration) => declaration.test(rule.style.cssText))
+  );
+}
+
+/** Recognize a rule outside the box reset that colours the border of every element. */
+function givesEveryElementABorderColor(rule: CSSStyleRule): boolean {
+  return (
+    isUniversal(rule) && !isUniversalBoxReset(rule) && !!rule.style.getPropertyValue('border-color')
+  );
+}
+
+/** Move a universal rule's border colour to a copy beside it that skips the owned elements. */
+function narrowBorderColor(rule: CSSStyleRule): void {
+  const parent = (rule.parentRule as CSSGroupingRule | null) ?? rule.parentStyleSheet;
+  if (!parent) return;
+  const color = rule.style.getPropertyValue('border-color');
+  rule.style.removeProperty('border-color');
+  parent.insertRule(
+    `${ownedExclusion(rule.selectorText)} { border-color: ${color} }`,
+    Array.from(parent.cssRules).indexOf(rule) + 1,
   );
 }
 
@@ -156,10 +185,11 @@ function ownedElementExclusion(selectorText: string): string {
 }
 
 /**
- * Narrow every universal box reset in the document's readable stylesheets, and the element
- * defaults the same reset sets beside it, to skip SugarCubes' elements. Element rules elsewhere
- * are the host's own styling and stay as they are. A rewritten reset is no longer universal, so
- * calling this again changes nothing. Returns how many rules were narrowed.
+ * Narrow every universal box reset in the document's readable stylesheets, the element defaults
+ * the same reset sets beside it, and the border colour and form control text a stylesheet gives
+ * every element, to skip SugarCubes' elements. Element rules elsewhere are the host's own styling
+ * and stay as they are. A rewritten rule is no longer recognized, so calling this again changes
+ * nothing. Returns how many rules were narrowed.
  */
 export function excludeOwnedElementsFromHostReset(documentRef: Document): number {
   let narrowed = 0;
@@ -172,15 +202,15 @@ export function excludeOwnedElementsFromHostReset(documentRef: Document): number
       continue;
     }
     for (const list of ruleLists(rules)) {
-      if (!list.some(isUniversalBoxReset)) continue;
-      for (const rule of list)
-        if (isUniversalBoxReset(rule)) {
-          rule.selectorText = ownedExclusion(rule.selectorText);
-          narrowed += 1;
-        } else if (isElementDefaults(rule)) {
-          narrowElementDefaults(rule);
-          narrowed += 1;
-        }
+      const besideReset = list.some(isUniversalBoxReset);
+      for (const rule of list) {
+        if (isUniversalBoxReset(rule)) rule.selectorText = ownedExclusion(rule.selectorText);
+        else if (givesEveryElementABorderColor(rule)) narrowBorderColor(rule);
+        else if (besideReset ? isElementDefaults(rule) : givesControlsSurroundingText(rule))
+          rule.selectorText = ownedElementExclusion(rule.selectorText);
+        else continue;
+        narrowed += 1;
+      }
     }
   }
   return narrowed;

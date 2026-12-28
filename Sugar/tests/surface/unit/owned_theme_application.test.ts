@@ -13,7 +13,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Prove repeated accepted field themes preserve descendant style identity. */
+/** Prove repeated accepted field themes preserve descendant style identity and own their leading. */
 import { jest } from '@jest/globals';
 import { applyOwnedTheme } from '../../../frontend/comfyui/ui/surface/appearance/ThemeService.js';
 
@@ -30,5 +30,17 @@ test('reapplying the same field theme does not invalidate descendant styles', ()
   } finally {
     write.mockRestore();
     element.remove();
+  }
+});
+
+test('a themed surface sets its own leading on a page that has one', () => {
+  document.body.style.lineHeight = '1.5';
+  const element = document.body.appendChild(document.createElement('div'));
+  try {
+    applyOwnedTheme(element, true, 'spectrum');
+    expect(getComputedStyle(element).lineHeight).toBe('normal');
+  } finally {
+    element.remove();
+    document.body.removeAttribute('style');
   }
 });

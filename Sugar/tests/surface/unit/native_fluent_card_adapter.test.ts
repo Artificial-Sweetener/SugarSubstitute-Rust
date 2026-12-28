@@ -484,3 +484,25 @@ test('a card states its own chin and the field rows it or a card nested in it ho
   adapter.clear();
   expect(document.querySelector('[data-sc-style-rows], [data-sc-style-chin]')).toBeNull();
 });
+
+test('styles the fields a host draws in lists of their own like the card’s own fields', () => {
+  const mount = document.createElement('div');
+  mount.className = 'sugarcubes-native-node-card';
+  const root = document.createElement('div');
+  root.className = 'lg-node';
+  const own = document.createElement('div');
+  const lists = document.createElement('div');
+  lists.className = 'sugarcubes-forwarded-fields';
+  const forwarded = document.createElement('div');
+  lists.append(forwarded);
+  root.append(own, lists);
+  mount.append(root);
+  document.body.append(mount);
+  Object.assign(mount, { _vnode: vnode('LGraphNode', root, [vnode('NodeWidgets', own, [])]) });
+  Object.assign(lists, { _vnode: vnode('NodeWidgets', forwarded, []) });
+  const adapter = new NativeCardAdapter();
+  adapter.annotate(root);
+  expect(own.hasAttribute('data-sc-style-fields')).toBe(true);
+  expect(forwarded.hasAttribute('data-sc-style-fields')).toBe(true);
+  adapter.clear();
+});

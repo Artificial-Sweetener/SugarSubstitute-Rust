@@ -23,10 +23,10 @@
  * in for.
  */
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
-import { COMFY_CARD_FIELDS } from '../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_FIELDS, COMFY_NODE_CARD } from '../core/ComfyNodeCardLandmarks.js';
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { comfyVueComponent } from '../core/ComfyVueComponents.js';
-import { vueMountById } from '../core/ComfyVueMount.js';
+import { mountedVueTree, vueMountById } from '../core/ComfyVueMount.js';
 import { comfyGraphId } from '../graph/ComfyGraphIdentity.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
@@ -105,6 +105,16 @@ export function comfyStoredFieldId(store, node, name) {
     const ids = new Set(store.ids(rootGraphId, comfyNodeId(node)).filter((id) => store.name(id) === name));
     return ids.size === 1 ? [...ids][0] : undefined;
 }
+/** The element that holds a card's forwarded field lists. */
+const FORWARDED_LISTS_CLASS = 'sugarcubes-forwarded-fields';
+/**
+ * The render trees that draw a card's fields: the card's own and, on a Comfy that draws forwarded
+ * fields in lists of their own, the tree of those lists.
+ */
+export function comfyCardFieldTrees(root, card) {
+    const forwarded = [...root.querySelectorAll(`.${FORWARDED_LISTS_CLASS}`)].find((lists) => lists.closest(COMFY_NODE_CARD) === root);
+    return forwarded ? [card, mountedVueTree(forwarded)] : [card];
+}
 /** Mark a row of the card's own list that a forwarded field stands in for. */
 export const FORWARDED_REPLACED_ATTRIBUTE = 'data-sc-forwarded-replaced';
 /** Keep one mounted set of forwarded field lists on a projected card. */
@@ -126,7 +136,7 @@ export class ComfyForwardedFieldLists {
         this.vue = vue;
         this.appContext = appContext;
         this.#host = document.createElement('div');
-        this.#host.className = 'sugarcubes-forwarded-fields';
+        this.#host.className = FORWARDED_LISTS_CLASS;
         this.#lookup = comfyNodeStateLookup(document);
         this.#store = comfyFieldValueStore(document);
     }

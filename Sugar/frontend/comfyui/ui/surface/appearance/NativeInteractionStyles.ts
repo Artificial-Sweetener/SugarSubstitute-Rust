@@ -96,7 +96,10 @@ export function nativeInteractionCss(): string {
     }
     [data-sc-titlebar-controls] [data-cube-card-activation] { padding-left:0; padding-right:8px; }
     [data-sc-titlebar-controls] > :first-child > :first-child { position:static; }
-    [data-sc-titlebar-controls] > :first-child > :first-child > :has(> ${COMFY_CARD_ACTIONS.collapse}) { display:contents; }
+    /* The collapse control takes no place among the title's own parts, wrapped by its host or not:
+       it stands at the header's end, and a card with nothing to collapse insets its title instead. */
+    [data-sc-style-node] ${COMFY_NODE_HEADER} > :first-child > :first-child > :has(> ${COMFY_CARD_ACTIONS.collapse}) { display:contents; }
+    [data-sc-style-node] ${COMFY_NODE_HEADER}:not([data-sc-titlebar-controls]) > :first-child > :first-child { padding-left:8px; }
     [data-sc-titlebar-controls] ${COMFY_CARD_ACTIONS.collapse} {
       position:absolute; right:5px; top:50%; transform:translateY(-50%); width:24px; height:24px; margin:0;
     }

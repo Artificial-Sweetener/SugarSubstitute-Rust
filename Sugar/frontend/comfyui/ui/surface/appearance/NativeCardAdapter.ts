@@ -54,6 +54,7 @@ import type { NativeNumericField } from './ComfyNativeNumericField.js';
 import { ComfyNativeSeedControlAdapter } from './ComfyNativeSeedControl.js';
 import type { NativeExactSeedResolver, NativeSeedReuseResolver } from './ComfyNativeSeedControl.js';
 import type { NativeSeedField } from './NativeSeedControls.js';
+import { comfyCardFieldTrees } from '../ComfyForwardedFieldLists.js';
 import { readNativeWidgetMount } from '../NativeWidgetMountBoundary.js';
 import { NativeCardAnnotations, type NativeCardAnnotationPlan } from './NativeCardAnnotations.js';
 import { NativeCardRows } from './NativeCardRows.js';
@@ -172,7 +173,10 @@ export class NativeCardAdapter {
     const numericFields: NativeNumericField[] = [];
     const seedFields: NativeSeedField[] = [];
     const labelElements: HTMLElement[] = [];
-    for (const widgets of findVueComponents(vnode, comfyVueComponent.nodeWidgets)) {
+    const lists = comfyCardFieldTrees(root, vnode).flatMap((tree) =>
+      findVueComponents(tree, comfyVueComponent.nodeWidgets),
+    );
+    for (const widgets of lists) {
       const container = resolveVueElement(widgets);
       if (!container || container.closest(COMFY_NODE_CARD) !== root) continue;
       mark(container, 'fields', annotated);

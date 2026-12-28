@@ -70,6 +70,8 @@ function ensureThemeStyles(document) {
         ['fluent', 'spectrum', 'photopro', 'gimp']
             .flatMap((style) => [true, false].map((dark) => `[data-sc-theme="${style}"][data-sc-color-scheme="${dark ? 'dark' : 'light'}"]{${visualStyleTokens(style, dark)}}`))
             .join('\n') +
+            // A surface sets its own leading: a host may give its whole page one of its own.
+            ':where([data-sc-theme]) { line-height:normal; }' +
             gimpSurfaceCss() +
             photoProControlCss() +
             photoProMenuCss() +

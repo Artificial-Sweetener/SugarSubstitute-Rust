@@ -26,7 +26,7 @@ import { mountedVueTree } from '../../core/ComfyVueMount.js';
 import { COMFY_NODE_HEADER_CLASS, COMFY_CARD_ACTIONS, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
 import { isRecord } from '../../types/common.js';
 import { findVueComponents, resolveVueElement } from '../../surface/ComfyVueTree.js';
-import { FORWARDED_FIELD_ATTRIBUTE } from '../../surface/ComfyForwardedFieldLists.js';
+import { FORWARDED_FIELD_ATTRIBUTE, comfyCardFieldTrees, } from '../../surface/ComfyForwardedFieldLists.js';
 import { copySavablePresetValue } from '../domain/PresetCodec.js';
 import { projectedWidgetValue } from '../../surface/NativeProjectedWidgetEdits.js';
 import { readNativeEditorModelInputs } from './NativeEditorModelInputs.js';
@@ -60,9 +60,7 @@ export function readNativeEditorCard(root, graph = () => null) {
     const widgetContainers = findVueComponents(vnode, comfyVueComponent.nodeWidgets)
         .map(resolveVueElement)
         .filter((element) => element?.closest(COMFY_NODE_CARD) === root);
-    // Fields forwarded from another node are drawn in their own lists inside the card.
-    const forwarded = root.querySelector('.sugarcubes-forwarded-fields');
-    const trees = [vnode, forwarded ? mountedVueTree(forwarded) : null];
+    const trees = comfyCardFieldTrees(root, vnode);
     for (const [component, kind] of components) {
         for (const child of trees.flatMap((tree) => findVueComponents(tree, component))) {
             const field = readField(child, root, kind, widgetContainers, graph, metadata, component === comfyVueComponent.widgetColorPicker);

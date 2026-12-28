@@ -10416,6 +10416,7 @@ var comfyStyleProperty = Object.freeze({
   mutedForeground: "--muted-foreground",
   nodeComponentBorder: "--node-component-border",
   nodeComponentHeader: "--node-component-header",
+  nodeComponentHeaderIcon: "--node-component-header-icon",
   nodeComponentHeaderSurface: "--node-component-header-surface",
   nodeComponentOutline: "--node-component-outline",
   nodeComponentSlotText: "--node-component-slot-text",

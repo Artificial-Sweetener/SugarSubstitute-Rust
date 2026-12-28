@@ -17,6 +17,15 @@
 import { COMFY_SELECT_TRIGGER } from '../../core/ComfyWidgetSelect.js';
 import { NativeLinkLabelLayout } from './NativeLinkLabelLayout.js';
 
+/**
+ * The font an element's text is written in, as one value. A browser leaves the `font` shorthand empty
+ * for an element with a font feature it cannot carry, such as tabular figures.
+ */
+function fontOf(element: Element): string {
+  const { fontStyle, fontWeight, fontSize, lineHeight, fontFamily } = getComputedStyle(element);
+  return `${fontStyle} ${fontWeight} ${fontSize} / ${lineHeight} ${fontFamily}`;
+}
+
 /** Own native label decorations while shared layout batches their measurement. */
 export class NativeLinkChoiceLabels {
   readonly #resize: ResizeObserver | null;
@@ -65,7 +74,7 @@ export class NativeLinkChoiceLabels {
     if (!selected) return null;
     const font = selected.hasAttribute('data-sc-link-display')
       ? selected.style.getPropertyValue('--sc-link-font')
-      : getComputedStyle(selected).font;
+      : fontOf(selected);
     const available = selected.clientWidth;
     const preferred = `${Math.ceil(Math.max(60, ...this.#labels.map((label) => this.#width(label, font) + 44)))}px`;
     const text = selected.textContent ?? '';

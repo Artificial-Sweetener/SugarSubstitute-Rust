@@ -39,7 +39,10 @@ import {
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
 import { findVueComponents, resolveVueElement } from '../../surface/ComfyVueTree.js';
-import { FORWARDED_FIELD_ATTRIBUTE } from '../../surface/ComfyForwardedFieldLists.js';
+import {
+  FORWARDED_FIELD_ATTRIBUTE,
+  comfyCardFieldTrees,
+} from '../../surface/ComfyForwardedFieldLists.js';
 import type { EditorField } from '../application/EditorField.js';
 import type { PresetValue } from '../domain/UserPreset.js';
 import { copySavablePresetValue } from '../domain/PresetCodec.js';
@@ -97,9 +100,7 @@ export function readNativeEditorCard(
   const widgetContainers = findVueComponents(vnode, comfyVueComponent.nodeWidgets)
     .map(resolveVueElement)
     .filter((element): element is HTMLElement => element?.closest(COMFY_NODE_CARD) === root);
-  // Fields forwarded from another node are drawn in their own lists inside the card.
-  const forwarded = root.querySelector<HTMLElement>('.sugarcubes-forwarded-fields');
-  const trees: unknown[] = [vnode, forwarded ? mountedVueTree(forwarded) : null];
+  const trees = comfyCardFieldTrees(root, vnode);
   for (const [component, kind] of components) {
     for (const child of trees.flatMap((tree) => findVueComponents(tree, component))) {
       const field = readField(

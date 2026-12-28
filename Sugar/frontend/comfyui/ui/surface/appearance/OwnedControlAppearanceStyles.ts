@@ -48,10 +48,18 @@ export function ensureOwnedControlAppearanceStyles(document: Document): void {
     ${fluentHostBorderCss()}
     ${CARD_FIELD_SCOPE} [data-sc-style-layout]:has([data-sc-field-action]) { display:flex; }
     ${CARD_FIELD_SCOPE} [data-sc-style-layout] > [data-sc-style-caption]:has(~ [data-sc-field-action], ~ * [data-sc-field-action]) { display:none; }
-    ${CARD_FIELD_SCOPE} [data-sc-style-row] [data-sc-style-layout] > [data-sc-style-value]:is([data-sc-field-action], :has([data-sc-field-action])) { flex:1 1 auto; width:100%; max-width:none; grid-column:1 / -1; }
+    ${fieldLayoutSelectors(CARD_FIELD_SCOPE, '[data-sc-style-row]', ' > [data-sc-style-value]:is([data-sc-field-action], :has([data-sc-field-action]))')} { flex:1 1 auto; width:100%; max-width:none; margin:0; grid-column:1 / -1; }
+    ${CARD_FIELD_SCOPE} [data-sc-style-inline-label]:has(~ [data-sc-field-action]) { display:none; }
+    [data-sc-style-inline-frame]:has(> [data-sc-field-action]) { padding-block:0; }
     [data-sc-field-action] { display:flex; align-items:center; gap:4px; min-width:0; }
-    [data-sc-field-action] > input { flex:1 1 0; width:0; min-width:0 !important; height:${CONTROL_HEIGHT}; box-sizing:border-box; padding-block:0; text-overflow:ellipsis; }
+    [data-sc-style-inline-frame] > [data-sc-field-action] { flex:1 1 auto; margin:0; height:auto; }
+    /* A host may size a value from a hidden copy of its text and lay the input over it; here the
+       input takes what the button leaves. */
+    [data-sc-field-action]::before { display:none; }
+    [data-sc-field-action] > input { position:static; flex:1 1 0; width:0; min-width:0 !important; height:${CONTROL_HEIGHT}; box-sizing:border-box; padding-block:0; text-overflow:ellipsis; }
     [data-sc-field-action] > [data-sc-button] { flex:none; margin:0; padding:0 6px; height:${CONTROL_HEIGHT}; min-height:0; font:inherit; }
+    /* A host may take the least width from everything in a value, which Fluent gives its buttons. */
+    [data-sc-field-action] > fluent-button { min-width:96px; }
     [data-sc-number-pair] { display:flex; align-items:center; justify-content:flex-end; min-width:0; gap:6px; }
     [data-sc-number-pair] > :first-child { width:${SPINNER_WIDTH}; min-width:${SPINNER_WIDTH}; flex:0 0 ${SPINNER_WIDTH}; }
     [data-sc-number-slider] { width:120px; min-width:40px; max-width:120px; flex:1 1 120px; }

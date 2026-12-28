@@ -118,6 +118,15 @@ test('a host wrapper around the layout sits beside the socket on the socket row'
   expect(styled(fields.querySelector('.wrapper')!, 'grid-column:2 / -1; grid-row:1')).toBe(true);
 });
 
+test("a choice filling a field's value leaves the value's own cell as the host lays it out", () => {
+  const row = (choice: string): string =>
+    `<div data-sc-style-row data-sc-style-layout><div class="socket"></div><label data-sc-field-caption data-sc-style-caption>sampler</label><div data-sc-style-value><div class="cell"><div data-sc-style-layout ${choice}></div></div></div></div>`;
+  const cell = (choice: string): Element =>
+    mountCard('workspace', row(choice)).querySelector('.cell')!;
+  expect(styled(cell(''), 'display:block')).toBe(true);
+  expect(styled(cell('data-sc-choice-inline'), 'display:block')).toBe(false);
+});
+
 test('a graph text box keeps its socket where a workspace text box hides it', () => {
   const row =
     '<div data-sc-style-row data-sc-style-kind="multiline"><div class="socket"></div><div data-sc-style-control><textarea></textarea></div></div>';

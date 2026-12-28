@@ -180,7 +180,8 @@
     "native-cube-command-labels",
     "native-cube-toolbox-visibility",
     "native-dimension-actions",
-    "native-menu-properties"
+    "native-menu-properties",
+    "projected-card-native-menu"
   ],
   "model-catalog-roots.live.ts": [
     "native-checkpoint-multiple-roots",

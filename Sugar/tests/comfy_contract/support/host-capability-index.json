@@ -123,6 +123,9 @@
     "CSS custom property --node-component-header": [
       "use-native-graph-theme-and-control-css"
     ],
+    "CSS custom property --node-component-header-icon": [
+      "use-native-graph-theme-and-control-css"
+    ],
     "CSS custom property --node-component-header-surface": [
       "use-native-graph-theme-and-control-css"
     ],
@@ -8813,12 +8816,18 @@
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/surface/ComfyVueTree.ts": [
+      "clip-the-native-dom-widget-layer-at",
       "identify-native-vue-components-in-mounted-trees",
       "locate-comfy-s-vue-mount-within-the",
+      "locate-the-mounted-native-graph-canvas-in",
+      "locate-the-native-graph-container-and-its",
+      "locate-the-native-splitter-panel-for-docking",
+      "locate-the-reka-splitter-that-replaced-primevue",
       "read-the-mounted-comfy-vue-application",
       "read-the-mounted-vue-component-and-its",
       "read-vue-component-ancestry-when-comfy-exposes",
       "read-vue-s-native-render-tree-from",
+      "scope-mounted-frame-styles-to-the-native",
       "subscribe-to-mounted-field-changes-through-the",
       "write-the-mounted-field-model-through-its"
     ],
@@ -9512,6 +9521,7 @@
       "locate-native-select-and-autocomplete-popups-over",
       "locate-the-mounted-native-card-body-field",
       "locate-the-native-node-state-outline",
+      "mark-the-rows-of-a-cards-own",
       "preserve-nodes-2-0-socket-elements-ancestry",
       "read-and-update-the-native-widget-options",
       "read-model-and-field-metadata-from-a",
@@ -12232,6 +12242,7 @@
         "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
         "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts",
+        "frontend/comfyui/ui/surface/ComfyVueTree.ts",
         "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts",
         "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts",
         "frontend/comfyui/ui/surface/appearance/NativeThemeScopes.ts",
@@ -16803,6 +16814,7 @@
         "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
         "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts",
+        "frontend/comfyui/ui/surface/ComfyVueTree.ts",
         "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts",
         "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts",
         "frontend/comfyui/ui/surface/appearance/NativeThemeScopes.ts",
@@ -16910,6 +16922,7 @@
         "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
         "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts",
+        "frontend/comfyui/ui/surface/ComfyVueTree.ts",
         "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts",
         "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts",
         "frontend/comfyui/ui/surface/appearance/NativeThemeScopes.ts",
@@ -17244,6 +17257,7 @@
         "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
         "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts",
+        "frontend/comfyui/ui/surface/ComfyVueTree.ts",
         "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts",
         "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts",
         "frontend/comfyui/ui/surface/appearance/NativeThemeScopes.ts",
@@ -17307,6 +17321,7 @@
         "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
         "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts",
+        "frontend/comfyui/ui/surface/ComfyVueTree.ts",
         "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts",
         "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts",
         "frontend/comfyui/ui/surface/appearance/NativeThemeScopes.ts",
@@ -17547,7 +17562,8 @@
       "consumers": [
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
         "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts",
-        "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts"
+        "frontend/comfyui/ui/surface/NativeNodeFieldRows.ts",
+        "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts"
       ],
       "interaction": "Mark the rows of a card's own list that a forwarded list stands in for",
       "operation": "mutate",
@@ -24645,7 +24661,8 @@
         "fixtures": [
           "tests/surface/unit/comfy_vue_tree.test.ts::widget targeting prefers the mounted subtree and falls back to the native VNode element",
           "tests/surface/unit/comfy_vue_tree.test.ts::stops singular discovery at the first match and batches component types in one walk",
-          "tests/surface/unit/comfy_vue_tree.test.ts::card provisions require one live provider and a complete walk",
+          "tests/surface/unit/comfy_vue_tree.test.ts::card provisions require one live provider among what holds the canvas",
+          "tests/surface/unit/comfy_vue_tree.test.ts::card provisions are found beside any number of open toasts, which are not walked",
           "tests/surface/unit/comfy_vue_tree.test.ts::the node index refuses different component instances claiming the same card",
           "tests/surface/unit/comfy_forwarded_field_lists.test.ts::two different mounted list definitions cannot authorize a forwarded field"
         ],
@@ -25591,6 +25608,7 @@
         "frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
         "frontend/comfyui/ui/relations/presentation/OverrideToolbarPlacement.ts",
+        "frontend/comfyui/ui/surface/ComfyVueTree.ts",
         "frontend/comfyui/ui/surface/CubeEditorHudPositioner.ts",
         "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts",
         "frontend/comfyui/ui/surface/appearance/NativeThemeScopes.ts",
@@ -26687,6 +26705,7 @@
         "CSS custom property --node-border",
         "CSS custom property --node-component-border",
         "CSS custom property --node-component-header",
+        "CSS custom property --node-component-header-icon",
         "CSS custom property --node-component-header-surface",
         "CSS custom property --node-component-outline",
         "CSS custom property --node-component-slot-text",

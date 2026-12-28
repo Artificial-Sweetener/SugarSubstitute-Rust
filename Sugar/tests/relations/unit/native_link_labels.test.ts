@@ -81,6 +81,44 @@ test('compacts the route before eliding the tail and restores full text as space
   expect(root.style.getPropertyValue('--sc-link-preferred-width')).toBe('');
 });
 
+test("a label is measured and shortened in its own font where the font shorthand can't name it", () => {
+  const frames: FrameRequestCallback[] = [];
+  jest
+    .spyOn(window, 'requestAnimationFrame')
+    .mockImplementation((callback) => frames.push(callback));
+  jest.spyOn(window, 'getComputedStyle').mockReturnValue({
+    font: '',
+    fontStyle: 'normal',
+    fontWeight: '400',
+    fontSize: '12px',
+    lineHeight: '16px',
+    fontFamily: 'Arial',
+  } as CSSStyleDeclaration);
+  const root = document.createElement('div');
+  const trigger = document.createElement('button');
+  trigger.dataset.testid = 'widget-select-default-trigger';
+  const selected = document.createElement('span');
+  selected.textContent = '🔗 pack/long-route/Cube Name';
+  trigger.append(selected);
+  root.append(trigger);
+  Object.defineProperty(selected, 'clientWidth', { get: () => 120 });
+  const measured = new Set<string>();
+  const labels = new NativeLinkChoiceLabels(
+    root,
+    new NativeLinkLabelLayout(document, jest.fn()),
+    (text, font) => {
+      measured.add(font);
+      return text.length * 8;
+    },
+  );
+  labels.update(['Independent']);
+  frames.splice(0).forEach((callback) => callback(0));
+  expect([...measured]).toEqual(['normal 400 12px / 16px Arial']);
+  expect(selected.dataset.scLinkDisplay).toBe('🔗 Cube Name');
+  expect(selected.style.getPropertyValue('--sc-link-font')).toBe('normal 400 12px / 16px Arial');
+  labels.dispose();
+});
+
 test('reads all link geometry before writing and releases cancelled controls from the shared frame', () => {
   const frames: FrameRequestCallback[] = [];
   jest

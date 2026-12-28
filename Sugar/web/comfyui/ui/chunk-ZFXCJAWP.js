@@ -1,9 +1,9 @@
 import {
   segmentedSliderCss
-} from "./chunk-VMGCSMOV.js";
+} from "./chunk-PX3Z67VP.js";
 import {
   comfyStyleProperty
-} from "./chunk-B4JR3FAY.js";
+} from "./chunk-RDYDVLT5.js";
 
 // frontend/comfyui/ui/output_canvas/presentation/vue/CanvasOverlayStyles.ts
 function ensureCanvasOverlayStyles(document) {

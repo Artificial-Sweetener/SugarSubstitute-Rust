@@ -17,6 +17,7 @@
 import { expect, test } from '@jest/globals';
 
 import { ensureRelationStyles } from '../../../frontend/comfyui/ui/relations/presentation/RelationStyles.js';
+import { substituteToolbarCss } from '../../../frontend/comfyui/ui/surface/frame/SubstituteToolbarStyles.js';
 
 /** The selector of the relation rule whose declarations contain the given text. */
 function ruleSelector(declaration: string): string {
@@ -54,9 +55,13 @@ test('the plugin card keeps its own caption layout', () => {
   expect(value.matches(ruleSelector('width:var(--sc-override-width)'))).toBe(false);
 });
 
-test('the docked toolbar places what is laid over it, so its scrollbar stays inside the row', () => {
+test.each([
+  ['the docked toolbar', 'data-placement="docked"'],
+  ['the toolbar in the frame', 'data-placement="inline" data-presentation="substitute"'],
+])('%s places what is laid over it, so its scrollbar stays inside the row', (_, state) => {
   ensureRelationStyles(document);
-  document.body.innerHTML = '<div class="sc-overrides-toolbar" data-placement="docked"></div>';
+  document.head.appendChild(document.createElement('style')).textContent = substituteToolbarCss;
+  document.body.innerHTML = `<div class="sc-overrides-toolbar" ${state}></div>`;
   expect(getComputedStyle(document.body.firstElementChild!).position).toBe('relative');
 });
 

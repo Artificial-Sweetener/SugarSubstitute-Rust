@@ -17,6 +17,8 @@
 import { COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
+import { CAPTIONED_FIELD } from './NativeFieldCaptions.js';
+import { DRAWN_CHOICE_ARROW } from './NativeInlineFieldStyles.js';
 
 /** Put the caption and right-aligned value inside one flat GTK field and share its arrow treatment. */
 export function gimpComboCss(): string {
@@ -38,6 +40,8 @@ export function gimpComboCss(): string {
   const row = `${root} [data-sc-style-layout]`;
   const framed = '[data-sc-style-combo-layout][data-sc-style-inline-frame]';
   const framedChoice = `${framed} [data-sc-style-combo-frame]`;
+  const glyph =
+    'box-sizing:border-box; width:6px; height:6px; border:0; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-2px) rotate(45deg);';
   return `
     ${row} > [data-sc-field-caption]:has(~ [data-sc-style-value] ${framed}) { display:none; }
     ${row} > [data-sc-style-value]:has(${framedChoice}) { grid-column:2 / -1; flex:1 1 auto; max-width:none; margin-inline-start:0; }
@@ -61,7 +65,8 @@ export function gimpComboCss(): string {
     ${frame}.sc-model-field > input { height:100%; padding:0 4px 0 6px; background:transparent; outline:0; }
     ${arrow} { display:grid; place-items:center; flex:0 0 20px; width:20px; min-width:20px; padding:0; color:inherit; }
     ${arrow} > :is(i,.sc-model-chevron) { display:none; }
-    ${arrow}::after { content:''; display:block; box-sizing:border-box; width:6px; height:6px; border:0; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-2px) rotate(45deg); }
+    ${arrow}::after { content:''; display:block; ${glyph} }
+    ${root} ${CAPTIONED_FIELD} [data-sc-style-combo-frame] > ${DRAWN_CHOICE_ARROW} { flex:none; margin:0 7px; background:none; mask:none; ${glyph} }
     ${layout}:has([role="combobox"][aria-invalid="true"]), ${frame}:has([role="combobox"][aria-invalid="true"]) { border-color:var(${comfyStyleProperty.nodeStrokeError},var(--sc-danger-border,#c42b1c)); }
     ${layout}:has([role="combobox"]:disabled), ${layout}:has([role="combobox"][aria-disabled="true"]), ${frame}:has([role="combobox"]:disabled), ${frame}:has([role="combobox"][aria-disabled="true"]) { color:var(--sc-gimp-disabled); background:var(--sc-gimp-widget); }
   `;

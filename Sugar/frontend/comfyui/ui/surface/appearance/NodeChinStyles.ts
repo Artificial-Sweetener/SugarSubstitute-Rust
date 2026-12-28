@@ -66,7 +66,7 @@ export function nodeChinCss(): string {
       height:calc(${String(CHIN_HEIGHT)}px + ${RADIUS}); min-height:calc(${String(CHIN_HEIGHT)}px + ${RADIUS});
       padding-top:calc(${String(CHIN_HEIGHT / 2)}px + ${RADIUS}); padding-bottom:${String(CHIN_HEIGHT / 2)}px;
       border:0; border-radius:0 0 ${RADIUS} ${RADIUS};
-      background-color:var(--sc-card-fill);
+      background-color:var(--sc-card-fill); color:var(--sc-text-secondary);
       mask:linear-gradient(#000,#000) 0 100% / 100% calc(100% - ${RADIUS}) no-repeat,
         ${outsideCurve('100% 0')} 0 0 / ${RADIUS} ${RADIUS} no-repeat,
         ${outsideCurve('0 0')} 100% 0 / ${RADIUS} ${RADIUS} no-repeat;

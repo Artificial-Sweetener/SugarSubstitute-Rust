@@ -376,11 +376,12 @@ fixtures = ["tests/comfy_contract/integration/console-delivery.live.ts::the open
 name = "Resolve mounted Comfy Vue components and their rendered elements"
 owner = "frontend/comfyui/ui/surface/ComfyVueTree.ts"
 dependencies = ["host private member subTree", "host private member ssContent", "host private member ssFallback"]
-behavior = "Read mounted elements through the scoped Vue tree. Singular element queries stop at a match. A card claimed by two distinct VNodes is unavailable. The provider and forwarded field list require a unique live binding in the same context and container within a bounded traversal."
+behavior = "Read mounted elements through the scoped Vue tree. Singular element queries stop at a match. A card claimed by two distinct VNodes is unavailable. The provider and forwarded field list require a unique live binding in the same context and container. The provider is sought only in what holds the canvas element, however much the page holds beside it."
 fixtures = [
   "tests/surface/unit/comfy_vue_tree.test.ts::widget targeting prefers the mounted subtree and falls back to the native VNode element",
   "tests/surface/unit/comfy_vue_tree.test.ts::stops singular discovery at the first match and batches component types in one walk",
-  "tests/surface/unit/comfy_vue_tree.test.ts::card provisions require one live provider and a complete walk",
+  "tests/surface/unit/comfy_vue_tree.test.ts::card provisions require one live provider among what holds the canvas",
+  "tests/surface/unit/comfy_vue_tree.test.ts::card provisions are found beside any number of open toasts, which are not walked",
   "tests/surface/unit/comfy_vue_tree.test.ts::the node index refuses different component instances claiming the same card",
   "tests/surface/unit/comfy_forwarded_field_lists.test.ts::two different mounted list definitions cannot authorize a forwarded field",
 ]
@@ -503,6 +504,7 @@ dependencies = [
   "CSS custom property --muted-foreground",
   "CSS custom property --node-component-border",
   "CSS custom property --node-component-header",
+  "CSS custom property --node-component-header-icon",
   "CSS custom property --node-component-header-surface",
   "CSS custom property --node-component-outline",
   "CSS custom property --node-component-slot-text",

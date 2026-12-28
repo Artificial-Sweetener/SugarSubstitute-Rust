@@ -292,10 +292,11 @@ test('mounted Vue field bindings retain native receivers, getter order and watch
   ).toThrow(new TypeError('invalid numeric disposer'));
 });
 
-test('card provisions require one live provider and a complete walk', () => {
+test('card provisions require one live provider among what holds the canvas', () => {
   const context = {};
   const root = document.createElement('div');
   const el = document.createElement('div');
+  el.innerHTML = '<canvas id="graph-canvas"></canvas>';
   root.append(el);
   function makeCanvas() {
     const type = { __name: 'GraphCanvas' };
@@ -321,10 +322,43 @@ test('card provisions require one live provider and a complete walk', () => {
   canvas.component.appContext = {};
   expect(findComfyNodeCardProvisions(root)).toBeNull();
   canvas.component.appContext = context;
-  Object.assign(root, { _vnode: { children: [{ children: new Array(200000) }, canvas] } });
-  expect(findComfyNodeCardProvisions(root)).toBeNull();
   Object.assign(root, { _vnode: tree });
-  expect(findComfyNodeCardProvisions(root)).toBe(canvas.component.provides);
+  el.replaceChildren();
+  expect(findComfyNodeCardProvisions(root)).toBeNull();
+});
+
+test('card provisions are found beside any number of open toasts, which are not walked', () => {
+  const context = {};
+  const root = document.createElement('div');
+  const page = document.createElement('div');
+  page.innerHTML = '<canvas id="graph-canvas"></canvas>';
+  root.append(page);
+  const type = { __name: 'GraphCanvas' };
+  const component = {
+    appContext: context,
+    type,
+    subTree: { el: page },
+    provides: {},
+    isMounted: true,
+    isUnmounted: false,
+  };
+  const canvas = { type, component, el: page };
+  Object.assign(component, { vnode: canvas });
+  let walked = 0;
+  const toasts = Array.from({ length: 700 }, () => ({
+    el: document.createElement('li'),
+    get children() {
+      walked += 1;
+      return Array.from({ length: 50 }, () => ({}));
+    },
+  }));
+  const fragment = { el: document.createTextNode(''), children: toasts };
+  Object.assign(root, {
+    __vue_app__: { _context: context },
+    _vnode: { el: root, children: [canvas, fragment] },
+  });
+  expect(findComfyNodeCardProvisions(root)).toBe(component.provides);
+  expect(walked).toBe(0);
 });
 
 test('the node index refuses different component instances claiming the same card', () => {

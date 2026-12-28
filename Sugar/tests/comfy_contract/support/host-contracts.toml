@@ -75,6 +75,14 @@ assumption = "A right click on an empty canvas position in either renderer shows
 repair = "Trace the host menu hook, active canvas and selection object and check how the running LiteGraph frontend renders and dismisses contributed entries."
 
 [[contract]]
+id = "projected-card-native-menu"
+evidence = { kind = "measured", states = [{ opened = "object" }] }
+test = "a right-click on a projected card's fields opens Comfy's node menu"
+owners = ["frontend/comfyui/ui/menus/MenuDispatcher.ts", "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
+assumption = "A right click on a projected card that no SugarCubes menu claims reaches Comfy's own handler, on the field's row before frontend 1.62 and on the card from then on, and opens its node menu."
+repair = "Check that the page-wide right-click owner withholds the browser's menu only after Comfy's card handler ran, then compare the card's context-menu listener in LGraphNode.vue and the menu it opens."
+
+[[contract]]
 id = "native-dimension-actions"
 evidence = { kind = "measured", states = [{ before = "object", immediate = "object", settled = "object", undos = "array", reopened = "object", steps = "number" }], outcomes = [{ steps = "number", effective = "array", field = "number" }] }
 test = "projected dimension menu swaps both native field values"

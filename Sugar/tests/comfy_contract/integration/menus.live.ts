@@ -104,6 +104,43 @@ test('selecting and clearing a native card changes the registered Cube authoring
 });
 
 test(
+  "a right-click on a projected card's fields opens Comfy's node menu",
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch',
+    );
+    await command(page, 'SugarCubes.ToggleMasonry');
+    const row = page
+      .locator('.sugarcubes-workflow-masonry')
+      .getByTestId('node-widget')
+      .filter({ has: page.getByText(/^batch_size$/i) });
+    const caption = row.getByText(/^batch_size$/i);
+    const entries = page.getByRole('menuitem');
+    const opened: Record<string, string[]> = {};
+    for (const [place, open] of [
+      ['caption', () => caption.click({ button: 'right' })],
+      ['row edge', () => row.click({ button: 'right', position: { x: 2, y: 4 } })],
+    ] as const) {
+      await open();
+      await expect(
+        entries.filter({ hasText: /^\s*(Rename|Duplicate)\b/ }).first(),
+        `the right-click on the ${place} reaches Comfy's own node menu`,
+      ).toBeVisible();
+      opened[place] = (await entries.allInnerTexts()).map((label) => label.trim());
+      await page.keyboard.press('Escape');
+      await expect(entries).toHaveCount(0);
+    }
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ opened }),
+    });
+  },
+);
+
+test(
   'projected dimension menu swaps both native field values as one user action',
   { tag: '@browser' },
   async ({ loaded: page }, info) => {

@@ -94,6 +94,8 @@ export function ensureRelationStyles(document) {
   [data-sc-choice-lock] { margin-left:auto; flex-shrink:0; }
   .sc-field-relation.sc-node-link { margin-left:auto; flex:0 1 var(--sc-link-preferred-width,160px); width:var(--sc-link-preferred-width,160px); min-width:60px; max-width:var(--sc-link-preferred-width,160px); height:33px; }
   ${COMFY_NODE_HEADER_CLASS} > :first-child > :first-child:has(${COMFY_NODE_TITLE}):has(~ .sc-node-link) { flex-shrink:0; }
+  /* A link is written in the browser's control font, also where the host gives its own to buttons. */
+  .sc-field-relation.sc-node-link [role="combobox"] { font-family:revert; }
   .sc-field-relation.sc-node-link.sc-relation-canvas-header { max-width:50%; }
   [data-sc-relation-hidden="true"] { display:none !important; }
   .sc-field-relation { display:flex; align-items:center; min-width:0; flex:1; color:var(${comfyStyleProperty.foregroundColor}); font:inherit; }
@@ -103,7 +105,7 @@ export function ensureRelationStyles(document) {
   [data-sc-choice-inline] :has(> ${outsideCaption}) { display:block; width:100%; min-width:0; }
   [data-sc-choice-inline] :has(> ${COMFY_CARD_FIELDS.inlineLabel}) { width:100%; min-width:0; }
   ${fieldValue('[data-sc-choice-inline]')} { width:100%; max-width:none; min-width:0; flex:1; }
-  .sugarcubes-native-widget[data-sc-choice-inline] > [data-sc-style-control] { width:100%; min-width:0; grid-column:auto; }
+  .sugarcubes-native-widget[data-sc-choice-inline] > [data-sc-style-control] { width:100%; min-width:0; margin:0; grid-column:auto; }
   .sugarcubes-native-widget[data-sc-choice-inline] [data-sc-style-layout] { display:block; width:100%; min-height:0; grid-column:auto; }
   .sc-overrides-menu { flex:none; display:flex; flex-direction:row; align-items:center; justify-content:center; gap:4px; height:32px; width:40px; padding:6px; border:0; border-radius:var(${comfyStyleProperty.radiusMd}); color:var(${comfyStyleProperty.foregroundColor}); background:transparent; cursor:pointer; }
   .sc-overrides-menu:hover, .sc-overrides-menu[aria-expanded="true"] { background:var(${comfyStyleProperty.inputBackground}); }

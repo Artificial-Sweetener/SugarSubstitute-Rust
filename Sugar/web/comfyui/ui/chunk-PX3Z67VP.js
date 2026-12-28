@@ -1,6 +1,6 @@
 import {
   comfyStyleProperty
-} from "./chunk-B4JR3FAY.js";
+} from "./chunk-RDYDVLT5.js";
 
 // frontend/comfyui/ui/core/SegmentedSlider.ts
 function segmentedSliderCss(list, indicator) {

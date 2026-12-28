@@ -40,7 +40,6 @@ import { NativeProjectedNodeTitleBoundary } from './NativeProjectedNodeTitleBoun
 import { NATIVE_NODE_CARD_DISPOSE_EVENT } from './NativeNodeCardRenderer.js';
 import { projectNativeWidgetEdits } from './NativeProjectedWidgetEdits.js';
 import { subscribeNativeNodeCardRefresh } from './NativeNodeCardRefresh.js';
-import { containMenuGesture } from '../menus/MenuDispatcher.js';
 /** Own native Vue mounts while leaving component rendering and widget UI to Comfy. */
 export class ComfyVueNodeCardRenderer {
     #component;
@@ -279,14 +278,16 @@ export class ComfyVueNodeCardRenderer {
             this.#isolateInteractiveRoot(widgetsRoot);
         scrollBoundary.reconcile(nativeRoot, [widgetsRoot, footerRoot?.hidden ? null : footerRoot].filter((element) => element instanceof HTMLElement));
     }
-    /** Keep embedded controls from initiating the projected native node's drag behavior. */
+    /**
+     * Keep embedded controls from initiating the projected native node's drag behavior. A right-click
+     * goes on to the card, whose own menu answers wherever a field has none.
+     */
     #isolateInteractiveRoot(root) {
         if (this.#interactiveRoots.has(root))
             return;
         const stopAtControl = (event) => event.stopPropagation();
         root.addEventListener('pointerdown', stopAtControl);
         root.addEventListener('mousedown', stopAtControl);
-        containMenuGesture(root);
         this.#interactiveRoots.add(root);
     }
 }

@@ -33,7 +33,11 @@ export const CARD_FIELD_SCOPE = `:is(${WORKSPACE_CARD}, [data-sc-style-fields])`
  * A field row of a card's field list in the workspace or on the graph. A widget a theme mounts
  * outside the list, such as an override toolbar's, is not one. Both forms weigh the same.
  */
-const ROW = `:is(${WORKSPACE_CARD} [data-sc-style-row], [data-sc-style-fields] > [data-sc-style-row])`;
+const ROW_FORMS = `${WORKSPACE_CARD} [data-sc-style-row], [data-sc-style-fields] > [data-sc-style-row]`;
+const ROW = `:is(${ROW_FORMS})`;
+
+/** A choice that fills a field's value: it lies in the value's own cell, not in the row's columns. */
+const VALUE_CHOICE = '[data-sc-choice-inline]';
 
 /** A row that is itself its field's layout, holding its socket, caption and value. */
 const LAYOUT_ROW = `${ROW}[data-sc-style-layout]`;
@@ -68,12 +72,12 @@ export function nativeFieldRowCss(): string {
     /* A workspace card shows no sockets, so its text boxes take the whole row. */
     ${WORKSPACE_CARD} [data-sc-style-row][data-sc-style-kind="multiline"] { display:block; }
     ${WORKSPACE_CARD} [data-sc-style-row][data-sc-style-kind="multiline"] > :first-child { display:none; }
-    ${ROW} > [data-sc-style-control], ${ROW} [data-sc-style-layout]:where(:not([data-sc-style-row])) {
+    ${ROW} > [data-sc-style-control], ${ROW} [data-sc-style-layout]:where(:not([data-sc-style-row], ${VALUE_CHOICE})) {
       min-width:0; width:100%; height:auto; min-height:${FIELD_MIN_HEIGHT};
       grid-column:2;
     }
     /* A host that wraps the layout in a grid of its own puts the wrapper beside the socket. */
-    ${ROW} :has(> [data-sc-style-layout]):where(:not([data-sc-style-row])) {
+    :where(${ROW_FORMS}) :not([data-sc-style-row]):has(> [data-sc-style-layout]:not(${VALUE_CHOICE})) {
       display:block; grid-column:2 / -1; grid-row:1; min-width:0;
     }
     /* A row that is its own layout holds the field's height in its socket column, inside the

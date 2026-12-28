@@ -17,7 +17,7 @@
 import { comfyRekaMenuParts } from '../../core/ComfyMenuParts.js';
 import { COMFY_SELECT_TRIGGER } from '../../core/ComfyWidgetSelect.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
-import { COMFY_CARD_FIELDS, COMFY_NODE_HEADER, COMFY_NODE_TITLE, COMFY_NODE_TITLE_LABEL, COMFY_NODE_OUTLINE, comfyCardFramePart, } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_HEADER, COMFY_NODE_TITLE, COMFY_NODE_TITLE_LABEL, COMFY_NODE_OUTLINE, comfyCardFramePart, } from '../../core/ComfyNodeCardLandmarks.js';
 import { nativeInteractionCss } from './NativeInteractionStyles.js';
 import { nodeChinCss } from './NodeChinStyles.js';
 import { CONTROL_HEIGHT } from './ControlGeometry.js';
@@ -101,8 +101,11 @@ export function nativeAppearanceCss(palette, dark) {
     ${comfyCardFramePart('[data-sc-style-node]', `${COMFY_CARD_FIELDS.innerWrapper}::before`)} {
       border-radius:inherit;
     }
-    /* The title keeps the leading of Comfy's small card text, a ratio, where a host fixes its own. */
+    /* The title keeps the leading of Comfy's small card text, a ratio, where a host fixes its own.
+       It is written in the captions' colour, with its chevron in Comfy's header icon colour, also on
+       a host whose header names neither. */
     [data-sc-style-node] ${COMFY_NODE_HEADER} {
+      color:var(--sc-text-secondary);
       font-family:var(--sc-font-family); font-size:14px; font-weight:400; line-height:calc(1 / 0.75);
       height:49px; min-height:49px; padding:0 10px;
       display:flex; align-items:center; border-radius:var(--sc-node-card-radius) var(--sc-node-card-radius) 0 0;
@@ -113,6 +116,9 @@ export function nativeAppearanceCss(palette, dark) {
     [data-sc-style-node] ${COMFY_NODE_HEADER}[data-sc-titlebar-collapsed="true"] {
       border-radius:var(--sc-node-card-radius);
     }
+    [data-sc-style-node] ${COMFY_NODE_HEADER} ${COMFY_CARD_ACTIONS.collapse} {
+      color:var(${comfyStyleProperty.nodeComponentHeaderIcon},var(${comfyStyleProperty.mutedForeground}));
+    }
     [data-sc-style-node] ${COMFY_NODE_HEADER} > :first-child { width:100%; }
     [data-sc-style-node] ${COMFY_NODE_TITLE} { font-size:14px; }
     .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_NODE_TITLE} { padding-left:30px; }
@@ -120,7 +126,7 @@ export function nativeAppearanceCss(palette, dark) {
     [data-sc-style-node] ${COMFY_NODE_TITLE_LABEL} { font-weight:400; padding-left:0; padding-right:0; }
     /* A host that lays the body out itself sets its inset on the element. */
     .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-fields]) {
-      padding:0 !important; gap:0;
+      padding:0 !important; gap:0 !important;
     }
     [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:not(:has(> :not([hidden]))) { padding:0 !important; }
     [data-sc-style-node] ${COMFY_CARD_FIELDS.body} {
@@ -133,7 +139,7 @@ export function nativeAppearanceCss(palette, dark) {
     .sugarcubes-cube-face__node-card ${CARD_WITH_ROWS} ${COMFY_NODE_HEADER}:not([data-sc-titlebar-collapsed="true"]) { border-bottom:0; }
     [data-sc-style-node] [data-sc-style-fields] { gap:0; }
     [data-sc-style-node] ${COMFY_CARD_FIELDS.body}:has(> [data-sc-style-ports]:not([hidden])) {
-      padding-top:0 !important; gap:0;
+      padding-top:0 !important; gap:0 !important;
     }
     [data-sc-style-node] [data-sc-style-ports]:not([hidden]) {
       padding:8px 0; border-bottom:1px solid var(--sc-row-stroke);
@@ -169,6 +175,8 @@ export function nativeAppearanceCss(palette, dark) {
       color:var(--sc-text-muted);
     }
     [data-sc-style-combo-frame] > ${COMFY_SELECT_TRIGGER} { height:100%; }
+    /* A surface sets its own leading: a host may give its whole page one of its own. */
+    :where([data-sc-style-surface]) { line-height:normal; }
     [data-sc-style-surface] { font-family:var(--sc-font-family); }
     .sugarcubes-cube-face__node-card:has([data-sc-style-node]) {
       border-radius:var(--sc-node-card-radius); border:0; background:transparent;

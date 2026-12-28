@@ -17,6 +17,7 @@
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import {
   COMFY_CARD_ACTIONS,
+  COMFY_CARD_FIELDS,
   COMFY_NODE_HEADER,
   COMFY_NODE_TITLE,
   COMFY_NODE_TITLE_LABEL,
@@ -65,6 +66,8 @@ export function photoProCardCss(): string {
       border:1px solid transparent; border-radius:0; box-shadow:none;
       background:transparent; color:var(--sc-photopro-tool-foreground); font-size:0; gap:0;
     }
+    /* A button that is its own row under the body is tucked up like that row, less its margin. */
+    html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_CARD_FIELDS.innerWrapper} + ${COMFY_CARD_ACTIONS.advancedInputs} { margin-top:calc(4px - var(--sc-node-card-radius)) !important; }
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_CARD_ACTIONS.advancedInputs}:is(:hover,:focus-visible) { background:var(--sc-photopro-tool-hover-fill); border-color:var(--sc-photopro-tool-hover-border); border-radius:4px; }
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card [data-sc-style-node] ${COMFY_CARD_ACTIONS.advancedInputs}[aria-expanded="true"] { background:var(--sc-photopro-tool-selected-fill); border-color:var(--sc-photopro-tool-selected-border); }
     html[data-sc-visual-style="photopro"] .sugarcubes-cube-face__node-card ${COMFY_CARD_ACTIONS.advancedInputs} > * { display:none; }
