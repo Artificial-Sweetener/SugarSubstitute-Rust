@@ -1,6 +1,6 @@
 import {
   useModelSelectionUpdates
-} from "./chunk-WZLU2PBC.js";
+} from "./chunk-UMT6GQUW.js";
 import {
   ModelTransferView
 } from "./chunk-FCH3LB4P.js";
@@ -13,15 +13,14 @@ import {
 } from "./chunk-BISKQGAQ.js";
 import {
   ModelPickerPopupContent
-} from "./chunk-YPYEYFPN.js";
+} from "./chunk-LEMFMWKL.js";
 import {
   useModelContext
 } from "./chunk-GAH7HQT2.js";
 import {
   modelChoiceName,
-  modelFileLabels,
-  sharedModelNames
-} from "./chunk-HZBLXIOX.js";
+  modelFileLabels
+} from "./chunk-C2FG5L3J.js";
 import {
   ModelUpdateButton
 } from "./chunk-A7RKHMCH.js";
@@ -355,6 +354,7 @@ var ModelPickerField = defineComponent({
     actions: { type: Object, default: null },
     feedback: { type: Function, default: null },
     updates: { type: Object, default: null },
+    reportError: { type: Function, required: true },
     detectors: { type: Object, default: null },
     outputs: { type: Object, default: null },
     detectorDialog: {
@@ -391,9 +391,8 @@ var ModelPickerField = defineComponent({
     const popupId = useId();
     const currentItem = computed(() => props.items.find((item) => item.value === current.value));
     const fileLabels = computed(() => modelFileLabels(props.items));
-    const sharedNames = computed(() => sharedModelNames(props.items));
     const hovering = ref(false);
-    useModelSelectionUpdates(() => currentItem.value, props.updates, props.feedback);
+    useModelSelectionUpdates(() => currentItem.value, props.updates, props.reportError);
     emit("contextReady", () => currentItem.value ? context.project(currentItem.value) : []);
     const compatibility = ref(props.compatibility?.() ?? null);
     const unfiltered = ref(false);
@@ -532,7 +531,7 @@ var ModelPickerField = defineComponent({
       const waiting = !banner && (item?.image?.state === "pending" || item?.image?.state === "retrying");
       const name = item ? modelChoiceName(item) : current.value;
       const file = item ? fileLabels.value.get(item.value) : void 0;
-      const label = file && sharedNames.value.has(name.toLowerCase()) ? `${name} (${file})` : name;
+      const label = file ? `${name} (${file})` : name;
       return h(
         "div",
         {

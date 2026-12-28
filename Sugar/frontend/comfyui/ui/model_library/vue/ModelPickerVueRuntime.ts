@@ -49,6 +49,8 @@ export function mountModelPicker(
   outputs: ModelOutputThumbnails | null = null,
   compatibility: (() => ModelCompatibilityContext | null) | null = null,
   session: ModelPickerSession | null = null,
+  /** Hears of failed background requests, which offer a person nothing to act on. */
+  reportError: (error: unknown) => void = () => undefined,
 ): MountedModelPicker {
   const items = shallowRef(initialItems);
   const discoveryAction = shallowRef<(() => void) | null>(null);
@@ -61,6 +63,7 @@ export function mountModelPicker(
         actions,
         feedback,
         updates,
+        reportError,
         detectors,
         outputs,
         detectorDialog: detectors
@@ -77,9 +80,8 @@ export function mountModelPicker(
   const prioritize = actions?.prioritize?.bind(actions);
   if (prioritize)
     app.provide(shownModels, (shown) => {
-      // A failed request offers a person nothing to act on. The client forgets it, so the
-      // next report of these models asks again.
-      void prioritize(shown).catch(() => undefined);
+      // The client forgets a failed request, so the next report of these models asks again.
+      void prioritize(shown).catch(reportError);
     });
   app.config.idPrefix = `sc-model-${String(++mountIdentity)}`;
   app.mount(element);

@@ -94,7 +94,7 @@ function tiles(): Map<string, HTMLElement> {
   );
 }
 
-test('every option shows its file and announces a name no other option has, without hover', async () => {
+test('an option whose name another shares shows its file without hover, and no two sound alike', async () => {
   const { picker, input } = mountPicker(unique.value);
   try {
     input.click();
@@ -108,7 +108,7 @@ test('every option shows its file and announces a name no other option has, with
         ['two.safetensors', 'two.safetensors'],
         ['Realism/portrait.safetensors', 'Realism/portrait.safetensors'],
         ['Anime/portrait.safetensors', 'Anime/portrait.safetensors'],
-        ['landscape.safetensors', 'landscape.safetensors'],
+        ['landscape.safetensors', undefined],
       ]),
     );
     const names = [...shown.values()].map((tile) => tile.getAttribute('aria-label'));

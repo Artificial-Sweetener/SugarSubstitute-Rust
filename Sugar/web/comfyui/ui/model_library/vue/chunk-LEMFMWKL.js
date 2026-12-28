@@ -3,7 +3,7 @@ import {
 } from "./chunk-5NSVLCDJ.js";
 import {
   ModelPickerWall
-} from "./chunk-HZBLXIOX.js";
+} from "./chunk-C2FG5L3J.js";
 import {
   modelChoiceFolders
 } from "./chunk-7HUUELUQ.js";

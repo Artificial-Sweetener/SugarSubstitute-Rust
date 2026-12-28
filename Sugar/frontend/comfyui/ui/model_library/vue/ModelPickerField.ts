@@ -50,7 +50,7 @@ import type { ModelTransferState } from '../ModelTransfer.js';
 import { useModelSelectionUpdates } from './ModelSelectionUpdates.js';
 import { acquireComboToggle } from '../../surface/appearance/ComboToggleController.js';
 import { FIELD_MENU_OWNER } from '../../menus/TextFieldEditMenu.js';
-import { modelChoiceName, modelFileLabels, sharedModelNames } from '../ModelFileLabels.js';
+import { modelChoiceName, modelFileLabels } from '../ModelFileLabels.js';
 
 /** Share the same searchable field in graph and masonry without owning workflow values. */
 export const ModelPickerField = defineComponent({
@@ -62,6 +62,7 @@ export const ModelPickerField = defineComponent({
     actions: { type: Object as PropType<ModelPickerActions | null>, default: null },
     feedback: { type: Function as PropType<ModelPickerFeedback | null>, default: null },
     updates: { type: Object as PropType<ModelUpdatePort | null>, default: null },
+    reportError: { type: Function as PropType<(error: unknown) => void>, required: true },
     detectors: { type: Object as PropType<ModelDetectorPort | null>, default: null },
     outputs: { type: Object as PropType<ModelOutputThumbnails | null>, default: null },
     detectorDialog: {
@@ -98,9 +99,8 @@ export const ModelPickerField = defineComponent({
     const popupId = useId();
     const currentItem = computed(() => props.items.find((item) => item.value === current.value));
     const fileLabels = computed(() => modelFileLabels(props.items));
-    const sharedNames = computed(() => sharedModelNames(props.items));
     const hovering = ref(false);
-    useModelSelectionUpdates(() => currentItem.value, props.updates, props.feedback);
+    useModelSelectionUpdates(() => currentItem.value, props.updates, props.reportError);
     emit('contextReady', () => (currentItem.value ? context.project(currentItem.value) : []));
     const compatibility = ref<ModelCompatibilityContext | null>(props.compatibility?.() ?? null);
     const unfiltered = ref(false);
@@ -267,7 +267,7 @@ export const ModelPickerField = defineComponent({
       const name = item ? modelChoiceName(item) : current.value;
       // A name another choice shares also says which file it is.
       const file = item ? fileLabels.value.get(item.value) : undefined;
-      const label = file && sharedNames.value.has(name.toLowerCase()) ? `${name} (${file})` : name;
+      const label = file ? `${name} (${file})` : name;
       return h(
         'div',
         {

@@ -17,13 +17,16 @@
 import { watch } from 'vue';
 import type { ModelCatalogItem } from '../ModelCatalog.js';
 import type { ModelUpdatePort } from '../ModelUpdates.js';
-import type { ModelPickerFeedback } from '../ModelPickerActions.js';
 
-/** Check selected diffusion models and LoRAs while the backend owns timing and workflow usage. */
+/**
+ * Check selected diffusion models and LoRAs while the backend owns timing and workflow usage.
+ *
+ * Nobody asked for the check, so a failure goes to the diagnostic reporter and never to the person.
+ */
 export function useModelSelectionUpdates(
   selected: () => ModelCatalogItem | undefined,
   updates: ModelUpdatePort | null,
-  feedback: ModelPickerFeedback | null,
+  reportError: (error: unknown) => void,
 ): void {
   // A republished catalog replaces the selected model's object whenever its image or labels
   // change. Only another model, or another installed version of it, is a new selection.
@@ -40,12 +43,7 @@ export function useModelSelectionUpdates(
         !/^[a-f0-9]{64}$/.test(item.id)
       )
         return;
-      void updates?.checkSelection(item.id).catch((error: unknown) => {
-        feedback?.(
-          'error',
-          error instanceof Error ? error.message : 'Model updates could not be checked.',
-        );
-      });
+      void updates?.checkSelection(item.id).catch(reportError);
     },
     { immediate: true },
   );

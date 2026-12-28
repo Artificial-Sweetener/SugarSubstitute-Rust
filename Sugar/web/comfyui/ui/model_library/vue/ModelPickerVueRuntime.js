@@ -1,17 +1,17 @@
 import {
   ModelPickerField
-} from "./chunk-OC7Q3JOU.js";
-import "./chunk-WZLU2PBC.js";
+} from "./chunk-CUV72Y6T.js";
+import "./chunk-UMT6GQUW.js";
 import "./chunk-FCH3LB4P.js";
 import "./chunk-ST7BNC5U.js";
 import "./chunk-IAY45J62.js";
 import "./chunk-BISKQGAQ.js";
-import "./chunk-YPYEYFPN.js";
+import "./chunk-LEMFMWKL.js";
 import "./chunk-5NSVLCDJ.js";
 import "./chunk-GAH7HQT2.js";
 import "./chunk-HTSBI3KE.js";
 import "./chunk-JHNSMEGN.js";
-import "./chunk-HZBLXIOX.js";
+import "./chunk-C2FG5L3J.js";
 import {
   shownModels
 } from "./chunk-HP45EZMK.js";
@@ -36,7 +36,7 @@ import {
 // frontend/comfyui/ui/model_library/vue/ModelPickerVueRuntime.ts
 import { ModelDetectorDialog } from "../ModelDetectorDialog.js";
 var mountIdentity = 0;
-function mountModelPicker(element, binding, initialItems, actions = null, feedback = null, updates = null, detectors = null, outputs = null, compatibility = null, session = null) {
+function mountModelPicker(element, binding, initialItems, actions = null, feedback = null, updates = null, detectors = null, outputs = null, compatibility = null, session = null, reportError = () => void 0) {
   const items = shallowRef(initialItems);
   const discoveryAction = shallowRef(null);
   let contextEntries = () => [];
@@ -47,6 +47,7 @@ function mountModelPicker(element, binding, initialItems, actions = null, feedba
       actions,
       feedback,
       updates,
+      reportError,
       detectors,
       outputs,
       detectorDialog: detectors ? (item) => new ModelDetectorDialog(document, item, detectors) : null,
@@ -61,7 +62,7 @@ function mountModelPicker(element, binding, initialItems, actions = null, feedba
   const prioritize = actions?.prioritize?.bind(actions);
   if (prioritize)
     app.provide(shownModels, (shown) => {
-      void prioritize(shown).catch(() => void 0);
+      void prioritize(shown).catch(reportError);
     });
   app.config.idPrefix = `sc-model-${String(++mountIdentity)}`;
   app.mount(element);

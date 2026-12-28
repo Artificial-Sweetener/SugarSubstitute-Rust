@@ -360,6 +360,7 @@ export class ModelPickerHost {
                     ? comfyModelCompatibilityContext(this.#options.app, binding, this.#snapshot)
                     : null,
                 this.#sessions.get(root, binding),
+                this.#options.reportError,
               );
               const selected = binding.readValue();
               const releaseDiscovery =

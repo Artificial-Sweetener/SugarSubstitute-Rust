@@ -1,4 +1,4 @@
-/** Retain every host option, including sentinels and files without provider metadata. */
+/** Retain every host option in its order, including sentinels and files without metadata. */
 export function modelPickerChoices(items, kind, options, optionLabel) {
     const available = new Map(items
         .filter((item) => item.kind === kind)
@@ -6,7 +6,7 @@ export function modelPickerChoices(items, kind, options, optionLabel) {
         [item.value, item],
         ...(item.aliases ?? []).map((alias) => [alias, { ...item, value: alias }]),
     ]));
-    return orderModelsByTitle(options.map((value) => available.get(value) ?? literalModelChoice(kind, value, optionLabel?.(value))));
+    return options.map((value) => available.get(value) ?? literalModelChoice(kind, value, optionLabel?.(value)));
 }
 /** Present labeled host references at the root without interpreting opaque identifiers as paths. */
 function literalModelChoice(kind, value, label) {
@@ -99,7 +99,8 @@ function compareNames(left, right) {
  *
  * The catalog arrives in file-path order, but each card is titled with the model's page name (or
  * its file name where it has none). Prompt completion and the Python application list LoRAs by
- * that shown name, case folded, with the path breaking ties, so the picker does the same.
+ * that shown name, case folded, with the path breaking ties, so choosing from the catalog does the
+ * same. A workflow field instead keeps the order of ComfyUI's own list.
  */
 export function orderModelsByTitle(items) {
     return [...items].sort((left, right) => compareNames(left.title, right.title) || compareNames(left.value, right.value));

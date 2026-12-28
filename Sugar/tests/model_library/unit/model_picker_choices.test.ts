@@ -34,7 +34,7 @@ test('preserves exact values, missing metadata, nested folders, and sentinel cho
     'other/gamma.gguf',
   ];
   const items = modelPickerChoices([], 'loras', values);
-  expect(items.map((item) => item.value)).toEqual([values[1], values[2], values[3], values[0]]);
+  expect(items.map((item) => item.value)).toEqual(values);
   expect(modelChoiceFolders(items, '')).toEqual(['Anima', 'other']);
   expect(modelChoiceFolders(items, 'Anima')).toEqual(['Anima/Portrait']);
   expect(filterModelChoices(items, '', 'Anima').map((item) => item.title)).toEqual([
@@ -44,8 +44,21 @@ test('preserves exact values, missing metadata, nested folders, and sentinel cho
   expect(filterModelChoices(items, 'portrait beta', '').map((item) => item.value)).toEqual([
     values[2],
   ]);
-  expect(modelChoiceCompletion(items[0], 'al')?.suffix).toBe('pha');
-  expect(modelChoiceCompletion(items[0], 'something else')?.text).toBe('alpha');
+  expect(modelChoiceCompletion(items[1], 'al')?.suffix).toBe('pha');
+  expect(modelChoiceCompletion(items[1], 'something else')?.text).toBe('alpha');
+});
+
+test("a field lists its models in ComfyUI's order, whatever their pages call them", () => {
+  const values = ['Illustrious/nova.safetensors', 'Illustrious/zeta.safetensors', 'SDXL/a.pt'];
+  const named = ['Zenith', 'Nova', 'Animagine'].map((title, index) => ({
+    ...requireItem(modelPickerChoices([], 'checkpoints', [values[index] ?? ''])[0]),
+    title,
+  }));
+  expect(modelPickerChoices(named, 'checkpoints', values).map((item) => item.title)).toEqual([
+    'Zenith',
+    'Nova',
+    'Animagine',
+  ]);
 });
 
 test('orders LoRAs by the name each card shows, not by file name', () => {

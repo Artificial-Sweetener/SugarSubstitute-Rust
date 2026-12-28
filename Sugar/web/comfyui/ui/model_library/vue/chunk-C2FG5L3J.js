@@ -55,8 +55,12 @@ function modelFileLabels(choices) {
     const name = suffix(parts, 1);
     byName.set(name, [...byName.get(name) ?? [], parts]);
   }
+  const shared = sharedModelNames(choices);
   const labels = /* @__PURE__ */ new Map();
-  for (const [value, parts] of paths) {
+  for (const choice of choices) {
+    const { value } = choice;
+    const parts = paths.get(value);
+    if (!parts || !shared.has(modelChoiceName(choice).toLowerCase())) continue;
     const peers = (byName.get(suffix(parts, 1)) ?? []).filter((peer) => peer !== parts);
     let depth = 1;
     while (depth < parts.length && peers.some((peer) => suffix(peer, depth) === suffix(parts, depth)))
@@ -268,6 +272,5 @@ var ModelPickerWall = defineComponent({
 export {
   modelFileLabels,
   modelChoiceName,
-  sharedModelNames,
   ModelPickerWall
 };

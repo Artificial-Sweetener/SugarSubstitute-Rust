@@ -84,3 +84,60 @@ test.each(['checkpoints', 'diffusion_models', 'loras', 'upscale_models'])(
     }
   },
 );
+
+test('a failed update check nobody asked for is diagnosed and never shown', async () => {
+  Object.defineProperty(window, 'ResizeObserver', {
+    value: ModelFixtureResizeObserver,
+    configurable: true,
+  });
+  const root = document.body.appendChild(document.createElement('div'));
+  const binding: ModelPickerBinding = {
+    label: 'model_name',
+    kind: 'checkpoints',
+    options: ['first.safetensors'],
+    anchor: root,
+    readValue: () => 'first.safetensors',
+    writeValue: () => undefined,
+    disabled: () => false,
+    subscribe: () => () => undefined,
+  };
+  const items = modelPickerChoices([], 'checkpoints', binding.options).map((item) => ({
+    ...item,
+    id: 'a'.repeat(64),
+  }));
+  const offline = new TypeError('Failed to fetch');
+  const updates: ModelUpdatePort = {
+    read: () => ({ enabled: true, proposals: [] }),
+    subscribe: () => () => undefined,
+    load: async () => undefined,
+    check: async () => undefined,
+    checkSelection: () => Promise.reject(offline),
+    setEnabled: async () => undefined,
+    dismiss: async () => undefined,
+    disableModel: async () => undefined,
+  };
+  const shown = jest.fn();
+  const diagnosed = jest.fn();
+  const picker = mountModelPicker(
+    root,
+    binding,
+    items,
+    null,
+    shown,
+    updates,
+    null,
+    null,
+    null,
+    null,
+    diagnosed,
+  );
+  try {
+    await nextTick();
+    await Promise.resolve();
+    expect(shown).not.toHaveBeenCalled();
+    expect(diagnosed.mock.calls).toEqual([[offline]]);
+  } finally {
+    picker.dispose();
+    root.remove();
+  }
+});

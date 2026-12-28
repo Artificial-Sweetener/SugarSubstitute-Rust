@@ -27,6 +27,8 @@ import {
   cubeModelRequirement,
 } from '../../../frontend/comfyui/ui/model_library/CubeModelRequirements.js';
 import { resolveCubeInstalledModel } from '../../../frontend/comfyui/ui/model_library/CubeInstalledModelResolution.js';
+import { resolveInstalledModel } from '../../../frontend/comfyui/ui/model_library/ModelCompatibility.js';
+import { modelPickerChoices } from '../../../frontend/comfyui/ui/model_library/ModelPickerChoices.js';
 import { modelScopeMenu } from '../../../frontend/comfyui/ui/model_library/ModelScopeMenus.js';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
@@ -151,6 +153,24 @@ test('assigns portable Cube policy, preserves compatible selections and resolves
   resolveCubeInstalledModel(app, binding, snapshot);
   expect(value).toBe(wrong.value);
   expect(modelScopeMenu(app, binding, snapshot, () => undefined)).toEqual([]);
+});
+
+test("a Cube whose model is missing takes the first compatible one in ComfyUI's order", () => {
+  const named = (value: string, title: string) => ({
+    ...compatibleModel(value, 'checkpoints', 'SDXL', 'Illustrious'),
+    title,
+  });
+  const first = named('Illustrious/first.safetensors', 'Zenith');
+  const second = named('Illustrious/second.safetensors', 'Animagine');
+  const choices = modelPickerChoices([second, first], 'checkpoints', [first.value, second.value]);
+  expect(
+    resolveInstalledModel(choices, 'gone.safetensors', {
+      architecture: 'SDXL',
+      family: 'Illustrious',
+      label: 'Illustrious',
+      addon: false,
+    })?.value,
+  ).toBe(first.value);
 });
 
 test('follows MODEL connections through reroutes and chained LoRAs only in masonry', () => {

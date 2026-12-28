@@ -17,7 +17,6 @@
 import {
   modelChoiceName,
   modelFileLabels,
-  sharedModelNames,
 } from '../../../frontend/comfyui/ui/model_library/ModelFileLabels.js';
 
 /** A choice at `value`, shown by `title` and `version`. */
@@ -55,12 +54,12 @@ test('a host-labeled literal that names no file gets no file label', () => {
   expect(modelFileLabels([choice('builtin:default', 'Default', '', '')]).size).toBe(0);
 });
 
-test('names shared by two choices are known whatever their case', () => {
+test('only a name another choice goes by gets a file label, whatever its case', () => {
   const choices = [
     choice('one.safetensors', 'Shared', 'v1'),
     choice('two.safetensors', 'shared', 'V1'),
     choice('three.safetensors', 'Alone', 'v1'),
   ];
   expect(modelChoiceName(choices[0] ?? choice(''))).toBe('Shared - v1');
-  expect([...sharedModelNames(choices)]).toEqual(['shared - v1']);
+  expect([...modelFileLabels(choices).keys()]).toEqual(['one.safetensors', 'two.safetensors']);
 });

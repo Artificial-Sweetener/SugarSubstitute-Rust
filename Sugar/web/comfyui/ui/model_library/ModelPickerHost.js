@@ -280,7 +280,7 @@ export class ModelPickerHost {
                             const choices = modelPickerChoices(this.#snapshot.items, binding.kind, binding.options, binding.optionLabel);
                             const picker = mountModelPicker(container, binding, choices, this.#options.catalog, this.#options.feedback, this.#options.updates, this.#options.detectors, this.#options.outputs, () => this.#snapshot
                                 ? comfyModelCompatibilityContext(this.#options.app, binding, this.#snapshot)
-                                : null, this.#sessions.get(root, binding));
+                                : null, this.#sessions.get(root, binding), this.#options.reportError);
                             const selected = binding.readValue();
                             const releaseDiscovery = this.#discovery?.bind(root, binding, (action) => picker.updateDiscovery(action)) ??
                                 (() => undefined);

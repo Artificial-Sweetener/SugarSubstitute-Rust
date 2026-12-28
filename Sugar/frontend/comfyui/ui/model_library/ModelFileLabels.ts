@@ -42,7 +42,10 @@ function suffix(path: readonly string[], size: number): string {
   return path.slice(-size).join('/').toLowerCase();
 }
 
-/** The shortest trailing path of each choice that no other choice in `choices` ends with. */
+/**
+ * The file of each choice in `choices` whose name another of them goes by: the shortest trailing
+ * path no other choice ends with. A choice known by its name alone gets no label.
+ */
 export function modelFileLabels(choices: readonly ModelFileChoice[]): ReadonlyMap<string, string> {
   const paths = new Map<string, readonly string[]>();
   for (const choice of choices) {
@@ -54,8 +57,12 @@ export function modelFileLabels(choices: readonly ModelFileChoice[]): ReadonlyMa
     const name = suffix(parts, 1);
     byName.set(name, [...(byName.get(name) ?? []), parts]);
   }
+  const shared = sharedModelNames(choices);
   const labels = new Map<string, string>();
-  for (const [value, parts] of paths) {
+  for (const choice of choices) {
+    const { value } = choice;
+    const parts = paths.get(value);
+    if (!parts || !shared.has(modelChoiceName(choice).toLowerCase())) continue;
     const peers = (byName.get(suffix(parts, 1)) ?? []).filter((peer) => peer !== parts);
     let depth = 1;
     while (
@@ -74,7 +81,7 @@ export function modelChoiceName(choice: Pick<ModelFileChoice, 'title' | 'version
 }
 
 /** The shown names, case folded, that more than one choice in `choices` goes by. */
-export function sharedModelNames(choices: readonly ModelFileChoice[]): ReadonlySet<string> {
+function sharedModelNames(choices: readonly ModelFileChoice[]): ReadonlySet<string> {
   const seen = new Set<string>();
   const shared = new Set<string>();
   for (const choice of choices) {
