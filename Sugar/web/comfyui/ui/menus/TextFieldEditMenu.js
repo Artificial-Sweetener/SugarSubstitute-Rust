@@ -69,7 +69,8 @@ function textFieldEditEntries(field, clipboard, report) {
     private: type === "password",
     undo: history("undo"),
     redo: history("redo"),
-    clipboard: clipboard.textCapabilities()
+    // The browser copies a field's own selection on every page; only reading needs its clipboard.
+    clipboard: { readable: clipboard.readable(), writable: true }
   });
   const current = () => field.isConnected && !field.disabled && !composing.has(field) && field.value === value && field.type === type && field.readOnly === !editable && field.selectionStart === start && field.selectionEnd === end && field.selectionDirection === direction;
   const run = async (action) => {
@@ -80,14 +81,9 @@ function textFieldEditEntries(field, clipboard, report) {
       field.select();
       return;
     }
-    if (action === "cut" || action === "copy") {
-      if (start === null || end === null || type === "password") return;
-      await clipboard.writeText(value.slice(start, end));
-      if (action === "copy") return;
-    }
     const text = action === "paste" ? await clipboard.readText() : void 0;
-    if (!current() || document.activeElement !== field || field.readOnly) return;
-    const command = action === "paste" ? "insertText" : action === "cut" ? "delete" : action;
+    if (!current() || document.activeElement !== field) return;
+    const command = action === "paste" ? "insertText" : action;
     if (!document.execCommand(command, false, text))
       throw new Error("The browser declined the text command.");
   };

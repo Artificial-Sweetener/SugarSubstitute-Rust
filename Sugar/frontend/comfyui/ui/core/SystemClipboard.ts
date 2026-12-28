@@ -20,13 +20,9 @@ export class SystemClipboard {
   /** Bind the document whose browser holds the clipboard. */
   constructor(private readonly document: Document) {}
 
-  /** Check API availability without reading text or prompting for access. */
-  textCapabilities(): { readable: boolean; writable: boolean } {
-    const clipboard = this.document.defaultView?.navigator.clipboard;
-    return {
-      readable: typeof clipboard?.readText === 'function',
-      writable: typeof clipboard?.writeText === 'function',
-    };
+  /** Whether this page may ask to read text, without reading any or prompting for access. */
+  readable(): boolean {
+    return typeof this.document.defaultView?.navigator.clipboard?.readText === 'function';
   }
 
   /** Copy plain text. */

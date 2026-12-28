@@ -27,7 +27,17 @@ import {
 } from '../../../frontend/comfyui/ui/menus/MenuDispatcher.js';
 import type { HostDescriptionSource } from '../../../frontend/comfyui/ui/core/embedded/HostDescriptionState.js';
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  document.body.replaceChildren();
+  Reflect.deleteProperty(document, 'execCommand');
+});
+
+/** Stand in for the browser's editing commands, which jsdom does not have. */
+function editingCommands(answer: (command: string) => boolean = () => true) {
+  const commands = jest.fn((command: string, _ui?: boolean, _text?: string) => answer(command));
+  Object.defineProperty(document, 'execCommand', { configurable: true, value: commands });
+  return commands;
+}
 
 /** A host that does or does not declare `editing.text-menus`. */
 function host(textMenus: boolean): HostDescriptionSource {
@@ -231,6 +241,35 @@ test('nested surfaces claim one pointer or keyboard gesture and release to their
   expect(outer).toHaveBeenCalledTimes(1);
 });
 
+test('Copy and Cut work on a plain http address, where the page has no clipboard of its own', async () => {
+  expect(navigator.clipboard).toBeUndefined();
+  const commands = editingCommands();
+  const failure = jest.fn();
+  const field = document.createElement('textarea');
+  field.value = 'a red apple';
+  document.body.append(field);
+  const row = (name: string) =>
+    textFieldEditEntries(field, new SystemClipboard(document), failure).find(
+      (entry) => entry.label === name,
+    )!;
+  for (const [name, command] of [
+    ['Copy', 'copy'],
+    ['Cut', 'cut'],
+  ] as const) {
+    field.setSelectionRange(2, 5);
+    expect(row(name).disabled).toBeUndefined();
+    commands.mockClear();
+    row(name).select?.();
+    // The browser copies its own selection, so it answers inside the click that asked.
+    expect(commands).toHaveBeenCalledTimes(1);
+    expect(commands).toHaveBeenCalledWith(command, false, undefined);
+    expect(document.activeElement).toBe(field);
+  }
+  expect(row('Paste')).toMatchObject({ disabled: true });
+  await Promise.resolve();
+  expect(failure).not.toHaveBeenCalled();
+});
+
 test('plain commands retain private text, direction, composition and the original paste target', async () => {
   const menu = new TextFieldEditMenu(document, host(true), jest.fn());
   menu.setup();
@@ -239,8 +278,9 @@ test('plain commands retain private text, direction, composition and the origina
   field.value = 'café and tea';
   field.focus();
   const clipboard = new SystemClipboard(document);
-  jest.spyOn(clipboard, 'textCapabilities').mockReturnValue({ readable: true, writable: true });
-  const write = jest.spyOn(clipboard, 'writeText').mockResolvedValue();
+  jest.spyOn(clipboard, 'readable').mockReturnValue(true);
+  let accepted = true;
+  const commands = editingCommands(() => accepted);
   let resolve: (value: string) => void = () => undefined;
   jest.spyOn(clipboard, 'readText').mockImplementation(
     () =>
@@ -259,11 +299,12 @@ test('plain commands retain private text, direction, composition and the origina
     field.type = 'text';
     field.setSelectionRange(0, 4, 'backward');
     action('Copy').select?.();
-    expect(write).toHaveBeenCalledWith('café');
+    expect(commands).toHaveBeenLastCalledWith('copy', false, undefined);
+    expect(field.selectionDirection).toBe('backward');
     const cut = action('Cut');
     field.setSelectionRange(0, 4, 'forward');
     cut.select?.();
-    expect(write).toHaveBeenCalledTimes(1);
+    expect(commands).toHaveBeenCalledTimes(1);
     action('Paste').select?.();
     field.setSelectionRange(5, 8);
     resolve('new');
@@ -274,9 +315,8 @@ test('plain commands retain private text, direction, composition and the origina
     field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
     expect(action('Paste').disabled).toBe(true);
     field.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
-    write.mockRejectedValueOnce(new Error('Denied'));
+    accepted = false;
     action('Cut').select?.();
-    await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
     expect(failure).toHaveBeenCalledWith(expect.any(Error));
