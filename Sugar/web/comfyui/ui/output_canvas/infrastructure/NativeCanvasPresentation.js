@@ -310,6 +310,7 @@ export class NativeCanvasPresentation {
                         continue;
                     }
                     binding.committed = true;
+                    this.options.hosted?.();
                     this.options.backdropChanged?.();
                 }
                 if (!this.#current(binding, desired))
@@ -506,6 +507,8 @@ export class NativeCanvasPresentation {
             this.#cancelViewport(this.#viewport);
         const binding = this.#binding;
         this.#binding = null;
+        if (binding?.committed)
+            this.options.hosted?.();
         return this.#retirement.release(binding, this.options.address, () => this.#start(), this.options.report);
     }
 }

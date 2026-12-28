@@ -125,7 +125,7 @@ var CanvasEditCommandQueue = class {
     try {
       const result = await this.host.execute(command);
       if (result.kind === "state") this.outcomes.adopt(result.state);
-      else if (result.status !== "cancelled")
+      else if (!settled(command, result.status))
         this.outcomes.report(new Error(result.message), command);
       return result;
     } catch (error) {
@@ -134,6 +134,9 @@ var CanvasEditCommandQueue = class {
     }
   }
 };
+function settled(command, status) {
+  return status === "cancelled" || command.type === "state" && status === "unavailable";
+}
 
 // frontend/comfyui/ui/canvas_editing/application/CanvasEditController.ts
 var CanvasEditController = class {

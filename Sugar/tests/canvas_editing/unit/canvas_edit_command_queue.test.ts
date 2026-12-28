@@ -62,6 +62,16 @@ describe('canvas edit command queue', () => {
     expect(adopted).toHaveLength(3);
   });
 
+  test('a canvas with nothing to edit answers the question what can be edited', async () => {
+    const host = new CanvasEditHostFixture();
+    const { commands, adopted, failures } = queue(host);
+    host.reply = () => ({ kind: 'failure', status: 'unavailable', message: '' });
+    await commands.send({ type: 'state' });
+    expect([adopted, failures]).toEqual([[], []]);
+    await commands.send({ type: 'commit' });
+    expect(failures).toHaveLength(1);
+  });
+
   test('reports failures except cancellation and thrown transport errors', async () => {
     const host = new CanvasEditHostFixture();
     const { commands, failures } = queue(host);

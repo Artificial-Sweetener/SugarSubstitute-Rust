@@ -55,7 +55,7 @@ export class CanvasEditCommandQueue {
             const result = await this.host.execute(command);
             if (result.kind === 'state')
                 this.outcomes.adopt(result.state);
-            else if (result.status !== 'cancelled')
+            else if (!settled(command, result.status))
                 this.outcomes.report(new Error(result.message), command);
             return result;
         }
@@ -64,4 +64,8 @@ export class CanvasEditCommandQueue {
             return null;
         }
     }
+}
+/** Whether a reply without a state is an answer: a withdrawn command, or nothing there to edit. */
+function settled(command, status) {
+    return status === 'cancelled' || (command.type === 'state' && status === 'unavailable');
 }

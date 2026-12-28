@@ -55,6 +55,8 @@ export interface NativeCanvasPresentationOptions extends NativeCanvasPreviewCont
    * is withdrawn and admits no bytes until the Output route returns.
    */
   inputShown?(): boolean;
+  /** The host now presents this surface, or no longer does. */
+  hosted?(): void;
   /** Republish material readiness after native geometry, frame commit or visibility changes. */
   backdropChanged?(): void;
   /** Choose the camera an image selection restores when sent; without one it starts at Fit. */

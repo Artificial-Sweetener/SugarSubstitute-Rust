@@ -260,7 +260,11 @@ function fixture(
   const root = document.createElement('section');
   document.body.append(root);
   const native = nativePreviewHost(false);
-  const host = { ...native.host, capabilities: { ...native.host.capabilities, ...capabilities } };
+  const connect = () => ({
+    ...native.host,
+    capabilities: { ...native.host.capabilities, ...capabilities },
+  });
+  let host = connect();
   const frames = new CanvasFrameFixture();
   const errors: unknown[] = [];
   const surface = new NativeCanvasAttachment(root, {
@@ -284,8 +288,15 @@ function fixture(
     ...scene,
     surface,
     errors,
-    /** Run pending frames and acknowledge every outstanding native ticket. */
-    async drain(): Promise<void> {
+    /** Replace the canvas host, as a restarted ComfyUI does, and let the attachment find it. */
+    replaceHost(): void {
+      host = connect();
+      surface.refresh();
+    },
+    /** Run pending frames and answer every outstanding native ticket, refusing the named ones. */
+    async drain({
+      refused = () => false,
+    }: { refused?: (command: CanvasSurfaceCommand) => boolean } = {}): Promise<void> {
       for (let guard = 0; guard < 32; guard++) {
         await settle();
         frames.advance(16);
@@ -296,7 +307,7 @@ function fixture(
         const call = native.calls[index]!;
         native.respond(
           index,
-          call.type === 'surface.prepare' ? 'ready' : 'applied',
+          refused(call) ? 'unavailable' : call.type === 'surface.prepare' ? 'ready' : 'applied',
           call.type === 'surface.viewport.request' ? finalViewport : undefined,
         );
       }
@@ -419,6 +430,29 @@ test('mounts editing chrome for an editing host and routes gestures around it', 
     await f.dispose();
   }
   expect(editing.observers).toBe(0);
+});
+
+test('asks what can be edited once the host presents the canvas, and again when it presents it anew', async () => {
+  const editing = new CanvasEditHostFixture(editState({ tool: 'brush' }));
+  const f = fixture({ input: true }, editing);
+  const refused = (command: CanvasSurfaceCommand): boolean => command.type === 'surface.prepare';
+  try {
+    // A host without its ComfyUI refuses the surface: there is nothing to ask it about.
+    await f.drain({ refused });
+    expect(f.calls.map(({ type }) => type)).toContain('surface.prepare');
+    expect(editing.commands).toEqual([]);
+    f.replaceHost();
+    await f.drain();
+    expect(editing.commands).toEqual([{ type: 'state' }]);
+    expect(f.surface.viewport.parentElement?.querySelector('.sc-canvas-edit-rail')).not.toBeNull();
+    f.replaceHost();
+    expect(editing.observers).toBe(0);
+    await f.drain();
+    expect(editing.commands).toEqual([{ type: 'state' }, { type: 'state' }]);
+    expect(f.errors).toEqual([]);
+  } finally {
+    await f.dispose();
+  }
 });
 
 test('mounts no editing chrome for a canvas without an editing host', async () => {

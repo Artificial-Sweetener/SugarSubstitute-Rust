@@ -244,6 +244,7 @@ export class NativeCanvasAttachment {
       address: options.address,
       clock: options.clock,
       previewFrame: options.previewFrame,
+      hosted: () => this.#edit(),
       backdropChanged: () => {
         if (this.#ready && !this.#disposed) this.#publish();
       },
@@ -406,8 +407,7 @@ export class NativeCanvasAttachment {
     )
       return;
     if (!this.#surface?.visible) this.#observeGeometry(this.#geometry.read());
-    // A staged candidate shows no editing chrome until it commits.
-    this.#editing.attach(this.options.accepts() ? (this.options.editing?.() ?? null) : null);
+    this.#edit();
     const catalog = this.options.catalog();
     if (!catalog || catalog.generation !== this.#catalog.generation) return;
     this.#catalog = catalog;
@@ -419,6 +419,12 @@ export class NativeCanvasAttachment {
     this.#present();
     this.#status.changed(true);
     if (this.options.accepts()) this.#reveal.apply();
+  }
+
+  /** Offer editing while the host presents this surface; before and after, it holds no document. */
+  #edit(): void {
+    if (!this.#ready) return;
+    this.#editing.attach(this.#native.committed ? (this.options.editing?.() ?? null) : null);
   }
 
   /** Admit bytes only for this visible, committed view's authoritative source/run interest. */
