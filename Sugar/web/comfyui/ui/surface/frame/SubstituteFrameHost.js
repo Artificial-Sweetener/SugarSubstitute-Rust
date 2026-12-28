@@ -223,7 +223,7 @@ export class SubstituteFrameHost {
         if (before.loading)
             return;
         void adapter
-            .snapshots(before.open, target)
+            .snapshots(before.open, this.options.diagnose, target)
             .then((open) => {
             if (this.#adapter !== adapter)
                 return;

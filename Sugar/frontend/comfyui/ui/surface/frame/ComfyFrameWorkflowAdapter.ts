@@ -136,23 +136,20 @@ export class ComfyFrameWorkflowAdapter {
    *
    * A tab Comfy restored in the background holds no document until Comfy reads it. Such a
    * workflow is read first through Comfy's own load, which neither activates the tab nor loads
-   * its graph, because closing it unread would discard a workflow nobody could bring back.
+   * its graph, because closing it unread would discard a workflow nobody could bring back. One
+   * that cannot be read, such as one whose file is gone, is named to `unreadable` and left out:
+   * there is nothing of it to bring back, and it must not keep a tab from closing.
    */
   async snapshots(
     sessions: readonly WorkflowSessionContext[],
+    unreadable: (error: unknown) => void,
     target?: WorkflowSessionId,
   ): Promise<ReadonlyMap<object, ClosedWorkflow>> {
     const captured = new Map<object, ClosedWorkflow>();
     const selected = sessions.find((session) => session.sessionId === target);
     for (const workflow of this.#open()) {
       if (target && (!selected || workflow !== this.readHostWorkflow(target))) continue;
-      let graph = this.#document(workflow);
-      if (!isRecord(graph) && workflow.isLoading !== true && typeof workflow.load === 'function') {
-        await workflow.load();
-        if (!this.#open().includes(workflow))
-          throw new Error('The workflow was replaced before it could be captured.');
-        graph = this.#document(workflow);
-      }
+      const graph = await this.#read(workflow).catch(unreadable);
       if (!isRecord(graph)) continue;
       const session = sessions.find(
         (candidate) => this.readHostWorkflow(candidate.sessionId) === workflow,
@@ -164,6 +161,15 @@ export class ComfyFrameWorkflowAdapter {
       });
     }
     return captured;
+  }
+
+  /** One workflow's document, read through Comfy's own load where Comfy has yet to read it. */
+  async #read(workflow: UnknownRecord): Promise<unknown> {
+    const graph = this.#document(workflow);
+    if (isRecord(graph) || workflow.isLoading === true || typeof workflow.load !== 'function')
+      return graph;
+    await workflow.load();
+    return this.#document(workflow);
   }
 
   /** The host's open workflow objects, for comparing against an earlier capture. */

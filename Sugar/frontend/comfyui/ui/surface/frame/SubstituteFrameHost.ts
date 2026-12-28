@@ -284,7 +284,7 @@ export class SubstituteFrameHost {
     const before = this.options.sessions.read();
     if (before.loading) return;
     void adapter
-      .snapshots(before.open, target)
+      .snapshots(before.open, this.options.diagnose, target)
       .then((open) => {
         if (this.#adapter !== adapter) return;
         const after = this.options.sessions.read();

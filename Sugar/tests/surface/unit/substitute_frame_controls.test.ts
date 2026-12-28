@@ -220,6 +220,11 @@ test('command delegation preserves asynchronous failures for the frame error bou
   await expect(adapter.command('Comfy.SaveWorkflow')).rejects.toThrow('save failed');
 });
 
+/** Fail a capture that reports a workflow it could not read. */
+const neverUnreadable = (error: unknown): never => {
+  throw error;
+};
+
 test('closing the active tab serializes the current root after checking it and falls back for a primitive', async () => {
   const workflow = { filename: 'Draft' };
   const store = { openWorkflows: [workflow], activeWorkflow: workflow };
@@ -238,9 +243,13 @@ test('closing the active tab serializes the current root after checking it and f
     async () => null,
     () => workflow,
   );
-  expect((await adapter.snapshots([])).get(workflow)?.graphJson).toBe('{"view":"root"}');
+  expect((await adapter.snapshots([], neverUnreadable)).get(workflow)?.graphJson).toBe(
+    '{"view":"root"}',
+  );
   expect(reads).toEqual([false]);
-  expect((await adapter.snapshots([])).get(workflow)?.graphJson).toBe('{"view":"displayed"}');
+  expect((await adapter.snapshots([], neverUnreadable)).get(workflow)?.graphJson).toBe(
+    '{"view":"displayed"}',
+  );
   expect(reads).toEqual([]);
 });
 
@@ -264,10 +273,28 @@ test('closing one tab never loads a peer for reopen history', async () => {
   const sessionId = workflowSessionId('selected');
   const selected = await adapter.snapshots(
     [{ sessionId, path: 'active', title: 'Selected', generation: 0 }],
+    neverUnreadable,
     sessionId,
   );
   expect([...selected.keys()]).toEqual([workflow]);
   expect(selected.get(workflow)?.graphJson).toContain('last character!');
+});
+
+test('a workflow that cannot be read is left out and named, and the others are kept', async () => {
+  const kept = { path: 'kept', filename: 'Kept', content: '{"nodes":[]}' };
+  const gone = { path: 'gone', load: () => Promise.reject(new Error('404 Not Found')) };
+  const garbled = { path: 'garbled', content: '{"nodes":' };
+  const adapter = new ComfyFrameWorkflowAdapter(
+    { extensionManager: { workflow: { openWorkflows: [gone, garbled, kept] } } },
+    document.createElement('div'),
+    async () => null,
+    () => null,
+  );
+  const unreadable = jest.fn();
+  const captured = await adapter.snapshots([], unreadable);
+  expect([...captured.keys()]).toEqual([kept]);
+  expect(unreadable).toHaveBeenCalledTimes(1);
+  expect(unreadable).toHaveBeenCalledWith(new Error('404 Not Found'));
 });
 
 test('a drop before an inactive tab moves only the reserved document despite an arriving peer', () => {

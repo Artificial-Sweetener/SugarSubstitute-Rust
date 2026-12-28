@@ -204,6 +204,7 @@ function fixture() {
     ui: { settings: { addSetting: () => undefined, getSettingValue: () => false } },
   };
   const report = jest.fn();
+  const diagnose = jest.fn();
   const host = new SubstituteFrameHost({
     stopSending: async () => undefined,
     draggedFiles: new DraggedFiles(),
@@ -233,7 +234,7 @@ function fixture() {
       subscribe: () => () => undefined,
     }),
     report,
-    diagnose: () => undefined,
+    diagnose,
     openOverrides: () => undefined,
     setOverridesInline: () => undefined,
     jobSeedAdoption: () => () => 0,
@@ -257,7 +258,12 @@ function fixture() {
     firstGraph,
     loadGraphData,
     report,
+    diagnose,
     menu,
+    loseUnreadFile: () => {
+      unread.load = () =>
+        Promise.reject(new Error("Failed to load file 'workflows/unread.json': 404"));
+    },
     refuseClose: () => {
       closes = false;
     },
@@ -334,5 +340,22 @@ test('a tab Comfy had not read yet is read before it closes, so it too can be re
     expect.objectContaining({ filename: 'Unread' }),
   ]);
   expect(f.report).not.toHaveBeenCalled();
+  f.host.dispose();
+});
+
+test('a tab whose file is gone still closes, without an error nobody can act on', async () => {
+  const f = fixture();
+  f.loseUnreadFile();
+  await settle();
+  const unread = f.tab(2);
+  unread.dispatchEvent(new MouseEvent('mousedown', { button: 1, bubbles: true, cancelable: true }));
+  unread.dispatchEvent(new MouseEvent('mouseup', { button: 1, bubbles: true, cancelable: true }));
+  await settle();
+  await settle();
+  expect(document.getElementById(`sc-workflow-${f.ids[2]!}`)).toBeNull();
+  expect(f.report).not.toHaveBeenCalled();
+  expect(f.diagnose).toHaveBeenCalledTimes(1);
+  // What could not be read cannot be opened again either.
+  expect((await f.menu(f.strip()))[0]?.getAttribute('aria-disabled')).toBe('true');
   f.host.dispose();
 });
